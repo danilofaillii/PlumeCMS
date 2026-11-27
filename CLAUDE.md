@@ -109,7 +109,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.40.4; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.41.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -167,6 +167,21 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.41.0 (27 novembre, 19:46-21:55): **addon "CRM Ads Evolution"** (richiesta di Danilo: ogni form del sito finisce nel suo CRM, repository
+`danilofaillii/Ads_evolution`, ramo `claude/contact-management-webapp-kNDbM`; travaso in `_ponti.md`). Decisioni sue: ricevitore dedicato nel CRM (lo fa il
+Claude del CRM con `docs-sviluppo/addon/crm-ads-evolution-specifiche.md`: POST JSON firmato HMAC `sha256=` di `tempo.corpo`, `X-Plume-Id` per i doppioni,
+campi assenti nel CRM creati come campi personalizzati con l'etichetta del campo del form, attività "Ha compilato «form» su sito", assegnato all'admin, più
+siti nella stessa azienda); tutti i form con l'addon acceso; privacy obbligatoria (lo era già in tutti e sette i punti). Agente costruttore nella worktree
+`/home/user/wt-crm`, ramo `crm-ads-evolution` (19:48-21:07): evento `modulo_inviato` (`moduli_inviato*` in `includes/moduli.php`, `form_evento_inviato()`),
+`cms/addon/crm-ads-evolution/` (pagina con indirizzo e segreto cifrato, prova, registro con Riprova, coda con tentativi 1-5-15-60 min, 6 e 24 ore, avviso
+in dashboard col filtro nuovo `dashboard_avvisi`), `prove/crm-finto.php`, `prove/crm-cli.php`, `prove/prova-crm-ads.js` 63, gruppo 58 degli attacchi, manuale
+d'uso capitolo 42, tecnico 56. Agente attaccante nuovo (21:12-21:30): segreto decifrabile dal solo database (ora anche `CMS_SEGRETO`), corpo oltre 64 KB
+con 50 campi di emoji, Riprova durante un invio mandava due volte; corretti, 4 attacchi nuovi. Non inviati: profilo, disiscrizione, recensioni, ordini della
+Vetrina, area riservata (non fra i tipi della specifica). Su mod_php o `php -S` il visitatore aspetta fino a 5 s l'invio (con PHP-FPM o LiteSpeed no).
+Gli zip delle versioni prima erano spariti con il contenitore: 2.40.4 ricostruita da `ffe9cd1` per `consegna.py --uno`. Prove mie sullo zip (`$S/v33/batteria.sh`,
+21:36-21:55): install 38/38 radice, cartella e terzo sito, CRM 63/63 radice e cartella, attacchi 695/695 con l'addon acceso, zero fatali, pacchetto unico su un
+2.40.4 139/139. PDF 13832 KB (margine 500 KB). **Non provato**: il ricevitore vero del CRM (non ancora fatto), un hosting vero, PHP 8.4.27.
 
 Fatto: plumeCMS 2.40.4 (21 novembre, 18:20-18:40): **pacchetti in due tempi** (Danilo: su cucinacreativalatina.it, stesso hosting, "Installa ora" della 2.40.3
 falliva come su plumecms.it; caricare il motore a mano da cPanel "non posso farlo, non tutti i siti sono i miei"). Lo zip di aggiornamento
