@@ -8,7 +8,7 @@
  *   CRM_FINTO_DIR=/tmp/crm-finto php -S 127.0.0.1:9971 prove/crm-finto.php
  * Nella cartella:
  *   config.json   {"token": "...", "segreto": "...", "attivo": true, "modo": "normale"}   (lo scrive la prova)
- *                 modo: normale | 500 (risponde 500) | 401 | 400 | 429 | 302 (rimanda a un indirizzo interno) | lento (aspetta "lento_s" secondi, poi normale) | muto (chiude senza rispondere)
+ *                 modo: normale | cattivo (400 con HTML e caratteri di controllo nel messaggio) | 500 (risponde 500) | 401 | 400 | 429 | 302 (rimanda a un indirizzo interno) | lento (aspetta "lento_s" secondi, poi normale) | muto (chiude senza rispondere)
  *   ricevuti.json ogni richiesta arrivata: ora, intestazioni X-Plume-* (e i nomi di tutte le intestazioni), corpo decodificato, firma_ok, codice e risposta date
  * Il sito vuole CMS_WEBHOOK_LOCALE = '127.0.0.1:9971' nel config per chiamare un indirizzo http locale.
  */
@@ -53,6 +53,8 @@ if ($cfg['modo'] === '429') $rispondi(429, ['esito' => 'errore', 'messaggio' => 
 if ($cfg['modo'] === '401') $rispondi(401, ['esito' => 'errore', 'messaggio' => 'Token o firma non validi']);
 if ($cfg['modo'] === '302') { $voce['codice'] = 302; header('Location: http://127.0.0.1:1/interno'); $rispondi(302, ['esito' => 'rimando']); }
 if ($cfg['modo'] === '400') $rispondi(400, ['esito' => 'errore', 'messaggio' => 'Dati non validi (finto)']);
+// Un CRM malevolo o rotto: messaggio con HTML, caratteri di controllo e un carattere a 4 byte (gli attacchi, gruppo 58).
+if ($cfg['modo'] === 'cattivo') $rispondi(400, ['esito' => 'errore', 'messaggio' => "<script>alert(5801)</script><img src=x onerror=alert(5802)>\x00\x1b[31m \u{1F600} fine"]);
 
 // 1. token
 if ($voce['token'] === '' || $cfg['token'] === '' || !hash_equals((string)$cfg['token'], $voce['token'])) $rispondi(401, ['esito' => 'errore', 'messaggio' => 'Token o firma non validi']);

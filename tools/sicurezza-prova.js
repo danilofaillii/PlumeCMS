@@ -3962,6 +3962,46 @@ echo json_encode($o);
     cli58('evento', '@' + grosso58);
     const g58 = ricevuti58().slice(-1)[0] || {};
     ok('2.41.0: 60 campi enormi: al CRM al massimo 50 campi, etichette di 120 caratteri, corpo entro 64 KB, accettato', g58.corpo_byte <= 65536 && g58.corpo && g58.corpo.campi.length === 50 && g58.corpo.campi.every(c => c.etichetta.length <= 120) && g58.codice === 200, [g58.corpo_byte, g58.codice]);
+    // Revisione 2.41.0: 50 campi pieni di caratteri a 4 byte (12 byte l'uno nel JSON): corpo sempre entro 64 KB, accettato dal CRM.
+    const emoji58 = path.join(DIRF58, 'emoji.json');
+    fs.writeFileSync(emoji58, JSON.stringify({ tipo: 'form', id: 1, nome: 'Emoji', pagina: '/', contatto: { email: 'emoji@esempio.it' }, campi: Array.from({ length: 50 }, (_, i) => ({ etichetta: 'Campo ' + i + ' ' + 'è'.repeat(100), valore: '\u{1F600}'.repeat(5000) })), privacy: 'ok' }));
+    cli58('evento', '@' + emoji58);
+    const em58 = ricevuti58().slice(-1)[0] || {};
+    ok('2.41.0: 50 campi di caratteri a 4 byte: corpo entro 64 KB, accettato dal CRM (nessun contatto perso per un 400)', em58.corpo_byte <= 65536 && em58.codice === 200 && em58.corpo && em58.corpo.contatto.email === 'emoji@esempio.it', [em58.corpo_byte, em58.codice]);
+    // Revisione 2.41.0: il segreto non si decifra con il solo database (una copia, uno snapshot): la chiave vuole anche CMS_SEGRETO del config.
+    {
+      const righe = cli58('sql', "SELECT setting_key k, setting_value v FROM {p}settings WHERE setting_key IN ('moduli_segreto', 'crm_ads')");
+      const val = (k) => ((Array.isArray(righe) ? righe : []).find(r => r.k === k) || {}).v || '';
+      let decifrato = '';
+      try {
+        const cfg = JSON.parse(val('crm_ads')); const d = Buffer.from(String(cfg.segreto).slice(3), 'base64');
+        const chiave = require('crypto').createHmac('sha256', val('moduli_segreto')).update('plumecms|crm-ads-evolution|segreto').digest();
+        const dec = require('crypto').createDecipheriv('aes-256-gcm', chiave, d.subarray(0, 12)); dec.setAuthTag(d.subarray(12, 28));
+        decifrato = Buffer.concat([dec.update(d.subarray(28)), dec.final()]).toString();
+      } catch (e) { decifrato = ''; }
+      ok('2.41.0: con il solo database (moduli_segreto e la riga crm_ads) il segreto del CRM non si decifra', val('crm_ads') !== '' && val('moduli_segreto') !== '' && decifrato !== SEG58, decifrato === SEG58 ? 'decifrato' : 'no');
+    }
+    // Revisione 2.41.0: il CRM risponde con HTML, caratteri di controllo e un carattere a 4 byte nel messaggio: nel registro solo testo.
+    finto58({ modo: 'cattivo' });
+    cli58('svuota');
+    cli58('evento', JSON.stringify({ tipo: 'form', id: 1, nome: 'Cattivo', pagina: '/', contatto: { email: 'cattivo@esempio.it' }, campi: [], privacy: 'ok' }));
+    const cat58 = cli58('coda')[0] || {};
+    const htmlCat58 = await (await admin.ctx.request.get(PAG58)).text();
+    ok('2.41.0: messaggio del CRM con HTML: fermo, nel registro come testo, senza caratteri di controllo', cat58.stato === 'errore' && /alert\(5801\)/.test(cat58.risposta || '') && !/[\u0000-\u001f]/.test(cat58.risposta || '') && !htmlCat58.includes('<script>alert(5801)') && !htmlCat58.includes('<img src=x onerror=alert(5802)') && htmlCat58.includes('&lt;script&gt;alert(5801)'), cat58.risposta);
+    // Revisione 2.41.0: Riprova mentre lo stesso invio sta partendo (CRM lento): non parte una seconda volta.
+    finto58({ modo: 'lento', lento_s: 4 });
+    cli58('svuota');
+    const n0r = ricevuti58().length;
+    const bg58 = cp58.spawn('php', [path.join(__dirname, '..', 'prove', 'crm-cli.php'), DIR, 'evento', JSON.stringify({ tipo: 'form', id: 1, nome: 'Gara', pagina: '/', contatto: { email: 'gara@esempio.it' }, campi: [], privacy: 'ok' })], { stdio: 'ignore' });
+    const fineBg58 = new Promise(r => bg58.on('exit', r));
+    await new Promise(r => setTimeout(r, 1500));
+    const gara58 = cli58('coda')[0] || {};
+    const tG58 = await tokenDi(admin.p, PAG58);
+    await post(admin.p, PAG58, form58({ _csrf: tG58, azione: 'riprova', id: String(gara58.id || 0) }), H58);
+    await fineBg58; await new Promise(r => setTimeout(r, 500));
+    const arr58 = ricevuti58().slice(n0r).filter(v => v.id === gara58.invio_id);
+    ok('2.41.0: Riprova mentre l\'invio sta partendo: al CRM una richiesta sola', gara58.id && arr58.length === 1, arr58.length);
+    finto58();
     // Un form senza privacy (o senza captcha) da anonimo: niente in coda.
     const ids58 = cli58('semina');
     cli58('svuota');
