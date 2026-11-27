@@ -77,9 +77,15 @@ function crm_pronto(?array $c = null): bool {
     return $c['attivo'] && $c['url'] !== '' && $c['segreto'] !== '';
 }
 
-/** La chiave che cifra il segreto: derivata dal segreto del sito (moduli_segreto()), mai salvata. */
+/**
+ * La chiave che cifra il segreto, mai salvata: dal segreto del sito (moduli_segreto(), nel database) e da CMS_SEGRETO
+ * (config.local.php, fuori dal database e dalla copia del sito), come la password di Copia altrove. Con il solo database
+ * (una copia, uno snapshot, un dump) il segreto non si decifra; una copia rimessa su un'altra installazione non manda al CRM
+ * finché non si incolla di nuovo il segreto.
+ */
 function crm_chiave(): string {
-    return hash_hmac('sha256', 'plumecms|crm-ads-evolution|segreto', moduli_segreto(), true);
+    $extra = defined('CMS_SEGRETO') ? (string)CMS_SEGRETO : '';
+    return hash_hmac('sha256', 'plumecms|crm-ads-evolution|segreto|' . $extra, moduli_segreto(), true);
 }
 
 function crm_cifra(string $s): string {
@@ -161,10 +167,15 @@ function crm_corpo(array $d): string {
     $out = ['versione' => 1, 'inviato_il' => date('c'), 'sito' => $sito, 'form' => $d['form'], 'contatto' => $d['contatto'], 'campi' => array_values($d['campi']), 'privacy' => $d['privacy']];
     if (!empty($d['provenienza'])) $out['provenienza'] = $d['provenienza'];
     $j = (string)json_encode($out, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-    // Oltre 64 KB (50 campi di 5000 caratteri): i valori più lunghi si accorciano finché ci sta.
-    for ($max = 2000; strlen($j) > CRM_CORPO_MAX && $max >= 100; $max = intdiv($max, 2)) {
+    // Oltre 64 KB (50 campi di 5000 caratteri; un carattere a 4 byte scritto \uXXXX\uXXXX pesa 12 byte): i valori più lunghi
+    // si accorciano finché ci sta, fino a un carattere; se ancora non basta (etichette lunghe) si tolgono gli ultimi campi.
+    for ($max = 2000; strlen($j) > CRM_CORPO_MAX && $max >= 1; $max = intdiv($max, 2)) {
         foreach ($out['campi'] as &$c) $c['valore'] = mb_substr($c['valore'], 0, $max);
         unset($c);
+        $j = (string)json_encode($out, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+    while (strlen($j) > CRM_CORPO_MAX && $out['campi']) {
+        array_pop($out['campi']);
         $j = (string)json_encode($out, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     }
     return $j;
@@ -202,7 +213,8 @@ function crm_ricevi_evento(array $d): void {
 
 /** Prende la riga per sé (nessun altro giro la manda insieme) se è da mandare adesso. */
 function crm_prendi(int $id): ?array {
-    $st = db()->prepare('UPDATE ' . tbl('crm_ads_coda') . " SET prossimo = DATE_ADD(NOW(), INTERVAL 120 SECOND) WHERE id = ? AND stato = 'in_coda' AND (prossimo IS NULL OR prossimo <= NOW())");
+    // Il segno "sta partendo": prossimo = aggiornato + 120 secondi (crm_esito() non scrive mai questa coppia; crm_riprova() la rispetta).
+    $st = db()->prepare('UPDATE ' . tbl('crm_ads_coda') . " SET prossimo = DATE_ADD(NOW(), INTERVAL 120 SECOND), aggiornato = NOW() WHERE id = ? AND stato = 'in_coda' AND (prossimo IS NULL OR prossimo <= NOW())");
     $st->execute([$id]);
     if ($st->rowCount() !== 1) return null;
     $q = db()->prepare('SELECT * FROM ' . tbl('crm_ads_coda') . ' WHERE id = ?');
@@ -320,10 +332,14 @@ function crm_pulisci(): void {
     db()->exec('UPDATE ' . tbl('crm_ads_coda') . " SET corpo = NULL WHERE stato = 'inviato' AND corpo IS NOT NULL AND aggiornato < DATE_SUB(NOW(), INTERVAL 30 DAY)");
 }
 
-/** "Riprova" dal registro: la stessa riga, con lo stesso X-Plume-Id, riparte adesso con i tempi da capo. */
+/**
+ * "Riprova" dal registro: la stessa riga, con lo stesso X-Plume-Id, riparte adesso con i tempi da capo. Mai una riga che un altro
+ * giro sta mandando in questo momento (crm_prendi()): partirebbe due volte.
+ */
 function crm_riprova(int $id): ?array {
     crm_schema();
-    $st = db()->prepare('UPDATE ' . tbl('crm_ads_coda') . " SET stato = 'in_coda', tentativi = 0, prossimo = NOW(), aggiornato = NOW() WHERE id = ? AND prova = 0 AND corpo IS NOT NULL AND stato IN ('errore', 'spento', 'non_consegnato', 'in_coda')");
+    $st = db()->prepare('UPDATE ' . tbl('crm_ads_coda') . " SET stato = 'in_coda', tentativi = 0, prossimo = NOW(), aggiornato = NOW() WHERE id = ? AND prova = 0 AND corpo IS NOT NULL AND stato IN ('errore', 'spento', 'non_consegnato', 'in_coda')
+        AND NOT (stato = 'in_coda' AND prossimo > NOW() AND prossimo = DATE_ADD(aggiornato, INTERVAL 120 SECOND))");
     $st->execute([$id]);
     if ($st->rowCount() !== 1) return null;
     return crm_invia_riga($id, CRM_TEMPO_CRON);

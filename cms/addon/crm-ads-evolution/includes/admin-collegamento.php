@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = is_string($_POST['id'] ?? null) && ctype_digit($_POST['id']) ? (int)$_POST['id'] : 0;
             if (!crm_cfg()['attivo']) throw new InvalidArgumentException('l\'invio al CRM è spento: accendilo qui sopra, poi premi Riprova.');
             $r = $id ? crm_riprova($id) : null;
-            if (!$r) throw new InvalidArgumentException('questo invio non si può rimandare (è già consegnato, è una prova, o i suoi dati sono stati tolti dopo 30 giorni).');
+            if (!$r) throw new InvalidArgumentException('questo invio non si può rimandare (è già consegnato, sta partendo proprio adesso, è una prova, o i suoi dati sono stati tolti dopo 30 giorni).');
             if ($r['stato'] === 'inviato') flash('success', 'Consegnato al CRM: ' . (string)$r['risposta'] . '.');
             else flash('error', 'Non ancora consegnato: ' . (string)$r['risposta'] . ($r['stato'] === 'in_coda' ? ' Riprovo da solo con il cron.' : ''));
             $ancora = 'registro';
