@@ -2,6 +2,23 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.41.0 (27 novembre 2026) - I form del sito arrivano nel CRM Ads Evolution
+
+- **Cosa c'è di nuovo**: un addon nuovo, **CRM Ads Evolution**, spento finché non lo accendi da Impostazioni > Addon. Quando è acceso e
+  collegato, ogni form compilato sul sito arriva anche nel tuo CRM: il modulo dei contatti e gli altri form, la richiesta di
+  prenotazione, l'iscrizione alla newsletter, i test, le iscrizioni agli eventi, le prenotazioni e i download che chiedono i dati.
+  Il CRM crea il contatto (o lo ritrova dalla stessa email), mette i campi del form nei suoi campi con il nome che vede il visitatore
+  ("Quanti coperti?", "Data preferita") e segna cosa ha compilato e su quale sito.
+- **Come si collega**: nel CRM, Integrazioni > plumeCMS, copi l'indirizzo e il segreto; nel sito li incolli in Newsletter e form >
+  CRM Ads Evolution, spunti "Manda i form al CRM" e premi "Manda un contatto di prova". Il segreto si salva cifrato e non si mostra più.
+- **Solo con la privacy**: al CRM arriva solo chi ha spuntato la privacy (tutti i form del sito la chiedono, e il sito la controlla
+  anche quando arriva l'invio). Con il testo della casella e l'ora in cui è stata spuntata.
+- **Se il CRM non risponde** il visitatore vede subito il suo grazie; il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e
+  24 ore. Ogni invio è nel **registro** della pagina dell'addon, con l'esito e il pulsante "Riprova adesso"; quello che non arriva
+  dopo tutti i tentativi, o che il CRM rifiuta, si vede anche in dashboard.
+- Più siti possono mandare allo stesso CRM: ogni invio porta il nome e l'indirizzo del sito.
+- Con l'addon spento i form e il sito restano identici a prima.
+
 ## 2.40.4 (21 novembre 2026) - Aggiornamenti in due tempi, senza toccare il server a mano
 
 - **Cosa si vedeva**: sui siti fermi alla 2.39.2 o prima, su un hosting che rifiuta il secondo file PHP scritto di fila, ogni

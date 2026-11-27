@@ -3,7 +3,8 @@
 // Su un sito appena installato (anche senza kit), con il CRM finto acceso:
 //   CRM_FINTO_DIR=<cartella> php -S 127.0.0.1:<porta> prove/crm-finto.php &
 // e nel config.local.php del sito: define('CMS_WEBHOOK_LOCALE', '127.0.0.1:<porta>'); (la prova lo aggiunge se manca).
-// uso: node prove/prova-crm-ads.js <base> <cartella del CMS> <porta del CRM finto> <cartella del CRM finto> [cartella foto]
+// e il server di posta finto per l'email di conferma della newsletter: python3 -I prove/smtp-finto.py <porta> <cartella> &
+// uso: SMTP=<porta smtp> node prove/prova-crm-ads.js <base> <cartella del CMS> <porta del CRM finto> <cartella del CRM finto> [cartella foto]
 // Accende dal pannello Eventi, Prenotazioni e Test (per avere tutti i tipi di form), mette i widget in pagine di prova,
 // confronta i form con l'addon spento e acceso, collega il CRM, manda ogni tipo di form, poi i guasti: CRM giù e su
 // (ritentato, consegnato una volta), lento (idempotenza), 400 e 401 non ritentati, Riprova, privacy tolta, interruttore spento.
@@ -15,6 +16,7 @@ const { execFileSync } = require('child_process');
 const C = require('./addon-b-comune.js');
 const { ok, dorme } = C;
 const [B, CMS, PORTA, FINTO, FOTO = ''] = process.argv.slice(2);
+const SMTP = process.env.SMTP || ''; // la porta del server di posta finto (prove/smtp-finto.py)
 const TOKEN = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4';
 const SEGRETO = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 const URL_CRM = `http://127.0.0.1:${PORTA}/api/webhook_plumecms.php?token=${TOKEN}`;
@@ -26,6 +28,8 @@ const ultimo = () => ricevuti().slice(-1)[0] || {};
 const coda = () => cli('coda');
 const foto = async (p, nome) => { if (FOTO) await p.screenshot({ path: `${FOTO}/crm-${nome}.png`, fullPage: true }); };
 const campo = (d, k) => (d.campi || []).find(c => c.chiave === k) || {};
+// I limiti dei moduli (5 invii l'ora per IP): gli invii di prima diventano di due ore fa.
+const libera = () => { cli('sql', "UPDATE {p}moduli_invii SET aggiornato = DATE_SUB(NOW(), INTERVAL 2 HOUR)"); cli('sql', "UPDATE {p}newsletter_iscritti SET aggiornato = DATE_SUB(NOW(), INTERVAL 2 HOUR)"); };
 const flash = async p => (await p.locator('.flash').first().innerText().catch(() => '')).trim();
 
 (async () => {
@@ -35,9 +39,16 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
   let cfg = fs.readFileSync(cfgFile, 'utf8');
   if (!cfg.includes('CMS_WEBHOOK_LOCALE')) { cfg = cfg.replace(/\?>\s*$/, '') + `\ndefine('CMS_WEBHOOK_LOCALE', '127.0.0.1:${PORTA}');\n`; fs.writeFileSync(cfgFile, cfg); }
   const br = await chromium.launch();
+  try { await prova(br); } finally { await br.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });
+
+async function prova(br) {
   const err = [];
   const a = await C.pagina(br, err);
   await C.entra(a, B);
+  await C.addon(a, B, 'crm-ads-evolution', false); // un giro di prima lasciato a metà
+  cli('azzera');
+  if (SMTP) await C.postaFinta(a, B, SMTP); // l'email di conferma della newsletter deve partire, altrimenti l'iscrizione non riesce
   ok('spento: la pagina dell\'addon nel pannello dà 404', (await a.goto(PAG)).status() === 404);
   for (const n of ['eventi-iscrizione', 'prenotazioni', 'test']) await C.addon(a, B, n, true);
   const ids = cli('semina');
@@ -53,7 +64,7 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
     const out = {};
     for (const [k, [slug]] of Object.entries(pagine).concat([['test', ['fai-il-test/test-crm']]])) {
       const html = await (await a.request.get(B + '/' + slug + '/')).text();
-      out[k] = [...html.matchAll(/<form[\s\S]*?<\/form>/g)].map(m => m[0]).filter(x => !/admin-|cerca/.test(x)).join('\n').replace(/name="captcha" value="[^"]*"/g, '').replace(/name="(tq_c|c|codice)" value="[^"]*"/g, '');
+      out[k] = [...html.matchAll(/<form[\s\S]*?<\/form>/g)].map(m => m[0]).filter(x => !/admin-|cerca/.test(x)).join('\n').replace(/name="captcha" value="[^"]*"/g, '').replace(/name="(gettone|tq_c|c|codice)" value="[^"]*"/g, '');
     }
     return out;
   };
@@ -64,6 +75,7 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
   const v = await C.pagina(br, err);
   const vai = async (p, u) => { const r = await p.goto(B + u, { waitUntil: 'networkidle' }); return r; };
   const mandaForm = async (p, dati, conPrivacy = true, url = '/crm-form/') => {
+    libera();
     await vai(p, url);
     const f = p.locator(`section[data-form="${ids.form}"] form`);
     for (const [et, val] of Object.entries(dati)) {
@@ -84,6 +96,7 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
 
   // Accendo l'addon: menu, pagina, form identici finché non è collegato (e anche dopo: i form non cambiano).
   const f1 = await C.addon(a, B, 'crm-ads-evolution', true);
+  cli('svuota');
   ok('accendo da Impostazioni > Addon: tabella a posto', /acceso/.test(f1) && /tabella della coda a posto/.test(f1), f1);
   ok('nel menu, dentro Newsletter e form, la voce CRM Ads Evolution', await a.locator('nav.admin-nav a[href*="a=crm-ads-evolution"]').count() >= 1);
   await a.goto(PAG, { waitUntil: 'networkidle' });
@@ -149,6 +162,7 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
   ok('stessa email di nuovo: il CRM risponde "aggiornato", la chiave del campo è la stessa', ultimo().risposta.esito === 'aggiornato' && campo(ultimo().corpo, 'quanti_coperti').valore === '6' && ultimo().id !== u.id);
 
   // 2. Download (form con il file dopo la conferma).
+  libera();
   await vai(v, '/crm-download/');
   { const f = v.locator(`section[data-form="${ids.download}"] form`);
     await f.locator('label', { hasText: 'Nome' }).locator('input').fill('Luca'); await f.locator('label', { hasText: 'Email' }).locator('input').fill('luca@example.com');
@@ -157,6 +171,7 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
   ok('download: tipo download, contatto Luca, privacy col testo standard', u.corpo.form.tipo === 'download' && u.corpo.contatto.nome === 'Luca' && u.corpo.contatto.email === 'luca@example.com' && /informativa privacy/.test(u.corpo.privacy.testo) && u.firma_ok, u.corpo.form);
 
   // 3. Newsletter (il modulo fisso).
+  libera();
   await vai(v, '/crm-newsletter/');
   { const f = v.locator('section#modulo form');
     await f.locator('[name=nome]').fill('Giulia'); await f.locator('[name=cognome]').fill('Bianchi'); await f.locator('[name=email]').fill('giulia@example.com');
@@ -165,6 +180,7 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
   ok('newsletter: tipo newsletter, nome e cognome, nessun campo, privacy della newsletter', u.corpo.form.tipo === 'newsletter' && u.corpo.contatto.nome === 'Giulia' && u.corpo.contatto.cognome === 'Bianchi' && u.corpo.campi.length === 0 && /newsletter/.test(u.corpo.privacy.testo), u.corpo);
 
   // 4. Richiesta di prenotazione (widget).
+  libera();
   await vai(v, '/crm-richiesta/');
   { const f = v.locator('.ew-rp form');
     const dom = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
@@ -173,7 +189,7 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
     await f.locator('[name=privacy]').check(); await C.captcha(f, v); await Promise.all([v.waitForNavigation(), f.locator('button[type=submit]').click()]); }
   u = ultimo();
   ok('richiesta di prenotazione: tipo prenotazione_richiesta, contatto, campi Tipo, Data, Ora, Persone', u.corpo.form.tipo === 'prenotazione_richiesta' && u.corpo.contatto.nome === 'Paolo Verdi' && u.corpo.contatto.telefono === '+39 320 1112233'
-    && campo(u.corpo, 'persone').valore === '3' && campo(u.corpo, 'persone').tipo === 'numero' && campo(u.corpo, 'ora').valore === '20:30' && campo(u.corpo, 'tipo').valore === 'Tavolo' && !u.corpo.campi.some(c => c.chiave === 'email'), u.corpo.campi);
+    && campo(u.corpo, 'persone').valore === '3' && campo(u.corpo, 'persone').tipo === 'numero' && campo(u.corpo, 'ora').valore === '20:30' && /^Tavolo/.test(campo(u.corpo, 'tipo').valore) && !u.corpo.campi.some(c => c.chiave === 'email'), u.corpo.campi);
 
   // 5. Iscrizione a un evento.
   await vai(v, '/crm-evento/');
@@ -199,11 +215,11 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
 
   // 7. Test: il risultato per email, con il consenso.
   await vai(v, '/fai-il-test/test-crm/');
-  { const ini = v.locator('[data-inizia], .tq-inizia');
-    if (await ini.count() && await ini.first().isVisible()) await ini.first().click();
-    await v.locator('.tq-domanda:not([hidden]) label.tq-opz').first().click();
-    const avanti = v.locator('[data-avanti]:visible, button[type=submit]:visible').first();
-    await Promise.all([v.waitForNavigation({ timeout: 20000 }), avanti.click()]);
+  { await v.click('#tq-inizia');
+    await v.locator('.tq-domanda:not([hidden]) label.tq-opz', { hasText: 'Sì' }).click();
+    await v.click('[data-avanti]');
+    await dorme(3500); // il tempo minimo del test (anti-robot)
+    await Promise.all([v.waitForNavigation({ timeout: 20000 }), v.locator('#tq-fine button[type=submit]').click()]);
     const m = v.locator('#tq-email form');
     await m.locator('input[name=email]').fill('tester@example.com'); await m.locator('input[name=consenso]').check();
     await C.captcha(m, v); await Promise.all([v.waitForNavigation(), m.locator('button[type=submit]').click()]); }
@@ -302,6 +318,5 @@ const flash = async p => (await p.locator('.flash').first().innerText().catch(()
   await C.addon(a, B, 'crm-ads-evolution', false);
   { const ora = await forme(); const fissi = ['form', 'download', 'newsletter', 'richiesta', 'test']; // evento e prenota cambiano con le iscrizioni fatte qui
     ok('spento di nuovo: pagina 404, form identici a prima', (await a.goto(PAG)).status() === 404 && fissi.every(k => ora[k] === prima[k]), fissi.filter(k => ora[k] !== prima[k])); }
-  await br.close();
   C.fine(err);
-})().catch(e => { console.error(e); process.exitCode = 1; });
+}

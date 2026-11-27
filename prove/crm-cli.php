@@ -9,6 +9,7 @@
  *   anticipa            i nuovi tentativi in coda diventano "adesso"
  *   giro                il passo del cron frequente dell'addon (crm_giro)
  *   svuota              svuota la coda
+ *   azzera              svuota la coda e toglie la configurazione (indirizzo, segreto, interruttore)
  *   cfg                 la configurazione salvata (il segreto resta cifrato: stampa solo se c'è e se si decifra)
  *   sql "<query>"       righe in JSON ({p} = prefisso)
  */
@@ -101,6 +102,12 @@ switch ($cmd) {
     case 'svuota':
         require_once $crm; crm_schema();
         db()->exec('DELETE FROM ' . tbl('crm_ads_coda'));
+        $out(['ok' => true]);
+        break;
+    case 'azzera':
+        require_once $crm; crm_schema();
+        db()->exec('DELETE FROM ' . tbl('crm_ads_coda'));
+        db()->prepare('DELETE FROM ' . tbl('settings') . ' WHERE setting_key = ?')->execute(['crm_ads']);
         $out(['ok' => true]);
         break;
     case 'cfg':

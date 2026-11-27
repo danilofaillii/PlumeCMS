@@ -12,6 +12,8 @@
  * Manuale tecnico, capitolo 56.
  */
 
+require_once dirname(__DIR__, 3) . '/includes/moduli.php'; // moduli_segreto(), anche nelle pagine del pannello
+
 const CRM_ATTESE = [60, 300, 900, 3600, 21600, 86400]; // dopo il 1°, 2°... tentativo fallito
 const CRM_TENTATIVI_MAX = 7;                           // il primo più i sei nuovi tentativi
 const CRM_CORPO_MAX = 65536;                            // 64 KB, il limite del CRM
