@@ -7735,11 +7735,11 @@ evento `modulo_inviato`, filtro `dashboard_avvisi`, passo `cron_spesso`. Il moto
   CRM"; 400 e 401 = rifiutato, mai ritentato (il 401 dice di ricopiare indirizzo e segreto); 429, 5xx e nessuna risposta = nuovo
   tentativo dopo `CRM_ATTESE` (1, 5, 15, 60 minuti, 6 e 24 ore); dopo il settimo tentativo `non_consegnato`; rimandi, 404 e risposte
   che non sono del CRM = fermo, da guardare. La prova non si ritenta.
-- `crm_giro()` (`:298`, dal cron frequente): fino a 20 righe e 25 secondi a giro; con l'interruttore spento non manda niente.
-  `crm_pulisci()` (`:315`, una volta al giorno): righe oltre 180 giorni via, il corpo degli invii consegnati da più di 30 giorni via.
-- `crm_riprova()` (`:323`): la stessa riga, stesso `X-Plume-Id`, tentativi da capo. `crm_prova()` (`:332`): un contatto finto con
+- `crm_giro()` (`:299`, dal cron frequente): fino a 20 righe e 25 secondi a giro; con l'interruttore spento non manda niente.
+  `crm_pulisci()` (`:316`, una volta al giorno): righe oltre 180 giorni via, il corpo degli invii consegnati da più di 30 giorni via.
+- `crm_riprova()` (`:324`): la stessa riga, stesso `X-Plume-Id`, tentativi da capo. `crm_prova()` (`:333`): un contatto finto con
   `X-Plume-Prova: 1`.
-- Dashboard: `crm_avvisi()` (`:352`) per i non consegnati, i 401 e i rifiutati non ancora visti; aprire la pagina dell'addon li segna visti.
+- Dashboard: `crm_avvisi()` (`:353`) per i non consegnati, i 401 e i rifiutati non ancora visti; aprire la pagina dell'addon li segna visti.
 
 ### 56.3 Prove
 
