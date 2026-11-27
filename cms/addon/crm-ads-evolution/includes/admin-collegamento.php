@@ -108,9 +108,9 @@ dalla stessa email, mette i campi del form nei suoi campi e segna cosa ha compil
     <form method="post" class="form-card" id="prova"><?= csrf_field() ?>
       <h3>Prova il collegamento</h3>
       <p>Manda al CRM un contatto finto ("Prova plumeCMS"). Il CRM controlla indirizzo e segreto e risponde, ma non lo salva fra i contatti.</p>
-      <?php if ($ultimaProva): ?><p id="crm-ultima-prova">Ultima prova, il <?= h(date('d/m/Y H:i', strtotime((string)$ultimaProva['creato']))) ?>:
+      <?php if ($ultimaProva): ?><p id="crm-ultima-prova" role="status">Ultima prova, il <?= h(date('d/m/Y H:i', strtotime((string)$ultimaProva['creato']))) ?>:
         <span class="crm-stato crm-stato-<?= h($ultimaProva['stato'] === 'inviato' ? 'inviato' : 'errore') ?>"><?= $ultimaProva['stato'] === 'inviato' ? '&#10003; riuscita' : '&#10007; non riuscita' ?></span>
-        <span class="crm-risposta"><?= h((string)$ultimaProva['risposta']) ?></span></p><?php endif; ?>
+        <span class="crm-risposta"><?= h(rtrim((string)$ultimaProva['risposta'], '.')) ?>.</span></p><?php endif; ?>
       <button class="btn btn-secondary" type="submit" name="azione" value="prova" id="crm-prova"<?= $c['url'] === '' || $c['segreto'] === '' ? ' disabled aria-describedby="crm-prova-perche"' : '' ?>>Manda un contatto di prova</button>
       <?php if ($c['url'] === '' || $c['segreto'] === ''): ?><p class="hint" id="crm-prova-perche">Si accende quando indirizzo e segreto sono salvati.</p><?php endif; ?>
     </form>
