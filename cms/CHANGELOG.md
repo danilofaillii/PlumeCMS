@@ -10,13 +10,17 @@ Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per p
   Il CRM crea il contatto (o lo ritrova dalla stessa email), mette i campi del form nei suoi campi con il nome che vede il visitatore
   ("Quanti coperti?", "Data preferita") e segna cosa ha compilato e su quale sito.
 - **Come si collega**: nel CRM, Integrazioni > plumeCMS, copi l'indirizzo e il segreto; nel sito li incolli in Newsletter e form >
-  CRM Ads Evolution, spunti "Manda i form al CRM" e premi "Manda un contatto di prova". Il segreto si salva cifrato e non si mostra più.
+  CRM Ads Evolution, spunti "Manda i form al CRM" e premi "Manda un contatto di prova". Il segreto si salva cifrato e non si mostra più: la chiave sta
+  anche nel file di configurazione del sito, quindi una copia del solo database non basta per leggerlo (se rimetti la copia del sito su
+  un'altra installazione, incolla di nuovo il segreto).
 - **Solo con la privacy**: al CRM arriva solo chi ha spuntato la privacy (tutti i form del sito la chiedono, e il sito la controlla
   anche quando arriva l'invio). Con il testo della casella e l'ora in cui è stata spuntata.
 - **Se il CRM non risponde** il visitatore vede subito il suo grazie; il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e
   24 ore. Ogni invio è nel **registro** della pagina dell'addon, con l'esito e il pulsante "Riprova adesso"; quello che non arriva
   dopo tutti i tentativi, o che il CRM rifiuta, si vede anche in dashboard.
 - Più siti possono mandare allo stesso CRM: ogni invio porta il nome e l'indirizzo del sito.
+- Revisione di sicurezza prima dell'uscita: un form con molti campi pieni di emoji resta sotto il limite di 64 KB del CRM (prima il CRM
+  lo rifiutava), e "Riprova adesso" premuto mentre lo stesso invio sta partendo non lo manda due volte.
 - Con l'addon spento i form e il sito restano identici a prima.
 
 ## 2.40.4 (21 novembre 2026) - Aggiornamenti in due tempi, senza toccare il server a mano

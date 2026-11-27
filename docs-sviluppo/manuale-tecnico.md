@@ -7721,25 +7721,31 @@ evento `modulo_inviato`, filtro `dashboard_avvisi`, passo `cron_spesso`. Il moto
   `form`, `email`, `corpo` (il JSON da mandare, in ASCII con `\uXXXX`: si salva in qualsiasi colonna e si firma byte per byte),
   `stato` (`in_coda`, `inviato`, `errore`, `spento`, `non_consegnato`), `tentativi`, `prossimo`, `codice`, `risposta`, `visto`.
 - Impostazione `crm_ads` (JSON): `url` (con il token del CRM), `segreto` cifrato AES-256-GCM (o secretbox) con una chiave derivata da
-  `moduli_segreto()` (`crm_cifra()`, `:85`), `attivo`. La pagina non mostra mai il segreto (solo le ultime quattro lettere) né il token
-  (`crm_url_breve()`, `:123`); campi vuoti al salvataggio = restano quelli di prima (`crm_salva()`, `:133`).
+  `moduli_segreto()` (database) **e** da `CMS_SEGRETO` (config.local.php), come la password di Copia altrove (`crm_chiave()`, `:86`;
+  `crm_cifra()`, `:91`): con il solo database (copia del sito, snapshot, un dump) il segreto non si decifra, e una copia rimessa su
+  un'altra installazione non manda al CRM finché non si incolla di nuovo il segreto (gli invii restano "rifiutati", con Riprova). Il token
+  nell'indirizzo resta in chiaro: da solo non basta, il CRM vuole anche la firma. `attivo`. La pagina non mostra mai il segreto (solo le
+  ultime quattro lettere) né il token (`crm_url_breve()`, `:129`); campi vuoti al salvataggio = restano quelli di prima (`crm_salva()`, `:139`).
+- Il corpo (`crm_corpo()`, `:165`) resta sempre entro 64 KB: i valori si accorciano dimezzando da 2000 caratteri fino a uno (un carattere a
+  4 byte scritto `\uXXXX\uXXXX` pesa 12 byte), poi, se ancora non basta, si tolgono gli ultimi campi.
 - L'indirizzo: `nl_aut_webhook_controlla()` delle automazioni (solo https sulla 443, mai reti interne, nomi fatti di numeri, utente e
   password; `CMS_WEBHOOK_LOCALE` per le prove), al salvataggio e di nuovo a ogni invio, con l'IP fissato da `CURLOPT_RESOLVE`, senza
   seguire i rimandi, senza proxy, certificato controllato, al massimo 4 KB di risposta letti.
-- `crm_ricevi_evento()` (`:189`): mette l'invio in coda e lo manda in `register_shutdown_function`, dopo `fastcgi_finish_request()` o
+- `crm_ricevi_evento()` (`:200`): mette l'invio in coda e lo manda in `register_shutdown_function`, dopo `fastcgi_finish_request()` o
   `litespeed_finish_request()` dove ci sono (il visitatore ha già la pagina); altrimenti aspetta al massimo `CRM_TEMPO_SUBITO` (5 s).
-- `crm_invia_riga()` (`:218`): prende la riga per sé (`crm_prendi()`, UPDATE con `prossimo` spostato di 120 s: due giri non mandano
-  la stessa riga insieme), intestazioni `X-Plume-Id` (sempre `invio_id`), `X-Plume-Tempo`, `X-Plume-Firma` (`sha256=` HMAC di
+- `crm_invia_riga()` (`:230`): prende la riga per sé (`crm_prendi()`, `:215`, UPDATE con `prossimo` = `aggiornato` + 120 s: due giri non
+  mandano la stessa riga insieme, e quella coppia è il segno "sta partendo" che `crm_riprova()` rispetta), intestazioni `X-Plume-Id` (sempre `invio_id`), `X-Plume-Tempo`, `X-Plume-Firma` (`sha256=` HMAC di
   `tempo.corpo`), `X-Plume-Prova: 1` per la prova, `User-Agent: plumeCMS/<versione>`.
-- `crm_esito()` (`:266`): 2xx con `creato`, `aggiornato`, `gia_ricevuto`, `prova_ok` = consegnato; `spento` = "integrazione spenta nel
+- `crm_esito()` (`:278`): 2xx con `creato`, `aggiornato`, `gia_ricevuto`, `prova_ok` = consegnato; `spento` = "integrazione spenta nel
   CRM"; 400 e 401 = rifiutato, mai ritentato (il 401 dice di ricopiare indirizzo e segreto); 429, 5xx e nessuna risposta = nuovo
   tentativo dopo `CRM_ATTESE` (1, 5, 15, 60 minuti, 6 e 24 ore); dopo il settimo tentativo `non_consegnato`; rimandi, 404 e risposte
   che non sono del CRM = fermo, da guardare. La prova non si ritenta.
-- `crm_giro()` (`:299`, dal cron frequente): fino a 20 righe e 25 secondi a giro; con l'interruttore spento non manda niente.
-  `crm_pulisci()` (`:316`, una volta al giorno): righe oltre 180 giorni via, il corpo degli invii consegnati da più di 30 giorni via.
-- `crm_riprova()` (`:324`): la stessa riga, stesso `X-Plume-Id`, tentativi da capo. `crm_prova()` (`:333`): un contatto finto con
+- `crm_giro()` (`:311`, dal cron frequente): fino a 20 righe e 25 secondi a giro; con l'interruttore spento non manda niente.
+  `crm_pulisci()` (`:328`, una volta al giorno): righe oltre 180 giorni via, il corpo degli invii consegnati da più di 30 giorni via.
+- `crm_riprova()` (`:339`): la stessa riga, stesso `X-Plume-Id`, tentativi da capo; mai una riga che un altro giro sta mandando in quel
+  momento (prima della revisione partiva due volte, il CRM la scartava come `gia_ricevuto`). `crm_prova()` (`:349`): un contatto finto con
   `X-Plume-Prova: 1`.
-- Dashboard: `crm_avvisi()` (`:353`) per i non consegnati, i 401 e i rifiutati non ancora visti; aprire la pagina dell'addon li segna visti.
+- Dashboard: `crm_avvisi()` (`:369`) per i non consegnati, i 401 e i rifiutati non ancora visti; aprire la pagina dell'addon li segna visti.
 
 ### 56.3 Prove
 
