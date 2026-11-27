@@ -7752,7 +7752,7 @@ evento `modulo_inviato`, filtro `dashboard_avvisi`, passo `cron_spesso`. Il moto
 | Prova | Risultato (2.41.0) |
 |---|---|
 | `prove/prova-crm-ads.js` (con `prove/crm-finto.php`, `prove/crm-cli.php`, `prove/smtp-finto.py`) | 63 su 63, in radice e in cartella |
-| gruppo 58 di `tools/sicurezza-prova.js` | 38 attacchi; tutta la batteria 691 su 691 su un sito nuovo con l'addon acceso |
+| gruppo 58 di `tools/sicurezza-prova.js` | 42 attacchi (4 aggiunti dalla revisione di sicurezza: corpo con caratteri a 4 byte, segreto dal solo database, messaggio del CRM con HTML, Riprova durante l'invio; sul codice di prima 3 di questi falliscono); tutta la batteria 695 su 695 su un sito nuovo con l'addon acceso |
 | `prove/prova-form-brevo.js`, `prova-test.js`, `prova-addon-eventi-iscrizione.js` con l'addon spento | 90, 196 e 48: come prima |
 
 **Non provato**: il ricevitore vero del CRM (lo fa un'altra persona), un hosting con PHP-FPM o LiteSpeed (la pagina che arriva prima
