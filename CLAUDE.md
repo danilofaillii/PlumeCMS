@@ -168,7 +168,7 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 
 ## Stato al 31 ottobre 2026
 
-Fatto: plumeCMS 2.41.0 (27 novembre, 19:46-21:55): **addon "CRM Ads Evolution"** (richiesta di Danilo: ogni form del sito finisce nel suo CRM, repository
+Fatto: plumeCMS 2.41.0 (27 novembre, 19:46-21:50): **addon "CRM Ads Evolution"** (richiesta di Danilo: ogni form del sito finisce nel suo CRM, repository
 `danilofaillii/Ads_evolution`, ramo `claude/contact-management-webapp-kNDbM`; travaso in `_ponti.md`). Decisioni sue: ricevitore dedicato nel CRM (lo fa il
 Claude del CRM con `docs-sviluppo/addon/crm-ads-evolution-specifiche.md`: POST JSON firmato HMAC `sha256=` di `tempo.corpo`, `X-Plume-Id` per i doppioni,
 campi assenti nel CRM creati come campi personalizzati con l'etichetta del campo del form, attività "Ha compilato «form» su sito", assegnato all'admin, più
@@ -180,7 +180,7 @@ d'uso capitolo 42, tecnico 56. Agente attaccante nuovo (21:12-21:30): segreto de
 con 50 campi di emoji, Riprova durante un invio mandava due volte; corretti, 4 attacchi nuovi. Non inviati: profilo, disiscrizione, recensioni, ordini della
 Vetrina, area riservata (non fra i tipi della specifica). Su mod_php o `php -S` il visitatore aspetta fino a 5 s l'invio (con PHP-FPM o LiteSpeed no).
 Gli zip delle versioni prima erano spariti con il contenitore: 2.40.4 ricostruita da `ffe9cd1` per `consegna.py --uno`. Prove mie sullo zip (`$S/v33/batteria.sh`,
-21:36-21:55): install 38/38 radice, cartella e terzo sito, CRM 63/63 radice e cartella, attacchi 695/695 con l'addon acceso, zero fatali, pacchetto unico su un
+21:36-21:48): install 38/38 radice, cartella e terzo sito, CRM 63/63 radice e cartella, attacchi 695/695 con l'addon acceso, zero fatali, pacchetto unico su un
 2.40.4 139/139. PDF 13832 KB (margine 500 KB). **Non provato**: il ricevitore vero del CRM (non ancora fatto), un hosting vero, PHP 8.4.27.
 
 Fatto: plumeCMS 2.40.4 (21 novembre, 18:20-18:40): **pacchetti in due tempi** (Danilo: su cucinacreativalatina.it, stesso hosting, "Installa ora" della 2.40.3
