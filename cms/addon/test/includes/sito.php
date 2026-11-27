@@ -164,8 +164,25 @@ function test_sito_email(array $t): never {
     [$oggetto, $html] = test_email_corpo($t, $e, $link);
     if (!posta_invia($email, $oggetto, $html, moduli_intestazioni(), 'test')) $torna('posta');
     $extra = ['inviata' => 1];
-    // L'iscrizione alla lista scelta dall'autore: doppia conferma come i form. Solo qui l'email entra nella scheda del contatto, con l'esito.
     $lista = (int)$t['dati']['dopo']['lista'];
+    // 2.41.0: l'evento per gli altri addon (CRM Ads Evolution): l'email, il risultato e le risposte sulla persona, con il consenso.
+    if (function_exists('moduli_inviato')) {
+        try {
+            $parti = test_risultato_parti($t, $e);
+            $campi = [['chiave' => 'test', 'etichetta' => 'Test', 'valore' => (string)$t['nome']],
+                ['chiave' => 'risultato', 'etichetta' => 'Risultato', 'valore' => trim((string)$parti['titolo'] . (isset($e['o']) && $e['o'] !== null ? ' (' . (int)$e['o'] . ' su 100)' : ''))]];
+            $pers = test_persona_da_corto($t, $pz);
+            foreach ($t['dati']['persona']['domande'] ?? [] as $q) {
+                $v = $pers[$q['k']] ?? '';
+                $nomi = array_column($q['opzioni'], 't', 'k');
+                if ($v !== '' && $v !== TEST_PERSONA_NR && isset($nomi[$v])) $campi[] = ['chiave' => (string)$q['k'], 'etichetta' => (string)$q['nome'], 'tipo' => 'scelta', 'valore' => (string)$nomi[$v]];
+            }
+            $campi[] = ['chiave' => 'iscrizione_newsletter', 'etichetta' => 'Vuole la newsletter', 'valore' => !empty($_POST['iscrivi']) && $lista > 0 ? 'sì' : 'no'];
+            moduli_inviato(['tipo' => 'test', 'id' => (int)$t['id'], 'nome' => 'Test: ' . $t['nome'], 'pagina' => test_url($t), 'contatto' => ['email' => $email], 'campi' => $campi,
+                'privacy' => (string)$t['dati']['dopo']['consenso']]);
+        } catch (Throwable $x) { error_log('test: evento: ' . $x->getMessage()); }
+    }
+    // L'iscrizione alla lista scelta dall'autore: doppia conferma come i form. Solo qui l'email entra nella scheda del contatto, con l'esito.
     if (!empty($_POST['iscrivi']) && $lista > 0 && newsletter_nome_lista($lista) !== '') {
         $esito = newsletter_richiesta(['email' => $email, 'nome' => ''], ['lista' => $lista, 'fonte' => 'test', 'cosa' => newsletter_nome_lista($lista)]);
         if ($esito === '') {

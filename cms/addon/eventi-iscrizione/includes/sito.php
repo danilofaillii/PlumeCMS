@@ -86,7 +86,17 @@ function evi_sito_invia(): never {
         $r = 'chiuse';
     }
     if (!is_array($r)) evi_torna($pagina, $ancora, $r);
-    header('Location: ' . evi_url('gestisci', evi_iscrizione($r['id'])) . '&nuova=1', true, 303);
+    $nuova = evi_iscrizione($r['id']);
+    // 2.41.0: l'evento per gli altri addon (CRM Ads Evolution), con la privacy già spuntata qui sopra.
+    if (function_exists('moduli_inviato')) {
+        moduli_inviato(['tipo' => 'evento', 'id' => (int)$e['id'], 'nome' => 'Iscrizione: ' . $e['titolo'], 'pagina' => $pagina,
+            'contatto' => ['nome' => $d['nome'], 'email' => $d['email'], 'telefono' => $d['telefono']],
+            'campi' => [['chiave' => 'evento', 'etichetta' => 'Evento', 'valore' => (string)$e['titolo']], ['chiave' => 'quando', 'etichetta' => 'Quando', 'valore' => evi_quando($e)],
+                ['chiave' => 'posti', 'etichetta' => 'Posti', 'tipo' => 'numero', 'valore' => (string)$d['posti']],
+                ['chiave' => 'stato_iscrizione', 'etichetta' => 'Stato dell\'iscrizione', 'valore' => ($nuova['stato'] ?? '') === 'attesa' ? 'In lista d\'attesa' : 'Confermata']],
+            'privacy' => "Ho letto l'informativa privacy e accetto che i miei dati servano per gestire l'iscrizione."]);
+    }
+    header('Location: ' . evi_url('gestisci', $nuova) . '&nuova=1', true, 303);
     exit;
 }
 

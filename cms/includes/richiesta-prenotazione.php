@@ -130,6 +130,14 @@ function rp_ricevi(array $p, string $pagina): string {
     foreach ($a as $x) {
         if (!posta_invia($x, $oggetto, $corpo, moduli_intestazioni($email, $nome), 'avviso_form')) error_log('richiesta di prenotazione: avviso non partito: ' . posta_errore());
     }
+    // 2.41.0: l'evento per gli addon (CRM Ads Evolution): nome, email e telefono nel contatto, il resto con le etichette del modulo.
+    if (function_exists('moduli_inviato')) {
+        $campi = [];
+        foreach ($dati as $k => $v) if (!in_array($k, ['Nome', 'Email', 'Telefono'], true)) $campi[] = ['etichetta' => $k, 'valore' => $v, 'tipo' => $k === 'Note' ? 'testolungo' : (in_array($k, ['Persone', 'Ospiti'], true) ? 'numero' : 'testo')];
+        moduli_inviato(['tipo' => 'prenotazione_richiesta', 'id' => rp_form_id(), 'nome' => 'Richiesta di prenotazione' . ($quale !== '' ? ': ' . $quale : ''), 'pagina' => $pagina,
+            'contatto' => ['nome' => $nome, 'email' => $email, 'telefono' => $tel], 'campi' => $campi,
+            'privacy' => trim((string)($cfg['consenso'] ?? '')) !== '' ? (string)$cfg['consenso'] : "Ho letto l'informativa privacy e accetto il trattamento dei miei dati per questa richiesta."]);
+    }
     return '';
 }
 

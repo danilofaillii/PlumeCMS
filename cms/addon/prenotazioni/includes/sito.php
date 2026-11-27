@@ -112,6 +112,15 @@ function pren_sito_invia(): never {
     }
     if (!is_array($r)) pren_torna($pagina, $ancora, $r);
     $nuova = pren_leggi($r['id']);
+    // 2.41.0: l'evento per gli altri addon (CRM Ads Evolution), con la privacy già spuntata qui sopra.
+    if (function_exists('moduli_inviato') && $nuova) {
+        moduli_inviato(['tipo' => 'prenotazione', 'id' => (int)$d['servizio'], 'nome' => 'Prenotazione: ' . $nuova['servizio'], 'pagina' => $pagina,
+            'contatto' => ['nome' => $d['nome'], 'email' => $d['email'], 'telefono' => $d['telefono']],
+            'campi' => [['chiave' => 'servizio', 'etichetta' => 'Servizio', 'valore' => (string)$nuova['servizio']], ['chiave' => 'quando', 'etichetta' => 'Quando', 'valore' => pren_quando($nuova)],
+                ['chiave' => 'con', 'etichetta' => 'Con', 'valore' => (string)($nuova['risorsa'] ?? '')], ['chiave' => 'note', 'etichetta' => 'Note', 'tipo' => 'testolungo', 'valore' => $d['note']],
+                ['chiave' => 'stato_prenotazione', 'etichetta' => 'Stato della prenotazione', 'valore' => ($nuova['stato'] ?? '') === 'da_confermare' ? 'Da confermare' : 'Confermata']],
+            'privacy' => "Ho letto l'informativa privacy e accetto che i miei dati servano per gestire la prenotazione."]);
+    }
     header('Location: ' . pren_url('gestisci', $nuova) . '&nuova=1', true, 303);
     exit;
 }

@@ -219,7 +219,9 @@ ewx_registra('richiesta_prenotazione', 'Richiesta di prenotazione', 'calendario-
             . '<p><a class="ew-rp-altra" href="' . h($percorso) . '#prenota-' . $id . '">Fai un\'altra richiesta</a></p></section>';
     }
     $errore = $esito !== '' ? rp_errore($esito) : '';
-    [$cfg, $firma] = rp_firma(['modalita' => $alloggio ? 'alloggio' : 'tavolo', 'a' => rp_indirizzi((string)$v['email_a']), 'max' => $max, 'tel_obbligatorio' => (bool)$v['tel_obbligatorio'], 'titolo' => $titolo]);
+    [$cfg, $firma] = rp_firma(['modalita' => $alloggio ? 'alloggio' : 'tavolo', 'a' => rp_indirizzi((string)$v['email_a']), 'max' => $max, 'tel_obbligatorio' => (bool)$v['tel_obbligatorio'], 'titolo' => $titolo]
+        // 2.41.0: il testo della spunta scritto nel widget, per chi riceve la richiesta (CRM): solo con un addon in ascolto, altrimenti il form resta identico.
+        + (trim((string)$v['consenso']) !== '' && function_exists('moduli_inviato_ascolta') && moduli_inviato_ascolta() ? ['consenso' => mb_substr(trim((string)$v['consenso']), 0, 600)] : []));
     $oggi = date('Y-m-d');
     $fino = date('Y-m-d', strtotime('+2 years'));
     $f = fn(string $nome, string $etichetta, string $campo, bool $largo = false) => '<label' . ($largo ? ' class="form-largo"' : '') . '><span>' . $etichetta . '</span>' . $campo . '</label>';

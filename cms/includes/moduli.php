@@ -200,3 +200,102 @@ function moduli_firma_html(): string {
 function moduli_host(): string {
     return (string)(parse_url(MODULI_URL, PHP_URL_HOST) ?: cms_impostazione('sito_nome', CMS_NOME));
 }
+
+// ------------------------------------------------------------
+// 2.41.0: l'evento "modulo_inviato" (un visitatore ha mandato un form del sito)
+// ------------------------------------------------------------
+
+/**
+ * 2.41.0: chiamata da ogni punto in cui arriva l'invio di un visitatore con la privacy accettata (form del pannello, richiesta
+ * di prenotazione, newsletter, test, iscrizione a un evento, Prenotazioni, download). Passa ai moduli e agli addon l'evento
+ * 'modulo_inviato' con i dati in una forma sola (moduli_inviato_dati()). Non lancia mai: un errore di un addon finisce nel log
+ * e il visitatore vede il suo grazie come prima. Senza nessuno che ascolta non fa niente (nessuna query, nessun output).
+ * Chi la chiama, da un altro file, controlla prima function_exists('moduli_inviato') (opcache, CLAUDE.md).
+ * $d: tipo, id, nome (del form), pagina (percorso), contatto [nome, cognome, email, telefono, azienda],
+ *     campi [[etichetta, valore, tipo?, chiave?], ...], privacy (testo della casella, anche HTML), privacy_quando (facoltativo).
+ */
+function moduli_inviato(array $d): void {
+    try {
+        if (!moduli_inviato_ascolta()) return;
+        cms_evento('modulo_inviato', moduli_inviato_dati($d));
+    } catch (Throwable $e) {
+        error_log('modulo_inviato: ' . $e->getMessage());
+    }
+}
+
+/** 2.41.0: c'è un modulo, un addon acceso o il tema che ascolta 'modulo_inviato'? Senza, i form restano identici al byte. */
+function moduli_inviato_ascolta(): bool {
+    try {
+        foreach (cms_moduli() as $m) if (!empty($m['eventi']['modulo_inviato'])) return true;
+        return !empty($GLOBALS['tema_ganci']['eventi']['modulo_inviato']);
+    } catch (Throwable $e) { return false; }
+}
+
+/** 2.41.0: i tipi dei campi del form (FORM_TIPI_CAMPO) come li legge chi riceve: testo, testo_lungo, numero, data, email, telefono, scelta, caselle, file. */
+function moduli_inviato_tipo(string $t): string {
+    return [
+        'testolungo' => 'testo_lungo', 'testo_lungo' => 'testo_lungo', 'numero' => 'numero', 'data' => 'data', 'email' => 'email',
+        'telefono' => 'telefono', 'scelta' => 'scelta', 'multiscelta' => 'caselle', 'caselle' => 'caselle', 'liste' => 'caselle',
+        'gruppi' => 'caselle', 'file' => 'file',
+    ][$t] ?? 'testo';
+}
+
+/** 2.41.0: la chiave di un campo: minuscole, numeri e trattino basso, al massimo 60 caratteri (dall'etichetta se manca). */
+function moduli_inviato_chiave(string $s): string {
+    $a = function_exists('cms_ascii') ? cms_ascii($s) : (string)@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
+    $k = trim((string)preg_replace('/[^a-z0-9]+/', '_', strtolower($a !== '' ? $a : $s)), '_');
+    return substr($k, 0, 60) ?: 'campo';
+}
+
+/** 2.41.0: un testo pulito: UTF-8 valido, senza caratteri di controllo (gli a capo restano dove servono), tagliato a $max caratteri. */
+function moduli_inviato_testo(mixed $v, int $max, bool $righe = false): string {
+    $s = is_scalar($v) ? (string)$v : '';
+    $s = mb_convert_encoding($s, 'UTF-8', 'UTF-8');
+    $s = (string)preg_replace($righe ? '/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F]/u' : '/[\x00-\x1F\x7F]/u', $righe ? '' : ' ', $s);
+    return mb_substr(trim($s), 0, $max);
+}
+
+/**
+ * 2.41.0: i dati dell'evento nella forma del collegamento ai CRM (docs-sviluppo/addon/crm-ads-evolution-specifiche.md, punto 5),
+ * senza versione e sito (li aggiunge chi manda): form, contatto, campi (al massimo 50, i vuoti fuori), privacy, provenienza
+ * (utm_* dalla pagina da cui arriva il form, letti dal Referer: niente cambia nell'HTML dei form).
+ */
+function moduli_inviato_dati(array $d): array {
+    $base = function_exists('cms_url_sito') ? cms_url_sito() : '';
+    $pagina = (string)($d['pagina'] ?? '');
+    $origine = preg_replace('~^(https?://[^/]+).*$~', '$1', $base);
+    $sb = function_exists('cms_sito_base') ? cms_sito_base() : '';
+    $paginaUrl = $pagina !== '' && str_starts_with($pagina, '/') ? $origine . ($sb !== '' && !str_starts_with($pagina, $sb . '/') ? $sb : '') . $pagina : $pagina;
+    $ct = (array)($d['contatto'] ?? []);
+    $contatto = [];
+    foreach (['nome' => 100, 'cognome' => 100, 'email' => 190, 'telefono' => 40, 'azienda' => 190] as $k => $max) $contatto[$k] = moduli_inviato_testo($ct[$k] ?? '', $max);
+    $contatto['email'] = mb_strtolower($contatto['email']);
+    if ($contatto['email'] !== '' && !filter_var($contatto['email'], FILTER_VALIDATE_EMAIL)) $contatto['email'] = '';
+    $campi = []; $viste = [];
+    foreach ((array)($d['campi'] ?? []) as $c) {
+        if (!is_array($c) || count($campi) >= 50) continue;
+        $et = moduli_inviato_testo($c['etichetta'] ?? '', 120);
+        $val = moduli_inviato_testo($c['valore'] ?? '', 5000, true);
+        if ($et === '' || $val === '') continue;
+        $k = moduli_inviato_chiave((string)($c['chiave'] ?? '') !== '' ? (string)$c['chiave'] : $et);
+        $b = $k; $n = 2;
+        while (isset($viste[$k])) $k = substr($b, 0, 56) . '_' . $n++;
+        $viste[$k] = true;
+        $campi[] = ['chiave' => $k, 'etichetta' => $et, 'tipo' => moduli_inviato_tipo((string)($c['tipo'] ?? 'testo')), 'valore' => $val];
+    }
+    $priv = moduli_inviato_testo(html_entity_decode(strip_tags((string)($d['privacy'] ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 1000);
+    $prov = [];
+    $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
+    $q = (string)parse_url($ref, PHP_URL_QUERY);
+    if ($q !== '' && strlen($q) < 2000) {
+        parse_str($q, $qq);
+        foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as $u) if (isset($qq[$u]) && is_string($qq[$u]) && trim($qq[$u]) !== '') $prov[$u] = moduli_inviato_testo($qq[$u], 100);
+    }
+    return [
+        'form' => ['tipo' => (string)($d['tipo'] ?? 'form'), 'id' => (int)($d['id'] ?? 0), 'nome' => moduli_inviato_testo($d['nome'] ?? '', 190), 'pagina' => moduli_inviato_testo($paginaUrl, 500)],
+        'contatto' => $contatto,
+        'campi' => $campi,
+        'privacy' => ['accettata' => true, 'quando' => (string)($d['privacy_quando'] ?? date('c')), 'testo' => $priv],
+        'provenienza' => $prov,
+    ];
+}

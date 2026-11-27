@@ -742,9 +742,48 @@ function form_ricevi(array $m, array $p, string $pagina, array $file = []): stri
             if (!posta_invia($a, $oggetto, $corpo, moduli_intestazioni($email, $nomeIntero), 'avviso_form', $daAllegare)) error_log('form: avviso non partito: ' . posta_errore());
         }
     }
+    // 2.41.0: l'evento per gli addon (CRM Ads Evolution). Profilo e disiscrizione no: non chiedono la privacy e non sono richieste.
+    if (!$profilo && $m['tipo'] !== 'disiscrizione' && function_exists('moduli_inviato')) {
+        try { form_evento_inviato($m, $dati, $email, $nome, $nomeIntero, $pagina, $invioId, $allegati); } catch (Throwable $e) { error_log('form evento: ' . $e->getMessage()); }
+    }
     // L'innesco "Compila un form": subito per chi è attivo; per chi deve ancora confermare si ricorda e parte alla conferma.
     if ($m['tipo'] !== 'disiscrizione') newsletter_flussi_innesco('form', (int)$m['id'], $profilo ? (int)$profilo['id'] : ($email !== '' ? newsletter_id_da_email($email) : 0));
     return '';
+}
+
+/**
+ * 2.41.0: i dati di una compilazione per l'evento 'modulo_inviato' (includes/moduli.php). Nome, cognome, email, telefono e azienda
+ * vanno nel contatto (dal campo con quel significato o quell'attributo, oppure con quel nome tecnico); gli altri campi restano con
+ * la loro etichetta. Un form con un file da dare dopo l'iscrizione (omaggio) è un "download". Il valore di un campo File è il nome
+ * del file e l'indirizzo per scaricarlo dal pannello (solo l'amministratore lo apre).
+ */
+function form_evento_inviato(array $m, array $dati, string $email, array $nome, string $nomeIntero, string $pagina, int $invioId, array $allegati): void {
+    $ct = ['nome' => $nome['nome'] ?? '', 'cognome' => $nome['cognome'] ?? '', 'email' => $email, 'telefono' => '', 'azienda' => ''];
+    $usati = [];
+    foreach ($m['campi'] as $c) {
+        $v = (string)($dati[$c['etichetta']] ?? '');
+        $at = (string)($c['attributo'] ?? '');
+        if (in_array($c['meta'], ['nome', 'cognome', 'email'], true) || in_array($at, ['NOME', 'COGNOME', 'EMAIL'], true)) { $usati[$c['nome']] = true; continue; }
+        if ($c['tipo'] === 'email' && $v === $email) { $usati[$c['nome']] = true; continue; }
+        if (($c['tipo'] === 'telefono' || $c['meta'] === 'cellulare') && $ct['telefono'] === '' && $v !== '') { $ct['telefono'] = $v; $usati[$c['nome']] = true; continue; }
+        if ($ct['azienda'] === '' && $v !== '' && in_array($c['tipo'], ['testo'], true) && (in_array($at, ['AZIENDA', 'SOCIETA', 'COMPANY'], true) || preg_match('/^(azienda|societa|ragione_sociale|nome_azienda|company)(_\d+)?$/', $c['nome']))) { $ct['azienda'] = $v; $usati[$c['nome']] = true; continue; }
+        if ($ct['nome'] === '' && $ct['cognome'] === '' && $c['tipo'] === 'testo' && preg_match('/^(nome|nome_e_cognome|nome_cognome|nominativo)$/', $c['nome'])) { $ct['nome'] = $v; $usati[$c['nome']] = true; continue; }
+        if ($ct['cognome'] === '' && $c['tipo'] === 'testo' && $c['nome'] === 'cognome') { $ct['cognome'] = $v; $usati[$c['nome']] = true; }
+    }
+    if ($ct['nome'] === '' && $ct['cognome'] === '' && $nomeIntero !== '') $ct['nome'] = $nomeIntero;
+    $campi = []; $nf = 0;
+    foreach ($m['campi'] as $c) {
+        if (isset($usati[$c['nome']]) || in_array($c['tipo'], ['tracciamento'], true)) continue;
+        $v = (string)($dati[$c['etichetta']] ?? '');
+        if ($c['tipo'] === 'file') {
+            if ($v === '') continue;
+            $v .= ' - ' . cms_url_pannello() . 'form-submissions.php?file=' . $invioId . '&n=' . $nf++;
+        }
+        $campi[] = ['chiave' => $c['nome'], 'etichetta' => $c['etichetta'], 'tipo' => $c['tipo'], 'valore' => $v];
+    }
+    $consenso = (string)($m['consenso'] ?? '') !== '' ? (string)$m['consenso'] : "Ho letto l'informativa privacy e accetto il trattamento dei miei dati per questa richiesta.";
+    moduli_inviato(['tipo' => (string)($m['omaggio'] ?? '') !== '' ? 'download' : 'form', 'id' => (int)$m['id'], 'nome' => (string)$m['nome'], 'pagina' => $pagina,
+        'contatto' => $ct, 'campi' => $campi, 'privacy' => $consenso]);
 }
 
 /** 2.23.0: i tag del form (passo 1) a chi lo compila: subito se è iscritto, altrimenti alla conferma (includes/newsletter-tag.php). */
