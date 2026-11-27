@@ -23,7 +23,7 @@ Una parola sui nomi. **Il pannello** è la parte riservata, dove lavori tu. **Il
 **Pubblicare** vuol dire rendere visibile sul sito quello che hai preparato nel pannello.
 
 Il manuale ha due parti. La **prima** (capitoli 1-30) è il CMS di sempre: c'è su ogni sito. La **seconda**
-(capitoli 31-40) racconta gli **addon**, le funzioni in più che accendi solo se ti servono: prenotazioni, eventi,
+(capitoli 31-42) racconta gli **addon**, le funzioni in più che accendi solo se ti servono: prenotazioni, eventi,
 recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari. Tutte e due stanno nello stesso PDF,
 `manuale-uso.pdf`.
 
@@ -4336,6 +4336,7 @@ gli serve, e il pannello resta semplice.
 | 39 | Copia del sito altrove | tutti |
 | 40 | Test e questionari | coach, studi, scuole, chi vuole far conoscere un servizio con un test |
 | 41 | AI collegate | chi usa un'AI e vuole che legga il sito, faccia l'audit SEO e prepari bozze |
+| 42 | CRM Ads Evolution | chi usa il CRM Ads Evolution e vuole i contatti dei form del sito già lì |
 
 **È una beta.** La 2.0.0 è la prima versione con gli addon: sono provati (nel browser, contro gli attacchi,
 nell'installazione e nell'aggiornamento), ma non ancora su tanti siti veri. Ogni capitolo dice anche **cosa non c'è
@@ -6328,6 +6329,129 @@ ChatGPT veri su un sito vero: se un passo non va come scritto qui, segnalalo.
 
 ---
 
+## 42. CRM Ads Evolution
+
+**A cosa serve.** Se usi il CRM **Ads Evolution**, con questo addon ogni form compilato sul sito arriva anche lì, da solo.
+Il CRM crea il contatto (o lo ritrova, se c'è già una persona con la stessa email), mette i campi del form nei suoi campi e
+segna un'attività: "Ha compilato «Prenota una degustazione» su Cucina Creativa". Non devi più copiare a mano le richieste
+dalle email al CRM.
+
+Arrivano tutti i form del sito che chiedono dati a un visitatore:
+- i form che crei in **Newsletter e form > Form** (contatti, preventivi, candidature...);
+- la **richiesta di prenotazione** (il widget per il tavolo o la camera);
+- l'**iscrizione alla newsletter**;
+- i **download** che chiedono nome ed email (il file dato dopo l'iscrizione);
+- i **test** (quando la persona chiede il risultato per email);
+- le **iscrizioni agli eventi** e le **prenotazioni** (se usi quegli addon).
+
+**Solo chi ha spuntato la privacy.** Tutti questi form hanno la casella della privacy: senza la spunta il form non parte
+(lo controlla anche il sito, non solo il browser) e al CRM non arriva niente. Insieme ai dati arrivano il testo della
+casella e l'ora in cui è stata spuntata, così nel CRM sai quando e su cosa la persona ha dato il consenso.
+
+Cosa ti serve: un utente **amministratore** nel CRM Ads Evolution (per vedere la pagina Integrazioni) e uno nel sito.
+
+**Esempio.** Cucina Creativa usa il CRM per seguire chi chiede una degustazione. Vuole che ogni richiesta del sito
+diventi un contatto nel CRM, assegnato a lei.
+
+### Collegare il sito al CRM
+
+1. Accendi l'addon (capitolo 31): **Impostazioni > Addon**, carta **CRM Ads Evolution**, **Accendi**. Nel menu, dentro
+   **Newsletter e form**, sotto Invii dei form, compare **CRM Ads Evolution**.
+2. In un'altra scheda del browser entra nel **CRM Ads Evolution** e apri **Integrazioni**, poi **plumeCMS**.
+3. Nel CRM premi **Copia** accanto all'**indirizzo** (comincia con `https://` e finisce con `?token=` e una fila di lettere
+   e numeri).
+4. Torna al sito, apri **Newsletter e form > CRM Ads Evolution** e incolla l'indirizzo nel campo **Indirizzo del CRM**.
+5. Nel CRM premi **Copia** accanto al **segreto** (64 lettere e numeri) e incollalo nel campo **Segreto** del sito.
+6. Spunta **Manda i form al CRM** e premi **Salva il collegamento**.
+
+![Il collegamento con il CRM, salvato](immagini/manuale-uso/42-crm-collegamento.jpg)
+
+Compare il messaggio verde "Salvato. Ogni form del sito adesso va anche al CRM" e, in cima al riquadro, "Acceso: i form del
+sito vanno al CRM". L'indirizzo e il segreto restano salvati ma **non si mostrano più** interi: del segreto vedi solo le
+ultime quattro lettere, dell'indirizzo la parte senza il token. Per cambiarli incolla quelli nuovi; se lasci i campi vuoti e
+salvi, restano quelli di prima.
+
+Se il messaggio è rosso, dice cosa non va. I più comuni:
+- "serve un indirizzo https": l'indirizzo è stato copiato a metà, oppure il CRM non è in https;
+- "il segreto non sembra quello del CRM": c'è uno spazio in più o manca un pezzo, ricopialo con il pulsante Copia;
+- "porta a una rete interna": l'indirizzo non è quello del CRM su internet.
+
+### Provare il collegamento
+
+7. Nel riquadro **Prova il collegamento** premi **Manda un contatto di prova**.
+8. Deve comparire "Collegamento riuscito: il CRM ha ricevuto il contatto di prova". Il CRM controlla indirizzo e segreto e
+   risponde, ma il contatto di prova **non** lo salva fra i contatti.
+
+Se compare "Il collegamento non funziona", la frase dice perché. "Il CRM non riconosce l'indirizzo o il segreto" vuol dire
+che uno dei due è sbagliato, oppure che nel CRM qualcuno ha premuto **Rigenera**: ricopiali tutti e due e salva di nuovo.
+"L'integrazione con plumeCMS è spenta nel CRM": accendila nella pagina Integrazioni > plumeCMS del CRM.
+
+### Cosa arriva nel CRM
+
+Facciamo che Maria compila "Prenota una degustazione" con nome, cognome, email, telefono, "Quanti coperti?" 4, "Data
+preferita" 12 dicembre, "Allergie o intolleranze" Lattosio e un messaggio. Nel CRM:
+- **Maria Rossi** con email e telefono, nelle colonne di sempre del CRM (anche l'azienda, se il form la chiede);
+- i campi che il CRM non ha diventano **campi personalizzati con il nome che vede il visitatore**: "Quanti coperti?",
+  "Data preferita", "Allergie o intolleranze". Se domani un altro form (anche di un altro sito) ha "Quanti coperti?", il
+  valore va nello stesso campo;
+- il messaggio va nelle note, con la data e il nome del form;
+- un'attività "Ha compilato «Prenota una degustazione» su Cucina Creativa", con tutti i campi;
+- la fonte: il nome del sito e del form (e la pubblicità da cui arriva, se l'indirizzo della pagina aveva i parametri `utm`).
+
+Se Maria c'era già nel CRM (stessa email), non nasce un doppione: il CRM riempie solo i campi vuoti, aggiunge la nota e
+l'attività.
+
+**Più siti, un solo CRM.** Puoi collegare allo stesso CRM più siti fatti con plumeCMS, con lo stesso indirizzo e lo stesso
+segreto: ogni invio porta il nome e l'indirizzo del sito da cui arriva.
+
+### Il registro degli invii
+
+![Il registro degli invii](immagini/manuale-uso/42-crm-registro.jpg)
+
+In fondo alla pagina c'è il **Registro degli invii**: una riga per ogni form mandato al CRM, con quando, quale form,
+l'email, l'**esito**, quanti tentativi e la risposta del CRM. Le etichette in alto contano gli invii per esito e, se fai
+clic, mostrano solo quelli.
+
+| Esito | Cosa vuol dire | Cosa fare |
+|---|---|---|
+| ✓ Consegnato | il CRM l'ha ricevuto ("contatto creato", "contatto aggiornato" o "già ricevuto prima") | niente |
+| ↻ In coda | il CRM non ha risposto: il sito riprova da solo | niente: la riga dice l'ora del prossimo tentativo |
+| ✗ Rifiutato dal CRM | il CRM ha detto di no: indirizzo o segreto sbagliati, oppure dati che non accetta | leggi la risposta, correggi e premi **Riprova adesso** |
+| ! Integrazione spenta nel CRM | nel CRM l'integrazione con plumeCMS è spenta | accendila nel CRM, poi **Riprova adesso** |
+| ✗ Non consegnato | il sito ha riprovato per più di un giorno senza risposta | controlla che il CRM funzioni, poi **Riprova adesso** |
+
+**Se il CRM non risponde** (è fermo, è lento, ha un guasto), il visitatore non se ne accorge: vede subito il suo grazie.
+Il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e dopo 24 ore. Per questi nuovi tentativi serve il cron del
+sito (capitolo 26). Quando un invio resta **non consegnato**, o il CRM lo **rifiuta**, compare anche un avviso giallo nella
+**dashboard**, con il link al registro; dopo che hai aperto il registro l'avviso sparisce.
+
+**Riprova adesso** rimanda lo stesso invio: se il CRM l'aveva già ricevuto risponde "già ricevuto prima" e non crea un
+doppione.
+
+Il registro tiene sei mesi. Dei form consegnati da più di 30 giorni restano solo data, form, email ed esito: i dati
+compilati si tolgono dal sito (sono nel CRM).
+
+### Spegnere
+
+Per fermare gli invii togli la spunta **Manda i form al CRM** e premi **Salva il collegamento**: i form del sito
+continuano a funzionare come prima, solo non vanno più al CRM. Spegnendo l'addon da Impostazioni > Addon sparisce anche la
+voce del menu; indirizzo, segreto e registro restano per quando lo riaccendi. Con l'addon spento i form del sito sono
+identici a prima.
+
+**Cosa non c'è ancora.** Il collegamento è provato contro un CRM finto che segue le stesse regole del CRM vero; con il
+CRM vero va provato la prima volta con **Manda un contatto di prova**. Non arrivano al CRM le recensioni, gli ordini
+della Vetrina e chi entra nell'Area riservata, e nemmeno i form per cambiare il proprio profilo o per disiscriversi.
+
+**Checklist**
+
+- [ ] Indirizzo e segreto copiati dal CRM con i pulsanti **Copia** e salvati; in cima "Acceso".
+- [ ] **Manda un contatto di prova** dice "Collegamento riuscito".
+- [ ] Ho compilato io un form del sito e nel registro c'è la riga "Consegnato"; nel CRM c'è il contatto con l'attività.
+- [ ] Il cron del sito gira (Log cron), per i nuovi tentativi.
+- [ ] Nella pagina Integrazioni > plumeCMS del CRM ho scelto a chi assegnare i contatti nuovi.
+
+---
+
 ## Problemi frequenti degli addon
 
 | Problema | Cosa fare |
@@ -6342,6 +6466,8 @@ ChatGPT veri su un sito vero: se un passo non va come scritto qui, segnalalo.
 | Non riesco a pubblicare un test | Il riquadro **Pubblica** del passo 5 dice cosa manca, di solito un buco fra le fasce (capitolo 40) |
 | L'AI collegata riceve sempre "non autorizzato" | Su un sito aggiornato manca una riga nel `.htaccess`, oppure il collegamento è stato revocato: ricollegala (capitolo 41) |
 | Approvando un menu proposto dall'AI esce "è cambiato dopo la proposta" | Il menu è stato cambiato dopo la proposta: scartala e chiedi all'AI una proposta nuova (capitolo 41) |
+| Nel registro del CRM c'è "Rifiutato dal CRM" con "non riconosce l'indirizzo o il segreto" | Ricopia indirizzo e segreto dal CRM (Integrazioni > plumeCMS), salva, poi **Riprova adesso** (capitolo 42) |
+| I form non arrivano nel CRM e il registro è vuoto | La spunta **Manda i form al CRM** è tolta, oppure l'addon è spento (capitolo 42) |
 | Ho chiesto all'AI di pubblicare ma la pagina è ancora in bozza | È la regola: l'AI scrive solo bozze. Apri la bozza e premi **Pubblica** tu (capitolo 41) |
 
 ---

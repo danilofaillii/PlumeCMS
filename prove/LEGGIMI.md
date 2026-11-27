@@ -1099,3 +1099,29 @@ CRLF, `%0d%0a` scritto come testo, U+2028, U+0085, CRLF con To e Content-Type, C
 pannello, nel nome del visitatore dei cinque avvisi e nell'oggetto; un destinatario con a capo. Atteso: 34 controlli OK (16 sul nome del mittente, 8 sul visitatore, 8 sull'oggetto, il destinatario, il log), alla
 fine la posta torna com'era. Sulla 2.40.0 (gruppo da solo): 7 KO, tutti sul nome salvato con gli a capo dentro; nei messaggi
 nessuna intestazione in più anche lì (il nome con un a capo usciva codificato), quindi il gruppo 57 nella 2.40.1 è una difesa in più.
+
+## prova-crm-ads.js
+
+L'addon CRM Ads Evolution della 2.41.0, nel browser come l'amministratore e come i visitatori, contro il CRM finto
+`prove/crm-finto.php` (fa il lato CRM di `docs-sviluppo/addon/crm-ads-evolution-specifiche.md`: token, firma HMAC sul corpo
+grezzo, tempo entro 300 secondi, versione 1, privacy, idempotenza su `X-Plume-Id`, prova, 429; modalità guasto `500`, `401`,
+`400`, `429`, `302`, `lento`, `muto` scritte in `config.json`; salva ogni richiesta in `ricevuti.json`).
+
+1. Un CMS installato (anche nuovo, senza kit). La prova accende da sola Eventi, Prenotazioni e Test, crea con
+   `prove/crm-cli.php semina` un form con i campi dell'esempio della specifica, un form con il file dopo la conferma, un evento,
+   un servizio e un test, e le pagine con i widget (`prove/addon-b-cli.php pagina`). Va su un sito da buttare.
+2. Il CRM finto: `CRM_FINTO_DIR=<cartella> php -S 127.0.0.1:<porta> prove/crm-finto.php &`, e il server di posta finto
+   (l'email di conferma della newsletter deve partire): `python3 -I prove/smtp-finto.py <porta smtp> <cartella posta> &`.
+   La prova aggiunge al `config.local.php` `define('CMS_WEBHOOK_LOCALE', '127.0.0.1:<porta>');` (senza, un indirizzo http e
+   locale non è accettato, giustamente).
+3. `SMTP=<porta smtp> node prove/prova-crm-ads.js <base> <cartella del CMS> <porta del CRM finto> <cartella del CRM finto> [cartella foto]`.
+   I limiti dei moduli (5 invii l'ora per IP) li sposta indietro nel database prima di ogni invio; i nuovi tentativi li fa
+   `crm-cli.php anticipa` e `giro`.
+4. Atteso (2.41.0): 63 su 63, in radice e in cartella. Controlla: form identici al byte con l'addon spento, acceso e collegato;
+   indirizzi rifiutati; segreto e token mai visibili, segreto cifrato; prova del collegamento; i sette tipi di form con contatto,
+   campi ed etichette, privacy, sito, utm e firma; form senza privacy rifiutato; CRM giù e poi su (stesso `X-Plume-Id`,
+   consegnato una volta), lento (idempotenza: "già ricevuto"), 400 e 401 non ritentati, avviso in dashboard, Riprova, segreto
+   sbagliato, integrazione spenta nel CRM, interruttore spento, telefono a 390 px.
+
+Gli attacchi all'addon sono il gruppo 58 di `tools/sicurezza-prova.js` (servono `CMS_DIR` e, se il config non ha già
+`CMS_WEBHOOK_LOCALE`, la porta `SIC_CRM`, di partenza 9976).

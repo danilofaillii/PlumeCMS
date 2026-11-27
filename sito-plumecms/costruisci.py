@@ -116,16 +116,16 @@ def tinta():
 # campi della pagina (tldr, keyword: sito_importa_pagina dalla 2.35.0); la home mostra il suo anche sotto l'apertura.
 IN_BREVE = {
     'home': 'plumeCMS è un CMS italiano gratuito e open source (licenza GPL 3) scritto in PHP e MySQL. Ha dentro editor visuale, temi, '
-            'newsletter con automazioni, SEO e AEO, dieci addon e il collegamento con le AI come Claude e ChatGPT. Si installa su un '
+            'newsletter con automazioni, SEO e AEO, undici addon e il collegamento con le AI come Claude e ChatGPT. Si installa su un '
             'normale hosting in cinque minuti, dal browser.',
-    'funzionalita': 'plumeCMS ha già dentro editor visuale con 112 widget, temi, newsletter con automazioni, form, SEO e AEO, e dieci '
+    'funzionalita': 'plumeCMS ha già dentro editor visuale con 112 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
                     'addon da accendere solo se servono, fra cui prenotazioni, negozio e statistiche senza cookie. La tua AI si collega '
                     'al sito, lavora in bozza e propone: approvi tu. Niente plugin da installare né da tenere aggiornati.',
     'temi': 'plumeCMS ha undici temi pronti: Cosmo, Aria, Bottega, le quattro stagioni e quattro tinte piene. Un tema cambia colori, '
             'caratteri, pulsanti, header e footer, mentre pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
     'documentazione': 'plumeCMS ha due manuali in PDF, gratuiti. Il manuale d\'uso spiega ogni cosa del pannello con esempi veri, '
-                      'schermate e checklist, e ha un capitolo per ognuno dei dieci addon. Il manuale dei temi spiega come costruire '
+                      'schermate e checklist, e ha un capitolo per ognuno degli undici addon. Il manuale dei temi spiega come costruire '
                       'un tema da zero, con il tema d\'esempio Lavagna. Tutti e due sono anche dentro lo zip, nella cartella docs.',
     'installazione': 'plumeCMS si installa in circa cinque minuti su un normale hosting con PHP 8.2 e MySQL 8 o MariaDB 10.6. Carichi '
                      'lo zip nella cartella del sito, apri l\'indirizzo nel browser e l\'installatore ti guida in cinque passi: '
@@ -306,13 +306,14 @@ def funzionalita():
           '<li>Ogni pagina condivisa mostra la sua immagine, con titolo e descrizione.</li>'
           '<li>Pubblicare resta a te: plumeCMS non entra nei tuoi account.</li></ul>']),
         ('addon', 'addon.webp', 'Gli addon: accendi solo quello che ti serve',
-         ['In Impostazioni, <strong>Addon</strong>: dieci funzioni in più, ognuna con il suo pulsante Accendi. Spento, l\'addon sparisce dal sito, e i suoi dati restano lì per quando lo riaccendi.',
+         ['In Impostazioni, <strong>Addon</strong>: undici funzioni in più, ognuna con il suo pulsante Accendi. Spento, l\'addon sparisce dal sito, e i suoi dati restano lì per quando lo riaccendi.',
           '<ul><li><strong>Prenotazioni e appuntamenti</strong>, con i posti davvero liberi e il promemoria il giorno prima.</li>'
           '<li><strong>Eventi con iscrizione</strong> e lista d\'attesa, <strong>Raccolta recensioni</strong> dopo il servizio.</li>'
           '<li><strong>Vetrina prodotti</strong> con carrello e ordini, <strong>Statistiche senza cookie</strong>.</li>'
           '<li><strong>Area riservata</strong>, <strong>Corsi online</strong> e <strong>Copia del sito altrove</strong>, ogni notte.</li>'
           '<li><strong>Test e questionari</strong>: a punteggio, ad aree o "che tipo sei", la risposta breve sullo schermo e quella completa per email. Le domande si dividono in pagine trascinandole, e un telefono accanto mostra il test come lo vedrà chi lo fa.</li>'
-          '<li><strong>AI collegate</strong>: la tua AI lavora sul sito e non pubblica mai. Cosa sa fare lo trovi <a href="#ai">in cima a questa pagina</a>.</li></ul>',
+          '<li><strong>AI collegate</strong>: la tua AI lavora sul sito e non pubblica mai. Cosa sa fare lo trovi <a href="#ai">in cima a questa pagina</a>.</li>'
+          '<li><strong>CRM Ads Evolution</strong>: ogni form del sito, compilato con la privacy spuntata, arriva nel CRM come contatto con i suoi campi; se il CRM non risponde il sito riprova da solo.</li></ul>',
           'E il download manager: manuali, ebook e listini con il loro indirizzo, anche riservati in cambio dell\'iscrizione.']),
         ('sicurezza', 'sicurezza.webp', 'Al sicuro, senza doverci pensare ogni giorno',
          ['Accesso a due fattori, blocchi contro chi prova a indovinare le password, protezioni del browser, registro degli eventi. Prima di uscire plumeCMS è stato messo alla prova con più di 500 attacchi, addon compresi: tutti respinti.',
@@ -334,7 +335,7 @@ def funzionalita():
               larghezza='stretta', **spazi(72, 80))
     return dict(slug='funzionalita', titolo='Funzionalità', struttura=p.albero(),
                 seo_titolo='Funzionalità di plumeCMS: editor, newsletter, SEO e AI',
-                seo_descrizione='Editor visuale con 112 widget, newsletter e automazioni, SEO e AEO, dieci addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.',
+                seo_descrizione='Editor visuale con 112 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.',
                 **seo_pagina('funzionalita'))
 
 
@@ -385,7 +386,7 @@ def documentazione(pagine_pdf):
                        'Due manuali in PDF. Uno per usare plumeCMS, con le schermate vere e un capitolo per ogni addon; uno per costruirti il tuo tema.',
                        livello='h1', centro=True)]], larghezza='stretta', **spazi(72, 24))
     man = [('lista-spunte', 'Manuale d\'uso', pagine_pdf['manuale-uso'], 'manuale-uso',
-            'Come si fa ogni cosa: articoli, pagine con l\'editor, menu, form, newsletter, sicurezza, aggiornamenti. Nella seconda parte i dieci addon: prenotazioni, eventi, recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate. Ogni capitolo ha un esempio vero, le schermate con i passi numerati e una checklist.'),
+            'Come si fa ogni cosa: articoli, pagine con l\'editor, menu, form, newsletter, sicurezza, aggiornamenti. Nella seconda parte gli undici addon: prenotazioni, eventi, recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, CRM Ads Evolution. Ogni capitolo ha un esempio vero, le schermate con i passi numerati e una checklist.'),
            ('tavolozza', 'Manuale dei temi', pagine_pdf['manuale-temi'], 'manuale-temi',
             'Come si costruisce un tema da zero: cartella, colori, header e footer, CSS, infografiche, PHP, prove, distribuzione. Con il tema d\'esempio Lavagna.')]
     p.sezione([[w('invito_libero', icona=ic, titolo=n, livello='h2', testo=f'{d} {pag} pagine.', pulsante_testo='Scarica il PDF',
@@ -394,7 +395,7 @@ def documentazione(pagine_pdf):
                      w('elenco_icone', voci=[{'testo': t, 'icona': 'spunta', 'link': ''} for t in
                                              ['Il pannello in cinque minuti', 'Il primo articolo, e come programmarlo', 'Una pagina con l\'editor, dall\'inizio alla fine',
                                               'Menu, header, footer, stile e temi', 'Form, popup, newsletter, download', 'SEO, utenti, email, cron, sicurezza',
-                                              'Aggiornare e copiare il sito', 'I dieci addon, uno per capitolo', 'La checklist prima di andare online']])]),
+                                              'Aggiornare e copiare il sito', 'Gli undici addon, uno per capitolo', 'La checklist prima di andare online']])]),
                (50, [titolo('Cosa c\'è nel manuale dei temi', livello='h3'),
                      w('elenco_icone', voci=[{'testo': t, 'icona': 'spunta', 'link': ''} for t in
                                              ['Il percorso, dal foglio bianco al tema attivo', 'tema.json, stile.json, modelli.json',
@@ -592,7 +593,7 @@ def confronto():
              {'celle': 'Statistiche | Addon senza cookie | Con un plugin o un servizio esterno'},
              {'celle': 'La tua AI collegata | Addon AI collegate: scrive in bozza e propone, approvi tu | Con un adattatore da installare e configurare'},
              {'celle': 'Aggiornamenti | Dal pannello, con la copia di sicurezza prima e il ripristino se qualcosa va storto | Dal pannello; sistema, temi e plugin si aggiornano ognuno per conto suo'},
-             {'celle': 'Temi ed estensioni | 11 temi pronti e 10 addon | Migliaia di temi e decine di migliaia di plugin'},
+             {'celle': 'Temi ed estensioni | 11 temi pronti e 11 addon | Migliaia di temi e decine di migliaia di plugin'},
              {'celle': 'Comunità | Un progetto nuovo, nato in Italia nel 2026 | Una comunità in tutto il mondo e tantissimi professionisti'},
              {'celle': 'Lingua | Pannello e manuali in italiano | Tradotto in molte lingue, italiano compreso'}]
     p.sezione([[titolo('Cosa trovi, appena installato', livello='h2', centro=True), w('tabella', intestazione=True, righe=righe)]],
@@ -752,6 +753,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.41.0', 'Il collegamento al CRM', ['Un addon nuovo manda al CRM ogni form del sito compilato con la privacy spuntata: contatti, richieste di prenotazione, newsletter, test, eventi, prenotazioni e download, con i campi e il nome del sito. Se il CRM non risponde il sito riprova da solo, e il registro dice com\'è andata.']),
     ('2.40.4', 'Aggiornamenti in due tempi', ['Sugli hosting più severi l\'aggiornamento installa prima il motore nuovo e poi, con un secondo Applica ora, tutto il resto: niente da caricare a mano.']),
     ('2.40.3', 'Niente falsi allarmi degli antivirus', ['Il file che conta aperture e clic delle newsletter è riscritto in forma piana: certi antivirus degli hosting lo scambiavano per un file pericoloso e bloccavano gli aggiornamenti.']),
     ('2.40.2', 'Aggiornamenti più robusti', ['Il pannello Aggiornamenti non riscrive i file che non cambiano, riprova se il server rifiuta un file per un momento e, se non ci riesce, dice il motivo.']),

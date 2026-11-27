@@ -3323,6 +3323,8 @@ Elenco completo dei filtri e degli eventi chiamati nel codice:
 | `modulo_html` | filtro | `''`, tipo, percorso: disegna un modulo di un modulo (1.2.8) | `sito/viste.php:284` |
 | `sito_query` | evento | query string, percorso | `sito/index.php:94` |
 | `sito_percorso` | evento | percorso, query: un modulo risponde ai suoi indirizzi (1.2.8) | `sito/index.php:117` |
+| `modulo_inviato` | evento | i dati di un invio con la privacy accettata, nella forma del capitolo 56 (2.41.0) | `includes/moduli.php:217` (`moduli_inviato()`), chiamata dai sette punti di invio |
+| `dashboard_avvisi` | filtro | l'elenco degli avvisi della dashboard, `[[testo, link], ...]` (2.41.0, solo amministratore) | `admin/index.php:72` |
 | `sito_genere` | evento | voce della mappa, metadati | `sito/index.php:222` |
 
 Un tema può usare solo quelli del sito pubblico (`docs/manuale-temi.md`, capitolo 9).
@@ -4809,6 +4811,7 @@ spento finché l'amministratore non lo accende da **Impostazioni > Addon**.
 | Area riservata | `membri` | `membri`, `membri_sessioni`, `membri_token` | Accesso membri |
 | Corsi online (richiede `membri`) | `corsi` | `corsi`, `corsi_moduli`, `corsi_lezioni`, avanzamento | Elenco corsi |
 | Copia del sito altrove | `copia-altrove` | `copia_altrove_registro` | (nessuno) |
+| (2.41.0) CRM Ads Evolution | `crm-ads-evolution` | `crm_ads_coda` | (nessuno; capitolo 56) |
 
 Scelte comuni:
 - doppie prenotazioni e posti degli eventi: transazione con `SELECT ... FOR UPDATE` più un indice UNIQUE;
@@ -7668,3 +7671,82 @@ sulla RFC 5322.
   quella del sito". `sito-plumecms/costruisci.py` mette `tieni_apertura` sulla home; `--senza-home` la lascia fuori dal pacchetto
   (per un sito ancora sotto la 2.18.0, dove il pacchetto lo applica il motore vecchio: `sito.php` è già caricato da
   `aggiornamenti.php` prima che i file nuovi siano scritti). Prova: `$S/hh.sh` con `prove/home-hero-cli.php`.
+
+## 56. CRM Ads Evolution: i form del sito nel CRM (dalla 2.41.0)
+
+**Cosa fa.** Un addon (spento finché non si accende da Impostazioni > Addon) che manda al CRM Ads Evolution ogni invio di un visitatore
+con la privacy accettata. Il contratto con il CRM è `docs-sviluppo/addon/crm-ads-evolution-specifiche.md` (versione 1, 27 novembre
+2026): il lato plumeCMS rispetta i punti 3 (indirizzo, intestazioni, firma), 5 (corpo JSON), 8 (risposte e nuovi tentativi) e 10.
+Il ricevitore nel CRM lo fa un'altra persona; per le prove c'è il CRM finto `prove/crm-finto.php`.
+
+### 56.1 L'evento del nucleo: `modulo_inviato`
+
+`includes/moduli.php`:
+- `moduli_inviato($d)` (`:217`): se qualcuno ascolta (`moduli_inviato_ascolta()`, `:227`: un modulo o un addon acceso con
+  `eventi.modulo_inviato`, oppure il tema) chiama `cms_evento('modulo_inviato', moduli_inviato_dati($d))`. Tutto in `try`: un errore
+  va nel log, il visitatore vede il suo grazie. Senza nessuno in ascolto non fa niente (nessuna query, nessun output).
+- `moduli_inviato_dati($d)` (`:263`): la forma del punto 5 senza `versione`, `inviato_il` e `sito` (li mette l'addon): `form` (tipo,
+  id, nome, pagina come indirizzo intero, con la cartella del sito), `contatto` (nome, cognome, email minuscola e valida, telefono,
+  azienda), `campi` (al massimo 50, i vuoti fuori, etichetta 120 caratteri, valore 5000; chiave da `moduli_inviato_chiave()`, `:244`,
+  minuscole, cifre e `_`, unica nel form), `privacy` (`accettata: true`, `quando`, testo della casella senza HTML), `provenienza`
+  (i parametri `utm_*` letti dal Referer, cioè dalla pagina del form: niente cambia nell'HTML dei form). `moduli_inviato_testo()`
+  (`:251`) toglie i caratteri di controllo (gli a capo restano solo nei valori) e rende l'UTF-8 valido; `moduli_inviato_tipo()` (`:235`)
+  traduce i tipi dei campi (`testolungo` > `testo_lungo`, `multiscelta`, `liste`, `gruppi` > `caselle`, `ora`, `spunta` > `testo`).
+
+I sette punti di invio (ognuno dopo i suoi controlli: privacy, captcha, limiti; ognuno con `function_exists('moduli_inviato')`, per
+la trappola di opcache):
+
+| Tipo | Dove | Contatto | Campi |
+|---|---|---|---|
+| `form` | `form_ricevi()` > `form_evento_inviato()` (`includes/form.php:747` e `:760`) | dai campi con significato o attributo nome, cognome, email, cellulare; telefono = il primo campo Telefono; azienda = attributo `AZIENDA` o nome tecnico `azienda`, `societa`, `ragione_sociale`... | gli altri campi con il loro nome tecnico come chiave; un File ha il nome e l'indirizzo per scaricarlo dal pannello; il Tracciamento no |
+| `download` | lo stesso, per un form con il file dato dopo l'iscrizione (`moduli.omaggio`) | come sopra | come sopra |
+| `prenotazione_richiesta` | `rp_ricevi()` (`includes/richiesta-prenotazione.php:134`) | nome, email, telefono | Tipo, Data, Ora (o Arrivo, Partenza), Persone o Ospiti, Note |
+| `newsletter` | `api/modulo.php:84`, dopo `newsletter_richiesta()` riuscita | nome, cognome, email | nessuno |
+| `evento` | `evi_sito_invia()` (`addon/eventi-iscrizione/includes/sito.php:91`) | nome, email, telefono | Evento, Quando, Posti, Stato dell'iscrizione |
+| `prenotazione` | `pren_sito_invia()` (`addon/prenotazioni/includes/sito.php:116`) | nome, email, telefono | Servizio, Quando, Con, Note, Stato della prenotazione |
+| `test` | `test_sito_email()` (`addon/test/includes/sito.php:169`), il risultato per email | email | Test, Risultato, le risposte sulla persona, Vuole la newsletter |
+
+Non mandano niente: i form di tipo profilo e disiscrizione (non chiedono la privacy e non sono richieste), le recensioni, gli ordini
+della Vetrina e l'accesso dell'Area riservata (la specifica non li elenca fra i tipi). **La privacy**: tutti e sette i punti la
+chiedevano già e la controllano sul server (`empty($p['privacy'])` o, nel test, `consenso`), quindi l'addon non ha dovuto aggiungere
+caselle. Il testo che arriva al CRM è quello della casella: per i form il consenso scritto nel form o quello standard; per la richiesta
+di prenotazione, se il widget ha un testo suo, viaggia nella configurazione firmata (`includes/editor-widget-extra-e.php:224`) solo
+quando c'è un addon in ascolto, così con l'addon spento il widget resta identico al byte.
+
+### 56.2 L'addon
+
+`addon/crm-ads-evolution/modulo.php`: pagina `collegamento` (menu "Newsletter e form", dopo Invii dei form, solo amministratore),
+evento `modulo_inviato`, filtro `dashboard_avvisi`, passo `cron_spesso`. Il motore è `includes/crm.php`:
+- Tabella `crm_ads_coda` (`crm_tabelle()`, `:25`, utf8mb4, `crm_schema()` con l'impronta): `invio_id` CHAR(32) unico, `prova`, `tipo`,
+  `form`, `email`, `corpo` (il JSON da mandare, in ASCII con `\uXXXX`: si salva in qualsiasi colonna e si firma byte per byte),
+  `stato` (`in_coda`, `inviato`, `errore`, `spento`, `non_consegnato`), `tentativi`, `prossimo`, `codice`, `risposta`, `visto`.
+- Impostazione `crm_ads` (JSON): `url` (con il token del CRM), `segreto` cifrato AES-256-GCM (o secretbox) con una chiave derivata da
+  `moduli_segreto()` (`crm_cifra()`, `:85`), `attivo`. La pagina non mostra mai il segreto (solo le ultime quattro lettere) né il token
+  (`crm_url_breve()`, `:123`); campi vuoti al salvataggio = restano quelli di prima (`crm_salva()`, `:133`).
+- L'indirizzo: `nl_aut_webhook_controlla()` delle automazioni (solo https sulla 443, mai reti interne, nomi fatti di numeri, utente e
+  password; `CMS_WEBHOOK_LOCALE` per le prove), al salvataggio e di nuovo a ogni invio, con l'IP fissato da `CURLOPT_RESOLVE`, senza
+  seguire i rimandi, senza proxy, certificato controllato, al massimo 4 KB di risposta letti.
+- `crm_ricevi_evento()` (`:189`): mette l'invio in coda e lo manda in `register_shutdown_function`, dopo `fastcgi_finish_request()` o
+  `litespeed_finish_request()` dove ci sono (il visitatore ha già la pagina); altrimenti aspetta al massimo `CRM_TEMPO_SUBITO` (5 s).
+- `crm_invia_riga()` (`:218`): prende la riga per sé (`crm_prendi()`, UPDATE con `prossimo` spostato di 120 s: due giri non mandano
+  la stessa riga insieme), intestazioni `X-Plume-Id` (sempre `invio_id`), `X-Plume-Tempo`, `X-Plume-Firma` (`sha256=` HMAC di
+  `tempo.corpo`), `X-Plume-Prova: 1` per la prova, `User-Agent: plumeCMS/<versione>`.
+- `crm_esito()` (`:266`): 2xx con `creato`, `aggiornato`, `gia_ricevuto`, `prova_ok` = consegnato; `spento` = "integrazione spenta nel
+  CRM"; 400 e 401 = rifiutato, mai ritentato (il 401 dice di ricopiare indirizzo e segreto); 429, 5xx e nessuna risposta = nuovo
+  tentativo dopo `CRM_ATTESE` (1, 5, 15, 60 minuti, 6 e 24 ore); dopo il settimo tentativo `non_consegnato`; rimandi, 404 e risposte
+  che non sono del CRM = fermo, da guardare. La prova non si ritenta.
+- `crm_giro()` (`:298`, dal cron frequente): fino a 20 righe e 25 secondi a giro; con l'interruttore spento non manda niente.
+  `crm_pulisci()` (`:315`, una volta al giorno): righe oltre 180 giorni via, il corpo degli invii consegnati da più di 30 giorni via.
+- `crm_riprova()` (`:323`): la stessa riga, stesso `X-Plume-Id`, tentativi da capo. `crm_prova()` (`:332`): un contatto finto con
+  `X-Plume-Prova: 1`.
+- Dashboard: `crm_avvisi()` (`:352`) per i non consegnati, i 401 e i rifiutati non ancora visti; aprire la pagina dell'addon li segna visti.
+
+### 56.3 Prove
+
+| Prova | Risultato (2.41.0) |
+|---|---|
+| `prove/prova-crm-ads.js` (con `prove/crm-finto.php`, `prove/crm-cli.php`, `prove/smtp-finto.py`) | 63 su 63, in radice e in cartella |
+| gruppo 58 di `tools/sicurezza-prova.js` | vedi CHANGELOG e il resoconto della versione |
+
+**Non provato**: il ricevitore vero del CRM (lo fa un'altra persona), un hosting con PHP-FPM o LiteSpeed (la pagina che arriva prima
+dell'invio), un CRM dietro un certificato vero (le prove usano `http` locale permesso da `CMS_WEBHOOK_LOCALE`).
