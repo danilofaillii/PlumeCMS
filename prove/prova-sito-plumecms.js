@@ -290,7 +290,7 @@ async function contrastoParole(pg) {
     const grafoDi = async (u) => { const h = await (await v.request.get(B + u)).text(); const m = h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/); try { return m ? JSON.parse(m[1])['@graph'] : []; } catch (e) { return []; } };
     ok('2.35.0: il resoconto ha SEO e AEO dal pacchetto', /SEO e AEO: titolo \(sito\), meta \(descrizione\), org \(/.test(log), (log.match(/SEO e AEO:[^\n]*/) || [''])[0]);
     const attesi = { '/': ['plumeCMS, il CMS italiano leggero con editor visuale', 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'],
-      '/funzionalita/': ['Funzionalità di plumeCMS: editor, newsletter, SEO e AI', 'Editor visuale con 112 widget, newsletter e automazioni, SEO e AEO, dieci addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.'],
+      '/funzionalita/': ['Funzionalità di plumeCMS: editor, newsletter, SEO e AI', 'Editor visuale con 112 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.'],
       '/temi/': ['Temi di plumeCMS: undici pronti e il tuo', 'Undici temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
       '/documentazione/': ['Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
       '/scarica/': ['Scarica plumeCMS: CMS gratuito e open source', null],
