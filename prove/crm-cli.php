@@ -10,6 +10,9 @@
  *   giro                il passo del cron frequente dell'addon (crm_giro)
  *   svuota              svuota la coda
  *   azzera              svuota la coda e toglie la configurazione (indirizzo, segreto, interruttore)
+ *   accendi | spegni    accende o spegne l'addon (come Impostazioni > Addon)
+ *   locale <host:porta> aggiunge CMS_WEBHOOK_LOCALE al config.local.php se manca; stampa quello in uso (per gli attacchi)
+ *   evento <json>       moduli_inviato() con quei dati (un visitatore finto): l'invio parte alla fine dello script, come sul sito
  *   cfg                 la configurazione salvata (il segreto resta cifrato: stampa solo se c'è e se si decifra)
  *   sql "<query>"       righe in JSON ({p} = prefisso)
  */
@@ -102,6 +105,22 @@ switch ($cmd) {
     case 'svuota':
         require_once $crm; crm_schema();
         db()->exec('DELETE FROM ' . tbl('crm_ads_coda'));
+        $out(['ok' => true]);
+        break;
+    case 'accendi': case 'spegni':
+        require_once $dir . '/includes/addon.php';
+        $out(addon_attiva('crm-ads-evolution', $cmd === 'accendi'));
+        break;
+    case 'locale':
+        $f = $dir . '/includes/config.local.php';
+        if (!defined('CMS_WEBHOOK_LOCALE')) {
+            $t = (string)file_get_contents($f);
+            file_put_contents($f, rtrim(preg_replace('/\?>\s*$/', '', $t)) . "\ndefine('CMS_WEBHOOK_LOCALE', " . var_export((string)$argv[3], true) . ");\n");
+            $out(['locale' => (string)$argv[3], 'aggiunto' => true]);
+        } else $out(['locale' => trim(explode(',', (string)CMS_WEBHOOK_LOCALE)[0]), 'aggiunto' => false]);
+        break;
+    case 'evento':
+        moduli_inviato((array)json_decode((string)($argv[3] ?? '{}'), true));
         $out(['ok' => true]);
         break;
     case 'azzera':

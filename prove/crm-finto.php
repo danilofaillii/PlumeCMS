@@ -8,8 +8,8 @@
  *   CRM_FINTO_DIR=/tmp/crm-finto php -S 127.0.0.1:9971 prove/crm-finto.php
  * Nella cartella:
  *   config.json   {"token": "...", "segreto": "...", "attivo": true, "modo": "normale"}   (lo scrive la prova)
- *                 modo: normale | 500 (risponde 500) | 401 | 400 | 429 | lento (aspetta "lento_s" secondi, poi normale) | muto (chiude senza rispondere)
- *   ricevuti.json ogni richiesta arrivata: ora, intestazioni X-Plume-*, corpo decodificato, firma_ok, codice e risposta date
+ *                 modo: normale | 500 (risponde 500) | 401 | 400 | 429 | 302 (rimanda a un indirizzo interno) | lento (aspetta "lento_s" secondi, poi normale) | muto (chiude senza rispondere)
+ *   ricevuti.json ogni richiesta arrivata: ora, intestazioni X-Plume-* (e i nomi di tutte le intestazioni), corpo decodificato, firma_ok, codice e risposta date
  * Il sito vuole CMS_WEBHOOK_LOCALE = '127.0.0.1:9971' nel config per chiamare un indirizzo http locale.
  */
 $dir = getenv('CRM_FINTO_DIR') ?: sys_get_temp_dir() . '/crm-finto';
@@ -30,6 +30,7 @@ $voce = ['ora' => date('c'), 'metodo' => $_SERVER['REQUEST_METHOD'] ?? '', 'toke
 $attesa = hash_hmac('sha256', $voce['tempo'] . '.' . $grezzo, (string)$cfg['segreto']);
 $voce['firma_ok'] = $cfg['segreto'] !== '' && hash_equals('sha256=' . $attesa, $voce['firma']);
 $voce['corpo'] = json_decode($grezzo, true);
+$voce['intestazioni'] = array_keys(function_exists('getallheaders') ? (getallheaders() ?: []) : []);
 
 $rispondi = function (int $codice, array $corpo) use (&$voce, $dir) {
     $voce['codice'] = $codice; $voce['risposta'] = $corpo;
@@ -50,6 +51,7 @@ if ($cfg['modo'] === 'lento') sleep((int)$cfg['lento_s']);
 if ($cfg['modo'] === '500') $rispondi(500, ['esito' => 'errore', 'messaggio' => 'guasto finto']);
 if ($cfg['modo'] === '429') $rispondi(429, ['esito' => 'errore', 'messaggio' => 'troppe richieste']);
 if ($cfg['modo'] === '401') $rispondi(401, ['esito' => 'errore', 'messaggio' => 'Token o firma non validi']);
+if ($cfg['modo'] === '302') { $voce['codice'] = 302; header('Location: http://127.0.0.1:1/interno'); $rispondi(302, ['esito' => 'rimando']); }
 if ($cfg['modo'] === '400') $rispondi(400, ['esito' => 'errore', 'messaggio' => 'Dati non validi (finto)']);
 
 // 1. token
