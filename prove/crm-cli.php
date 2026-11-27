@@ -12,7 +12,7 @@
  *   azzera              svuota la coda e toglie la configurazione (indirizzo, segreto, interruttore)
  *   accendi | spegni    accende o spegne l'addon (come Impostazioni > Addon)
  *   locale <host:porta> aggiunge CMS_WEBHOOK_LOCALE al config.local.php se manca; stampa quello in uso (per gli attacchi)
- *   evento <json>       moduli_inviato() con quei dati (un visitatore finto): l'invio parte alla fine dello script, come sul sito
+ *   evento <json|@file> moduli_inviato() con quei dati (un visitatore finto): l'invio parte alla fine dello script, come sul sito
  *   cfg                 la configurazione salvata (il segreto resta cifrato: stampa solo se c'è e se si decifra)
  *   sql "<query>"       righe in JSON ({p} = prefisso)
  */
@@ -120,7 +120,9 @@ switch ($cmd) {
         } else $out(['locale' => trim(explode(',', (string)CMS_WEBHOOK_LOCALE)[0]), 'aggiunto' => false]);
         break;
     case 'evento':
-        moduli_inviato((array)json_decode((string)($argv[3] ?? '{}'), true));
+        $j = (string)($argv[3] ?? '{}');
+        if (str_starts_with($j, '@')) $j = (string)file_get_contents(substr($j, 1)); // dati grandi: da un file (una riga di comando ha un limite)
+        moduli_inviato((array)json_decode($j, true));
         $out(['ok' => true]);
         break;
     case 'azzera':

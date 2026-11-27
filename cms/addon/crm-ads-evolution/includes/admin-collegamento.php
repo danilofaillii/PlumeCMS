@@ -23,15 +23,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($c['url'] === '' || $c['segreto'] === '') throw new InvalidArgumentException('prima incolla l\'indirizzo e il segreto del CRM e premi "Salva il collegamento".');
             $r = crm_prova();
             if (($r['stato'] ?? '') === 'inviato') flash('success', 'Collegamento riuscito: il CRM ha ricevuto il contatto di prova (e non lo ha salvato fra i contatti).');
-            else flash('error', 'Il collegamento non funziona: ' . preg_replace('/^risposta \d+: /', '', (string)($r['risposta'] ?? 'nessuna risposta.')) . (($r['codice'] ?? 0) ? ' (risposta ' . (int)$r['codice'] . ' del CRM)' : ''));
+            else flash('error', 'Il collegamento non funziona: ' . (string)($r['risposta'] ?? 'nessuna risposta.'));
             $ancora = 'prova';
         } elseif ($azione === 'riprova') {
             $id = is_string($_POST['id'] ?? null) && ctype_digit($_POST['id']) ? (int)$_POST['id'] : 0;
             if (!crm_cfg()['attivo']) throw new InvalidArgumentException('l\'invio al CRM è spento: accendilo qui sopra, poi premi Riprova.');
             $r = $id ? crm_riprova($id) : null;
             if (!$r) throw new InvalidArgumentException('questo invio non si può rimandare (è già consegnato, è una prova, o i suoi dati sono stati tolti dopo 30 giorni).');
-            if ($r['stato'] === 'inviato') flash('success', 'Consegnato al CRM: ' . preg_replace('/^risposta \d+: /', '', (string)$r['risposta']) . '.');
-            else flash('error', 'Non ancora consegnato: ' . preg_replace('/^risposta \d+: /', '', (string)$r['risposta']) . ($r['stato'] === 'in_coda' ? ' Riprovo da solo con il cron.' : ''));
+            if ($r['stato'] === 'inviato') flash('success', 'Consegnato al CRM: ' . (string)$r['risposta'] . '.');
+            else flash('error', 'Non ancora consegnato: ' . (string)$r['risposta'] . ($r['stato'] === 'in_coda' ? ' Riprovo da solo con il cron.' : ''));
             $ancora = 'registro';
         } else {
             throw new InvalidArgumentException('azione sconosciuta.');
@@ -72,6 +72,7 @@ $nomiTipo = ['form' => 'Form', 'prenotazione_richiesta' => 'Richiesta di prenota
 .crm-conti a{text-decoration:none}
 .crm-filtro{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:.8rem}
 .crm-risposta{font-size:.85rem;word-break:break-word}
+#crm-registro td.crm-risposta{min-width:14rem}
 [hidden]{display:none!important}
 </style>
 <p style="max-width:62rem">Ogni volta che un visitatore compila un form del sito e spunta la privacy (contatti, richiesta di prenotazione, iscrizione alla

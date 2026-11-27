@@ -286,7 +286,8 @@ function crm_esito(array $r, int $n, int $codice, string $letto, string $motivo,
         if ($n >= CRM_TENTATIVI_MAX || (int)$r['prova']) { $stato = (int)$r['prova'] ? 'errore' : 'non_consegnato'; $motivo .= (int)$r['prova'] ? '' : ' Fatti ' . $n . ' tentativi: non consegnato.'; }
         else $prossimo = date('Y-m-d H:i:s', time() + CRM_ATTESE[$n - 1]);
     }
-    $risposta = crm_testo(($codice ? 'risposta ' . $codice . ': ' : '') . $motivo, 300);
+    // La frase per il registro: il motivo in parole, con il codice del CRM in fondo quando non è un 2xx (e se il motivo non lo dice già).
+    $risposta = crm_testo($motivo . ($codice && ($codice < 200 || $codice >= 300) && !str_contains($motivo, (string)$codice) ? ' (risposta ' . $codice . ')' : ''), 300);
     db()->prepare('UPDATE ' . tbl('crm_ads_coda') . ' SET stato = ?, tentativi = ?, prossimo = ?, codice = ?, risposta = ?, visto = ?, aggiornato = NOW(), consegnato = ' . ($stato === 'inviato' ? 'NOW()' : 'consegnato') . ' WHERE id = ?')
         ->execute([$stato, $n, $prossimo, $codice, $risposta, in_array($stato, ['inviato', 'in_coda'], true) ? 1 : 0, (int)$r['id']]);
     $q = db()->prepare('SELECT * FROM ' . tbl('crm_ads_coda') . ' WHERE id = ?');

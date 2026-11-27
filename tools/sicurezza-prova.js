@@ -3957,7 +3957,9 @@ echo json_encode($o);
     const htmlReg58 = await (await admin.ctx.request.get(PAG58)).text();
     ok('2.41.0: il registro nel pannello mostra i testi del visitatore come testo (niente script)', !htmlReg58.includes('<script>alert(58)') && !htmlReg58.includes('onerror=alert(58)'));
     // Corpo sotto i 64 KB con 60 campi da 20.000 caratteri.
-    cli58('evento', JSON.stringify({ tipo: 'form', id: 1, nome: 'Grosso', pagina: '/', contatto: { email: 'grosso@esempio.it' }, campi: Array.from({ length: 60 }, (_, i) => ({ etichetta: 'Campo ' + i + ' ' + 'e'.repeat(300), valore: 'v'.repeat(20000) })), privacy: 'ok' }));
+    const grosso58 = path.join(DIRF58, 'grosso.json'); // oltre 1 MB: una riga di comando non lo porta, va in un file
+    fs.writeFileSync(grosso58, JSON.stringify({ tipo: 'form', id: 1, nome: 'Grosso', pagina: '/', contatto: { email: 'grosso@esempio.it' }, campi: Array.from({ length: 60 }, (_, i) => ({ etichetta: 'Campo ' + i + ' ' + 'e'.repeat(300), valore: 'v'.repeat(20000) })), privacy: 'ok' }));
+    cli58('evento', '@' + grosso58);
     const g58 = ricevuti58().slice(-1)[0] || {};
     ok('2.41.0: 60 campi enormi: al CRM al massimo 50 campi, etichette di 120 caratteri, corpo entro 64 KB, accettato', g58.corpo_byte <= 65536 && g58.corpo && g58.corpo.campi.length === 50 && g58.corpo.campi.every(c => c.etichetta.length <= 120) && g58.codice === 200, [g58.corpo_byte, g58.codice]);
     // Un form senza privacy (o senza captcha) da anonimo: niente in coda.
