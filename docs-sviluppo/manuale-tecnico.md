@@ -3613,6 +3613,17 @@ dashboard, cron, Installa ora): un pacchetto applicato con le voci `*_dopo_motor
 nuovo, che legge `file` + `file_dopo_motore` insieme e segna `secondo_tempo`. Con il motore nuovo già installato tutto avviene in un tempo.
 Un `.php` in `root/` resta soggetto alla firma anche in `file_dopo_motore` (le voci si uniscono prima dei controlli).
 
+**Quando il motore installato è bloccato** (28 novembre 2026, danilofailli.it 2.39.2): la pagina `tools/diagnosi-aggiornamenti.php` ha
+mostrato 75 scritture su 75 riuscite da una pagina qualsiasi (contenuti innocui, ponti, motore, in `includes/`, `moduli/` e
+`moduli/plume-motore/`), mentre dentro l'aggiornamento ogni scrittura del motore 2.39.2 (riga 755) è "Permission denied": l'antivirus
+dell'hosting blocca quel programma, non la cartella né il contenuto. Nessun pacchetto può aggirarlo, perché lo applica sempre lui.
+Due strade, fuori dal prodotto: `tools/aggiorna-ora.php` (a mano accanto a index.php, `?k=<chiave>`: prende l'ultimo pacchetto plumeCMS
+caricato, scrive il motore nuovo con nome provvisorio e rinomina, lo include e chiama `agg_applica()`), e il tema "Aggiorna plumeCMS"
+(`tools/tema-aggiorna/funzioni.php`, costruito da `tools/tema-aggiorna.py` in `releases/diagnosi/aggiorna-plumecms-<v>.zip` con lo zip di
+aggiornamento come `pacchetto.txt`): si carica da Editor > Temi con la finestra di un'ora di Sicurezza (lo scrive `temi_installa_zip()`, non
+il motore) e si apre con Anteprima; `funzioni.php` gira solo con `?tema=aggiorna-plumecms` da amministratore, scrive il motore, registra il
+pacchetto, lo applica e si toglie. Provato su un 2.39.2 col simulatore: 2.41.2 in 93 secondi, nessun file diverso, nessun errore.
+
 **Il ponte, seconda forma** (2.41.2): su danilofailli.it la 2.41.1 si è fermata su `modulo.php` (primo file PHP, nuovo) dopo aver scritto
 `motore.txt` (stesso codice del motore, 57 KB): il blocco dipende dal contenuto, non dall'ordine. L'antivirus dell'hosting rifiuta
 la scrittura diretta di un `.php` che sembra un dropper (legge un file e ne scrive un altro, con temporaneo, `chmod`, `random_bytes`;
