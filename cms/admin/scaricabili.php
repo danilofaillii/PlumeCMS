@@ -158,4 +158,24 @@ require_once __DIR__ . '/includes/admin-header.php';
     </div></div>
   </aside>
 </div>
+<?php
+// 2.42.0: le installazioni di plumeCMS contate in forma anonima (includes/installazioni.php). Solo sul sito ufficiale, cioè dove
+// la tabella ha righe; la pagina è già solo dell'amministratore (require_admin).
+$_inst = null;
+if (is_file(dirname(__DIR__) . '/includes/installazioni.php')) { require_once dirname(__DIR__) . '/includes/installazioni.php'; $_inst = installazioni_numeri(); }
+if ($_inst): ?>
+<div class="sc-scatola" id="dl-installazioni" style="margin-top:1.2rem"><h3>Installazioni di plumeCMS</h3><div class="sc-corpo">
+  <p style="margin:0 0 .8rem"><b><?= number_format($_inst['attive'], 0, ',', '.') ?></b> attive negli ultimi 30 giorni, <b><?= number_format($_inst['totale'], 0, ',', '.') ?></b> in tutto.</p>
+  <div class="sc-griglia" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">
+    <?php foreach (['versioni' => 'Per versione di plumeCMS', 'php' => 'Per versione di PHP'] as $_k => $_t): ?>
+    <table class="table" data-no-schede><caption style="text-align:left;font-weight:600;padding:.3rem 0"><?= h($_t) ?> (attive)</caption>
+      <thead><tr><th scope="col">Versione</th><th scope="col">Siti</th></tr></thead><tbody>
+      <?php foreach ($_inst[$_k] as $_v => $_n): ?><tr><td><?= h((string)$_v) ?></td><td><?= number_format($_n, 0, ',', '.') ?></td></tr><?php endforeach; ?>
+      <?php if (!$_inst[$_k]): ?><tr><td colspan="2">Nessuna installazione attiva negli ultimi 30 giorni.</td></tr><?php endif; ?>
+    </tbody></table>
+    <?php endforeach; ?>
+  </div>
+  <p class="hint">Ogni sito plumeCMS, una volta al giorno, chiede a questo sito se c'è una versione nuova e dice solo un numero casuale suo, la versione di plumeCMS e quella di PHP. Niente indirizzi, nomi, email o IP.</p>
+</div></div>
+<?php endif; unset($_inst, $_k, $_t, $_v, $_n); ?>
 <?php require_once __DIR__ . '/includes/admin-footer.php'; ?>

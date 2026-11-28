@@ -116,6 +116,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'versione_interruttore') {
             save_setting('versione_controllo', !empty($_POST['attivo']) ? '1' : '0');
             flash('success', !empty($_POST['attivo']) ? 'Il pannello controllerà da solo, una volta al giorno, se c\'è una versione nuova.' : 'Controllo automatico della versione spento.');
+        } elseif ($action === 'auto_salva') {
+            // 2.42.0: aggiornamenti automatici (includes/giro.php)
+            $ora = (int)($_POST['ora'] ?? 3);
+            if ($ora < 0 || $ora > 23) throw new RuntimeException('L\'ora va da 0 a 23.');
+            save_setting('aggiornamento_auto', !empty($_POST['attivo']) ? '1' : '0');
+            save_setting('aggiornamento_auto_ora', (string)$ora);
+            flash('success', !empty($_POST['attivo']) ? 'Aggiornamenti automatici accesi: una versione nuova si installa da sola dalle ore ' . $ora . ' (con lo snapshot prima e il ritorno indietro se qualcosa non va).' : 'Aggiornamenti automatici spenti: le versioni nuove le installi tu da questa pagina.');
+        } elseif ($action === 'auto_riprova') {
+            require_once dirname(__DIR__) . '/includes/giro.php';
+            $s = agg_auto_stato();
+            $s['fallita'] = '';
+            agg_auto_stato_salva($s);
+            if (!versione_installabile_qui()) throw new RuntimeException('Questo sito ha moduli suoi: le versioni nuove si installano con "Scarica e prepara".');
+            session_write_close();
+            ob_start();
+            versione_controlla(true);
+            $riga = agg_auto_giro('riprova');
+            ob_end_clean();
+            if (session_status() === PHP_SESSION_NONE) @session_start();
+            $ultima = agg_auto_stato()['registro'][0] ?? null;
+            $okR = $ultima && ($ultima['esito'] ?? '') === 'ok' && (int)($ultima['quando'] ?? 0) >= time() - 900;
+            flash($okR ? 'success' : 'error', 'Aggiornamento automatico: ' . $riga);
         } elseif ($action === 'applica_scaduti') {
             $righe = agg_applica_in_attesa();
             $esito = ['ok' => true, 'titolo' => 'Pacchetti in scadenza', 'log' => $righe ?: ['Nessun pacchetto da applicare oggi.']];
@@ -125,6 +147,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+require_once dirname(__DIR__) . '/includes/giro.php'; // 2.42.0: aggiornamenti automatici e giro quotidiano
+giro_ricorda_pannello();
+$autoStato = agg_auto_stato();
+$giro = giro_stato();
 $controlli  = agg_controlli();
 $versioneCache = versione_cache();
 $versioneNuova = versione_nuova();
@@ -205,6 +231,46 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
   <p class="agg-note">Il pannello chiede a <code><?= h(versione_sito()) ?></code> qual è l'ultima versione. Lo zip si scarica solo da lì, in HTTPS, e si usa solo se dimensione e impronta sha256 sono quelle annunciate.</p>
   <?php // 1.6.2: l'indirizzo del sito ufficiale non si scrive più qui: arriva con gli aggiornamenti (includes/versione-nuova.php). ?>
   <?php if (defined('CMS_AGGIORNAMENTI_URL')): ?><p class="agg-note">L'indirizzo è fissato nel file <code>config.local.php</code> (<code>CMS_AGGIORNAMENTI_URL</code>): serve solo alle prove.</p><?php endif; ?>
+</div>
+
+<?php /* 2.42.0: aggiornamenti automatici (includes/giro.php) */ $autoQui = versione_installabile_qui(); ?>
+<div class="agg-card" style="margin-bottom:1.2rem" id="auto">
+  <h2>Aggiornamenti automatici</h2>
+  <p class="agg-note" style="margin-top:0">Quando esce una versione nuova di <?= h(CMS_NOME) ?>, il sito la installa da solo: la scarica dal sito ufficiale, controlla che sia intera e originale, fa prima una copia di sicurezza (snapshot), la installa e poi apre la home e la pagina di accesso del pannello. Se qualcosa non va, rimette il sito com'era. Ti arriva un'email con l'esito, all'indirizzo degli avvisi.</p>
+  <?php if (!$autoQui): ?>
+  <p class="agg-note"><b>Su questo sito non parte:</b> il sito ha moduli suoi, che possono volere un pacchetto fatto apposta. Le versioni nuove le installi tu con "Scarica e prepara".</p>
+  <?php endif; ?>
+  <form method="post" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin-top:.7rem">
+    <?= csrf_field() ?><input type="hidden" name="action" value="auto_salva">
+    <label style="display:flex;gap:.4rem;align-items:center;margin:0"><input type="checkbox" name="attivo" value="1"<?= agg_auto_attivo() ? ' checked' : '' ?>> Installa da solo le versioni nuove</label>
+    <div class="form-group" style="margin:0"><label for="auto-ora">Dalle ore</label>
+      <select name="ora" id="auto-ora" aria-describedby="auto-ora-aiuto"><?php for ($o = 0; $o < 24; $o++): ?><option value="<?= $o ?>"<?= $o === agg_auto_ora() ? ' selected' : '' ?>><?= sprintf('%02d:00', $o) ?></option><?php endfor; ?></select></div>
+    <button class="agg-btn primary" type="submit">Salva gli aggiornamenti automatici</button>
+  </form>
+  <p class="agg-note" id="auto-ora-aiuto">L'ora vale per i giri che partono dalle visite e dalla dashboard; il cron del mattino, se c'è, installa al suo giro. Una versione che non si installa non viene riprovata da sola.</p>
+  <?php if ($autoStato['fallita'] !== '' && $autoQui): ?>
+  <div class="agg-esito ko" style="margin:.8rem 0 0" role="alert">
+    <strong>La versione <?= h($autoStato['fallita']) ?> non si è installata da sola.</strong> Il motivo è nel registro qui sotto. Il sito non la riprova finché non premi Riprova.
+    <form method="post" style="margin-top:.5rem" data-conferma="Riprovo a installare la versione <?= h($autoStato['fallita']) ?> adesso? Prima il pannello fa una copia di sicurezza; se qualcosa non va, rimette tutto com'era. Ci vuole circa un minuto: non chiudere la pagina.">
+      <?= csrf_field() ?><input type="hidden" name="action" value="auto_riprova"><button class="agg-btn primary" type="submit">Riprova</button></form>
+  </div>
+  <?php endif; ?>
+  <?php if ($autoStato['registro']): ?>
+  <details style="margin-top:.8rem"<?= $autoStato['fallita'] !== '' ? ' open' : '' ?>><summary>Registro degli aggiornamenti automatici</summary>
+  <table class="agg-table" style="margin-top:.5rem">
+    <thead><tr><th>Quando</th><th>Versione</th><th>Esito</th><th>Dettagli</th></tr></thead>
+    <tbody>
+    <?php foreach ($autoStato['registro'] as $r): ?>
+    <tr><td style="white-space:nowrap"><?= h(date('d/m/Y H:i', (int)($r['quando'] ?? 0))) ?></td><td><?= h(($r['da'] ?? '') . ' → ' . ($r['a'] ?? '')) ?></td>
+      <td><span class="agg-stato <?= ($r['esito'] ?? '') === 'ok' ? 'applicato' : 'fallito' ?>"><?= ($r['esito'] ?? '') === 'ok' ? 'installata' : 'non installata' ?></span></td>
+      <td><?= h(($r['esito'] ?? '') === 'ok' ? (string)($r['controllo'] ?? '') : ($r['motivo'] ?? '') . (!empty($r['tornato']) ? '. Il sito è rimasto com\'era.' : '')) ?></td></tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  </details>
+  <?php endif; ?>
+  <p class="agg-note"><?php if (!empty($giro['quando'])): ?>Ultimo giro di controllo il <?= h(date('d/m/Y H:i', (int)$giro['quando'])) ?> (<?= h(['visita' => 'partito da una visita al sito', 'pannello' => 'partito dalla dashboard', 'cron' => 'partito dal cron'][$giro['da'] ?? ''] ?? '') ?>).<?php else: ?>Il primo giro di controllo parte dal cron del mattino, dalla dashboard o, sui server che lo permettono, da una visita al sito.<?php endif; ?>
+    Una volta al giorno <?= h(CMS_NOME) ?> dice al sito ufficiale, in forma anonima, che esiste e che versione ha (un numero casuale, la versione di <?= h(CMS_NOME) ?> e quella di PHP: niente indirizzi, nomi o email).</p>
 </div>
 
 <?php if ($daApplicare): ?>
@@ -348,6 +414,7 @@ document.querySelectorAll('[data-invia-subito]').forEach(function (c) { c.addEve
     applica_scaduti: 'Applico i pacchetti in scadenza',
     carica:          'Carico il pacchetto',
     versione_prepara: 'Scarico la versione nuova dal sito ufficiale',
+    auto_riprova:    'Installo la versione nuova',
     snapshot:        'Creo lo snapshot'
   };
   var overlay = document.getElementById('agg-lavoro');

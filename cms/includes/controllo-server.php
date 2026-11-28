@@ -65,10 +65,14 @@ function server_controlli(): array {
     }
     // 2.6.0: con allow_url_fopen spento PHP non apre indirizzi https: niente "c'è una versione nuova" e Installa ora, niente
     // prove di questa pagina che chiamano il sito da fuori. Visto su plumecms.it.
+    // 2.42.0: la versione nuova, Installa ora e gli aggiornamenti automatici usano curl quando c'è e allow_url_fopen come riserva:
+    // basta una delle due.
     $fopen = filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN);
-    $php[] = $c('allow_url_fopen', $fopen ? 'ok' : 'ko', $fopen ? 'Acceso: il sito può chiamare altri siti (per esempio per sapere se c\'è una versione nuova).'
-            : 'Spento: il sito non può chiamare altri siti. Non funzionano "Nuova versione disponibile" e Installa ora, e alcune prove di questa pagina.',
-        $fopen ? '' : 'Accendilo dal pannello dell\'hosting: in cPanel, MultiPHP INI Editor, scegli il dominio e metti allow_url_fopen su On (Enabled). Poi ricarica questa pagina.');
+    $curl = function_exists('curl_init');
+    $php[] = $c('Chiamate verso altri siti (curl o allow_url_fopen)', ($fopen || $curl) ? 'ok' : 'ko',
+        ($fopen || $curl) ? 'Il sito può chiamare altri siti (per esempio per sapere se c\'è una versione nuova) con ' . ($curl && $fopen ? 'curl, e allow_url_fopen come riserva' : ($curl ? 'curl (allow_url_fopen è spento, ma basta curl)' : 'allow_url_fopen (curl manca, ma basta allow_url_fopen)')) . '.'
+            : 'Il sito non può chiamare altri siti: mancano sia l\'estensione curl sia allow_url_fopen. Non funzionano "Nuova versione disponibile", Installa ora, gli aggiornamenti automatici e alcune prove di questa pagina.',
+        ($fopen || $curl) ? '' : 'Basta una delle due: in cPanel accendi l\'estensione curl ("Seleziona versione PHP", scheda Estensioni) oppure, in MultiPHP INI Editor, metti allow_url_fopen su On (Enabled). Poi ricarica questa pagina.');
     // 2.16.1: il limite di caricamento, requisito di almeno 8 MB per i pacchetti di aggiornamento.
     $limB = (function (): int {
         $b = function (string $v): int { $v = trim($v); if ($v === '') return 0; $n = (float)$v; $u = strtolower(substr($v, -1));

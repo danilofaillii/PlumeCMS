@@ -43,6 +43,11 @@ function sito_rispondi(int $codice, string $tipo, string $corpo, array $intestaz
         try { cms_evento('sito_pagina_servita', $codice, (string)($GLOBALS['sito_percorso_404'] ?? '')); } catch (Throwable $e) { error_log('sito_pagina_servita: ' . $e->getMessage()); }
     }
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $corpo;
+    // 2.42.0: il giro quotidiano dalle visite (includes/giro.php), per i siti senza cron: solo dopo aver mandato la pagina
+    // (litespeed_finish_request o fastcgi_finish_request), al massimo una volta al giorno. Il visitatore non aspetta mai.
+    if ($tipo === 'text/html' && is_file(dirname(__DIR__) . '/includes/giro.php')) {
+        try { require_once dirname(__DIR__) . '/includes/giro.php'; if (function_exists('giro_da_visite')) giro_da_visite(); } catch (Throwable $e) { error_log('giro dalle visite: ' . $e->getMessage()); }
+    }
     exit;
 }
 

@@ -3715,6 +3715,9 @@ quel sito ha i suoi pacchetti costruiti con `--sito`.
 
 ### 19.6 "C'è una versione nuova" (dalla 1.3.0)
 
+Dalla 2.42.0 le chiamate passano da cURL (con gli stream come riserva), la richiesta porta il conteggio anonimo e il controllo
+parte anche dal giro quotidiano, con l'aggiornamento automatico: capitolo 57.
+
 Motore `includes/versione-nuova.php`. Il pannello chiede al sito ufficiale di plumeCMS l'ultima versione della serie
 `plumecms-ultima-aggiornamento`. Quale sito lo dice il codice (`versione_sito()`): `VERSIONE_SITO_UFFICIALE`
 (`includes/versione-nuova.php:30`, `https://plumecms.danilofailli.it`; fino alla 1.6.0 `https://duhtron.it/test`), e l'indirizzo
@@ -7794,3 +7797,111 @@ evento `modulo_inviato`, filtro `dashboard_avvisi`, passo `cron_spesso`. Il moto
 
 **Non provato**: il ricevitore vero del CRM (lo fa un'altra persona), un hosting con PHP-FPM o LiteSpeed (la pagina che arriva prima
 dell'invio), un CRM dietro un certificato vero (le prove usano `http` locale permesso da `CMS_WEBHOOK_LOCALE`).
+
+## 57. Giro quotidiano, aggiornamenti automatici, controllo dei file e conteggio anonimo (dalla 2.42.0)
+
+**Cosa fa.** La fase 1 della console per chi ha più siti (la console vera, su hubble.plumecms.it, è la fase 2 e non c'è ancora). Ogni
+sito, anche senza console: chiama il sito ufficiale con cURL, si fa contare in forma anonima, controlla una volta al giorno versione e
+file, e si aggiorna da solo con il ritorno indietro se il sito non risponde bene. Il motore dei pacchetti (`includes/aggiornamenti.php`)
+non cambia: formato dei pacchetti, `agg_secondo_tempo()` e il ponte (`AGG_PONTE`) restano com'erano.
+
+### 57.1 Chiamate verso il sito ufficiale con cURL (`includes/versione-nuova.php`)
+
+- `versione_http()` (`:85`): con `curl_init` usa `versione_http_curl()` (`:95`), altrimenti gli stream (`versione_http_stream()`,
+  `:137`, il codice di prima). Senza nessuna delle due l'errore dice che basta una delle due e dove accenderla in cPanel.
+- Gli stessi vincoli nei due modi: solo https (http con `CMS_AGGIORNAMENTI_HTTP_PROVA`), `CURLOPT_FOLLOWLOCATION` spento (un 3xx è
+  un errore), certificato verificato (`VERIFYPEER`, `VERIFYHOST 2`), `CURLOPT_PROXY ''` (come gli stream, nessun proxy
+  dall'ambiente), dimensione massima controllata nella funzione di scrittura (si interrompe oltre `$max`), un codice diverso da 200
+  ferma la scrittura, lo zip si scrive su file. Tempi: JSON `VERSIONE_TIMEOUT` totale; zip 600 s totali con il limite di velocità
+  (512 byte/s per `$timeout` secondi). Errori cURL tradotti: certificato (35, 51, 58, 60...), lentezza (28), "non risponde" il resto.
+- `CMS_VERSIONE_SENZA_CURL` (solo prove) fa usare gli stream anche dove c'è cURL.
+- Controlla il server (`includes/controllo-server.php:71`): la riga "Chiamate verso altri siti (curl o allow_url_fopen)" è verde con
+  una delle due.
+
+### 57.2 Conteggio anonimo
+
+- Sul sito: `installazione_id()` (`includes/versione-nuova.php:186`), impostazione `installazione_id`, 32 esadecimali da
+  `random_bytes(16)` creati al primo uso, mai derivati dall'indirizzo. `versione_conteggio()` (`:195`) dà i soli `i`, `cms`
+  (la versione, se ha la forma giusta) e `php` (maggiore.minore); `versione_chiedi()` li aggiunge alla richiesta (`:204`).
+  Nessun indirizzo, nome o email; User-Agent `plumeCMS/<versione>` come prima.
+- Sul sito ufficiale: `api/versione.php` (`:34`) chiama `installazioni_registra($_GET)` solo con `i` presente e solo dopo aver
+  trovato la serie chiesta (un sito che non distribuisce plumeCMS non conta niente). La risposta è identica a prima, anche con un
+  errore (che va nel log).
+- `includes/installazioni.php`: `installazioni_installa()` (`:21`, tabella `<prefisso>installazioni`: `id` CHAR(32) chiave,
+  `versione` VARCHAR(20), `php` VARCHAR(10), `primo`, `ultimo`; utf8mb4; nata al primo uso), `installazioni_valori()` (`:38`: `i`
+  solo `^[0-9a-f]{32}$`, versione `^\d{1,4}(\.\d{1,4}){1,3}$` fino a 20 caratteri, php `^\d{1,2}\.\d{1,2}$`; un valore che non va
+  si salva vuoto), `installazioni_registra()` (`:49`: aggiorna se l'id c'è; altrimenti inserisce, al massimo
+  `INSTALLAZIONI_NUOVE_GIORNO` = 2000 righe nuove al giorno contro chi inventa numeri). Mai l'IP: non c'è una colonna dove metterlo.
+- `installazioni_numeri()` (`:73`): null se la tabella non c'è o è vuota; altrimenti totale, attive negli ultimi 30 giorni, per
+  versione e per PHP (fra le attive). Il riquadro "Installazioni di plumeCMS" in Download (`admin/scaricabili.php:165`, la pagina è
+  solo dell'amministratore) esce solo con dei numeri.
+- Limite noto: una Copia del sito rimessa su un altro dominio porta con sé `installazione_id`, quindi i due siti contano come uno.
+
+### 57.3 Il giro quotidiano (`includes/giro.php`)
+
+- Stato in `aggiornamenti/giro.json` (`giro_stato()`, `:42`): `ultimo` (ultimo giro completo), `prossimo`, `quando`, `da`, `righe`.
+  `giro_dovuto()` (`:53`) legge solo questo file: una visita che non deve fare niente non tocca il database.
+- `giro_esegui($da, $conAggiornamento)` (`:98`): blocco su file non bloccante `aggiornamenti/.giro.lock`; ricontrolla `giro_dovuto()`
+  (salvo `cron`); scrive subito `prossimo` = adesso più un'ora (un errore a metà non fa ripartire il giro a ogni visita); se l'ultimo
+  giro completo ha più di 24 ore (o dal cron) `versione_controlla(true)` (con il conteggio) e `impronte_controlla()`; con
+  `$conAggiornamento` `agg_auto_giro()`; poi `prossimo` da `giro_prossimo()` (`:154`): 24 ore dopo l'ultimo, prima se una versione
+  nuova aspetta l'ora scelta (alle `aggiornamento_auto_ora`:00 di oggi, o fra un'ora se l'ora c'è già ma non si è installato).
+  `display_errors` spento durante il giro; errori nel log.
+- Da dove parte:
+  - visite: `sito_rispondi()` in `sito/index.php` (`:49`), dopo l'`echo` di una pagina HTML, chiama `giro_da_visite()` (`:72`):
+    solo con `litespeed_finish_request` o `fastcgi_finish_request` (`giro_finisce_prima()`, `:58`; `CMS_GIRO_PROVA` solo per le
+    prove), poi `giro_manda_pagina()` (`:63`: chiude la sessione, svuota i buffer, finish_request) e il giro con l'aggiornamento.
+    Nessun parametro lo fa partire: solo l'ora in `giro.json`.
+  - cron: `cron_giornaliero()` passo 5 (`includes/cron.php:103`), sempre (`giro_esegui('cron', ...)`); dal pulsante "Esegui adesso"
+    del pannello senza installazione.
+  - dashboard: `admin/index.php:82` registra `giro_dal_pannello()` (`:83`) con `register_shutdown_function` se il giro è dovuto:
+    la pagina esce intera (buffer svuotati, sessione chiusa), poi il giro; l'installazione solo con finish_request.
+- `giro_ricorda_pannello()` (`:321`) salva in `pannello_url` l'indirizzo del pannello quando lo apre l'amministratore (dashboard,
+  Aggiornamenti): dal cron `cms_url_pannello()` è sbagliato (da riga di comando `cms_base()` ricava dal `SCRIPT_NAME` il percorso
+  del file sul disco, difetto vecchio non toccato), e `giro_url_pannello()` (`:313`) usa quello salvato o, senza, l'indirizzo del
+  sito più `/admin/`.
+
+### 57.4 Aggiornamento automatico
+
+- Impostazioni: `aggiornamento_auto` (assente = acceso, anche sui siti aggiornati), `aggiornamento_auto_ora` (0-23, assente = 3),
+  `aggiornamento_auto_stato` (JSON: `fallita` = la versione da non riprovare da sola, `registro` = ultime `GIRO_REGISTRO` voci con
+  quando, da, a, esito, motivo, controllo, origine, tornato). Funzioni `agg_auto_attivo()` (`:171`), `agg_auto_ora()` (`:176`),
+  `agg_auto_stato()` (`:182`), `agg_auto_in_attesa()` (`:193`).
+- `agg_auto_giro($da)` (`:202`): spento, sito con moduli suoi (`versione_installabile_qui()`), nessuna versione nuova in
+  `versione_cache()`, versione già fallita (salvo `riprova`), ora non ancora arrivata (salvo `cron` e `riprova`), un altro pacchetto
+  `in_attesa` che non è quello della versione nuova: si ferma e lo dice in una riga. Poi blocco `aggiornamenti/.auto.lock`.
+- `agg_auto_installa()` (`:227`): controllo della home e del pannello **prima** (se il sito dava già un errore, lo stesso errore dopo
+  non fa tornare indietro); `versione_scarica_e_prepara()` (dimensione e sha256, come Installa ora); `agg_applica()` (snapshot e
+  ripristino suoi); `GIRO_ATTESA_CONTROLLO` = 3 secondi (l'opcache del server web rilegge i file dopo `revalidate_freq`; su un
+  hosting con `validate_timestamps` spento il controllo può vedere ancora i file di prima); controllo dopo con
+  `agg_auto_controllo_dopo()` (`:293`): `agg_auto_prova_pagina()` (`:328`) chiama la home e `admin/login.php` con cURL (o stream),
+  senza rimandi, 15 secondi; 5xx o il titolo "Torno subito" / "Qualcosa non ha funzionato" = guasto; nessuna risposta (connessione
+  rifiutata, loopback bloccato, tempo scaduto, indirizzo sconosciuto) = "controllo dopo non possibile", e la versione si tiene.
+  Guasto: `agg_ripristina()` dello snapshot del pacchetto, pacchetto segnato `fallito` con le righe del ripristino. Lo stato si
+  scrive dopo il ripristino (che rimette anche le impostazioni dello snapshot). Riuscito: `impronte_controlla()` subito.
+  `CMS_AGG_CONTROLLO_PROVA` (solo prove) cambia l'indirizzo chiamato.
+- `agg_auto_email()` (`:364`): a `posta_notifica_email()`, testo semplice, tipo `aggiornamento` nel registro della posta.
+- Pannello (`admin/aggiornamenti.php`): riquadro `#auto` (`:237`) con interruttore, "Dalle ore", avviso della versione fallita con
+  **Riprova** (`auto_riprova`, `:126`: azzera `fallita`, `versione_controlla(true)`, `agg_auto_giro('riprova')` con la sessione
+  chiusa), registro, ultimo giro e la frase sul conteggio; `auto_salva` (`:119`) rifiuta un'ora fuori da 0-23. Solo amministratore
+  e CSRF (`require_admin`, `verify_csrf` della pagina).
+
+### 57.5 Controllo dei file (`includes/impronte.php`)
+
+- `tools/cms-pacchetto.py` scrive `includes/impronte.json` (`IMPRONTE`, `impronte()`): `{"versione", "file": {percorso: sha256}}` di
+  ogni file spedito tranne `README.md` e `INSTALLA.md` (il pacchetto di aggiornamento non li porta). Nello zip completo e nel
+  pacchetto di aggiornamento, dove sta in `file_dopo_motore` (mai in `file`). Sta in `includes/`, vietata dal web.
+- `impronte_controlla()` (`:46`): file elencati cambiati o mancanti (i mancanti sotto `docs/` e `install/` non contano: la cartella
+  install si toglie da Sicurezza), PHP in più in `IMPRONTE_CARTELLE_PHP` (includes, admin, api, sito, addon) fuori elenco, esclusi
+  `includes/config.local*.php`. La versione si legge dal file `VERSIONE` sul disco (dopo un aggiornamento nella stessa richiesta
+  `cms_versione()` dice ancora quella di prima). Risultato in `file_controllo` (elenchi fino a 200 voci, i numeri interi).
+  `impronte_attuale()` (`:98`) vale solo per la versione di adesso; `impronte_differenze()` (`:103`).
+- Dove si vede: Sicurezza > Stato, riquadro `#file-cms` (`admin/sicurezza.php:151`) con **Controlla adesso** (`file_controlla`,
+  `:67`); avviso nella dashboard (`admin/index.php:79`). Senza `impronte.json` il riquadro lo dice.
+
+### 57.6 Prove
+
+| Prova | Cosa |
+|---|---|
+| `prove/prova-hubble-fase1.js` (con `prove/hubble-cli.php`, `prove/finto-ufficiale.php` con `FINTO_RICHIESTE`, `prove/smtp-finto.py`) | cURL con allow_url_fopen spento, conteggio contro un plumeCMS ufficiale vero (riga, colonne, niente IP, id stabile, numeri cattivi), cosa porta la richiesta, riserva con gli stream, riquadro installazioni, giro dalle visite una volta in 24 ore e non senza finish_request, aggiornamento riuscito, guasto con ritorno indietro, niente nuovo tentativo, Riprova, spento, sito con un modulo, ora non arrivata (con `CMS_FUSO`), dashboard senza installazione, controllo dopo non possibile, email, controllo dei file, senza `impronte.json` |
+| gruppo 59 di `tools/sicurezza-prova.js` | numeri d'installazione falsi, SQL e HTML nei campi, valori lunghi, nessun IP, POST, riquadri solo dell'amministratore, file del giro e impronte non raggiungibili, giro non forzabile da un visitatore, CSRF e ruoli su aggiornamenti automatici e controllo dei file |

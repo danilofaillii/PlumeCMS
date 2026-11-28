@@ -20,6 +20,10 @@ Requisiti: PHP 8.2 o più recente (collaudato con 8.4) con PDO MySQL, mbstring, 
 Apache con mod_rewrite oppure Nginx; limite di caricamento (`upload_max_filesize` e `post_max_size`) di almeno 8 MB per i
 pacchetti di aggiornamento. Nessuna libreria esterna da installare: Quill e SortableJS sono dentro.
 
+Aggiornamenti automatici (dalla 2.42.0, accesi di partenza, si spengono in Impostazioni > Aggiornamenti) e controllo dei file
+del CMS (Impostazioni > Sicurezza). Una volta al giorno plumeCMS dice a plumecms.it, in forma anonima, che esiste e che
+versione ha: un numero casuale del sito, la versione di plumeCMS e quella di PHP; niente indirizzi, nomi, email o IP.
+
 ## Licenza
 
 plumeCMS è software libero: puoi usarlo, studiarlo, modificarlo e ridistribuirlo secondo i termini della

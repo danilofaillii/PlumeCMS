@@ -30,7 +30,8 @@ CARTELLE = ['includes', 'admin', 'sito', 'api', 'share', 'install', 'assets/css'
 FILE_RADICE = ['index.php', 'cron-daily.php', 'cron-newsletter.php', 'VERSIONE', 'CHANGELOG.md', 'README.md', 'INSTALLA.md', 'LICENSE']
 DOCS = ['manuale-uso.md', 'manuale-temi.md']  # 1.6.4: nel prodotto solo i due manuali; il resto sta in docs-sviluppo/ del repository
 VUOTE = ['uploads', 'logs', 'aggiornamenti', 'moduli', 'temi']
-ESCLUDI_PREFISSI = ('moduli/danilofailli/', 'moduli/addon-attivi.json', 'includes/config.local.php', 'install/.installato', 'admin/infographics/')
+ESCLUDI_PREFISSI = ('moduli/danilofailli/', 'moduli/addon-attivi.json', 'includes/config.local.php', 'install/.installato', 'admin/infographics/',
+                    'includes/impronte.json')
 # I file ponte verso il modulo di danilofailli.it: nel prodotto non c'è il modulo, quindi non ci sono nemmeno loro.
 SHIM = {
     'admin': ['test', 'test-statistiche', 'burnout-dashboard', 'social-copy', 'diagnosi-articoli', 'importa-sql', 'import-articles', 'export-articles-sql',
@@ -129,6 +130,23 @@ def scrivi_voce(z, nome, dati):
     z.writestr(info, dati, compresslevel=9)
 
 
+# 2.42.0: l'elenco dei file spediti con il loro sha256 (includes/impronte.json, letto da includes/impronte.php per il controllo dei
+# file del CMS). README.md e INSTALLA.md non ci sono: il pacchetto di aggiornamento non li porta, e un sito aggiornato li avrebbe "cambiati".
+IMPRONTE = 'includes/impronte.json'
+IMPRONTE_FUORI = ('README.md', 'INSTALLA.md')
+
+
+def impronte(versione, file):
+    import hashlib
+    elenco = {}
+    for rel in file:
+        if rel in IMPRONTE_FUORI:
+            continue
+        with open(os.path.join(SITE, rel), 'rb') as f:
+            elenco[rel] = hashlib.sha256(f.read()).hexdigest()
+    return json.dumps({'versione': versione, 'file': elenco}, ensure_ascii=False, indent=0, sort_keys=True).encode('utf-8')
+
+
 def scrivi_prodotto(versione, dest):
     file = elenco_file()
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -138,6 +156,7 @@ def scrivi_prodotto(versione, dest):
                 dati = f.read()
             controlla(rel, dati)
             scrivi_voce(z, rel, dati)
+        scrivi_voce(z, IMPRONTE, impronte(versione, file))
         scrivi_voce(z, '.htaccess', htaccess_radice())
         gia = set(z.namelist())
         for d in VUOTE:
@@ -182,7 +201,8 @@ def scrivi_aggiornamento(versione, file, dest):
         # far rifiutare il motore stesso. Due file che non ci sono non hanno copia: il motore vecchio li scrive (prima il testo,
         # poi l'unico PHP) e il modulo del ponte mette il motore al suo posto alla pagina dopo (tools/motore-ponte/modulo.php).
         'file': [{'da': 'file/ponte/motore.txt', 'a': f'new/{PONTE}/motore.txt'}, {'da': 'file/ponte/modulo.php', 'a': f'new/{PONTE}/modulo.php'}],
-        'file_dopo_motore': [{'da': f'file/{rel}', 'a': f'new/{rel}'} for rel in file if rel not in ('README.md', 'INSTALLA.md')],
+        'file_dopo_motore': [{'da': f'file/{rel}', 'a': f'new/{rel}'} for rel in file if rel not in ('README.md', 'INSTALLA.md')]
+            + [{'da': f'file/{IMPRONTE}', 'a': f'new/{IMPRONTE}'}],  # 2.42.0: l'elenco dei file, sempre dopo il motore
         'elimina': [],
         'elimina_dopo_motore': [f'new/{rel}' for rel in TOLTI if rel not in file],
         'note': f'Versione {versione}. Il pacchetto sostituisce i file del CMS e lascia moduli, immagini, configurazione e database.',
@@ -191,6 +211,7 @@ def scrivi_aggiornamento(versione, file, dest):
         z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
         for rel in file:
             z.write(os.path.join(SITE, rel), f'file/{rel}')
+        z.writestr(f'file/{IMPRONTE}', impronte(versione, file))
         z.write(os.path.join(SITE, 'includes/aggiornamenti.php'), 'file/ponte/motore.txt')
         z.write(os.path.join(REPO, 'tools/motore-ponte/modulo.php'), 'file/ponte/modulo.php')
 

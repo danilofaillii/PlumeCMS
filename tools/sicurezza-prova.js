@@ -4016,6 +4016,80 @@ echo json_encode($o);
     if (!eraAcceso58) cli58('spegni');
   } else console.log('--  CRM Ads Evolution (2.41.0): saltato (serve CMS_DIR con l\'addon)');
 
+  // === 59. (2.42.0) conteggio anonimo delle installazioni, giro quotidiano, aggiornamenti automatici e controllo dei file.
+  //          Serve CMS_DIR. Mette per un momento un file nella serie plumecms-ultima-aggiornamento (così il sito conta, come il
+  //          sito ufficiale) e alla fine lo toglie, con la tabella delle installazioni se prima non c'era.
+  if (process.env.CMS_DIR) {
+    const fs = require('fs'), path = require('path'), cp59 = require('child_process');
+    const DIR = process.env.CMS_DIR;
+    const cli59 = (...a) => cp59.execFileSync('php', [path.join(__dirname, '..', 'prove', 'hubble-cli.php'), DIR, ...a], { encoding: 'utf8' }).trim();
+    const tabPrima59 = cli59('uno', "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{p}installazioni'") === '1';
+    const scar59 = path.join(DIR, 'uploads/scaricabili'); fs.mkdirSync(scar59, { recursive: true });
+    const zip59 = path.join(scar59, 'plumecms-9.9.59-aggiornamento.zip'); fs.writeFileSync(zip59, 'PK prova del gruppo 59');
+    const anon59 = await browser.newContext();
+    const V59 = BASE + PAN + '/api/versione.php?serie=plumecms-ultima-aggiornamento';
+    const righe59 = () => +(cli59('uno', 'SELECT COUNT(*) FROM {p}installazioni') || 0);
+    const buona59 = await (await anon59.request.get(V59)).text();
+    const prima59 = righe59();
+    const cattivi59 = ["i=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'", "i=' OR 1=1 -- ", 'i=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'i=' + 'a'.repeat(31), 'i=' + 'a'.repeat(33), 'i[]=' + 'a'.repeat(32),
+      'i=' + 'a'.repeat(32) + '%00', 'i=' + 'a'.repeat(32) + '%0A', 'i=' + encodeURIComponent('<script>alert(59)</script>')];
+    let uguali59 = true;
+    for (const q of cattivi59) { const t = await (await anon59.request.get(V59 + '&' + q)).text(); if (t !== buona59) uguali59 = false; }
+    ok('2.42.0: numeri d\'installazione falsi (apici, SQL, maiuscole, lunghezze, array, byte nullo, a capo, HTML): nessuna riga, risposta identica', righe59() === prima59 && uguali59, [prima59, righe59()]);
+    const id59 = '59'.repeat(16);
+    const r59 = await anon59.request.get(V59 + `&i=${id59}&cms=${encodeURIComponent("1.0'; DROP TABLE cms_users; --")}&php=${encodeURIComponent('8.4<img src=x>')}`, { headers: { 'X-Forwarded-For': '203.0.113.59', 'Client-Ip': '198.51.100.59', 'Referer': 'https://spia.esempio/', 'User-Agent': 'Mozilla/5.0 (prova 59)' } });
+    const riga59 = cli59('uno', `SELECT CONCAT_WS('|', id, versione, php, primo, ultimo) FROM {p}installazioni WHERE id = '${id59}'`);
+    ok('2.42.0: versione con SQL e PHP con HTML si salvano vuoti; la risposta resta quella di sempre', (await r59.text()) === buona59 && riga59.startsWith(id59 + '||'), riga59);
+    const tutto59 = cli59('uno', "SELECT GROUP_CONCAT(CONCAT_WS('|', id, versione, php) SEPARATOR ';') FROM {p}installazioni");
+    const col59 = cli59('uno', "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY ORDINAL_POSITION) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{p}installazioni'");
+    ok('2.42.0: nessun IP, referer o browser salvato (colonne solo id, versione, php, primo, ultimo)', col59 === 'id,versione,php,primo,ultimo' && !/203\.0\.113|198\.51\.100|127\.0\.0\.1|spia|Mozilla/.test(tutto59), col59);
+    ok('2.42.0: la tabella degli utenti c\'è ancora', +cli59('uno', 'SELECT COUNT(*) FROM {p}users') > 0);
+    const lungo59 = await anon59.request.get(V59 + `&i=${'5a'.repeat(16)}&cms=${'1.'.repeat(5000)}1&php=${'8'.repeat(5000)}`);
+    ok('2.42.0: valori lunghissimi: riga con versione e PHP vuoti, nessun errore', lungo59.status() === 200 && cli59('uno', `SELECT CONCAT(versione, '|', php) FROM {p}installazioni WHERE id = '${'5a'.repeat(16)}'`) === '|');
+    const post59 = await anon59.request.post(V59 + `&i=${'5b'.repeat(16)}`);
+    ok('2.42.0: un POST non conta (405)', post59.status() === 405 && cli59('uno', `SELECT COUNT(*) FROM {p}installazioni WHERE id = '${'5b'.repeat(16)}'`) === '0');
+    // Il riquadro delle installazioni: solo l'amministratore
+    const redScar59 = await red.ctx.request.get(ADMIN + '/scaricabili.php', { maxRedirects: 0 });
+    const anonScar59 = await anon59.request.get(ADMIN + '/scaricabili.php', { maxRedirects: 0 });
+    const admScar59 = await (await admin.ctx.request.get(ADMIN + '/scaricabili.php')).text();
+    ok('2.42.0: riquadro "Installazioni di plumeCMS": lo vede l\'amministratore, non il redattore né un anonimo', admScar59.includes('id="dl-installazioni"') && !(redScar59.status() === 200 && (await redScar59.text()).includes('dl-installazioni')) && anonScar59.status() !== 200, [redScar59.status(), anonScar59.status()]);
+    // File che non si aprono dal web
+    const vietati59 = ['/includes/impronte.json', '/aggiornamenti/giro.json', '/aggiornamenti/.giro.lock', '/aggiornamenti/.auto.lock'];
+    const stati59 = []; for (const u of vietati59) stati59.push((await anon59.request.get(BASE + PAN + u, { maxRedirects: 0 })).status());
+    ok('2.42.0: impronte.json, giro.json e i blocchi del giro non si aprono dal web', stati59.every(x => x === 403 || x === 404), stati59);
+    // Il giro dalle visite non si forza
+    const giroF59 = path.join(DIR, 'aggiornamenti/giro.json');
+    const giroPrima59 = fs.existsSync(giroF59) ? fs.readFileSync(giroF59, 'utf8') : null;
+    const fermo59 = JSON.stringify({ ultimo: Math.floor(Date.now() / 1000), prossimo: Math.floor(Date.now() / 1000) + 86400, quando: 1, da: 'prova59' });
+    fs.writeFileSync(giroF59, fermo59);
+    for (const u of ['/', '/?giro=1', '/?prossimo=0&forza=1', '/?cron=1&token=x', '/cron-daily.php', '/cron-daily.php?token=' + 'a'.repeat(40)]) await anon59.request.get(BASE + PAN + u, { maxRedirects: 0, headers: { 'X-Forwarded-For': '127.0.0.1', 'X-Cron-Token': 'x'.repeat(40) } });
+    await anon59.request.post(BASE + PAN + '/', { form: { giro: '1', prossimo: '0' }, maxRedirects: 0 });
+    ok('2.42.0: un visitatore non fa partire il giro quotidiano (parametri, intestazioni, cron dal web)', fs.readFileSync(giroF59, 'utf8') === fermo59);
+    if (giroPrima59 === null) fs.rmSync(giroF59, { force: true }); else fs.writeFileSync(giroF59, giroPrima59);
+    // Aggiornamenti automatici e controllo dei file: solo l'amministratore, con il CSRF
+    const autoPrima59 = [cli59('leggi', 'aggiornamento_auto'), cli59('leggi', 'aggiornamento_auto_ora')].join('|');
+    const regPrima59 = cli59('leggi', 'aggiornamento_auto_stato') + '#' + cli59('leggi', 'file_controllo');
+    const tRed59 = await tokenDi(red.p, ADMIN + '/index.php');
+    const HF59 = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    await post(red.p, ADMIN + '/aggiornamenti.php', new URLSearchParams({ _csrf: tRed59, action: 'auto_salva', ora: '7' }).toString(), HF59);
+    const rRip59 = await post(red.p, ADMIN + '/aggiornamenti.php', new URLSearchParams({ _csrf: tRed59, action: 'auto_riprova' }).toString(), HF59);
+    const rFile59 = await post(red.p, ADMIN + '/sicurezza.php', new URLSearchParams({ _csrf: tRed59, azione: 'file_controlla' }).toString(), HF59);
+    const tAdm59 = await tokenDi(admin.p, ADMIN + '/aggiornamenti.php');
+    await post(admin.p, ADMIN + '/aggiornamenti.php', new URLSearchParams({ _csrf: 'sbagliato' + tAdm59.slice(9), action: 'auto_salva', ora: '7' }).toString(), HF59);
+    ok('2.42.0: il redattore (e l\'amministratore con un CSRF sbagliato) non spengono né spostano gli aggiornamenti automatici', [cli59('leggi', 'aggiornamento_auto'), cli59('leggi', 'aggiornamento_auto_ora')].join('|') === autoPrima59, autoPrima59);
+    ok('2.42.0: il redattore non lancia Riprova né il controllo dei file (registro e risultato del controllo invariati)', cli59('leggi', 'aggiornamento_auto_stato') + '#' + cli59('leggi', 'file_controllo') === regPrima59 && !/Controllo fatto/.test(rFile59.body), [rRip59.status, rFile59.status]);
+    await post(admin.p, ADMIN + '/aggiornamenti.php', new URLSearchParams({ _csrf: tAdm59, action: 'auto_salva', attivo: '1', ora: '99' }).toString(), HF59);
+    await post(admin.p, ADMIN + '/aggiornamenti.php', new URLSearchParams({ _csrf: tAdm59, action: 'auto_salva', attivo: '1', ora: '-1' }).toString(), HF59);
+    ok('2.42.0: un\'ora fuori da 0-23 non si salva', [cli59('leggi', 'aggiornamento_auto'), cli59('leggi', 'aggiornamento_auto_ora')].join('|') === autoPrima59);
+    const sicRed59 = await red.ctx.request.get(ADMIN + '/sicurezza.php', { maxRedirects: 0 });
+    ok('2.42.0: il riquadro "File del CMS" non si apre da redattore', !(sicRed59.status() === 200 && (await sicRed59.text()).includes('id="file-cms"')), sicRed59.status());
+    // pulizia
+    fs.rmSync(zip59, { force: true });
+    cli59('esegui', `DELETE FROM {p}installazioni WHERE id IN ('${id59}', '${'5a'.repeat(16)}', '${'5b'.repeat(16)}')`);
+    if (!tabPrima59) cli59('esegui', 'DROP TABLE IF EXISTS {p}installazioni');
+    await anon59.close();
+  } else console.log('--  conteggio, giro e aggiornamenti automatici (2.42.0): saltati (serve CMS_DIR)');
+
   // === pulizia: elimina il redattore di prova
   {
     await admin.p.goto(ADMIN + '/utenti.php', { waitUntil: 'networkidle' });

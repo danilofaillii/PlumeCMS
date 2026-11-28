@@ -70,6 +70,19 @@ if ($dbAdmin && function_exists('nl_passi_senza_modello')) {
 
 // 2.41.0: gli avvisi degli addon (CRM Ads Evolution: contatti non consegnati), solo per l'amministratore.
 if ($dbAdmin) { try { $avvisi = (array)cms_filtro('dashboard_avvisi', $avvisi); } catch (Throwable $e) { error_log('dashboard, avvisi degli addon: ' . $e->getMessage()); } }
+// 2.42.0: il controllo dei file del CMS (includes/impronte.php) ha trovato differenze; e il giro quotidiano a fine pagina
+// (includes/giro.php: versione con il conteggio anonimo, file, aggiornamento automatico se il server manda la pagina prima).
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/giro.php')) {
+    try {
+        require_once dirname(__DIR__) . '/includes/impronte.php';
+        $_imp = impronte_ultimo();
+        if (($_n = impronte_differenze($_imp)) > 0) $avvisi[] = ['Il controllo dei file del CMS ha trovato ' . $_n . ($_n === 1 ? ' differenza' : ' differenze') . ' (file cambiati, mancanti o file PHP in più): guarda l\'elenco.', 'sicurezza.php#file-cms'];
+        require_once dirname(__DIR__) . '/includes/giro.php';
+        giro_ricorda_pannello();
+        if (giro_dovuto()) register_shutdown_function('giro_dal_pannello');
+    } catch (Throwable $e) { error_log('dashboard, giro quotidiano: ' . $e->getMessage()); }
+    unset($_imp, $_n);
+}
 if (!$dbAdmin) $avvisi = [];
 // 1.3.0: c'è una versione nuova di plumeCMS? Solo per l'amministratore, da quello che il pannello sa già (includes/versione-nuova.php).
 $versioneNuova = null; $versioneDaControllare = false;

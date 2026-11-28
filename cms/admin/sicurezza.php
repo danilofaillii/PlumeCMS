@@ -64,6 +64,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', 'Finestra chiusa.');
                 $scheda = 'impostazioni';
                 break;
+            case 'file_controlla':
+                // 2.42.0: il controllo dei file del CMS, adesso (includes/impronte.php)
+                require_once dirname(__DIR__) . '/includes/impronte.php';
+                $r = impronte_controlla();
+                $nDiff = impronte_differenze($r);
+                if (!empty($r['senza_impronte'])) flash('info', 'Su questo sito manca l\'elenco dei file (arriva con il prossimo aggiornamento di ' . CMS_NOME . '): per ora il controllo non si può fare.');
+                elseif ($r['errore'] !== '') flash('error', 'Controllo dei file non riuscito: ' . $r['errore']);
+                else flash($nDiff ? 'error' : 'success', $nDiff ? 'Controllo fatto: ' . $nDiff . ($nDiff === 1 ? ' differenza' : ' differenze') . ', l\'elenco è nel riquadro "File del CMS".' : 'Controllo fatto: i ' . $r['controllati'] . ' file del CMS sono quelli originali e non ci sono file PHP in più.');
+                header('Location: sicurezza.php?scheda=stato#file-cms');
+                exit;
             case 'csp_svuota':
                 db()->exec('DELETE FROM ' . tbl('sicurezza_csp'));
                 flash('success', 'Rapporti CSP cancellati: i prossimi arrivano puliti.');
@@ -118,6 +128,7 @@ $schede = ['stato' => 'Stato', 'impostazioni' => 'Impostazioni', 'registro' => '
 .sic-filtri { display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-end; margin-bottom:1rem } .sic-filtri label { font-size:.78rem; display:block; color:var(--text-muted) }
 .sic-filtri input, .sic-filtri select { padding:.4rem .5rem; border:1px solid var(--border); border-radius:6px }
 .sic-tab td, .sic-tab th { font-size:.84rem; vertical-align:top } .sic-mono { font-family:ui-monospace,monospace; font-size:.8rem }
+#file-cms p { font-size:.9rem; margin:.4rem 0 }
 </style>
 <div class="sic-schede"><?php foreach ($schede as $k => $n): ?><a href="sicurezza.php?scheda=<?= $k ?>" class="<?= $scheda === $k ? 'attiva' : '' ?>"><?= h($n) ?></a><?php endforeach; ?></div>
 
@@ -133,6 +144,31 @@ $schede = ['stato' => 'Stato', 'impostazioni' => 'Impostazioni', 'registro' => '
       <?php endif; ?>
     </div></div>
   <?php endforeach; ?>
+  </div>
+
+  <?php /* 2.42.0: il controllo dei file del CMS (includes/impronte.php) */
+  require_once dirname(__DIR__) . '/includes/impronte.php';
+  $imp = impronte_ultimo(); $impAttuale = impronte_attuale($imp); $impDiff = impronte_differenze($imp); ?>
+  <div class="form-card sic-form" id="file-cms" style="margin-top:1.2rem">
+    <h3>File del CMS</h3>
+    <p class="hint" style="margin-top:0">Ogni giorno il sito confronta i suoi file con l'elenco originale di <?= h(CMS_NOME) ?> <?= h(cms_versione()) ?>: file cambiati, file che mancano e file PHP in più nelle cartelle del CMS (il segno tipico di un file messo da qualcun altro). Configurazione, immagini, moduli e temi tuoi non contano.</p>
+    <?php if (!$imp || !$impAttuale): ?>
+      <p>Ancora nessun controllo per questa versione: premi "Controlla adesso".</p>
+    <?php elseif (!empty($imp['senza_impronte'])): ?>
+      <p>Su questo sito manca l'elenco dei file originali: arriva con il prossimo aggiornamento di <?= h(CMS_NOME) ?>. Fino ad allora il controllo non si può fare.</p>
+    <?php elseif ($imp['errore'] !== ''): ?>
+      <p role="alert">Il controllo non è riuscito: <?= h($imp['errore']) ?></p>
+    <?php elseif (!$impDiff): ?>
+      <p><b>Tutto a posto.</b> <?= (int)$imp['controllati'] ?> file controllati il <?= h(date('d/m/Y H:i', (int)$imp['quando'])) ?>: sono quelli originali e non ci sono file PHP in più.</p>
+    <?php else: ?>
+      <div class="sic-riquadro" role="alert"><b><?= $impDiff ?> <?= $impDiff === 1 ? 'differenza' : 'differenze' ?></b> trovate il <?= h(date('d/m/Y H:i', (int)$imp['quando'])) ?>. Se non hai cambiato tu questi file, qualcuno potrebbe essere entrato: controlla gli accessi nel Registro, cambia le password e rimetti i file originali con il pacchetto di aggiornamento della tua versione (Impostazioni &gt; Aggiornamenti).</div>
+      <?php foreach (['n_cambiati' => ['cambiati', 'File cambiati'], 'n_mancanti' => ['mancanti', 'File che mancano'], 'n_in_piu' => ['in_piu', 'File PHP in più']] as $kn => [$kl, $tit]): if (empty($imp[$kn])) continue; ?>
+        <h4><?= h($tit) ?>: <?= (int)$imp[$kn] ?></h4>
+        <ul class="sic-mono" style="margin:.2rem 0 .6rem;padding-left:1.2rem"><?php foreach ($imp[$kl] as $f): ?><li><?= h($f) ?></li><?php endforeach; ?>
+          <?php if ((int)$imp[$kn] > count($imp[$kl])): ?><li>e altri <?= (int)$imp[$kn] - count($imp[$kl]) ?></li><?php endif; ?></ul>
+      <?php endforeach; ?>
+    <?php endif; ?>
+    <form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="azione" value="file_controlla"><button class="btn btn-primary btn-sm" type="submit">Controlla adesso</button></form>
   </div>
 
 <?php elseif ($scheda === 'impostazioni'): ?>

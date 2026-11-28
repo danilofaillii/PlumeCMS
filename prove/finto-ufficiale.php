@@ -20,6 +20,8 @@ $v = preg_match('~plumecms-([\d.]+)-aggiornamento~', basename($zip), $m) ? $m[1]
 $base = 'http://127.0.0.1:' . $_SERVER['SERVER_PORT'] . '/' . $modo;
 if (str_ends_with($u, '/api/versione.php')) {
     if (getenv('FINTO_CONTA')) file_put_contents((string)getenv('FINTO_CONTA'), '.', FILE_APPEND); // quante richieste (prova della cache)
+    // 2.42.0 (prova-hubble-fase1.js): ogni richiesta con l'indirizzo e le intestazioni, per vedere cosa dice il sito che chiede.
+    if (getenv('FINTO_RICHIESTE')) file_put_contents((string)getenv('FINTO_RICHIESTE'), json_encode(['uri' => $_SERVER['REQUEST_URI'], 'intestazioni' => function_exists('getallheaders') ? getallheaders() : []], JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND);
     if ($modo === 'redirect') { header('Location: http://127.0.0.1:8083/api/versione.php?serie=plumecms-ultima-aggiornamento', true, 302); exit; }
     if ($modo === 'lento') sleep(8);
     if ($modo === 'enorme') { header('Content-Type: application/json'); echo '{"versione":"' . $v . '","x":"' . str_repeat('a', 100000) . '"}'; exit; }

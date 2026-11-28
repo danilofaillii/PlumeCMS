@@ -21,7 +21,12 @@
  * c'è, il controllo dice "non raggiungibile" e il pannello funziona come prima.
  *
  * Solo per le prove: con CMS_AGGIORNAMENTI_HTTP_PROVA definita a true nel config.local.php si accetta anche http://
- * (due installazioni locali, prove/prova-versione.js). Su un sito vero non va mai definita.
+ * (due installazioni locali, prove/prova-versione.js). Su un sito vero non va mai definita. CMS_VERSIONE_SENZA_CURL fa
+ * usare gli stream anche dove c'è cURL (prove/prova-hubble-fase1.js).
+ *
+ * 2.42.0: le chiamate passano da cURL quando c'è (versione_http_curl), con gli stream come riserva; la richiesta porta il
+ * conteggio anonimo (versione_conteggio: i, cms, php; includes/installazioni.php sul sito ufficiale); il controllo parte
+ * anche dal giro quotidiano (includes/giro.php), che c'è anche senza amministratore nel pannello.
  */
 
 require_once __DIR__ . '/aggiornamenti.php';
@@ -73,12 +78,63 @@ function versione_stesso_host(string $u): bool {
 /**
  * Una GET verso il sito ufficiale, senza seguire redirect. $verso: un file dove scrivere (lo zip) oppure null (la
  * risposta torna come testo). Al massimo $max byte. Ritorna il testo (o '' se scritto su file); eccezione se va male.
+ * 2.42.0: con cURL quando c'è (su un hosting vero allow_url_fopen era spento e il controllo falliva); gli stream di PHP
+ * restano come riserva. Gli stessi vincoli nei due modi: https (http solo con la costante delle prove), niente rimandi,
+ * certificato verificato, dimensione massima, tempo massimo.
  */
 function versione_http(string $url, int $max, int $timeout, ?string $verso = null): string {
     if (!versione_url_ok($url)) throw new RuntimeException('Indirizzo non ammesso (serve https): ' . $url);
+    if (function_exists('curl_init') && !defined('CMS_VERSIONE_SENZA_CURL')) return versione_http_curl($url, $max, $timeout, $verso);
     // 2.6.0: con allow_url_fopen spento fopen() non apre https e prima si leggeva "il sito non risponde": si dice la causa.
     if (!filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN))
-        throw new RuntimeException('Il server ha allow_url_fopen spento e non può chiamare il sito ufficiale. Accendilo in cPanel, MultiPHP INI Editor (allow_url_fopen su On), poi riprova.');
+        throw new RuntimeException('Il server non ha né l\'estensione curl né allow_url_fopen acceso, e non può chiamare il sito ufficiale. In cPanel accendi l\'estensione curl ("Seleziona versione PHP", scheda Estensioni) oppure allow_url_fopen (MultiPHP INI Editor), poi riprova.');
+    return versione_http_stream($url, $max, $timeout, $verso);
+}
+
+/** 2.42.0: la stessa GET con cURL. */
+function versione_http_curl(string $url, int $max, int $timeout, ?string $verso = null): string {
+    $out = null;
+    if ($verso !== null) { $out = @fopen($verso, 'wb'); if (!$out) throw new RuntimeException('Non riesco a scrivere in ' . dirname($verso)); }
+    $testo = ''; $letti = 0; $troppo = false; $nonOk = false;
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXREDIRS => 0, CURLOPT_HEADER => false,
+        CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_PROXY => '', // come gli stream di PHP: nessun proxy preso dall'ambiente
+        CURLOPT_CONNECTTIMEOUT => min($timeout, 10),
+        // La risposta JSON ha un tempo totale; lo zip un tempo totale largo, ma si ferma se resta quasi fermo per $timeout secondi.
+        CURLOPT_TIMEOUT => $verso === null ? $timeout : max($timeout, 600),
+        CURLOPT_LOW_SPEED_LIMIT => 512, CURLOPT_LOW_SPEED_TIME => $timeout,
+        CURLOPT_HTTPHEADER => ['User-Agent: ' . CMS_NOME . '/' . cms_versione(), 'Accept: application/json, application/zip', 'Connection: close'],
+        CURLOPT_WRITEFUNCTION => function ($c, string $pezzo) use (&$testo, &$letti, &$troppo, &$nonOk, $max, $out): int {
+            if ((int)curl_getinfo($c, CURLINFO_RESPONSE_CODE) !== 200) { $nonOk = true; return 0; }
+            $letti += strlen($pezzo);
+            if ($letti > $max) { $troppo = true; return 0; }
+            if ($out) fwrite($out, $pezzo); else $testo .= $pezzo;
+            return strlen($pezzo);
+        },
+    ]);
+    $ok = curl_exec($ch);
+    $errno = curl_errno($ch);
+    $codice = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    if ($out) fclose($out);
+    $host = (string)parse_url($url, PHP_URL_HOST);
+    if ($troppo) throw new RuntimeException('La risposta e più grande del previsto: interrotta.');
+    if ($codice >= 300 && $codice < 400) throw new RuntimeException('Il sito ufficiale ha risposto con un rimando (' . $codice . '): per sicurezza non si segue.');
+    if ($codice !== 0 && $codice !== 200) throw new RuntimeException('Il sito ufficiale ha risposto ' . $codice . '.');
+    if ($ok === false || $errno) {
+        if (in_array($errno, [35, 51, 53, 54, 58, 59, 60, 64, 66, 77, 80, 82, 83, 90, 91], true))
+            throw new RuntimeException('Il certificato HTTPS del sito ' . $host . ' non è valido per questo server (scaduto, per un altro nome o di un\'autorità che il server non conosce).');
+        if ($errno === 28) throw new RuntimeException('Il sito ufficiale è troppo lento: riprova più tardi.');
+        throw new RuntimeException('Il sito ' . $host . ' non risponde (rete assente o sito spento).');
+    }
+    if ($codice !== 200 || $nonOk) throw new RuntimeException('Il sito ufficiale ha risposto in modo illeggibile.');
+    return $testo;
+}
+
+/** La GET con gli stream di PHP (fino alla 2.41.2 l'unico modo; dalla 2.42.0 la riserva senza cURL). */
+function versione_http_stream(string $url, int $max, int $timeout, ?string $verso = null): string {
     $ctx = stream_context_create([
         'http' => ['method' => 'GET', 'timeout' => $timeout, 'follow_location' => 0, 'max_redirects' => 0, 'ignore_errors' => true,
             'header' => "User-Agent: " . CMS_NOME . '/' . cms_versione() . "\r\nAccept: application/json, application/zip\r\nConnection: close\r\n"],
@@ -123,9 +179,29 @@ function versione_http(string $url, int $max, int $timeout, ?string $verso = nul
     }
 }
 
+/**
+ * 2.42.0: il numero anonimo di questa installazione, 32 esadecimali casuali nati al primo uso (impostazione
+ * installazione_id). Mai derivato dall'indirizzo o da altri dati del sito: serve solo a contare una volta ogni sito.
+ */
+function installazione_id(): string {
+    $id = strtolower(trim((string)get_setting('installazione_id', '')));
+    if (preg_match('/^[0-9a-f]{32}$/D', $id)) return $id;
+    $id = bin2hex(random_bytes(16));
+    try { save_setting('installazione_id', $id); } catch (Throwable $e) { error_log('installazione_id: ' . $e->getMessage()); }
+    return $id;
+}
+
+/** 2.42.0: i soli tre valori che la richiesta della versione porta in più: i, cms, php. */
+function versione_conteggio(): array {
+    $v = cms_versione();
+    return ['i' => installazione_id(), 'cms' => preg_match('/^\d+(\.\d+){1,3}$/', $v) ? $v : '', 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION];
+}
+
 /** Chiede al sito ufficiale l'ultima versione. Ritorna i dati controllati: versione, nome, sha256, dimensione, url. */
 function versione_chiedi(): array {
-    $u = versione_sito() . '/api/versione.php?serie=' . rawurlencode(VERSIONE_SERIE);
+    // 2.42.0: il conteggio anonimo delle installazioni (decisione di Danilo): solo un numero casuale del sito, la versione di
+    // plumeCMS e quella di PHP (maggiore e minore). Niente indirizzo, nome o email. Il sito ufficiale non salva l'IP.
+    $u = versione_sito() . '/api/versione.php?' . http_build_query(['serie' => VERSIONE_SERIE] + versione_conteggio(), '', '&', PHP_QUERY_RFC3986);
     $j = json_decode(versione_http($u, 16384, VERSIONE_TIMEOUT), true);
     if (!is_array($j)) throw new RuntimeException('Il sito ufficiale non ha dato una risposta leggibile.');
     $v = (string)($j['versione'] ?? ''); $nome = (string)($j['nome'] ?? ''); $sha = strtolower((string)($j['sha256'] ?? ''));
