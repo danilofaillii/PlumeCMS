@@ -205,6 +205,7 @@ async function contrastoParole(pg) {
   ok('Scarica: la licenza GNU GPL, con il link', /GNU GPL versione 3/.test(await v.locator('body').innerText()) && await v.locator('a[href*="gnu.org/licenses/gpl-3.0"]').count() >= 1);
   await v.goto(B + '/domande-frequenti/', { waitUntil: 'networkidle' });
   ok('Domande frequenti: quanto costa e a quali condizioni', /A quali condizioni lo uso\?/.test(await v.locator('body').innerText()));
+  ok('Domande frequenti (2.41.1): collegare il sito al CRM', /Posso collegare il sito al mio CRM\?/.test(await v.locator('body').textContent()));
   ok('Domande frequenti (2.20.0): niente più import da un altro CMS', !/Importa da|importare da WordPress|plugin Ponte/i.test(await v.locator('body').innerText()));
   await v.goto(B + '/scarica/', { waitUntil: 'networkidle' });
   // Regola di Danilo (1 novembre 2026): nelle novità un elenco breve delle ultime versioni, senza nomi di aziende terze,
@@ -227,10 +228,12 @@ async function contrastoParole(pg) {
     if ((([a, b, c]) => a === 2 && (b === 39 || (b === 40 && c < 2)))(V.split('.').map(Number))) ok('Scarica (2.39.0): fra le novità i popup costruiti con l\'editor visuale', r && r.voci.some(x => /^2\.39\.0: Popup costruiti con l'editor visuale/.test(x)), r && r.voci);
     if ((([a, b, c]) => a === 2 && ((b === 39 && c >= 1) || (b === 40 && c <= 3)))(V.split('.').map(Number))) ok('Scarica (2.39.1): fra le novità la pagina per scegliere la password nuova', r && r.voci.some(x => /^2\.39\.1: La pagina per scegliere la password nuova/.test(x)), r && r.voci);
     if ((([a, b, c]) => a === 2 && ((b === 39 && c >= 2) || (b === 40 && c <= 4)))(V.split('.').map(Number))) ok('Scarica (2.39.2): fra le novità le pagine degli elenchi chiare per i motori di ricerca', r && r.voci.some(x => /^2\.39\.2: Pagine degli elenchi chiare per i motori di ricerca/.test(x)), r && r.voci);
-    if ((([a, b]) => a > 2 || (a === 2 && b >= 40))(V.split('.').map(Number))) ok('Scarica (2.40.0): fra le novità il blog disegnato con l\'editor', r && r.voci.some(x => /^2\.40\.0: Il blog disegnato con l'editor/.test(x)), r && r.voci);
+    // 2.41.1: con sei novità mostrate la 2.40.0 esce dall'elenco dalla 2.41.1.
+    if ((([a, b, c]) => a === 2 && (b === 40 || (b === 41 && c === 0)))(V.split('.').map(Number))) ok('Scarica (2.40.0): fra le novità il blog disegnato con l\'editor', r && r.voci.some(x => /^2\.40\.0: Il blog disegnato con l'editor/.test(x)), r && r.voci);
     if ((([a, b, c]) => a > 2 || (a === 2 && (b > 40 || (b === 40 && c >= 1))))(V.split('.').map(Number))) ok('Scarica (2.40.1): fra le novità il nome del mittente com\'è scritto', r && r.voci.some(x => /^2\.40\.1: Il nome del mittente com'è scritto/.test(x)), r && r.voci);
     // 2.41.0: con sei novità mostrate la 2.39.1 esce dalla 2.40.4 e la 2.39.2 dalla 2.41.0 (controlli sopra limitati); al loro posto il CRM.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 41))(V.split('.').map(Number))) ok('Scarica (2.41.0): fra le novità il collegamento al CRM', r && r.voci.some(x => /^2\.41\.0: Il collegamento al CRM/.test(x)), r && r.voci);
+    if ((([a, b, c]) => a > 2 || (a === 2 && (b > 41 || (b === 41 && c >= 1))))(V.split('.').map(Number))) ok('Scarica (2.41.1): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.1: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     ok('Scarica: le novità finiscono non oltre il riquadro Cosa serve', r && r.fondo <= r.sinistra + 2, r && { fondo: r.fondo, sinistra: r.sinistra }); }
   // 2.6.0: il blocco del pannello più chiaro in Funzionalità, con la sua schermata caricata; il logo di header e footer dallo Stile.
   await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
@@ -254,6 +257,7 @@ async function contrastoParole(pg) {
   ok('Funzionalità (2.29.0): gli strumenti SEO stanno nella riga della SEO, non in un blocco nuovo', /La Tabella SEO: ogni pagina con titolo, descrizione e un semaforo/.test(await v.locator('#seo').innerText()) && await v.locator('#tabella-seo, #strumenti-seo').count() === 0);
   ok('Funzionalità (2.25.1): il ripristino sicuro della copia sta nella riga della copia, nel blocco della sicurezza', /anche con un database diverso\. Se il ripristino non può riuscire, niente si cancella/.test(await v.locator('#sicurezza').innerText()));
   ok('Funzionalità: il blocco degli addon nomina gli undici addon', /Prenotazioni e appuntamenti/.test(await v.locator('#addon').innerText()) && /Copia del sito altrove/.test(await v.locator('#addon').innerText()) && /Test e questionari/.test(await v.locator('#addon').innerText()) && /undici funzioni/.test(await v.locator('#addon').innerText()) && /CRM Ads Evolution/.test(await v.locator('#addon').innerText()));
+  ok('Funzionalità (2.41.1): il CRM è una riga dentro i form, non un blocco nuovo (dieci caratteristiche)', /Usi il CRM Ads Evolution\? Accendi l'addon/.test(await v.locator('#form').innerText()) && await v.locator('#crm').count() === 0);
   ok('Funzionalità (2.40.0): il blog disegnato con l\'editor è una riga dentro l\'editor, non un blocco nuovo (dieci caratteristiche)', /Anche il blog si disegna con l'editor/.test(await v.locator('#editor').innerText()) && await v.locator('#blog').count() === 0);
   // 2.34.0, richiesta di Danilo: il collegamento con le AI ben visibile, in una fascia sua prima delle dieci caratteristiche.
   const ai = v.locator('#ai'); const aiT = await ai.innerText();

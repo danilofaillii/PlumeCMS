@@ -122,7 +122,7 @@ dalla stessa email, mette i campi del form nei suoi campi e segna cosa ha compil
         <li><b>La privacy</b>: il testo della casella e l'ora in cui è stata spuntata. Chi non spunta la privacy non può mandare il form, e al CRM non arriva niente.</li>
         <li><b>Il sito</b>: nome e indirizzo, così con più siti collegati allo stesso CRM sai da dove arriva.</li>
       </ul>
-      <p class="hint">Se il CRM non risponde, il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e 24 ore. Il visitatore non aspetta: vede subito il suo grazie.</p>
+      <p class="hint">Se il CRM non risponde, il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e 24 ore. Il visitatore vede il suo grazie senza aspettare il CRM; solo su alcuni server, se il CRM è lento, l'invio può fargli attendere fino a 5 secondi.</p>
     </div>
   </div>
 </div>

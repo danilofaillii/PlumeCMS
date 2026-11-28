@@ -3990,7 +3990,10 @@ sulla dashboard, al posto di Installa ora, c'è **Scarica e prepara**.
 2. premi **Carica**;
 3. nella lista **Pacchetti** premi **Applica ora**.
 
-Alla fine in alto c'è scritto il numero della versione nuova. Si può saltare dalle versioni vecchie direttamente
+Alla fine in alto c'è scritto il numero della versione nuova. Su alcuni hosting più severi, e solo se il sito ha un
+pannello fino alla versione 2.40.3, l'aggiornamento avviene in due tempi: dopo **Applica ora** il pacchetto risulta applicato
+ma il numero è ancora quello di prima. Non devi fare niente: apri un'altra pagina del pannello, aspetta un paio di minuti e
+ricarica Aggiornamenti; il resto della versione si installa da solo e compare il numero nuovo. Si può saltare dalle versioni vecchie direttamente
 all'ultima: non serve passare da quelle in mezzo.
 
 **Checklist**
@@ -6420,7 +6423,7 @@ clic, mostrano solo quelli.
 | ! Integrazione spenta nel CRM | nel CRM l'integrazione con plumeCMS è spenta | accendila nel CRM, poi **Riprova adesso** |
 | ✗ Non consegnato | il sito ha riprovato per più di un giorno senza risposta | controlla che il CRM funzioni, poi **Riprova adesso** |
 
-**Se il CRM non risponde** (è fermo, è lento, ha un guasto), il visitatore non se ne accorge: vede subito il suo grazie.
+**Se il CRM non risponde** (è fermo, è lento, ha un guasto), il visitatore non se ne accorge: vede il suo grazie e il sito riprova più tardi. Solo su alcuni server, se il CRM è lento, il grazie può arrivare fino a 5 secondi dopo.
 Il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e dopo 24 ore. Per questi nuovi tentativi serve il cron del
 sito (capitolo 26). Quando un invio resta **non consegnato**, o il CRM lo **rifiuta**, compare anche un avviso giallo nella
 **dashboard**, con il link al registro; dopo che hai aperto il registro l'avviso sparisce.

@@ -69,6 +69,9 @@ const AGG_SNAPSHOT_DA_TENERE = 5;
 // Percorsi
 // ------------------------------------------------------------
 
+/** 2.41.1: la cartella del ponte del motore, come destinazione dei pacchetti (tools/motore-ponte/modulo.php). */
+const AGG_PONTE = 'new/moduli/plume-motore';
+
 function agg_dir(string $sub = ''): string {
     $base = dirname(__DIR__) . '/aggiornamenti';
     foreach (['', '/pacchetti', '/snapshot'] as $d) {
@@ -210,6 +213,13 @@ function agg_leggi_manifest(string $zipPath): array {
     $out['due_tempi'] = isset($m['file_dopo_motore']) || isset($m['elimina_dopo_motore']);
     $m['file'] = array_merge((array)($m['file'] ?? []), (array)($m['file_dopo_motore'] ?? []));
     $m['elimina'] = array_merge((array)($m['elimina'] ?? []), (array)($m['elimina_dopo_motore'] ?? []));
+    // 2.41.1: il ponte (new/moduli/plume-motore/) serve solo a un motore vecchio. Questo motore non lo scrive e non lo cancella
+    // come un file del pacchetto (una cancellazione rifiutata dall'hosting farebbe tornare indietro tutta la versione):
+    // lo toglie alla fine, se può, e altrimenti si toglie da solo il modulo quando trova il motore a posto.
+    if ($out['due_tempi']) {
+        $m['file'] = array_values(array_filter($m['file'], fn($f) => !is_array($f) || !str_starts_with((string)($f['a'] ?? ''), AGG_PONTE . '/')));
+        $m['elimina'] = array_values(array_filter($m['elimina'], fn($e) => !str_starts_with((string)$e, AGG_PONTE . '/')));
+    }
     foreach ((array)($m['file'] ?? []) as $f) {
         if (!is_array($f) || empty($f['da']) || empty($f['a'])) { $zip->close(); throw new RuntimeException('Ogni voce di "file" deve avere "da" e "a".'); }
         if ($zip->locateName($f['da']) === false) { $zip->close(); throw new RuntimeException("File assente nello zip: {$f['da']}"); }
@@ -693,11 +703,11 @@ function agg_split_sql(string $sql): array {
 function agg_scrivi_file(string $abs, string $data): string {
     if (is_file($abs) && filesize($abs) === strlen($data) && hash_file('sha256', $abs) === hash('sha256', $data)) return 'uguale';
     $dir = dirname($abs);
-    if (!is_dir($dir)) @mkdir($dir, 0755, true);
     $pause = defined('CMS_AGG_PAUSE') ? (array)CMS_AGG_PAUSE : [1, 2, 3, 4, 5];
     $motivo = '';
     for ($giro = 0; $giro <= count($pause); $giro++) {
         if ($giro > 0) { clearstatcache(); sleep((int)$pause[$giro - 1]); }
+        if (!is_dir($dir)) @mkdir($dir, 0755, true); // 2.41.1: anche la cartella si riprova (prima solo al primo giro)
         error_clear_last();
         $tmp = $dir . '/.' . basename($abs) . '.plume-' . bin2hex(random_bytes(4));
         if (@file_put_contents($tmp, $data) === strlen($data)) {
@@ -898,6 +908,7 @@ function agg_applica(string $id): array {
 
         $stato['stato'] = 'applicato';
         if (!empty($m['due_tempi'])) $stato['secondo_tempo'] = true; // 2.40.4: questo motore ha scritto anche i file dopo il motore
+        if (!empty($m['due_tempi'])) agg_ponte_togli(); // 2.41.1: il ponte non serve più (se l'hosting rifiuta, ci pensa il modulo)
         $stato['applicato'] = date('Y-m-d H:i:s');
         if (function_exists('sicurezza_log')) sicurezza_log('pacchetto', (string)($_SESSION['admin_username'] ?? 'cron'), (int)($_SESSION['admin_user_id'] ?? 0), $m['nome'] . ' (' . count($m['file']) . ' file, ' . count($m['sql']) . ' sql' . ($m['firmato'] ? ', firmato' : ', senza firma') . ')');
         $stato['log'] = $log;
@@ -974,6 +985,7 @@ function agg_controlli(): array {
  * Applica ora e questo motore scrive il resto. Lo fa una volta sola per pacchetto (secondo_tempo nello stato).
  */
 function agg_secondo_tempo(): void {
+    $girati = [];
     try {
         $dir = agg_dir('pacchetti');
         foreach (glob($dir . '/*.json') ?: [] as $f) {
@@ -989,11 +1001,51 @@ function agg_secondo_tempo(): void {
             $st['stato'] = 'in_attesa';
             $st['secondo_tempo'] = false;
             $st['applicato'] = null;
-            $st['log'] = array_merge((array)($st['log'] ?? []), ['Primo tempo fatto: il motore degli aggiornamenti è nuovo. Premi Applica ora per installare il resto della versione.']);
+            $st['log'] = array_merge((array)($st['log'] ?? []), ['Primo tempo fatto: il motore degli aggiornamenti è nuovo. Il resto della versione si installa da solo alla prossima pagina del pannello (oppure premi Applica ora).']);
             agg_salva_stato($st);
+            $girati[] = (string)$st['id'];
+        }
+        // 2.41.1: il secondo tempo parte da solo, a fine pagina, in una pagina del pannello (non in quelle del sito, per non far
+        // aspettare un visitatore). Prima serviva un secondo Applica ora.
+        if ($girati && PHP_SAPI !== 'cli' && str_contains(str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '')), '/admin/')) {
+            register_shutdown_function('agg_secondo_tempo_da_solo', $girati);
         }
     } catch (Throwable $e) {
         error_log('agg_secondo_tempo: ' . $e->getMessage());
+    }
+}
+
+/** 2.41.1: toglie il ponte del motore (new/moduli/plume-motore/), senza mai fermare niente se non ci riesce. */
+function agg_ponte_togli(): void {
+    try {
+        $d = agg_dest_path(AGG_PONTE);
+        if (!is_dir($d)) return;
+        foreach (['modulo.php', 'motore.txt', 'ultimo-tentativo.txt'] as $f) if (is_file($d . '/' . $f)) @unlink($d . '/' . $f);
+        @rmdir($d);
+    } catch (Throwable $e) {
+        error_log('agg_ponte_togli: ' . $e->getMessage());
+    }
+}
+
+/** 2.41.1: applica i pacchetti rimessi in attesa da agg_secondo_tempo(), uno alla volta, con un blocco su file. */
+function agg_secondo_tempo_da_solo(array $ids): void {
+    try {
+        if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+        elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
+        @ignore_user_abort(true);
+        @set_time_limit(600);
+        $blocco = @fopen(agg_dir() . '/.secondo-tempo.lock', 'c');
+        if (!$blocco || !flock($blocco, LOCK_EX | LOCK_NB)) return;
+        foreach ($ids as $id) {
+            $st = agg_leggi_stato($id);
+            if (!$st || ($st['stato'] ?? '') !== 'in_attesa' || ($st['applica_dal'] ?? '') > date('Y-m-d')) continue;
+            $res = agg_applica($id);
+            error_log('plumeCMS, secondo tempo da solo: ' . ($st['nome'] ?? $id) . ': ' . ($res['ok'] ? 'applicato' : 'fallito, ' . $res['riassunto']));
+        }
+        flock($blocco, LOCK_UN);
+        fclose($blocco);
+    } catch (Throwable $e) {
+        error_log('agg_secondo_tempo_da_solo: ' . $e->getMessage());
     }
 }
 if (function_exists('agg_dir')) agg_secondo_tempo();

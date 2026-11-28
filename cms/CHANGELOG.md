@@ -2,6 +2,23 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.41.1 (28 novembre 2026) - Aggiornamenti che passano anche dove il motore vecchio si fermava
+
+- **Cosa si vedeva**: sui siti con un motore degli aggiornamenti fino alla 2.40.3, su un hosting che rifiuta il secondo file PHP
+  scritto di fila, anche il pacchetto 2.41.0 si fermava con "Impossibile scrivere new/includes/aggiornamenti.php". Il motore vecchio,
+  prima di scrivere un file, ne fa una copia di sicurezza, e su quell'hosting la copia bastava a far rifiutare il file vero.
+- **Cosa cambia**: il pacchetto porta il motore nuovo dentro una cartella nuova (un "ponte", `moduli/plume-motore`), che il motore
+  vecchio scrive senza copie. Alla pagina dopo il ponte mette il motore nuovo al suo posto e si cancella; il motore nuovo installa il
+  resto della versione **da solo**, alla prima pagina del pannello che apri. Non serve più premere Applica ora una seconda volta,
+  e non c'è niente da caricare a mano.
+- Il motore riprova anche a creare una cartella, se l'hosting la rifiuta per un momento (prima ci provava una volta sola).
+
+- **Una frase più precisa**: la pagina dell'addon CRM Ads Evolution e il manuale d'uso (capitolo 42) dicevano che il visitatore non
+  aspetta mai l'invio al CRM. È vero sui server con PHP-FPM o LiteSpeed (il caso più comune); su altri server, se il CRM è lento, il
+  grazie può arrivare fino a 5 secondi dopo. Ora lo dicono così.
+- **Sito di plumeCMS**: il collegamento al CRM compare anche fra i form (una riga, dentro la caratteristica) e nelle domande frequenti.
+- Nient'altro cambia: form, addon e sito restano identici alla 2.41.0.
+
 ## 2.41.0 (27 novembre 2026) - I form del sito arrivano nel CRM Ads Evolution
 
 - **Cosa c'è di nuovo**: un addon nuovo, **CRM Ads Evolution**, spento finché non lo accendi da Impostazioni > Addon. Quando è acceso e

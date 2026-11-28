@@ -3613,6 +3613,24 @@ dashboard, cron, Installa ora): un pacchetto applicato con le voci `*_dopo_motor
 nuovo, che legge `file` + `file_dopo_motore` insieme e segna `secondo_tempo`. Con il motore nuovo già installato tutto avviene in un tempo.
 Un `.php` in `root/` resta soggetto alla firma anche in `file_dopo_motore` (le voci si uniscono prima dei controlli).
 
+**Il ponte del motore** (2.41.1): su danilofailli.it (28 novembre 2026, motore 2.39.2) anche il pacchetto 2.41.0 con il solo motore in
+`file` falliva: il motore vecchio, prima di scrivere un file che c'è già, lo copia nello snapshot (`agg_crea_snapshot()`, `copy()`), e
+quella copia era già il primo file PHP, quindi il motore stesso veniva rifiutato. Dalla 2.41.1 in `file` ci sono due file **nuovi**,
+`new/moduli/plume-motore/motore.txt` (la copia di `includes/aggiornamenti.php`, prima perché non è PHP) e
+`new/moduli/plume-motore/modulo.php` (sorgente `tools/motore-ponte/modulo.php`): non esistono, quindi niente copia nello snapshot,
+e il motore vecchio li scrive. `cms_moduli()` carica il modulo a ogni richiesta: dopo 8 secondi dal pacchetto (un tentativo ogni 20,
+segno `ultimo-tentativo.txt`) controlla l'impronta di `motore.txt`, lo scrive in un temporaneo accanto al motore e lo rinomina (se no
+scrittura diretta), poi `opcache_invalidate`; quando il motore ha la stessa impronta si cancella. Alla pagina del pannello dopo,
+`agg_secondo_tempo()` rimette il pacchetto in attesa e, solo in una pagina sotto `/admin/` (mai in quelle del sito), registra
+`agg_secondo_tempo_da_solo()` a fine richiesta: `fastcgi_finish_request()` o `litespeed_finish_request()` (la pagina arriva subito; con
+mod_php o `php -S` aspetta la fine), blocco su `aggiornamenti/.secondo-tempo.lock`, `agg_applica()` dei pacchetti ancora `in_attesa`.
+Niente secondo Applica ora. Il motore nuovo toglie da `file` ed `elimina` le voci sotto `AGG_PONTE` (una cancellazione rifiutata
+dall'hosting farebbe tornare indietro tutta la versione) e alla fine chiama `agg_ponte_togli()`, che non ferma mai niente.
+`agg_scrivi_file()` dalla 2.41.1 riprova anche la creazione della cartella a ogni giro (prima solo al primo: una cartella rifiutata
+una volta faceva fallire tutti i tentativi). Prova: un sito 2.39.2 con `blocca.py` che imita l'hosting (dopo ogni file PHP scritto,
+anche nello snapshot, per 3 secondi nessun altro PHP e nessuna cartella del sito si scrive): 2.41.0 fallisce come su danilofailli.it,
+2.41.1 un Applica ora e due minuti dopo il sito è alla 2.41.1, nessun file diverso, ponte tolto, nessun temporaneo.
+
 Il motore nuovo vale dal pacchetto **dopo** quello che lo porta. Su un sito con il blocco del secondo file il motore si porta da
 solo, in un pacchetto con il solo `new/includes/aggiornamenti.php` (il primo file si scrive sempre), e poi si applica il resto.
 
@@ -7732,7 +7750,7 @@ evento `modulo_inviato`, filtro `dashboard_avvisi`, passo `cron_spesso`. Il moto
   password; `CMS_WEBHOOK_LOCALE` per le prove), al salvataggio e di nuovo a ogni invio, con l'IP fissato da `CURLOPT_RESOLVE`, senza
   seguire i rimandi, senza proxy, certificato controllato, al massimo 4 KB di risposta letti.
 - `crm_ricevi_evento()` (`:200`): mette l'invio in coda e lo manda in `register_shutdown_function`, dopo `fastcgi_finish_request()` o
-  `litespeed_finish_request()` dove ci sono (il visitatore ha già la pagina); altrimenti aspetta al massimo `CRM_TEMPO_SUBITO` (5 s).
+  `litespeed_finish_request()` dove ci sono (il visitatore ha già la pagina); altrimenti aspetta al massimo `CRM_TEMPO_SUBITO` (5 s). Dalla 2.41.1 la pagina dell'addon e il manuale d'uso lo dicono così (prima promettevano che il visitatore non aspetta mai).
 - `crm_invia_riga()` (`:230`): prende la riga per sé (`crm_prendi()`, `:215`, UPDATE con `prossimo` = `aggiornato` + 120 s: due giri non
   mandano la stessa riga insieme, e quella coppia è il segno "sta partendo" che `crm_riprova()` rispetta), intestazioni `X-Plume-Id` (sempre `invio_id`), `X-Plume-Tempo`, `X-Plume-Firma` (`sha256=` HMAC di
   `tempo.corpo`), `X-Plume-Prova: 1` per la prova, `User-Agent: plumeCMS/<versione>`.

@@ -166,6 +166,9 @@ TOLTI += [f'docs/immagini/manuale-uso/29-{f}.jpg' for f in ('collegati', 'report
 TOLTI += ['docs/immagini/manuale-uso/07-senza-alt.jpg']
 
 
+PONTE = 'moduli/plume-motore'  # 2.41.1: il ponte del motore degli aggiornamenti
+
+
 def scrivi_aggiornamento(versione, file, dest):
     """Lo stesso codice come pacchetto per il pannello Aggiornamenti: ogni file va in new/<percorso> (la cartella del CMS)."""
     manifest = {
@@ -174,9 +177,12 @@ def scrivi_aggiornamento(versione, file, dest):
         # 2.40.4: pacchetto in due tempi. In "file" solo il motore degli aggiornamenti: un motore fino alla 2.40.3 scrive solo
         # quello (il primo file passa anche sugli hosting che rifiutano il secondo file PHP di fila) e salta le voci *_dopo_motore,
         # che non conosce. Il motore nuovo le legge e scrive il resto (al secondo Applica ora, o subito se è già lui il motore).
-        'file': [{'da': f'file/{rel}', 'a': f'new/{rel}'} for rel in file if rel == 'includes/aggiornamenti.php'],
-        'file_dopo_motore': [{'da': f'file/{rel}', 'a': f'new/{rel}'} for rel in file
-                             if rel not in ('README.md', 'INSTALLA.md', 'includes/aggiornamenti.php')],
+        # 2.41.1: in "file" non più il motore ma il ponte, due file NUOVI (new/moduli/plume-motore/): il motore vecchio, prima di
+        # scrivere un file che c'è già, ne fa la copia nello snapshot, e su danilofailli.it (28 novembre) quella copia bastava a
+        # far rifiutare il motore stesso. Due file che non ci sono non hanno copia: il motore vecchio li scrive (prima il testo,
+        # poi l'unico PHP) e il modulo del ponte mette il motore al suo posto alla pagina dopo (tools/motore-ponte/modulo.php).
+        'file': [{'da': 'file/ponte/motore.txt', 'a': f'new/{PONTE}/motore.txt'}, {'da': 'file/ponte/modulo.php', 'a': f'new/{PONTE}/modulo.php'}],
+        'file_dopo_motore': [{'da': f'file/{rel}', 'a': f'new/{rel}'} for rel in file if rel not in ('README.md', 'INSTALLA.md')],
         'elimina': [],
         'elimina_dopo_motore': [f'new/{rel}' for rel in TOLTI if rel not in file],
         'note': f'Versione {versione}. Il pacchetto sostituisce i file del CMS e lascia moduli, immagini, configurazione e database.',
@@ -185,6 +191,8 @@ def scrivi_aggiornamento(versione, file, dest):
         z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
         for rel in file:
             z.write(os.path.join(SITE, rel), f'file/{rel}')
+        z.write(os.path.join(SITE, 'includes/aggiornamenti.php'), 'file/ponte/motore.txt')
+        z.write(os.path.join(REPO, 'tools/motore-ponte/modulo.php'), 'file/ponte/modulo.php')
 
 
 def main():

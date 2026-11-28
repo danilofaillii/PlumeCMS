@@ -147,7 +147,7 @@ async function prova(br) {
   u = ultimo();
   const d = u.corpo || {};
   ok('form: arrivato al CRM, contatto creato', ricevuti().length === n0 + 1 && u.codice === 200 && u.risposta.esito === 'creato', u.risposta);
-  ok('intestazioni: X-Plume-Id di 32 esadecimali, tempo, firma sha256 giusta, User-Agent plumeCMS/2.41.0, JSON', /^[a-f0-9]{32}$/.test(u.id) && /^\d+$/.test(u.tempo) && Math.abs(Date.now() / 1000 - u.tempo) < 120 && u.firma_ok && /^sha256=[a-f0-9]{64}$/.test(u.firma) && u.agente === 'plumeCMS/2.41.0' && /application\/json; charset=utf-8/.test(u.tipo_contenuto) && !u.prova, [u.id, u.agente, u.tipo_contenuto]);
+  ok('intestazioni: X-Plume-Id di 32 esadecimali, tempo, firma sha256 giusta, User-Agent plumeCMS/<versione del sito>, JSON', /^[a-f0-9]{32}$/.test(u.id) && /^\d+$/.test(u.tempo) && Math.abs(Date.now() / 1000 - u.tempo) < 120 && u.firma_ok && /^sha256=[a-f0-9]{64}$/.test(u.firma) && u.agente === 'plumeCMS/' + fs.readFileSync(path.join(CMS, 'VERSIONE'), 'utf8').trim() && /application\/json; charset=utf-8/.test(u.tipo_contenuto) && !u.prova, [u.id, u.agente, u.tipo_contenuto]);
   ok('corpo: versione 1, inviato_il, sito con nome e indirizzo', d.versione === 1 && /^\d{4}-\d\d-\d\dT/.test(d.inviato_il) && d.sito && d.sito.nome !== '' && d.sito.url === B, d.sito);
   ok('form: tipo form, id, nome, pagina intera', d.form.tipo === 'form' && d.form.id === ids.form && d.form.nome === 'Prenota una degustazione' && d.form.pagina === B + '/crm-form/', d.form);
   ok('contatto: nome, cognome, email, telefono, azienda', JSON.stringify(d.contatto) === JSON.stringify({ nome: 'Maria', cognome: 'Rossi', email: 'maria.rossi@example.com', telefono: '+39 333 1234567', azienda: 'Trattoria Rossi' }), d.contatto);
