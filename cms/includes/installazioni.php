@@ -73,7 +73,7 @@ function installazioni_registra(array $q): bool {
 function installazioni_numeri(): ?array {
     try {
         $t = tbl('installazioni');
-        $esiste = db()->prepare('SHOW TABLES LIKE ?');
+        $esiste = db()->prepare('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
         $esiste->execute([trim($t, '`')]);
         if (!$esiste->fetchColumn()) return null;
         $tot = (int)db()->query("SELECT COUNT(*) FROM $t")->fetchColumn();

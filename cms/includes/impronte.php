@@ -44,7 +44,9 @@ function impronte_escluso(string $rel): bool {
 
 /** Controlla adesso e salva il risultato. Non lancia eccezioni. */
 function impronte_controlla(): array {
-    $r = ['quando' => time(), 'versione_cms' => cms_versione(), 'versione_impronte' => '', 'senza_impronte' => false,
+    // La versione letta dal disco: dopo un aggiornamento fatto in questa stessa richiesta cms_versione() dice ancora quella di prima.
+    $vDisco = trim((string)@file_get_contents(cms_radice() . '/VERSIONE'));
+    $r = ['quando' => time(), 'versione_cms' => $vDisco !== '' ? $vDisco : cms_versione(), 'versione_impronte' => '', 'senza_impronte' => false,
         'controllati' => 0, 'cambiati' => [], 'mancanti' => [], 'in_piu' => [], 'n_cambiati' => 0, 'n_mancanti' => 0, 'n_in_piu' => 0, 'errore' => ''];
     try {
         $imp = impronte_leggi();

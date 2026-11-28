@@ -148,6 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 require_once dirname(__DIR__) . '/includes/giro.php'; // 2.42.0: aggiornamenti automatici e giro quotidiano
+giro_ricorda_pannello();
 $autoStato = agg_auto_stato();
 $giro = giro_stato();
 $controlli  = agg_controlli();

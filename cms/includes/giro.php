@@ -32,6 +32,7 @@
 const GIRO_OGNI = 86400;
 const GIRO_REGISTRO = 20;           // voci del registro degli aggiornamenti automatici
 const GIRO_TIMEOUT_CONTROLLO = 15;  // secondi per la richiesta del sito a sé stesso
+const GIRO_ATTESA_CONTROLLO = 3;   // secondi fra l'installazione e il controllo dopo
 
 function giro_dir(): string {
     return cms_radice() . '/aggiornamenti';
@@ -241,6 +242,9 @@ function agg_auto_installa(string $da): string {
             $tornato = (bool)array_filter($res['log'], fn($r) => str_contains($r, 'tornato come prima'));
             throw new RuntimeException($res['riassunto']);
         }
+        // Qualche secondo prima del controllo: l'opcache del server web rilegge un file cambiato dopo revalidate_freq (2 secondi di
+        // partenza); senza l'attesa la home poteva rispondere ancora con i file di prima e il guasto non si vedeva.
+        if (GIRO_ATTESA_CONTROLLO > 0) sleep(GIRO_ATTESA_CONTROLLO);
         $ctl = agg_auto_controllo_dopo();
         $voce['controllo'] = $ctl['testo'];
         if ($ctl['esito'] === 'guasto' && $primaDelControllo['esito'] === 'guasto') {
@@ -289,7 +293,7 @@ function agg_auto_installa(string $da): string {
 function agg_auto_controllo_dopo(): array {
     $sito = rtrim(cms_url_sito(), '/');
     if ($sito === '' || !preg_match('~^https?://~i', $sito)) return ['esito' => 'non_possibile', 'testo' => 'controllo dopo non possibile: l\'indirizzo del sito non è noto'];
-    $pannello = cms_url_pannello();
+    $pannello = giro_url_pannello();
     $pagine = ['la home' => $sito . '/', 'la pagina di accesso del pannello' => $pannello . 'login.php'];
     $fatte = [];
     foreach ($pagine as $nome => $u) {
@@ -299,6 +303,25 @@ function agg_auto_controllo_dopo(): array {
         $fatte[] = $nome . ' ' . $r['testo'];
     }
     return ['esito' => 'ok', 'testo' => 'controllo dopo: ' . implode(', ', $fatte)];
+}
+
+/**
+ * L'indirizzo del pannello anche da riga di comando. Dal cron cms_url_pannello() non lo sa (cms_base() legge il percorso del
+ * file sul disco): si usa quello che il pannello ricorda quando lo apre l'amministratore (impostazione pannello_url, scritta
+ * da giro_ricorda_pannello()), altrimenti l'indirizzo del sito più /admin/.
+ */
+function giro_url_pannello(): string {
+    if (PHP_SAPI !== 'cli') return cms_url_pannello();
+    $u = (string)get_setting('pannello_url', '');
+    if (preg_match('~^https?://[^/]+(/.*)?/admin/$~', $u)) return $u;
+    return rtrim(cms_url_sito(), '/') . '/admin/';
+}
+
+/** Ricorda l'indirizzo del pannello (dashboard e Aggiornamenti), per il controllo dopo l'aggiornamento fatto dal cron. */
+function giro_ricorda_pannello(): void {
+    if (PHP_SAPI === 'cli') return;
+    $u = cms_url_pannello();
+    if (preg_match('~^https?://[^/]+(/.*)?/admin/$~', $u) && (string)get_setting('pannello_url', '') !== $u) save_setting('pannello_url', $u);
 }
 
 /** Una pagina del sito stesso. */
@@ -350,13 +373,13 @@ function agg_auto_email(array $v): void {
             $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' si è aggiornato da solo alla versione ' . $v['a'] . ' di ' . CMS_NOME . ' (prima ' . $v['da'] . "), il $quando.\n"
                 . ($v['controllo'] !== '' ? ucfirst($v['controllo']) . ".\n" : '')
                 . "\nPrima di aggiornare il pannello ha fatto una copia di sicurezza (snapshot). Se qualcosa non ti torna, in Impostazioni > Aggiornamenti trovi lo snapshot e il pulsante Ripristina.\n"
-                . "\nGli aggiornamenti automatici si spengono in Impostazioni > Aggiornamenti: " . cms_url_pannello() . "aggiornamenti.php#auto\n";
+                . "\nGli aggiornamenti automatici si spengono in Impostazioni > Aggiornamenti: " . giro_url_pannello() . "aggiornamenti.php#auto\n";
         } else {
             $oggetto = '[' . $sito . '] Aggiornamento automatico non riuscito';
             $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' ha provato ad aggiornarsi da solo alla versione ' . $v['a'] . ' di ' . CMS_NOME . ", il $quando, ma non ci è riuscito.\n"
                 . 'Motivo: ' . $v['motivo'] . ".\n\n"
                 . (!empty($v['tornato']) ? "Il sito è tornato com'era: resta alla versione " . $v['da'] . ".\n" : "Il ripristino automatico ha avuto problemi: apri Impostazioni > Aggiornamenti e guarda il registro.\n")
-                . "\nNon riprova da solo questa versione. Quando vuoi, in Impostazioni > Aggiornamenti premi Riprova: " . cms_url_pannello() . "aggiornamenti.php#auto\n";
+                . "\nNon riprova da solo questa versione. Quando vuoi, in Impostazioni > Aggiornamenti premi Riprova: " . giro_url_pannello() . "aggiornamenti.php#auto\n";
         }
         if (!posta_invia($a, $oggetto, $testo, '', 'aggiornamento')) error_log('aggiornamento automatico: email non partita: ' . posta_errore());
     } catch (Throwable $e) {

@@ -78,6 +78,7 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/giro.php')) {
         $_imp = impronte_ultimo();
         if (($_n = impronte_differenze($_imp)) > 0) $avvisi[] = ['Il controllo dei file del CMS ha trovato ' . $_n . ($_n === 1 ? ' differenza' : ' differenze') . ' (file cambiati, mancanti o file PHP in più): guarda l\'elenco.', 'sicurezza.php#file-cms'];
         require_once dirname(__DIR__) . '/includes/giro.php';
+        giro_ricorda_pannello();
         if (giro_dovuto()) register_shutdown_function('giro_dal_pannello');
     } catch (Throwable $e) { error_log('dashboard, giro quotidiano: ' . $e->getMessage()); }
     unset($_imp, $_n);
