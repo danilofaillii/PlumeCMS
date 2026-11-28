@@ -84,8 +84,13 @@ if ($motore !== '') $contenuti['motore installato'] = $motore;
 if ($motoreNuovo !== '' && $motoreNuovo !== $motore) $contenuti['motore nuovo (dal pacchetto)'] = $motoreNuovo;
 
 // I modi di scrivere
-$cartelle = ['includes' => $inc, 'moduli' => $base . '/moduli/zz-diagnosi'];
+$cartelle = ['includes' => $inc, 'moduli' => $base . '/moduli/zz-diagnosi', 'plume-motore' => $base . '/moduli/plume-motore'];
 @mkdir($cartelle['moduli'], 0755, true);
+$pm = $cartelle['plume-motore'];
+$testo[] = 'moduli/: ' . (is_dir($base . '/moduli') ? 'perm ' . substr(sprintf('%o', fileperms($base . '/moduli')), -4) . ' proprietario ' . fileowner($base . '/moduli') . ' scrivibile ' . (is_writable($base . '/moduli') ? 'si' : 'NO') : 'assente');
+$testo[] = 'moduli/plume-motore: ' . (is_dir($pm) ? 'c\'è, perm ' . substr(sprintf('%o', fileperms($pm)), -4) . ' proprietario ' . fileowner($pm) . ' (PHP gira come ' . (function_exists('posix_geteuid') ? posix_geteuid() : getmyuid()) . ') scrivibile ' . (is_writable($pm) ? 'si' : 'NO') . ', dentro: ' . implode(', ', array_map('basename', glob($pm . '/{,.}*', GLOB_BRACE) ?: [])) : 'non c\'è');
+$pmCreata = false;
+if (!is_dir($pm)) { $pmCreata = @mkdir($pm, 0755, true); $testo[] = 'moduli/plume-motore creata ora per la prova: ' . ($pmCreata ? 'si' : 'NO ' . errore_ultimo()); }
 $testo[] = 'cartella di prova moduli/zz-diagnosi: ' . (is_dir($cartelle['moduli']) ? 'creata' : 'NON creata ' . errore_ultimo());
 $scritti = [];
 $n = 0;
@@ -122,6 +127,9 @@ foreach ($scritti as [$f, $dati, $i]) {
 foreach (glob($inc . '/.zz-diagnosi-*') ?: [] as $f) @unlink($f);
 foreach (glob($cartelle['moduli'] . '/{,.}*', GLOB_BRACE) ?: [] as $f) if (is_file($f)) @unlink($f);
 @rmdir($cartelle['moduli']);
+foreach (glob($pm . '/zz-diagnosi-*') ?: [] as $f) @unlink($f);
+foreach (glob($pm . '/.zz-diagnosi-*') ?: [] as $f) @unlink($f);
+if ($pmCreata) @rmdir($pm);
 $testo[] = '';
 $testo[] = 'PROVE (contenuto | cartella | modo | esito | errore)';
 foreach ($righe as $r) $testo[] = implode(' | ', $r);
