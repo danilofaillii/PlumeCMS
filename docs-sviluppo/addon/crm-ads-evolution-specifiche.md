@@ -37,9 +37,13 @@ l'elenco degli ultimi 50 invii ricevuti (data, sito, form, email, esito).
 
 `POST {APP_URL}/api/webhook_plumecms.php?token={plumecms_webhook_token}`
 
-Indirizzo del CRM in produzione (Danilo, 28 novembre 2026): **https://crm.tascapiena.it**, quindi l'indirizzo da copiare nei siti sarà
-`https://crm.tascapiena.it/api/webhook_plumecms.php?token=...`. Serve un certificato HTTPS valido per `crm.tascapiena.it` (l'addon del sito
-accetta solo https e rifiuta gli indirizzi interni) e `APP_URL` del CRM impostato su quel dominio, perché la pagina mostri l'indirizzo giusto.
+**L'indirizzo si calcola da solo** (regola di Danilo, 28 novembre 2026: "deve essere creato direttamente dal sito, utilizzando la home
+dove si trova; non preconfigurare il dominio, potrebbe cambiare"). La pagina Integrazioni > plumeCMS del CRM non usa un dominio scritto
+in configurazione né `APP_URL`: costruisce l'indirizzo dalla richiesta con cui è aperta, cioè schema (`https` se `$_SERVER['HTTPS']` o
+`X-Forwarded-Proto`), host (`$_SERVER['HTTP_HOST']`) e cartella dove gira il CRM (da `dirname($_SERVER['SCRIPT_NAME'])`, come fa già il
+manuale commerciale dalla v4.43.6), più `/api/webhook_plumecms.php?token=...`. Se il CRM cambia dominio o cartella, l'indirizzo mostrato
+cambia da solo; i siti già collegati vanno aggiornati incollando il nuovo indirizzo. Il ricevitore non controlla il dominio con cui è
+chiamato: vale il token. Nel sito l'addon accetta qualsiasi indirizzo https pubblico.
 
 Corpo JSON (`Content-Type: application/json; charset=utf-8`), al massimo 64 KB. Intestazioni:
 
