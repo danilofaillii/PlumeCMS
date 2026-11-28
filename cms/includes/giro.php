@@ -1,0 +1,365 @@
+<?php
+/**
+ * 2.42.0: il giro quotidiano e l'aggiornamento automatico.
+ *
+ * Il giro, al massimo una volta ogni 24 ore: controllo della versione (che porta anche il conteggio anonimo,
+ * includes/versione-nuova.php), controllo dei file del CMS (includes/impronte.php) e, se è il momento, l'aggiornamento
+ * automatico. Parte da tre posti:
+ *  - dalle visite (giro_da_visite(), chiamata da sito/index.php alla fine di una pagina HTML): solo se il server ha
+ *    litespeed_finish_request() o fastcgi_finish_request(), così la pagina arriva al visitore prima e lui non aspetta mai.
+ *    È per i siti senza cron in cPanel. Senza quelle funzioni dalle visite non parte niente;
+ *  - dal cron giornaliero (cron_giornaliero(), includes/cron.php): sempre, e lì l'aggiornamento non guarda l'ora;
+ *  - dalla dashboard (giro_dal_pannello(), a fine pagina): con finish_request il giro intero; senza, solo versione e file
+ *    (niente aggiornamento: l'amministratore aspetterebbe il minuto dell'installazione).
+ * Lo stato sta in aggiornamenti/giro.json (quando l'ultimo giro, quando il prossimo): una visita legge solo questo file
+ * piccolo e, se non è ora, non fa nient'altro. Un blocco su file non bloccante (aggiornamenti/.giro.lock) evita due giri
+ * insieme. Nessun parametro dell'indirizzo lo fa partire: un visitatore non può forzarlo. Errori sempre nel log, mai a video.
+ *
+ * Aggiornamento automatico (Impostazioni > Aggiornamenti, riquadro "Aggiornamenti automatici"; acceso di partenza, anche sui
+ * siti che si aggiornano): versione nuova disponibile e ora del sito >= "dalle ore" (o giro del cron) -> scarica e controlla
+ * come Installa ora (versione_scarica_e_prepara) -> agg_applica (snapshot prima, ripristino se fallisce) -> controllo dopo:
+ * una richiesta alla home e a admin/login.php del sito stesso. Un 5xx o la pagina "Torno subito" (o quella di errore del
+ * pannello) = guasto -> agg_ripristina dello snapshot. Se il sito non si può chiamare da sé (connessione rifiutata, hosting
+ * che blocca le richieste verso sé stesso) non è un guasto: si scrive "controllo dopo non possibile" e si tiene la versione.
+ * Se il sito rispondeva già con un errore prima dell'aggiornamento, lo stesso errore dopo non fa tornare indietro.
+ * Mai su un sito con moduli suoi (versione_installabile_qui), mai con un altro pacchetto caricato e non applicato, una volta
+ * per versione: se fallisce non riprova la stessa versione da solo (nel pannello c'è "Riprova"). Email all'amministratore
+ * con l'esito (posta_notifica_email) e registro nel pannello.
+ *
+ * Il motore dei pacchetti (includes/aggiornamenti.php) non cambia: qui si usano le sue funzioni.
+ */
+
+const GIRO_OGNI = 86400;
+const GIRO_REGISTRO = 20;           // voci del registro degli aggiornamenti automatici
+const GIRO_TIMEOUT_CONTROLLO = 15;  // secondi per la richiesta del sito a sé stesso
+
+function giro_dir(): string {
+    return cms_radice() . '/aggiornamenti';
+}
+
+/** Lo stato del giro (aggiornamenti/giro.json): ['ultimo' => ts, 'prossimo' => ts, 'quando' => ts, 'da' => ..., 'righe' => []]. */
+function giro_stato(): array {
+    $s = json_decode((string)@file_get_contents(giro_dir() . '/giro.json'), true);
+    return is_array($s) ? $s : [];
+}
+
+function giro_salva(array $s): void {
+    @mkdir(giro_dir(), 0755, true);
+    @file_put_contents(giro_dir() . '/giro.json', json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+}
+
+/** È ora del giro? Legge solo il file piccolo dello stato. */
+function giro_dovuto(): bool {
+    return time() >= (int)(giro_stato()['prossimo'] ?? 0);
+}
+
+/** Il server sa mandare la pagina e poi continuare? (solo per le prove: CMS_GIRO_PROVA nel config fa finta di sì) */
+function giro_finisce_prima(): bool {
+    return function_exists('litespeed_finish_request') || function_exists('fastcgi_finish_request') || (defined('CMS_GIRO_PROVA') && CMS_GIRO_PROVA === true);
+}
+
+/** Manda al browser quello che c'è e chiude la connessione, se il server lo sa fare. */
+function giro_manda_pagina(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) @session_write_close();
+    while (ob_get_level() > 0) { if (!@ob_end_flush()) break; } // i buffer (quello del pannello mette le intestazioni di sicurezza)
+    @flush();
+    if (function_exists('litespeed_finish_request')) @litespeed_finish_request();
+    elseif (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
+}
+
+/** Alla fine di una pagina del sito pubblico (sito/index.php, sito_rispondi). Non fa mai aspettare il visitatore. */
+function giro_da_visite(): void {
+    try {
+        if (!giro_finisce_prima() || !giro_dovuto()) return;
+        giro_manda_pagina();
+        giro_esegui('visita', true);
+    } catch (Throwable $e) {
+        error_log('giro dalle visite: ' . $e->getMessage());
+    }
+}
+
+/** Dalla dashboard, a fine pagina (register_shutdown_function). */
+function giro_dal_pannello(): void {
+    try {
+        if (!giro_dovuto()) return;
+        $prima = giro_finisce_prima();
+        giro_manda_pagina(); // senza finish_request almeno la pagina esce intera prima del giro
+        giro_esegui('pannello', $prima);
+    } catch (Throwable $e) {
+        error_log('giro dal pannello: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Il giro. $da: 'visita', 'pannello', 'cron' (sempre, anche se fatto da poco). $conAggiornamento: si può installare una
+ * versione nuova adesso. Ritorna le righe di quello che ha fatto, o null se un altro giro è in corso o non era ora.
+ */
+function giro_esegui(string $da, bool $conAggiornamento): ?array {
+    @mkdir(giro_dir(), 0755, true);
+    $blocco = @fopen(giro_dir() . '/.giro.lock', 'c');
+    if (!$blocco || !flock($blocco, LOCK_EX | LOCK_NB)) { if ($blocco) fclose($blocco); return null; }
+    $vecchio = ini_get('display_errors');
+    @ini_set('display_errors', '0');
+    try {
+        if ($da !== 'cron' && !giro_dovuto()) return null;
+        @set_time_limit(900);
+        @ignore_user_abort(true);
+        $s = giro_stato();
+        // Subito il prossimo fra un'ora: un errore a metà non fa ripartire il giro a ogni visita.
+        $s['prossimo'] = time() + 3600;
+        giro_salva($s);
+        $righe = [];
+        $completo = $da === 'cron' || (int)($s['ultimo'] ?? 0) <= time() - GIRO_OGNI + 300;
+        if ($completo) {
+            try {
+                require_once __DIR__ . '/versione-nuova.php';
+                $c = versione_controlla(true); // porta anche il conteggio anonimo (i, cms, php)
+                $righe[] = $c['errore'] !== '' ? 'Versione: controllo non riuscito (' . $c['errore'] . ')'
+                    : 'Versione: l\'ultima è la ' . ($c['dati']['versione'] ?? '?') . ', qui c\'è la ' . cms_versione();
+            } catch (Throwable $e) { $righe[] = 'Versione: errore, ' . $e->getMessage(); }
+            try {
+                require_once __DIR__ . '/impronte.php';
+                $f = impronte_controlla();
+                $righe[] = !empty($f['senza_impronte']) ? 'File del CMS: manca l\'elenco delle impronte (arriva con il prossimo aggiornamento)'
+                    : 'File del CMS: ' . $f['controllati'] . ' controllati, ' . $f['n_cambiati'] . ' cambiati, ' . $f['n_mancanti'] . ' mancanti, ' . $f['n_in_piu'] . ' PHP in più';
+            } catch (Throwable $e) { $righe[] = 'File del CMS: errore, ' . $e->getMessage(); }
+            $s['ultimo'] = time();
+        }
+        if ($conAggiornamento) {
+            try { $righe[] = 'Aggiornamento automatico: ' . agg_auto_giro($da); }
+            catch (Throwable $e) { $righe[] = 'Aggiornamento automatico: errore, ' . $e->getMessage(); error_log('aggiornamento automatico: ' . $e->getMessage()); }
+        }
+        $s['quando'] = time();
+        $s['da'] = $da;
+        $s['righe'] = $righe;
+        $s['prossimo'] = giro_prossimo((int)($s['ultimo'] ?? time()), $conAggiornamento || $da === 'visita');
+        giro_salva($s);
+        foreach ($righe as $r) if (str_contains($r, 'errore')) error_log('plumeCMS, giro quotidiano (' . $da . '): ' . $r);
+        return $righe;
+    } catch (Throwable $e) {
+        error_log('giro quotidiano: ' . $e->getMessage());
+        return ['ERRORE: ' . $e->getMessage()];
+    } finally {
+        @ini_set('display_errors', (string)$vecchio);
+        flock($blocco, LOCK_UN);
+        fclose($blocco);
+    }
+}
+
+/**
+ * Quando il prossimo giro: 24 ore dopo l'ultimo; prima, se c'è una versione nuova che l'aggiornamento automatico aspetta di
+ * installare all'ora scelta (altrimenti un giro sempre alle 2 di notte con "dalle ore 3" non la installerebbe mai).
+ */
+function giro_prossimo(int $ultimo, bool $guardaAggiornamento): int {
+    $base = $ultimo + GIRO_OGNI;
+    if (!$guardaAggiornamento) return $base;
+    try {
+        if (!agg_auto_in_attesa()) return $base;
+        $ora = mktime(agg_auto_ora(), 0, 0);
+        if ($ora > time()) return min($base, $ora);
+        return min($base, time() + 3600); // l'ora c'è già ma non si è fatto (un altro pacchetto, un errore): si riguarda fra un'ora
+    } catch (Throwable $e) {
+        return $base;
+    }
+}
+
+// ------------------------------------------------------------
+// Aggiornamento automatico
+// ------------------------------------------------------------
+
+function agg_auto_attivo(): bool {
+    return (string)get_setting('aggiornamento_auto', '1') !== '0';
+}
+
+/** Dalle ore (0-23), predefinito 3. */
+function agg_auto_ora(): int {
+    $o = (int)get_setting('aggiornamento_auto_ora', '3');
+    return $o >= 0 && $o <= 23 ? $o : 3;
+}
+
+/** Lo stato: ['fallita' => versione o '', 'registro' => [[quando, da, a, esito, motivo, controllo], ...]]. */
+function agg_auto_stato(): array {
+    $s = json_decode((string)get_setting('aggiornamento_auto_stato', ''), true);
+    return is_array($s) ? $s + ['fallita' => '', 'registro' => []] : ['fallita' => '', 'registro' => []];
+}
+
+function agg_auto_stato_salva(array $s): void {
+    $s['registro'] = array_slice(array_values((array)($s['registro'] ?? [])), 0, GIRO_REGISTRO);
+    save_setting('aggiornamento_auto_stato', json_encode($s, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+}
+
+/** C'è una versione nuova che l'aggiornamento automatico installerà (acceso, sito senza moduli, versione non già fallita)? */
+function agg_auto_in_attesa(): bool {
+    require_once __DIR__ . '/versione-nuova.php';
+    if (!agg_auto_attivo() || !versione_installabile_qui()) return false;
+    $d = versione_cache()['dati'] ?? null;
+    if (!is_array($d) || !version_compare((string)$d['versione'], cms_versione(), '>')) return false;
+    return (string)agg_auto_stato()['fallita'] !== (string)$d['versione'];
+}
+
+/** Il pezzo del giro: decide se installare adesso. Ritorna una riga che dice cosa ha fatto. */
+function agg_auto_giro(string $da): string {
+    require_once __DIR__ . '/versione-nuova.php';
+    if (!agg_auto_attivo()) return 'spento.';
+    if (!versione_installabile_qui()) return 'questo sito ha moduli suoi: le versioni nuove si installano dal pannello.';
+    $d = versione_cache()['dati'] ?? null;
+    if (!is_array($d) || !version_compare((string)$d['versione'], cms_versione(), '>')) return 'nessuna versione nuova.';
+    if ((string)agg_auto_stato()['fallita'] === (string)$d['versione'] && $da !== 'riprova')
+        return 'la versione ' . $d['versione'] . ' non si è installata l\'ultima volta: non riprovo da solo (c\'è Riprova in Impostazioni > Aggiornamenti).';
+    if ($da !== 'cron' && $da !== 'riprova' && (int)date('G') < agg_auto_ora())
+        return 'la versione ' . $d['versione'] . ' è disponibile: la installo dalle ore ' . agg_auto_ora() . '.';
+    foreach (agg_lista_pacchetti() as $p) {
+        if (($p['stato'] ?? '') === 'in_attesa' && ($p['file_zip'] ?? '') !== $d['nome'])
+            return 'c\'è un pacchetto caricato e non ancora applicato (' . ($p['nome'] ?? $p['id']) . '): finché resta lì non installo niente da solo.';
+    }
+    $blocco = @fopen(giro_dir() . '/.auto.lock', 'c');
+    if (!$blocco || !flock($blocco, LOCK_EX | LOCK_NB)) { if ($blocco) fclose($blocco); return 'un aggiornamento è già in corso.'; }
+    try {
+        return agg_auto_installa($da);
+    } finally {
+        flock($blocco, LOCK_UN);
+        fclose($blocco);
+    }
+}
+
+/** Scarica, applica, controlla dopo; torna indietro se il sito è guasto. Scrive registro ed email. */
+function agg_auto_installa(string $da): string {
+    $prima = cms_versione();
+    $nuova = (string)(versione_cache()['dati']['versione'] ?? '');
+    $voce = ['quando' => time(), 'da' => $prima, 'a' => $nuova, 'esito' => 'fallito', 'motivo' => '', 'controllo' => '', 'origine' => $da];
+    $tornato = true; // finché il pacchetto non è applicato il sito non cambia
+    try {
+        $primaDelControllo = agg_auto_controllo_dopo(); // come rispondeva il sito prima: un errore che c'era già non è colpa dell'aggiornamento
+        $id = versione_scarica_e_prepara(); // controlla di nuovo la versione, dimensione e sha256
+        $nuova = (string)(versione_cache()['dati']['versione'] ?? $nuova);
+        $voce['a'] = $nuova;
+        $livello = ob_get_level();
+        ob_start();
+        $res = agg_applica($id);
+        ob_end_clean();
+        if (!$res['ok']) {
+            $tornato = (bool)array_filter($res['log'], fn($r) => str_contains($r, 'tornato come prima'));
+            throw new RuntimeException($res['riassunto']);
+        }
+        $ctl = agg_auto_controllo_dopo();
+        $voce['controllo'] = $ctl['testo'];
+        if ($ctl['esito'] === 'guasto' && $primaDelControllo['esito'] === 'guasto') {
+            $voce['controllo'] .= ' (rispondeva già così prima dell\'aggiornamento: la versione resta)';
+        } elseif ($ctl['esito'] === 'guasto') {
+            $st = agg_leggi_stato($id);
+            $snap = (string)($st['snapshot'] ?? '');
+            $log = $snap !== '' ? agg_ripristina($snap) : ['ERRORE: snapshot non trovato'];
+            $tornato = $snap !== '' && !array_filter($log, fn($r) => str_starts_with($r, 'ERRORE') || str_starts_with($r, 'Database NON') || str_starts_with($r, 'ATTENZIONE'));
+            if ($st) {
+                $st['stato'] = 'fallito';
+                $st['log'] = array_merge((array)($st['log'] ?? []), ['Controllo dopo l\'aggiornamento automatico: ' . $ctl['testo'] . '.'], array_map(fn($r) => 'Ripristino: ' . $r, $log),
+                    [$tornato ? 'Il sito è tornato come prima dell\'aggiornamento.' : 'Il ripristino ha avuto problemi: usa Ripristina sullo snapshot ' . $snap . '.']);
+                agg_salva_stato($st);
+            }
+            throw new RuntimeException('dopo l\'installazione il sito non rispondeva bene (' . $ctl['testo'] . ')');
+        }
+        $voce['esito'] = 'ok';
+        $voce['motivo'] = '';
+    } catch (Throwable $e) {
+        if (isset($livello)) { while (ob_get_level() > $livello) @ob_end_clean(); }
+        $voce['motivo'] = $e->getMessage();
+        $voce['tornato'] = $tornato;
+    }
+    // Lo stato si scrive DOPO l'eventuale ripristino (che rimette anche le impostazioni com'erano nello snapshot).
+    try {
+        $s = agg_auto_stato();
+        $s['fallita'] = $voce['esito'] === 'ok' ? '' : $voce['a'];
+        array_unshift($s['registro'], $voce);
+        agg_auto_stato_salva($s);
+    } catch (Throwable $e) { error_log('aggiornamento automatico, stato: ' . $e->getMessage()); }
+    if ($voce['esito'] === 'ok') {
+        // I file sono cambiati insieme al loro elenco: il controllo dei file si rifà subito.
+        try { require_once __DIR__ . '/impronte.php'; impronte_controlla(); } catch (Throwable $e) {}
+    }
+    agg_auto_email($voce);
+    error_log('plumeCMS, aggiornamento automatico ' . $voce['da'] . ' -> ' . $voce['a'] . ': ' . ($voce['esito'] === 'ok' ? 'fatto' : 'non riuscito, ' . $voce['motivo']));
+    return $voce['esito'] === 'ok'
+        ? 'installata la versione ' . $voce['a'] . ' (prima ' . $voce['da'] . '). ' . $voce['controllo'] . '.'
+        : 'versione ' . $voce['a'] . ' non installata: ' . $voce['motivo'] . '. ' . (!empty($voce['tornato']) ? 'Il sito è com\'era.' : 'Controlla il registro in Impostazioni > Aggiornamenti.');
+}
+
+/**
+ * Il sito chiama sé stesso: la home e la pagina di accesso del pannello. ['esito' => 'ok'|'guasto'|'non_possibile', 'testo' => ...].
+ */
+function agg_auto_controllo_dopo(): array {
+    $sito = rtrim(cms_url_sito(), '/');
+    if ($sito === '' || !preg_match('~^https?://~i', $sito)) return ['esito' => 'non_possibile', 'testo' => 'controllo dopo non possibile: l\'indirizzo del sito non è noto'];
+    $pannello = cms_url_pannello();
+    $pagine = ['la home' => $sito . '/', 'la pagina di accesso del pannello' => $pannello . 'login.php'];
+    $fatte = [];
+    foreach ($pagine as $nome => $u) {
+        $r = agg_auto_prova_pagina($u);
+        if ($r['esito'] === 'non_possibile') return ['esito' => 'non_possibile', 'testo' => 'controllo dopo non possibile: ' . $nome . ' ' . $r['testo']];
+        if ($r['esito'] === 'guasto') return ['esito' => 'guasto', 'testo' => $nome . ' ' . $r['testo']];
+        $fatte[] = $nome . ' ' . $r['testo'];
+    }
+    return ['esito' => 'ok', 'testo' => 'controllo dopo: ' . implode(', ', $fatte)];
+}
+
+/** Una pagina del sito stesso. */
+function agg_auto_prova_pagina(string $u): array {
+    if (defined('CMS_AGG_CONTROLLO_PROVA')) $u = (string)CMS_AGG_CONTROLLO_PROVA . (str_contains($u, '/admin/') ? 'admin/login.php' : ''); // solo per le prove
+    $codice = 0; $corpo = ''; $errore = '';
+    if (function_exists('curl_init')) {
+        $ch = curl_init($u);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_HEADER => false,
+            CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => GIRO_TIMEOUT_CONTROLLO, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROXY => '', CURLOPT_HTTPHEADER => ['User-Agent: ' . CMS_NOME . '/controllo-dopo-aggiornamento', 'Cache-Control: no-cache'],
+            CURLOPT_MAXFILESIZE => 4194304]);
+        $corpo = (string)curl_exec($ch);
+        $errno = curl_errno($ch);
+        $codice = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        if ($errno) $errore = curl_error($ch) . ' (' . $errno . ')';
+        curl_close($ch);
+    } elseif (filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+        $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => GIRO_TIMEOUT_CONTROLLO, 'follow_location' => 0, 'ignore_errors' => true,
+            'header' => 'User-Agent: ' . CMS_NOME . "/controllo-dopo-aggiornamento\r\n"], 'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+        $h = @fopen($u, 'rb', false, $ctx);
+        if ($h) {
+            foreach ((array)(stream_get_meta_data($h)['wrapper_data'] ?? []) as $r) if (preg_match('~^HTTP/\S+\s+(\d{3})~', (string)$r, $m)) $codice = (int)$m[1];
+            $corpo = (string)stream_get_contents($h, 4194304);
+            fclose($h);
+        } else {
+            $errore = 'connessione non riuscita';
+        }
+    } else {
+        return ['esito' => 'non_possibile', 'testo' => 'non si può chiamare: sul server mancano curl e allow_url_fopen'];
+    }
+    if ($codice === 0) return ['esito' => 'non_possibile', 'testo' => 'non risponde alle richieste del sito stesso (' . ($errore ?: 'nessuna risposta') . ')'];
+    if ($codice >= 500) return ['esito' => 'guasto', 'testo' => 'risponde con l\'errore ' . $codice];
+    if (str_contains($corpo, '<title>Torno subito</title>') || str_contains($corpo, '<title>Qualcosa non ha funzionato</title>'))
+        return ['esito' => 'guasto', 'testo' => 'mostra la pagina di errore'];
+    return ['esito' => 'ok', 'testo' => 'risponde ' . $codice];
+}
+
+/** L'email all'amministratore con l'esito. */
+function agg_auto_email(array $v): void {
+    try {
+        require_once __DIR__ . '/posta.php';
+        $a = posta_notifica_email();
+        if ($a === '' || !filter_var($a, FILTER_VALIDATE_EMAIL)) return;
+        $sito = (string)cms_impostazione('sito_nome', '') ?: (string)parse_url(cms_url_sito(), PHP_URL_HOST);
+        $quando = date('d/m/Y \a\l\l\e H:i', (int)$v['quando']);
+        if ($v['esito'] === 'ok') {
+            $oggetto = '[' . $sito . '] Aggiornato a ' . CMS_NOME . ' ' . $v['a'];
+            $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' si è aggiornato da solo alla versione ' . $v['a'] . ' di ' . CMS_NOME . ' (prima ' . $v['da'] . "), il $quando.\n"
+                . ($v['controllo'] !== '' ? ucfirst($v['controllo']) . ".\n" : '')
+                . "\nPrima di aggiornare il pannello ha fatto una copia di sicurezza (snapshot). Se qualcosa non ti torna, in Impostazioni > Aggiornamenti trovi lo snapshot e il pulsante Ripristina.\n"
+                . "\nGli aggiornamenti automatici si spengono in Impostazioni > Aggiornamenti: " . cms_url_pannello() . "aggiornamenti.php#auto\n";
+        } else {
+            $oggetto = '[' . $sito . '] Aggiornamento automatico non riuscito';
+            $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' ha provato ad aggiornarsi da solo alla versione ' . $v['a'] . ' di ' . CMS_NOME . ", il $quando, ma non ci è riuscito.\n"
+                . 'Motivo: ' . $v['motivo'] . ".\n\n"
+                . (!empty($v['tornato']) ? "Il sito è tornato com'era: resta alla versione " . $v['da'] . ".\n" : "Il ripristino automatico ha avuto problemi: apri Impostazioni > Aggiornamenti e guarda il registro.\n")
+                . "\nNon riprova da solo questa versione. Quando vuoi, in Impostazioni > Aggiornamenti premi Riprova: " . cms_url_pannello() . "aggiornamenti.php#auto\n";
+        }
+        if (!posta_invia($a, $oggetto, $testo, '', 'aggiornamento')) error_log('aggiornamento automatico: email non partita: ' . posta_errore());
+    } catch (Throwable $e) {
+        error_log('aggiornamento automatico, email: ' . $e->getMessage());
+    }
+}

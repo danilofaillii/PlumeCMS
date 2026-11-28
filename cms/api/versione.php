@@ -27,6 +27,12 @@ if (!preg_match('/^[a-z0-9][a-z0-9._-]{0,120}$/', $serie) || !str_contains($seri
 try {
     $x = scaricabili_serie()[$serie] ?? null;
     if (!$x) $rispondi(404, ['errore' => 'serie non trovata']);
+    // 2.42.0: il conteggio anonimo delle installazioni (includes/installazioni.php), solo con un numero valido e solo su un sito
+    // che offre davvero la serie. Mai l'IP. Un errore non cambia la risposta.
+    if (isset($_GET['i']) && is_file(dirname(__DIR__) . '/includes/installazioni.php')) {
+        require_once dirname(__DIR__) . '/includes/installazioni.php';
+        installazioni_registra($_GET);
+    }
     $rispondi(200, [
         'serie' => $serie, 'versione' => $x['versione_nome'], 'nome' => $x['file'], 'titolo' => $x['titolo'],
         'sha256' => scaricabili_sha256($x['file']), 'dimensione' => $x['peso'],

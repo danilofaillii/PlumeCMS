@@ -2,6 +2,25 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.42.0 (28 novembre 2026) - Aggiornamenti automatici e controllo dei file
+
+- **Aggiornamenti automatici** (Impostazioni > Aggiornamenti, riquadro nuovo): quando esce una versione nuova il sito la installa da
+  solo, dall'ora che scegli (di partenza le 3 di notte). Prima fa la copia di sicurezza, poi installa, poi apre la home e la pagina di
+  accesso del pannello: se una delle due non risponde bene, rimette il sito com'era. Ti arriva un'email con l'esito. Una versione che
+  non si installa non viene riprovata da sola: nel riquadro c'è il pulsante **Riprova**, e il registro dice cosa è successo. Sono
+  accesi di partenza, anche sui siti che si aggiornano a questa versione; si spengono dallo stesso riquadro. Non partono sui siti con
+  moduli propri e quando c'è un pacchetto caricato a mano e non ancora applicato.
+- **Anche senza cron**: il controllo di ogni giorno parte dal cron del mattino, dalla dashboard e, sui server che lo permettono
+  (LiteSpeed o PHP-FPM, i più comuni), da una visita al sito, dopo che la pagina è arrivata: il visitatore non aspetta niente.
+- **File del CMS** (Sicurezza > Stato, riquadro nuovo): ogni giorno il sito confronta i suoi file con l'elenco originale della sua
+  versione e dice se qualcuno è cambiato, se manca o se c'è un file PHP in più nelle cartelle del CMS. Se trova qualcosa, avviso nella
+  dashboard. Sui siti aggiornati con pacchetti vecchi l'elenco arriva con questo aggiornamento.
+- **Conteggio anonimo**: una volta al giorno plumeCMS dice a plumecms.it, in forma anonima, che esiste e che versione ha (un numero
+  casuale del sito, la versione di plumeCMS e quella di PHP; niente indirizzi, nomi, email). Sul sito ufficiale, in Download, il
+  riquadro "Installazioni di plumeCMS" mostra quante sono.
+- **Versione nuova anche con allow_url_fopen spento**: il pannello chiama il sito ufficiale con curl quando c'è (prima solo con
+  allow_url_fopen, spento su alcuni hosting). Controlla il server dice che basta una delle due.
+
 ## 2.41.2 (28 novembre 2026) - Il ponte che l'antivirus dell'hosting lascia passare
 
 - **Cosa si vedeva**: con la 2.41.1, su un sito con il pannello 2.39.2 e l'antivirus dell'hosting, il pacchetto si fermava con

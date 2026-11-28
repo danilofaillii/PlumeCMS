@@ -96,6 +96,20 @@ function cron_giornaliero(string $da = 'cron'): string {
         $righe[] = 'ERRORE bozze vuote: ' . $e->getMessage();
     }
 
+    // 5. 2.42.0: il giro quotidiano (includes/giro.php): controllo della versione con il conteggio anonimo, controllo dei file
+    // del CMS e, se c'è una versione nuova e gli aggiornamenti automatici sono accesi, l'installazione (dal cron senza guardare l'ora).
+    // Dal pulsante "Esegui adesso" del pannello niente installazione: l'amministratore aspetterebbe un minuto.
+    try {
+        if (!function_exists('giro_esegui') && is_file(__DIR__ . '/giro.php')) require_once __DIR__ . '/giro.php';
+        if (function_exists('giro_esegui')) {
+            $g = giro_esegui('cron', $da !== 'pannello');
+            foreach ((array)$g as $r) $righe[] = 'Giro quotidiano: ' . $r;
+            if ($g === null) $righe[] = 'Giro quotidiano: un altro giro è in corso';
+        }
+    } catch (Throwable $e) {
+        $righe[] = 'ERRORE giro quotidiano: ' . $e->getMessage();
+    }
+
     $log = date('Y-m-d H:i:s') . ' | Cron avviato' . ($da === 'pannello' ? ' dal pannello (Esegui adesso)' : '') . "\n";
     foreach ($righe as $r) $log .= "  $r\n";
     $log .= "  Completato.\n\n";
