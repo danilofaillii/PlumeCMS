@@ -31,7 +31,7 @@ function impronte_leggi(): ?array {
     foreach ($j['file'] as $p => $h) {
         $p = (string)$p;
         // Solo percorsi relativi puliti: niente "..", niente barra iniziale.
-        if ($p === '' || $p[0] === '/' || str_contains($p, '..') || str_contains($p, '\\') || !preg_match('/^[a-f0-9]{64}$/', (string)$h)) continue;
+        if ($p === '' || $p[0] === '/' || str_contains($p, '..') || str_contains($p, '\\') || !preg_match('/^[a-f0-9]{64}$/D', (string)$h)) continue;
         $file[$p] = (string)$h;
     }
     return ['versione' => (string)($j['versione'] ?? ''), 'file' => $file];

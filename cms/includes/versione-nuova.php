@@ -185,7 +185,7 @@ function versione_http_stream(string $url, int $max, int $timeout, ?string $vers
  */
 function installazione_id(): string {
     $id = strtolower(trim((string)get_setting('installazione_id', '')));
-    if (preg_match('/^[0-9a-f]{32}$/', $id)) return $id;
+    if (preg_match('/^[0-9a-f]{32}$/D', $id)) return $id;
     $id = bin2hex(random_bytes(16));
     try { save_setting('installazione_id', $id); } catch (Throwable $e) { error_log('installazione_id: ' . $e->getMessage()); }
     return $id;

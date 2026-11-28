@@ -313,7 +313,7 @@ function agg_auto_controllo_dopo(): array {
 function giro_url_pannello(): string {
     if (PHP_SAPI !== 'cli') return cms_url_pannello();
     $u = (string)get_setting('pannello_url', '');
-    if (preg_match('~^https?://[^/]+(/.*)?/admin/$~', $u)) return $u;
+    if (preg_match('~^https?://[^/]+(/.*)?/admin/$~D', $u)) return $u;
     return rtrim(cms_url_sito(), '/') . '/admin/';
 }
 
@@ -321,7 +321,7 @@ function giro_url_pannello(): string {
 function giro_ricorda_pannello(): void {
     if (PHP_SAPI === 'cli') return;
     $u = cms_url_pannello();
-    if (preg_match('~^https?://[^/]+(/.*)?/admin/$~', $u) && (string)get_setting('pannello_url', '') !== $u) save_setting('pannello_url', $u);
+    if (preg_match('~^https?://[^/]+(/.*)?/admin/$~D', $u) && (string)get_setting('pannello_url', '') !== $u) save_setting('pannello_url', $u);
 }
 
 /** Una pagina del sito stesso. */

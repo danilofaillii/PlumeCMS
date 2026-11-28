@@ -37,11 +37,11 @@ function installazioni_installa(): void {
 /** I valori della richiesta, controllati: ['i' => ..., 'cms' => ..., 'php' => ...] oppure null se il numero non va. */
 function installazioni_valori(array $q): ?array {
     $i = $q['i'] ?? null;
-    if (!is_string($i) || !preg_match('/^[0-9a-f]{32}$/', $i)) return null;
+    if (!is_string($i) || !preg_match('/^[0-9a-f]{32}$/D', $i)) return null;
     $cms = $q['cms'] ?? '';
     $php = $q['php'] ?? '';
-    $cms = is_string($cms) && strlen($cms) <= 20 && preg_match('/^\d{1,4}(\.\d{1,4}){1,3}$/', $cms) ? $cms : '';
-    $php = is_string($php) && preg_match('/^\d{1,2}\.\d{1,2}$/', $php) ? $php : '';
+    $cms = is_string($cms) && strlen($cms) <= 20 && preg_match('/^\d{1,4}(\.\d{1,4}){1,3}$/D', $cms) ? $cms : '';
+    $php = is_string($php) && preg_match('/^\d{1,2}\.\d{1,2}$/D', $php) ? $php : '';
     return ['i' => $i, 'cms' => $cms, 'php' => $php];
 }
 
