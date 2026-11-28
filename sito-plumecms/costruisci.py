@@ -319,6 +319,7 @@ def funzionalita():
         ('sicurezza', 'sicurezza.webp', 'Al sicuro, senza doverci pensare ogni giorno',
          ['Accesso a due fattori, blocchi contro chi prova a indovinare le password, protezioni del browser, registro degli eventi. Prima di uscire plumeCMS è stato messo alla prova con più di 500 attacchi, addon compresi: tutti respinti.',
           '<ul><li>Gli aggiornamenti si installano dal pannello, con <strong>Installa ora</strong>: prima il pannello fa una copia di sicurezza, e se qualcosa va storto rimette tutto com\'era.</li>'
+          '<li>Gli aggiornamenti arrivano anche da soli, di notte, all\'ora che scegli: copia prima, controllo dopo, ritorno indietro se serve, e un\'email con l\'esito. Ogni giorno il sito controlla anche che i suoi file siano quelli originali e ti avvisa se qualcuno li ha toccati.</li>'
           '<li>La copia del sito, con un clic: la scarichi, la tieni da parte, e se serve la rimetti al suo posto o su un altro spazio, anche con un database diverso. Se il ripristino non può riuscire, niente si cancella: il sito resta com\'era e il pannello dice perché.</li>'
           '<li>Cambia database: sposti tutto il sito su un altro database, anche su un altro server, con una barra di avanzamento; il pannello conta le righe, passa al nuovo solo se tornano e il database di prima resta intatto.</li>'
           '<li>Pulizia: il pannello ti dice quanto pesano copie vecchie, log, versioni, cestino, registri del database e immagini non usate, e ti fa togliere tutto o solo una parte, dopo un riepilogo.</li></ul>']),
@@ -755,6 +756,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.42.0', 'Aggiornamenti automatici di notte', ['Il sito installa da solo le versioni nuove nell\'ora che scegli: prima fa una copia, poi controlla che tutto si apra e, se qualcosa non va, torna com\'era e te lo scrive. E controlla ogni giorno che i suoi file siano quelli originali.']),
     ('2.41.2', 'Aggiornamenti che passano da soli', ['Anche sugli hosting più severi l\'aggiornamento si installa con un solo Applica ora: il resto lo fa il pannello alla pagina dopo, senza niente da caricare a mano.']),
     ('2.41.0', 'Il collegamento al CRM', ['Un addon nuovo manda al CRM ogni form del sito compilato con la privacy spuntata: contatti, richieste di prenotazione, newsletter, test, eventi, prenotazioni e download, con i campi e il nome del sito. Se il CRM non risponde il sito riprova da solo, e il registro dice com\'è andata.']),
     ('2.40.4', 'Aggiornamenti in due tempi', ['Sugli hosting più severi l\'aggiornamento installa prima il motore nuovo e poi, con un secondo Applica ora, tutto il resto: niente da caricare a mano.']),
