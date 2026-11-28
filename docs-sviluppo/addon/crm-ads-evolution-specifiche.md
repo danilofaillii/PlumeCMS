@@ -29,13 +29,13 @@ Sul modello di `api/zapier.php`, per azienda (`co_setting_get/set`), solo `super
 | `plumecms_assegna_a` | id dell'utente a cui assegnare i contatti nuovi; vuoto = il primo `admin` dell'azienda (id più basso) |
 | `plumecms_ultimo` / `plumecms_conteggio` | data dell'ultimo invio ricevuto, numero di invii |
 
-Nella pagina: l'indirizzo completo `APP_URL/api/webhook_plumecms.php?token=...` con "Copia", il segreto con "Copia",
+Nella pagina: l'indirizzo completo `<indirizzo del CRM>/api/webhook_plumecms.php?token=...` (calcolato dalla richiesta, vedi punto 3) con "Copia", il segreto con "Copia",
 "Rigenera" (cambia token e segreto, con conferma: i siti collegati vanno riconfigurati), la tendina "Assegna a", e
 l'elenco degli ultimi 50 invii ricevuti (data, sito, form, email, esito).
 
 ## 3. L'indirizzo
 
-`POST {APP_URL}/api/webhook_plumecms.php?token={plumecms_webhook_token}`
+`POST {indirizzo del CRM, calcolato}/api/webhook_plumecms.php?token={plumecms_webhook_token}`
 
 **L'indirizzo si calcola da solo** (regola di Danilo, 28 novembre 2026: "deve essere creato direttamente dal sito, utilizzando la home
 dove si trova; non preconfigurare il dominio, potrebbe cambiare"). La pagina Integrazioni > plumeCMS del CRM non usa un dominio scritto
