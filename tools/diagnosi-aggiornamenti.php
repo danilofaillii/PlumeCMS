@@ -112,11 +112,11 @@ foreach ($contenuti as $nome => $dati) {
             $err = $r === false ? (errore_ultimo() ?: 'rifiutato senza messaggio') : '';
             if ($r !== false) $scritti[] = [$r, $dati, count($righe)];
             $righe[] = [$nome, $cn, $mn, $r !== false ? 'OK' : 'NO', $err];
-            usleep(1000000);
+            usleep(250000);
         }
     }
 }
-sleep(6);
+sleep(4);
 clearstatcache();
 foreach ($scritti as [$f, $dati, $i]) {
     $c = is_file($f) ? (string)@file_get_contents($f) : null;
