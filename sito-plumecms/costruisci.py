@@ -755,7 +755,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
-    ('2.41.1', 'Aggiornamenti che passano da soli', ['Anche sugli hosting più severi l\'aggiornamento si installa con un solo Applica ora: il resto lo fa il pannello alla pagina dopo, senza niente da caricare a mano.']),
+    ('2.41.2', 'Aggiornamenti che passano da soli', ['Anche sugli hosting più severi l\'aggiornamento si installa con un solo Applica ora: il resto lo fa il pannello alla pagina dopo, senza niente da caricare a mano.']),
     ('2.41.0', 'Il collegamento al CRM', ['Un addon nuovo manda al CRM ogni form del sito compilato con la privacy spuntata: contatti, richieste di prenotazione, newsletter, test, eventi, prenotazioni e download, con i campi e il nome del sito. Se il CRM non risponde il sito riprova da solo, e il registro dice com\'è andata.']),
     ('2.40.4', 'Aggiornamenti in due tempi', ['Sugli hosting più severi l\'aggiornamento installa prima il motore nuovo e poi, con un secondo Applica ora, tutto il resto: niente da caricare a mano.']),
     ('2.40.3', 'Niente falsi allarmi degli antivirus', ['Il file che conta aperture e clic delle newsletter è riscritto in forma piana: certi antivirus degli hosting lo scambiavano per un file pericoloso e bloccavano gli aggiornamenti.']),

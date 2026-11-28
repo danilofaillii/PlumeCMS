@@ -233,7 +233,7 @@ async function contrastoParole(pg) {
     if ((([a, b, c]) => a > 2 || (a === 2 && (b > 40 || (b === 40 && c >= 1))))(V.split('.').map(Number))) ok('Scarica (2.40.1): fra le novità il nome del mittente com\'è scritto', r && r.voci.some(x => /^2\.40\.1: Il nome del mittente com'è scritto/.test(x)), r && r.voci);
     // 2.41.0: con sei novità mostrate la 2.39.1 esce dalla 2.40.4 e la 2.39.2 dalla 2.41.0 (controlli sopra limitati); al loro posto il CRM.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 41))(V.split('.').map(Number))) ok('Scarica (2.41.0): fra le novità il collegamento al CRM', r && r.voci.some(x => /^2\.41\.0: Il collegamento al CRM/.test(x)), r && r.voci);
-    if ((([a, b, c]) => a > 2 || (a === 2 && (b > 41 || (b === 41 && c >= 1))))(V.split('.').map(Number))) ok('Scarica (2.41.1): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.1: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
+    if ((([a, b, c]) => a > 2 || (a === 2 && (b > 41 || (b === 41 && c >= 2))))(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     ok('Scarica: le novità finiscono non oltre il riquadro Cosa serve', r && r.fondo <= r.sinistra + 2, r && { fondo: r.fondo, sinistra: r.sinistra }); }
   // 2.6.0: il blocco del pannello più chiaro in Funzionalità, con la sua schermata caricata; il logo di header e footer dallo Stile.
   await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });

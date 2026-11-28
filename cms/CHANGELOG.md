@@ -2,6 +2,16 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.41.2 (28 novembre 2026) - Il ponte che l'antivirus dell'hosting lascia passare
+
+- **Cosa si vedeva**: con la 2.41.1, su un sito con il pannello 2.39.2 e l'antivirus dell'hosting, il pacchetto si fermava con
+  "Impossibile scrivere new/moduli/plume-motore/modulo.php": il file di testo con il motore nuovo passava, il piccolo file PHP del
+  ponte no. Il motivo: su quell'hosting il PHP non può creare un file .php che legge un file e ne scrive un altro (l'antivirus lo
+  scambia per un virus), anche se è il primo file del pacchetto.
+- **Cosa cambia**: il ponte non scrive più niente. Sposta soltanto il file di testo, che l'hosting ha già accettato, al posto del
+  motore degli aggiornamenti; poi il motore nuovo (che scrive con un nome provvisorio e rinomina, e su quell'hosting passa) installa
+  il resto della versione da solo, alla prima pagina del pannello.
+
 ## 2.41.1 (28 novembre 2026) - Aggiornamenti che passano anche dove il motore vecchio si fermava
 
 - **Cosa si vedeva**: sui siti con un motore degli aggiornamenti fino alla 2.40.3, su un hosting che rifiuta il secondo file PHP

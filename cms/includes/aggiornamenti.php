@@ -986,6 +986,8 @@ function agg_controlli(): array {
  */
 function agg_secondo_tempo(): void {
     $girati = [];
+    // 2.41.2: il ponte rimasto (la pulizia dopo l'aggiornamento può essere rifiutata) si riprova a togliere a ogni giro.
+    if (is_dir(dirname(__DIR__) . '/moduli/plume-motore') && !is_file(dirname(__DIR__) . '/moduli/plume-motore/motore.txt')) agg_ponte_togli();
     try {
         $dir = agg_dir('pacchetti');
         foreach (glob($dir . '/*.json') ?: [] as $f) {

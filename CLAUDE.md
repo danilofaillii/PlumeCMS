@@ -109,7 +109,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.41.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.41.2; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -167,6 +167,15 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.41.2 (28 novembre, 20:27-20:50): la 2.41.1 su danilofailli.it si è fermata su `modulo.php` del ponte DOPO aver scritto
+`motore.txt` (stesso codice, 57 KB): il blocco dell'hosting dipende dal **contenuto** dei `.php` scritti direttamente (codice che legge un file e
+ne scrive un altro, come il motore stesso), non dall'ordine; un file con un altro nome poi rinominato passa (così scrive il motore dalla 2.40.2).
+Ora `modulo.php` fa solo `rename(motore.txt, includes/aggiornamenti.php)` e niente altro; il motore riprova a togliere il ponte a ogni giro.
+Pagina di diagnosi `tools/diagnosi-aggiornamenti.php` (richiesta di Danilo: "per evitare di sprecare tempo e token"; a mano accanto a index.php,
+`?k=<chiave>`, 3 ore, si cancella): prova 4-5 contenuti per 5 modi in includes/ e moduli/, guarda dopo 6 s se i file ci sono ancora, pacchetti,
+ponte, registro, tutto in un riquadro da copiare. Prove: ponte col simulatore 2.39.2 -> 2.41.2 in 2 minuti, ponte tolto; install 38/38, CRM 63/63,
+pacchetto unico su 2.41.0 141/141. Attacchi non rifatti (695/695 sulla 2.41.1, cambiato solo il ponte). **Non provato**: l'antivirus vero.
 
 Fatto: plumeCMS 2.41.1 (28 novembre, 19:46-20:20): **il ponte del motore degli aggiornamenti** (Danilo, con la schermata di danilofailli.it
 2.39.2: "Siamo da capo con il problema degli aggiornamenti... Non ho la minima intenzione di fare cose a mano"). Anche la 2.41.0 col solo motore
