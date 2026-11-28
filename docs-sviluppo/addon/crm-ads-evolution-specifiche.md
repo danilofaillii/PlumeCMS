@@ -37,6 +37,10 @@ l'elenco degli ultimi 50 invii ricevuti (data, sito, form, email, esito).
 
 `POST {APP_URL}/api/webhook_plumecms.php?token={plumecms_webhook_token}`
 
+Indirizzo del CRM in produzione (Danilo, 28 novembre 2026): **https://crm.tascapiena.it**, quindi l'indirizzo da copiare nei siti sarà
+`https://crm.tascapiena.it/api/webhook_plumecms.php?token=...`. Serve un certificato HTTPS valido per `crm.tascapiena.it` (l'addon del sito
+accetta solo https e rifiuta gli indirizzi interni) e `APP_URL` del CRM impostato su quel dominio, perché la pagina mostri l'indirizzo giusto.
+
 Corpo JSON (`Content-Type: application/json; charset=utf-8`), al massimo 64 KB. Intestazioni:
 
 | Intestazione | Valore |
