@@ -54,6 +54,13 @@ Le immagini stanno in `uploads/` dentro il CMS. Per metterle altrove: `CMS_UPLOA
 Pannello, *Impostazioni, Aggiornamenti*: carica il pacchetto `<nome>-<versione>-aggiornamento.zip`. Il pannello fa uno
 snapshot, sostituisce i file del nucleo e lascia moduli, immagini, configurazione e database. Per tornare indietro c'è il ripristino.
 
+Dalla 2.42.0 il sito si aggiorna anche da solo (riquadro *Aggiornamenti automatici*, acceso di partenza, dalle ore 3): stesso
+snapshot, poi il controllo della home e del pannello, e il ritorno indietro se qualcosa non va. Si spegne dallo stesso riquadro.
+
+**Conteggio anonimo.** Una volta al giorno plumeCMS dice a plumecms.it, in forma anonima, che esiste e che versione ha: un
+numero casuale del sito, la versione di plumeCMS e quella di PHP (maggiore e minore). Niente indirizzo del sito, nomi, email;
+il sito ufficiale non salva l'IP. Arriva con la stessa richiesta che chiede se c'è una versione nuova.
+
 ## Se qualcosa va storto
 
 - L'installatore si ferma con un errore: il dettaglio è in `logs/php-errori.log`. Un'installazione fallita a metà cancella

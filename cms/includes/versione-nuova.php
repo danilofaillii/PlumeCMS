@@ -21,7 +21,12 @@
  * c'è, il controllo dice "non raggiungibile" e il pannello funziona come prima.
  *
  * Solo per le prove: con CMS_AGGIORNAMENTI_HTTP_PROVA definita a true nel config.local.php si accetta anche http://
- * (due installazioni locali, prove/prova-versione.js). Su un sito vero non va mai definita.
+ * (due installazioni locali, prove/prova-versione.js). Su un sito vero non va mai definita. CMS_VERSIONE_SENZA_CURL fa
+ * usare gli stream anche dove c'è cURL (prove/prova-hubble-fase1.js).
+ *
+ * 2.42.0: le chiamate passano da cURL quando c'è (versione_http_curl), con gli stream come riserva; la richiesta porta il
+ * conteggio anonimo (versione_conteggio: i, cms, php; includes/installazioni.php sul sito ufficiale); il controllo parte
+ * anche dal giro quotidiano (includes/giro.php), che c'è anche senza amministratore nel pannello.
  */
 
 require_once __DIR__ . '/aggiornamenti.php';

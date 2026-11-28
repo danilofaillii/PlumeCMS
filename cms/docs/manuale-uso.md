@@ -3930,6 +3930,23 @@ PHP), **Registro** (accessi, blocchi, modifiche), **Sessioni e utenti**, **Rappo
 Il primo rosso di quasi tutti i siti nuovi è **Connessione https**: attiva il certificato gratuito nell'hosting (in
 cPanel: **SSL/TLS Status**, o **Let's Encrypt**) e poi la riga "forza https" nel file `.htaccess`.
 
+### Il controllo dei file del CMS
+
+Sotto l'elenco della scheda **Stato** c'è il riquadro **File del CMS**. Ogni giorno il sito confronta i suoi file con
+l'elenco originale della sua versione di plumeCMS e dice tre cose: i file **cambiati**, quelli che **mancano** e i file
+PHP **in più** nelle cartelle del CMS. Un file PHP che nessuno ha messo è il segno tipico di qualcuno entrato di nascosto.
+Non contano la configurazione, le immagini, i moduli e i temi tuoi.
+
+1. Apri **Impostazioni > Sicurezza**, scheda **Stato**, e scorri fino a **File del CMS**.
+2. Se c'è scritto **Tutto a posto**, non devi fare niente.
+3. Se ci sono differenze, il riquadro le elenca con il nome del file, e la dashboard mostra un avviso.
+4. Per rifare il controllo subito, premi **Controlla adesso**.
+
+Se trovi differenze che non hai fatto tu: guarda gli accessi nella scheda **Registro**, cambia le password, poi rimetti i
+file originali caricando in **Aggiornamenti** lo zip di aggiornamento della tua versione (o di quella dopo). Se il riquadro
+dice che manca l'elenco dei file originali, il sito è stato aggiornato con pacchetti di prima della 2.42.0: l'elenco arriva
+con il prossimo aggiornamento.
+
 ### L'accesso a due fattori
 
 Con il secondo fattore, per entrare non basta la password: serve anche un codice di sei cifre che cambia ogni 30 secondi
@@ -3996,6 +4013,43 @@ ma il numero è ancora quello di prima. Non devi fare niente: apri un'altra pagi
 ricarica Aggiornamenti; il resto della versione si installa da solo e compare il numero nuovo. Si può saltare dalle versioni vecchie direttamente
 all'ultima: non serve passare da quelle in mezzo.
 
+### Gli aggiornamenti automatici
+
+Dalla 2.42.0 il sito può aggiornarsi da solo. Il riquadro **Aggiornamenti automatici**, in **Impostazioni >
+Aggiornamenti**, è acceso di partenza. Quando esce una versione nuova, il sito:
+
+1. la scarica dal sito ufficiale e controlla che sia intera e quella giusta;
+2. fa una copia di sicurezza (snapshot), come quando premi Installa ora;
+3. la installa;
+4. apre da solo la home e la pagina di accesso del pannello: se una delle due risponde con un errore, rimette il sito
+   com'era;
+5. ti manda un'email, all'indirizzo degli avvisi, con l'esito: "Aggiornato a plumeCMS ..." oppure "Aggiornamento automatico
+   non riuscito", con il motivo e la conferma che il sito è tornato com'era.
+
+Per scegliere l'ora o spegnerli:
+
+1. apri **Impostazioni > Aggiornamenti** e trova il riquadro **Aggiornamenti automatici**;
+2. togli o metti la spunta **Installa da solo le versioni nuove**;
+3. in **Dalle ore** scegli da che ora può partire (di partenza le 03:00: di notte il sito ha meno visite);
+4. premi **Salva gli aggiornamenti automatici**: in alto compare il messaggio verde.
+
+Quando partono: dal cron del mattino, se l'hai messo (capitolo 26), al suo giro; altrimenti dalla prima visita al sito o
+dalla prima apertura della dashboard dopo l'ora scelta. Sui server che lo permettono (LiteSpeed o PHP-FPM, i più comuni)
+il visitatore non aspetta niente: la pagina gli arriva prima. Dalla dashboard, su un server che farebbe aspettare, il sito
+controlla solo se c'è una versione nuova, senza installarla.
+
+Non partono mai su un sito con moduli suoi (fatti apposta per lui), né quando nella lista **Pacchetti** c'è uno zip
+caricato a mano e non ancora applicato.
+
+Se una versione non si installa, il sito non la riprova da solo: nel riquadro compare **La versione ... non si è installata
+da sola** e il pulsante **Riprova**. Il motivo è nel **Registro degli aggiornamenti automatici**, sotto. Se il registro dice
+"controllo dopo non possibile", vuol dire che l'hosting non lascia che il sito apra le sue stesse pagine: la versione resta
+installata, e conviene aprire tu il sito e il pannello per dare un'occhiata.
+
+**Il conteggio anonimo.** Una volta al giorno plumeCMS dice a plumecms.it, in forma anonima, che esiste e che versione ha:
+manda solo un numero casuale del sito, la versione di plumeCMS e quella di PHP. Niente indirizzo del sito, nomi, email; il
+sito ufficiale non salva nemmeno l'indirizzo IP. Serve a sapere quanti siti usano plumeCMS e quali versioni.
+
 **Checklist**
 
 - [ ] Prima di aggiornare ho una copia del sito recente (capitolo 29; il pannello ne fa comunque una).
@@ -4008,7 +4062,10 @@ all'ultima: non serve passare da quelle in mezzo.
   è di almeno 8 MB: in cPanel, MultiPHP INI Editor, metti `upload_max_filesize` e `post_max_size` a `8M` o più. Oppure
   usa **Scarica e prepara**, che non passa dal caricamento.
 - *Qualcosa non va dopo l'aggiornamento.* In fondo alla pagina c'è **Snapshot**: la copia fatta prima. **Ripristina**
-  torna a com'era.
+  torna a com'era. Vale anche per gli aggiornamenti automatici.
+- *"Il server non ha né l'estensione curl né allow_url_fopen acceso".* Il sito non riesce a chiamare il sito ufficiale.
+  Basta una delle due: in cPanel accendi l'estensione curl ("Seleziona versione PHP", scheda Estensioni) oppure, in
+  MultiPHP INI Editor, `allow_url_fopen` su On. **Controlla il server** dice quale manca.
 
 ---
 

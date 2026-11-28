@@ -38,7 +38,11 @@ const stato = () => JSON.parse(cli(CMS, 'leggi', 'aggiornamento_auto_stato') || 
 const versione = () => fs.readFileSync(path.join(CMS, 'VERSIONE'), 'utf8').trim();
 const giro = () => (fs.existsSync(GIRO) ? JSON.parse(fs.readFileSync(GIRO, 'utf8')) : null);
 const richieste = () => (fs.existsSync(RICH) ? fs.readFileSync(RICH, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : []);
-const config = async (righe) => { fs.writeFileSync(CFG, BASE_CFG + '\n// prova-hubble\n' + righe.join('\n') + '\n'); await attesa(2300); };
+// Ogni scrittura del config con una data diversa dalla precedente (due scritture nello stesso secondo hanno la stessa data, e
+// l'opcache dei processi del server delle prove teneva il config di prima), poi 3 secondi perché tutti i processi lo rileggano.
+let dataCfg = Math.floor(Date.now() / 1000) + 10;
+const scriviCfg = async (testo) => { fs.writeFileSync(CFG, testo); dataCfg += 5; fs.utimesSync(CFG, dataCfg, dataCfg); await attesa(3000); };
+const config = async (righe) => scriviCfg(BASE_CFG + '\n// prova-hubble\n' + righe.join('\n') + '\n');
 let finto = null;
 const accendiFinto = async (zip) => {
   if (finto) { finto.kill(); await attesa(500); }
@@ -198,7 +202,8 @@ const sha = f => require('crypto').createHash('sha256').update(fs.readFileSync(f
     // Un fuso orario dove adesso sono al massimo le 21 (così "un'ora dopo" è ancora oggi): CMS_FUSO nel config.
     let oraSito = 23;
     for (const fuso of ['Europe/Rome', 'UTC', 'America/New_York', 'Pacific/Honolulu', 'Asia/Tokyo', 'Australia/Sydney']) {
-      await config([`define('CMS_AGGIORNAMENTI_URL', '${FINTO}/buono');`, "define('CMS_AGGIORNAMENTI_HTTP_PROVA', true);", "define('CMS_GIRO_PROVA', true);", `define('CMS_FUSO', '${fuso}');`]);
+      // l'installatore scrive già CMS_FUSO: si cambia quella riga (una seconda define non varrebbe)
+      await scriviCfg(BASE_CFG.replace(/define\('CMS_FUSO',\s*'[^']*'\);/, '') + `\n// prova-hubble\ndefine('CMS_FUSO', '${fuso}');\ndefine('CMS_AGGIORNAMENTI_URL', '${FINTO}/buono');\ndefine('CMS_AGGIORNAMENTI_HTTP_PROVA', true);\ndefine('CMS_GIRO_PROVA', true);\n`);
       oraSito = +codice(CMS, 'return (int)date("G");');
       if (oraSito <= 21) break;
     }
