@@ -109,7 +109,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.41.2; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.42.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -167,6 +167,21 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.42.0 (28 novembre, 22:35-23:55): **fase 1 di Hubble** (console per i tecnici su hubble.plumecms.it, decisa da Danilo:
+più siti anche su hosting diversi, sotto plumecms.it, gratis fino a 3 siti, cliente in sola lettura, aggiornamenti automatici sì, controllo online e
+certificato sì, niente comandi a distanza, conteggio anonimo delle installazioni sempre e senza consenso). Agente nella worktree
+`.claude/worktrees/agent-a5fdd0b78a061b171`, ramo `fase1-hubble` (22:36-23:38), unito da me. `versione_http` con cURL (stream di riserva), conteggio
+anonimo (`installazione_id` casuale + `cms` + `php` nella richiesta della versione; `includes/installazioni.php`, tabella `installazioni` sul sito
+ufficiale senza IP, riquadro in Download), giro quotidiano (`includes/giro.php`: dalle visite solo con finish_request, dal pannello, dal cron;
+`aggiornamenti/giro.json`), aggiornamento automatico (Impostazioni > Aggiornamenti `#auto`, acceso di partenza dalle 3, controllo prima e dopo, ritorno
+indietro, email, una volta per versione, Riprova), controllo dei file (`includes/impronte.php`, `includes/impronte.json` scritto da `cms-pacchetto.py`,
+Sicurezza `#file-cms`, avviso in dashboard). Motore degli aggiornamenti non toccato. Manuale d'uso 27-28, tecnico 57, `prove/prova-hubble-fase1.js` 45,
+gruppo 59 degli attacchi. Prove mie sullo zip (`$S/v34/b242.sh`, 23:40-23:51): install 38/38 radice e cartella, CRM 63/63, hubble 45/45, pacchetto unico su
+2.41.2 142/142, attacchi 708/708, ponte da 2.39.2 col blocco simulato -> 2.42.0 in 2 minuti. Tema `releases/diagnosi/aggiorna-plumecms-2.42.0.zip`.
+Rimandati alla fase 2: "Collega a Hubble" e la firma dei pacchetti con chiave pubblica (custodia della chiave da decidere con Danilo). **Non provato**:
+hosting vero con finish_request, loopback bloccato, opcache senza validate_timestamps, Apache, PHP 8.4.27. La sezione Hubble del sito di plumeCMS si fa
+a console finita.
 
 Fatto: plumeCMS 2.41.2 (28 novembre, 20:27-20:50): la 2.41.1 su danilofailli.it si è fermata su `modulo.php` del ponte DOPO aver scritto
 `motore.txt` (stesso codice, 57 KB): il blocco dell'hosting dipende dal **contenuto** dei `.php` scritti direttamente (codice che legge un file e
