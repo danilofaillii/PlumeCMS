@@ -128,6 +128,7 @@ $schede = ['stato' => 'Stato', 'impostazioni' => 'Impostazioni', 'registro' => '
 .sic-filtri { display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-end; margin-bottom:1rem } .sic-filtri label { font-size:.78rem; display:block; color:var(--text-muted) }
 .sic-filtri input, .sic-filtri select { padding:.4rem .5rem; border:1px solid var(--border); border-radius:6px }
 .sic-tab td, .sic-tab th { font-size:.84rem; vertical-align:top } .sic-mono { font-family:ui-monospace,monospace; font-size:.8rem }
+#file-cms p { font-size:.9rem; margin:.4rem 0 }
 </style>
 <div class="sic-schede"><?php foreach ($schede as $k => $n): ?><a href="sicurezza.php?scheda=<?= $k ?>" class="<?= $scheda === $k ? 'attiva' : '' ?>"><?= h($n) ?></a><?php endforeach; ?></div>
 
