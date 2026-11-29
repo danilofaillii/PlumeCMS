@@ -171,7 +171,7 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 
 ## Stato al 31 ottobre 2026
 
-Fatto: plumeCMS 2.44.0 (29 novembre, 19:07-20:35): **Hubble completata, tranne il pagamento** (Danilo: "fai tutto tranne la parte a pagamento").
+Fatto: plumeCMS 2.44.0 (29 novembre, 19:07-20:25): **Hubble completata, tranne il pagamento** (Danilo: "fai tutto tranne la parte a pagamento").
 Due agenti in parallelo da 19db559. Console (ramo `hubble-244`, 19:08-20:11): la home apre /hubble/ (302 no-store, `hc_home_console`, interruttore nel
 pannello), azzera il secondo fattore (pulsante nel pannello, link monouso per email 24 ore in `hc_token` scopo `azzera2fa`, pagina `/hubble/azzera-2fa/`,
 sessioni chiuse, 410 neutro), "Il tuo marchio" (`/hubble/marchio/`, logo PNG/JPG/WebP 1 MB ridisegnato con GD in `uploads/hubble-marchi-<casuale>/`
