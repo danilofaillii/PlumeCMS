@@ -22,6 +22,8 @@ Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per p
 - **La home del sito apre la console**: sul sito che fa da console (hubble.plumecms.it) chi apre l'indirizzo del sito arriva subito a
   /hubble/. Si spegne dal pannello, **Hubble**, riquadro **La home del sito**. Il pannello e l'anteprima non cambiano.
 - Le console 2.43.0 con l'addon già acceso prendono da sole le colonne e la tabella nuove alla prima pagina aperta.
+- Sito di plumeCMS: la pagina **Hubble, la console dei siti** (/console-hubble/), con la voce nel menu, i rimandi dalla home, da
+  Funzionalità e dalle Domande frequenti, e il pulsante **Crea un account gratuito** verso la console.
 
 ## 2.43.0 (29 novembre 2026) - Hubble: la console dei siti, il collegamento e i pacchetti firmati
 
