@@ -3,6 +3,8 @@
 Costruisce i pacchetti del CMS (il prodotto, senza il modulo di danilofailli.it e senza i contenuti).
 
     python3 tools/cms-pacchetto.py                 scrive releases/cms/<nome>-<versione>.zip (il CMS da estrarre in una cartella vuota)
+                                                   e la sua copia releases/hubble/hubble.plumecms-<versione>.zip
+                                                   (lo zip per installare la console su hubble.plumecms.it)
     python3 tools/cms-pacchetto.py --aggiornamento scrive anche releases/cms/<nome>-<versione>-aggiornamento.zip
                                                    (manifest per il pannello Aggiornamenti: tutti i file del nucleo sotto new/)
     python3 tools/cms-pacchetto.py --sito <commit> <nome>
@@ -257,6 +259,13 @@ def main():
     file = scrivi_prodotto(versione, dest)
     print(f'{os.path.relpath(dest, REPO)}: {len(file)} file, {os.path.getsize(dest) // 1024} KB')
     for a in AVVISI: print('avviso:', a)
+    # Regola di Danilo (29 novembre 2026): lo zip per la console Hubble si chiama hubble.plumecms-<versione>.zip. È lo zip
+    # completo (stesso contenuto e stessa firma: l'addon "hubble" si accende dal pannello), con il nome suo e in una cartella sua.
+    cartella_h = os.path.join(REPO, 'releases', 'hubble')
+    os.makedirs(cartella_h, exist_ok=True)
+    dest_h = os.path.join(cartella_h, f'hubble.plumecms-{versione}.zip')
+    shutil.copyfile(dest, dest_h)
+    print(f'{os.path.relpath(dest_h, REPO)}: lo zip per hubble.plumecms.it')
     if '--aggiornamento' in sys.argv:
         dest2 = os.path.join(cartella, f'{NOME_PRODOTTO}-{versione}-aggiornamento.zip')
         scrivi_aggiornamento(versione, file, dest2)

@@ -106,6 +106,9 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   vecchie "file uno per uno" e "parti sotto 1900 KB" per quello che si consegna a lui. Attenzione alla trappola del motore nuovo: se
   una versione cambia il motore dei pacchetti (`includes/aggiornamenti.php`) e il pacchetto usa voci nuove del manifest, codice e
   pagine non stanno nello stesso pacchetto (`consegna.py` controlla le voci; se il motore cambia solo dentro, `--uno`).
+- **Regola di Danilo (29 novembre 2026): lo zip per la console Hubble si chiama `hubble.plumecms-<versione>.zip`.** Lo scrive
+  `tools/cms-pacchetto.py` in `releases/hubble/`, copia identica dello zip completo (stessa firma; l'addon "Hubble, la console" si
+  accende dal pannello), e `consegna.py` lo mette nella consegna sotto `hubble/`. Su hubble.plumecms.it mai il pacchetto unico.
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.

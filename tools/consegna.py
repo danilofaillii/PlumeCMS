@@ -245,9 +245,17 @@ def main():
         '',
         f'2. cms/plumecms-{V}.zip è lo zip completo, per installare plumeCMS su un sito nuovo (lo trovi anche in Download).',
         '',
-        '3. Da leggere o conservare: i manuali in PDF (cartella manuali).',
+        f'3. hubble/hubble.plumecms-{V}.zip è lo zip per installare la console su hubble.plumecms.it (stesso contenuto dello zip',
+        '   completo; dopo l\'installazione si accende l\'addon "Hubble, la console" da Impostazioni > Addon). Su hubble NON va mai',
+        '   il pacchetto unico: dalla 2.43.0 la console si aggiorna da sola di notte, o con l\'aggiornamento semplice.',
+        '',
+        '4. Da leggere o conservare: i manuali in PDF (cartella manuali).',
     ]
     voci = [(p, os.path.basename(p)) for p in pacchetti] + [(completo, f'cms/{os.path.basename(completo)}')]
+    hubble = os.path.join(REL, 'hubble', f'hubble.plumecms-{V}.zip')
+    if not os.path.isfile(hubble):
+        errore(f'manca {os.path.relpath(hubble, RADICE)}: prima python3 tools/cms-pacchetto.py --aggiornamento')
+    voci.append((hubble, f'hubble/{os.path.basename(hubble)}'))
     voci += [(x, f'manuali/{os.path.basename(x)}') for x in manuali]
     scrivi(os.path.join(uscita, f'plumecms-{V}-consegna.zip'), voci, righe)
 
