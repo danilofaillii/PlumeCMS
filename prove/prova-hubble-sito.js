@@ -66,6 +66,9 @@ const aspettaRapporti = async (n, max = 60000) => { for (let i = 0; i < max / 25
   const smtp = spawn('python3', ['-I', path.join(__dirname, 'smtp-finto.py'), String(PS), POSTA], { stdio: 'ignore' });
   const logPrima = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').length : 0;
   console_ = await accendi(PC, 'hubble-finta.php', { HUBBLE_FINTA_DIR: FD });
+  // Una console finta rimasta accesa da un'altra prova sulla stessa porta scriverebbe in un'altra cartella: ci si ferma subito.
+  token();
+  if (!fs.existsSync(path.join(FD, 'token.json'))) { console.error('ERRORE: sulla porta ' + PC + ' risponde un\'altra console finta (spegnila e rilancia)'); process.exit(2); }
   // I pacchetti: V1 firmato (buono), V2 senza firma, e quelli rovinati per le prove della firma
   const P1 = path.join(LAV, `plumecms-${V1}-aggiornamento.zip`), P2 = path.join(LAV, `plumecms-${V2}-aggiornamento.zip`);
   cli('pacchetto', AGG, V1, P1);

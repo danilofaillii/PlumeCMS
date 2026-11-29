@@ -7978,29 +7978,29 @@ ufficiali, che il motore controlla.
   da `sicurezza_log` (`login_fallito` e `login_bloccato` in 24 ore e 7 giorni), `sicurezza_tentativi` (blocchi attivi), `users` (`role`,
   `totp_attivo`, `created_at`), la cartella `install/`, `impronte_ultimo()` (elenchi fino a 50); statistiche solo con l'addon `statistiche`
   acceso (`st_totali()`, `st_classifica()`, numeri sommati); SEO da `hubble_seo()` (`:364`: `seo_tabella_righe()` dei contenuti pubblicati,
-  `seo_sitemap_voci()`, `seo_404_elenco(5)`) e `hubble_noindex()` (`:384`: robots di pagine E articoli a noindex in SEO e AEO, o un
+  `seo_sitemap_voci()`, `seo_404_elenco(5)`) e `hubble_noindex()` (`:388`: robots di pagine E articoli a noindex in SEO e AEO, o un
   `Disallow: /` sotto `User-agent: *`). Percorsi e provenienze passano da `hubble_percorso_pulito()` (`:293`: senza parametri, email e IP
   sostituiti da `[tolto]`). Ogni parte in un `try`: un errore la lascia `null`.
-- `hubble_manda_rapporto()` (`:401`): salva `ultimo`, toglie da `da_dire` gli esiti detti, mette in coda i comandi della risposta
-  (`hubble_accoda()` `:427`: id 16 esadecimali, tipo in `HUBBLE_TIPI`, non già visto né in coda; i tipi sconosciuti si ignorano) e, se ce
-  n'erano, li esegue (`hubble_esegui_attesa()` `:442`) e manda un secondo rapporto con l'esito (niente catene: il secondo non esegue).
+- `hubble_manda_rapporto()` (`:405`): salva `ultimo`, toglie da `da_dire` gli esiti detti, mette in coda i comandi della risposta
+  (`hubble_accoda()` `:431`: id 16 esadecimali, tipo in `HUBBLE_TIPI`, non già visto né in coda; i tipi sconosciuti si ignorano) e, se ce
+  n'erano, li esegue (`hubble_esegui_attesa()` `:446`) e manda un secondo rapporto con l'esito (niente catene: il secondo non esegue).
 - **Comandi** (`hubble_esegui_attesa()`): blocco `aggiornamenti/.hubble.lock`; `rapporto` = esito ok (il rapporto dopo è l'effetto);
   `aggiorna` solo con `$puoiAggiornare` (dopo la risposta già mandata, o dal giro con l'installazione), altrimenti resta in coda.
-  `hubble_aggiorna()` (`:472`): `versione_controlla(true)` e `agg_auto_giro('hubble')`: lo stesso percorso dell'aggiornamento automatico
+  `hubble_aggiorna()` (`:476`): `versione_controlla(true)` e `agg_auto_giro('hubble')`: lo stesso percorso dell'aggiornamento automatico
   (solo firmati, snapshot, controllo dopo, ritorno indietro, registro con origine `hubble`, email), anche con gli automatici spenti e senza
   guardare l'ora (`includes/giro.php:214`, `:220`), mai su un sito con moduli suoi, e "una volta per versione" (una versione fallita non si
   riprova). Esito `ok`, `errore` o `saltato` con il testo. Lo stato si rilegge dopo il lavoro: un ritorno indietro rimette anche le
   impostazioni dello snapshot.
-- **Da dove parte**: giro quotidiano (`includes/giro.php:134`, `hubble_giro()` `:492`: i comandi in coda e, nel giro completo, il rapporto
-  del giorno); eventi gravi (`hubble_evento_grave()` `:504`, rapporto a fine richiesta dopo la pagina, uno ogni 10 minuti per tipo): un
+- **Da dove parte**: giro quotidiano (`includes/giro.php:134`, `hubble_giro()` `:496`: i comandi in coda e, nel giro completo, il rapporto
+  del giorno); eventi gravi (`hubble_evento_grave()` `:508`, rapporto a fine richiesta dopo la pagina, uno ogni 10 minuti per tipo): un
   aggiornamento automatico non riuscito (`includes/giro.php:295`), più differenze nei file del CMS di prima (`hubble_controlla_file()`
-  `:522`, chiamata da `impronte_controlla()`, `includes/impronte.php:89`), tutto il sito appena uscito dai motori
-  (`hubble_controlla_noindex()` `:534`, da `seo_salva()` per i gruppi `robots` e `robots_txt`, `includes/seo.php:201`); il pulsante del
+  `:526`, chiamata da `impronte_controlla()`, `includes/impronte.php:89`), tutto il sito appena uscito dai motori
+  (`hubble_controlla_noindex()` `:538`, da `seo_salva()` per i gruppi `robots` e `robots_txt`, `includes/seo.php:201`); il pulsante del
   pannello; i comandi.
 - **`api/hubble.php`**: con `azione` diversa da `comando` passa all'evento `hubble_api` degli addon (la console risponde ed esce lì),
   altrimenti 404. `comando`: solo POST (405), solo https o `CMS_HUBBLE_LOCALE` (403), corpo al massimo 256 KB (413, anche dal
-  Content-Length), `hubble_controlla_arrivo()` (`:569`: 410 non collegato, 403 sito sbagliato, 401 orario fuori da 300 secondi o firma,
-  409 ripetuta, con `hubble_ripetuta()` `:546` sul file `aggiornamenti/.hubble-visti.json`, chiave sha256 di sito, tempo e impronta del
+  Content-Length), `hubble_controlla_arrivo()` (`:573`: 410 non collegato, 403 sito sbagliato, 401 orario fuori da 300 secondi o firma,
+  409 ripetuta, con `hubble_ripetuta()` `:550` sul file `aggiornamenti/.hubble-visti.json`, chiave sha256 di sito, tempo e impronta del
   corpo, tenuta 10 minuti), 400 corpo non JSON, tipo non ammesso o id non valido. Poi 202 `{"ok":true}`, e con `giro_finisce_prima()` la
   risposta parte (`giro_manda_pagina()`) e i comandi si eseguono; senza, restano in coda per il giro (o arrivano di nuovo nella risposta
   al rapporto).
