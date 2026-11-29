@@ -16,6 +16,7 @@ $vieta = [
     '~^moduli/addon-attivi\.json$~',
     '~^uploads/riservati-[^/]+(/|$)~', // 2.0.0: i file riservati (su Apache il loro .htaccess)
     '~^uploads/contatti-[^/]+(/|$)~', // 2.9.0: i file dei contatti (importazioni, esportazioni)
+    '~^uploads/hubble-marchi-[^/]+(/|$)~', // 2.44.0: i loghi dei tecnici della console Hubble
     '~^temi/.*\.(php|phtml|phar|php[0-9]|phps)$~i',
     '~^(VERSIONE|CHANGELOG\.md|README\.md|INSTALLA\.md|composer\.(json|lock)|package(-lock)?\.json)$~',
     '~(^|/)\.(git|env|htpasswd|installato|gitkeep)~',

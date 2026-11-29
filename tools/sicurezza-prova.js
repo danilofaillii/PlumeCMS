@@ -4206,6 +4206,13 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'modulo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble.js'))) {
     await require('../prove/attacchi-hubble.js')({ browser, BASE, API: BASE + PAN, DIR, ok });
   } else console.log('--  console Hubble (2.43.0): saltata (serve CMS_DIR con addon/hubble)');
+  // === 62. (2.44.0) La console Hubble, le parti nuove: link per azzerare il secondo fattore (indovinato, riusato, scaduto, di un altro
+  //          scopo, senza CSRF, chiesto da chi non è amministratore), IDOR del rapporto del mese e del logo, logo con PHP o tipo falso,
+  //          email del cliente e del marchio con gli a capo, XSS nel nome dello studio, la home verso la console.
+  //          Le prove stanno in prove/attacchi-hubble-mensile.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'mensile.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-mensile.js'))) {
+    await require('../prove/attacchi-hubble-mensile.js')({ browser, BASE, DIR, ok, adminPage: admin.p, ADMIN });
+  } else console.log('--  console Hubble 2.44.0: saltata (serve CMS_DIR con addon/hubble/includes/mensile.php)');
 
   // === pulizia: elimina il redattore di prova
   {

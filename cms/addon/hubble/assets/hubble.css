@@ -114,6 +114,7 @@
 .hc-file-scelta input[type=file]::file-selector-button{font:600 15px/1 var(--f-testo);margin-right:12px;padding:12px 16px;border-radius:10px;border:2px solid var(--ciano);background:transparent;color:var(--testo);cursor:pointer}
 .hc-file-scelta input[type=file]:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
 .hc-al-rapporto{margin:6px 0 0}
+#hc-auto .spunta{margin:0 0 16px}
 .hc-rap-scelta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;justify-content:space-between;margin:12px 0 4px}
 .hc-mese{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0}
 .hc-mese label{font-weight:600}
