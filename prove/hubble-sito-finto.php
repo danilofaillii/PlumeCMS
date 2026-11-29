@@ -88,7 +88,8 @@ function finto_rapporto(array $st, string $variante, string $dir): array {
         // Solo nella prova: due rapporti nello stesso secondo avrebbero lo stesso corpo e la console li prenderebbe per un replay.
         '_prova' => bin2hex(random_bytes(4)),
     ];
-    if ($variante === 'fallito') { $r['versione'] = '2.42.0'; $r['aggiornamenti']['ultimo'] = ['versione' => '2.43.0', 'esito' => 'fallito', 'quando' => time() - 600, 'motivo' => 'dopo l\'installazione il sito non rispondeva bene: tornato come prima']; $r['aggiornamenti']['disponibile'] = '2.43.0'; }
+    // 2.44.0: l'ora del tentativo fallito è fissa nell'ora (prima time() - 600: due rapporti in due secondi diversi sembravano due tentativi).
+    if ($variante === 'fallito') { $r['versione'] = '2.42.0'; $r['aggiornamenti']['ultimo'] = ['versione' => '2.43.0', 'esito' => 'fallito', 'quando' => intdiv(time(), 3600) * 3600 - 600, 'motivo' => 'dopo l\'installazione il sito non rispondeva bene: tornato come prima']; $r['aggiornamenti']['disponibile'] = '2.43.0'; }
     if ($variante === 'file') $r['sicurezza']['file_cms']['cambiati'] = ['includes/functions.php', 'sito/viste.php'];
     if ($variante === 'noindex') $r['seo']['noindex_sito'] = true;
     if ($variante === 'senza-stat') $r['statistiche'] = null;

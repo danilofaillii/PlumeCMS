@@ -8,6 +8,8 @@
 // Se api/hubble.php del nucleo manca, la prova mette prove/hubble-api-ponte.php al suo posto. Accende da sola i siti finti
 // (prove/hubble-sito-finto.php, porte 9761-9764) e il server TLS finto (prove/hubble-cert-finto.py, porta 9765), e li spegne alla fine.
 // Lascia dati di prova (account @hubble-prova.it): va su un sito da buttare.
+// 2.44.0: HUBBLE_PORTA=9860 nell'ambiente sposta i siti finti su 9861-9864 e il server TLS su 9865 (di partenza 9760: 9761-9765), per
+// lanciare la prova accanto a un'altra; il config della console deve avere le stesse porte.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const { conta, pagina, entraPannello, postaFinta, posta, aspettaEmail, linkDa, largo } = require('./addon-a-comune');
@@ -22,7 +24,8 @@ const cli = (...a) => { try { return JSON.parse(cp.execFileSync('php', [CLI, DIR
 const LAVORO = fs.mkdtempSync(path.join(os.tmpdir(), 'hubble-console-'));
 const fintoDir = n => path.join(LAVORO, 'sito' + n);
 const finto = (n, ...a) => { try { return JSON.parse(cp.execFileSync('php', [FINTO, fintoDir(n), ...a.map(String)], { encoding: 'utf8', timeout: 30000 }).trim().split('\n').pop()); } catch (e) { return { codice: -1, risposta: String(e.message).slice(0, 300) }; } };
-const URL_FINTO = n => 'http://127.0.0.1:976' + n;
+const PORTA = parseInt(process.env.HUBBLE_PORTA || '9760', 10);
+const URL_FINTO = n => 'http://127.0.0.1:' + (PORTA + n);
 const PW = 'Console-Hubble-Prova-2026';
 const T1 = 'tecnico1@hubble-prova.it', T2 = 'tecnico2@hubble-prova.it', CL = 'cliente1@hubble-prova.it';
 const figli = [];
@@ -32,9 +35,9 @@ const html = p => p.content();
 function accendiServer() {
   for (const n of [1, 2, 3, 4]) {
     fs.mkdirSync(fintoDir(n), { recursive: true });
-    figli.push(cp.spawn('php', ['-S', '127.0.0.1:976' + n, FINTO], { env: { ...process.env, HUBBLE_FINTO_DIR: fintoDir(n) }, stdio: 'ignore' }));
+    figli.push(cp.spawn('php', ['-S', '127.0.0.1:' + (PORTA + n), FINTO], { env: { ...process.env, HUBBLE_FINTO_DIR: fintoDir(n) }, stdio: 'ignore' }));
   }
-  figli.push(cp.spawn('python3', ['-I', path.join(__dirname, 'hubble-cert-finto.py'), '9765', '5', path.join(LAVORO, 'cert')], { stdio: 'ignore' }));
+  figli.push(cp.spawn('python3', ['-I', path.join(__dirname, 'hubble-cert-finto.py'), String(PORTA + 5), '5', path.join(LAVORO, 'cert')], { stdio: 'ignore' }));
 }
 
 /** Il codice a sei cifre per l'account, mai uno già usato (il passo dopo l'ultimo, aspettando se serve). */
