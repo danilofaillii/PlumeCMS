@@ -109,7 +109,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.42.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.43.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -167,6 +167,23 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.43.0 (29 novembre, 10:06-12:20): **fase 2 di Hubble**, console e collegamento dei siti, e **pacchetti firmati**. Protocollo
+`docs-sviluppo/hubble-protocollo.md` (codice HUBBLE1-, registrazione, HMAC `tempo.corpo`, rapporto, comandi solo aggiorna e rapporto, scollega,
+firma Ed25519). Chiave pubblica `tools/firma-pubblica.txt`, segreta nella variabile d'ambiente `PLUME_FIRMA_CHIAVE` dell'ambiente Default di Danilo
+(salvata da lui il 29 novembre; mai nel repository). Due agenti in parallelo: lato sito (worktree agent-a525412fa96f17af9, ramo `hubble-sito`:
+`includes/firma-plume.php`, controllo nel motore in `agg_leggi_manifest`, `includes/hubble.php`, `api/hubble.php` con `azione=comando` e l'evento
+`hubble_api` per le altre, Impostazioni > Hubble, `tools/firma_plume.py`, prove `prova-hubble-sito.js` con `hubble-finta.php`, gruppo 60, tecnico 58) e
+console (agent-af9408199fc535151, ramo `hubble-console`: addon `cms/addon/hubble/`, tabelle `hc_*`, pagine `/hubble/`, 2FA obbligatorio, 3 siti gratis,
+cliente in sola lettura, online ogni 5 minuti, certificato, email per evento, pagina per l'amministratore, bozze di informativa e condizioni; prove
+`prova-hubble-console.js` con `hubble-sito-finto.php`, gruppo 61, tecnico 59, manuale d'uso 43). Unione mia: evento `hubble_api` registrato
+nell'addon. Zip firmati con la chiave vera (impronte_voci + firma_plume nel manifest, `firma-plume.json` nello zip completo). Prove sullo zip
+(`$S/v35/`): install 38/38 radice e cartella, CRM 63/63, hubble sito 70/70, console 143/143 in cartella (vuole CMS_HUBBLE_* nel config e la porta smtp
+libera: un smtp finto dell'agente rimasto acceso la occupava), fase 1 45/45 (vuole `CMS_FIRMA_PLUME_PROVA` e `PLUME_FIRMA_CHIAVE` di prova: i pacchetti
+finti senza firma ora non si installano da soli, voluto), pacchetto unico su 2.42.0 143/143, attacchi 786/786, ponte da 2.39.2 -> 2.43.0, e una prova
+con console vera e sito vero (`$S/v35/e2e.sh`: collega, rapporto senza email, comando diretto, scollega). **Non provato**: hosting vero, https vero
+fra console e siti, cron vero ogni 5 minuti, server senza sodium. Manca: pulsante per togliere il 2FA a chi perde il telefono (solo da database).
+Da fare: fase 4 (rapporto mensile), sezione Hubble del sito di plumeCMS, rivedere informativa e condizioni con un legale.
 
 Fatto: plumeCMS 2.42.0 (28 novembre, 22:35-23:55): **fase 1 di Hubble** (console per i tecnici su hubble.plumecms.it, decisa da Danilo:
 più siti anche su hosting diversi, sotto plumecms.it, gratis fino a 3 siti, cliente in sola lettura, aggiornamenti automatici sì, controllo online e
