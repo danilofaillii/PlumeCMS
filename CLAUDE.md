@@ -112,7 +112,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.43.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.44.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -170,6 +170,20 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.44.0 (29 novembre, 19:07-20:35): **Hubble completata, tranne il pagamento** (Danilo: "fai tutto tranne la parte a pagamento").
+Due agenti in parallelo da 19db559. Console (ramo `hubble-244`, 19:08-20:11): la home apre /hubble/ (302 no-store, `hc_home_console`, interruttore nel
+pannello), azzera il secondo fattore (pulsante nel pannello, link monouso per email 24 ore in `hc_token` scopo `azzera2fa`, pagina `/hubble/azzera-2fa/`,
+sessioni chiuse, 410 neutro), "Il tuo marchio" (`/hubble/marchio/`, logo PNG/JPG/WebP 1 MB ridisegnato con GD in `uploads/hubble-marchi-<casuale>/`
+come .bin, servito da `/hubble/logo/<id>/`), rapporto del mese (`includes/mensile.php`, `/hubble/sito/<id>/rapporto/`, mese in corso e tre prima,
+stampa, Manda al cliente, invio automatico dal giorno 1 al 5 se acceso per sito; tabella `hc_online_giorni`, colonne `marchio_*` e `mensile_*`);
+tecnico 59.9-59.13, manuale d'uso 43 senza schermate nuove, `prove/prova-hubble-mensile.js` 117, gruppo 62 (65). Sito (ramo `sito-hubble`,
+19:08-19:29): pagina `/console-hubble/` con 3 schermate della console (`sito-plumecms/schermate-hubble.js`, foto della 2.43.0), menu (pulsante
+Menu ora sotto 1220 px), rimandi da home, Funzionalità (riga in "Al sicuro") e FAQ, niente prezzi. Prove mie sullo zip (`$S/v36/b244.sh`): install
+38/38, CRM 63/63, hubble sito 70/70, pacchetto unico su 2.43.0 173/173 (un KO della prova: novità 2.40.3 uscita dall'elenco, corretta), attacchi
+851/851, zero fatali; dell'agente: install radice e cartella 38/38, console 143/143, mensile 117/117 radice e cartella e su console 2.43.0
+aggiornata. PDF 13901 KB (margine 435 KB). **Non provato**: hosting vero, posta vera, cron vero del giorno 1, server senza GD, Safari e Firefox
+per la stampa. Informativa e condizioni restano da rivedere con un legale; pagamento oltre i 3 siti non deciso.
 
 Fatto: plumeCMS 2.43.0 (29 novembre, 10:06-12:20): **fase 2 di Hubble**, console e collegamento dei siti, e **pacchetti firmati**. Protocollo
 `docs-sviluppo/hubble-protocollo.md` (codice HUBBLE1-, registrazione, HMAC `tempo.corpo`, rapporto, comandi solo aggiorna e rapporto, scollega,
