@@ -224,7 +224,8 @@ async function contrastoParole(pg) {
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
     // 2.39.2: con sei novità mostrate la 2.36.0 esce dall'elenco dalla 2.39.2 in poi.
     if ((([a, b, c]) => a === 2 && b >= 36 && (b < 39 || (b === 39 && c <= 1)))(V.split('.').map(Number))) ok('Scarica (2.36.0): fra le novità le pagine per zona senza limite', r && r.voci.some(x => /^2\.36\.0: Pagine per zona senza limite/.test(x)), r && r.voci);
-    if ((([a, b, c]) => a > 2 || (a === 2 && (b > 40 || (b === 40 && c >= 3))))(V.split('.').map(Number))) ok('Scarica (2.40.3): fra le novità quella degli antivirus', r && r.voci.some(x => /^2\.40\.3: Niente falsi allarmi degli antivirus/.test(x)), r && r.voci);
+    // 2.44.0: con sei novità mostrate la 2.40.3 esce dall'elenco dalla 2.44.0.
+    if ((([a, b, c]) => a === 2 && ((b === 40 && c >= 3) || (b > 40 && b < 44)))(V.split('.').map(Number))) ok('Scarica (2.40.3): fra le novità quella degli antivirus', r && r.voci.some(x => /^2\.40\.3: Niente falsi allarmi degli antivirus/.test(x)), r && r.voci);
     // 2.40.3: con sei novità mostrate la 2.39.0 esce dall'elenco dalla 2.40.2; al suo posto si guarda la 2.40.3.
     if ((([a, b, c]) => a === 2 && (b === 39 || (b === 40 && c < 2)))(V.split('.').map(Number))) ok('Scarica (2.39.0): fra le novità i popup costruiti con l\'editor visuale', r && r.voci.some(x => /^2\.39\.0: Popup costruiti con l'editor visuale/.test(x)), r && r.voci);
     if ((([a, b, c]) => a === 2 && ((b === 39 && c >= 1) || (b === 40 && c <= 3)))(V.split('.').map(Number))) ok('Scarica (2.39.1): fra le novità la pagina per scegliere la password nuova', r && r.voci.some(x => /^2\.39\.1: La pagina per scegliere la password nuova/.test(x)), r && r.voci);
