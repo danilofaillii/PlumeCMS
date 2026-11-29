@@ -126,7 +126,7 @@ async function post(p, url, body, headers = {}) {
   //          gli endpoint pubblici dichiarati qui sotto.
   const PUBBLICI = ['admin/login.php', 'admin/password-dimenticata.php', 'admin/password-reimposta.php', 'admin/logout.php',
     'api/nl.php', 'api/csp.php', 'api/modulo.php', 'api/captcha.php', 'api/random-aforisma.php', 'api/burnout-test.php', 'api/test.php',
-    'api/esporta.php', 'api/scadenze.php', 'api/versione.php' /* 1.3.0: pubblico per scelta, solo dati gia pubblici (prove al punto 17) */];
+    'api/esporta.php', 'api/scadenze.php', 'api/hubble.php' /* 2.43.0: firmato HMAC o col codice monouso (gruppo 61) */, 'api/versione.php' /* 1.3.0: pubblico per scelta, solo dati gia pubblici (prove al punto 17) */];
   const fs = require('fs'), path = require('path');
   const elenca = (dir) => { try { return fs.readdirSync(dir).filter(f => f.endsWith('.php')); } catch (e) { return []; } };
   const DIR = process.env.CMS_DIR || '';
@@ -4200,6 +4200,12 @@ echo json_encode($o);
     fs.rmSync(path.join(DIR, 'aggiornamenti/.hubble-visti.json'), { force: true });
     await anon60.close();
   } else console.log('--  Hubble lato sito (2.43.0): saltati (serve CMS_DIR)');
+  // === 61. (2.43.0) La console Hubble (addon hubble): accesso fra tecnici, IDOR, cliente in sola lettura, CSRF, sessione a metà,
+  //          codici indovinati, sito_url interni, rapporti enormi o rotti, firma/tempo/replay, XSS del rapporto, forza bruta.
+  //          Le prove stanno in prove/attacchi-hubble.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'modulo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble.js'))) {
+    await require('../prove/attacchi-hubble.js')({ browser, BASE, API: BASE + PAN, DIR, ok });
+  } else console.log('--  console Hubble (2.43.0): saltata (serve CMS_DIR con addon/hubble)');
 
   // === pulizia: elimina il redattore di prova
   {

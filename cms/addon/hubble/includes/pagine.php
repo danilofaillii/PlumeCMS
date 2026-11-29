@@ -1,0 +1,773 @@
+<?php
+/**
+ * Hubble, la console: le pagine pubbliche (evento sito_percorso, sotto /hubble/), con il vestito del sito.
+ *
+ *   /hubble/                       senza accesso: cos'è e i pulsanti; con l'accesso: i siti con i semafori e "Aggiungi un sito"
+ *   /hubble/registrati/            nome, email, password, condizioni (solo tecnici; i clienti arrivano da un invito)
+ *   /hubble/conferma/?t=           conferma dell'email (un pulsante: i filtri antispam aprono i link da soli)
+ *   /hubble/accedi/                email e password, poi /hubble/codice/ (sei cifre) o /hubble/attiva-2fa/ al primo accesso
+ *   /hubble/password-dimenticata/, /hubble/nuova-password/?t=
+ *   /hubble/esci/                  POST
+ *   /hubble/aggiungi/              POST: un codice di collegamento nuovo; /hubble/codice-annulla/ POST
+ *   /hubble/sito/<sito_id>/        dettaglio con i quattro fronti, online e certificato; POST: aggiorna, rapporto, invita, togli, scollega
+ *   /hubble/invito/?t=             l'invito di un cliente (sola lettura su un sito)
+ *   /hubble/account/               password, cancella l'account
+ *   /hubble/informativa/, /hubble/condizioni/   bozze dei testi legali
+ *
+ * Ogni POST: token _ht (hc_csrf_ok), Origin e Referer del sito. Ogni pagina: noindex e Cache-Control private, no-store.
+ * Il cliente (accesso in sola lettura) non vede pulsanti, e le azioni mandate a mano in POST si rifiutano (hc_pagina_sito()).
+ */
+require_once __DIR__ . '/console.php';
+require_once __DIR__ . '/testi.php';
+
+const HC_MESSAGGI = [
+    'uscito' => 'Sei uscito. A presto.',
+    'password' => 'Password cambiata. Entra con quella nuova.',
+    'attivo' => 'Il tuo account è attivo: entra con email e password. Al primo accesso attivi il secondo fattore.',
+    'pw-account' => 'Password cambiata. Sugli altri dispositivi devi entrare di nuovo.',
+    'eliminato' => 'Il tuo account è stato cancellato, con i tuoi siti e i loro dati.',
+    'entra' => 'Per vedere questa pagina entra con la tua email e la tua password.',
+    'scaduta' => 'Troppi codici sbagliati, oppure è passato troppo tempo: entra di nuovo con email e password.',
+    'scollegato' => 'Il sito è stato scollegato: i suoi dati sono cancellati dalla console. Il sito se ne accorge alla prossima chiamata.',
+    'invito-ok' => 'Fatto: adesso vedi anche questo sito, in sola lettura.',
+    'annullato' => 'Codice annullato.',
+];
+
+// ------------------------------------------------------------ Vestito
+
+function hc_html(string $titolo, string $corpo, int $codice = 200): never {
+    header('Cache-Control: private, no-store');
+    header('X-Robots-Tag: noindex');
+    header('Referrer-Policy: same-origin');
+    $meta = ['titolo' => $titolo . ' - Hubble', 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []];
+    $GLOBALS['sito_senza_popup'] = true;
+    sito_html($codice, $meta, $corpo, hc_testa());
+}
+
+function hc_testa(): string {
+    $dir = dirname(__DIR__) . '/assets/';
+    $u = cms_modulo_url('hubble') . '/assets/';
+    return '<link rel="stylesheet" href="' . h($u . 'hubble.css?v=' . (int)@filemtime($dir . 'hubble.css')) . '">'
+        . '<script src="' . h($u . 'hubble.js?v=' . (int)@filemtime($dir . 'hubble.js')) . '" defer></script>';
+}
+
+/** Il riquadro: barra della console (se si è entrati), occhiello, titolo, messaggi, contenuto. */
+function hc_riquadro(string $titolo, string $dentro, string $messaggio = '', string $errore = '', bool $largo = false): string {
+    $a = hc_corrente();
+    $barra = '';
+    if ($a) {
+        $barra = '<nav class="hc-barra" aria-label="Console Hubble"><a href="/hubble/" class="hc-marchio">Hubble</a>'
+            . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a><a href="/hubble/account/">Account</a>'
+            . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
+    }
+    return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . $barra . '<article class="pagina-generica hc-art"><span class="occhiello">Hubble</span><h1>' . h($titolo) . '</h1>'
+        . ($messaggio !== '' ? '<p class="hc-msg hc-ok" role="status">' . h($messaggio) . '</p>' : '')
+        . ($errore !== '' ? '<p class="modulo-errore hc-msg" role="alert">' . h($errore) . '</p>' : '')
+        . $dentro . '</article></div>';
+}
+
+function hc_messaggio(array $q): string {
+    return HC_MESSAGGI[(string)($q['m'] ?? '')] ?? '';
+}
+
+function hc_campo(string $nome, string $etichetta, string $tipo = 'text', string $valore = '', string $auto = '', string $extra = '', string $aiuto = ''): string {
+    static $usati = [];
+    $id = 'hc-' . $nome;
+    $usati[$id] = ($usati[$id] ?? 0) + 1;
+    if ($usati[$id] > 1) $id .= '-' . $usati[$id];
+    return '<label for="' . $id . '"><span>' . h($etichetta) . '</span><input id="' . $id . '" name="' . h($nome) . '" type="' . h($tipo) . '" value="' . h($valore) . '"'
+        . ($auto !== '' ? ' autocomplete="' . h($auto) . '"' : '') . ($aiuto !== '' ? ' aria-describedby="' . $id . '-aiuto"' : '') . ' ' . $extra . '>'
+        . ($aiuto !== '' ? '<small class="hc-aiuto" id="' . $id . '-aiuto">' . h($aiuto) . '</small>' : '') . '</label>';
+}
+
+function hc_post(string $k, int $max = 200): string {
+    $v = $_POST[$k] ?? '';
+    return is_string($v) ? mb_substr($v, 0, $max) : '';
+}
+
+function hc_post_ok(): void {
+    if (hc_csrf_ok()) return;
+    hc_html('Richiesta scaduta', hc_riquadro('Richiesta scaduta', '<p>La pagina era aperta da troppo tempo, oppure il browser non accetta i cookie di questo sito. Torna indietro, ricarica la pagina e riprova.</p>'), 403);
+}
+
+/** Dove tornare dopo l'accesso: solo pagine della console. */
+function hc_torna(string $t): string {
+    return preg_match('~^/hubble/[A-Za-z0-9/_?=&.%-]{0,200}$~', $t) && !preg_match('~^/hubble/(accedi|codice|attiva-2fa|esci)/~', $t) && !str_contains($t, '//') ? $t : '/hubble/';
+}
+
+function hc_data(?string $d, bool $ora = true): string {
+    if (!$d) return '';
+    $t = strtotime($d);
+    return $t ? date($ora ? 'd/m/Y H:i' : 'd/m/Y', $t) : '';
+}
+
+function hc_fa(?string $d): string {
+    if (!$d) return 'mai';
+    $s = time() - (int)strtotime($d);
+    if ($s < 90) return 'adesso';
+    if ($s < 3600) return 'circa ' . (int)round($s / 60) . ' minuti fa';
+    if ($s < 86400 * 2) return 'circa ' . (int)round($s / 3600) . ' ore fa';
+    return (int)round($s / 86400) . ' giorni fa';
+}
+
+/** Chi non è entrato del tutto va alla pagina giusta (accesso, codice o attivazione del 2FA). */
+function hc_richiedi(string $torna): array {
+    $a = hc_corrente();
+    if ($a) return $a;
+    $s = hc_sessione();
+    if ($s && $s['fase'] === 'mezza') sito_vai(empty($s['account']['totp_attivo']) ? '/hubble/attiva-2fa/?torna=' . rawurlencode($torna) : '/hubble/codice/?torna=' . rawurlencode($torna), 303);
+    sito_vai('/hubble/accedi/?m=entra&torna=' . rawurlencode($torna), 303);
+}
+
+// ------------------------------------------------------------ Smistamento
+
+function hc_pagina(string $percorso, array $q): void {
+    if (!str_ends_with($percorso, '/')) sito_vai($percorso . '/', 301);
+    hc_schema();
+    $post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    if ($post) hc_post_ok();
+    switch (true) {
+        case $percorso === '/hubble/': hc_pagina_home($q);
+        case $percorso === '/hubble/registrati/': hc_pagina_registrati($q, $post);
+        case $percorso === '/hubble/conferma/': hc_pagina_conferma($q, $post);
+        case $percorso === '/hubble/accedi/': hc_pagina_accedi($q, $post);
+        case $percorso === '/hubble/codice/': hc_pagina_codice($q, $post);
+        case $percorso === '/hubble/attiva-2fa/': hc_pagina_attiva($q, $post);
+        case $percorso === '/hubble/password-dimenticata/': hc_pagina_dimenticata($q, $post);
+        case $percorso === '/hubble/nuova-password/': hc_pagina_nuova_password($q, $post);
+        case $percorso === '/hubble/esci/':
+            if ($post) { hc_esci(); sito_vai('/hubble/accedi/?m=uscito', 303); }
+            hc_html('Esci', hc_riquadro('Vuoi uscire?', hc_sessione() ? '<form method="post" action="/hubble/esci/">' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Esci dalla console</button></form>' : '<p>Non sei entrato.</p><p><a class="btn btn-viola" href="/hubble/accedi/">Accedi</a></p>'));
+        case $percorso === '/hubble/aggiungi/': hc_pagina_aggiungi($post);
+        case $percorso === '/hubble/codice-annulla/':
+            $a = hc_richiedi('/hubble/');
+            if ($post) hc_codice_annulla((int)$a['id'], hc_post('id', 20));
+            sito_vai('/hubble/?m=annullato', 303);
+        case (bool)preg_match('~^/hubble/sito/([a-f0-9]{32})/$~', $percorso, $m): hc_pagina_sito($m[1], $q, $post);
+        case $percorso === '/hubble/invito/': hc_pagina_invito($q, $post);
+        case $percorso === '/hubble/account/': hc_pagina_account($q, $post);
+        case $percorso === '/hubble/informativa/': hc_html('Informativa sui dati', hc_riquadro('Informativa sui dati della console', hc_testo_informativa()));
+        case $percorso === '/hubble/condizioni/': hc_html('Condizioni d\'uso', hc_riquadro('Condizioni d\'uso della console', hc_testo_condizioni()));
+    }
+    sito_non_trovato();
+}
+
+// ------------------------------------------------------------ Home e elenco dei siti
+
+function hc_pagina_home(array $q): never {
+    $a = hc_corrente();
+    if (!$a) {
+        $s = hc_sessione();
+        if ($s && $s['fase'] === 'mezza') hc_richiedi('/hubble/');
+        $html = '<p class="hc-intro">La console per chi segue più siti fatti con plumeCMS, anche su hosting diversi: aggiornamenti, sicurezza, statistiche e motori di ricerca in una pagina sola, con il controllo che il sito sia online e che il certificato non stia per scadere.</p>'
+            . '<ul class="hc-punti"><li>Gratis fino a ' . HC_SITI_GRATIS . ' siti.</li><li>Il cliente vede il suo sito in sola lettura.</li><li>Dalla console si chiede solo "aggiorna" e "manda il rapporto": niente altro arriva al sito.</li><li>Solo dati tecnici: mai i dati dei visitatori o dei clienti del sito.</li></ul>'
+            . '<p class="hc-azioni"><a class="btn btn-viola" href="/hubble/registrati/">Crea un account gratuito</a> <a class="btn btn-filo" href="/hubble/accedi/">Accedi</a></p>'
+            . '<p class="hc-sotto"><a href="/hubble/informativa/">Informativa sui dati</a> &middot; <a href="/hubble/condizioni/">Condizioni d\'uso</a></p>';
+        hc_html('Console', hc_riquadro('Hubble, la console dei tuoi siti', $html, hc_messaggio($q)));
+    }
+    $siti = hc_siti_di($a);
+    $tecnico = $a['ruolo'] === 'tecnico';
+    $html = '';
+    if ($tecnico) {
+        $miei = count(array_filter($siti, fn($s) => $s['ruolo_qui'] === 'proprietario'));
+        $lim = hc_limite($a);
+        $html .= '<section class="hc-aggiungi" aria-labelledby="hc-agg-t"><h2 id="hc-agg-t">Collega un sito</h2><p>Siti collegati: <b>' . $miei . ' su ' . $lim . '</b> gratuiti.</p>';
+        if ($miei >= $lim) $html .= '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> ' . h(hc_messaggio_limite($a)) . '</p>';
+        else $html .= '<form method="post" action="/hubble/aggiungi/">' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Aggiungi un sito</button></form><p class="hc-aiuto">Ti diamo un codice da incollare nel pannello del sito, in Impostazioni, Hubble. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta.</p>';
+        $aperti = hc_codici_aperti((int)$a['id']);
+        if ($aperti) {
+            $html .= '<h3>Codici da usare</h3><ul class="hc-codici">';
+            foreach ($aperti as $c) {
+                $html .= '<li><code class="hc-codice" id="hc-c-' . h($c['id']) . '">' . h($c['codice']) . '</code><span class="hc-codice-azioni"><button type="button" class="btn btn-filo hc-copia" data-hc-copia="hc-c-' . h($c['id']) . '">Copia il codice</button>'
+                    . '<form method="post" action="/hubble/codice-annulla/">' . hc_csrf_campo() . '<input type="hidden" name="id" value="' . h($c['id']) . '"><button type="submit" class="hc-link">Annulla</button></form></span>'
+                    . '<small>Scade il ' . h(hc_data($c['scade'])) . '</small></li>';
+            }
+            $html .= '</ul>';
+        }
+        $html .= '</section>';
+    }
+    $html .= '<section aria-labelledby="hc-siti-t"><h2 id="hc-siti-t">' . ($tecnico ? 'I tuoi siti' : 'I siti che puoi vedere') . '</h2>';
+    if (!$siti) {
+        $html .= $tecnico
+            ? '<p class="hc-vuoto">Ancora nessun sito collegato: premi "Aggiungi un sito" qui sopra e incolla il codice nel pannello del sito, in Impostazioni, Hubble.</p>'
+            : '<p class="hc-vuoto">Ancora nessun sito da vedere: chiedi al tuo tecnico di invitarti dal suo sito nella console.</p>';
+    } else {
+        $html .= '<ul class="hc-siti">';
+        foreach ($siti as $s) $html .= hc_scheda_sito($s);
+        $html .= '</ul>';
+    }
+    $html .= '</section>';
+    hc_html('I miei siti', hc_riquadro($tecnico ? 'I tuoi siti' : 'I siti che segui', $html, hc_messaggio($q), '', true));
+}
+
+/** I semafori di un sito: [nome, livello (ok, attenzione, errore, neutro), testo]. */
+function hc_semafori(array $s): array {
+    $r = hc_rapporto($s);
+    $out = [];
+    // Aggiornamenti
+    if (!$r) $out[] = ['Aggiornamenti', 'neutro', 'In attesa del primo rapporto'];
+    else {
+        $u = $r['aggiornamenti']['ultimo'] ?? null;
+        $disp = (string)($r['aggiornamenti']['disponibile'] ?? '');
+        if (is_array($u) && $u['esito'] !== '' && $u['esito'] !== 'ok' && $u['versione'] !== '' && version_compare($u['versione'], (string)$r['versione'], '>')) $out[] = ['Aggiornamenti', 'errore', 'Aggiornamento a ' . $u['versione'] . ' non riuscito'];
+        elseif ($disp !== '' && version_compare($disp, (string)$r['versione'], '>')) $out[] = ['Aggiornamenti', 'attenzione', 'Da aggiornare a ' . $disp];
+        else $out[] = ['Aggiornamenti', 'ok', 'Aggiornato' . ($r['versione'] !== '' ? ' (' . $r['versione'] . ')' : '')];
+    }
+    // Sicurezza
+    if (!$r) $out[] = ['Sicurezza', 'neutro', 'In attesa del primo rapporto'];
+    else {
+        $sic = $r['sicurezza'];
+        $nf = count($sic['file_cms']['cambiati']) + count($sic['file_cms']['mancanti']) + count($sic['file_cms']['in_piu']);
+        if ($nf > 0) $out[] = ['Sicurezza', 'errore', $nf . ($nf === 1 ? ' file del CMS diverso' : ' file del CMS diversi')];
+        elseif ($sic['amministratori_senza_2fa'] > 0) $out[] = ['Sicurezza', 'attenzione', $sic['amministratori_senza_2fa'] . ' amministratori senza secondo fattore'];
+        elseif ($sic['cartella_install']) $out[] = ['Sicurezza', 'attenzione', 'Cartella install ancora sul server'];
+        elseif ($sic['accessi_falliti_24h'] >= 50) $out[] = ['Sicurezza', 'attenzione', $sic['accessi_falliti_24h'] . ' accessi sbagliati in 24 ore'];
+        else $out[] = ['Sicurezza', 'ok', 'Nessun problema'];
+    }
+    // Online
+    if ($s['online'] === null) $out[] = ['Online', 'neutro', 'Non ancora controllato'];
+    elseif ((int)$s['online'] === 1) $out[] = ['Online', 'ok', 'Online (' . (int)$s['online_ms'] . ' ms)'];
+    else $out[] = ['Online', 'errore', 'Giù dalle ' . hc_data($s['giu_dal'])];
+    // Certificato
+    if ($s['cert_controllato'] === null) $out[] = ['Certificato', 'neutro', 'Non ancora controllato'];
+    elseif ($s['cert_scade'] === null) $out[] = ['Certificato', (string)$s['cert_motivo'] === 'il sito non usa https' ? 'neutro' : 'errore', ucfirst((string)$s['cert_motivo'] ?: 'non letto')];
+    else {
+        $g = (int)floor((strtotime((string)$s['cert_scade']) - time()) / 86400);
+        if (!(int)$s['cert_valido']) $out[] = ['Certificato', 'errore', 'Non valido'];
+        elseif ($g < 0) $out[] = ['Certificato', 'errore', 'Scaduto'];
+        elseif ($g <= 7) $out[] = ['Certificato', 'errore', 'Scade fra ' . $g . ' giorni'];
+        elseif ($g <= 30) $out[] = ['Certificato', 'attenzione', 'Scade fra ' . $g . ' giorni'];
+        else $out[] = ['Certificato', 'ok', 'Scade fra ' . $g . ' giorni'];
+    }
+    // Ultimo rapporto
+    if (!$s['ultimo_rapporto']) $out[] = ['Ultimo rapporto', 'neutro', 'Ancora nessuno'];
+    else {
+        $ore = (time() - (int)strtotime((string)$s['ultimo_rapporto'])) / 3600;
+        $out[] = ['Ultimo rapporto', $ore > 72 ? 'errore' : ($ore > 36 ? 'attenzione' : 'ok'), ucfirst(hc_fa($s['ultimo_rapporto']))];
+    }
+    return $out;
+}
+
+function hc_segno(string $livello): string {
+    $segni = ['ok' => ['&#10003;', 'tutto bene'], 'attenzione' => ['!', 'da guardare'], 'errore' => ['&#10005;', 'problema'], 'neutro' => ['?', 'non ancora noto']];
+    [$s, $t] = $segni[$livello] ?? $segni['neutro'];
+    return '<span class="hc-segno hc-' . $livello . '" aria-hidden="true">' . $s . '</span><span class="sr-solo">' . $t . ': </span>';
+}
+
+function hc_scheda_sito(array $s): string {
+    $sem = '';
+    foreach (hc_semafori($s) as [$nome, $liv, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $liv . '">' . hc_segno($liv) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
+    return '<li class="hc-sito"><div class="hc-sito-testa"><h3><a href="/hubble/sito/' . h($s['sito_id']) . '/">' . h((string)$s['nome']) . '</a></h3>'
+        . '<span class="hc-url">' . h((string)$s['sito_url']) . '</span>' . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . '</div>'
+        . '<ul class="hc-semafori">' . $sem . '</ul></li>';
+}
+
+// ------------------------------------------------------------ Aggiungi un sito
+
+function hc_pagina_aggiungi(bool $post): never {
+    $a = hc_richiedi('/hubble/');
+    if (!$post) sito_vai('/hubble/', 303);
+    try {
+        $codice = hc_codice_crea($a);
+    } catch (RuntimeException $e) {
+        hc_html('Aggiungi un sito', hc_riquadro('Aggiungi un sito', '<p><a href="/hubble/">&larr; Torna ai tuoi siti</a></p>', '', $e->getMessage()), 403);
+    }
+    $html = '<p>Ecco il codice per collegare un sito. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta sola. Lo ritrovi anche nella pagina dei tuoi siti finché non lo usi.</p>'
+        . '<div class="hc-codice-box"><code class="hc-codice" id="hc-nuovo">' . h($codice) . '</code><button type="button" class="btn btn-viola hc-copia" data-hc-copia="hc-nuovo">Copia il codice</button></div>'
+        . '<h2>Cosa fa chi gestisce il sito</h2><ol class="hc-passi">'
+        . '<li>Entra nel pannello del sito (l\'indirizzo del sito con /admin/ in fondo).</li>'
+        . '<li>Apre Impostazioni, Hubble.</li>'
+        . '<li>Incolla il codice nel campo "Codice di collegamento" e preme "Collega a Hubble".</li>'
+        . '<li>Deve comparire "Collegato a Hubble". Da quel momento il sito manda un rapporto al giorno.</li></ol>'
+        . '<p class="hc-aiuto">Incollare il codice è il consenso di chi gestisce il sito: senza quel passo la console non vede niente. Il sito serve aggiornato almeno alla 2.43.0.</p>'
+        . '<p><a class="btn btn-filo" href="/hubble/">Torna ai tuoi siti</a></p>';
+    hc_html('Aggiungi un sito', hc_riquadro('Il codice per il tuo sito', $html));
+}
+
+// ------------------------------------------------------------ Dettaglio di un sito
+
+function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
+    $a = hc_richiedi('/hubble/sito/' . $sitoId . '/');
+    $s = hc_sito_per_account($a, $sitoId);
+    if (!$s) sito_non_trovato();
+    $proprietario = $s['ruolo_qui'] === 'proprietario';
+    $msg = $post ? '' : hc_messaggio($q); $err = '';
+    if ($post) {
+        // Il cliente (sola lettura) non ha azioni: qualsiasi POST è rifiutato, anche fatto a mano.
+        if (!$proprietario) hc_html('Sola lettura', hc_riquadro('Sola lettura', '<p>Questo sito lo vedi in sola lettura: le azioni le fa il tecnico che lo segue.</p><p><a href="/hubble/sito/' . h($sitoId) . '/">&larr; Torna al sito</a></p>'), 403);
+        $azione = hc_post('azione', 20);
+        try {
+            switch ($azione) {
+                case 'aggiorna':
+                case 'rapporto':
+                    $r = hc_comando($s, $azione, (int)$a['id']);
+                    if ($r['motivo'] === 'scollegato') sito_vai('/hubble/?m=scollegato', 303);
+                    $msg = $r['diretto']
+                        ? ($azione === 'aggiorna' ? 'Il sito ha ricevuto il comando: controlla la versione ufficiale e la installa se è più nuova. L\'esito arriva con il prossimo rapporto.' : 'Il sito ha ricevuto la richiesta: il rapporto arriva fra pochi secondi. Ricarica la pagina.')
+                        : 'Il sito non ha risposto alla chiamata diretta (' . $r['motivo'] . '): riceve il comando con il prossimo rapporto, al più tardi domani.';
+                    break;
+                case 'invita':
+                    hc_invita($a, $s, hc_post('email', 190));
+                    $msg = 'Invito mandato. Il link vale ' . HC_GIORNI_INVITO . ' giorni.';
+                    break;
+                case 'invito-annulla':
+                    hc_invito_annulla((int)$s['id'], hc_post('id', 20));
+                    $msg = 'Invito annullato.';
+                    break;
+                case 'togli':
+                    hc_accesso_togli((int)$s['id'], (int)hc_post('account', 12));
+                    $msg = 'Fatto: quel cliente non vede più il sito.';
+                    break;
+                case 'scollega':
+                    if (empty($_POST['sicuro'])) throw new RuntimeException('Per scollegare il sito spunta la casella di conferma.');
+                    hc_sito_togli((int)$s['id']);
+                    sito_vai('/hubble/?m=scollegato', 303);
+                default:
+                    throw new RuntimeException('Richiesta non valida.');
+            }
+        } catch (RuntimeException $e) { $err = $e->getMessage(); }
+        $s = hc_sito_per_account($a, $sitoId) ?? $s;
+    }
+    hc_html((string)$s['nome'], hc_riquadro((string)$s['nome'], hc_dettaglio($s, $proprietario), $msg, $err, true));
+}
+
+/** Una riga di numeri: [etichetta, valore, livello]. */
+function hc_numeri(array $righe): string {
+    $h = '<dl class="hc-numeri">';
+    foreach ($righe as $r) {
+        $liv = $r[2] ?? '';
+        $h .= '<div' . ($liv !== '' ? ' class="hc-n-' . $liv . '"' : '') . '><dt>' . h((string)$r[0]) . '</dt><dd>' . ($liv !== '' ? hc_segno($liv) : '') . h((string)$r[1]) . '</dd></div>';
+    }
+    return $h . '</dl>';
+}
+
+function hc_sino(bool $v): string { return $v ? 'sì' : 'no'; }
+
+function hc_dettaglio(array $s, bool $proprietario): string {
+    $r = hc_rapporto($s);
+    $id = h($s['sito_id']);
+    $h = '<p class="hc-sotto"><a href="/hubble/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
+        . ($proprietario ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>';
+    $sem = '';
+    foreach (hc_semafori($s) as [$nome, $liv, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $liv . '">' . hc_segno($liv) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
+    $h .= '<ul class="hc-semafori hc-semafori-grandi">' . $sem . '</ul>';
+    if ($proprietario) {
+        $h .= '<div class="hc-comandi"><form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="aggiorna"><button class="btn btn-viola" type="submit">Aggiorna ora</button></form>'
+            . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="rapporto"><button class="btn btn-filo" type="submit">Chiedi il rapporto adesso</button></form></div>'
+            . '<p class="hc-aiuto">"Aggiorna ora" chiede al sito di installare l\'ultima versione ufficiale: il sito la scarica da plumecms.it, controlla la firma, fa la copia, controlla dopo e torna indietro se qualcosa non va. Un sito con moduli suoi non si aggiorna da qui.</p>';
+    }
+    if (!$r) {
+        $h .= '<p class="hc-vuoto">Il sito è collegato ma non ha ancora mandato il primo rapporto. Arriva di solito entro pochi minuti dal collegamento' . ($proprietario ? '; se tarda, premi "Chiedi il rapporto adesso".' : '.') . '</p>';
+    } else {
+        $h .= '<p class="hc-sotto">Rapporto del ' . h(hc_data($s['ultimo_rapporto'])) . ' &middot; plumeCMS ' . h($r['versione'] ?: '?') . ' &middot; PHP ' . h($r['php'] ?: '?') . '</p>';
+        // Aggiornamenti
+        $agg = $r['aggiornamenti']; $u = $agg['ultimo'];
+        $righe = [['Versione installata', $r['versione'] ?: '?'], ['Versione disponibile', $agg['disponibile'] ?: 'nessuna più nuova', $agg['disponibile'] && version_compare($agg['disponibile'], (string)$r['versione'], '>') ? 'attenzione' : ''],
+            ['Aggiornamenti automatici', $agg['automatici'] ? 'accesi, dalle ' . $agg['ora'] : 'spenti', $agg['automatici'] ? '' : 'attenzione']];
+        if (is_array($u)) $righe[] = ['Ultimo tentativo', ($u['versione'] ?: '?') . ', ' . ($u['esito'] === 'ok' ? 'riuscito' : 'non riuscito') . ($u['quando'] ? ' il ' . date('d/m/Y H:i', $u['quando']) : ''), $u['esito'] === 'ok' ? 'ok' : 'errore'];
+        $h .= '<section class="hc-fronte" aria-labelledby="hc-f1"><h2 id="hc-f1">Aggiornamenti</h2>' . hc_numeri($righe) . (is_array($u) && $u['esito'] !== 'ok' && $u['motivo'] !== '' ? '<p class="hc-aiuto">Motivo: ' . h($u['motivo']) . '</p>' : '') . '</section>';
+        // Sicurezza
+        $sic = $r['sicurezza']; $fc = $sic['file_cms'];
+        $nf = count($fc['cambiati']) + count($fc['mancanti']) + count($fc['in_piu']);
+        $h .= '<section class="hc-fronte" aria-labelledby="hc-f2"><h2 id="hc-f2">Sicurezza</h2>' . hc_numeri([
+            ['Accessi sbagliati nelle ultime 24 ore', $sic['accessi_falliti_24h'], $sic['accessi_falliti_24h'] >= 50 ? 'attenzione' : ''],
+            ['Accessi sbagliati in 7 giorni', $sic['accessi_falliti_7g']],
+            ['Indirizzi bloccati adesso', $sic['blocchi_attivi']],
+            ['Amministratori', $sic['amministratori']],
+            ['Amministratori senza secondo fattore', $sic['amministratori_senza_2fa'], $sic['amministratori_senza_2fa'] > 0 ? 'attenzione' : 'ok'],
+            ['Amministratori nuovi in 7 giorni', $sic['amministratori_nuovi_7g'], $sic['amministratori_nuovi_7g'] > 0 ? 'attenzione' : ''],
+            ['Cartella install sul server', hc_sino($sic['cartella_install']), $sic['cartella_install'] ? 'attenzione' : 'ok'],
+            ['File del CMS controllati', $fc['controllati']],
+            ['File diversi da quelli ufficiali', $nf, $nf > 0 ? 'errore' : 'ok'],
+        ]);
+        if ($nf > 0) {
+            $h .= '<ul class="hc-file">';
+            foreach ($fc['cambiati'] as $x) $h .= '<li><span class="hc-etichetta">cambiato</span> <code>' . h($x) . '</code></li>';
+            foreach ($fc['mancanti'] as $x) $h .= '<li><span class="hc-etichetta">mancante</span> <code>' . h($x) . '</code></li>';
+            foreach ($fc['in_piu'] as $x) $h .= '<li><span class="hc-etichetta">in più</span> <code>' . h($x) . '</code></li>';
+            $h .= '</ul><p class="hc-aiuto">Se nessuno ha cambiato questi file a mano, nel pannello del sito apri Sicurezza, File del CMS: da lì si confrontano e si rimettono quelli ufficiali.</p>';
+        }
+        $h .= '</section>';
+        // Statistiche
+        $st = $r['statistiche'];
+        $h .= '<section class="hc-fronte" aria-labelledby="hc-f3"><h2 id="hc-f3">Statistiche</h2>';
+        if (!is_array($st)) $h .= '<p class="hc-vuoto">Il sito non raccoglie statistiche: nel pannello del sito si accendono in Impostazioni, Addon, Statistiche delle visite.</p>';
+        else {
+            $h .= hc_numeri([['Visite oggi', $st['visite_oggi']], ['Visite in 7 giorni', $st['visite_7g']], ['Visite in 30 giorni', $st['visite_30g']]]);
+            $h .= hc_grafico_visite((int)$s['id']);
+            $h .= '<div class="hc-due">' . hc_barre('Pagine più viste', $st['pagine_top'], 'percorso', 'visite') . hc_barre('Da dove arrivano', $st['sorgenti'], 'nome', 'visite') . '</div>';
+        }
+        $h .= '</section>';
+        // SEO
+        $seo = $r['seo'];
+        $h .= '<section class="hc-fronte" aria-labelledby="hc-f4"><h2 id="hc-f4">Motori di ricerca</h2>' . hc_numeri([
+            ['Tutto il sito nascosto ai motori (noindex)', hc_sino($seo['noindex_sito']), $seo['noindex_sito'] ? 'errore' : 'ok'],
+            ['robots.txt blocca tutto', hc_sino($seo['robots_blocca_tutto']), $seo['robots_blocca_tutto'] ? 'errore' : 'ok'],
+            ['Sitemap', $seo['sitemap_ok'] ? 'a posto' : 'non risponde', $seo['sitemap_ok'] ? 'ok' : 'attenzione'],
+            ['Pagine pubblicate', $seo['pagine']],
+            ['Senza descrizione', $seo['senza_descrizione'], $seo['senza_descrizione'] > 0 ? 'attenzione' : 'ok'],
+            ['Titoli doppi', $seo['titoli_doppi'], $seo['titoli_doppi'] > 0 ? 'attenzione' : 'ok'],
+            ['Immagini senza testo alternativo', $seo['immagini_senza_alt'], $seo['immagini_senza_alt'] > 0 ? 'attenzione' : 'ok'],
+        ]) . ($seo['errori_404_top'] ? hc_barre('Indirizzi non trovati più chiesti', $seo['errori_404_top'], 'percorso', 'volte') : '') . '</section>';
+    }
+    // Online e certificato
+    $righe = [];
+    if ($s['online'] === null) $righe[] = ['Stato', 'non ancora controllato', 'neutro'];
+    else {
+        $righe[] = ['Stato', (int)$s['online'] ? 'online' : 'giù', (int)$s['online'] ? 'ok' : 'errore'];
+        $righe[] = ['Risposta della home', ($s['online_codice'] ? 'codice ' . (int)$s['online_codice'] . ', ' : '') . (int)$s['online_ms'] . ' ms'];
+        if (!(int)$s['online']) $righe[] = ['Giù dalle', hc_data($s['giu_dal']) . ($s['online_motivo'] !== '' ? ' (' . $s['online_motivo'] . ')' : ''), 'errore'];
+        $righe[] = ['Ultimo controllo', hc_fa($s['online_controllato'])];
+    }
+    if ($s['cert_controllato'] !== null) {
+        if ($s['cert_scade'] !== null) {
+            $g = (int)floor((strtotime((string)$s['cert_scade']) - time()) / 86400);
+            $righe[] = ['Certificato HTTPS', ((int)$s['cert_valido'] ? 'valido' : 'non valido') . ', scade il ' . hc_data($s['cert_scade'], false) . ' (fra ' . $g . ' giorni)', !(int)$s['cert_valido'] || $g <= 7 ? 'errore' : ($g <= 30 ? 'attenzione' : 'ok')];
+        } else $righe[] = ['Certificato HTTPS', (string)$s['cert_motivo'] ?: 'non letto', (string)$s['cert_motivo'] === 'il sito non usa https' ? 'neutro' : 'errore'];
+    } else $righe[] = ['Certificato HTTPS', 'non ancora controllato (una volta al giorno)', 'neutro'];
+    $h .= '<section class="hc-fronte" aria-labelledby="hc-f5"><h2 id="hc-f5">Online e certificato</h2>' . hc_numeri($righe) . '<p class="hc-aiuto">La console apre la home ogni ' . HC_MINUTI_ONLINE . ' minuti e legge il certificato una volta al giorno.' . ($proprietario ? ' Ti scriviamo se il sito resta giù più di ' . HC_MINUTI_GIU . ' minuti, quando torna, e quando il certificato scade fra 30 e fra 7 giorni.' : '') . '</p></section>';
+    if ($proprietario) {
+        // Comandi recenti
+        $cmd = hc_comandi_recenti((int)$s['id'], 8);
+        if ($cmd) {
+            $stati = ['in_attesa' => 'in attesa del prossimo rapporto', 'consegnato' => 'arrivato al sito', 'eseguito' => 'eseguito'];
+            $h .= '<section class="hc-fronte" aria-labelledby="hc-f6"><h2 id="hc-f6">Comandi</h2><ul class="hc-elenco">';
+            foreach ($cmd as $c) {
+                $h .= '<li><b>' . h(HC_TIPI_COMANDO[$c['tipo']] ?? $c['tipo']) . '</b> del ' . h(hc_data($c['creato'])) . ': ' . h($stati[$c['stato']] ?? $c['stato'])
+                    . ($c['via'] === 'diretto' ? ' (subito)' : ($c['via'] === 'rapporto' ? ' (con il rapporto)' : '')) . ($c['stato'] === 'eseguito' && $c['testo'] !== '' ? ': ' . h($c['testo']) : '') . '</li>';
+            }
+            $h .= '</ul></section>';
+        }
+        // Clienti
+        $h .= '<section class="hc-fronte" aria-labelledby="hc-f7"><h2 id="hc-f7">Il cliente vede il sito</h2><p>Chi inviti vede solo questo sito, in sola lettura: i semafori e i quattro fronti, senza pulsanti. Entra con il suo account e il secondo fattore.</p>';
+        $acc = hc_accessi_di_sito((int)$s['id']);
+        $inv = hc_inviti_di_sito((int)$s['id']);
+        if ($acc || $inv) {
+            $h .= '<ul class="hc-elenco">';
+            foreach ($acc as $x) $h .= '<li>' . h((string)$x['nome']) . ' (' . h((string)$x['email']) . ') <form method="post" action="/hubble/sito/' . $id . '/" class="hc-in-riga">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="togli"><input type="hidden" name="account" value="' . (int)$x['id'] . '"><button class="hc-link" type="submit">Togli l\'accesso</button></form></li>';
+            foreach ($inv as $x) $h .= '<li>' . h($x['email']) . ': invito mandato, scade il ' . h(hc_data($x['scade'])) . ' <form method="post" action="/hubble/sito/' . $id . '/" class="hc-in-riga">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="invito-annulla"><input type="hidden" name="id" value="' . h($x['id']) . '"><button class="hc-link" type="submit">Annulla l\'invito</button></form></li>';
+            $h .= '</ul>';
+        }
+        $h .= '<form method="post" action="/hubble/sito/' . $id . '/" class="modulo hc-modulo">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="invita"><div class="modulo-campi hc-campi">'
+            . hc_campo('email', 'Email del cliente', 'email', '', 'off', 'required maxlength="190"', 'Gli mandiamo un link che vale ' . HC_GIORNI_INVITO . ' giorni.') . '</div><button class="btn btn-viola" type="submit">Manda l\'invito</button></form></section>';
+        // Scollega
+        $h .= '<section class="hc-fronte hc-pericolo" aria-labelledby="hc-f8"><h2 id="hc-f8">Scollega il sito</h2><p>La console cancella tutti i dati di questo sito (rapporti, comandi, accessi dei clienti). Il sito se ne accorge alla prossima chiamata e cancella il collegamento anche dalla sua parte. Per ricollegarlo serve un codice nuovo.</p>'
+            . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="scollega"><label class="spunta"><input type="checkbox" name="sicuro" value="1" required> <span>Sì, scollega questo sito dalla console</span></label>'
+            . '<p class="hc-azioni"><button class="btn hc-btn-pericolo" type="submit">Scollega il sito</button></p></form></section>';
+    }
+    return $h;
+}
+
+/** Le barre di un elenco (pagine, sorgenti, 404): CSS, la larghezza in proporzione al più grande. */
+function hc_barre(string $titolo, array $voci, string $k, string $v): string {
+    if (!$voci) return '<div class="hc-barre"><h3>' . h($titolo) . '</h3><p class="hc-vuoto">Ancora niente da mostrare.</p></div>';
+    $max = max(1, ...array_map(fn($x) => (int)$x[$v], $voci));
+    $h = '<div class="hc-barre"><h3>' . h($titolo) . '</h3><ol>';
+    foreach ($voci as $x) {
+        $p = (int)round((int)$x[$v] * 100 / $max);
+        $h .= '<li><span class="hc-barra-nome">' . h((string)$x[$k]) . '</span><span class="hc-barra-n">' . (int)$x[$v] . '</span><span class="hc-barra-riga" aria-hidden="true"><span style="width:' . $p . '%"></span></span></li>';
+    }
+    return $h . '</ol></div>';
+}
+
+/** Le visite del giorno degli ultimi 30 rapporti (uno per giorno), in SVG. */
+function hc_grafico_visite(int $sito): string {
+    $st = db()->prepare('SELECT DATE(ricevuto) AS g, MAX(ricevuto) AS q FROM ' . tbl('hc_rapporti') . ' WHERE sito = ? AND ricevuto > DATE_SUB(NOW(), INTERVAL 30 DAY) GROUP BY DATE(ricevuto) ORDER BY g');
+    $st->execute([$sito]);
+    $giorni = $st->fetchAll();
+    if (count($giorni) < 2) return '';
+    $leggi = db()->prepare('SELECT corpo FROM ' . tbl('hc_rapporti') . ' WHERE sito = ? AND ricevuto = ? LIMIT 1');
+    $punti = [];
+    foreach ($giorni as $g) {
+        $leggi->execute([$sito, $g['q']]);
+        $j = json_decode((string)$leggi->fetchColumn(), true);
+        $punti[] = [(string)$g['g'], (int)($j['statistiche']['visite_oggi'] ?? 0)];
+    }
+    $max = max(1, ...array_map(fn($p) => $p[1], $punti));
+    $n = count($punti); $L = 600; $A = 120; $w = $L / $n;
+    $barre = '';
+    foreach ($punti as $i => [$g, $v]) {
+        $hh = (int)round($v * ($A - 8) / $max);
+        $barre .= '<rect x="' . round($i * $w + 1, 1) . '" y="' . ($A - $hh) . '" width="' . round(max(1, $w - 2), 1) . '" height="' . $hh . '"><title>' . h(date('d/m', strtotime($g)) . ': ' . $v . ' visite') . '</title></rect>';
+    }
+    return '<figure class="hc-grafico"><svg viewBox="0 0 ' . $L . ' ' . $A . '" preserveAspectRatio="none" role="img" aria-label="Visite del giorno negli ultimi ' . $n . ' rapporti, massimo ' . $max . '">' . $barre . '</svg>'
+        . '<figcaption>Visite del giorno, un rapporto al giorno (massimo ' . $max . ')</figcaption></figure>';
+}
+
+// ------------------------------------------------------------ Registrazione e conferma
+
+function hc_modulo_registrati(array $v): string {
+    return '<section class="modulo hc-modulo"><form method="post" action="/hubble/registrati/" id="hc-registrati">' . hc_csrf_campo()
+        . '<div class="modulo-campi hc-campi">'
+        . hc_campo('nome', 'Nome', 'text', (string)($v['nome'] ?? ''), 'name', 'required maxlength="120"')
+        . hc_campo('email', 'Email', 'email', (string)($v['email'] ?? ''), 'email', 'required maxlength="190"', 'Ti mandiamo un link per confermarla.')
+        . hc_campo('password', 'Password', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')
+        . hc_campo('password2', 'Ripeti la password', 'password', '', 'new-password', 'required minlength="12" maxlength="200"')
+        . '</div>'
+        . '<div class="hc-esca" aria-hidden="true"><label>Sito web <input name="sito_web" tabindex="-1" autocomplete="off"></label></div>'
+        . '<label class="spunta"><input type="checkbox" name="condizioni" value="1" required> <span>Ho letto le <a href="/hubble/condizioni/" target="_blank">condizioni d\'uso</a> e l\'<a href="/hubble/informativa/" target="_blank">informativa sui dati</a>.</span></label>'
+        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit">Crea il mio account</button></p>'
+        . '</form><p class="hc-sotto">Hai già un account? <a href="/hubble/accedi/">Accedi</a>.</p></section>';
+}
+
+function hc_pagina_registrati(array $q, bool $post): never {
+    if (hc_corrente()) sito_vai('/hubble/', 303);
+    $intro = '<p>Un account da tecnico: colleghi fino a ' . HC_SITI_GRATIS . ' siti gratis. Al primo accesso attivi il secondo fattore con un\'app di autenticazione sul telefono.</p>';
+    if (!$post) hc_html('Registrati', hc_riquadro('Crea il tuo account', $intro . hc_modulo_registrati([])));
+    $v = ['nome' => hc_testo(hc_post('nome', 200), 120), 'email' => mb_strtolower(trim(hc_post('email', 190)))];
+    $pw = hc_post('password', 300); $pw2 = hc_post('password2', 300);
+    $errore = '';
+    if (hc_post('sito_web') !== '') $errore = 'Richiesta non valida.';
+    elseif ($v['nome'] === '') $errore = 'Scrivi il tuo nome.';
+    elseif (!hc_email_valida($v['email'])) $errore = 'Controlla l\'indirizzo email: sembra incompleto.';
+    elseif (($e = hc_password_errore($pw, $pw2, $v['email'])) !== '') $errore = $e;
+    elseif (empty($_POST['condizioni'])) $errore = 'Per creare l\'account serve la spunta sulle condizioni d\'uso e sull\'informativa.';
+    elseif (!sicurezza_limite('hubble-registrazione:' . sicurezza_ip(), 5, 3600)) $errore = 'Da questo indirizzo sono arrivate molte registrazioni. Riprova fra un\'ora.';
+    if ($errore !== '') hc_html('Registrati', hc_riquadro('Crea il tuo account', $intro . hc_modulo_registrati($v), '', $errore));
+    $c = hc_account_per_email($v['email']);
+    if (!$c) {
+        $id = hc_account_crea($v['email'], $v['nome'], $pw, 'tecnico', 'da_confermare');
+        $t = hc_token_crea('conferma', $id, HC_ORE_CONFERMA * 60);
+        hc_manda($v['email'], 'Conferma il tuo account Hubble', 'Ci sei quasi', '<p>Ciao ' . h($v['nome']) . ', per attivare il tuo account sulla console Hubble premi il pulsante qui sotto. Il link vale ' . HC_ORE_CONFERMA . ' ore.</p><p>Se non sei stato tu, ignora questa email: senza conferma l\'account non esiste.</p>', 'Confermo il mio account', hc_url('/hubble/conferma/?t=' . $t));
+    } elseif ($c['stato'] === 'da_confermare') {
+        hc_password_imposta((int)$c['id'], $pw);
+        $t = hc_token_crea('conferma', (int)$c['id'], HC_ORE_CONFERMA * 60);
+        hc_manda($v['email'], 'Conferma il tuo account Hubble', 'Ci sei quasi', '<p>Per attivare il tuo account sulla console Hubble premi il pulsante qui sotto. Il link vale ' . HC_ORE_CONFERMA . ' ore.</p><p>Se non sei stato tu, ignora questa email.</p>', 'Confermo il mio account', hc_url('/hubble/conferma/?t=' . $t));
+    } else {
+        hc_manda($v['email'], 'Hai già un account Hubble', 'Hai già un account', '<p>Qualcuno, forse tu, ha provato a registrarsi alla console Hubble con questo indirizzo, che ha già un account. Se hai dimenticato la password, scegline una nuova dal pulsante qui sotto.</p><p>Se non sei stato tu, ignora questa email: non è cambiato niente.</p>', 'Scegli una password nuova', hc_url('/hubble/password-dimenticata/'));
+    }
+    hc_html('Controlla la tua email', hc_riquadro('Controlla la tua email', '<p>Ti abbiamo scritto all\'indirizzo che hai indicato. Apri l\'email e premi il pulsante per confermare l\'account.</p><p>Se entro qualche minuto la casella è vuota, guarda nella cartella spam.</p>'));
+}
+
+function hc_pagina_conferma(array $q, bool $post): never {
+    $t = $post ? hc_post('t', 80) : (is_string($q['t'] ?? null) ? $q['t'] : '');
+    $ok = hc_token_leggi('conferma', $t);
+    $a = $ok ? hc_account($ok['account_id']) : null;
+    if (!$a || $a['stato'] !== 'da_confermare') hc_html('Link non valido', hc_riquadro('Questo link non vale più', '<p>Il link è scaduto oppure è già stato usato. Se il tuo account è già attivo, <a href="/hubble/accedi/">accedi</a>; altrimenti <a href="/hubble/registrati/">registrati di nuovo</a> con la stessa email.</p>'), 410);
+    if (!$post) hc_html('Conferma l\'account', hc_riquadro('Conferma l\'account', '<p>Un ultimo passo: premi il pulsante per attivare l\'account di <b>' . h((string)$a['email']) . '</b>.</p><form method="post" action="/hubble/conferma/">' . hc_csrf_campo() . '<input type="hidden" name="t" value="' . h($t) . '"><button class="btn btn-viola" type="submit">Confermo il mio account</button></form>'));
+    if (!hc_token_leggi('conferma', $t, true)) hc_html('Link non valido', hc_riquadro('Questo link non vale più', '<p>Il link è già stato usato.</p>'), 410);
+    hc_account_stato((int)$a['id'], 'attivo');
+    sito_vai('/hubble/accedi/?m=attivo', 303);
+}
+
+// ------------------------------------------------------------ Accesso, codice, attivazione del 2FA
+
+function hc_modulo_accedi(string $email, string $torna): string {
+    return '<section class="modulo hc-modulo"><form method="post" action="/hubble/accedi/" id="hc-accedi">' . hc_csrf_campo()
+        . '<input type="hidden" name="torna" value="' . h($torna) . '"><div class="modulo-campi hc-campi">'
+        . hc_campo('email', 'Email', 'email', $email, 'email', 'required maxlength="190"')
+        . hc_campo('password', 'Password', 'password', '', 'current-password', 'required maxlength="200"')
+        . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Accedi</button> <a href="/hubble/password-dimenticata/">Password dimenticata?</a></p></form>'
+        . '<p class="hc-sotto">Non hai ancora un account? <a href="/hubble/registrati/">Registrati</a>: è gratis fino a ' . HC_SITI_GRATIS . ' siti.</p></section>';
+}
+
+function hc_pagina_accedi(array $q, bool $post): never {
+    $torna = hc_torna($post ? hc_post('torna', 250) : (is_string($q['torna'] ?? null) ? $q['torna'] : ''));
+    if (!$post) {
+        if (hc_corrente()) sito_vai($torna, 303);
+        hc_html('Accedi', hc_riquadro('Accedi alla console', hc_modulo_accedi('', $torna), hc_messaggio($q)));
+    }
+    $email = mb_strtolower(trim(hc_post('email', 190)));
+    $r = hc_verifica_accesso($email, hc_post('password', 200));
+    if (isset($r['errore'])) hc_html('Accedi', hc_riquadro('Accedi alla console', hc_modulo_accedi($email, $torna), '', $r['errore']));
+    hc_esci();
+    hc_entra_mezza($r['account']);
+    sito_vai((empty($r['account']['totp_attivo']) ? '/hubble/attiva-2fa/' : '/hubble/codice/') . '?torna=' . rawurlencode($torna), 303);
+}
+
+/** La sessione a metà, oppure alla pagina di accesso. */
+function hc_mezza_o_accedi(): array {
+    $s = hc_sessione();
+    if ($s && $s['fase'] === 'piena' && !empty($s['account']['totp_attivo'])) sito_vai('/hubble/', 303);
+    if (!$s || $s['fase'] !== 'mezza') sito_vai('/hubble/accedi/?m=scaduta', 303);
+    return $s;
+}
+
+function hc_codice_sbagliato(array $s): string {
+    db()->prepare('UPDATE ' . tbl('hc_sessioni') . ' SET errori = errori + 1 WHERE token = ?')->execute([$s['token']]);
+    hc_tentativo_fallito((string)$s['account']['email']);
+    if ($s['errori'] + 1 >= HC_TENTATIVI_CODICE) { hc_esci(); sito_vai('/hubble/accedi/?m=scaduta', 303); }
+    return 'Codice sbagliato. Controlla l\'ora del telefono e scrivi il codice che vedi adesso nell\'app.';
+}
+
+function hc_pagina_codice(array $q, bool $post): never {
+    $s = hc_mezza_o_accedi();
+    $torna = hc_torna($post ? hc_post('torna', 250) : (is_string($q['torna'] ?? null) ? $q['torna'] : ''));
+    if (empty($s['account']['totp_attivo'])) sito_vai('/hubble/attiva-2fa/?torna=' . rawurlencode($torna), 303);
+    $errore = '';
+    if ($post) {
+        $a = hc_account((int)$s['account']['id']);
+        if ($a && hc_totp_controlla($a, hc_post('codice', 20))) {
+            hc_tentativo_riuscito((string)$a['email']);
+            hc_entra_piena($s);
+            sito_vai($torna, 303);
+        }
+        $errore = hc_codice_sbagliato($s);
+    }
+    $html = '<p>Scrivi il codice a sei cifre che vedi nell\'app di autenticazione del telefono (Google Authenticator, Microsoft Authenticator, Aegis o simili). Se hai perso il telefono, usa uno dei codici di recupero.</p>'
+        . '<section class="modulo hc-modulo"><form method="post" action="/hubble/codice/" id="hc-form-codice">' . hc_csrf_campo() . '<input type="hidden" name="torna" value="' . h($torna) . '"><div class="modulo-campi hc-campi">'
+        . hc_campo('codice', 'Codice', 'text', '', 'one-time-code', 'required inputmode="numeric" maxlength="20" autofocus', 'Sei cifre, oppure un codice di recupero come abcde-fghij.')
+        . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Entra</button></p></form></section>';
+    hc_html('Il codice', hc_riquadro('Il secondo passo', $html, '', $errore));
+}
+
+function hc_pagina_attiva(array $q, bool $post): never {
+    $s = hc_mezza_o_accedi();
+    $torna = hc_torna($post ? hc_post('torna', 250) : (is_string($q['torna'] ?? null) ? $q['torna'] : ''));
+    $a = hc_account((int)$s['account']['id']);
+    if (!$a) sito_vai('/hubble/accedi/?m=scaduta', 303);
+    // Chi ha già il 2FA attivo non può rifarlo da una sessione a metà: passa dal codice.
+    if (!empty($a['totp_attivo'])) sito_vai('/hubble/codice/?torna=' . rawurlencode($torna), 303);
+    $errore = '';
+    if ($post) {
+        $segreto = hc_totp_segreto($a);
+        $passo = $segreto !== '' ? sicurezza_totp_verifica($segreto, hc_post('codice', 20), (int)$a['totp_ultimo']) : 0;
+        if ($passo > 0) {
+            db()->prepare('UPDATE ' . tbl('hc_account') . ' SET totp_ultimo = ? WHERE id = ?')->execute([$passo, (int)$a['id']]);
+            $codici = hc_totp_attiva($a);
+            hc_tentativo_riuscito((string)$a['email']);
+            hc_entra_piena($s);
+            $lista = '';
+            foreach ($codici as $c) $lista .= '<li><code>' . h($c) . '</code></li>';
+            hc_html('Codici di recupero', hc_riquadro('Il secondo fattore è attivo', '<p>Questi sono i tuoi <b>codici di recupero</b>: ognuno vale una volta, al posto del codice dell\'app, se perdi il telefono. Scrivili o stampali e tienili in un posto sicuro. Non li mostriamo più.</p>'
+                . '<ol class="hc-recupero" id="hc-recupero">' . $lista . '</ol><p class="hc-azioni"><button type="button" class="btn btn-filo hc-copia" data-hc-copia="hc-recupero">Copia i codici</button> <a class="btn btn-viola" href="' . h($torna) . '">Ho salvato i codici: continua</a></p>'));
+        }
+        $errore = hc_codice_sbagliato($s);
+    }
+    $segreto = hc_totp_prepara($a);
+    $uri = hc_totp_uri($segreto, (string)$a['email']);
+    require_once cms_radice() . '/includes/sicurezza-qr.php';
+    $html = '<p>Per entrare nella console servono la password e un codice che cambia ogni 30 secondi, dal tuo telefono. È obbligatorio: protegge i siti dei tuoi clienti.</p>'
+        . '<ol class="hc-passi"><li>Apri sul telefono un\'app di autenticazione (Google Authenticator, Microsoft Authenticator, Aegis o simili).</li><li>Aggiungi un account e inquadra il codice qui sotto, oppure scrivi la chiave a mano.</li><li>Scrivi nel campo il codice a sei cifre che l\'app mostra.</li></ol>'
+        . '<div class="hc-qr">' . sicurezza_qr_svg($uri, 5, 4) . '<p>Chiave da scrivere a mano:<br><code class="hc-chiave">' . h(trim(chunk_split($segreto, 4, ' '))) . '</code></p></div>'
+        . '<section class="modulo hc-modulo"><form method="post" action="/hubble/attiva-2fa/" id="hc-attiva">' . hc_csrf_campo() . '<input type="hidden" name="torna" value="' . h($torna) . '"><div class="modulo-campi hc-campi">'
+        . hc_campo('codice', 'Codice dell\'app', 'text', '', 'one-time-code', 'required inputmode="numeric" maxlength="7" pattern="[0-9 ]*"', 'Sei cifre.')
+        . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Attiva e continua</button></p></form></section>';
+    hc_html('Attiva il secondo fattore', hc_riquadro('Attiva il secondo fattore', $html, '', $errore));
+}
+
+// ------------------------------------------------------------ Password dimenticata e nuova password
+
+function hc_pagina_dimenticata(array $q, bool $post): never {
+    $modulo = '<p>Scrivi l\'email del tuo account: ti mandiamo un link per scegliere una password nuova. Vale ' . HC_MINUTI_PASSWORD . ' minuti. Il secondo fattore resta quello di prima.</p>'
+        . '<section class="modulo hc-modulo"><form method="post" action="/hubble/password-dimenticata/" id="hc-dimenticata">' . hc_csrf_campo()
+        . '<div class="modulo-campi hc-campi">' . hc_campo('email', 'Email', 'email', '', 'email', 'required maxlength="190"') . '</div>'
+        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit">Mandami il link</button> <a href="/hubble/accedi/">Torna all\'accesso</a></p></form></section>';
+    if (!$post) hc_html('Password dimenticata', hc_riquadro('Password dimenticata', $modulo));
+    $email = mb_strtolower(trim(hc_post('email', 190)));
+    if (!sicurezza_limite('hubble-reset-ip:' . sicurezza_ip(), 10, 3600)) hc_html('Password dimenticata', hc_riquadro('Password dimenticata', $modulo, '', 'Da questo indirizzo sono arrivate molte richieste. Riprova fra un\'ora.'));
+    $a = sicurezza_limite('hubble-reset-email:' . hash('sha256', $email), 3, 3600) && hc_email_valida($email) ? hc_account_per_email($email) : null;
+    if ($a && $a['stato'] === 'attivo') {
+        $t = hc_token_crea('password', (int)$a['id'], HC_MINUTI_PASSWORD);
+        hc_manda((string)$a['email'], 'Una password nuova per Hubble', 'Scegli una password nuova', '<p>Hai chiesto una password nuova per la console Hubble. Premi il pulsante: il link vale ' . HC_MINUTI_PASSWORD . ' minuti e si usa una volta sola.</p><p>Se non sei stato tu, ignora questa email: la password resta quella di prima.</p>', 'Scegli la password', hc_url('/hubble/nuova-password/?t=' . $t));
+    }
+    hc_html('Controlla la tua email', hc_riquadro('Controlla la tua email', '<p>Se l\'indirizzo che hai scritto ha un account, fra poco ti arriva un\'email con il link per scegliere una password nuova.</p><p><a class="btn btn-filo" href="/hubble/accedi/">Torna all\'accesso</a></p>'));
+}
+
+function hc_pagina_nuova_password(array $q, bool $post): never {
+    $t = $post ? hc_post('t', 80) : (is_string($q['t'] ?? null) ? $q['t'] : '');
+    $ok = hc_token_leggi('password', $t);
+    $a = $ok ? hc_account($ok['account_id']) : null;
+    if (!$a || $a['stato'] !== 'attivo') hc_html('Link non valido', hc_riquadro('Questo link non vale più', '<p>Il link è scaduto oppure è già stato usato. Chiedine uno nuovo da <a href="/hubble/password-dimenticata/">Password dimenticata</a>.</p>'), 410);
+    $modulo = fn() => '<section class="modulo hc-modulo"><form method="post" action="/hubble/nuova-password/" id="hc-nuova-password">' . hc_csrf_campo() . '<input type="hidden" name="t" value="' . h($t) . '">'
+        . '<p>Account: <b>' . h((string)$a['email']) . '</b></p><div class="modulo-campi hc-campi">'
+        . hc_campo('password', 'Password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')
+        . hc_campo('password2', 'Ripeti la password', 'password', '', 'new-password', 'required minlength="12" maxlength="200"')
+        . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Salva la password</button></p></form></section>';
+    if (!$post) hc_html('Password nuova', hc_riquadro('Scegli una password nuova', $modulo()));
+    $pw = hc_post('password', 300);
+    if (($e = hc_password_errore($pw, hc_post('password2', 300), (string)$a['email'])) !== '') hc_html('Password nuova', hc_riquadro('Scegli una password nuova', $modulo(), '', $e));
+    if (!hc_token_leggi('password', $t, true)) hc_html('Link non valido', hc_riquadro('Questo link non vale più', '<p>Il link è già stato usato.</p>'), 410);
+    hc_password_imposta((int)$a['id'], $pw);
+    hc_sessioni_chiudi((int)$a['id']);
+    sito_vai('/hubble/accedi/?m=password', 303);
+}
+
+// ------------------------------------------------------------ Invito di un cliente
+
+function hc_pagina_invito(array $q, bool $post): never {
+    $t = $post ? hc_post('t', 80) : (is_string($q['t'] ?? null) ? $q['t'] : '');
+    $ok = hc_token_leggi('invito', $t);
+    $d = $ok ? json_decode($ok['dato'], true) : null;
+    $s = is_array($d) ? hc_sito((int)($d['sito'] ?? 0)) : null;
+    $email = is_array($d) ? (string)($d['email'] ?? '') : '';
+    if (!$s || !hc_email_valida($email)) hc_html('Invito non valido', hc_riquadro('Questo invito non vale più', '<p>L\'invito è scaduto, è già stato usato oppure il sito non è più nella console. Chiedi al tuo tecnico di mandartene uno nuovo.</p>'), 410);
+    $qui = '/hubble/invito/?t=' . $t;
+    $a = hc_corrente();
+    $esiste = hc_account_per_email($email);
+    $titolo = 'Invito a vedere ' . hc_testo((string)$s['nome'], 80);
+    $intro = '<p>Sei stato invitato a vedere lo stato del sito <b>' . h((string)$s['nome']) . '</b> (' . h((string)$s['sito_url']) . ') in sola lettura. L\'invito è per <b>' . h($email) . '</b>.</p>';
+    if ($a) {
+        if (mb_strtolower((string)$a['email']) !== $email) hc_html('Invito', hc_riquadro($titolo, $intro . '<p>Adesso sei entrato come ' . h((string)$a['email']) . '. Esci e apri di nuovo il link dell\'email con l\'account giusto.</p>'));
+        if (!$post) hc_html('Invito', hc_riquadro($titolo, $intro . '<form method="post" action="/hubble/invito/">' . hc_csrf_campo() . '<input type="hidden" name="t" value="' . h($t) . '"><button class="btn btn-viola" type="submit">Accetto l\'invito</button></form>'));
+        if (!hc_token_leggi('invito', $t, true)) hc_html('Invito non valido', hc_riquadro('Questo invito non vale più', '<p>L\'invito è già stato usato.</p>'), 410);
+        hc_accesso_dai((int)$a['id'], (int)$s['id']);
+        sito_vai('/hubble/sito/' . $s['sito_id'] . '/?m=invito-ok', 303);
+    }
+    if ($esiste && $esiste['stato'] !== 'da_confermare') {
+        hc_html('Invito', hc_riquadro($titolo, $intro . '<p>Hai già un account con questa email: entra, e dopo l\'accesso torni qui per accettare.</p><p><a class="btn btn-viola" href="/hubble/accedi/?torna=' . h(rawurlencode($qui)) . '">Accedi</a></p>'));
+    }
+    // Nessun account (o mai confermato): si crea l'account da cliente. L'email è confermata dal link stesso.
+    $modulo = fn(string $nome) => '<section class="modulo hc-modulo"><form method="post" action="/hubble/invito/" id="hc-invito">' . hc_csrf_campo() . '<input type="hidden" name="t" value="' . h($t) . '"><div class="modulo-campi hc-campi">'
+        . hc_campo('nome', 'Nome', 'text', $nome, 'name', 'required maxlength="120"')
+        . hc_campo('password', 'Password', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')
+        . hc_campo('password2', 'Ripeti la password', 'password', '', 'new-password', 'required minlength="12" maxlength="200"')
+        . '</div><label class="spunta"><input type="checkbox" name="condizioni" value="1" required> <span>Ho letto le <a href="/hubble/condizioni/" target="_blank">condizioni d\'uso</a> e l\'<a href="/hubble/informativa/" target="_blank">informativa sui dati</a>.</span></label>'
+        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit">Crea l\'account e accetta</button></p></form></section>';
+    $intro2 = $intro . '<p>Per vederlo crea il tuo account: al primo accesso attivi anche il secondo fattore, con un\'app sul telefono.</p>';
+    if (!$post) hc_html('Invito', hc_riquadro($titolo, $intro2 . $modulo('')));
+    $nome = hc_testo(hc_post('nome', 200), 120);
+    $pw = hc_post('password', 300);
+    $errore = '';
+    if ($nome === '') $errore = 'Scrivi il tuo nome.';
+    elseif (($e = hc_password_errore($pw, hc_post('password2', 300), $email)) !== '') $errore = $e;
+    elseif (empty($_POST['condizioni'])) $errore = 'Serve la spunta sulle condizioni d\'uso e sull\'informativa.';
+    if ($errore !== '') hc_html('Invito', hc_riquadro($titolo, $intro2 . $modulo($nome), '', $errore));
+    if (!hc_token_leggi('invito', $t, true)) hc_html('Invito non valido', hc_riquadro('Questo invito non vale più', '<p>L\'invito è già stato usato.</p>'), 410);
+    if ($esiste) { hc_password_imposta((int)$esiste['id'], $pw); db()->prepare('UPDATE ' . tbl('hc_account') . ' SET nome = ?, ruolo = \'cliente\' WHERE id = ?')->execute([$nome, (int)$esiste['id']]); hc_account_stato((int)$esiste['id'], 'attivo'); $id = (int)$esiste['id']; }
+    else $id = hc_account_crea($email, $nome, $pw, 'cliente', 'attivo');
+    hc_accesso_dai($id, (int)$s['id']);
+    sito_vai('/hubble/accedi/?m=attivo', 303);
+}
+
+// ------------------------------------------------------------ Account
+
+function hc_pagina_account(array $q, bool $post): never {
+    $a = hc_richiedi('/hubble/account/');
+    $errore = '';
+    if ($post) {
+        $azione = hc_post('azione', 20);
+        $pwOk = function () use ($a): bool {
+            $r = db()->prepare('SELECT password_hash FROM ' . tbl('hc_account') . ' WHERE id = ?'); $r->execute([(int)$a['id']]);
+            $ok = password_verify(hc_post('attuale', 200), (string)$r->fetchColumn());
+            if (!$ok) hc_tentativo_fallito((string)$a['email']);
+            return $ok;
+        };
+        if (hc_bloccato((string)$a['email']) > 0) $errore = 'Troppe password sbagliate. Riprova fra qualche minuto.';
+        elseif ($azione === 'password') {
+            $pw = hc_post('password', 300);
+            if (!$pwOk()) $errore = 'La password attuale non è giusta.';
+            elseif (($e = hc_password_errore($pw, hc_post('password2', 300), (string)$a['email'])) !== '') $errore = $e;
+            else { hc_password_imposta((int)$a['id'], $pw); hc_sessioni_chiudi((int)$a['id'], true); hc_tentativo_riuscito((string)$a['email']); sito_vai('/hubble/account/?m=pw-account', 303); }
+        } elseif ($azione === 'elimina') {
+            if (empty($_POST['sicuro'])) $errore = 'Per cancellare l\'account spunta la casella di conferma.';
+            elseif (!$pwOk()) $errore = 'La password attuale non è giusta.';
+            else { hc_esci(); hc_account_elimina((int)$a['id']); hc_html('Account cancellato', hc_riquadro('Account cancellato', '<p>' . h(HC_MESSAGGI['eliminato']) . '</p><p><a class="btn btn-filo" href="/hubble/">Torna alla console</a></p>')); }
+        } else $errore = 'Richiesta non valida.';
+    }
+    $c = hc_csrf_campo();
+    $tecnico = $a['ruolo'] === 'tecnico';
+    $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
+        . hc_numeri([['Nome', (string)$a['nome']], ['Email', (string)$a['email']], ['Tipo di account', $tecnico ? 'tecnico (' . hc_conta_siti((int)$a['id']) . ' siti su ' . hc_limite($a) . ' gratuiti)' : 'cliente, sola lettura'], ['Secondo fattore', 'attivo', 'ok']])
+        . '<section class="modulo hc-modulo"><h2>La password</h2><form method="post" action="/hubble/account/" id="hc-form-password">' . $c . '<input type="hidden" name="azione" value="password"><div class="modulo-campi hc-campi">'
+        . hc_campo('attuale', 'Password attuale', 'password', '', 'current-password', 'required maxlength="200"')
+        . hc_campo('password', 'Password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')
+        . hc_campo('password2', 'Ripeti la password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"')
+        . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Cambia la password</button></p></form></section>'
+        . '<section class="modulo hc-modulo hc-pericolo"><h2>Cancella il mio account</h2><p>Cancelliamo il tuo account' . ($tecnico ? ', i tuoi siti con tutti i loro dati (i siti se ne accorgono alla prossima chiamata) e gli accessi dei tuoi clienti' : '') . '. Non si torna indietro.</p>'
+        . '<form method="post" action="/hubble/account/" id="hc-elimina">' . $c . '<input type="hidden" name="azione" value="elimina"><div class="modulo-campi hc-campi">'
+        . hc_campo('attuale', 'La tua password', 'password', '', 'current-password', 'required maxlength="200"') . '</div>'
+        . '<label class="spunta"><input type="checkbox" name="sicuro" value="1" required> <span>Sì, voglio cancellare il mio account</span></label>'
+        . '<p class="hc-azioni"><button class="btn hc-btn-pericolo" type="submit">Cancella il mio account</button></p></form></section>';
+    hc_html('Account', hc_riquadro('Il tuo account', $html, hc_messaggio($q), $errore));
+}

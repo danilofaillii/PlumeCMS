@@ -236,6 +236,7 @@ async function contrastoParole(pg) {
     if ((([a, b, c]) => a > 2 || (a === 2 && (b > 41 || (b === 41 && c >= 2))))(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     // 2.42.0: con sei novità mostrate la 2.40.1 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
+    if ((([a, b]) => a > 2 || (a === 2 && b >= 43))(V.split('.').map(Number))) ok('Scarica (2.43.0): fra le novità la console', r && r.voci.some(x => /^2\.43\.0: Una console per tutti i tuoi siti/.test(x)), r && r.voci);
     ok('Scarica: le novità finiscono non oltre il riquadro Cosa serve', r && r.fondo <= r.sinistra + 2, r && { fondo: r.fondo, sinistra: r.sinistra }); }
   // 2.6.0: il blocco del pannello più chiaro in Funzionalità, con la sua schermata caricata; il logo di header e footer dallo Stile.
   await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });

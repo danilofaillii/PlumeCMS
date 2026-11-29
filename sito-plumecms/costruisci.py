@@ -756,6 +756,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.43.0', 'Una console per tutti i tuoi siti', ['Chi segue più siti li collega a una console unica e vede aggiornamenti, sicurezza, visite e motori di ricerca di ognuno, con un avviso quando qualcosa non va. E ogni versione di plumeCMS ora è firmata: il sito installa solo quelle vere.']),
     ('2.42.0', 'Aggiornamenti automatici di notte', ['Il sito installa da solo le versioni nuove nell\'ora che scegli: prima fa una copia, poi controlla che tutto si apra e, se qualcosa non va, torna com\'era e te lo scrive. E controlla ogni giorno che i suoi file siano quelli originali.']),
     ('2.41.2', 'Aggiornamenti che passano da soli', ['Anche sugli hosting più severi l\'aggiornamento si installa con un solo Applica ora: il resto lo fa il pannello alla pagina dopo, senza niente da caricare a mano.']),
     ('2.41.0', 'Il collegamento al CRM', ['Un addon nuovo manda al CRM ogni form del sito compilato con la privacy spuntata: contatti, richieste di prenotazione, newsletter, test, eventi, prenotazioni e download, con i campi e il nome del sito. Se il CRM non risponde il sito riprova da solo, e il registro dice com\'è andata.']),

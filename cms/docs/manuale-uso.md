@@ -6575,6 +6575,150 @@ della Vetrina e chi entra nell'Area riservata, e nemmeno i form per cambiare il 
 
 ---
 
+## 43. Hubble, la console dei siti
+
+**A cosa serve.** Hubble è la console per chi segue più siti fatti con plumeCMS, anche su hosting diversi: in una pagina
+sola vedi per ogni sito se è aggiornato, se ci sono problemi di sicurezza, quante visite ha, come sta con i motori di
+ricerca, se è online e quando scade il suo certificato HTTPS. Ti arriva un'email quando qualcosa non va.
+
+Questo addon **trasforma il sito in cui lo accendi nella console**: serve solo sul sito che fa da console (per plumeCMS,
+hubble.plumecms.it). Sui siti dei clienti non va acceso: loro si collegano alla console da **Impostazioni > Hubble**
+(il capitolo del collegamento a Hubble, nella prima parte).
+
+Cosa vale:
+- un account da tecnico collega **fino a 3 siti gratis**;
+- il cliente può vedere il suo sito, **in sola lettura**;
+- dalla console si chiede al sito solo **"aggiorna"** e **"manda il rapporto"**: niente altro arriva al sito, e il sito
+  scarica l'aggiornamento da solo dal sito ufficiale;
+- il sito manda solo dati tecnici: mai i dati dei visitatori, degli iscritti o dei clienti.
+
+**Esempio.** Marco è un tecnico: segue il sito di una pizzeria su un hosting e quello di uno studio dentistico su un altro.
+Vuole sapere ogni mattina se tutti e due sono a posto, senza entrare nei due pannelli.
+
+### Accendere la console (chi gestisce il sito della console)
+
+1. **Impostazioni > Addon**, carta **Hubble, la console**, **Accendi**. Nel menu del pannello compare **Hubble**.
+2. Controlla che il sito mandi le email (**Impostazioni > Configurazione email**, capitolo 25): servono per le conferme
+   degli account e per gli avvisi.
+3. Controlla che il **cron** giri (capitolo 26): il controllo online parte dal giro di ogni 5 minuti, quello del
+   certificato dal cron del mattino.
+4. Apri l'indirizzo del sito con **/hubble/** in fondo: deve comparire "Hubble, la console dei tuoi siti" con i pulsanti
+   **Crea un account gratuito** e **Accedi**.
+5. Leggi le pagine **Informativa sui dati** e **Condizioni d'uso** (in fondo alla pagina): sono **bozze**, da far rivedere
+   a un legale prima di aprire la console al pubblico.
+
+### Creare l'account da tecnico
+
+1. Apri **/hubble/** e premi **Crea un account gratuito**.
+2. Scrivi nome, email e due volte la password (almeno 12 caratteri, non fra le più comuni), spunta le condizioni e premi
+   **Crea il mio account**. Compare "Controlla la tua email".
+3. Apri l'email "Conferma il tuo account Hubble" e premi **Confermo il mio account**, poi di nuovo **Confermo il mio
+   account** nella pagina che si apre.
+4. Entra con email e password. La prima volta la console chiede di **attivare il secondo fattore**: è obbligatorio.
+5. Apri sul telefono un'app di autenticazione (Google Authenticator, Microsoft Authenticator, Aegis), aggiungi un account e
+   inquadra il codice QR (oppure scrivi a mano la chiave sotto).
+6. Scrivi nel campo il codice a sei cifre dell'app e premi **Attiva e continua**.
+7. Compaiono gli **otto codici di recupero**: scrivili o stampali. Ognuno vale una volta, al posto del codice dell'app, se
+   perdi il telefono. Non li vedrai più. Premi **Ho salvato i codici: continua**.
+
+Da adesso per entrare servono la password e il codice dell'app. Dopo cinque codici sbagliati di fila si torna alla password.
+
+### Collegare un sito
+
+1. Nella pagina dei tuoi siti premi **Aggiungi un sito**.
+2. Compare il **codice di collegamento** (comincia con `HUBBLE1-`): premi **Copia il codice**. Vale 48 ore e si usa una
+   volta sola; finché non lo usi lo ritrovi nella pagina dei tuoi siti, sotto "Codici da usare".
+3. Entra nel pannello del sito da collegare (o chiedi a chi lo gestisce) e apri **Impostazioni > Hubble**.
+4. Incolla il codice e premi **Collega a Hubble**. Nel pannello del sito deve comparire "Collegato a Hubble".
+5. Torna alla console e ricarica la pagina: il sito c'è, e dopo pochi minuti arriva il primo rapporto.
+
+Incollare il codice nel pannello del sito è il **consenso** di chi gestisce il sito: senza quel passo la console non vede
+niente. Il sito deve essere aggiornato almeno alla 2.43.0.
+
+Con 3 siti collegati il pulsante non c'è più e compare "Hai raggiunto i 3 siti gratuiti": per collegarne un altro scollega
+prima uno dei tuoi siti.
+
+### Leggere i semafori
+
+Nella pagina dei tuoi siti ogni sito ha cinque riquadri. Ognuno ha un segno e una parola, non solo un colore:
+
+| Segno | Vuol dire |
+|---|---|
+| ✓ (spunta) | tutto bene |
+| ! | da guardare |
+| ✕ | un problema |
+| ? | non ancora noto (per esempio il primo rapporto non è arrivato) |
+
+- **Aggiornamenti**: "Aggiornato", "Da aggiornare a ..." oppure "Aggiornamento a ... non riuscito".
+- **Sicurezza**: file del CMS diversi da quelli ufficiali, amministratori senza secondo fattore, cartella install rimasta,
+  molti accessi sbagliati.
+- **Online**: la home risponde (con il tempo di risposta) oppure "Giù dalle ...".
+- **Certificato**: quanti giorni mancano alla scadenza.
+- **Ultimo rapporto**: quando è arrivato; da guardare dopo un giorno e mezzo, un problema dopo tre giorni.
+
+Fai clic sul nome del sito per il dettaglio: **Aggiornamenti**, **Sicurezza** (con l'elenco dei file cambiati),
+**Statistiche** (visite e pagine più viste, se sul sito è acceso l'addon Statistiche), **Motori di ricerca** (noindex,
+robots.txt, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati) e **Online e
+certificato**.
+
+### Aggiorna ora e Chiedi il rapporto adesso
+
+1. Apri il dettaglio del sito.
+2. Premi **Aggiorna ora** per chiedere al sito di installare l'ultima versione ufficiale. Il sito la scarica da plumecms.it,
+   controlla la firma, fa la copia di sicurezza, controlla dopo e torna indietro se qualcosa non va.
+3. Deve comparire "Il sito ha ricevuto il comando". L'esito arriva con il prossimo rapporto, nel riquadro **Comandi**.
+4. **Chiedi il rapporto adesso** fa mandare subito i numeri aggiornati: dopo pochi secondi ricarica la pagina.
+
+Se compare "Il sito non ha risposto alla chiamata diretta", il comando non si perde: il sito lo riceve con il prossimo
+rapporto, al più tardi il giorno dopo. Un sito con moduli suoi non si aggiorna da qui.
+
+### Le email che ricevi
+
+Le email arrivano solo a te (non ai clienti), una per ogni evento, non a ogni controllo:
+- un aggiornamento non riuscito o tornato indietro;
+- file del CMS cambiati (può essere un attacco);
+- il sito nascosto ai motori di ricerca (noindex su tutto il sito);
+- il sito giù da più di 10 minuti, e poi quando torna online;
+- il certificato HTTPS che scade fra 30 giorni e fra 7.
+
+### Far vedere il sito al cliente
+
+1. Nel dettaglio del sito, riquadro **Il cliente vede il sito**, scrivi l'email del cliente e premi **Manda l'invito**.
+2. Il cliente riceve l'email "Ti hanno invitato a vedere ...": apre il link, sceglie nome e password e crea il suo account
+   (il link vale 7 giorni).
+3. Al primo accesso anche il cliente attiva il secondo fattore.
+4. Il cliente vede solo quel sito, con i semafori e il dettaglio, **senza pulsanti**.
+
+Per togliere l'accesso premi **Togli l'accesso** accanto al nome del cliente.
+
+### Scollegare un sito
+
+1. Nel dettaglio del sito, in fondo, riquadro **Scollega il sito**: spunta "Sì, scollega questo sito dalla console".
+2. Premi **Scollega il sito**. La console cancella i dati del sito; il sito se ne accorge alla prossima chiamata e cancella
+   il collegamento anche dalla sua parte.
+
+Si può scollegare anche dal pannello del sito, in **Impostazioni > Hubble**. Per ricollegarlo serve un codice nuovo.
+
+### Il pannello della console (chi gestisce il sito della console)
+
+Nel pannello, voce **Hubble**: quanti tecnici, clienti e siti collegati, quanti siti sono giù, le versioni dei siti e
+l'elenco degli account. **Sospendi** un account che usa male la console: non entra più, e se era dentro esce; i suoi siti
+restano collegati. **Riattiva** lo riporta come prima.
+
+**Cosa non c'è ancora.** Non ci sono piani a pagamento oltre i 3 siti. Un tecnico che ha perso il telefono e i codici di
+recupero non può ancora togliersi il secondo fattore da solo: lo fa chi gestisce la console. La console è provata con siti
+finti che parlano lo stesso protocollo; con i siti veri va provata la prima volta con un sito di prova.
+
+**Checklist**
+
+- [ ] L'addon è acceso solo sul sito che fa da console, con le email e il cron funzionanti.
+- [ ] Informativa e condizioni riviste da un legale prima di aprire la console al pubblico.
+- [ ] Ho creato il mio account, attivato il secondo fattore e salvato i codici di recupero.
+- [ ] Ho collegato un sito di prova e vedo il primo rapporto nei quattro fronti.
+- [ ] **Chiedi il rapporto adesso** dice "Il sito ha ricevuto la richiesta".
+
+---
+
 ## Problemi frequenti degli addon
 
 | Problema | Cosa fare |
