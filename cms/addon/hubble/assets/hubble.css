@@ -1,0 +1,107 @@
+/* Hubble, la console (addon hubble): le pagine pubbliche usano i moduli del sito (.modulo, .modulo-campi di sito.css) e i suoi colori.
+   I colori degli stati hanno sempre anche un segno (spunta, !, x, ?) e una parola: mai solo il colore. */
+.hc-pagina{padding-top:8px;padding-bottom:40px}
+.hc-pagina .hc-art{max-width:760px}
+.hc-pagina.hc-larga .hc-art{max-width:1080px}
+.hc-pagina .hc-art,.hc-pagina .hc-art *{min-width:0}
+.hc-barra{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;border:1px solid var(--bordo);border-radius:14px;padding:4px 14px;margin:0 0 18px;background:var(--vetro)}
+.hc-marchio{font:700 15px/1 var(--f-titolo);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--ciano);padding:14px 0}
+.hc-barra-voci{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+.hc-barra-voci a,.hc-link{color:var(--testo);text-decoration:underline;text-underline-offset:3px;background:none;border:0;font:inherit;cursor:pointer;padding:10px 4px;min-height:44px;display:inline-flex;align-items:center}
+.hc-barra-voci form,.hc-esci,.hc-in-riga{display:inline;margin:0}
+.hc-link:focus-visible,.hc-barra-voci a:focus-visible,.hc-pagina a:focus-visible,.hc-pagina button:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.hc-msg{margin:0 0 18px}
+.hc-ok{background:rgba(var(--ciano-rgb),.12);border:1px solid rgba(var(--ciano-rgb),.45);border-radius:12px;padding:12px 16px}
+.hc-intro{font-size:19px}
+.hc-punti{margin:16px 0;padding-left:22px}
+.hc-azioni{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:18px 0 0}
+.hc-azioni form{margin:0}
+.hc-sotto{margin:14px 0 0;color:var(--testo-2);overflow-wrap:anywhere}
+.hc-sotto a{color:var(--testo)}
+.hc-aiuto{display:block;color:var(--testo-2);font-size:15px;margin:8px 0 0;letter-spacing:0;text-transform:none;font-weight:400;line-height:1.5}
+.hc-vuoto{border:1px dashed var(--bordo);border-radius:14px;padding:16px 18px;color:var(--testo-2)}
+.hc-avviso{border:1px solid rgba(var(--viola-rgb),.5);background:rgba(var(--viola-rgb),.1);border-radius:12px;padding:12px 16px;display:flex;gap:10px;align-items:flex-start}
+.hc-pagina .modulo.hc-modulo{margin:22px 0 0;padding:24px;border:1px solid var(--bordo);border-radius:var(--r,14px)}
+.hc-pagina .hc-campi{grid-template-columns:1fr}
+.hc-pagina .modulo h2{font-size:22px;margin:0 0 12px}
+.hc-pagina .spunta{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0}
+.hc-pagina .spunta input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+.hc-esca{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hc-pagina h2{margin-top:28px}
+/* Aggiungi un sito e codici */
+.hc-aggiungi{border:1px solid var(--bordo);border-radius:16px;padding:18px 20px;margin:0 0 26px;background:var(--vetro)}
+.hc-aggiungi h2{margin:0 0 8px}
+.hc-codici{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
+.hc-codici li{border:1px solid var(--bordo);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.hc-codici small{color:var(--testo-2)}
+.hc-codice{display:block;font:500 14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;background:rgba(var(--bg-rgb),.5);border:1px solid var(--bordo);border-radius:10px;padding:10px 12px;user-select:all}
+.hc-codice-azioni{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.hc-codice-azioni form{margin:0}
+.hc-codice-box{display:grid;gap:12px;margin:16px 0}
+.hc-codice-box .btn{justify-self:start}
+.hc-passi{padding-left:22px}
+.hc-passi li{margin:6px 0}
+/* Elenco dei siti */
+.hc-siti{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.hc-sito{border:1px solid var(--bordo);border-radius:16px;padding:16px 18px;background:var(--vetro)}
+.hc-sito-testa{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:0 0 12px}
+.hc-sito-testa h3{margin:0;font-size:20px;overflow-wrap:anywhere}
+.hc-sito-testa h3 a{color:var(--testo)}
+.hc-url{color:var(--testo-2);font-size:15px;overflow-wrap:anywhere}
+.hc-etichetta{display:inline-block;border:1px solid var(--bordo);border-radius:999px;padding:1px 10px;font-size:13px;color:var(--testo-2);white-space:nowrap}
+.hc-semafori{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.hc-sem{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--bordo);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.hc-sem b{font-weight:600}
+.hc-sem-errore{border-color:rgba(var(--errore-rgb),.7)}
+.hc-sem-attenzione{border-color:rgba(var(--viola-rgb),.7)}
+.hc-segno{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;border-radius:50%;font:700 14px/1 var(--f-testo);border:2px solid currentColor}
+.hc-segno.hc-ok{color:var(--successo);background:none;padding:0}
+.hc-segno.hc-attenzione{color:var(--primario-chiaro)}
+.hc-segno.hc-errore{color:var(--errore)}
+.hc-segno.hc-neutro{color:var(--testo-2)}
+.hc-avviso .hc-segno{color:var(--primario-chiaro)}
+.hc-semafori-grandi{margin:16px 0}
+/* Dettaglio */
+.hc-comandi{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 6px}
+.hc-comandi form{margin:0}
+.hc-fronte{border-top:1px solid var(--bordo);margin:26px 0 0;padding:4px 0 0}
+.hc-fronte h2{margin:18px 0 12px}
+.hc-numeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0}
+.hc-numeri div{border:1px solid var(--bordo);border-radius:12px;padding:10px 12px}
+.hc-numeri dt{color:var(--testo-2);font-size:14px;line-height:1.35}
+.hc-numeri dd{margin:4px 0 0;font:600 18px/1.35 var(--f-testo);display:flex;gap:8px;align-items:center;overflow-wrap:anywhere}
+.hc-numeri .hc-n-errore{border-color:rgba(var(--errore-rgb),.7)}
+.hc-numeri .hc-n-attenzione{border-color:rgba(var(--viola-rgb),.7)}
+.hc-file,.hc-elenco{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.hc-file li,.hc-elenco li{border:1px solid var(--bordo);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+.hc-file code{overflow-wrap:anywhere;word-break:break-all}
+.hc-due{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:16px}
+.hc-barre h3{font-size:17px;margin:0 0 8px}
+.hc-barre ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hc-barre li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px}
+.hc-barra-nome{overflow-wrap:anywhere}
+.hc-barra-n{font-weight:600}
+.hc-barra-riga{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(var(--inchiostro-rgb),.08);overflow:hidden}
+.hc-barra-riga span{display:block;height:100%;background:var(--grad)}
+.hc-grafico{margin:16px 0 0}
+.hc-grafico svg{width:100%;height:120px;display:block;border-bottom:1px solid var(--bordo)}
+.hc-grafico rect{fill:var(--ciano)}
+.hc-grafico figcaption{color:var(--testo-2);font-size:14px;margin-top:6px}
+.hc-pericolo{border-color:rgba(var(--errore-rgb),.5)!important}
+/* fisso: testo scuro sopra il rosso pieno del sito, 7:1 sul rosso chiaro dei temi scuri */
+.hc-btn-pericolo{background:var(--errore);color:#1a0505;border-color:transparent}
+.hc-qr{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin:18px 0}
+.hc-qr svg{background:#fff;border-radius:10px;max-width:220px;height:auto}
+.hc-chiave{font:600 16px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.hc-recupero{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding-left:22px}
+.hc-recupero code{font-size:16px}
+.hc-copia[data-copiato]::after{content:" (copiato)"}
+@media (max-width:760px){.hc-due{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .hc-pagina .modulo.hc-modulo{padding:18px 14px}
+  .hc-azioni .btn,.hc-comandi .btn{flex:1 1 auto;justify-content:center}
+  .hc-comandi form{flex:1 1 100%}.hc-comandi .btn{width:100%}
+  .hc-semafori{grid-template-columns:1fr 1fr}
+  .hc-numeri{grid-template-columns:1fr}
+}
+@media (max-width:420px){.hc-semafori{grid-template-columns:1fr}}
