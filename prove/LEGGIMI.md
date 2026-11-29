@@ -1144,3 +1144,17 @@ Hubble, lato sito: la firma dei pacchetti ufficiali e il collegamento a una cons
 `prova-hubble-fase1.js` dalla 2.43.0: il config del sito vuole `define('CMS_FIRMA_PLUME_PROVA', '<chiave pubblica di prova>');` e la prova
 va lanciata con `PLUME_FIRMA_CHIAVE` nell'ambiente (`hubble-cli.php pacchetto` rifirma i pacchetti finti): l'aggiornamento automatico
 installa solo pacchetti firmati.
+
+## prova-hubble-console.js e prova-hubble-mensile.js (console Hubble, 2.43.0 e 2.44.0)
+
+1. Un sito installato (`prova-install.js`) che fa da console. Nel suo `config.local.php` (con `php prove/hubble-console-cli.php <cartella> config ...`):
+   `CMS_HUBBLE_LOCALE` = `127.0.0.1:9761,127.0.0.1:9762,127.0.0.1:9763,127.0.0.1:9764`, `CMS_HUBBLE_HTTP` = true, `CMS_HUBBLE_CERT_HOST` =
+   `127.0.0.1:9765`; poi `hubble-console-cli.php <cartella> accendi`. Un server di posta finto acceso (`prove/smtp-finto.py <porta> <cartella>`).
+2. `node prove/prova-hubble-console.js <base> <cartella CMS> <utente> <password> <porta smtp> <cartella posta>`: atteso 143 su 143. Dalla
+   2.44.0 `HUBBLE_PORTA=9860` nell'ambiente sposta i siti finti su 9861-9864 e il server TLS su 9865 (il config allora con quelle porte),
+   per lanciarla accanto a un'altra.
+3. `node prove/prova-hubble-mensile.js` con gli stessi argomenti (2.44.0): la home verso la console, azzerare il secondo fattore, il marchio,
+   il rapporto del mese su uno storico seminato da `hubble-console-cli.php semina-mese <sito_id> <AAAA-MM>` e l'invio automatico provato con
+   `hubble-console-cli.php mensile <timestamp>`. Non accende siti finti: usa il primo indirizzo di `CMS_HUBBLE_LOCALE`. Atteso 117 su 117, in
+   radice e in cartella; va bene anche su una console 2.43.0 con l'addon già acceso e i file 2.44.0 copiati sopra (prova le colonne nuove).
+4. Gli attacchi sono i gruppi 61 e 62 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble.js`, `prove/attacchi-hubble-mensile.js`; serve `CMS_DIR`).

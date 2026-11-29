@@ -6699,15 +6699,104 @@ Per togliere l'accesso premi **Togli l'accesso** accanto al nome del cliente.
 
 Si può scollegare anche dal pannello del sito, in **Impostazioni > Hubble**. Per ricollegarlo serve un codice nuovo.
 
+### Il tuo marchio
+
+Il rapporto del mese che mandi ai clienti porta in cima il nome del tuo studio e il tuo logo, e il cliente risponde alla tua
+email.
+
+1. Nella barra della console premi **Il tuo marchio**.
+2. Scrivi il **Nome dello studio** (per esempio "Studio Rossi"). Se lo lasci vuoto va il tuo nome.
+3. Scrivi l'**Email di risposta**: quando il cliente risponde al rapporto, scrive lì. Se la lasci vuota va l'email del tuo
+   account.
+4. Premi il pulsante del campo **Logo** e scegli il file: PNG, JPG o WebP, fino a 1 MB. Gli SVG non sono ammessi. Un logo
+   più largo di 800 pixel si rimpicciolisce da solo.
+5. Premi **Salva il marchio**. Deve comparire "Marchio salvato" e, sopra il modulo, il tuo logo.
+
+Per togliere il logo premi **Togli il logo** accanto all'immagine. Il logo lo vedono solo tu e i clienti dei tuoi siti.
+
+Se compare "Il file contiene del codice" oppure "deve essere un'immagine PNG, JPG o WebP", il file non è un'immagine pulita:
+aprilo con un programma di grafica ed esportalo di nuovo come PNG o JPG.
+
+### Il rapporto del mese
+
+Ogni mese puoi dare al cliente un riassunto del suo sito, con il tuo marchio: quanto è stato online, gli aggiornamenti fatti,
+la sicurezza, le visite e i motori di ricerca. Solo numeri, mai dati dei visitatori.
+
+1. Apri il dettaglio del sito e premi **Rapporto del mese**.
+2. Di partenza compare il **mese scorso**. Per un altro mese sceglilo nella tendina **Mese** e premi **Mostra il mese**. Si
+   possono vedere il mese in corso e i tre prima: lo storico dei rapporti dura 90 giorni.
+3. Leggi le cinque parti:
+   - **Online e certificato**: la disponibilità del mese in percentuale (per esempio 99,87%), circa quanto tempo il sito è
+     stato giù, e la scadenza del certificato;
+   - **Aggiornamenti**: da quale versione a quale, e la data di ogni aggiornamento, anche quelli non riusciti;
+   - **Sicurezza**: gli accessi sbagliati al pannello nel mese, gli indirizzi bloccati, gli amministratori senza secondo
+     fattore, i file del CMS diversi da quelli ufficiali;
+   - **Visite**: le visite del mese, circa, e le pagine più viste (se sul sito è acceso l'addon Statistiche);
+   - **Motori di ricerca**: le pagine senza descrizione, se il sito è nascosto ai motori, la sitemap.
+4. Per un PDF premi **Stampa o salva in PDF** e nella finestra di stampa del browser scegli **Salva come PDF**. In stampa
+   escono solo il rapporto e i suoi numeri, su fondo bianco.
+
+La disponibilità si conta dai controlli online di ogni 5 minuti: per i mesi prima di questa versione dice "non misurata".
+
+### Mandare il rapporto al cliente
+
+1. Nella pagina del rapporto, riquadro **Manda al cliente**: il riquadro dice a chi va (i clienti invitati a vedere il sito,
+   capitolo "Far vedere il sito al cliente" qui sopra).
+2. Per mandarlo a un altro indirizzo scrivilo nel campo (per esempio l'email del titolare). Se il sito non ha ancora clienti
+   invitati, l'indirizzo è obbligatorio.
+3. Premi **Manda al cliente**. Deve comparire "Rapporto di ... mandato a ...".
+
+Il cliente riceve un'email con il tuo logo e i numeri del mese; se risponde, la risposta arriva alla tua email di risposta.
+Il cliente invitato vede lo stesso rapporto anche nella console, in sola lettura.
+
+### L'invio automatico, ogni giorno 1
+
+1. Nella pagina del rapporto, riquadro **Invio automatico**, spunta **Manda il rapporto del mese ogni giorno 1**.
+2. Se vuoi, scrivi un indirizzo in più (per esempio l'amministrazione del cliente): il rapporto va ai clienti invitati e
+   anche lì.
+3. Premi **Salva l'invio automatico**. Deve comparire "Invio automatico acceso".
+
+Ogni giorno 1 la console manda da sola il rapporto del mese prima, una volta sola. Serve il cron (capitolo 26): se quel
+giorno il giro non passa, parte nei giorni dopo, fino al 5. Nel riquadro compare "Ultimo invio automatico: il rapporto di
+...". È spento di partenza, sito per sito; senza clienti invitati e senza indirizzo in più non parte niente.
+
+### La home del sito apre la console (chi gestisce il sito della console)
+
+Con l'addon acceso, chi apre l'indirizzo del sito (per esempio https://hubble.plumecms.it/) arriva subito alla console.
+
+1. Nel pannello apri **Hubble**, riquadro **La home del sito**.
+2. La casella **La home del sito apre la console** è spuntata di partenza. Per far tornare la home normale toglila e premi
+   **Salva**: deve comparire "la home del sito resta la home del sito".
+
+Il pannello e l'anteprima delle pagine non cambiano. La console resta sempre all'indirizzo con **/hubble/** in fondo.
+
+### Azzerare il secondo fattore di chi ha perso il telefono (chi gestisce il sito della console)
+
+Un tecnico o un cliente che ha perso il telefono e anche i codici di recupero non riesce più a entrare. Lo aiuti così:
+
+1. Nel pannello apri **Hubble**, elenco **Account della console**, e trova la riga della persona (c'è la ricerca).
+2. Premi **Azzera il secondo fattore** e conferma con **Manda il link**. Deve comparire "Link mandato": **per ora non cambia
+   niente**.
+3. La persona riceve l'email "Azzerare il secondo fattore del tuo account Hubble" e preme **Confermo: azzera il mio secondo
+   fattore**, poi di nuovo il pulsante nella pagina che si apre. Il link vale 24 ore e si usa una volta sola.
+4. Da quel momento il secondo fattore e i codici di recupero sono cancellati e la persona è uscita da tutti i dispositivi.
+   Riceve un'email di conferma.
+5. Al primo accesso con email e password la console le chiede di attivare di nuovo il secondo fattore, come la prima volta
+   (codice QR e otto codici di recupero nuovi).
+
+Il link arriva solo all'email dell'account: chi non ha accesso a quella casella non può usarlo. Se il link è scaduto o già
+usato, la pagina dice "Questo link non vale più": premi di nuovo **Azzera il secondo fattore**. Ogni richiesta e ogni
+azzeramento restano nel registro di Sicurezza.
+
 ### Il pannello della console (chi gestisce il sito della console)
 
 Nel pannello, voce **Hubble**: quanti tecnici, clienti e siti collegati, quanti siti sono giù, le versioni dei siti e
 l'elenco degli account. **Sospendi** un account che usa male la console: non entra più, e se era dentro esce; i suoi siti
-restano collegati. **Riattiva** lo riporta come prima.
+restano collegati. **Riattiva** lo riporta come prima. Nello stesso elenco c'è **Azzera il secondo fattore** (qui sopra), e
+in cima l'interruttore della home.
 
-**Cosa non c'è ancora.** Non ci sono piani a pagamento oltre i 3 siti. Un tecnico che ha perso il telefono e i codici di
-recupero non può ancora togliersi il secondo fattore da solo: lo fa chi gestisce la console. La console è provata con siti
-finti che parlano lo stesso protocollo; con i siti veri va provata la prima volta con un sito di prova.
+**Cosa non c'è ancora.** Non ci sono piani a pagamento oltre i 3 siti. La console è provata con siti finti che parlano lo
+stesso protocollo; con i siti veri va provata la prima volta con un sito di prova.
 
 **Checklist**
 
@@ -6716,6 +6805,10 @@ finti che parlano lo stesso protocollo; con i siti veri va provata la prima volt
 - [ ] Ho creato il mio account, attivato il secondo fattore e salvato i codici di recupero.
 - [ ] Ho collegato un sito di prova e vedo il primo rapporto nei quattro fronti.
 - [ ] **Chiedi il rapporto adesso** dice "Il sito ha ricevuto la richiesta".
+- [ ] In **Il tuo marchio** ci sono il nome dello studio, l'email di risposta e il logo.
+- [ ] Ho aperto il **Rapporto del mese** di un sito, l'ho salvato in PDF e me lo sono mandato con **Manda al cliente** (al mio
+  indirizzo) per vedere com'è.
+- [ ] Per i clienti che lo vogliono ho acceso l'**invio automatico** del giorno 1.
 
 ---
 
@@ -6734,6 +6827,8 @@ finti che parlano lo stesso protocollo; con i siti veri va provata la prima volt
 | L'AI collegata riceve sempre "non autorizzato" | Su un sito aggiornato manca una riga nel `.htaccess`, oppure il collegamento è stato revocato: ricollegala (capitolo 41) |
 | Approvando un menu proposto dall'AI esce "è cambiato dopo la proposta" | Il menu è stato cambiato dopo la proposta: scartala e chiedi all'AI una proposta nuova (capitolo 41) |
 | Nel registro del CRM c'è "Rifiutato dal CRM" con "non riconosce l'indirizzo o il segreto" | Ricopia indirizzo e segreto dal CRM (Integrazioni > plumeCMS), salva, poi **Riprova adesso** (capitolo 42) |
+| Nella console Hubble un tecnico ha perso il telefono e i codici di recupero | Nel pannello, **Hubble**, **Azzera il secondo fattore** sulla sua riga: gli arriva un link da confermare (capitolo 43) |
+| Il rapporto del mese dice "Disponibilità: non misurata" | Per quel mese la console non aveva ancora i controlli online (si contano dalla 2.44.0), oppure il cron di ogni 5 minuti non gira (capitolo 43) |
 | I form non arrivano nel CRM e il registro è vuoto | La spunta **Manda i form al CRM** è tolta, oppure l'addon è spento (capitolo 42) |
 | Ho chiesto all'AI di pubblicare ma la pagina è ancora in bozza | È la regola: l'AI scrive solo bozze. Apri la bozza e premi **Pubblica** tu (capitolo 41) |
 

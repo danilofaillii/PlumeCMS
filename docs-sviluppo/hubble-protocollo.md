@@ -60,3 +60,8 @@ Le chiavi pubbliche accettate stanno nel CMS in un elenco (`includes/firma-plume
 dalla vecchia); la prima è `tools/firma-pubblica.txt`. Il motore (da questa versione) controlla la firma se c'è: firma sbagliata o voce con
 sha256 diverso = pacchetto rifiutato prima di toccare il sito. L'aggiornamento automatico e il comando `aggiorna` installano **solo**
 pacchetti con firma valida; un pacchetto caricato a mano senza firma resta possibile (moduli dei siti), con un avviso.
+
+## 8. Il rapporto del mese (2.44.0): niente di nuovo nel protocollo
+Il rapporto mensile per il cliente lo costruisce la console da quello che ha già: lo storico dei rapporti del punto 4 (90 giorni) e i
+suoi controlli online (una riga al giorno per sito con il numero dei controlli e di quelli con il sito su). Nessun campo nuovo nel
+rapporto, nessuna chiamata nuova verso i siti, nessun dato dei visitatori. Manuale tecnico 59.12.

@@ -2,6 +2,27 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.44.0 (29 novembre 2026) - Hubble: il rapporto del mese per il cliente, il tuo marchio, il secondo fattore da azzerare
+
+- **Il rapporto del mese** (console Hubble, dettaglio di un sito, pulsante **Rapporto del mese**): un riassunto del mese per il
+  cliente, con il nome e il logo del tecnico in cima: disponibilità del sito in percentuale (dai controlli online di ogni 5 minuti),
+  aggiornamenti fatti e non riusciti, accessi sbagliati e indirizzi bloccati, amministratori senza secondo fattore, file del CMS
+  cambiati, visite e pagine più viste, pagine senza descrizione, sitemap e certificato. Solo numeri, mai dati dei visitatori. Si
+  sceglie fra il mese in corso e i tre prima (lo storico dura 90 giorni), si stampa o si salva in PDF dal browser (in stampa esce solo
+  il rapporto, su bianco), si manda al cliente con **Manda al cliente** (ai clienti invitati o a un indirizzo scritto) e, se lo accendi
+  sito per sito, parte da solo **ogni giorno 1** con il rapporto del mese prima, una volta al mese. Il cliente lo vede anche nella
+  console, in sola lettura.
+- **Il tuo marchio** (console Hubble, voce nuova nella barra, solo per i tecnici): nome dello studio, email a cui il cliente risponde e
+  logo (PNG, JPG o WebP fino a 1 MB, niente SVG; un file che contiene codice si rifiuta e il logo si ridisegna). Il logo lo vedono solo
+  il tecnico e i suoi clienti.
+- **Azzerare il secondo fattore** di chi ha perso il telefono e i codici di recupero (pannello della console, **Hubble**, pulsante
+  sulla riga dell'account): non si azzera subito, parte all'email dell'account un link che vale 24 ore e si usa una volta; quando la
+  persona conferma, secondo fattore e codici sono cancellati, esce da tutti i dispositivi e al prossimo accesso lo riattiva come la
+  prima volta. Richiesta e azzeramento restano nel registro di Sicurezza.
+- **La home del sito apre la console**: sul sito che fa da console (hubble.plumecms.it) chi apre l'indirizzo del sito arriva subito a
+  /hubble/. Si spegne dal pannello, **Hubble**, riquadro **La home del sito**. Il pannello e l'anteprima non cambiano.
+- Le console 2.43.0 con l'addon già acceso prendono da sole le colonne e la tabella nuove alla prima pagina aperta.
+
 ## 2.43.0 (29 novembre 2026) - Hubble: la console dei siti, il collegamento e i pacchetti firmati
 
 - **Collega il sito a Hubble** (Impostazioni > Hubble, voce nuova, solo per l'amministratore): il tuo tecnico ti dà dalla sua console un
