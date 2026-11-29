@@ -7905,3 +7905,159 @@ non cambia: formato dei pacchetti, `agg_secondo_tempo()` e il ponte (`AGG_PONTE`
 |---|---|
 | `prove/prova-hubble-fase1.js` (con `prove/hubble-cli.php`, `prove/finto-ufficiale.php` con `FINTO_RICHIESTE`, `prove/smtp-finto.py`) | cURL con allow_url_fopen spento, conteggio contro un plumeCMS ufficiale vero (riga, colonne, niente IP, id stabile, numeri cattivi), cosa porta la richiesta, riserva con gli stream, riquadro installazioni, giro dalle visite una volta in 24 ore e non senza finish_request, aggiornamento riuscito, guasto con ritorno indietro, niente nuovo tentativo, Riprova, spento, sito con un modulo, ora non arrivata (con `CMS_FUSO`), dashboard senza installazione, controllo dopo non possibile, email, controllo dei file, senza `impronte.json` |
 | gruppo 59 di `tools/sicurezza-prova.js` | numeri d'installazione falsi, SQL e HTML nei campi, valori lunghi, nessun IP, POST, riquadri solo dell'amministratore, file del giro e impronte non raggiungibili, giro non forzabile da un visitatore, CSRF e ruoli su aggiornamenti automatici e controllo dei file |
+
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0)
+
+La console per i tecnici che seguono più siti plumeCMS, anche su hosting diversi, pensata per **hubble.plumecms.it**: un plumeCMS con
+l'addon `hubble` acceso. Il contratto con i siti è `docs-sviluppo/hubble-protocollo.md` (protocollo v1): qui c'è il **lato console**,
+alla lettera; il lato sito (Impostazioni > Hubble, `includes/hubble.php`, il comando diretto, la firma dei pacchetti) sta nel
+capitolo 58. Decisioni di Danilo: gratis fino a 3 siti per tecnico (oltre: "Hai raggiunto i 3 siti gratuiti", niente pagamenti),
+cliente in sola lettura, controllo online e certificato, niente comandi a distanza oltre a "aggiorna" e "rapporto".
+
+File: `addon/hubble/modulo.php` (manifesto, nessuna query), `includes/console.php` (motore), `includes/api.php` (le chiamate dei
+siti), `includes/controlli.php` (avvisi, online, certificato, giri), `includes/pagine.php` (pagine pubbliche), `includes/testi.php`
+(bozze legali), `includes/admin-console.php` (pannello), `assets/hubble.css`, `assets/hubble.js` (solo il pulsante Copia).
+Le funzioni si chiamano `hc_*` (il lato sito del nucleo usa `hubble_*`); l'unica `hubble_` è `hubble_console_api()`.
+
+### 59.1 Interfaccia con il nucleo: `api/hubble.php`
+
+L'indirizzo è `{u}/api/hubble.php` (protocollo), dove `u` = schema, host e cartella del CMS (`hc_url_console()`, `console.php:229`).
+Il file `api/hubble.php` del nucleo lo scrive il lato sito, che gestisce `azione=comando`; per le azioni della console deve fare
+soltanto questo:
+
+```php
+$azione = is_string($_GET['azione'] ?? null) ? $_GET['azione'] : '';
+if (in_array($azione, ['registra', 'rapporto', 'scollega'], true) && cms_modulo('hubble')) {
+    require_once cms_modulo_dir('hubble') . '/includes/api.php';
+    hubble_console_api($azione);   // never: risponde in JSON e chiude
+}
+```
+
+`hubble_console_api(string $azione): never` (`api.php:68`) legge da sola metodo, intestazioni e `php://input`, non vuole sessione
+né output prima, risponde con il codice giusto e `exit`. Con l'addon spento `cms_modulo('hubble')` è null e la console non esiste.
+Un sito che fa da console e da sito insieme funziona: le azioni non si sovrappongono. Finché i due rami non sono uniti le prove
+usano `prove/hubble-api-ponte.php`, che fa esattamente questo, copiato in `api/hubble.php` solo se il file manca.
+
+Controlli comuni: solo POST (405 con `Allow`), solo https salvo `CMS_HUBBLE_HTTP` nel config (prove), azione sconosciuta 400, ogni
+eccezione 500 con un testo per una persona (dettaglio nel log).
+
+### 59.2 Tabelle
+
+Create da `hc_installa()` (`console.php:167`) all'accensione; `hc_schema()` (`:175`) le rifà se l'impronta di `hc_tabelle()` cambia
+(impostazione `hc_schema`). Tutte `utf8mb4`, prefisso del sito.
+
+| Tabella | Cosa |
+|---|---|
+| `hc_account` | tecnici e clienti: email unica, `password_hash`, `ruolo` (tecnico, cliente), `stato` (da_confermare, attivo, sospeso), `totp_segreto` **cifrato**, `totp_attivo`, `totp_ultimo` (ultimo passo usato), `recupero` (hash dei codici), `limite_siti` (3), `epoca` |
+| `hc_sessioni` | hash del token del cookie, `fase` mezza o piena, `errori` (codici sbagliati), scadenza |
+| `hc_token` | link monouso per email: `conferma`, `password`, `invito` (dato `{"sito":id,"email":...}`) |
+| `hc_codici` | codici di collegamento: sha256 del token, tecnico, `codice` intero **cifrato** (per ricopiarlo), 48 ore, `usato`, `sito` |
+| `hc_siti` | `sito_id` (32 esadecimali), tecnico, nome, `sito_url` controllato, versione, php, `installazione_id`, `segreto` **cifrato**, ultimo `rapporto` (JSON pulito), online (codice, ms, motivo, `giu_dal`), certificato (`cert_scade`, `cert_valido`, motivo), `avvisi` (JSON degli avvisi già mandati) |
+| `hc_rapporti` | storico dei rapporti (JSON pulito), 90 giorni |
+| `hc_comandi` | 16 esadecimali, tipo, `stato` (in_attesa, consegnato, eseguito), `via` (diretto, rapporto), esito e testo del sito |
+| `hc_visti` | (sito_id, tempo, sha256 del corpo) delle chiamate firmate dei 10 minuti: niente replay |
+| `hc_accessi` | (account, sito): i clienti invitati, sola lettura |
+
+Segreti e chiavi TOTP: `hc_cifra()`/`hc_decifra()` (`:203`, `:214`), AES-256-GCM (o secretbox) con la chiave di `hc_chiave()`
+(`:198`) = HMAC di `moduli_segreto()` e `CMS_SEGRETO`, come l'addon CRM: con il solo database non si decifrano. Una copia della
+console rimessa su un'altra installazione (altro `CMS_SEGRETO`) non legge più i segreti: i siti vanno ricollegati.
+
+### 59.3 Le chiamate dei siti (protocollo, punti 2, 3, 4, 6)
+
+- **Registrazione** `hc_api_registra()` (`api.php:88`): limite di 20 tentativi l'ora per IP (429); token di 32 esadecimali (400),
+  esistente (404), non usato e non scaduto (410, testo che dice cosa fare), tecnico attivo; `sito_url` da `hc_url_controlla()`
+  (`console.php:247`: https sulla 443, niente utente, parametri, nomi `.local`/`localhost`/solo numeri, IP interni con
+  `nl_aut_ip_interno()`; `CMS_HUBBLE_LOCALE` elenca host:porta ammessi alle prove). Il codice resta valido se l'indirizzo è
+  rifiutato. In una transazione: il codice si segna usato con `UPDATE ... WHERE usato IS NULL` (due siti con lo stesso codice:
+  passa uno), lo stesso sito del tecnico (stesso `sito_url` o `installazione_id`) si rinnova senza contare, altrimenti
+  `COUNT ... FOR UPDATE` contro `limite_siti` (403 "ha raggiunto i 3 siti gratuiti"). Risposta `{ok, sito_id, segreto}`.
+- **Firma** `hc_api_firmata()` (`api.php:50`): corpo al massimo 256 KB (413, anche con `Content-Length` falso), intestazioni nel
+  formato giusto (401), sito sconosciuto 410, `|adesso - tempo| > 300` 401, `hash_equals` sulla firma (401; 30 firme sbagliate l'ora
+  per IP poi 429), replay 409 con `hc_replay_segna()` (`console.php:746`, `INSERT IGNORE` sulla chiave primaria).
+- **Rapporto** `hc_api_rapporto()` (`api.php:149`): 30 l'ora per sito (429); `hc_rapporto_pulisci()` (`:178`) tiene solo i campi del
+  protocollo con i tipi giusti (testi senza caratteri di controllo e a 4 byte, al massimo 190-300 caratteri; numeri interi non
+  negativi; elenchi di file al massimo 50 voci da 200 caratteri; 5 voci per pagine, sorgenti e 404; versioni `x.y.z`); salva
+  ultimo rapporto e storico, aggiorna nome, versione, PHP (mai `sito_url`: i comandi vanno sempre all'indirizzo registrato),
+  segna eseguiti i `comandi_eseguiti`, manda gli avvisi (`hc_eventi_rapporto()`) e risponde con i comandi in attesa
+  (`hc_comandi_da_consegnare()`, `console.php:797`, segnati `consegnato` via `rapporto`).
+- **Scollega dal sito** `hc_api_scollega()` (`api.php:168`): firmato, `hc_sito_togli()` (`console.php:715`: rapporti, comandi,
+  accessi, inviti e la riga). Scollegare dalla console fa lo stesso; il sito alla chiamata dopo riceve 410.
+
+### 59.4 Comandi (punti 4 e 5)
+
+`hc_comando()` (`console.php:762`), solo dal proprietario: tipi `aggiorna` e `rapporto`; niente doppioni (uno in attesa, o
+consegnato da meno di un'ora e non eseguito); 12 l'ora per sito. Prova subito la chiamata diretta `hc_comando_diretto()` (`:786`):
+POST firmato a `{sito_url}/api/hubble.php?azione=comando` con `hc_http()` (`:275`: IP fissato con `CURLOPT_RESOLVE` dopo il
+controllo, niente rimandi né proxy, 6 secondi, risposta letta fino a 4 KB). 2xx = consegnato `diretto`; 410 = il sito non è più
+collegato e si toglie anche dalla console; altro = resta in attesa e parte nella risposta al prossimo rapporto.
+
+### 59.5 Account, accesso, secondo fattore
+
+- Account separati dagli utenti del pannello; cookie suoi (`hc_<impronta>` e `hc_csrf_<impronta>`, `path` `/hubble/`, HttpOnly,
+  SameSite=Lax, Secure su https), token di 256 bit di cui il database tiene l'hash. CSRF: campo `_ht` = HMAC del cookie a caso, più
+  `sicurezza_origine_ok()` (`hc_csrf_ok()`, `console.php:474`); ogni POST delle pagine passa da `hc_post_ok()` (`pagine.php:88`).
+- Registrazione solo per tecnici, email confermata con link firmato (48 ore, pulsante in POST), password con le regole del pannello
+  (`sicurezza_password_errore()`), spunta su condizioni e informativa, campo esca, 5 registrazioni l'ora per IP; stessa risposta se
+  l'email esiste già (lo dice solo al proprietario dell'email).
+- Accesso: `hc_verifica_accesso()` (`console.php:586`) con hash finto per le email che non esistono e i blocchi della tabella
+  `sicurezza_tentativi` (chiavi `hubble-ip:` e `hubble-email:`, 10 errori, poi 15 minuti che raddoppiano). La password giusta apre
+  una sessione **mezza** (`hc_entra_mezza()`, 10 minuti), che vale solo per `/hubble/codice/` o, al primo accesso,
+  `/hubble/attiva-2fa/`; ogni altra pagina rimanda lì (`hc_richiedi()`, `pagine.php:114`). Il codice giusto apre la sessione
+  **piena** con un token nuovo (`hc_entra_piena()`).
+- TOTP: le funzioni del nucleo (`sicurezza_totp_*`, `sicurezza_qr_svg()`, `sicurezza_recupero_genera()`), obbligatorio per tutti.
+  `hc_totp_controlla()` (`:383`) segna il passo con `UPDATE ... WHERE totp_ultimo < ?` e i codici di recupero con
+  `UPDATE ... WHERE recupero = ?` (due richieste insieme: passa una). Cinque codici sbagliati chiudono la sessione mezza. Una
+  sessione mezza di un account con il 2FA attivo non arriva mai ad attiva-2fa (niente secondo fattore rifatto con la sola password).
+- Password dimenticata: link di 60 minuti, solo per account attivi, risposta sempre uguale, 10 richieste l'ora per IP e 3 per email;
+  dopo il cambio tutte le sessioni si chiudono e il secondo fattore resta. Un secondo fattore perso senza codici di recupero oggi
+  si toglie solo dal database (`totp_attivo` a 0): non c'è ancora un pulsante nel pannello.
+
+### 59.6 Clienti in sola lettura
+
+`hc_invita()` (`console.php:838`): solo il proprietario, 10 clienti fra invitati e collegati per sito, 20 inviti al giorno. Il link
+`/hubble/invito/?t=` (7 giorni): con l'account già entrato e la stessa email, un pulsante; con un account esistente, prima l'accesso;
+senza account, nome e password (account `cliente`, email confermata dal link). I siti visibili: `hc_siti_di()` (`:695`) e
+`hc_sito_per_account()` (`:705`, `ruolo_qui` proprietario o lettura). In `hc_pagina_sito()` (`pagine.php:289`) un sito non visibile
+è 404 (anche in POST), e ogni POST di chi è in lettura è 403 prima di guardare l'azione. Un cliente non crea codici (`hc_codice_crea()`
+vuole `ruolo` tecnico).
+
+### 59.7 Controlli e avvisi (`controlli.php`)
+
+- `hc_eventi_rapporto()` (`:26`): aggiornamento fallito o tornato indietro (esito diverso da ok, una volta per versione+ora+esito),
+  file del CMS cambiati/mancanti/in più (una volta per lo stesso elenco: impronta sha256), noindex di tutto il sito (una volta finché
+  resta acceso). Lo stato di ciò che è già stato detto sta in `hc_siti.avvisi`.
+- Online `hc_controlla_online()` (`:68`): GET della home con `hc_http()`, 10 secondi; giù = nessuna risposta o 5xx. Email dopo
+  `HC_MINUTI_GIU` (10) minuti giù e quando torna. `hc_giro_online()` (`:92`) dal `cron_spesso` (il giro della newsletter, ogni 5
+  minuti): i siti non controllati da quasi 5 minuti, 50 per giro, 40 secondi al massimo.
+- Certificato `hc_leggi_certificato()` (`:109`): `stream_socket_client('ssl://IP:443')` con `capture_peer_cert`, `peer_name` e SNI
+  dopo `hc_url_controlla()`; prima con la verifica, poi senza solo per leggere la scadenza (e allora "non valido").
+  `hc_controlla_certificato()` (`:136`): email a 30 e a 7 giorni, una volta per soglia e per scadenza (un certificato rinnovato
+  riparte). `CMS_HUBBLE_CERT_HOST` (solo prove) manda la lettura a un server finto.
+- `hc_giro_quotidiano()` (`:161`, `cron` dell'addon): certificati controllati da più di 20 ore, storico oltre 90 giorni, comandi
+  vecchi, sessioni, link e codici scaduti, registrazioni mai confermate dopo 7 giorni.
+- Email solo al tecnico proprietario attivo (`hc_proprietario()`), con `posta_invia()` e `moduli_email_html()`, tipo `hubble` nel
+  registro della posta; mai ai clienti.
+
+### 59.8 Pagine pubbliche e pannello
+
+Evento `sito_percorso` per `/hubble` e `/hubble/...` (`hc_pagina()`, `pagine.php:124`), nel vestito del sito (`sito_html()`), sempre
+`noindex`, `Cache-Control: private, no-store`, `Referrer-Policy: same-origin`, senza popup. Percorsi nell'intestazione di
+`pagine.php`. I semafori (`hc_semafori()`, `:204`) hanno sempre un segno (spunta, !, x, ?), una parola e il testo per i lettori di
+schermo (`hc_segno()`); grafici in CSS (barre) e SVG (visite del giorno dello storico, `hc_grafico_visite()`); nessuna libreria.
+Testi legali: `hc_testo_informativa()` e `hc_testo_condizioni()` (`testi.php`), con in cima "Bozza da far rivedere a un legale".
+
+Pannello: **Hubble** (`addon-pagina.php?a=hubble&p=console`, solo amministratore): totali (tecnici attivi, clienti, siti collegati,
+siti giù, da confermare, sospesi), versioni dei siti, elenco degli account con ricerca, **Sospendi** (con la conferma del pannello;
+chiude le sessioni, i siti restano collegati) e **Riattiva**; ogni azione in `sicurezza_log`. Filtro `dashboard_numeri`: "Siti in
+Hubble".
+
+### 59.9 Prove
+
+| Prova | Cosa |
+|---|---|
+| `prove/prova-hubble-console.js` (con `prove/hubble-sito-finto.php`, `prove/hubble-cert-finto.py`, `prove/hubble-console-cli.php`, `prove/hubble-api-ponte.php`, `prove/smtp-finto.py`) | 143 controlli: registrazione con email, 2FA (QR, codice sbagliato, recupero monouso, replay, cinque errori), codice monouso e scaduto, sito_url interni, limite di 3 siti (anche col codice creato prima), rapporto nei quattro fronti, firma/tempo/replay/413/410, comandi diretti e nella risposta, eseguiti, email per evento una volta sola, XSS del rapporto, sito giù e tornato, certificato a 5 giorni, cliente in sola lettura (POST a mano 403, altri siti 404), secondo tecnico 404, CSRF, scollega dai due lati, 1280/768/390 px, password dimenticata, pannello con sospendi e riattiva, testi legali |
+| gruppo 61 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble.js`) | accesso fra tecnici e IDOR, cliente, CSRF e Origin, sessione mezza, codici indovinati (limite 429), 13 sito_url cattivi, rapporti enormi, annidati, elenchi, senza firma, segreto di un altro sito, replay, XSS, forza bruta |
+
+**Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
+(le prove usano il sito finto; la prima prova insieme si fa dopo l'unione dei due rami), Apache, PHP 8.4.27, il cron di un hosting
+per il giro online ogni 5 minuti.

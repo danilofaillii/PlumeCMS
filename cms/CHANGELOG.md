@@ -2,6 +2,19 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.43.0 - Hubble, la console
+
+- **Console** (addon nuovo **Hubble, la console**, spento finché non lo accendi da Impostazioni > Addon): trasforma il sito in cui
+  lo accendi nella console Hubble, quella di hubble.plumecms.it. I tecnici si registrano con l'email confermata e il secondo fattore
+  obbligatorio (codice dall'app del telefono, con otto codici di recupero), collegano **fino a 3 siti gratis** anche su hosting
+  diversi con un codice da incollare nel pannello del sito, e vedono per ogni sito aggiornamenti, sicurezza (con i file del CMS
+  cambiati), statistiche e motori di ricerca, più il controllo che il sito sia online (ogni 5 minuti) e la scadenza del certificato
+  (ogni giorno). Dalla console si può solo chiedere al sito di aggiornarsi o di mandare il rapporto. Email al tecnico, una per
+  evento: aggiornamento non riuscito, file cambiati, sito giù da più di 10 minuti e di nuovo online, certificato che scade fra 30 e
+  fra 7 giorni, sito nascosto ai motori di ricerca. Il cliente, invitato dal tecnico, vede il suo sito in sola lettura. Nel pannello
+  della console la pagina **Hubble** con i totali, le versioni e gli account, da sospendere e riattivare. Informativa e condizioni
+  d'uso sono bozze da far rivedere a un legale.
+
 ## 2.42.0 (28 novembre 2026) - Aggiornamenti automatici e controllo dei file
 
 - **Aggiornamenti automatici** (Impostazioni > Aggiornamenti, riquadro nuovo): quando esce una versione nuova il sito la installa da
