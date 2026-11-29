@@ -61,7 +61,7 @@ function leggi(eml) {
       if (/text\/plain/i.test(h(pt, 'Content-Type'))) testo = parte(pt, pc); else if (/text\/html/i.test(h(pt, 'Content-Type'))) html = parte(pt, pc);
     }
   } else if (/text\/plain/i.test(ct)) testo = parte(testa, corpo); else html = parte(testa, corpo);
-  return { dest: h(testa, 'X-Destinatari') || h(testa, 'To'), oggetto: dec(h(testa, 'Subject')), html, testo };
+  return { dest: h(testa, 'X-Destinatari') || h(testa, 'To'), oggetto: dec(h(testa, 'Subject')), html, testo, rispondi: dec(h(testa, 'Reply-To')) };
 }
 
 function posta(dir) {
