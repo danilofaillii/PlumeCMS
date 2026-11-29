@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // applica come "Applica ora", con lo snapshot prima e il ripristino da solo se un passo non va.
         if ($action === 'versione_installa') {
             if (!versione_installabile_qui()) throw new RuntimeException('Questo sito ha moduli suoi: scarica la versione con "Scarica e prepara", leggi il riepilogo e poi premi "Applica ora".');
-            $_POST['id'] = versione_scarica_e_prepara();
+            $_POST['id'] = versione_scarica_e_prepara(true); // 2.43.0: Installa ora solo con la firma valida di plumeCMS
             $action = 'applica';
         }
         if ($action === 'carica') {
@@ -174,6 +174,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .agg-table th{text-align:left;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);padding:0.5rem 0.6rem;border-bottom:1px solid var(--border)}
 .agg-table td{padding:0.6rem;border-bottom:1px solid var(--border);vertical-align:top}
 .agg-stato{display:inline-block;padding:0.15rem 0.55rem;border-radius:999px;font-size:0.75rem;font-weight:700}
+.agg-firma{margin:.4rem 0 0;padding:.35rem .6rem;border-radius:6px;font-size:.85rem;border:1px solid}.agg-firma-ok{background:var(--sage-light);color:var(--successo-testo);border-color:var(--successo-bordo)}.agg-firma-avviso{background:var(--mustard-light);color:var(--attenzione-testo);border-color:var(--attenzione-bordo)}
 .agg-stato.in_attesa{background:var(--mustard-light);color:var(--attenzione-testo)}.agg-stato.applicato{background:var(--sage-light);color:var(--successo-testo)}.agg-stato.fallito{background:var(--errore-chiaro);color:var(--errore-testo)}
 .agg-btn{display:inline-block;padding:0.45rem 0.9rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);font-family:var(--font);font-size:0.82rem;font-weight:600;cursor:pointer;color:var(--text)}
 .agg-btn.primary{background:var(--coral);color:var(--su-accento);border-color:var(--coral)}
@@ -320,6 +321,9 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
     <tr>
       <td><strong><?= h($p['nome']) ?></strong><br><span class="agg-note"><?= h($m['descrizione']) ?></span>
         <?php if ($m['note']): ?><p class="agg-note"><?= nl2br(h($m['note'])) ?></p><?php endif; ?>
+        <?php /* 2.43.0: la firma di plumeCMS (Ed25519), solo per i pacchetti letti da questo motore */ if (isset($m['firma_plume']) && function_exists('agg_firma_plume_testo')): ?>
+        <p class="agg-firma <?= $m['firma_plume'] === 'valida' ? 'agg-firma-ok' : 'agg-firma-avviso' ?>"<?= $m['firma_plume'] === 'valida' ? '' : ' role="note"' ?>><strong><?= $m['firma_plume'] === 'valida' ? 'Firmato' : 'Attenzione' ?>:</strong> <?= h(agg_firma_plume_testo($m)) ?></p>
+        <?php endif; ?>
         <?php if ($p['log']): ?><details><summary>Log</summary><pre class="agg-log"><?= h(implode("\n", $p['log'])) ?></pre></details><?php endif; ?>
       </td>
       <td><span class="agg-stato <?= h($p['stato']) ?>"><?= ['in_attesa' => 'in attesa', 'applicato' => 'applicato', 'fallito' => 'fallito'][$p['stato']] ?? h($p['stato']) ?></span></td>

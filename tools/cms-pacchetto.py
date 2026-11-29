@@ -20,6 +20,9 @@ a danilofailli nel codice del nucleo; per un carattere a 4 byte dà solo un avvi
 """
 import io, json, os, re, shutil, subprocess, sys, zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import firma_plume  # 2.43.0: la firma Ed25519 dei pacchetti ufficiali (PLUME_FIRMA_CHIAVE)
+
 QUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(QUI)
 SITE = os.path.join(REPO, 'cms')
@@ -147,24 +150,41 @@ def impronte(versione, file):
     return json.dumps({'versione': versione, 'file': elenco}, ensure_ascii=False, indent=0, sort_keys=True).encode('utf-8')
 
 
+# 2.43.0: nello zip completo la firma sta in firma-plume.json (lo zip completo non ha un manifest: si estrae a mano), con lo stesso
+# formato del manifest dei pacchetti: nome, versione, impronte_voci (ogni altra voce dello zip) e firma_plume. Nella cartella del
+# CMS il file non si apre dal web (i .json sono vietati dal .htaccess).
+FIRMA_COMPLETO = 'firma-plume.json'
+
+
 def scrivi_prodotto(versione, dest):
     file = elenco_file()
     os.makedirs(os.path.dirname(dest), exist_ok=True)
+    voci = {}
+
+    def voce(z, nome, dati):
+        if isinstance(dati, str):
+            dati = dati.encode('utf-8')
+        voci[nome] = dati
+        scrivi_voce(z, nome, dati)
+
     with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for rel in file:
             with open(os.path.join(SITE, rel), 'rb') as f:
                 dati = f.read()
             controlla(rel, dati)
-            scrivi_voce(z, rel, dati)
-        scrivi_voce(z, IMPRONTE, impronte(versione, file))
-        scrivi_voce(z, '.htaccess', htaccess_radice())
+            voce(z, rel, dati)
+        voce(z, IMPRONTE, impronte(versione, file))
+        voce(z, '.htaccess', htaccess_radice())
         gia = set(z.namelist())
         for d in VUOTE:
             if f'{d}/.gitkeep' not in gia:
-                scrivi_voce(z, f'{d}/.gitkeep', '')
+                voce(z, f'{d}/.gitkeep', '')
         # sicurezza: PHP spento nella cartella delle immagini (lo stesso file lo scrive la pagina Sicurezza del pannello)
         with open(os.path.join(SITE, 'install/esempi/htaccess-uploads.txt'), encoding='utf-8') as f:
-            scrivi_voce(z, 'uploads/.htaccess', f.read())
+            voce(z, 'uploads/.htaccess', f.read())
+        m = {'nome': f'{NOME_PRODOTTO} {versione}', 'versione': versione}
+        firma_plume.firma_manifest(m, voci, True, os.path.basename(dest))
+        scrivi_voce(z, FIRMA_COMPLETO, json.dumps(m, ensure_ascii=False, indent=1))
     return file
 
 
@@ -207,11 +227,23 @@ def scrivi_aggiornamento(versione, file, dest):
         'elimina_dopo_motore': [f'new/{rel}' for rel in TOLTI if rel not in file],
         'note': f'Versione {versione}. Il pacchetto sostituisce i file del CMS e lascia moduli, immagini, configurazione e database.',
     }
+    # 2.43.0: impronte_voci (sha256 di ogni voce) e firma_plume (Ed25519, con PLUME_FIRMA_CHIAVE) nel manifest. I motori fino alla
+    # 2.42.0 non conoscono le due voci e le ignorano: il pacchetto resta applicabile anche da loro, e anche col ponte.
+    voci = {}
+    for rel in file:
+        with open(os.path.join(SITE, rel), 'rb') as f:
+            voci[f'file/{rel}'] = f.read()
+    voci[f'file/{IMPRONTE}'] = impronte(versione, file)
+    with open(os.path.join(SITE, 'includes/aggiornamenti.php'), 'rb') as f:
+        voci['file/ponte/motore.txt'] = f.read()
+    with open(os.path.join(REPO, 'tools/motore-ponte/modulo.php'), 'rb') as f:
+        voci['file/ponte/modulo.php'] = f.read()
+    firma_plume.firma_manifest(manifest, voci, True, os.path.basename(dest))
     with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2))
         for rel in file:
             z.write(os.path.join(SITE, rel), f'file/{rel}')
-        z.writestr(f'file/{IMPRONTE}', impronte(versione, file))
+        z.writestr(f'file/{IMPRONTE}', voci[f'file/{IMPRONTE}'])
         z.write(os.path.join(SITE, 'includes/aggiornamenti.php'), 'file/ponte/motore.txt')
         z.write(os.path.join(REPO, 'tools/motore-ponte/modulo.php'), 'file/ponte/modulo.php')
 

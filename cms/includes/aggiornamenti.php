@@ -150,6 +150,101 @@ function agg_fmt_bytes(int $b): string {
 // Pacchetti
 // ------------------------------------------------------------
 
+// ------------------------------------------------------------
+// 2.43.0: la firma dei pacchetti ufficiali di plumeCMS (Ed25519, docs-sviluppo/hubble-protocollo.md punto 7)
+// ------------------------------------------------------------
+// Nel manifest: "impronte_voci" ({nome nello zip: sha256}, ogni voce tranne manifest.json e le cartelle) e "firma_plume" (base64
+// della firma Ed25519 dei byte del manifest senza firma_plume, scritto con chiavi ordinate, senza spazi, caratteri non ASCII com'è:
+// json.dumps(sort_keys=True, separators=(',', ':'), ensure_ascii=False) di tools/firma_plume.py). Le chiavi pubbliche stanno in
+// includes/firma-plume.php; senza quel file (solo nel secondo tempo del pacchetto che lo porta) vale la prima, qui sotto.
+// I motori fino alla 2.42.0 non conoscono le due voci e le ignorano: nessuna è obbligatoria.
+const AGG_FIRMA_PLUME_PRIMA = '6m76O9h2lw2jn9PkwwGFxgU1EePNV9iznyoME+jHSZQ=';
+
+/** Le chiavi pubbliche accettate (byte). */
+function agg_firma_plume_chiavi(): array {
+    if (is_file(__DIR__ . '/firma-plume.php')) {
+        require_once __DIR__ . '/firma-plume.php';
+        if (function_exists('firma_plume_chiavi')) { $k = firma_plume_chiavi(); if ($k) return $k; }
+    }
+    $k = [base64_decode(AGG_FIRMA_PLUME_PRIMA)];
+    if (defined('CMS_FIRMA_PLUME_PROVA') && is_string(CMS_FIRMA_PLUME_PROVA) && strlen((string)base64_decode(CMS_FIRMA_PLUME_PROVA, true)) === 32) $k[] = base64_decode(CMS_FIRMA_PLUME_PROVA, true);
+    return $k;
+}
+
+/**
+ * Il JSON canonico di un valore letto con json_decode() senza true (gli oggetti restano oggetti, anche vuoti): chiavi ordinate
+ * per byte (per l'UTF-8 è lo stesso ordine dei caratteri di Python), niente spazi, niente barre o caratteri non ASCII protetti.
+ */
+function agg_firma_plume_json($v): string {
+    if ($v instanceof stdClass) {
+        $coppie = [];
+        foreach (get_object_vars($v) as $k => $x) $coppie[(string)$k] = $x;
+        uksort($coppie, 'strcmp');
+        $parti = [];
+        foreach ($coppie as $k => $x) $parti[] = agg_firma_plume_json((string)$k) . ':' . agg_firma_plume_json($x);
+        return '{' . implode(',', $parti) . '}';
+    }
+    if (is_array($v)) return '[' . implode(',', array_map('agg_firma_plume_json', $v)) . ']';
+    if (is_string($v)) {
+        $j = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS);
+        if ($j === false) throw new RuntimeException('Il manifest contiene un testo non valido (UTF-8 rovinato).');
+        return $j;
+    }
+    if (is_int($v)) return (string)$v;
+    if (is_bool($v)) return $v ? 'true' : 'false';
+    if ($v === null) return 'null';
+    return (string)json_encode($v); // numeri con la virgola: i manifest di plumeCMS non ne hanno
+}
+
+/**
+ * Controlla la firma di plumeCMS di un pacchetto aperto. Ritorna 'assente' (nessuna firma_plume), 'valida' oppure
+ * 'non_verificabile' (manca l'estensione sodium di PHP: le impronte si controllano lo stesso). Firma sbagliata, impronte che
+ * mancano o non tornano, voci in più o in meno: RuntimeException con il motivo, prima che il pacchetto tocchi il sito.
+ */
+function agg_firma_plume_verifica(ZipArchive $zip, string $raw): string {
+    $o = json_decode($raw);
+    if (!$o instanceof stdClass || !property_exists($o, 'firma_plume')) return 'assente';
+    $firma = is_string($o->firma_plume) ? base64_decode($o->firma_plume, true) : false;
+    if ($firma === false || strlen($firma) !== 64) throw new RuntimeException('La firma di plumeCMS del pacchetto non è leggibile: il pacchetto è stato modificato. Non lo applico.');
+    $voci = $o->impronte_voci ?? null;
+    if (!$voci instanceof stdClass) throw new RuntimeException('Il pacchetto ha la firma di plumeCMS ma non l\'elenco delle impronte (impronte_voci): non lo applico.');
+    $senza = clone $o;
+    unset($senza->firma_plume);
+    $esito = 'non_verificabile';
+    if (function_exists('sodium_crypto_sign_verify_detached')) {
+        $dati = agg_firma_plume_json($senza);
+        $buona = false;
+        foreach (agg_firma_plume_chiavi() as $k) {
+            try { if (sodium_crypto_sign_verify_detached($firma, $dati, $k)) { $buona = true; break; } } catch (Throwable $e) {}
+        }
+        if (!$buona) throw new RuntimeException('La firma di plumeCMS del pacchetto non corrisponde: il pacchetto è stato modificato dopo la firma, oppure non viene da plumeCMS. Non lo applico: il sito non è stato toccato.');
+        $esito = 'valida';
+    }
+    $attese = [];
+    foreach (get_object_vars($voci) as $n => $h) $attese[(string)$n] = strtolower((string)$h);
+    $viste = 0;
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $n = (string)$zip->getNameIndex($i);
+        if ($n === 'manifest.json' || str_ends_with($n, '/')) continue;
+        if (!isset($attese[$n])) throw new RuntimeException("Nel pacchetto firmato c'è una voce che la firma non copre ($n): qualcuno l'ha aggiunta. Non lo applico.");
+        $d = $zip->getFromIndex($i);
+        if ($d === false || !hash_equals($attese[$n], hash('sha256', $d))) throw new RuntimeException("Una voce del pacchetto firmato è cambiata dopo la firma ($n). Non lo applico: il sito non è stato toccato.");
+        $viste++;
+    }
+    if ($viste !== count($attese)) throw new RuntimeException('Nel pacchetto firmato mancano voci elencate nelle impronte: il pacchetto non è intero. Non lo applico.');
+    return $esito;
+}
+
+/** Il testo per una persona: com'è firmato un pacchetto (dal manifest letto). */
+function agg_firma_plume_testo(array $m): string {
+    switch ((string)($m['firma_plume'] ?? '')) {
+        case 'valida': return 'Firma di plumeCMS: valida.';
+        case 'non_verificabile': return 'Ha la firma di plumeCMS, ma questo server non la può controllare (manca l\'estensione sodium di PHP): applicalo solo se sai da dove viene.';
+        case 'assente': return 'Senza la firma di plumeCMS: va bene per un pacchetto fatto apposta per questo sito (un modulo, un tema); applicalo solo se sai da dove viene. Gli aggiornamenti automatici e Installa ora non installano pacchetti senza firma.';
+    }
+    return '';
+}
+
 /** Apre uno zip e ne legge e valida il manifest. Ritorna il manifest normalizzato. */
 function agg_leggi_manifest(string $zipPath): array {
     if (!class_exists('ZipArchive')) throw new RuntimeException('La libreria PHP per gli zip (ZipArchive) manca sul server.');
@@ -176,6 +271,8 @@ function agg_leggi_manifest(string $zipPath): array {
     try { $firmaObbligatoria = (bool)sicurezza_cfg()['firma_pacchetti']; } catch (Throwable $e) {}
     if ($firma !== '' && !sicurezza_pacchetto_firma_ok($zip, $firma)) { $zip->close(); throw new RuntimeException('La firma del pacchetto non corrisponde: il file è stato modificato o la chiave e diversa.'); }
     if ($firma === '' && $firmaObbligatoria) { $zip->close(); throw new RuntimeException('Pacchetto senza firma: la pagina Sicurezza richiede pacchetti firmati (tools/pacchetto.py --firma).'); }
+    // 2.43.0: la firma di plumeCMS (Ed25519). Sbagliata o con una voce cambiata: fermo qui, prima dello snapshot e di ogni file.
+    try { $firmaPlume = agg_firma_plume_verifica($zip, $raw); } catch (RuntimeException $e) { $zip->close(); throw $e; }
 
     $out = [
         'nome'        => trim((string)($m['nome'] ?? '')),
@@ -196,6 +293,7 @@ function agg_leggi_manifest(string $zipPath): array {
         'seo'         => [],
         'note'        => trim((string)($m['note'] ?? '')),
         'firmato'     => $firma !== '',
+        'firma_plume' => $firmaPlume, // 2.43.0: 'valida', 'assente' o 'non_verificabile'
     ];
     if ($out['nome'] === '') { $zip->close(); throw new RuntimeException('Il manifest non ha un nome.'); }
     if ($out['applica_dal'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $out['applica_dal'])) {
@@ -788,6 +886,7 @@ function agg_applica(string $id): array {
             + count($m['pagine']) + ($m['editor'] !== '' ? 1 : 0) + ($m['impostazioni'] ? 1 : 0) + ($m['seo'] ? 1 : 0);
         agg_progresso($id, ++$passo, $totale, 'Pacchetto letto: ' . count($m['file']) . ' file, ' . count($m['sql']) . ' file SQL, ' . count($m['articoli']) . ' articoli');
         $log[] = 'Pacchetto letto: ' . count($m['file']) . ' file, ' . count($m['sql']) . ' file SQL, ' . count($m['articoli']) . ' articoli, ' . count($m['redirect']) . ' redirect.';
+        if (($m['firma_plume'] ?? '') !== '') $log[] = agg_firma_plume_testo($m); // 2.43.0
 
         // 1. snapshot. 2.40.3: dei file del pacchetto si copiano solo quelli che cambiano davvero (gli altri il passo 2 non li
         // tocca): un pacchetto unico porta più di 500 file e di solito ne cambiano poche decine. Copiare centinaia di file PHP

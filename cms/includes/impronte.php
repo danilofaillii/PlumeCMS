@@ -85,6 +85,10 @@ function impronte_controlla(): array {
         error_log('impronte: ' . $e->getMessage());
     }
     try { save_setting('file_controllo', json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); } catch (Throwable $e) { error_log('impronte, salvataggio: ' . $e->getMessage()); }
+    // 2.43.0: file cambiati in più di prima = evento grave per Hubble (rapporto subito, se il sito è collegato a una console).
+    if (is_file(__DIR__ . '/hubble.php')) {
+        try { require_once __DIR__ . '/hubble.php'; if (function_exists('hubble_controlla_file')) hubble_controlla_file($r); } catch (Throwable $e) { error_log('impronte, Hubble: ' . $e->getMessage()); }
+    }
     return $r;
 }
 

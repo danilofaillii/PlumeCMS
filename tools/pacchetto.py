@@ -50,8 +50,15 @@ d'ambiente PACCHETTO_CHIAVE (uguale a CMS_FIRMA_PACCHETTI in config.local.php su
 Uno zip gia fatto si firma con: python3 tools/pacchetto.py --rifirma <pacchetto.zip>  (scrive <pacchetto>-firmato.zip).
 Vale anche per lo zip di un tema (Editor > Temi): senza manifest.json, se ne aggiunge uno con la sola firma.
 Un pacchetto che mette file eseguibili (.php) nella radice del sito (root/) il pannello lo accetta solo firmato.
+
+2.43.0: ogni pacchetto riceve anche "impronte_voci" (sha256 di ogni voce) e, con PLUME_FIRMA_CHIAVE nell'ambiente, "firma_plume"
+(la firma Ed25519 di plumeCMS, tools/firma_plume.py). La firma HMAC qui sopra si calcola prima, così entra nei byte firmati.
+--rifirma ricalcola anche la firma di plumeCMS se lo zip l'aveva (con la chiave), altrimenti la toglie.
 """
 import json, os, re, sys, time, zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import firma_plume
 
 RADICI = ('uploads/', 'new/', 'root/')
 HTACCESS_AMMESSI = ('root/.htaccess', 'new/.htaccess', 'uploads/.htaccess')
@@ -115,6 +122,9 @@ def rifirma(percorso_zip):
         voci = {n: z.read(n) for n in z.namelist() if n != 'manifest.json' and not n.endswith('/')}
     righe = sorted(n + ' ' + hashlib.sha256(d).hexdigest() for n, d in voci.items())
     m['firma'] = hmac.new(chiave.encode('utf-8'), '\n'.join(righe).encode('utf-8'), hashlib.sha256).hexdigest()
+    # 2.43.0: il manifest è cambiato, quindi la firma di plumeCMS (se c'era) va rifatta, o tolta senza la chiave.
+    if 'firma_plume' in m or 'impronte_voci' in m:
+        firma_plume.firma_manifest(m, voci, True, os.path.basename(percorso_zip))
     dest = re.sub(r'\.zip$', '', percorso_zip) + '-firmato.zip'
     with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
         # 0644: con writestr() e un nome semplice i file uscirebbero 0600 (trappola del 27 ottobre 2026, vedi CLAUDE.md).
@@ -257,15 +267,18 @@ def main():
             errore('--firma: manca la variabile d\'ambiente PACCHETTO_CHIAVE (il valore di CMS_FIRMA_PACCHETTI del server)')
         firma = firma_pacchetto(cartella, dentro, chiave)
         m['firma'] = firma
+    # 2.43.0: impronte di ogni voce e firma di plumeCMS (Ed25519, con PLUME_FIRMA_CHIAVE), dopo la firma HMAC.
+    voci = {}
+    for d in dentro:
+        with open(os.path.join(cartella, d), 'rb') as f:
+            voci[d] = f.read()
+    plume = firma_plume.firma_manifest(m, voci, True, os.path.basename(nome_zip))
     with zipfile.ZipFile(nome_zip, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        if firma:
-            z.writestr('manifest.json', json.dumps(m, ensure_ascii=False, indent=2))
-        else:
-            z.write(mpath, 'manifest.json')
-        for d in dentro:
+        z.writestr('manifest.json', json.dumps(m, ensure_ascii=False, indent=2))
+        for d in dict.fromkeys(dentro):
             z.write(os.path.join(cartella, d), d)
     dim = os.path.getsize(nome_zip)
-    print(f'Pacchetto scritto: {nome_zip} ({dim // 1024} KB)' + (' firmato' if firma else ''))
+    print(f'Pacchetto scritto: {nome_zip} ({dim // 1024} KB)' + (' firmato' if firma else '') + (', con la firma di plumeCMS' if plume else ''))
     print(f'  {len(m.get("pagine", []))} pagine, {len(m.get("articoli", []))} articoli, {len(m.get("file", [])) + len(m.get("file_dopo_motore", []))} file, {len(m.get("sql", []))} SQL, {len(m.get("redirect", []))} redirect, {len(m.get("elimina", [])) + len(m.get("elimina_dopo_motore", []))} da togliere' + (f', applica dal {m["applica_dal"]}' if m.get('applica_dal') else ''))
 
 

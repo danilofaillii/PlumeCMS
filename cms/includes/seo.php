@@ -197,6 +197,10 @@ function seo_salva(string $gruppo, array $valori): void {
     $tutto[$gruppo] = $puliti + ($tutto[$gruppo] ?? []);
     save_setting('seo_config', json_encode($tutto, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     seo_cfg(true);
+    // 2.43.0: tutto il sito appena uscito dai motori (noindex o robots.txt che chiude tutto) = evento grave per Hubble.
+    if (in_array($gruppo, ['robots', 'robots_txt'], true) && is_file(__DIR__ . '/hubble.php')) {
+        try { require_once __DIR__ . '/hubble.php'; if (function_exists('hubble_controlla_noindex')) hubble_controlla_noindex(); } catch (Throwable $e) { error_log('seo, Hubble: ' . $e->getMessage()); }
+    }
 }
 
 /** Le righe di un campo "una per riga" come elenco pulito. */

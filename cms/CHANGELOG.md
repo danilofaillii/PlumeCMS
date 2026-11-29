@@ -2,6 +2,22 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.43.0 (29 novembre 2026) - Hubble, lato sito: collegamento alla console e pacchetti firmati
+
+- **Collega il sito a Hubble** (Impostazioni > Hubble, voce nuova, solo per l'amministratore): il tuo tecnico ti dà dalla sua console un
+  codice che comincia con HUBBLE1-; lo incolli, premi Collega, e da lì la pagina dice a quale console è collegato il sito, quando è
+  partito l'ultimo rapporto e com'è andato. C'è **Manda il rapporto adesso** e **Scollega**. Il rapporto parte una volta al giorno e
+  subito dopo un problema grave (un aggiornamento non riuscito, file del CMS cambiati, tutto il sito escluso dai motori di ricerca), e
+  contiene solo numeri e dati tecnici: versione, aggiornamenti, sicurezza, file del CMS, visite sommate se l'addon Statistiche è
+  acceso, motori di ricerca. Mai dati di visitatori, iscritti o contatti, mai indirizzi email o IP: la pagina mostra il rapporto com'è.
+- **Cosa può chiedere la console**: solo il rapporto, e di installare l'ultima versione ufficiale di plumeCMS, con lo stesso percorso
+  degli aggiornamenti automatici (copia di sicurezza prima, controllo dopo, ritorno indietro). Non può cambiare pagine, contenuti o
+  impostazioni, e non manda mai codice. Le chiamate sono firmate con un segreto che il sito tiene cifrato.
+- **Pacchetti ufficiali firmati**: gli zip di plumeCMS portano la firma di plumeCMS. Il pannello la controlla: un pacchetto con la
+  firma sbagliata o con un file cambiato dopo la firma si rifiuta prima di toccare il sito. Gli aggiornamenti automatici, Installa ora
+  e la richiesta della console installano solo pacchetti con la firma valida. Un pacchetto caricato a mano senza firma (per esempio
+  quello di un modulo fatto apposta per il tuo sito) si può ancora applicare: nel suo riquadro c'è un avviso.
+
 ## 2.42.0 (28 novembre 2026) - Aggiornamenti automatici e controllo dei file
 
 - **Aggiornamenti automatici** (Impostazioni > Aggiornamenti, riquadro nuovo): quando esce una versione nuova il sito la installa da

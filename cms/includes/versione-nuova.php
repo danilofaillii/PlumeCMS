@@ -250,22 +250,37 @@ function versione_in_coda(array $d): ?array {
     return null;
 }
 
+/** 2.43.0: ferma l'installazione da sola di un pacchetto senza la firma valida di plumeCMS, con il motivo. */
+function versione_solo_firmati(array $m): void {
+    $f = (string)($m['firma_plume'] ?? '');
+    if ($f === 'valida') return;
+    $v = (string)($m['versione'] ?? '');
+    if ($f === 'non_verificabile') throw new RuntimeException('il pacchetto della versione ' . $v . ' ha la firma di plumeCMS, ma questo server non la può controllare (manca l\'estensione sodium di PHP): non lo installo da solo. Puoi installarlo a mano da Impostazioni > Aggiornamenti con "Scarica e prepara"');
+    throw new RuntimeException('il pacchetto della versione ' . $v . ' non ha la firma di plumeCMS: non lo installo da solo. Puoi installarlo a mano da Impostazioni > Aggiornamenti con "Scarica e prepara", se sai da dove viene');
+}
+
 /**
  * "Scarica e prepara": scarica lo zip della versione nuova, controlla dimensione e sha256, lo mette nella coda degli
  * aggiornamenti come uno zip caricato a mano. Ritorna l'id del pacchetto. Lo applica l'amministratore con "Applica ora".
  */
-function versione_scarica_e_prepara(): string {
+function versione_scarica_e_prepara(bool $soloFirmati = false): string {
     $c = versione_controlla(true); // si riparte sempre dai dati di adesso: il file potrebbe essere cambiato
     $d = $c['dati'] ?? null;
     if (!$d) throw new RuntimeException('Non riesco a sapere qual e l\'ultima versione: ' . ($c['errore'] ?: 'nessuna risposta') . '.');
     if (!version_compare($d['versione'], cms_versione(), '>')) throw new RuntimeException('Hai già l\'ultima versione (' . cms_versione() . ').');
-    if ($p = versione_in_coda($d)) return $p['id'];
+    if ($p = versione_in_coda($d)) {
+        if ($soloFirmati) versione_solo_firmati(($p['manifest'] ?? []) + ['versione' => $d['versione']]);
+        return $p['id'];
+    }
     @set_time_limit(VERSIONE_TIMEOUT_ZIP + 60);
     $tmp = agg_dir('pacchetti') . '/.scarico-' . bin2hex(random_bytes(6)) . '.zip';
     try {
         versione_http($d['url'], $d['dimensione'], VERSIONE_TIMEOUT_ZIP, $tmp);
         if ((int)filesize($tmp) !== $d['dimensione']) throw new RuntimeException('Lo zip scaricato non è intero (' . agg_fmt_bytes((int)filesize($tmp)) . ' invece di ' . agg_fmt_bytes($d['dimensione']) . ').');
         if (!hash_equals($d['sha256'], (string)hash_file('sha256', $tmp))) throw new RuntimeException('Lo zip scaricato non corrisponde all\'impronta sha256 del sito ufficiale: non lo uso.');
+        // 2.43.0: aggiornamento automatico, Installa ora e il comando di Hubble installano solo pacchetti con la firma valida di
+        // plumeCMS. Un pacchetto senza firma (o con la firma che il server non sa controllare) non entra nemmeno nella coda.
+        if ($soloFirmati) versione_solo_firmati(agg_leggi_manifest($tmp) + ['versione' => $d['versione']]);
         $id = agg_registra_pacchetto($tmp, $d['nome']); // sposta $tmp nella coda, dopo aver letto il manifest
     } finally {
         if (is_file($tmp)) @unlink($tmp);

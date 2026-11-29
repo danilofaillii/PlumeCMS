@@ -26,6 +26,9 @@
 #                   colonne generate nei dump; il motore installato applica il pacchetto come sempre.
 #   --prima X.Y.Z   la versione con cui confrontare il motore (predefinita: la più alta in releases/cms sotto <V>)
 # Con PACCHETTO_CHIAVE nell'ambiente il pacchetto unico esce firmato (tools/pacchetto.py --firma).
+# 2.43.0: con PLUME_FIRMA_CHIAVE nell'ambiente il pacchetto unico (e il -2-sito) esce con la firma di plumeCMS rifatta sul manifest
+# nuovo (tools/pacchetto.py, tools/firma_plume.py); senza, esce senza quella firma e lo dice. Il -1-cms è lo zip di aggiornamento
+# così com'è, già firmato da cms-pacchetto.py.
 import glob
 import hashlib
 import json
@@ -46,7 +49,10 @@ VOCI_NOTE = {'nome', 'descrizione', 'creato', 'applica_dal', 'sql', 'file', 'red
              'pagine', 'editor', 'editor_ambiti', 'impostazioni', 'note', 'firma',
              # 2.40.4: le voci del pacchetto in due tempi. Un motore vecchio le salta apposta (scrive solo il motore nuovo in "file"):
              # il resto lo scrive il motore nuovo al secondo Applica ora.
-             'file_dopo_motore', 'elimina_dopo_motore'}
+             'file_dopo_motore', 'elimina_dopo_motore',
+             # 2.43.0: le impronte delle voci e la firma di plumeCMS. Un motore fino alla 2.42.0 le ignora (non sono obbligatorie);
+             # le scrive tools/pacchetto.py su ogni pacchetto, e la firma c'è solo con PLUME_FIRMA_CHIAVE nell'ambiente.
+             'impronte_voci', 'firma_plume'}
 AZIONI_NOTE = {'attiva-sito-nuovo', 'sito-pagine-e-stile'}
 
 

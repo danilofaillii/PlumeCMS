@@ -130,6 +130,13 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
             try { $righe[] = 'Aggiornamento automatico: ' . agg_auto_giro($da); }
             catch (Throwable $e) { $righe[] = 'Aggiornamento automatico: errore, ' . $e->getMessage(); error_log('aggiornamento automatico: ' . $e->getMessage()); }
         }
+        // 2.43.0: Hubble, se il sito è collegato a una console: i comandi rimasti in attesa e il rapporto del giorno.
+        if (is_file(__DIR__ . '/hubble.php')) {
+            try {
+                require_once __DIR__ . '/hubble.php';
+                if (function_exists('hubble_giro')) { $h = hubble_giro($da, $conAggiornamento, $completo); if ($h !== '') $righe[] = 'Hubble: ' . $h; }
+            } catch (Throwable $e) { $righe[] = 'Hubble: errore, ' . $e->getMessage(); }
+        }
         $s['quando'] = time();
         $s['da'] = $da;
         $s['righe'] = $righe;
@@ -201,13 +208,16 @@ function agg_auto_in_attesa(): bool {
 /** Il pezzo del giro: decide se installare adesso. Ritorna una riga che dice cosa ha fatto. */
 function agg_auto_giro(string $da): string {
     require_once __DIR__ . '/versione-nuova.php';
-    if (!agg_auto_attivo()) return 'spento.';
+    // 2.43.0: il comando "aggiorna" di Hubble ('hubble') segue lo stesso percorso, anche con gli automatici spenti e senza guardare
+    // l'ora (lo chiede il tecnico a cui il proprietario ha dato il consenso collegando il sito); valgono sito con moduli suoi e
+    // "una volta per versione".
+    if (!agg_auto_attivo() && $da !== 'hubble') return 'spento.';
     if (!versione_installabile_qui()) return 'questo sito ha moduli suoi: le versioni nuove si installano dal pannello.';
     $d = versione_cache()['dati'] ?? null;
     if (!is_array($d) || !version_compare((string)$d['versione'], cms_versione(), '>')) return 'nessuna versione nuova.';
     if ((string)agg_auto_stato()['fallita'] === (string)$d['versione'] && $da !== 'riprova')
         return 'la versione ' . $d['versione'] . ' non si è installata l\'ultima volta: non riprovo da solo (c\'è Riprova in Impostazioni > Aggiornamenti).';
-    if ($da !== 'cron' && $da !== 'riprova' && (int)date('G') < agg_auto_ora())
+    if ($da !== 'cron' && $da !== 'riprova' && $da !== 'hubble' && (int)date('G') < agg_auto_ora())
         return 'la versione ' . $d['versione'] . ' è disponibile: la installo dalle ore ' . agg_auto_ora() . '.';
     foreach (agg_lista_pacchetti() as $p) {
         if (($p['stato'] ?? '') === 'in_attesa' && ($p['file_zip'] ?? '') !== $d['nome'])
@@ -231,7 +241,7 @@ function agg_auto_installa(string $da): string {
     $tornato = true; // finché il pacchetto non è applicato il sito non cambia
     try {
         $primaDelControllo = agg_auto_controllo_dopo(); // come rispondeva il sito prima: un errore che c'era già non è colpa dell'aggiornamento
-        $id = versione_scarica_e_prepara(); // controlla di nuovo la versione, dimensione e sha256
+        $id = versione_scarica_e_prepara(true); // controlla di nuovo la versione, dimensione e sha256; 2.43.0: solo con la firma di plumeCMS
         $nuova = (string)(versione_cache()['dati']['versione'] ?? $nuova);
         $voce['a'] = $nuova;
         $livello = ob_get_level();
@@ -281,6 +291,8 @@ function agg_auto_installa(string $da): string {
         try { require_once __DIR__ . '/impronte.php'; impronte_controlla(); } catch (Throwable $e) {}
     }
     agg_auto_email($voce);
+    // 2.43.0: un aggiornamento non riuscito è un evento grave per Hubble: il rapporto parte subito, a fine richiesta.
+    if ($voce['esito'] !== 'ok' && is_file(__DIR__ . '/hubble.php')) { require_once __DIR__ . '/hubble.php'; if (function_exists('hubble_evento_grave')) hubble_evento_grave('aggiornamento non riuscito: ' . $voce['motivo']); }
     error_log('plumeCMS, aggiornamento automatico ' . $voce['da'] . ' -> ' . $voce['a'] . ': ' . ($voce['esito'] === 'ok' ? 'fatto' : 'non riuscito, ' . $voce['motivo']));
     return $voce['esito'] === 'ok'
         ? 'installata la versione ' . $voce['a'] . ' (prima ' . $voce['da'] . '). ' . $voce['controllo'] . '.'
