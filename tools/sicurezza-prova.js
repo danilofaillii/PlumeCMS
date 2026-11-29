@@ -4213,6 +4213,12 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'mensile.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-mensile.js'))) {
     await require('../prove/attacchi-hubble-mensile.js')({ browser, BASE, DIR, ok, adminPage: admin.p, ADMIN });
   } else console.log('--  console Hubble 2.44.0: saltata (serve CMS_DIR con addon/hubble/includes/mensile.php)');
+  // === 63. (2.45.0) La console Hubble, "Chiedi più siti" e il dettaglio dei semafori: CSRF e Origin sul modulo, richiesta per un altro
+  //          tecnico, cliente (403), a capo nell'email, numero fuori intervallo, XSS nel messaggio e nei motivi del dettaglio (dal rapporto
+  //          del sito), siti consentiti alzati da chi non è amministratore. Le prove stanno in prove/attacchi-hubble-245.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'modulo.php')) && fs.readFileSync(path.join(DIR, 'addon', 'hubble', 'includes', 'console.php'), 'utf8').includes('hc_richiesta_crea') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-245.js'))) {
+    await require('../prove/attacchi-hubble-245.js')({ browser, BASE, DIR, ok, adminPage: admin.p, ADMIN, redPage: red && red.p });
+  } else console.log('--  console Hubble 2.45.0: saltata (serve CMS_DIR con la console 2.45.0)');
 
   // === pulizia: elimina il redattore di prova
   {
