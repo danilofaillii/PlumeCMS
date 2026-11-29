@@ -231,7 +231,7 @@ function hubble_collega(string $codice, string $utente = '', int $uid = 0): stri
     if ($r['errore'] !== '') throw new RuntimeException('Il collegamento non è riuscito: ' . $r['errore']);
     $j = json_decode($r['corpo'], true);
     if (!is_array($j) || empty($j['ok']) || $r['codice'] !== 200) {
-        $motivo = is_array($j) ? hubble_testo_console($j['errore'] ?? '') : '';
+        $motivo = is_array($j) ? rtrim(hubble_testo_console($j['errore'] ?? ''), '. ') : '';
         throw new RuntimeException('La console ha rifiutato il collegamento' . ($motivo !== '' ? ': ' . $motivo : ' (risposta ' . $r['codice'] . ')') . '. Chiedi al tuo tecnico un codice nuovo: vale 48 ore e una volta sola.');
     }
     $id = (string)($j['sito_id'] ?? ''); $seg = (string)($j['segreto'] ?? '');
@@ -303,13 +303,17 @@ function hubble_rapporto_dati(): array {
     require_once __DIR__ . '/versione-nuova.php';
     require_once __DIR__ . '/giro.php';
     $c = hubble_cfg();
-    $r = ['v' => 1, 'quando' => time(), 'sito_url' => cms_url_sito(), 'nome' => hubble_nome_sito(), 'versione' => cms_versione(),
+    // La versione dal disco: dopo un aggiornamento fatto in questa stessa richiesta cms_versione() dice ancora quella di prima.
+    $vDisco = trim((string)@file_get_contents(cms_radice() . '/VERSIONE'));
+    if (!preg_match('/^\d+(\.\d+){1,3}$/', $vDisco)) $vDisco = cms_versione();
+    $r = ['v' => 1, 'quando' => time(), 'sito_url' => cms_url_sito(), 'nome' => hubble_nome_sito(), 'versione' => $vDisco,
         'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION, 'installazione_id' => installazione_id()];
     // Aggiornamenti
     try {
         $st = agg_auto_stato();
         $u = $st['registro'][0] ?? null;
-        $d = versione_nuova();
+        $d = versione_cache()['dati'] ?? null;
+        if (!versione_attivo() || !is_array($d) || !version_compare((string)$d['versione'], $vDisco, '>')) $d = null;
         $r['aggiornamenti'] = ['automatici' => agg_auto_attivo(), 'ora' => agg_auto_ora(),
             'ultimo' => is_array($u) ? ['versione' => (string)($u['a'] ?? ''), 'esito' => (string)($u['esito'] ?? ''), 'quando' => (int)($u['quando'] ?? 0), 'motivo' => mb_substr((string)($u['motivo'] ?? ''), 0, 300)] : null,
             'disponibile' => $d ? (string)$d['versione'] : null];

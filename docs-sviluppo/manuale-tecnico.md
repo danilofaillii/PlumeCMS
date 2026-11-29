@@ -7905,3 +7905,114 @@ non cambia: formato dei pacchetti, `agg_secondo_tempo()` e il ponte (`AGG_PONTE`
 |---|---|
 | `prove/prova-hubble-fase1.js` (con `prove/hubble-cli.php`, `prove/finto-ufficiale.php` con `FINTO_RICHIESTE`, `prove/smtp-finto.py`) | cURL con allow_url_fopen spento, conteggio contro un plumeCMS ufficiale vero (riga, colonne, niente IP, id stabile, numeri cattivi), cosa porta la richiesta, riserva con gli stream, riquadro installazioni, giro dalle visite una volta in 24 ore e non senza finish_request, aggiornamento riuscito, guasto con ritorno indietro, niente nuovo tentativo, Riprova, spento, sito con un modulo, ora non arrivata (con `CMS_FUSO`), dashboard senza installazione, controllo dopo non possibile, email, controllo dei file, senza `impronte.json` |
 | gruppo 59 di `tools/sicurezza-prova.js` | numeri d'installazione falsi, SQL e HTML nei campi, valori lunghi, nessun IP, POST, riquadri solo dell'amministratore, file del giro e impronte non raggiungibili, giro non forzabile da un visitatore, CSRF e ruoli su aggiornamenti automatici e controllo dei file |
+
+## 58. Hubble, lato sito: collegamento alla console e firma dei pacchetti ufficiali (dalla 2.43.0)
+
+**Cosa fa.** La fase 2 della console per chi segue più siti (capitolo 57 per la fase 1). Il contratto fra sito e console è
+`docs-sviluppo/hubble-protocollo.md` (protocollo v1); qui c'è il lato del sito. La console è un plumeCMS con l'addon `hubble`
+(fuori da questo capitolo). Due parti: il collegamento (Impostazioni > Hubble, rapporto, comandi) e la firma Ed25519 dei pacchetti
+ufficiali, che il motore controlla.
+
+### 58.1 Firma dei pacchetti ufficiali
+
+- **Costruzione** (`tools/firma_plume.py`): `canonico()` (i byte firmati: il manifest senza `firma_plume`, `json.dumps(sort_keys=True,
+  separators=(',', ':'), ensure_ascii=False)`), `firma_manifest(m, voci)` scrive `impronte_voci` (sha256 di ogni voce dello zip tranne
+  `manifest.json` e le cartelle) e, con `PLUME_FIRMA_CHIAVE` (base64 della chiave segreta sodium da 64 byte o del seme da 32) nell'ambiente,
+  `firma_plume`; senza la chiave toglie la firma e stampa l'avviso. Firma con la libreria `cryptography` di Python, altrimenti con sodium di
+  PHP da riga di comando. Da riga di comando: `firma <zip>` (rifirma sul posto), `togli <zip>`, `controlla <zip> [chiave pubblica]`,
+  `nuova-chiave <cartella>` (solo per le prove).
+- `tools/cms-pacchetto.py`: lo zip di aggiornamento ha `impronte_voci` e `firma_plume` nel manifest (`scrivi_aggiornamento()`); lo zip
+  completo, che non ha manifest, ha `firma-plume.json` nella radice con nome, versione, impronte e firma (`FIRMA_COMPLETO`). I motori fino
+  alla 2.42.0 non conoscono le due voci e le ignorano: il pacchetto resta applicabile da loro e col ponte (`file` con il ponte,
+  `file_dopo_motore` con il resto, come dalla 2.41.1).
+- `tools/pacchetto.py` (anche per `cms-pacchetto.py --sito`, `consegna.py`, `sito-plumecms/costruisci.py`): ogni pacchetto riceve le
+  impronte e, con la chiave, la firma; la firma HMAC (`--firma`, `PACCHETTO_CHIAVE`) si calcola prima, così entra nei byte firmati;
+  `--rifirma` rifà o toglie la firma di plumeCMS. `tools/consegna.py`: il pacchetto unico e il `-2-sito` passano da `pacchetto.py` e
+  quindi escono con la firma rifatta sul manifest nuovo; `impronte_voci` e `firma_plume` stanno in `VOCI_NOTE` (nessuna è obbligatoria
+  per i motori vecchi: `--uno` resta possibile).
+- **Chiavi pubbliche**: `cms/includes/firma-plume.php` (`FIRMA_PLUME_CHIAVI`, `firma_plume_chiavi()`), la prima è `tools/firma-pubblica.txt`.
+  Per cambiarla: un pacchetto firmato dalla vecchia porta l'elenco con la nuova, poi un pacchetto firmato dalla nuova toglie la vecchia.
+  `CMS_FIRMA_PLUME_PROVA` nel config aggiunge una chiave pubblica di prova (solo per le prove: su un sito vero non si definisce).
+- **Controllo nel motore** (`includes/aggiornamenti.php`): `agg_firma_plume_chiavi()` (`:164`, senza `firma-plume.php` vale
+  `AGG_FIRMA_PLUME_PRIMA`, `:161`: succede solo nel secondo tempo del pacchetto che porta il file), `agg_firma_plume_json()` (`:178`, il JSON
+  canonico in PHP, con gli oggetti vuoti che restano oggetti), `agg_firma_plume_verifica()` (`:204`): `'assente'` se il manifest non ha
+  `firma_plume`; con la firma, base64 di 64 byte, `impronte_voci` presente, `sodium_crypto_sign_verify_detached` su una delle chiavi;
+  poi ogni voce dello zip deve essere in `impronte_voci` con lo stesso sha256, e nessuna voce elencata deve mancare. Firma sbagliata, voce
+  cambiata, aggiunta o mancante: `RuntimeException` con il motivo. Senza l'estensione sodium: `'non_verificabile'` (le impronte si
+  controllano lo stesso). La chiama `agg_leggi_manifest()` (`:275`) dopo la firma HMAC: quindi al caricamento (`agg_registra_pacchetto()`,
+  niente in coda) e di nuovo in `agg_applica()` prima dello snapshot (uno zip cambiato sul disco dopo il caricamento si ferma lì). Il
+  manifest letto ha `firma_plume` (`:296`); il log del pacchetto ha la riga di `agg_firma_plume_testo()` (`:239`).
+- **Dove si esige**: `versione_scarica_e_prepara(true)` (`includes/versione-nuova.php:266`) chiama `versione_solo_firmati()` (`:254`)
+  sul manifest dello zip scaricato, prima di metterlo in coda (o su quello già in coda): senza firma valida eccezione "non ha la firma di
+  plumeCMS: non lo installo da solo" (o "non la può controllare" senza sodium). Con `true`: `agg_auto_installa()` (`includes/giro.php`,
+  aggiornamento automatico e comando di Hubble) e Installa ora (`admin/aggiornamenti.php:47`). Il motivo finisce nel registro degli
+  aggiornamenti automatici e nell'email (`agg_auto_email()`). "Scarica e prepara" e il caricamento a mano restano senza obbligo: nel
+  riquadro del pacchetto (`admin/aggiornamenti.php:325`, classi `agg-firma-ok` e `agg-firma-avviso`) "Firmato" o "Attenzione: Senza la
+  firma di plumeCMS".
+
+### 58.2 Collegamento (`includes/hubble.php`, `admin/hubble.php`, `api/hubble.php`)
+
+- **Stato**: impostazione `hubble` (JSON, `hubble_cfg()` `:47`, `hubble_salva()` `:52`): `console`, `host`, `sito_id`, `segreto` (cifrato),
+  `collegato`, `da`, `ultimo` (quando, esito, testo, perché), `attesa` (comandi in coda), `da_dire` (esiti da mandare nel rapporto), `visti`
+  (ultimi 50 id eseguiti), `storia` (ultimi 10, per il pannello), `file_noti`, `noindex_noto`, `grave`. Dopo uno scollegamento resta solo
+  `scollegato` (quando, perché, console).
+- **Segreto**: `hubble_chiave()` (`:62`) = HMAC di `moduli_segreto()` e `CMS_SEGRETO`, mai salvata; `hubble_cifra()`/`hubble_decifra()`
+  (`:68`, `:79`) AES-256-GCM (`v1:`) o secretbox di sodium (`v2:`), come l'addon CRM. Con il solo database il segreto non si legge se il
+  config ha `CMS_SEGRETO`; una copia del sito rimessa altrove con lo stesso database e senza `CMS_SEGRETO` lo legge ancora (limite noto:
+  per staccarla, Scollega).
+- **Codice** (`hubble_codice_leggi()` `:126`): `HUBBLE1-` + base64url di `{"u","t"}`, `t` 32 esadecimali, `u` senza credenziali, parametri,
+  frammento, `..`, al massimo 300 caratteri. **Indirizzo** (`hubble_indirizzo_controlla()` `:151`): come i webhook delle automazioni
+  (`nl_aut_ip_interno()`): solo https sulla porta 443, niente localhost, `.local`, `.internal`, nomi fatti di soli numeri, IP interni
+  (anche dopo la risoluzione del nome). `CMS_HUBBLE_LOCALE` nel config ("host:porta" separati da virgole) ammette http e indirizzi interni
+  per quegli host e porte esatti, e fa accettare http ad `api/hubble.php` (solo prove).
+- **Chiamate** (`hubble_post()` `:176`): cURL con l'IP fissato (`CURLOPT_RESOLVE`), niente rimandi, niente proxy, certificato verificato,
+  5 secondi per collegarsi e `HUBBLE_TIMEOUT` (10) in tutto, risposta al massimo 256 KB; senza cURL un messaggio che dice dove accenderla.
+  `hubble_chiama()` (`:262`) firma (`X-Hubble-Sito`, `X-Hubble-Tempo`, `X-Hubble-Firma` = `sha256=` + `hmac_sha256(segreto, tempo.corpo)`,
+  `hubble_firma()` `:100`); un **410** fa `hubble_dimentica()` (`:105`). Le risposte della console non sono firmate (il protocollo firma le
+  chiamate): un comando dentro una risposta può solo chiedere il rapporto o l'aggiornamento ufficiale firmato.
+- **Collegare** (`hubble_collega()` `:224`): rifiuta se già collegato; POST `registra` con token, `sito_url`, `nome`, `versione`,
+  `installazione_id`; vuole `ok`, `sito_id` (32) e `segreto` (64 esadecimali); salva, registro della sicurezza (evento `hubble`), primo
+  rapporto. **Scollegare** (`hubble_scollega()` `:253`): POST `scollega` firmato (va bene anche senza risposta), poi i dati si cancellano.
+- **Rapporto** (`hubble_rapporto_dati()` `:302`, protocollo punto 4): versione letta dal file `VERSIONE` (dopo un aggiornamento nella stessa
+  richiesta `cms_versione()` è quella di prima); aggiornamenti da `agg_auto_*()` e dalla cache della versione (nessuna chiamata); sicurezza
+  da `sicurezza_log` (`login_fallito` e `login_bloccato` in 24 ore e 7 giorni), `sicurezza_tentativi` (blocchi attivi), `users` (`role`,
+  `totp_attivo`, `created_at`), la cartella `install/`, `impronte_ultimo()` (elenchi fino a 50); statistiche solo con l'addon `statistiche`
+  acceso (`st_totali()`, `st_classifica()`, numeri sommati); SEO da `hubble_seo()` (`:364`: `seo_tabella_righe()` dei contenuti pubblicati,
+  `seo_sitemap_voci()`, `seo_404_elenco(5)`) e `hubble_noindex()` (`:384`: robots di pagine E articoli a noindex in SEO e AEO, o un
+  `Disallow: /` sotto `User-agent: *`). Percorsi e provenienze passano da `hubble_percorso_pulito()` (`:293`: senza parametri, email e IP
+  sostituiti da `[tolto]`). Ogni parte in un `try`: un errore la lascia `null`.
+- `hubble_manda_rapporto()` (`:401`): salva `ultimo`, toglie da `da_dire` gli esiti detti, mette in coda i comandi della risposta
+  (`hubble_accoda()` `:427`: id 16 esadecimali, tipo in `HUBBLE_TIPI`, non già visto né in coda; i tipi sconosciuti si ignorano) e, se ce
+  n'erano, li esegue (`hubble_esegui_attesa()` `:442`) e manda un secondo rapporto con l'esito (niente catene: il secondo non esegue).
+- **Comandi** (`hubble_esegui_attesa()`): blocco `aggiornamenti/.hubble.lock`; `rapporto` = esito ok (il rapporto dopo è l'effetto);
+  `aggiorna` solo con `$puoiAggiornare` (dopo la risposta già mandata, o dal giro con l'installazione), altrimenti resta in coda.
+  `hubble_aggiorna()` (`:472`): `versione_controlla(true)` e `agg_auto_giro('hubble')`: lo stesso percorso dell'aggiornamento automatico
+  (solo firmati, snapshot, controllo dopo, ritorno indietro, registro con origine `hubble`, email), anche con gli automatici spenti e senza
+  guardare l'ora (`includes/giro.php:214`, `:220`), mai su un sito con moduli suoi, e "una volta per versione" (una versione fallita non si
+  riprova). Esito `ok`, `errore` o `saltato` con il testo. Lo stato si rilegge dopo il lavoro: un ritorno indietro rimette anche le
+  impostazioni dello snapshot.
+- **Da dove parte**: giro quotidiano (`includes/giro.php:134`, `hubble_giro()` `:492`: i comandi in coda e, nel giro completo, il rapporto
+  del giorno); eventi gravi (`hubble_evento_grave()` `:504`, rapporto a fine richiesta dopo la pagina, uno ogni 10 minuti per tipo): un
+  aggiornamento automatico non riuscito (`includes/giro.php:295`), più differenze nei file del CMS di prima (`hubble_controlla_file()`
+  `:522`, chiamata da `impronte_controlla()`, `includes/impronte.php:89`), tutto il sito appena uscito dai motori
+  (`hubble_controlla_noindex()` `:534`, da `seo_salva()` per i gruppi `robots` e `robots_txt`, `includes/seo.php:201`); il pulsante del
+  pannello; i comandi.
+- **`api/hubble.php`**: con `azione` diversa da `comando` passa all'evento `hubble_api` degli addon (la console risponde ed esce lì),
+  altrimenti 404. `comando`: solo POST (405), solo https o `CMS_HUBBLE_LOCALE` (403), corpo al massimo 256 KB (413, anche dal
+  Content-Length), `hubble_controlla_arrivo()` (`:569`: 410 non collegato, 403 sito sbagliato, 401 orario fuori da 300 secondi o firma,
+  409 ripetuta, con `hubble_ripetuta()` `:546` sul file `aggiornamenti/.hubble-visti.json`, chiave sha256 di sito, tempo e impronta del
+  corpo, tenuta 10 minuti), 400 corpo non JSON, tipo non ammesso o id non valido. Poi 202 `{"ok":true}`, e con `giro_finisce_prima()` la
+  risposta parte (`giro_manda_pagina()`) e i comandi si eseguono; senza, restano in coda per il giro (o arrivano di nuovo nella risposta
+  al rapporto).
+- **Pannello** (`admin/hubble.php`, Impostazioni > Hubble, solo amministratore, CSRF): non collegato, il riquadro "Collega il sito a
+  Hubble" con il campo del codice (errore sotto il campo con `role="alert"`), "Cosa riceve la console" e l'anteprima del rapporto
+  (`?anteprima=1`); collegato, "Collegato a Hubble" (console, da quando, ultimo rapporto con l'esito in parole, richieste della console),
+  **Manda il rapporto adesso**, **Scollega da Hubble** (conferma del pannello, pulsante rosso) e "Il rapporto com'è adesso".
+  Voce del menu in `admin/includes/admin-header.php:85`.
+
+### 58.3 Prove
+
+| Prova | Cosa |
+|---|---|
+| `prove/prova-hubble-sito.js` (con `prove/hubble-finta.php`, la console finta; `prove/finto-ufficiale.php`; `prove/smtp-finto.py`; `prove/hubble-cli.php`, che dalla 2.43.0 rifirma i pacchetti finti con `PLUME_FIRMA_CHIAVE`) | firma valida, firma di un'altra chiave, voce cambiata, voce aggiunta, senza firma (manuale con l'avviso; automatico, Installa ora e comando fermi con il motivo nel registro e nell'email); codici sbagliati, scaduti, verso indirizzi non ammessi (senza chiamate); collegamento, segreto cifrato, rapporto con le voci giuste e senza email o IP; statistiche con l'addon acceso; api/hubble.php con firma, orario, sito, tipo, id, corpo, metodo sbagliati e la ripetizione; comandi diretti e nella risposta al rapporto; aggiorna senza firma, con firma (anche con gli automatici spenti), già all'ultima; eventi gravi (PHP in più, noindex); rapporto dal cron; 410; Scollega; telefono |
+| gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |

@@ -15,6 +15,7 @@ if ($azione === 'pacchetto') {
     $da = new ZipArchive(); $a = new ZipArchive();
     if ($da->open($a1) !== true || $a->open($a3, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) { fwrite(STDERR, "zip illeggibile\n"); exit(1); }
     $guasto = $a4 === 'guasto';
+    $voci = [];
     $vistaGuasta = "<?php\nthrow new Error('guasto finto della prova');\n";
     for ($i = 0; $i < $da->numFiles; $i++) {
         $n = $da->getNameIndex($i); $d = $da->getFromIndex($i);
@@ -27,10 +28,33 @@ if ($azione === 'pacchetto') {
             if ($guasto) $j['file']['sito/viste.php'] = hash('sha256', $vistaGuasta);
             $d = json_encode($j, JSON_UNESCAPED_SLASHES);
         }
-        $a->addFromString($n, $d);
+        $voci[$n] = $d;
     }
-    $da->close(); $a->close();
+    $da->close();
+    // 2.43.0: il manifest è cambiato, quindi impronte e firma di plumeCMS si rifanno (con PLUME_FIRMA_CHIAVE nell'ambiente),
+    // altrimenti la firma si toglie: lo stesso di tools/firma_plume.py.
+    $m = json_decode($voci['manifest.json'], true);
+    if (isset($m['impronte_voci']) || isset($m['firma_plume'])) {
+        unset($m['firma_plume']);
+        $m['impronte_voci'] = [];
+        foreach ($voci as $n => $d) if ($n !== 'manifest.json') $m['impronte_voci'][$n] = hash('sha256', $d);
+        ksort($m['impronte_voci'], SORT_STRING);
+        $sk = base64_decode((string)getenv('PLUME_FIRMA_CHIAVE'), true);
+        if ($sk !== false && strlen($sk) === 64) $m['firma_plume'] = base64_encode(sodium_crypto_sign_detached(hubble_cli_canonico(json_decode(json_encode($m))), $sk));
+        $voci['manifest.json'] = json_encode($m, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+    foreach ($voci as $n => $d) $a->addFromString($n, $d);
+    $a->close();
     echo "ok\n"; exit;
+}
+/** Il JSON canonico della firma di plumeCMS (come agg_firma_plume_json() del motore e json.dumps(sort_keys) di Python). */
+function hubble_cli_canonico($v): string {
+    if ($v instanceof stdClass) { $c = []; foreach (get_object_vars($v) as $k => $x) $c[(string)$k] = $x; uksort($c, 'strcmp'); $p = []; foreach ($c as $k => $x) $p[] = hubble_cli_canonico((string)$k) . ':' . hubble_cli_canonico($x); return '{' . implode(',', $p) . '}'; }
+    if (is_array($v)) return '[' . implode(',', array_map('hubble_cli_canonico', $v)) . ']';
+    if (is_string($v)) return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS);
+    if (is_bool($v)) return $v ? 'true' : 'false';
+    if ($v === null) return 'null';
+    return (string)$v;
 }
 if ($dir === '' || !in_array($azione, ['uno', 'esegui', 'leggi', 'scrivi', 'codice'], true)) { fwrite(STDERR, "uso: hubble-cli.php <cartella CMS> uno|esegui|leggi|scrivi|codice|pacchetto ...\n"); exit(2); }
 require $dir . '/includes/config.php';

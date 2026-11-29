@@ -4050,6 +4050,62 @@ installata, e conviene aprire tu il sito e il pannello per dare un'occhiata.
 manda solo un numero casuale del sito, la versione di plumeCMS e quella di PHP. Niente indirizzo del sito, nomi, email; il
 sito ufficiale non salva nemmeno l'indirizzo IP. Serve a sapere quanti siti usano plumeCMS e quali versioni.
 
+### La firma di plumeCMS
+
+Dalla 2.43.0 gli zip di plumeCMS portano la **firma di plumeCMS**: una specie di sigillo che dice che il pacchetto viene da
+plumeCMS e che nessuno ha cambiato un file dopo. Il pannello la controlla da solo, ogni volta che carichi o installi un pacchetto:
+
+- **firma valida**: nel riquadro del pacchetto, in **Pacchetti**, compare in verde **Firmato: Firma di plumeCMS: valida**;
+- **firma sbagliata o un file cambiato**: il pannello rifiuta il pacchetto con un messaggio rosso ("La firma di plumeCMS del
+  pacchetto non corrisponde..." oppure "Una voce del pacchetto firmato è cambiata dopo la firma..."). Il sito non viene toccato:
+  non scaricare di nuovo lo zip da dove l'avevi preso, prendilo dalla pagina Download di plumecms.it;
+- **senza firma**: un pacchetto fatto apposta per il tuo sito (un modulo, un trasloco) di solito non ce l'ha. Si carica e si
+  applica come sempre, e nel riquadro compare in giallo **Attenzione: Senza la firma di plumeCMS**: applicalo solo se sai chi
+  l'ha fatto.
+
+Gli aggiornamenti automatici, **Installa ora** e le richieste di Hubble (qui sotto) installano **solo** pacchetti con la firma
+valida. Se una versione arriva senza firma, si fermano e lo scrivono nel registro e nell'email ("non ha la firma di plumeCMS: non
+lo installo da solo"): la puoi installare tu con **Scarica e prepara** e poi **Applica ora**.
+
+### Collegare il sito a Hubble
+
+Hubble è la console con cui il tuo tecnico (o la tua agenzia) segue i siti dei clienti, anche su hosting diversi: vede se il
+sito è aggiornato, se ci sono accessi sospetti o file cambiati, come va con i motori di ricerca, e può chiedere al sito di
+installare l'ultima versione ufficiale di plumeCMS. Non può cambiare pagine, contenuti o impostazioni.
+
+Per collegare il sito:
+
+1. chiedi al tuo tecnico il **codice di collegamento**: lo crea dalla sua console, comincia con **HUBBLE1-**, vale 48 ore e una
+   volta sola;
+2. nel pannello apri **Impostazioni > Hubble** (la voce la vede solo l'amministratore);
+3. incolla il codice nel campo **Codice di collegamento**;
+4. premi **Collega**: in alto compare il messaggio verde "Il sito è collegato alla console ..." e "Il primo rapporto è partito";
+5. il riquadro **Collegato a Hubble** dice la console, da quando il sito è collegato e quando è partito l'ultimo rapporto,
+   con **ricevuto** in verde.
+
+Incollare il codice è il tuo consenso: lo puoi togliere quando vuoi.
+
+**Cosa riceve la console.** Una volta al giorno, e subito dopo un problema grave (un aggiornamento non riuscito, un file del CMS
+cambiato o messo da qualcun altro, tutto il sito escluso dai motori di ricerca), il sito manda un **rapporto** con soli numeri e
+dati tecnici: versione di plumeCMS e di PHP, aggiornamenti, accessi sbagliati e blocchi, quanti amministratori e quanti senza il
+secondo codice, file del CMS cambiati, le visite sommate se l'addon Statistiche è acceso, pagine senza descrizione, titoli doppi,
+immagini senza testo alternativo, sitemap, pagine non trovate. Mai dati di visitatori, iscritti, clienti o contatti, mai indirizzi
+email o IP. In fondo alla pagina, **Il rapporto com'è adesso** mostra esattamente quello che vede la console.
+
+**Cosa può chiedere la console.** Solo due cose: il rapporto, e di installare l'ultima versione ufficiale di plumeCMS. La
+installa con lo stesso percorso degli aggiornamenti automatici (copia di sicurezza, controllo dopo, ritorno indietro se il sito
+non risponde bene, email con l'esito), anche se gli aggiornamenti automatici sono spenti, e mai su un sito con moduli suoi. Le
+richieste della console compaiono nel riquadro, sotto **Richieste della console**.
+
+Pulsanti:
+
+- **Manda il rapporto adesso**: il rapporto parte subito (per esempio dopo aver sistemato qualcosa che la console segnalava);
+- **Scollega da Hubble**: conferma nella finestra; il sito smette di mandare rapporti e la console viene avvisata. Per
+  ricollegarlo serve un codice nuovo.
+
+Se il tecnico toglie il sito dalla sua console, al rapporto dopo il sito lo scopre e cancella da solo il collegamento: la pagina
+torna al campo del codice e dice quando e perché.
+
 **Checklist**
 
 - [ ] Prima di aggiornare ho una copia del sito recente (capitolo 29; il pannello ne fa comunque una).
@@ -4063,6 +4119,13 @@ sito ufficiale non salva nemmeno l'indirizzo IP. Serve a sapere quanti siti usan
   usa **Scarica e prepara**, che non passa dal caricamento.
 - *Qualcosa non va dopo l'aggiornamento.* In fondo alla pagina c'è **Snapshot**: la copia fatta prima. **Ripristina**
   torna a com'era. Vale anche per gli aggiornamenti automatici.
+- *Hubble: "La console ha rifiutato il collegamento".* Il codice è già stato usato, è scaduto (vale 48 ore) o il tecnico ha
+  raggiunto il numero di siti del suo piano: chiedigli un codice nuovo.
+- *Hubble: "Il codice porta a un indirizzo che il sito non chiama".* Il codice non è di una console vera (deve essere un
+  indirizzo https pubblico): controlla di averlo copiato intero, dal tecnico giusto.
+- *Hubble: l'ultimo rapporto dice "non riuscito".* Il motivo è accanto. Di solito la console era irraggiungibile in quel momento:
+  premi **Manda il rapporto adesso** più tardi. Se dice che il segreto non si legge più (succede dopo aver rimesso una copia del
+  sito su un altro server), premi **Scollega da Hubble** e collega di nuovo con un codice nuovo.
 - *"Il server non ha né l'estensione curl né allow_url_fopen acceso".* Il sito non riesce a chiamare il sito ufficiale.
   Basta una delle due: in cPanel accendi l'estensione curl ("Seleziona versione PHP", scheda Estensioni) oppure, in
   MultiPHP INI Editor, `allow_url_fopen` su On. **Controlla il server** dice quale manca.

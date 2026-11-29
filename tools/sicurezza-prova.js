@@ -4090,6 +4090,116 @@ echo json_encode($o);
     await anon59.close();
   } else console.log('--  conteggio, giro e aggiornamenti automatici (2.42.0): saltati (serve CMS_DIR)');
 
+  // === 60. (2.43.0) Hubble, lato sito: api/hubble.php (firma, orario, ripetizioni, corpo enorme, tipi cattivi), il codice di
+  //          collegamento verso indirizzi non https o interni (la registrazione non li chiama), la pagina solo dell'amministratore,
+  //          la firma dei pacchetti ufficiali (voce manomessa). Serve CMS_DIR. Mette per un momento un collegamento finto (console
+  //          https://hubble.esempio.invalid, che non risponde) e CMS_HUBBLE_LOCALE nel config, e alla fine toglie tutto.
+  if (process.env.CMS_DIR) {
+    const fs = require('fs'), path = require('path'), cp60 = require('child_process'), cr60 = require('crypto');
+    const DIR = process.env.CMS_DIR;
+    const cli60 = (...a) => cp60.execFileSync('php', [path.join(__dirname, '..', 'prove', 'hubble-cli.php'), DIR, ...a], { encoding: 'utf8' }).trim();
+    const anon60 = await browser.newContext();
+    const API60 = BASE + PAN + '/api/hubble.php?azione=comando';
+    const hubPrima60 = cli60('leggi', 'hubble');
+    // 1. Senza https (e senza CMS_HUBBLE_LOCALE) api/hubble.php non accetta niente
+    const r60a = await anon60.request.post(API60, { data: '{"id":"0123456789abcdef","tipo":"rapporto"}', headers: { 'Content-Type': 'application/json' } });
+    ok('2.43.0: api/hubble.php in http (senza la costante delle prove): 403', r60a.status() === 403, r60a.status());
+    // Il collegamento finto e la costante delle prove
+    const CFG60 = path.join(DIR, 'includes/config.local.php');
+    const cfgPrima60 = fs.readFileSync(CFG60, 'utf8');
+    const scriviCfg60 = async (t) => { fs.writeFileSync(CFG60, t); const d = Math.floor(Date.now() / 1000) + 30; fs.utimesSync(CFG60, d, d); await new Promise(r => setTimeout(r, 3000)); };
+    await scriviCfg60(cfgPrima60 + "\ndefine('CMS_HUBBLE_LOCALE', '127.0.0.1:1'); // gruppo 60\n");
+    const sid60 = cr60.randomBytes(16).toString('hex'), seg60 = cr60.randomBytes(32).toString('hex');
+    cli60('codice', `require_once '${DIR}/includes/hubble.php'; hubble_salva(['console' => 'https://hubble.esempio.invalid', 'host' => 'hubble.esempio.invalid', 'sito_id' => '${sid60}', 'segreto' => hubble_cifra('${seg60}'), 'collegato' => time(), 'attesa' => [], 'da_dire' => [], 'visti' => []]); return 1;`);
+    const chiama60 = async (corpo, o = {}) => {
+      const t = String(o.tempo ?? Math.floor(Date.now() / 1000));
+      const c = o.grezzo ?? JSON.stringify(corpo);
+      const f = o.firma ?? ('sha256=' + cr60.createHmac('sha256', o.segreto ?? seg60).update(t + '.' + c).digest('hex'));
+      const h = { 'Content-Type': 'application/json' };
+      if (!o.senza) Object.assign(h, { 'X-Hubble-Sito': o.sito ?? sid60, 'X-Hubble-Tempo': t, 'X-Hubble-Firma': f });
+      const r = await anon60.request.fetch(o.url ?? API60, { method: o.metodo ?? 'POST', data: o.metodo === 'GET' ? undefined : c, headers: h, maxRedirects: 0 });
+      return { s: r.status(), t: (await r.text()).slice(0, 200), c, tempo: t, f };
+    };
+    const id60 = () => cr60.randomBytes(8).toString('hex');
+    const attesa60 = () => JSON.parse(cli60('leggi', 'hubble') || '{}').attesa || [];
+    let x60 = await chiama60({ id: id60(), tipo: 'aggiorna' }, { senza: true });
+    ok('2.43.0: comando senza le intestazioni di Hubble, rifiutato', x60.s === 403 || x60.s === 401, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'aggiorna' }, { firma: 'sha256=' + 'a'.repeat(64) });
+    ok('2.43.0: firma sbagliata, 401', x60.s === 401, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'aggiorna' }, { segreto: 'f'.repeat(64) });
+    ok('2.43.0: firma fatta con un altro segreto, 401', x60.s === 401, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'aggiorna' }, { firma: 'sha256=' });
+    ok('2.43.0: firma vuota, 401', x60.s === 401, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'aggiorna' }, { tempo: Math.floor(Date.now() / 1000) - 3600 });
+    ok('2.43.0: firma giusta ma orario di un\'ora fa, 401', x60.s === 401, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'aggiorna' }, { tempo: 'abc' });
+    ok('2.43.0: orario non numerico, 401', x60.s === 401, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'aggiorna' }, { sito: 'f'.repeat(32) });
+    ok('2.43.0: sito di un altro, 403', x60.s === 403, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'rm -rf' });
+    const x60b = await chiama60({ id: id60(), tipo: 'esegui', codice: '<?php system("id");' });
+    const x60c = await chiama60({ id: id60(), tipo: ['aggiorna'] });
+    ok('2.43.0: tipi cattivi firmati (rm -rf, esegui con codice, un elenco): 400', x60.s === 400 && x60b.s === 400 && x60c.s === 400, [x60.s, x60b.s, x60c.s]);
+    x60 = await chiama60(null, { grezzo: 'non è json' });
+    ok('2.43.0: corpo non JSON firmato, 400', x60.s === 400, x60.s);
+    x60 = await chiama60({ id: "1' OR '1'='1", tipo: 'aggiorna' });
+    ok('2.43.0: id con SQL, 400', x60.s === 400, x60.s);
+    x60 = await chiama60(null, { grezzo: JSON.stringify({ id: id60(), tipo: 'rapporto', x: 'z'.repeat(270000) }) });
+    ok('2.43.0: corpo oltre 256 KB, 413', x60.s === 413, x60.s);
+    x60 = await chiama60(null, { metodo: 'GET' });
+    ok('2.43.0: GET, 405', x60.s === 405, x60.s);
+    x60 = await chiama60({ id: id60(), tipo: 'rapporto' }, { url: BASE + PAN + '/api/hubble.php?azione=registra' });
+    const x60r = await chiama60({ id: id60(), tipo: 'rapporto' }, { url: BASE + PAN + '/api/hubble.php?azione=../../admin' });
+    ok('2.43.0: azioni della console su un sito senza l\'addon (e azioni inventate): 404', x60.s === 404 && x60r.s === 404, [x60.s, x60r.s]);
+    ok('2.43.0: nessuna delle chiamate rifiutate ha messo un comando in coda', attesa60().length === 0, attesa60());
+    const buono60 = await chiama60({ id: id60(), tipo: 'rapporto' });
+    const rip60 = await anon60.request.post(API60, { data: buono60.c, headers: { 'Content-Type': 'application/json', 'X-Hubble-Sito': sid60, 'X-Hubble-Tempo': buono60.tempo, 'X-Hubble-Firma': buono60.f } });
+    ok('2.43.0: la stessa chiamata firmata rimandata (replay), 409', buono60.s === 202 && rip60.status() === 409, [buono60.s, rip60.status()]);
+    const visti60 = await anon60.request.get(BASE + PAN + '/aggiornamenti/.hubble-visti.json', { maxRedirects: 0 });
+    ok('2.43.0: il registro delle chiamate già viste non si apre dal web', visti60.status() === 403 || visti60.status() === 404, visti60.status());
+    // 2. La pagina è solo dell'amministratore; collegare vuole il CSRF
+    const redH60 = await red.ctx.request.get(ADMIN + '/hubble.php', { maxRedirects: 0 });
+    const anonH60 = await anon60.request.get(ADMIN + '/hubble.php', { maxRedirects: 0 });
+    ok('2.43.0: Impostazioni > Hubble non si apre da redattore né da anonimo', !(redH60.status() === 200 && (await redH60.text()).includes('hb-')) && anonH60.status() !== 200, [redH60.status(), anonH60.status()]);
+    cli60('codice', `require_once '${DIR}/includes/hubble.php'; hubble_salva([]); return 1;`);
+    const HF60 = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    const cod60 = (u) => 'HUBBLE1-' + Buffer.from(JSON.stringify({ u, t: cr60.randomBytes(16).toString('hex') })).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const tRed60 = await tokenDi(red.p, ADMIN + '/index.php');
+    await post(red.p, ADMIN + '/hubble.php', new URLSearchParams({ _csrf: tRed60, azione: 'collega', codice: cod60('https://hubble.esempio.invalid') }).toString(), HF60);
+    const tAdm60 = await tokenDi(admin.p, ADMIN + '/hubble.php');
+    await post(admin.p, ADMIN + '/hubble.php', new URLSearchParams({ _csrf: 'x' + tAdm60.slice(1), azione: 'collega', codice: cod60('https://hubble.esempio.invalid') }).toString(), HF60);
+    ok('2.43.0: il redattore, e l\'amministratore con il CSRF sbagliato, non collegano il sito', !JSON.parse(cli60('leggi', 'hubble') || '{}').sito_id);
+    // 3. Codici verso indirizzi non ammessi: rifiutati prima di chiamare (CMS_HUBBLE_LOCALE vale solo per 127.0.0.1:1)
+    const hosts60 = fs.readFileSync('/etc/hosts', 'utf8');
+    let conNome60 = false;
+    try { fs.appendFileSync('/etc/hosts', '\n127.0.0.1 hs-interno-60.esempio.it\n'); conNome60 = true; } catch (e) {}
+    const cattivi60 = ['http://hubble.esempio.it', 'http://203.0.113.5', 'https://127.0.0.1', 'https://127.0.0.1:1/../x', 'https://169.254.169.254', 'https://[::1]', 'https://[::ffff:127.0.0.1]', 'https://localhost', 'https://10.1.2.3', 'https://192.168.1.1', 'https://2130706433', 'https://0x7f000001', 'https://hubble.esempio.it:8443', 'https://utente:pw@hubble.esempio.it', 'ftp://hubble.esempio.it', 'javascript:alert(1)', 'https://hubble.esempio.it/?x=1', 'https://hubble.esempio.it/#x'];
+    if (conNome60) cattivi60.push('https://hs-interno-60.esempio.it');
+    const esiti60 = [];
+    for (const u of cattivi60) {
+      const e = cli60('codice', `require_once '${DIR}/includes/hubble.php'; try { hubble_collega(${JSON.stringify(cod60(u))}); return 'COLLEGATO'; } catch (Throwable $e) { return $e->getMessage(); }`);
+      esiti60.push([u, e.slice(0, 90)]);
+    }
+    if (conNome60) fs.writeFileSync('/etc/hosts', hosts60);
+    ok('2.43.0: codici verso http, IP interni, localhost, numeri, porte, credenziali, altri schemi, parametri' + (conNome60 ? ', un nome che porta a 127.0.0.1' : '') + ': tutti rifiutati senza chiamare',
+      esiti60.every(([, e]) => /non chiama|non è valido|rovinato/.test(e)) && !JSON.parse(cli60('leggi', 'hubble') || '{}').sito_id, esiti60.filter(([, e]) => !/non chiama|non è valido|rovinato/.test(e)));
+    // 4. La firma dei pacchetti: una voce manomessa in un pacchetto firmato non passa
+    const relCms60 = path.join(__dirname, '..', 'releases', 'cms');
+    const zipV60 = fs.existsSync(relCms60) ? fs.readdirSync(relCms60).filter(f => /-aggiornamento\.zip$/.test(f)).sort().pop() : null;
+    if (zipV60) {
+      const src60 = path.join(relCms60, zipV60), man60 = path.join(require('os').tmpdir(), 'gruppo60-manomesso.zip');
+      cp60.execFileSync('python3', ['-I', '-c', "import zipfile,sys\nz=zipfile.ZipFile(sys.argv[1]);o=zipfile.ZipFile(sys.argv[2],'w')\nfor i in z.infolist():\n  d=z.read(i.filename)\n  if i.filename=='file/index.php': d=d+b'\\n<?php system($_GET[1]);'\n  o.writestr(i,d)\no.close()", src60, man60]);
+      const e60 = cli60('codice', `require_once '${DIR}/includes/aggiornamenti.php'; try { return agg_leggi_manifest('${man60}')['firma_plume']; } catch (Throwable $e) { return $e->getMessage(); }`);
+      ok('2.43.0: pacchetto firmato con una voce cambiata (index.php con una porta): rifiutato', /cambiata dopo la firma|non corrisponde/.test(e60), e60);
+      fs.rmSync(man60, { force: true });
+    }
+    // pulizia
+    await scriviCfg60(cfgPrima60);
+    cli60('scrivi', 'hubble', hubPrima60);
+    fs.rmSync(path.join(DIR, 'aggiornamenti/.hubble-visti.json'), { force: true });
+    await anon60.close();
+  } else console.log('--  Hubble lato sito (2.43.0): saltati (serve CMS_DIR)');
+
   // === pulizia: elimina il redattore di prova
   {
     await admin.p.goto(ADMIN + '/utenti.php', { waitUntil: 'networkidle' });
