@@ -16,7 +16,7 @@ Di solito non si carica da solo: tools/consegna.py lo unisce all'aggiornamento d
 
 Il pacchetto, applicato a un plumeCMS: nome e descrizioni del sito, Stile del sito, header e footer (predefiniti),
 menu Principale e Piede, le pagine home, funzionalita, temi, documentazione, installazione, scarica,
-domande-frequenti, plumecms-wordpress (2.35.0); SEO e AEO (voce "seo": nome nei titoli, descrizione, Organizzazione, Persona); i file da scaricare in uploads/scaricabili/ (si aprono da /scarica/<nome>/) e le immagini
+domande-frequenti, plumecms-wordpress (2.35.0), console-hubble (2.44.0); SEO e AEO (voce "seo": nome nei titoli, descrizione, Organizzazione, Persona); i file da scaricare in uploads/scaricabili/ (si aprono da /scarica/<nome>/) e le immagini
 in uploads/plumecms/. Le altre pagine del sito restano dove sono, fuori dal menu.
 """
 import hashlib
@@ -139,12 +139,15 @@ IN_BREVE = {
     'plumecms-wordpress': 'plumeCMS e WordPress sono due CMS gratuiti in PHP e MySQL. plumeCMS ha già dentro editor visuale, newsletter '
                           'con automazioni, form, SEO e AEO e il collegamento con la tua AI, senza plugin. WordPress ha in più un '
                           'ecosistema enorme di temi e plugin, una comunità mondiale e tantissimi professionisti che lo conoscono.',
+    'console-hubble': 'Hubble è la console gratuita per chi segue più siti fatti con plumeCMS, anche su hosting diversi. In una pagina '
+                      'vedi aggiornamenti, sicurezza, visite, motori di ricerca, sito online e certificato di ognuno, e ricevi un\'email '
+                      'quando qualcosa non va. Il sito si collega con un codice e manda solo numeri tecnici, mai i dati dei visitatori.',
 }
 # La descrizione generale del sito e dell'Organizzazione (SEO e AEO), la stessa della home.
 IN_BREVE_SITO = 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'
 PAROLA_CHIAVE = {'home': 'CMS italiano', 'funzionalita': 'funzionalità CMS', 'temi': 'temi CMS', 'documentazione': 'manuale CMS',
                  'installazione': 'installare un CMS', 'scarica': 'CMS gratuito', 'domande-frequenti': 'plumeCMS',
-                 'plumecms-wordpress': 'alternativa a WordPress'}
+                 'plumecms-wordpress': 'alternativa a WordPress', 'console-hubble': 'console per più siti'}
 
 
 def seo_pagina(slug, **campi):
@@ -213,7 +216,10 @@ def home():
     riq = lambda f: w('riquadro_icona', icona=f[0], titolo=f[1], testo=f[2], link={'url': f[3], 'nuova': False}, livello='h3', vista='impilata', allineamento={'d': 'left'})
     p.sezione([[titolo('Tutto quello che serve, *già dentro.*', 'Nello zaino', 'Niente da installare a parte, niente abbonamenti da ricordare.', centro=True)]], **spazi(80, 8))
     p.sezione([[riq(funzioni[0])], [riq(funzioni[1])], [riq(funzioni[2])]], **spazi(24, 0))
-    p.sezione([[riq(funzioni[3])], [riq(funzioni[4])], [riq(funzioni[5])]], **spazi(24, 80))
+    p.sezione([[riq(funzioni[3])], [riq(funzioni[4])], [riq(funzioni[5])]], **spazi(24, 40))
+    # 2.44.0: una riga (non un riquadro: la griglia resta di sei) verso la pagina della console Hubble.
+    p.sezione([[ricco('<p style="text-align:center">Segui i siti dei tuoi clienti? Con <a href="/console-hubble/">Hubble, la console dei siti</a>, '
+                      'li controlli tutti da una pagina sola, gratis fino a 3 siti.</p>')]], larghezza='stretta', **spazi(0, 80))
     # Il ritorno.
     p.sezione([[w('invito_libero', icona='razzo', titolo='Il tuo sito può essere online stasera.', livello='h2',
                   testo='Scarica plumeCMS, caricalo sul server e rispondi a cinque domande. Se ti blocchi c\'è il manuale d\'uso, con le schermate. '
@@ -322,7 +328,8 @@ def funzionalita():
           '<li>Gli aggiornamenti arrivano anche da soli, di notte, all\'ora che scegli: copia prima, controllo dopo, ritorno indietro se serve, e un\'email con l\'esito. Ogni giorno il sito controlla anche che i suoi file siano quelli originali e ti avvisa se qualcuno li ha toccati.</li>'
           '<li>La copia del sito, con un clic: la scarichi, la tieni da parte, e se serve la rimetti al suo posto o su un altro spazio, anche con un database diverso. Se il ripristino non può riuscire, niente si cancella: il sito resta com\'era e il pannello dice perché.</li>'
           '<li>Cambia database: sposti tutto il sito su un altro database, anche su un altro server, con una barra di avanzamento; il pannello conta le righe, passa al nuovo solo se tornano e il database di prima resta intatto.</li>'
-          '<li>Pulizia: il pannello ti dice quanto pesano copie vecchie, log, versioni, cestino, registri del database e immagini non usate, e ti fa togliere tutto o solo una parte, dopo un riepilogo.</li></ul>']),
+          '<li>Pulizia: il pannello ti dice quanto pesano copie vecchie, log, versioni, cestino, registri del database e immagini non usate, e ti fa togliere tutto o solo una parte, dopo un riepilogo.</li>'
+          '<li>Segui più siti? Collegali a <a href="/console-hubble/">Hubble, la console dei siti</a>: aggiornamenti, sicurezza, visite e motori di ricerca di tutti in una pagina, con un\'email quando qualcosa non va.</li></ul>']),
     ]
     for i, (ancora, img, tit, testo) in enumerate(blocchi):
         foto = [immagine(img, 'plumeCMS: ' + tit)]
@@ -560,6 +567,7 @@ def faq():
         ('Posso mettere gli orari di apertura e dire se adesso sono aperto?', 'Sì. Nell\'editor c\'è il widget Orari di apertura: scrivi gli orari di ogni giorno e le ferie, e il sito dice da solo "Aperto ora" o "Chiuso, apre domani alle 9:00". Gli orari entrano anche nei dati che Google sa leggere.'),
         ('Cosa sono gli addon?', 'Funzioni in più che arrivano con plumeCMS e accendi solo se ti servono, in Impostazioni > Addon: prenotazioni, eventi con iscrizione, raccolta recensioni, vetrina prodotti, statistiche senza cookie, area riservata, corsi online, copia del sito altrove, test e questionari, AI collegate e il collegamento al CRM Ads Evolution. Spento, un addon sparisce dal sito ma i suoi dati restano.'),
         ('Posso collegare il sito al mio CRM?', 'Sì, al CRM Ads Evolution, con l\'addon che porta il suo nome. Nel CRM copi l\'indirizzo e il segreto, nel sito li incolli e premi "Manda un contatto di prova". Da lì ogni form compilato con la privacy spuntata arriva nel CRM come contatto, con i suoi campi e il form che ha compilato. Se il CRM non risponde, il sito riprova da solo.'),
+        ('Seguo più siti: c\'è un posto unico per controllarli?', 'Sì: Hubble, la console dei siti. Colleghi i siti dei tuoi clienti, anche su hosting diversi, e in una pagina vedi aggiornamenti, sicurezza, visite, motori di ricerca, sito online e certificato di ognuno, con un\'email quando qualcosa non va. Fino a 3 siti è gratis. Tutto è spiegato nella pagina Hubble, la console dei siti.'),
         ('Posso far prenotare un appuntamento dal sito?', 'Sì, con l\'addon Prenotazioni e appuntamenti. Scrivi i servizi, chi li fa e i suoi orari: chi visita sceglie fra i posti davvero liberi, riceve la conferma per email e il promemoria il giorno prima. Tu vedi tutto nell\'agenda del pannello.'),
         ('Posso vendere i miei prodotti?', 'Sì, con l\'addon Vetrina prodotti: catalogo, varianti, carrello e ordini che arrivano per email e nel pannello. Il pagamento è con bonifico, alla consegna o con il tuo link PayPal.me o Stripe: per ora non c\'è il pagamento con carta direttamente sul sito.'),
         ('Posso dare un ebook a chi si iscrive?', 'Sì. In Download carichi il file con la spunta Riservato; nel form, in Dopo l\'invio, scegli "Dopo la conferma, dai questo file". Chi compila riceve l\'email di conferma e, appena conferma, il link personale per scaricarlo. Il file non ha un indirizzo pubblico.'),
@@ -567,7 +575,8 @@ def faq():
         ('Posso costruirmi un tema mio?', 'Sì: c\'è un manuale apposta, con un tema d\'esempio completo da smontare e rifare tuo.'),
     ]
     p.sezione([[w('faq', voci=[{'domanda': d, 'risposta': r} for d, r in voci], prima_aperta=True)]], larghezza='stretta', **spazi(24, 56))
-    p.sezione([leggi_anche(('plumeCMS e WordPress a confronto', '/plumecms-wordpress/'), ('I manuali', '/documentazione/'), ('Scarica plumeCMS', '/scarica/'))],
+    p.sezione([leggi_anche(('plumeCMS e WordPress a confronto', '/plumecms-wordpress/'), ('Hubble, la console dei siti', '/console-hubble/'),
+                           ('I manuali', '/documentazione/'), ('Scarica plumeCMS', '/scarica/'))],
               larghezza='stretta', **spazi(8, 48))
     p.sezione([[w('invito_libero', icona='domanda', titolo='Non trovi la risposta?', livello='h2',
                   testo='Nel manuale d\'uso ogni capitolo finisce con "Se qualcosa non va", e in fondo ci sono i problemi più frequenti.',
@@ -632,6 +641,136 @@ def confronto():
                 **seo_pagina('plumecms-wordpress'))
 
 
+# 2.44.0, richiesta di Danilo: "una sezione a parte sul sito plumeCMS che parli di questa funzione pazzesca". Hubble, la console per i
+# tecnici che seguono più siti. L'indirizzo è /console-hubble/ e non /hubble/: /hubble/ è dove vivono le pagine della console (addon
+# hubble, su hubble.plumecms.it); con lo stesso indirizzo qui, chi accendesse l'addon su questo sito non vedrebbe più la pagina, e due
+# indirizzi uguali su due siti confondono. "console-hubble" dice anche a chi cerca cos'è. Prezzi oltre i 3 siti: non decisi, non se ne parla.
+HUBBLE_URL = 'https://hubble.plumecms.it/hubble/'
+HUBBLE_REGISTRATI = 'https://hubble.plumecms.it/hubble/registrati/'
+
+
+def hubble():
+    p = Pagina('console-hubble')
+    # Prospettiva (regola delle aperture: la lingua delle aperture del sito, cambia solo la disposizione): la schermata vera
+    # della console nella finestra di vetro, in bianco e nero con il velo, come le altre.
+    p.sezione([[w('hero', disposizione='prospettiva',
+                  occhiello='Hubble · la console dei tuoi siti',
+                  titolo='Tutti i tuoi siti, *in un colpo d\'occhio.*',
+                  testo='Segui i siti dei tuoi clienti, anche su hosting diversi, da una pagina sola: aggiornamenti, sicurezza, visite, '
+                        'motori di ricerca e certificato. Se qualcosa non va, ti arriva un\'email. Gratis fino a 3 siti.',
+                  pulsanti=[{'testo': 'Crea un account gratuito', 'link': HUBBLE_REGISTRATI, 'stile': 'viola'},
+                            {'testo': 'Entra', 'link': HUBBLE_URL, 'stile': 'filo'}],
+                  immagine=U + 'console-elenco.webp', etichetta_onda='Ogni 5 minuti', barre=[])]], **spazi(64, 48))
+    p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["console-hubble"]}</p>')]], larghezza='stretta', **spazi(16, 32))
+    # Il problema in cui si riconosce chi segue più siti.
+    p.sezione([(45, [titolo('Segui più siti? *Smetti di aprire un pannello alla volta.*', 'Per chi lavora sui siti degli altri',
+                            'Tecnici, agenzie, chi cura il sito di qualche cliente: la mattina vuoi sapere se tutti i siti stanno bene, '
+                            'senza entrare in ognuno.')]),
+               (55, [w('elenco_icone', voci=[
+                   {'testo': 'Quale sito è rimasto indietro con gli aggiornamenti?', 'icona': 'croce-cerchio', 'link': ''},
+                   {'testo': 'Qualcuno ha toccato i file di un sito?', 'icona': 'croce-cerchio', 'link': ''},
+                   {'testo': 'Quel sito è giù da stanotte e nessuno se n\'è accorto', 'icona': 'croce-cerchio', 'link': ''},
+                   {'testo': 'Il certificato HTTPS scade la settimana prossima', 'icona': 'croce-cerchio', 'link': ''},
+                   {'testo': 'Il cliente chiede "come va il sito?" e tu devi andare a guardare', 'icona': 'croce-cerchio', 'link': ''}],
+                   divisore=True)])],
+              allineamento_verticale='center', **tinta(), **spazi(72, 72))
+    # Cosa vede il tecnico: cinque semafori per sito, poi il dettaglio.
+    vede = [('freccia-ricarica', 'Aggiornamenti', 'La versione di ogni sito, quella nuova da installare e com\'è andato l\'ultimo aggiornamento, anche quelli automatici di notte.'),
+            ('scudo-spunta', 'Sicurezza', 'File del CMS diversi da quelli ufficiali, accessi sbagliati, indirizzi bloccati, amministratori senza il secondo codice.'),
+            ('globo', 'Online', 'La console apre la home di ogni sito ogni 5 minuti e misura quanto ci mette a rispondere.'),
+            ('lucchetto', 'Certificato', 'Quanti giorni mancano alla scadenza del certificato HTTPS, e se è valido.'),
+            ('grafico-su', 'Statistiche', 'Le visite di oggi, della settimana e del mese, le pagine più viste e da dove arrivano.'),
+            ('cerca', 'Motori di ricerca', 'Sito nascosto per sbaglio, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati.')]
+    riq = lambda v: w('riquadro_icona', icona=v[0], titolo=v[1], testo=v[2], livello='h3', vista='impilata', allineamento={'d': 'left'})
+    p.sezione([[titolo('Cosa vedi, *per ogni sito.*', 'La console',
+                       'Ogni sito ha cinque semafori, con un segno e una parola, non solo un colore. Un clic sul nome e hai il dettaglio.', centro=True)]],
+              ancora='cosa-vedi', **spazi(80, 8))
+    p.sezione([[riq(vede[0])], [riq(vede[1])], [riq(vede[2])]], **spazi(24, 0))
+    p.sezione([[riq(vede[3])], [riq(vede[4])], [riq(vede[5])]], **spazi(24, 48))
+    p.sezione([(55, [immagine('console-numeri.webp', 'Hubble: statistiche, motori di ricerca, online e certificato di un sito, nella console')]),
+               (45, [titolo('Ti scriviamo noi, *quando serve.*', livello='h2'),
+                     ricco('Le email arrivano solo a te, una per ogni evento, non a ogni controllo:',
+                           '<ul><li>un aggiornamento non riuscito o tornato indietro;</li>'
+                           '<li>file del CMS cambiati, che possono voler dire un attacco;</li>'
+                           '<li>il sito nascosto ai motori di ricerca;</li>'
+                           '<li>il sito giù da più di 10 minuti, e poi quando torna online;</li>'
+                           '<li>il certificato che scade fra 30 giorni e fra 7.</li></ul>')])],
+              allineamento_verticale='center', **spazi(48, 72))
+    # Come si collega un sito.
+    p.sezione([[titolo('Un sito si collega *in tre passi.*', 'Collegare un sito', centro=True),
+                w('passi', voci=[
+                    {'titolo': 'Crei il codice nella console', 'testo': 'Nella pagina dei tuoi siti premi Aggiungi un sito: compare un codice che comincia con HUBBLE1-. Vale 48 ore e una volta sola.'},
+                    {'titolo': 'Lo incolli nel pannello del sito', 'testo': 'Nel pannello del sito, in Impostazioni > Hubble, incolli il codice e premi Collega. Lo fai tu o chi gestisce il sito: è il suo consenso.'},
+                    {'titolo': 'Il sito compare nella console', 'testo': 'Dopo pochi minuti arriva il primo rapporto. Da lì il sito manda i suoi numeri una volta al giorno, e subito dopo un problema grave.'}]),
+                ricco('<p style="text-align:center">Il sito deve avere plumeCMS 2.43.0 o più nuovo. Si scollega quando si vuole, dalla console o dal pannello del sito.</p>')]],
+              ancora='collegare', **tinta(), **spazi(72, 72))
+    # Due soli comandi e i pacchetti firmati.
+    p.sezione([(45, [titolo('Due soli comandi. *Il resto lo fa il sito.*', 'Dalla console',
+                            'Dalla console chiedi al sito solo due cose: niente altro può arrivargli da lì.'),
+                     ricco('<ul><li><strong>Aggiorna ora</strong>: il sito scarica da solo l\'ultima versione ufficiale da plumecms.it, controlla la firma, '
+                           'fa la copia di sicurezza, controlla dopo e, se qualcosa non va, torna com\'era.</li>'
+                           '<li><strong>Chiedi il rapporto</strong>: il sito manda subito i numeri aggiornati.</li></ul>',
+                           'La console non cambia pagine, contenuti o impostazioni, e non manda file al sito. Ogni versione di plumeCMS è '
+                           'firmata: da solo il sito installa soltanto i pacchetti con la firma giusta.')]),
+               (55, [immagine('console-sito.webp', 'Hubble: il dettaglio di un sito con i pulsanti Aggiorna ora e Chiedi il rapporto adesso')])],
+              allineamento_verticale='center', ancora='comandi', **spazi(72, 72))
+    # Sicurezza e dati: cosa passa e cosa no.
+    p.sezione([[titolo('Cosa passa, *e cosa no.*', 'Sicurezza e dati',
+                       'Il sito manda alla console solo numeri e dati tecnici, firmati con un segreto che conoscono solo loro due.', centro=True)]],
+              larghezza='stretta', ancora='dati', **tinta(), **spazi(72, 8))
+    p.sezione([[titolo('Passa', livello='h3'),
+                w('elenco_icone', voci=[{'testo': t, 'icona': 'spunta', 'link': ''} for t in [
+                    'La versione di plumeCMS e di PHP',
+                    'Com\'è andato l\'ultimo aggiornamento',
+                    'Quanti accessi sbagliati e quanti indirizzi bloccati',
+                    'Quanti amministratori, e quanti senza il secondo codice',
+                    'Quali file del CMS sono cambiati',
+                    'Le visite sommate, se le statistiche sono accese',
+                    'I controlli per i motori di ricerca']])],
+               [titolo('Non passa, mai', livello='h3'),
+                w('elenco_icone', voci=[{'testo': t, 'icona': 'croce-cerchio', 'link': ''} for t in [
+                    'I dati dei visitatori',
+                    'Gli iscritti alla newsletter e i contatti dei form',
+                    'I clienti e gli ordini',
+                    'Indirizzi email e indirizzi IP',
+                    'Password e testi delle pagine']]),
+                ricco('Nel pannello del sito, in Impostazioni > Hubble, <strong>Il rapporto com\'è adesso</strong> mostra esattamente quello che vede la console.')]],
+              **tinta(), **spazi(24, 72))
+    # Il cliente in sola lettura e il rapporto mensile (2.44.0).
+    p.sezione([[w('riquadro_icona', icona='occhio', titolo='Il cliente vede il suo sito', livello='h2', vista='impilata', allineamento={'d': 'left'},
+                  testo='Dal dettaglio del sito inviti il cliente con la sua email. Crea il suo account, con il secondo codice anche lui, '
+                        'e vede solo il suo sito, con i semafori e il dettaglio, senza pulsanti. L\'accesso lo togli con un clic.')],
+               [w('riquadro_icona', icona='documento', titolo='Il rapporto mensile, con il tuo logo', livello='h2', vista='impilata', allineamento={'d': 'left'},
+                  testo='Ogni mese un rapporto per il cliente, con il tuo logo: aggiornamenti, sicurezza, visite e motori di ricerca del mese. '
+                        'Lo stampi, lo mandi al cliente dalla console, oppure parte da solo il giorno 1.')]],
+              ancora='cliente', **spazi(72, 56))
+    # Domande frequenti (i dati FAQPage li scrive il widget).
+    domande = [
+        ('Quanto costa Hubble?', 'Con un account da tecnico colleghi fino a 3 siti gratis. Se ne segui di più, scrivici.'),
+        ('Cosa serve per collegare un sito?', 'Un sito fatto con plumeCMS 2.43.0 o più nuovo e l\'accesso al suo pannello da amministratore, tuo o di chi lo gestisce. Il sito può stare su qualsiasi hosting.'),
+        ('La console può cambiare il mio sito?', 'No. Può solo chiedere al sito di mandare il rapporto e di installare l\'ultima versione ufficiale di plumeCMS, che il sito scarica da solo da plumecms.it e installa solo se la firma è giusta. Pagine, contenuti e impostazioni restano nelle mani di chi gestisce il sito.'),
+        ('Il sito manda alla console i dati dei miei clienti?', 'No. Manda solo numeri e dati tecnici: versioni, aggiornamenti, accessi sbagliati, file cambiati, visite sommate, controlli per i motori di ricerca. Mai dati di visitatori, iscritti, clienti o contatti, mai indirizzi email o IP.'),
+        ('Come entro nella console?', 'Con email e password e con il codice a sei cifre di un\'app di autenticazione sul telefono: il secondo codice è obbligatorio per tutti, tecnici e clienti.'),
+        ('E se perdo il telefono?', 'Entri con uno degli otto codici di recupero che la console ti dà quando attivi il secondo codice: tienili in un posto sicuro. Se hai perso anche quelli, il secondo codice si può azzerare e lo attivi di nuovo.'),
+        ('Posso scollegare un sito?', 'Sì, quando vuoi: dal dettaglio del sito nella console oppure dal pannello del sito, in Impostazioni > Hubble. La console cancella i dati di quel sito; per ricollegarlo serve un codice nuovo.'),
+        ('Il cliente vede tutti i miei siti?', 'No. Il cliente che inviti vede solo il suo sito, in sola lettura, senza pulsanti.'),
+    ]
+    p.sezione([[titolo('Domande su Hubble', livello='h2', centro=True),
+                w('faq', voci=[{'domanda': d, 'risposta': r} for d, r in domande], prima_aperta=True)]],
+              larghezza='stretta', ancora='domande', **tinta(), **spazi(72, 56))
+    p.sezione([[w('invito_libero', icona='razzo', titolo='Collega i tuoi primi tre siti, gratis.', livello='h2',
+                  testo='Crei l\'account, attivi il secondo codice e colleghi il primo sito in pochi minuti. Hai già un account? Entra nella console.',
+                  pulsante_testo='Crea un account gratuito', link={'url': HUBBLE_REGISTRATI, 'nuova': False}),
+                pulsanti(('Entra nella console', HUBBLE_URL, 'filo'), centro=True)]],
+              larghezza='stretta', **spazi(72, 40))
+    p.sezione([leggi_anche(('Cosa sa fare plumeCMS', '/funzionalita/'), ('Domande frequenti', '/domande-frequenti/'), ('Scarica plumeCMS', '/scarica/'))],
+              larghezza='stretta', **spazi(16, 80))
+    return dict(slug='console-hubble', titolo='Hubble, la console dei siti', struttura=p.albero(),
+                seo_titolo='Hubble, la console per seguire più siti plumeCMS',
+                seo_descrizione='Hubble è la console gratuita per chi segue più siti plumeCMS: aggiornamenti, sicurezza, visite e motori di ricerca di tutti, con un\'email se qualcosa non va.',
+                **seo_pagina('console-hubble'))
+
+
 # ------------------------------------------------------------------ stile, header, footer, menu
 def editor_json():
     stile = {
@@ -674,7 +813,8 @@ def editor_json():
     header = {'versione': 1, 'elementi': [sez('plh01', [col('plh02', [
         wid('plh03', 'logo_sito', modo='entrambi', larghezza_immagine={'d': {'v': 32, 'u': 'px'}},
             senza_sottotitolo=True, maiuscolo=False, margine_sotto={'d': 0}),
-        wid('plh04', 'menu_nav', menu='posizione:principale', disposizione='orizzontale', spingi=True, collasso=960, hamburger_testo='Menu',
+        # 2.44.0: con la voce Hubble il menu sta su una riga solo da circa 1220 px; sotto diventa il pulsante Menu (prima 960).
+        wid('plh04', 'menu_nav', menu='posizione:principale', disposizione='orizzontale', spingi=True, collasso=1220, hamburger_testo='Menu',
             indicatore='linea', indicatore_colore='globale:primario', extra_testo='Scarica', extra_link='/scarica/', margine_sotto={'d': 0}),
         # Sul computer il pulsante; sul telefono la stessa voce sta in fondo al menu (extra_testo).
         wid('plh05', 'pulsanti', voci=[{'testo': 'Scarica', 'link': '/scarica/', 'stile': 'viola', 'nuova': False}], margine_sotto={'d': 0},
@@ -693,9 +833,11 @@ def editor_json():
     voce = lambda i, e, slug: {'id': i, 'etichetta': e, 'tipo': 'pagina', 'rif': slug, 'url': '', 'nuova': False, 'classi': '', 'figli': []}
     principale = [voce('plm01', 'Home', 'home'), voce('plm02', 'Funzionalità', 'funzionalita'), voce('plm03', 'Temi', 'temi'),
                   voce('plm04', 'Documentazione', 'documentazione'), voce('plm05', 'Installazione', 'installazione'),
+                  voce('plm07', 'Hubble', 'console-hubble'),  # 2.44.0: la console dei siti, la sua pagina
                   voce('plm06', 'Domande frequenti', 'domande-frequenti')]  # 2.35.0: anche nel menu principale (prima solo nel piede)
     piede = [voce('plp01', 'Funzionalità', 'funzionalita'), voce('plp02', 'Temi', 'temi'), voce('plp03', 'Installazione', 'installazione'),
-             voce('plp04', 'Domande frequenti', 'domande-frequenti'), voce('plp06', 'plumeCMS e WordPress', 'plumecms-wordpress'), voce('plp05', 'Scarica', 'scarica')]
+             voce('plp04', 'Domande frequenti', 'domande-frequenti'), voce('plp06', 'plumeCMS e WordPress', 'plumecms-wordpress'),
+             voce('plp07', 'Hubble, la console dei siti', 'console-hubble'), voce('plp05', 'Scarica', 'scarica')]
     link = lambda i, e, u: {'id': i, 'etichetta': e, 'tipo': 'link', 'rif': '', 'url': u, 'nuova': False, 'classi': '', 'figli': []}
     manuali = [link('plq00', 'Manuale d\'uso (PDF)', '/scarica/manuale-uso/'), link('plq02', 'Manuale dei temi (PDF)', '/scarica/manuale-temi/'),
                link('plq03', f'plumeCMS {VU} (zip)', f'/scarica/{SERIE}/'), link('plq04', 'Tema Lavagna (zip)', '/scarica/tema-lavagna/')]
@@ -708,7 +850,9 @@ def editor_json():
 
 
 # ------------------------------------------------------------------ file
-USATE = ['ai-collegate', 'form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
+# 2.44.0: le tre schermate della console Hubble (pagina /console-hubble/) non vengono da schermate.js: le fa sito-plumecms/schermate-hubble.js
+# su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
+USATE = ['console-elenco', 'console-sito', 'console-numeri', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
          'tema-cosmo', 'tema-aria', 'tema-bottega',
          'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu']
 
@@ -756,6 +900,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.44.0', 'Rapporto mensile per i clienti dalla console', ['Dalla console dei siti un rapporto ogni mese per ogni cliente, con il logo del tecnico: si stampa, si manda al cliente oppure parte da solo il giorno 1.']),
     ('2.43.0', 'Una console per tutti i tuoi siti', ['Chi segue più siti li collega a una console unica e vede aggiornamenti, sicurezza, visite e motori di ricerca di ognuno, con un avviso quando qualcosa non va. E ogni versione di plumeCMS ora è firmata: il sito installa solo quelle vere.']),
     ('2.42.0', 'Aggiornamenti automatici di notte', ['Il sito installa da solo le versioni nuove nell\'ora che scegli: prima fa una copia, poi controlla che tutto si apra e, se qualcosa non va, torna com\'era e te lo scrive. E controlla ogni giorno che i suoi file siano quelli originali.']),
     ('2.41.2', 'Aggiornamenti che passano da soli', ['Anche sugli hosting più severi l\'aggiornamento si installa con un solo Applica ora: il resto lo fa il pannello alla pagina dopo, senza niente da caricare a mano.']),
@@ -847,7 +992,11 @@ NOVITA_MOSTRATE = 6
 
 
 def note_versioni():
-    return '<ul>' + ''.join(f'<li><strong>{v}</strong>: {t}</li>' for v, t, voci in NOVITA[:NOVITA_MOSTRATE]) + '</ul>'
+    # 2.44.0: solo le versioni fino a quella che si costruisce (cms/VERSIONE), confrontate come numeri: le novità di una versione
+    # in lavorazione si scrivono prima, ed escono quando la VERSIONE arriva lì.
+    num = lambda x: tuple(int(n) for n in x.split('.'))
+    uscite = [x for x in NOVITA if num(x[0]) <= num(V)]
+    return '<ul>' + ''.join(f'<li><strong>{v}</strong>: {t}</li>' for v, t, voci in uscite[:NOVITA_MOSTRATE]) + '</ul>'
 
 
 def pagine_pdf(f):
@@ -893,7 +1042,7 @@ def main():
 
     # --senza-home: la home non va nel pacchetto. Serve finché il sito che lo riceve è sotto la 2.18.0: lì il pacchetto lo applica il
     # motore vecchio, che non conosce tieni_apertura e rimpiazzerebbe anche la hero.
-    pagine = ([] if '--senza-home' in sys.argv else [home()]) + [funzionalita(), temi(), documentazione({k: pagine_pdf(v) for k, v in pdf.items()}), installazione(), scarica(note_versioni()), faq(), confronto()]
+    pagine = ([] if '--senza-home' in sys.argv else [home()]) + [funzionalita(), temi(), documentazione({k: pagine_pdf(v) for k, v in pdf.items()}), installazione(), scarica(note_versioni()), faq(), confronto(), hubble()]
     nomi = []
     for pg in pagine:
         nome = f'pagine/{pg["slug"]}.json'

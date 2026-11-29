@@ -74,7 +74,8 @@ async function contrastoParole(pg) {
   }
   ok('resoconto: nome del sito, stile, header e footer, menu', /Impostazioni del sito/.test(log) && /Stile del sito aggiornato/.test(log) && /Header e footer: 2/.test(log) && /Menu di navigazione: 3/.test(log), log.slice(0, 300));
   // 2.35.0: otto pagine (la nuova plumeCMS e WordPress a confronto)
-  ok('resoconto: ' + (conHome ? 'otto pagine' : 'sette pagine, la home resta quella del sito'), (log.match(/^Pagina \//gm) || []).length === (conHome ? 8 : 7) && (conHome || !/^Pagina \/home\//m.test(log)));
+  // 2.44.0: nove pagine (la nuova Hubble, la console dei siti)
+  ok('resoconto: ' + (conHome ? 'nove pagine' : 'otto pagine, la home resta quella del sito'), (log.match(/^Pagina \//gm) || []).length === (conHome ? 9 : 8) && (conHome || !/^Pagina \/home\//m.test(log)));
   if (cmsNelPacchetto) {
     // 2.1.0, il pacchetto unico: nello stesso giro anche il codice del CMS.
     ok(`pacchetto unico: il CMS è passato alla ${V} (VERSIONE e pannello Informazioni)`, fs.readFileSync(path.join(DIR, 'VERSIONE'), 'utf8').trim() === V
@@ -90,7 +91,7 @@ async function contrastoParole(pg) {
   // Con la hero tenuta (2.18.0, "l'apertura resta quella del sito") il titolo della home è quello del sito, non quello del pacchetto.
   const tenuta = /l'apertura resta quella del sito/.test(log);
   const pagine = [...(conHome ? [['/', tenuta ? /./ : /leggero come una piuma/i]] : []), ['/funzionalita/', /vuoto/], ['/temi/', /Cambia vestito/], ['/documentazione/', /da leggere anche offline/],
-    ['/installazione/', /Installalo in 5 minuti/], ['/scarica/', new RegExp('Scarica plumeCMS ' + V.replace(/\./g, '\\.') + '$')], ['/domande-frequenti/', /Domande frequenti/], ['/plumecms-wordpress/', /plumeCMS e WordPress, a confronto/]];
+    ['/installazione/', /Installalo in 5 minuti/], ['/scarica/', new RegExp('Scarica plumeCMS ' + V.replace(/\./g, '\\.') + '$')], ['/domande-frequenti/', /Domande frequenti/], ['/plumecms-wordpress/', /plumeCMS e WordPress, a confronto/], ['/console-hubble/', /Tutti i tuoi siti, in un colpo d'occhio/i]];
   for (const [u, re] of pagine) {
     const r = await v.goto(B + u, { waitUntil: 'networkidle' });
     const h1 = (await v.locator('h1').first().innerText({ timeout: 15000 }).catch(async () => 'senza h1: ' + (await v.title()) + ' | ' + (await v.locator('body').innerText()).slice(0, 300))).replace(/\s+/g, ' ');
@@ -237,6 +238,8 @@ async function contrastoParole(pg) {
     // 2.42.0: con sei novità mostrate la 2.40.1 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
     if ((([a, b]) => a > 2 || (a === 2 && b >= 43))(V.split('.').map(Number))) ok('Scarica (2.43.0): fra le novità la console', r && r.voci.some(x => /^2\.43\.0: Una console per tutti i tuoi siti/.test(x)), r && r.voci);
+    if ((([a, b]) => a > 2 || (a === 2 && b >= 44))(V.split('.').map(Number))) ok('Scarica (2.44.0): fra le novità il rapporto mensile della console', r && r.voci.some(x => /^2\.44\.0: Rapporto mensile per i clienti dalla console/.test(x)), r && r.voci);
+    else ok('Scarica: le novità di una versione non ancora uscita (2.44.0 con VERSIONE ' + V + ') non si vedono', r && !r.voci.some(x => /^2\.44\.0/.test(x)), r && r.voci);
     ok('Scarica: le novità finiscono non oltre il riquadro Cosa serve', r && r.fondo <= r.sinistra + 2, r && { fondo: r.fondo, sinistra: r.sinistra }); }
   // 2.6.0: il blocco del pannello più chiaro in Funzionalità, con la sua schermata caricata; il logo di header e footer dallo Stile.
   await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
@@ -303,7 +306,8 @@ async function contrastoParole(pg) {
       '/documentazione/': ['Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
       '/scarica/': ['Scarica plumeCMS: CMS gratuito e open source', null],
       '/domande-frequenti/': ['Domande frequenti su plumeCMS: hosting, AI, sicurezza', 'plumeCMS è gratis? Funziona con ChatGPT e Claude? Che hosting serve? Le risposte alle domande più frequenti, con i requisiti veri.'],
-      '/plumecms-wordpress/': ['plumeCMS e WordPress a confronto: cosa cambia', null] };
+      '/plumecms-wordpress/': ['plumeCMS e WordPress a confronto: cosa cambia', null],
+      '/console-hubble/': ['Hubble, la console per seguire più siti plumeCMS', 'Hubble è la console gratuita per chi segue più siti plumeCMS: aggiornamenti, sicurezza, visite e motori di ricerca di tutti, con un\'email se qualcosa non va.'] };
     const lung = [];
     for (const [u, [t, d]] of Object.entries(attesi)) {
       if (u === '/' && !conHome) continue;
@@ -313,7 +317,7 @@ async function contrastoParole(pg) {
       ok(`2.35.0: ${u} ha il titolo per Google nuovo` + (d ? ' e la descrizione nuova' : ''), titolo === t && (!d || descr === d), [titolo, descr]);
     }
     ok('2.35.0: titoli fra 30 e 60 caratteri, descrizioni fra 70 e 160', lung.every(([, t, d]) => t >= 30 && t <= 60 && d >= 70 && d <= 160), lung);
-    const slugs = ['home', 'funzionalita', 'temi', 'documentazione', 'installazione', 'scarica', 'domande-frequenti', 'plumecms-wordpress'];
+    const slugs = ['home', 'funzionalita', 'temi', 'documentazione', 'installazione', 'scarica', 'domande-frequenti', 'plumecms-wordpress', 'console-hubble'];
     const righe = slugs.map(s => cliP('pagina', s));
     ok('2.35.0: In breve (40-60 parole) e parola chiave su tutte le pagine del pacchetto', righe.every(r => r.tldr && r.tldr.split(/\s+/).length >= 40 && r.tldr.split(/\s+/).length <= 60 && r.keyword_target), righe.map(r => [r.tldr && r.tldr.split(/\s+/).length, r.keyword_target]));
     if (conHome) {
@@ -348,7 +352,7 @@ async function contrastoParole(pg) {
     ok('2.35.0: il confronto ha WebPage e FAQPage nel JSON-LD', gc.some(x => x['@type'] === 'WebPage') && gc.some(x => x['@type'] === 'FAQPage'), gc.map(x => x['@type']));
     ok('2.35.0: il confronto è nel menu del piede', await v.locator('footer a[href$="/plumecms-wordpress/"]').count() >= 1);
     const vociP = (await v.locator('header nav a').allInnerTexts()).map(x => x.trim()).filter(Boolean);
-    ok('2.35.0: "Domande frequenti" nel menu principale, che resta corto (7 voci al massimo)', vociP.some(x => /^Domande frequenti$/i.test(x)) && new Set(vociP.map(x => x.toLowerCase())).size <= 7, vociP);
+    ok('2.35.0: "Domande frequenti" nel menu principale, che resta corto (8 voci al massimo dalla 2.44.0, con Hubble)', vociP.some(x => /^Domande frequenti$/i.test(x)) && new Set(vociP.map(x => x.toLowerCase())).size <= 8, vociP);
     for (const u of ['/temi/', '/documentazione/', '/scarica/']) {
       await v.goto(B + u, { waitUntil: 'networkidle' });
       ok(`2.35.0: ${u} finisce con "Leggi anche" verso altre pagine`, /Leggi anche/.test(await v.locator('.ed-pagina').innerText()) && await v.locator('.ed-pagina a.btn-filo, .ed-pagina .ed-pulsanti a').count() >= 2);
@@ -359,6 +363,68 @@ async function contrastoParole(pg) {
     ok('2.35.0: llms.txt con la sezione Pagine (le pagine del pacchetto con il loro In breve), senza Glossario e senza sezioni vuote', /\n## Pagine\n/.test(llms) && /\/funzionalita\/\): plumeCMS ha già dentro/.test(llms) && /\/plumecms-wordpress\/\)/.test(llms) && !/glossario/i.test(llms) && !/Guide complete/.test(llms), llms.slice(0, 300));
     const cfg = cliP('seo_cfg');
     ok('2.35.0: in SEO e AEO il nome nei titoli è "plumeCMS" e la Persona non ha dati inventati', cfg.titolo.sito === 'plumeCMS' && cfg.persona.nome === 'Danilo Failli' && cfg.persona.sameas === '' && cfg.persona.immagine === '' && cfg.persona.credenziale === '', [cfg.titolo.sito, cfg.persona]);
+  }
+  // === 2.44.0: la pagina di Hubble, la console dei siti (richiesta di Danilo: "una sezione a parte sul sito plumeCMS")
+  {
+    const grafoH = async (u) => { const h = await (await v.request.get(B + u)).text(); const m = h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/); try { return m ? JSON.parse(m[1])['@graph'] : []; } catch (e) { return []; } };
+    await v.goto(B + '/console-hubble/', { waitUntil: 'networkidle' });
+    await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } });
+    await v.waitForLoadState('networkidle'); await v.waitForTimeout(500);
+    const th = await v.locator('.ed-pagina').innerText();
+    ok('2.44.0 Hubble: l\'apertura è una di quelle del sito (Prospettiva), con la schermata della console', await v.locator('.ed-hero.ed-hero-prospettiva img[src*="console-elenco.webp"]').count() === 1);
+    ok('2.44.0 Hubble: pulsante principale "Crea un account gratuito" verso la registrazione della console', await v.locator('.ed-hero a.btn-viola[href="https://hubble.plumecms.it/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() === 1);
+    ok('2.44.0 Hubble: pulsante secondario "Entra" verso la console', await v.locator('.ed-hero a.btn-filo[href="https://hubble.plumecms.it/hubble/"]', { hasText: /^\s*Entra\s*$/ }).count() === 1);
+    ok('2.44.0 Hubble: "In breve" sotto l\'apertura', /In breve\.\s*Hubble è la console gratuita/.test(th));
+    ok('2.44.0 Hubble: cosa vede il tecnico (sei riquadri)', ['Aggiornamenti', 'Sicurezza', 'Online', 'Certificato', 'Statistiche', 'Motori di ricerca'].every(t => th.includes(t)) && await v.locator('#cosa-vedi').count() === 1);
+    ok('2.44.0 Hubble: le email quando qualcosa non va', /giù da più di 10 minuti/.test(th) && /fra 30 giorni e fra 7/.test(th));
+    const passiH = await v.locator('#collegare .passo').allInnerTexts();
+    ok('2.44.0 Hubble: un sito si collega in tre passi, con il codice HUBBLE1- e Impostazioni > Hubble', passiH.length === 3 && /HUBBLE1-/.test(passiH[0]) && /Impostazioni > Hubble/.test(passiH[1]) && /consenso/.test(passiH[1]), passiH);
+    ok('2.44.0 Hubble: solo due comandi (Aggiorna ora, Chiedi il rapporto) e i pacchetti firmati', /Aggiorna ora/.test(await v.locator('#comandi').innerText()) && /Chiedi il rapporto/.test(await v.locator('#comandi').innerText()) && /firma/.test(await v.locator('#comandi').innerText()));
+    ok('2.44.0 Hubble: cosa passa e cosa non passa mai (niente dati di visitatori, email e IP)', /Non passa, mai/.test(th) && /I dati dei visitatori/.test(th) && /Indirizzi email e indirizzi IP/.test(th));
+    ok('2.44.0 Hubble: il cliente in sola lettura e il rapporto mensile con il logo', /Il cliente vede il suo sito/.test(th) && /senza pulsanti/.test(th) && /Il rapporto mensile, con il tuo logo/.test(th) && /giorno 1/.test(th));
+    ok('2.44.0 Hubble: gratis fino a 3 siti, nessun prezzo', /fino a 3 siti/.test(th) && !/€|\beuro\b|al mese|\/mese|all'anno|a pagamento|abbonamento|\bpiano\b|\bpiani\b|prezzo/i.test(th));
+    ok('2.44.0 Hubble: nessun nome di aziende terze nella pagina', !/google|microsoft|authenticator|aegis|apple|amazon|cloudflare|brevo|wordpress/i.test(th), (th.match(/google|microsoft|authenticator|aegis|apple|amazon|cloudflare|brevo|wordpress/gi) || []));
+    ok('2.44.0 Hubble: niente trattini lunghi e niente caratteri a 4 byte nel testo', !/[—–]/.test(th) && !/[\u{10000}-\u{10FFFF}]/u.test(th));
+    const imgH = await v.evaluate(() => ['console-elenco', 'console-sito', 'console-numeri'].map(n => { const i = [...document.images].find(x => (x.currentSrc || x.src).includes(n + '.webp')); return i ? i.naturalWidth : 0; }));
+    ok('2.44.0 Hubble: le tre schermate della console caricate', imgH.every(x => x >= 1000), imgH);
+    const pesiH = [];
+    for (const n of ['console-elenco', 'console-sito', 'console-numeri']) pesiH.push(Math.round((await (await v.request.get(B + `/uploads/plumecms/${n}.webp`)).body()).length / 1024));
+    ok('2.44.0 Hubble: ogni schermata sotto 150 KB', pesiH.every(x => x < 150), pesiH.map(x => x + ' KB'));
+    const gh = await grafoH('/console-hubble/');
+    const fq = gh.find(x => x['@type'] === 'FAQPage');
+    const nomiH = fq ? fq.mainEntity.map(q => q.name) : [];
+    ok('2.44.0 Hubble: domande frequenti visibili e nei dati FAQPage, con WebPage', gh.some(x => x['@type'] === 'WebPage') && nomiH.length >= 6 && ['Quanto costa Hubble?', 'La console può cambiare il mio sito?', 'Il sito manda alla console i dati dei miei clienti?'].every(q => nomiH.includes(q) && th.includes(q)), nomiH);
+    ok('2.44.0 Hubble: la risposta sul costo non parla di prezzi', fq && !/€|euro|al mese|prezzo|abbonamento/i.test(fq.mainEntity.find(q => q.name === 'Quanto costa Hubble?').acceptedAnswer.text));
+    ok('2.44.0 Hubble: in fondo l\'invito a creare l\'account e "Leggi anche"', await v.locator('.ed-pagina a[href="https://hubble.plumecms.it/hubble/registrati/"]').count() >= 2 && /Leggi anche/.test(th));
+    const vociH = (await v.locator('header nav a').allInnerTexts()).map(x => x.trim()).filter(Boolean);
+    ok('2.44.0 Hubble: voce "Hubble" nel menu principale', await v.locator('header nav a[href$="/console-hubble/"]').count() >= 1 && vociH.some(x => /^Hubble$/i.test(x)), vociH);
+    ok('2.44.0 Hubble: nel menu del piede', await v.locator('footer a[href$="/console-hubble/"]').count() >= 1);
+    // Con la voce Hubble il menu sta su una riga da 1220 px (collasso del widget); sotto c'è il pulsante Menu, mai voci su due righe.
+    for (const larg of [1100, 1220, 1240, 1280]) {
+      const pm = await (await br.newContext({ viewport: { width: larg, height: 600 } })).newPage();
+      await pm.goto(B + '/console-hubble/', { waitUntil: 'networkidle' });
+      const st = await pm.evaluate(() => {
+        const bott = [...document.querySelectorAll('header details.mn-h summary')].find(b => b.getBoundingClientRect().width > 0);
+        if (bott) return 'pulsante Menu';
+        const vis = [...document.querySelectorAll('header nav.mn a')].filter(a => a.getBoundingClientRect().width > 0);
+        return [...new Set(vis.map(a => Math.round(a.getBoundingClientRect().top / 8)))].length === 1 ? 'una riga' : 'due righe';
+      });
+      ok(`2.44.0 Hubble: il menu a ${larg} px sta su una riga o diventa il pulsante Menu`, st !== 'due righe' && (larg >= 1240 ? st === 'una riga' : true), st);
+      await pm.close();
+    }
+    const telH = await (await br.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
+    await telH.goto(B + '/console-hubble/', { waitUntil: 'networkidle' });
+    ok('2.44.0 Hubble al telefono: niente scorrimento orizzontale', await telH.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await telH.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
+    await telH.close();
+    if (conHome) {
+      await v.goto(B + '/', { waitUntil: 'networkidle' });
+      ok('2.44.0 Hubble: la home rimanda alla pagina con una riga, la griglia resta di sei', await v.locator('.ed-pagina a[href$="/console-hubble/"]').count() >= 1 && await v.locator('.ed-pagina .ed-w-riquadro_icona').count() === 6);
+    }
+    await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
+    ok('2.44.0 Hubble: in Funzionalità una riga dentro la sicurezza, non un blocco nuovo (dieci caratteristiche)', await v.locator('#sicurezza a[href$="/console-hubble/"]').count() === 1 && await v.locator('#hubble, #console-hubble').count() === 0
+      && await v.locator('#editor, #partenza, #aspetto, #newsletter, #automazioni, #form, #seo, #social, #addon, #sicurezza').count() === 10);
+    await v.goto(B + '/domande-frequenti/', { waitUntil: 'networkidle' });
+    ok('2.44.0 Hubble: domanda frequente "Seguo più siti: c\'è un posto unico per controllarli?" con il rimando alla pagina', /Seguo più siti: c'è un posto unico per controllarli\?/.test(await v.locator('body').textContent()) && await v.locator('.ed-pagina a[href$="/console-hubble/"]').count() >= 1);
   }
   ok('nessun errore JavaScript sul sito', errV.length === 0, errV);
   await br.close();
