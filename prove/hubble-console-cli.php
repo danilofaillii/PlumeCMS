@@ -9,6 +9,8 @@
  *   online                      il giro frequente su tutti i siti (hc_giro_online(true))
  *   quotidiano                  il giro quotidiano (certificati e pulizia), con i certificati di nuovo da controllare
  *   config <costante> <valore>  aggiunge (o cambia) una define nel config.local.php
+ *   config-togli <costante>     toglie la define (se c'è)
+ *   crea <email> <ruolo> <password>   un account attivo con il secondo fattore già attivo (per gli attacchi)
  * Stampa una riga JSON.
  */
 [$dir, $azione, $a1, $a2] = array_pad(array_slice($argv, 1, 4), 4, '');
@@ -20,6 +22,12 @@ if ($azione === 'config') {
     $riga = "define('$a1', " . var_export(in_array($a2, ['true', 'false'], true) ? $a2 === 'true' : $a2, true) . ");";
     $s = preg_match("~^define\('$a1',.*$~m", $s) ? preg_replace("~^define\('$a1',.*$~m", $riga, $s) : rtrim($s) . "\n" . $riga . "\n";
     file_put_contents($f, $s);
+    $fuori(['ok' => true]);
+    exit;
+}
+if ($azione === 'config-togli') {
+    $f = "$dir/includes/config.local.php";
+    file_put_contents($f, preg_replace("~^define\\('$a1',.*\\n?~m", '', (string)file_get_contents($f)));
     $fuori(['ok' => true]);
     exit;
 }
@@ -43,6 +51,11 @@ switch ($azione) {
     case 'totp':
         $a = hc_account_per_email($a1);
         $fuori($a ? sicurezza_totp_codice(hc_totp_segreto($a), intdiv(time(), 30) + (int)$a2) : '');
+        break;
+    case 'crea':
+        $id = hc_account_crea($a1, 'Prova ' . $a2, $argv[5] ?? 'Console-Hubble-Prova-2026', $a2, 'attivo');
+        db()->prepare('UPDATE ' . tbl('hc_account') . ' SET totp_segreto = ?, totp_attivo = 1 WHERE id = ?')->execute([hc_cifra(sicurezza_totp_segreto()), $id]);
+        $fuori($id);
         break;
     case 'online': $fuori(hc_giro_online(true)); break;
     case 'quotidiano':
