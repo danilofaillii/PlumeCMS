@@ -112,7 +112,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.44.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.45.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -170,6 +170,20 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.45.0 (29-30 novembre, 22:45-00:10): **Hubble, presentazione e dettaglio dei problemi** (richieste di Danilo). Agente nella worktree
+agent-ae0bbda6b69570a8f, ramo `hubble-245` (22:46-23:50), unito da me con un fast-forward. `/hubble/` per chi non è entrato (e `/hubble/cos-e/`) è la
+presentazione: 12 riquadri, bordo rosso, esempio "Un lunedì di Marco", 3 passi, rapporto del mese, gratis fino a 3 siti senza prezzi, FAQ, 4 schermate
+WebP in `cms/addon/hubble/assets/hubble-*.webp` (`hc_foto()`); versione sempre visibile "Hubble su plumeCMS x.y.z" (`#hc-versione`); "Chiedi più siti"
+(`/hubble/piu-siti/`, tabella `hc_richieste`, una aperta per account, email all'indirizzo degli avvisi con Reply-To del tecnico e conferma al tecnico,
+riquadro nel pannello con "Chiudi senza alzare" che non scrive al tecnico, colonna "Siti consentiti" = `limite_siti` che accoglie la richiesta);
+`hc_problemi()` in console.php unica fonte dei semafori, ogni voce con categoria, gravità e "Cosa fare", prime 3 nell'elenco e tutte nel dettaglio,
+anche per il cliente. Scelte dell'agente: sesto semaforo "Motori di ricerca", giallo da 20 accessi sbagliati in 24 ore (era 50), giallo per
+aggiornamenti automatici spenti e amministratori nuovi negli ultimi 7 giorni. Sito: foto della console rifatte, `console-rapporto.webp` nuova, riga
+"più di 3 siti". Tecnico 59.13-59.17, manuale d'uso 43, `prove/prova-hubble-245.js` 108, gruppo 63 (39). Prove dell'agente sullo zip: install 38/38 radice
+e cartella, console 143/143, mensile 117/117, 245 108/108 radice e cartella, sito 175/175. Mie (`$S/v37/b245.sh`, 23:51-00:03): install 38/38, CRM 63/63,
+hubble sito 70/70, pacchetto unico su 2.44.0 177/177, attacchi 890/890, zero fatali. PDF 13917 KB (margine 419 KB). **Non provato**: posta vera, hosting
+vero, Safari e Firefox, lettore di schermo, `prova-ux-pannello.js` sul pannello della console.
 
 Fatto: plumeCMS 2.44.0 (29 novembre, 19:07-20:25): **Hubble completata, tranne il pagamento** (Danilo: "fai tutto tranne la parte a pagamento").
 Due agenti in parallelo da 19db559. Console (ramo `hubble-244`, 19:08-20:11): la home apre /hubble/ (302 no-store, `hc_home_console`, interruttore nel
