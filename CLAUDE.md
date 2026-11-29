@@ -171,7 +171,7 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 
 ## Stato al 31 ottobre 2026
 
-Fatto: plumeCMS 2.45.0 (29-30 novembre, 22:45-00:10): **Hubble, presentazione e dettaglio dei problemi** (richieste di Danilo). Agente nella worktree
+Fatto: plumeCMS 2.45.0 (29-30 novembre, 22:45-00:22): **Hubble, presentazione e dettaglio dei problemi** (richieste di Danilo). Agente nella worktree
 agent-ae0bbda6b69570a8f, ramo `hubble-245` (22:46-23:50), unito da me con un fast-forward. `/hubble/` per chi non è entrato (e `/hubble/cos-e/`) è la
 presentazione: 12 riquadri, bordo rosso, esempio "Un lunedì di Marco", 3 passi, rapporto del mese, gratis fino a 3 siti senza prezzi, FAQ, 4 schermate
 WebP in `cms/addon/hubble/assets/hubble-*.webp` (`hc_foto()`); versione sempre visibile "Hubble su plumeCMS x.y.z" (`#hc-versione`); "Chiedi più siti"
