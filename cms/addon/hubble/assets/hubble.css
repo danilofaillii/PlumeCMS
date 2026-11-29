@@ -144,3 +144,57 @@
   .hc-segno{border-color:#000!important}
   a{text-decoration:none!important}
 }
+/* 2.45.0: la versione nella barra, la presentazione, "Chiedi più siti", cosa c'è da sistemare */
+.hc-barra-testa{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.hc-versione{font-size:13px;color:var(--testo-2);white-space:nowrap}
+.hc-cta{margin:22px 0 6px}
+.hc-gia-dentro{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;border:1px solid rgba(var(--ciano-rgb),.45);background:rgba(var(--ciano-rgb),.08);border-radius:12px;padding:12px 16px;margin:0 0 18px}
+.hc-foto{margin:22px 0 0}
+.hc-foto img{display:block;width:100%;height:auto;border:1px solid var(--bordo);border-radius:14px;background:var(--bg-2)}
+.hc-foto figcaption{color:var(--testo-2);font-size:15px;margin-top:8px}
+.hc-sez{margin:40px 0 0}
+.hc-sez>h2{margin:0 0 14px}
+.hc-cosa{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.hc-cosa li{border:1px solid var(--bordo);border-radius:14px;padding:16px 18px;background:var(--vetro)}
+.hc-cosa h3{margin:0 0 6px;font-size:18px}
+.hc-cosa p{margin:0;color:var(--testo-2);font-size:16px;line-height:1.55}
+.hc-storia{border-left:3px solid var(--ciano);padding:2px 0 2px 18px}
+.hc-tre{padding-left:24px;display:grid;gap:10px}
+.hc-faq{border:1px solid var(--bordo);border-radius:12px;padding:0 16px;margin:0 0 10px}
+.hc-faq summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;display:flex;align-items:center}
+.hc-faq summary:focus-visible,.hc-pb-file summary:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.hc-faq p{margin:0 0 14px;color:var(--testo-2)}
+.hc-tipi{border:0;margin:0;padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.hc-tipi legend{padding:0;margin:0 0 8px;font-weight:600}
+.hc-scelta{display:flex;gap:8px;align-items:center;min-height:44px}
+.hc-scelta input{width:22px;height:22px;margin:0}
+.hc-pagina textarea{width:100%;max-width:100%;font:inherit}
+.hc-piu-azioni{margin-top:10px}
+/* Lo stato di tutto il sito: bordo colorato e sempre un'etichetta con segno e parola */
+.hc-sito-errore{border-color:rgba(var(--errore-rgb),.85);border-width:2px}
+.hc-sito-attenzione{border-color:rgba(var(--viola-rgb),.8);border-width:2px}
+.hc-stato{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:15px;border-radius:999px;padding:3px 12px 3px 4px;border:1px solid var(--bordo)}
+.hc-stato-errore{border-color:rgba(var(--errore-rgb),.7);background:rgba(var(--errore-rgb),.1)}
+.hc-stato-attenzione{border-color:rgba(var(--viola-rgb),.7);background:rgba(var(--viola-rgb),.1)}
+.hc-problemi-breve{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.hc-pb{display:flex;gap:10px;align-items:flex-start;line-height:1.45;overflow-wrap:anywhere}
+.hc-altri{margin:0 0 12px}
+.hc-altri a{color:var(--testo)}
+.hc-problemi{border:2px solid rgba(var(--errore-rgb),.75);border-radius:16px;padding:14px 18px;margin:16px 0}
+.hc-problemi-attenzione{border-color:rgba(var(--viola-rgb),.75)}
+.hc-problemi h2{margin:0 0 10px;font-size:20px}
+.hc-problemi h2 .hc-stato{font-size:17px}
+.hc-problemi-elenco{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.hc-problemi-elenco>.hc-pb{border:1px solid var(--bordo);border-radius:12px;padding:12px 14px}
+.hc-problemi-elenco>.hc-pb-errore{border-color:rgba(var(--errore-rgb),.6)}
+.hc-problemi-elenco>.hc-pb-attenzione{border-color:rgba(var(--viola-rgb),.6)}
+.hc-pb-testo{min-width:0;flex:1 1 auto}
+.hc-pb-testo p{margin:0 0 6px}
+.hc-pb-testa{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.hc-grav{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.hc-pb-titolo{font-weight:600}
+.hc-pb-cosa{color:var(--testo-2)}
+.hc-pb-cosa b{color:var(--testo)}
+.hc-pb-file summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.hc-tutto-ok{display:flex;gap:10px;align-items:center;margin:16px 0}
+@media (max-width:640px){.hc-cta .btn{flex:1 1 100%;justify-content:center}.hc-problemi{padding:12px}.hc-problemi-elenco>.hc-pb{padding:10px}}

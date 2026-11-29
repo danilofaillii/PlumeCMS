@@ -129,7 +129,9 @@ function hc_api_registra(): never {
             $n->execute([$tecnico]);
             if ((int)$n->fetchColumn() >= max(0, (int)$c['limite_siti'])) {
                 $db->rollBack();
-                hc_api_no(403, 'Il tecnico ha raggiunto i ' . (int)$c['limite_siti'] . ' siti gratuiti: per collegare questo sito deve prima scollegarne un altro dalla console.');
+                // 2.45.0: il limite è quello dell'account (hc_account.limite_siti), che l'amministratore della console può alzare.
+                $lim = (int)$c['limite_siti'];
+                hc_api_no(403, 'Il tecnico ha raggiunto i ' . $lim . ($lim <= HC_SITI_GRATIS ? ' siti gratuiti' : ' siti consentiti al suo account') . ': per collegare questo sito deve prima scollegarne un altro dalla console, oppure chiedere più siti.');
             }
             $db->prepare('INSERT INTO ' . tbl('hc_siti') . ' (sito_id, tecnico_id, nome, sito_url, versione, installazione_id, segreto, creato) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())')
                 ->execute([$sitoId, $tecnico, $nome, $url['url'], $versione, $inst, hc_cifra($segreto)]);

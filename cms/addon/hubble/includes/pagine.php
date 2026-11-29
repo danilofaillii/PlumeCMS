@@ -2,7 +2,9 @@
 /**
  * Hubble, la console: le pagine pubbliche (evento sito_percorso, sotto /hubble/), con il vestito del sito.
  *
- *   /hubble/                       senza accesso: cos'è e i pulsanti; con l'accesso: i siti con i semafori e "Aggiungi un sito"
+ *   /hubble/                       senza accesso: la presentazione (2.45.0); con l'accesso: i siti con i semafori, cosa c'è da sistemare e "Aggiungi un sito"
+ *   /hubble/cos-e/                 (2.45.0) la presentazione anche per chi è entrato, con "Vai ai tuoi siti" in cima
+ *   /hubble/piu-siti/              (2.45.0) "Chiedi più siti" del tecnico: quanti, tipo di lavoro, messaggio, telefono; una richiesta aperta per account
  *   /hubble/registrati/            nome, email, password, condizioni (solo tecnici; i clienti arrivano da un invito)
  *   /hubble/conferma/?t=           conferma dell'email (un pulsante: i filtri antispam aprono i link da soli)
  *   /hubble/accedi/                email e password, poi /hubble/codice/ (sei cifre) o /hubble/attiva-2fa/ al primo accesso
@@ -36,6 +38,7 @@ const HC_MESSAGGI = [
     'scollegato' => 'Il sito è stato scollegato: i suoi dati sono cancellati dalla console. Il sito se ne accorge alla prossima chiamata.',
     'invito-ok' => 'Fatto: adesso vedi anche questo sito, in sola lettura.',
     'annullato' => 'Codice annullato.',
+    'richiesta' => 'Richiesta mandata. Ti abbiamo scritto una email di conferma e ti rispondiamo appena possibile.',
 ];
 
 // ------------------------------------------------------------ Vestito
@@ -61,8 +64,11 @@ function hc_riquadro(string $titolo, string $dentro, string $messaggio = '', str
     $a = hc_corrente();
     $barra = '';
     if ($a) {
-        $barra = '<nav class="hc-barra" aria-label="Console Hubble"><a href="/hubble/" class="hc-marchio">Hubble</a>'
-            . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a>' . ($a['ruolo'] === 'tecnico' ? '<a href="/hubble/marchio/">Il tuo marchio</a>' : '') . '<a href="/hubble/account/">Account</a>'
+        // 2.45.0: la versione sempre in vista nell'area personale (tecnico e cliente), anche al telefono: la barra va a capo, la versione resta.
+        $barra = '<nav class="hc-barra" aria-label="Console Hubble"><span class="hc-barra-testa"><a href="/hubble/" class="hc-marchio">Hubble</a>'
+            . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">Hubble su plumeCMS ' . h(cms_versione()) . '</span></span>'
+            . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a>'
+            . ($a['ruolo'] === 'tecnico' ? '<a href="/hubble/marchio/">Il tuo marchio</a><a href="/hubble/piu-siti/">Più siti</a>' : '') . '<a href="/hubble/account/">Account</a>'
             . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
     }
     return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . $barra . '<article class="pagina-generica hc-art"><span class="occhiello">Hubble</span><h1>' . h($titolo) . '</h1>'
@@ -133,6 +139,8 @@ function hc_pagina(string $percorso, array $q): void {
     if ($post) hc_post_ok();
     switch (true) {
         case $percorso === '/hubble/': hc_pagina_home($q);
+        case $percorso === '/hubble/cos-e/': hc_pagina_presentazione($q); // 2.45.0: la presentazione anche per chi è entrato
+        case $percorso === '/hubble/piu-siti/': hc_pagina_piu_siti($q, $post); // 2.45.0: "Chiedi più siti"
         case $percorso === '/hubble/registrati/': hc_pagina_registrati($q, $post);
         case $percorso === '/hubble/conferma/': hc_pagina_conferma($q, $post);
         case $percorso === '/hubble/accedi/': hc_pagina_accedi($q, $post);
@@ -168,11 +176,7 @@ function hc_pagina_home(array $q): never {
     if (!$a) {
         $s = hc_sessione();
         if ($s && $s['fase'] === 'mezza') hc_richiedi('/hubble/');
-        $html = '<p class="hc-intro">La console per chi segue più siti fatti con plumeCMS, anche su hosting diversi: aggiornamenti, sicurezza, statistiche e motori di ricerca in una pagina sola, con il controllo che il sito sia online e che il certificato non stia per scadere.</p>'
-            . '<ul class="hc-punti"><li>Gratis fino a ' . HC_SITI_GRATIS . ' siti.</li><li>Il cliente vede il suo sito in sola lettura.</li><li>Dalla console si chiede solo "aggiorna" e "manda il rapporto": niente altro arriva al sito.</li><li>Solo dati tecnici: mai i dati dei visitatori o dei clienti del sito.</li></ul>'
-            . '<p class="hc-azioni"><a class="btn btn-viola" href="/hubble/registrati/">Crea un account gratuito</a> <a class="btn btn-filo" href="/hubble/accedi/">Accedi</a></p>'
-            . '<p class="hc-sotto"><a href="/hubble/informativa/">Informativa sui dati</a> &middot; <a href="/hubble/condizioni/">Condizioni d\'uso</a></p>';
-        hc_html('Console', hc_riquadro('Hubble, la console dei tuoi siti', $html, hc_messaggio($q)));
+        hc_pagina_presentazione($q);
     }
     $siti = hc_siti_di($a);
     $tecnico = $a['ruolo'] === 'tecnico';
@@ -180,9 +184,13 @@ function hc_pagina_home(array $q): never {
     if ($tecnico) {
         $miei = count(array_filter($siti, fn($s) => $s['ruolo_qui'] === 'proprietario'));
         $lim = hc_limite($a);
-        $html .= '<section class="hc-aggiungi" aria-labelledby="hc-agg-t"><h2 id="hc-agg-t">Collega un sito</h2><p>Siti collegati: <b>' . $miei . ' su ' . $lim . '</b> gratuiti.</p>';
-        if ($miei >= $lim) $html .= '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> ' . h(hc_messaggio_limite($a)) . '</p>';
-        else $html .= '<form method="post" action="/hubble/aggiungi/">' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Aggiungi un sito</button></form><p class="hc-aiuto">Ti diamo un codice da incollare nel pannello del sito, in Impostazioni, Hubble. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta.</p>';
+        $html .= '<section class="hc-aggiungi" aria-labelledby="hc-agg-t"><h2 id="hc-agg-t">Collega un sito</h2><p>Siti collegati: <b>' . $miei . ' su ' . $lim . '</b>' . ($lim <= HC_SITI_GRATIS ? ' gratuiti' : ' consentiti') . '.</p>';
+        // 2.45.0: al limite, il rimando a "Chiedi più siti" (o la richiesta già mandata).
+        $ap = hc_richiesta_aperta((int)$a['id']);
+        $piu = $ap ? '<p class="hc-aiuto">La tua richiesta di più siti è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p>'
+            : '<p class="hc-azioni hc-piu-azioni"><a class="btn btn-filo" href="/hubble/piu-siti/">Chiedi più siti</a></p>';
+        if ($miei >= $lim) $html .= '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> ' . h(hc_messaggio_limite($a)) . '</p>' . $piu;
+        else $html .= '<form method="post" action="/hubble/aggiungi/">' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Aggiungi un sito</button></form><p class="hc-aiuto">Ti diamo un codice da incollare nel pannello del sito, in Impostazioni, Hubble. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta. <a href="/hubble/piu-siti/">Ti servono più di ' . $lim . ' siti?</a></p>';
         $aperti = hc_codici_aperti((int)$a['id']);
         if ($aperti) {
             $html .= '<h3>Codici da usare</h3><ul class="hc-codici">';
@@ -209,50 +217,36 @@ function hc_pagina_home(array $q): never {
     hc_html('I miei siti', hc_riquadro($tecnico ? 'I tuoi siti' : 'I siti che segui', $html, hc_messaggio($q), '', true));
 }
 
-/** I semafori di un sito: [nome, livello (ok, attenzione, errore, neutro), testo]. */
-function hc_semafori(array $s): array {
+/**
+ * I semafori di un sito: [nome, livello (ok, attenzione, errore, neutro), testo].
+ * 2.45.0: i colori vengono da hc_problemi() (console.php): il livello di un semaforo è la voce più grave della sua categoria e il testo
+ * è quello della voce, quindi un semaforo rosso o giallo ha sempre il suo motivo nell'elenco "Cosa c'è da sistemare". Sei semafori:
+ * dalla 2.45.0 anche Motori di ricerca (prima i suoi problemi si vedevano solo nel dettaglio).
+ */
+function hc_semafori(array $s, ?array $problemi = null): array {
+    $problemi = $problemi ?? hc_problemi($s);
     $r = hc_rapporto($s);
+    $peggiore = function (string $cat) use ($problemi): ?array {
+        $p = array_values(array_filter($problemi, fn($x) => $x['cat'] === $cat));
+        if (!$p) return null;
+        $n = count($p);
+        return [$p[0]['liv'], $p[0]['breve'] . ($n > 1 ? ' (+' . ($n - 1) . ')' : '')];
+    };
     $out = [];
-    // Aggiornamenti
-    if (!$r) $out[] = ['Aggiornamenti', 'neutro', 'In attesa del primo rapporto'];
-    else {
-        $u = $r['aggiornamenti']['ultimo'] ?? null;
-        $disp = (string)($r['aggiornamenti']['disponibile'] ?? '');
-        if (is_array($u) && $u['esito'] !== '' && $u['esito'] !== 'ok' && $u['versione'] !== '' && version_compare($u['versione'], (string)$r['versione'], '>')) $out[] = ['Aggiornamenti', 'errore', 'Aggiornamento a ' . $u['versione'] . ' non riuscito'];
-        elseif ($disp !== '' && version_compare($disp, (string)$r['versione'], '>')) $out[] = ['Aggiornamenti', 'attenzione', 'Da aggiornare a ' . $disp];
-        else $out[] = ['Aggiornamenti', 'ok', 'Aggiornato' . ($r['versione'] !== '' ? ' (' . $r['versione'] . ')' : '')];
-    }
-    // Sicurezza
-    if (!$r) $out[] = ['Sicurezza', 'neutro', 'In attesa del primo rapporto'];
-    else {
-        $sic = $r['sicurezza'];
-        $nf = count($sic['file_cms']['cambiati']) + count($sic['file_cms']['mancanti']) + count($sic['file_cms']['in_piu']);
-        if ($nf > 0) $out[] = ['Sicurezza', 'errore', $nf . ($nf === 1 ? ' file del CMS diverso' : ' file del CMS diversi')];
-        elseif ($sic['amministratori_senza_2fa'] > 0) $out[] = ['Sicurezza', 'attenzione', $sic['amministratori_senza_2fa'] . ' amministratori senza secondo fattore'];
-        elseif ($sic['cartella_install']) $out[] = ['Sicurezza', 'attenzione', 'Cartella install ancora sul server'];
-        elseif ($sic['accessi_falliti_24h'] >= 50) $out[] = ['Sicurezza', 'attenzione', $sic['accessi_falliti_24h'] . ' accessi sbagliati in 24 ore'];
-        else $out[] = ['Sicurezza', 'ok', 'Nessun problema'];
-    }
-    // Online
-    if ($s['online'] === null) $out[] = ['Online', 'neutro', 'Non ancora controllato'];
-    elseif ((int)$s['online'] === 1) $out[] = ['Online', 'ok', 'Online (' . (int)$s['online_ms'] . ' ms)'];
-    else $out[] = ['Online', 'errore', 'Giù dalle ' . hc_data($s['giu_dal'])];
-    // Certificato
-    if ($s['cert_controllato'] === null) $out[] = ['Certificato', 'neutro', 'Non ancora controllato'];
-    elseif ($s['cert_scade'] === null) $out[] = ['Certificato', (string)$s['cert_motivo'] === 'il sito non usa https' ? 'neutro' : 'errore', ucfirst((string)$s['cert_motivo'] ?: 'non letto')];
-    else {
-        $g = (int)floor((strtotime((string)$s['cert_scade']) - time()) / 86400);
-        if (!(int)$s['cert_valido']) $out[] = ['Certificato', 'errore', 'Non valido'];
-        elseif ($g < 0) $out[] = ['Certificato', 'errore', 'Scaduto'];
-        elseif ($g <= 7) $out[] = ['Certificato', 'errore', 'Scade fra ' . $g . ' giorni'];
-        elseif ($g <= 30) $out[] = ['Certificato', 'attenzione', 'Scade fra ' . $g . ' giorni'];
-        else $out[] = ['Certificato', 'ok', 'Scade fra ' . $g . ' giorni'];
-    }
-    // Ultimo rapporto
-    if (!$s['ultimo_rapporto']) $out[] = ['Ultimo rapporto', 'neutro', 'Ancora nessuno'];
-    else {
-        $ore = (time() - (int)strtotime((string)$s['ultimo_rapporto'])) / 3600;
-        $out[] = ['Ultimo rapporto', $ore > 72 ? 'errore' : ($ore > 36 ? 'attenzione' : 'ok'), ucfirst(hc_fa($s['ultimo_rapporto']))];
+    foreach (HC_CATEGORIE as $cat => $nome) {
+        if ($x = $peggiore($cat)) { $out[] = [$nome, $x[0], $x[1]]; continue; }
+        switch ($cat) {
+            case 'aggiornamenti': $out[] = $r ? [$nome, 'ok', 'Aggiornato' . ($r['versione'] !== '' ? ' (' . $r['versione'] . ')' : '')] : [$nome, 'neutro', 'In attesa del primo rapporto']; break;
+            case 'sicurezza': $out[] = $r ? [$nome, 'ok', 'Nessun problema'] : [$nome, 'neutro', 'In attesa del primo rapporto']; break;
+            case 'seo': $out[] = $r ? [$nome, 'ok', 'Visibile ai motori'] : [$nome, 'neutro', 'In attesa del primo rapporto']; break;
+            case 'online': $out[] = $s['online'] === null ? [$nome, 'neutro', 'Non ancora controllato'] : [$nome, 'ok', 'Online (' . (int)$s['online_ms'] . ' ms)']; break;
+            case 'certificato':
+                if ($s['cert_controllato'] === null) $out[] = [$nome, 'neutro', 'Non ancora controllato'];
+                elseif ($s['cert_scade'] === null) $out[] = [$nome, 'neutro', ucfirst((string)$s['cert_motivo'] ?: 'non letto')];
+                else $out[] = [$nome, 'ok', 'Scade fra ' . (int)floor((strtotime((string)$s['cert_scade']) - time()) / 86400) . ' giorni'];
+                break;
+            case 'rapporto': $out[] = $s['ultimo_rapporto'] ? [$nome, 'ok', ucfirst(hc_fa($s['ultimo_rapporto']))] : [$nome, 'neutro', 'Ancora nessuno']; break;
+        }
     }
     return $out;
 }
@@ -263,12 +257,42 @@ function hc_segno(string $livello): string {
     return '<span class="hc-segno hc-' . $livello . '" aria-hidden="true">' . $s . '</span><span class="sr-solo">' . $t . ': </span>';
 }
 
+/** 2.45.0: l'etichetta dello stato di tutto il sito, con segno e parola (mai solo il colore del bordo). */
+function hc_stato_sito(string $liv, int $n): string {
+    $t = ['errore' => 'Da sistemare', 'attenzione' => 'Da migliorare', 'ok' => 'Tutto a posto'][$liv] ?? 'Tutto a posto';
+    return '<span class="hc-stato hc-stato-' . $liv . '">' . hc_segno($liv) . h($t) . ($n > 0 ? ': ' . $n . ($n === 1 ? ' cosa' : ' cose') : '') . '</span>';
+}
+
+/** 2.45.0: una voce di "Cosa c'è da sistemare". $completa: con cosa fare e l'elenco dei file (dettaglio); senza, una riga (elenco dei siti). */
+function hc_voce_problema(array $p, bool $completa): string {
+    $cat = HC_CATEGORIE[$p['cat']] ?? $p['cat'];
+    $grav = HC_GRAVITA[$p['liv']] ?? '';
+    if (!$completa) return '<li class="hc-pb hc-pb-' . $p['liv'] . '">' . hc_segno($p['liv']) . '<span><b>' . h($cat) . '</b>: ' . h($p['titolo']) . '</span></li>';
+    $h = '<li class="hc-pb hc-pb-' . $p['liv'] . '">' . hc_segno($p['liv']) . '<div class="hc-pb-testo"><p class="hc-pb-testa"><span class="hc-etichetta hc-cat">' . h($cat) . '</span> <span class="hc-grav hc-grav-' . $p['liv'] . '">' . h($grav) . '</span></p>'
+        . '<p class="hc-pb-titolo">' . h($p['titolo']) . '</p>';
+    if (count($p['file']) > 3) {
+        $h .= '<details class="hc-pb-file"><summary>Tutti i ' . count($p['file']) . ' file</summary><ul class="hc-file">';
+        foreach ($p['file'] as $f) $h .= '<li><code>' . h($f) . '</code></li>';
+        $h .= '</ul></details>';
+    }
+    return $h . '<p class="hc-pb-cosa"><b>Cosa fare</b>: ' . h($p['cosa']) . '</p></div></li>';
+}
+
 function hc_scheda_sito(array $s): string {
+    $pb = hc_problemi($s);
+    $liv = hc_livello($pb);
     $sem = '';
-    foreach (hc_semafori($s) as [$nome, $liv, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $liv . '">' . hc_segno($liv) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
-    return '<li class="hc-sito"><div class="hc-sito-testa"><h3><a href="/hubble/sito/' . h($s['sito_id']) . '/">' . h((string)$s['nome']) . '</a></h3>'
-        . '<span class="hc-url">' . h((string)$s['sito_url']) . '</span>' . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . '</div>'
-        . '<ul class="hc-semafori">' . $sem . '</ul></li>';
+    foreach (hc_semafori($s, $pb) as [$nome, $l, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $l . '">' . hc_segno($l) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
+    $dett = '/hubble/sito/' . h($s['sito_id']) . '/';
+    $voci = '';
+    if ($pb) {
+        $voci = '<ul class="hc-problemi-breve" aria-label="Cosa c\'è da sistemare">';
+        foreach (array_slice($pb, 0, 3) as $p) $voci .= hc_voce_problema($p, false);
+        $voci .= '</ul>' . (count($pb) > 3 ? '<p class="hc-altri"><a href="' . $dett . '#problemi">+' . (count($pb) - 3) . (count($pb) - 3 === 1 ? ' altro' : ' altri') . ': il dettaglio di ' . h((string)$s['nome']) . '</a></p>' : '');
+    }
+    return '<li class="hc-sito hc-sito-' . $liv . '"><div class="hc-sito-testa"><h3><a href="' . $dett . '">' . h((string)$s['nome']) . '</a></h3>'
+        . '<span class="hc-url">' . h((string)$s['sito_url']) . '</span>' . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . ($pb ? hc_stato_sito($liv, count($pb)) : '') . '</div>'
+        . $voci . '<ul class="hc-semafori">' . $sem . '</ul></li>';
 }
 
 // ------------------------------------------------------------ Aggiungi un sito
@@ -357,8 +381,20 @@ function hc_dettaglio(array $s, bool $proprietario): string {
     $id = h($s['sito_id']);
     $h = '<p class="hc-sotto"><a href="/hubble/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
         . ($proprietario ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>';
+    // 2.45.0: in cima, ogni motivo dei semafori rossi e gialli, con la categoria, la gravità e cosa fare.
+    $pb = hc_problemi($s);
+    if ($pb) {
+        $liv = hc_livello($pb);
+        $h .= '<section class="hc-problemi hc-problemi-' . $liv . '" id="problemi" aria-labelledby="hc-pb-t"><h2 id="hc-pb-t">' . hc_stato_sito($liv, count($pb)) . ' <span class="sr-solo">in questo sito</span></h2>'
+            . ($proprietario ? '' : '<p class="hc-aiuto">Queste cose le sistema il tecnico che segue il sito: l\'elenco serve a capire cosa succede.</p>')
+            . '<ul class="hc-problemi-elenco">';
+        foreach ($pb as $p) $h .= hc_voce_problema($p, true);
+        $h .= '</ul></section>';
+    } elseif (hc_rapporto($s)) {
+        $h .= '<p class="hc-tutto-ok" id="problemi">' . hc_segno('ok') . 'Tutto a posto: niente da sistemare in questo sito.</p>';
+    }
     $sem = '';
-    foreach (hc_semafori($s) as [$nome, $liv, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $liv . '">' . hc_segno($liv) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
+    foreach (hc_semafori($s, $pb) as [$nome, $liv, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $liv . '">' . hc_segno($liv) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
     $h .= '<ul class="hc-semafori hc-semafori-grandi">' . $sem . '</ul>';
     $h .= '<p class="hc-azioni hc-al-rapporto"><a class="btn btn-filo" href="/hubble/sito/' . $id . '/rapporto/">Rapporto del mese</a></p>';
     if ($proprietario) {
@@ -380,7 +416,7 @@ function hc_dettaglio(array $s, bool $proprietario): string {
         $sic = $r['sicurezza']; $fc = $sic['file_cms'];
         $nf = count($fc['cambiati']) + count($fc['mancanti']) + count($fc['in_piu']);
         $h .= '<section class="hc-fronte" aria-labelledby="hc-f2"><h2 id="hc-f2">Sicurezza</h2>' . hc_numeri([
-            ['Accessi sbagliati nelle ultime 24 ore', $sic['accessi_falliti_24h'], $sic['accessi_falliti_24h'] >= 50 ? 'attenzione' : ''],
+            ['Accessi sbagliati nelle ultime 24 ore', $sic['accessi_falliti_24h'], $sic['accessi_falliti_24h'] >= HC_ACCESSI_TROPPI ? 'attenzione' : ''],
             ['Accessi sbagliati in 7 giorni', $sic['accessi_falliti_7g']],
             ['Indirizzi bloccati adesso', $sic['blocchi_attivi']],
             ['Amministratori', $sic['amministratori']],
@@ -899,4 +935,125 @@ function hc_pagina_rapporto(string $sitoId, array $q, bool $post): never {
             . '<p class="hc-azioni"><button class="btn btn-filo" type="submit">Salva l\'invio automatico</button></p></form></section></div>';
     }
     hc_html('Rapporto di ' . hc_mese_nome($mese) . ' - ' . (string)$s['nome'], hc_riquadro('Rapporto del mese', $html, $msg, $err, true));
+}
+
+// ------------------------------------------------------------ La presentazione (2.45.0)
+
+/**
+ * Una schermata vera della console, da assets/ dell'addon (servita come file statico: il .htaccess del CMS blocca solo il PHP e le
+ * cartelle includes, sql e docs degli addon). Larghezza e altezza lette dal file, così la pagina non salta mentre carica. '' se manca.
+ */
+function hc_foto(string $file, string $alt, string $didascalia = '', bool $prima = false): string {
+    $f = dirname(__DIR__) . '/assets/' . $file;
+    if (!preg_match('/^[a-z0-9-]+\.webp$/', $file) || !is_file($f)) return '';
+    $d = @getimagesize($f);
+    $wh = $d ? ' width="' . (int)$d[0] . '" height="' . (int)$d[1] . '"' : '';
+    return '<figure class="hc-foto"><img src="' . h(cms_modulo_url('hubble') . '/assets/' . $file . '?v=' . (int)@filemtime($f)) . '" alt="' . h($alt) . '"' . $wh
+        . ($prima ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">' . ($didascalia !== '' ? '<figcaption>' . h($didascalia) . '</figcaption>' : '') . '</figure>';
+}
+
+/**
+ * /hubble/ per chi non è entrato e /hubble/cos-e/ per tutti: cosa fa Hubble, come si collega un sito, quanto costa (gratis fino a 3
+ * siti, oltre si chiede: niente prezzi), domande frequenti. Chi è già entrato vede in cima "Vai ai tuoi siti".
+ */
+function hc_pagina_presentazione(array $q): never {
+    $a = hc_corrente();
+    $g = HC_SITI_GRATIS;
+    $pulsanti = $a
+        ? '<p class="hc-azioni hc-cta"><a class="btn btn-viola" href="/hubble/">Vai ai tuoi siti</a></p>'
+        : '<p class="hc-azioni hc-cta"><a class="btn btn-viola" href="/hubble/registrati/">Crea un account gratuito</a><a class="btn btn-filo" href="/hubble/accedi/">Accedi alla tua area</a></p>';
+    $cose = [
+        ['Aggiornamenti', 'Vedi che versione ha ogni sito e se ce n\'è una più nuova. L\'aggiornamento automatico della notte installa da solo le versioni nuove, con la copia di sicurezza prima e il ritorno indietro se qualcosa non va.'],
+        ['Sicurezza', 'File del CMS cambiati rispetto a quelli ufficiali, accessi sbagliati al pannello, indirizzi bloccati, amministratori senza il secondo fattore, la cartella di installazione dimenticata sul server.'],
+        ['Sito online', 'Ogni ' . HC_MINUTI_ONLINE . ' minuti la console apre la home di ogni sito. Se resta giù più di ' . HC_MINUTI_GIU . ' minuti ti arriva un\'email, e un\'altra quando torna su.'],
+        ['Certificato HTTPS', 'Una volta al giorno si legge la scadenza del certificato: ti avvisiamo 30 giorni prima e di nuovo 7 giorni prima, prima che i browser mostrino l\'avviso ai visitatori.'],
+        ['Statistiche', 'Le visite di oggi, della settimana e del mese, le pagine più viste e da dove arrivano, se sul sito sono accese le statistiche. Solo numeri sommati.'],
+        ['Motori di ricerca', 'Se il sito è nascosto ai motori di ricerca, se la sitemap risponde, le pagine senza descrizione, i titoli doppi, le immagini senza testo alternativo, gli indirizzi non trovati.'],
+        ['Email quando serve', 'Non devi guardare la console ogni giorno: ti scriviamo quando un aggiornamento non riesce, quando cambiano file del CMS, quando il sito va giù o il certificato sta per scadere.'],
+        ['Il rapporto del mese', 'Un riassunto del mese per il tuo cliente, con il tuo nome e il tuo logo in cima: disponibilità, aggiornamenti, sicurezza, visite. Si stampa, si salva in PDF o parte da solo ogni giorno 1.'],
+        ['Il cliente vede, non tocca', 'Inviti il cliente a vedere il suo sito: vede semafori e numeri, in sola lettura, con il suo account e il secondo fattore.'],
+        ['Solo due comandi', 'Dalla console si può chiedere a un sito solo "Aggiorna ora" e "Chiedi il rapporto". Niente altro arriva al sito: la console non cambia pagine, contenuti o impostazioni.'],
+        ['Pacchetti firmati', 'Il sito installa solo versioni ufficiali con la firma di plumeCMS: un pacchetto con la firma sbagliata o un file cambiato si rifiuta prima di toccare il sito.'],
+        ['Nessun dato dei visitatori', 'Il sito manda solo dati tecnici e numeri. Mai nomi, email, indirizzi IP o messaggi di visitatori, iscritti o clienti.'],
+    ];
+    $griglia = '<ul class="hc-cosa">';
+    foreach ($cose as [$t, $d]) $griglia .= '<li><h3>' . h($t) . '</h3><p>' . h($d) . '</p></li>';
+    $griglia .= '</ul>';
+    $faq = [
+        ['Quanto costa?', 'Fino a ' . $g . ' siti è gratis. Se ti servono più siti, dopo l\'accesso li chiedi dalla console con "Chiedi più siti": ci scrivi quanti ne servono e ti rispondiamo per email.'],
+        ['Che cosa serve sul sito?', 'Un sito fatto con plumeCMS, aggiornato almeno alla versione 2.43.0, e l\'accesso al suo pannello per incollare il codice di collegamento.'],
+        ['La console può cambiare il mio sito?', 'No. Può chiedere solo di installare l\'ultima versione ufficiale e di mandare il rapporto. Pagine, contenuti e impostazioni si cambiano solo dal pannello del sito.'],
+        ['I siti possono stare su hosting diversi?', 'Sì: ogni sito parla con la console da solo, dovunque sia.'],
+        ['Che dati arrivano alla console?', 'Solo dati tecnici e numeri: versioni, esito degli aggiornamenti, numeri della sicurezza, visite sommate, controlli per i motori di ricerca. Mai dati di visitatori o clienti.'],
+        ['Come si scollega un sito?', 'Dalla console, nel dettaglio del sito, oppure dal pannello del sito in Impostazioni, Hubble. I dati di quel sito si cancellano dalla console.'],
+        ['Perché serve il secondo fattore?', 'Perché dalla console si vedono più siti: oltre alla password serve un codice a sei cifre dall\'app di autenticazione del telefono. Lo attivi al primo accesso.'],
+    ];
+    $domande = '';
+    foreach ($faq as [$d, $r]) $domande .= '<details class="hc-faq"><summary>' . h($d) . '</summary><p>' . h($r) . '</p></details>';
+
+    $html = ($a ? '<p class="hc-gia-dentro" role="note">Sei già entrato come <b>' . h((string)$a['nome']) . '</b>. <a class="btn btn-viola" href="/hubble/">Vai ai tuoi siti</a></p>' : '')
+        . '<p class="hc-intro">La console gratuita per chi segue più siti fatti con plumeCMS, anche su hosting diversi. In una pagina vedi aggiornamenti, sicurezza, visite e motori di ricerca di ogni sito, sai subito se un sito è giù o se il certificato sta per scadere, e ti arriva un\'email quando qualcosa non va.</p>'
+        . (!$a ? $pulsanti . '<p class="hc-sotto">Gratis fino a ' . $g . ' siti. Ti servono più siti? Li chiedi dalla console, dopo l\'accesso.</p>' : '')
+        . hc_foto('hubble-elenco.webp', 'La console Hubble con tre siti: per ognuno sei semafori (aggiornamenti, sicurezza, online, certificato, motori di ricerca, ultimo rapporto) con un segno e una parola, e sotto il nome le cose da sistemare.', 'I tuoi siti in una pagina: un semaforo con un segno e una parola per ogni cosa da controllare.', true)
+        . '<section class="hc-sez" aria-labelledby="hc-p-cosa"><h2 id="hc-p-cosa">Cosa fa Hubble</h2>' . $griglia . '</section>'
+        . '<section class="hc-sez" aria-labelledby="hc-p-rosso"><h2 id="hc-p-rosso">Quando un sito ha il bordo rosso</h2>'
+        . '<p>Un sito con qualcosa da sistemare ha il bordo rosso (o giallo, se è solo da migliorare) e l\'etichetta "Da sistemare". Sotto il nome trovi le cose più gravi, e nel dettaglio l\'elenco completo: per ognuna la categoria, la gravità e cosa fare, in parole semplici.</p>'
+        . hc_foto('hubble-problemi.webp', 'Il dettaglio di un sito con tre cose da sistemare: due file del CMS cambiati, un aggiornamento non riuscito, un amministratore senza secondo fattore, ognuna con la frase "Cosa fare".', 'Il dettaglio di un sito: ogni problema con cosa fare.')
+        . '</section>'
+        . '<section class="hc-sez hc-storia" aria-labelledby="hc-p-storia"><h2 id="hc-p-storia">Un lunedì di Marco, tecnico con tre siti</h2>'
+        . '<p>Marco cura i siti di una pizzeria, di uno studio dentistico e di una ferramenta. Il lunedì mattina apre Hubble con il caffè: la pizzeria e la ferramenta sono verdi, aggiornate durante la notte. Lo studio dentistico ha il bordo rosso.</p>'
+        . '<p>Sotto il nome legge: "L\'aggiornamento alla versione nuova non è riuscito" e "un amministratore entra senza secondo fattore". Il sito è tornato com\'era da solo, quindi funziona. Marco preme "Aggiorna ora", e scrive alla segretaria dello studio come attivare il secondo fattore.</p>'
+        . '<p>Il giorno 1 del mese il rapporto con il logo di Marco parte da solo verso i tre clienti. Nessuno lo ha chiamato per dire che il sito non andava.</p></section>'
+        . '<section class="hc-sez" aria-labelledby="hc-p-passi"><h2 id="hc-p-passi">Collega un sito in 3 passi</h2><ol class="hc-tre">'
+        . '<li><b>Crea il tuo account</b> e attiva il secondo fattore con un\'app di autenticazione sul telefono.</li>'
+        . '<li><b>Premi "Aggiungi un sito"</b>: la console ti dà un codice che comincia con HUBBLE1-.</li>'
+        . '<li><b>Incolla il codice nel pannello del sito</b>, in Impostazioni, Hubble, e premi "Collega a Hubble". Fra pochi minuti arriva il primo rapporto.</li></ol>'
+        . '<p class="hc-aiuto">Incollare il codice è il consenso di chi gestisce il sito: senza quel passo la console non vede niente.</p></section>'
+        . '<section class="hc-sez" aria-labelledby="hc-p-rap"><h2 id="hc-p-rap">Il rapporto del mese per il tuo cliente</h2>'
+        . '<p>Con il tuo nome e il tuo logo, senza parole tecniche: il cliente vede che il sito è stato seguito, mese per mese.</p>'
+        . hc_foto('hubble-rapporto.webp', 'Il rapporto del mese di un sito con il logo dello studio del tecnico in cima: disponibilità del sito, aggiornamenti, sicurezza e visite.', 'Il rapporto del mese, con il logo del tecnico.')
+        . hc_foto('hubble-sito.webp', 'Il dettaglio di un sito nella console: semafori, i pulsanti Aggiorna ora e Chiedi il rapporto adesso, e i numeri di aggiornamenti e sicurezza.', 'Il dettaglio di un sito, con i soli due comandi della console.')
+        . '</section>'
+        . '<section class="hc-sez" aria-labelledby="hc-p-costo"><h2 id="hc-p-costo">Gratis fino a ' . $g . ' siti</h2>'
+        . '<p>Ogni account da tecnico collega fino a ' . $g . ' siti senza costi. Ti servono più siti? Dopo l\'accesso apri "Più siti" nella console, scrivi quanti ne servono e per che lavoro: ti rispondiamo per email.</p></section>'
+        . '<section class="hc-sez" aria-labelledby="hc-p-faq"><h2 id="hc-p-faq">Domande frequenti</h2>' . $domande . '</section>'
+        . $pulsanti
+        . '<p class="hc-sotto"><a href="/hubble/informativa/">Informativa sui dati</a> &middot; <a href="/hubble/condizioni/">Condizioni d\'uso</a></p>';
+    hc_html('La console dei tuoi siti', hc_riquadro('Hubble, la console dei tuoi siti', $html, hc_messaggio($q), '', true));
+}
+
+// ------------------------------------------------------------ Chiedi più siti (2.45.0)
+
+function hc_pagina_piu_siti(array $q, bool $post): never {
+    $a = hc_richiedi('/hubble/piu-siti/');
+    $titolo = 'Ti servono più siti?';
+    if ($a['ruolo'] !== 'tecnico') hc_html($titolo, hc_riquadro($titolo, '<p>Più siti li chiede il tecnico che segue i tuoi siti: il tuo account è da cliente, in sola lettura.</p><p><a href="/hubble/">&larr; Torna ai siti</a></p>'), 403);
+    $lim = hc_limite($a);
+    $intro = '<p>Il tuo account collega fino a <b>' . $lim . ' siti</b>' . ($lim <= HC_SITI_GRATIS ? ', gratis' : '') . '; adesso ne hai ' . hc_conta_siti((int)$a['id']) . '. Scrivici quanti ne servono: ti rispondiamo per email a <b>' . h((string)$a['email']) . '</b>.</p>';
+    $ap = hc_richiesta_aperta((int)$a['id']);
+    if ($ap && !$post) {
+        hc_html($titolo, hc_riquadro($titolo, $intro . '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> La tua richiesta di ' . (int)$ap['quanti'] . ' siti è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p><p><a href="/hubble/">&larr; Torna ai tuoi siti</a></p>', hc_messaggio($q)));
+    }
+    $v = ['quanti' => '', 'tipo' => '', 'messaggio' => '', 'telefono' => ''];
+    $err = '';
+    if ($post) {
+        $v = ['quanti' => hc_post('quanti', 10), 'tipo' => hc_post('tipo', 20), 'messaggio' => hc_post('messaggio', 4000), 'telefono' => hc_post('telefono', 40)];
+        try {
+            hc_richiesta_crea($a, $v['quanti'], $v['tipo'], $v['messaggio'], $v['telefono']);
+            sito_vai('/hubble/piu-siti/?m=richiesta', 303);
+        } catch (RuntimeException $e) { $err = $e->getMessage(); }
+        if (hc_richiesta_aperta((int)$a['id'])) hc_html($titolo, hc_riquadro($titolo, $intro . '<p><a href="/hubble/">&larr; Torna ai tuoi siti</a></p>', '', $err), 409);
+    }
+    $tipi = '';
+    foreach (HC_TIPI_RICHIESTA as $k => $t) $tipi .= '<label class="hc-scelta"><input type="radio" name="tipo" value="' . h($k) . '"' . ($v['tipo'] === $k ? ' checked' : '') . ' required> <span>' . h($t) . '</span></label>';
+    $html = $intro
+        . '<form method="post" action="/hubble/piu-siti/" class="modulo hc-modulo" id="hc-piu">' . hc_csrf_campo() . '<div class="modulo-campi hc-campi">'
+        . hc_campo('quanti', 'Quanti siti ti servono in tutto', 'number', $v['quanti'], 'off', 'required min="' . HC_RICHIESTA_MIN . '" max="' . HC_RICHIESTA_MAX . '" step="1" inputmode="numeric"', 'Un numero da ' . HC_RICHIESTA_MIN . ' a ' . HC_RICHIESTA_MAX . ', contando anche quelli che hai già.')
+        . '<fieldset class="hc-tipi"><legend>Per che tipo di lavoro</legend>' . $tipi . '</fieldset>'
+        . '<label for="hc-messaggio"><span>Messaggio (facoltativo)</span><textarea id="hc-messaggio" name="messaggio" rows="5" maxlength="' . HC_RICHIESTA_TESTO . '" aria-describedby="hc-messaggio-aiuto">' . h($v['messaggio']) . '</textarea>'
+        . '<small class="hc-aiuto" id="hc-messaggio-aiuto">Al massimo ' . HC_RICHIESTA_TESTO . ' caratteri: per esempio che siti segui e da quando ti servono.</small></label>'
+        . hc_campo('telefono', 'Telefono (facoltativo)', 'tel', $v['telefono'], 'tel', 'maxlength="30"', 'Se preferisci essere richiamato.')
+        . '</div><p class="hc-aiuto">Nome ed email li prendiamo dal tuo account: ' . h((string)$a['nome']) . ', ' . h((string)$a['email']) . '.</p>'
+        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit">Manda la richiesta</button><a href="/hubble/">Torna ai tuoi siti</a></p></form>';
+    hc_html($titolo, hc_riquadro($titolo, $html, $post ? '' : hc_messaggio($q), $err));
 }

@@ -6,12 +6,14 @@
  * controllo online ogni 5 minuti e del certificato ogni giorno; email al tecnico per evento. Manuale tecnico, capitolo 59.
  * 2.44.0: la home del sito apre la console (interruttore nel pannello), azzerare il secondo fattore, il marchio del tecnico e il
  * rapporto mensile per il cliente (includes/mensile.php).
+ * 2.45.0: la presentazione in /hubble/, la versione nella barra, "Chiedi più siti" con i siti consentiti nel pannello, e il dettaglio
+ * di ogni semaforo rosso o giallo (hc_problemi() in includes/console.php).
  * Il manifesto non fa query.
  */
 $inc = __DIR__ . '/includes/';
 return [
     'etichetta' => 'Hubble, la console',
-    'versione' => '1.1.0',
+    'versione' => '1.2.0',
     'descrizione' => 'Trasforma questo sito nella console Hubble: i tecnici si registrano, collegano fino a 3 siti plumeCMS gratis (anche su hosting diversi) e vedono aggiornamenti, sicurezza, statistiche e motori di ricerca, con il controllo online e del certificato. Serve solo sul sito che fa da console.',
     'installa' => function () use ($inc) { require_once $inc . 'console.php'; return hc_installa(); },
     'pannello' => ['console' => $inc . 'admin-console.php'],

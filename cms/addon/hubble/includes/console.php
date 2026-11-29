@@ -14,6 +14,7 @@
  *   hc_visti      le chiamate firmate già passate (sito, tempo, impronta del corpo) negli ultimi 10 minuti: niente replay
  *   hc_accessi    i clienti invitati a vedere un sito, in sola lettura
  *   hc_online_giorni  (2.44.0) i controlli online di ogni giorno, per sito: quanti e quanti con il sito su (disponibilità del mese)
+ *   hc_richieste  (2.45.0) le richieste di più siti dei tecnici: quanti, tipo di lavoro, messaggio, telefono, stato (aperta, accolta, chiusa)
  *
  * Colonne aggiunte nella 2.44.0 (hc_colonne(), aggiunte da hc_installa() se mancano, anche su una console 2.43.0 già accesa):
  *   hc_account   marchio_nome, marchio_email, marchio_logo ("Il tuo marchio" del tecnico, per il rapporto mensile)
@@ -172,6 +173,21 @@ function hc_tabelle(): array {
             `controlli` INT NOT NULL DEFAULT 0,
             `su` INT NOT NULL DEFAULT 0,
             PRIMARY KEY (`sito`, `giorno`), KEY `giorno` (`giorno`)
+        ) $c",
+        // 2.45.0: "Chiedi più siti". Una sola richiesta aperta per account (controllata in hc_richiesta_crea()).
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_richieste') . " (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `account_id` INT NOT NULL,
+            `quanti` INT NOT NULL DEFAULT 0,
+            `tipo` VARCHAR(20) NOT NULL DEFAULT '',
+            `messaggio` TEXT NULL,
+            `telefono` VARCHAR(40) NOT NULL DEFAULT '',
+            `stato` VARCHAR(12) NOT NULL DEFAULT 'aperta',
+            `creata` DATETIME NOT NULL,
+            `chiusa` DATETIME DEFAULT NULL,
+            `limite_dato` INT DEFAULT NULL,
+            `chi` VARCHAR(120) NOT NULL DEFAULT '',
+            PRIMARY KEY (`id`), KEY `account` (`account_id`, `stato`), KEY `stato` (`stato`, `creata`)
         ) $c",
     ];
 }
@@ -393,6 +409,7 @@ function hc_account_elimina(int $id): void {
     foreach (db()->query('SELECT id FROM ' . tbl('hc_siti') . ' WHERE tecnico_id = ' . (int)$id)->fetchAll(PDO::FETCH_COLUMN) as $s) hc_sito_togli((int)$s);
     foreach (['hc_sessioni', 'hc_token', 'hc_accessi'] as $t) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE account_id = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_codici') . ' WHERE tecnico_id = ?')->execute([$id]);
+    db()->prepare('DELETE FROM ' . tbl('hc_richieste') . ' WHERE account_id = ?')->execute([$id]); // 2.45.0
     // 2.44.0: il logo del marchio (includes/mensile.php) se ne va con l'account.
     require_once __DIR__ . '/mensile.php';
     hc_logo_togli($id);
@@ -686,9 +703,10 @@ function hc_verifica_accesso(string $email, string $pw): array {
 // Email
 // ------------------------------------------------------------
 
-function hc_manda(string $a, string $oggetto, string $titolo, string $corpoHtml, string $pulsante = '', string $link = ''): bool {
+function hc_manda(string $a, string $oggetto, string $titolo, string $corpoHtml, string $pulsante = '', string $link = '', string $rispondiA = '', string $rispondiNome = ''): bool {
     try {
-        return posta_invia($a, $oggetto, moduli_email_html($titolo, $corpoHtml, $pulsante, $link, ['intestazione' => 'HUBBLE']), moduli_intestazioni(), 'hubble');
+        // 2.45.0: Reply-To facoltativo (la richiesta di più siti risponde al tecnico); moduli_intestazioni() scarta indirizzi non validi o con a capo.
+        return posta_invia($a, $oggetto, moduli_email_html($titolo, $corpoHtml, $pulsante, $link, ['intestazione' => 'HUBBLE']), moduli_intestazioni($rispondiA, $rispondiNome), 'hubble');
     } catch (Throwable $e) {
         error_log('hubble: email non partita: ' . $e->getMessage());
         return false;
@@ -718,7 +736,8 @@ function hc_limite(array $a): int {
 
 function hc_messaggio_limite(array $a): string {
     $n = hc_limite($a);
-    return 'Hai raggiunto i ' . $n . ' siti gratuiti. Per collegarne un altro scollega prima uno dei tuoi siti.';
+    // 2.45.0: con il limite alzato dall'amministratore non sono più "gratuiti" ma i siti consentiti all'account.
+    return 'Hai raggiunto i ' . $n . ($n <= HC_SITI_GRATIS ? ' siti gratuiti' : ' siti consentiti al tuo account') . '. Per collegarne un altro scollega prima uno dei tuoi siti, oppure chiedi più siti.';
 }
 
 /** Un codice nuovo per il tecnico. Ritorna il codice HUBBLE1-... (lancia RuntimeException con il motivo in parole semplici). */
@@ -963,8 +982,264 @@ function hc_elenco_account(string $cerca = '', int $limite = 500): array {
     hc_schema();
     $w = ''; $p = [];
     if ($cerca !== '') { $w = ' WHERE (a.email LIKE ? OR a.nome LIKE ?)'; $p = ['%' . sicurezza_like($cerca) . '%', '%' . sicurezza_like($cerca) . '%']; }
-    $st = db()->prepare('SELECT a.id, a.email, a.nome, a.ruolo, a.stato, a.totp_attivo, a.creato, a.ultimo_accesso, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = a.id) AS siti
+    $st = db()->prepare('SELECT a.id, a.email, a.nome, a.ruolo, a.stato, a.totp_attivo, a.limite_siti, a.creato, a.ultimo_accesso, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = a.id) AS siti
         FROM ' . tbl('hc_account') . ' a' . $w . ' ORDER BY a.id DESC LIMIT ' . max(1, min(5000, $limite)));
     $st->execute($p);
     return $st->fetchAll();
+}
+
+// ------------------------------------------------------------
+// Più siti (2.45.0): la richiesta del tecnico e i siti consentiti dall'amministratore
+// ------------------------------------------------------------
+
+const HC_TIPI_RICHIESTA = ['agenzia' => 'Agenzia', 'freelance' => 'Freelance', 'azienda' => 'Azienda con più siti', 'altro' => 'Altro'];
+const HC_STATI_RICHIESTA = ['aperta' => 'Aperta', 'accolta' => 'Accolta', 'chiusa' => 'Chiusa senza alzare'];
+const HC_RICHIESTA_MIN = 4;
+const HC_RICHIESTA_MAX = 500;
+const HC_RICHIESTA_TESTO = 1000;
+const HC_LIMITE_MAX = 500;         // i siti consentiti che l'amministratore può dare a un account
+
+/** La richiesta aperta di un account, oppure null. */
+function hc_richiesta_aperta(int $account): ?array {
+    hc_schema();
+    $st = db()->prepare('SELECT * FROM ' . tbl('hc_richieste') . ' WHERE account_id = ? AND stato = \'aperta\' ORDER BY id DESC LIMIT 1');
+    $st->execute([$account]);
+    return $st->fetch() ?: null;
+}
+
+/**
+ * Un tecnico chiede più siti. Controlla i campi (lancia RuntimeException con il motivo in parole semplici), salva la richiesta, manda
+ * l'avviso all'indirizzo di notifica del sito della console (Reply-To il tecnico) e la conferma al tecnico. Ritorna l'id.
+ * Nome ed email si prendono dall'account, mai dal modulo.
+ */
+function hc_richiesta_crea(array $a, string $quanti, string $tipo, string $messaggio, string $telefono): int {
+    hc_schema();
+    if (($a['ruolo'] ?? '') !== 'tecnico') throw new RuntimeException('Più siti li chiede l\'account del tecnico: il tuo è un account da cliente, in sola lettura.');
+    if ($ap = hc_richiesta_aperta((int)$a['id'])) throw new RuntimeException('La tua richiesta è arrivata il ' . date('d/m/Y', strtotime((string)$ap['creata'])) . ': ti rispondiamo per email.');
+    $quanti = trim($quanti);
+    if (!preg_match('/^\d{1,4}$/', $quanti) || (int)$quanti < HC_RICHIESTA_MIN || (int)$quanti > HC_RICHIESTA_MAX) throw new RuntimeException('Scrivi quanti siti ti servono in tutto: un numero da ' . HC_RICHIESTA_MIN . ' a ' . HC_RICHIESTA_MAX . '.');
+    if ((int)$quanti <= hc_limite($a)) throw new RuntimeException('Il tuo account collega già ' . hc_limite($a) . ' siti: scrivi un numero più alto.');
+    if (!isset(HC_TIPI_RICHIESTA[$tipo])) throw new RuntimeException('Scegli per che tipo di lavoro ti servono i siti.');
+    // Il messaggio: a capo ammessi (si mostrano come testo), niente caratteri di controllo né a 4 byte.
+    $messaggio = mb_convert_encoding($messaggio, 'UTF-8', 'UTF-8');
+    $messaggio = trim((string)preg_replace('/[\x00-\x09\x0B-\x1F\x7F\x{2028}\x{2029}\x{10000}-\x{10FFFF}]/u', '', str_replace("\r", '', $messaggio)));
+    if (mb_strlen($messaggio) > HC_RICHIESTA_TESTO) throw new RuntimeException('Il messaggio è troppo lungo: al massimo ' . HC_RICHIESTA_TESTO . ' caratteri.');
+    $telefono = trim($telefono);
+    if ($telefono !== '' && !preg_match('/^\+?[0-9 .()\/-]{6,30}$/', $telefono)) throw new RuntimeException('Il telefono può contenere solo numeri, spazi e il + davanti. Se preferisci, lascialo vuoto.');
+    if (!sicurezza_limite('hubble-richiesta:' . (int)$a['id'], 5, 86400) || !sicurezza_limite('hubble-richiesta-ip:' . sicurezza_ip(), 10, 86400)) throw new RuntimeException('Troppe richieste oggi. Riprova domani.');
+    $db = db();
+    $db->beginTransaction();
+    try {
+        // Due invii nello stesso istante: la riga dell'account fa da semaforo, ne passa uno.
+        $db->prepare('SELECT id FROM ' . tbl('hc_account') . ' WHERE id = ? FOR UPDATE')->execute([(int)$a['id']]);
+        $c = $db->prepare('SELECT COUNT(*) FROM ' . tbl('hc_richieste') . ' WHERE account_id = ? AND stato = \'aperta\'');
+        $c->execute([(int)$a['id']]);
+        if ((int)$c->fetchColumn() > 0) { $db->rollBack(); throw new RuntimeException('La tua richiesta è già arrivata: ti rispondiamo per email.'); }
+        $db->prepare('INSERT INTO ' . tbl('hc_richieste') . ' (account_id, quanti, tipo, messaggio, telefono, stato, creata) VALUES (?, ?, ?, ?, ?, \'aperta\', NOW())')
+            ->execute([(int)$a['id'], (int)$quanti, $tipo, $messaggio, $telefono]);
+        $id = (int)$db->lastInsertId();
+        $db->commit();
+    } catch (RuntimeException $e) {
+        throw $e;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $e;
+    }
+    $nome = hc_testo((string)$a['nome'], 120); $email = (string)$a['email'];
+    $righe = '<ul><li><b>Tecnico</b>: ' . h($nome) . ' (' . h($email) . ')</li><li><b>Siti che servono</b>: ' . (int)$quanti . ' (oggi ne può collegare ' . hc_limite($a) . ', ne ha ' . hc_conta_siti((int)$a['id']) . ')</li>'
+        . '<li><b>Tipo di lavoro</b>: ' . h(HC_TIPI_RICHIESTA[$tipo]) . '</li>' . ($telefono !== '' ? '<li><b>Telefono</b>: ' . h($telefono) . '</li>' : '') . '</ul>'
+        . ($messaggio !== '' ? '<p><b>Messaggio</b>:</p><p>' . nl2br(h($messaggio)) . '</p>' : '');
+    $notifica = function_exists('posta_notifica_email') ? posta_notifica_email() : '';
+    if ($notifica !== '' && hc_email_valida($notifica)) {
+        hc_manda($notifica, 'Hubble: ' . $nome . ' chiede ' . (int)$quanti . ' siti', 'Una richiesta di più siti',
+            '<p>Un tecnico della console Hubble chiede di collegare più siti.</p>' . $righe
+            . '<p>Per accoglierla, nel pannello del sito apri Hubble e alza i "Siti consentiti" sulla riga del tecnico: la richiesta passa ad Accolta e al tecnico scriviamo noi. Rispondendo a questa email scrivi direttamente al tecnico.</p>',
+            'Apri il pannello', rtrim(cms_url_pannello(), '/') . '/addon-pagina.php?a=hubble&p=console#hc-richieste', $email, $nome);
+    }
+    hc_manda($email, 'Abbiamo ricevuto la tua richiesta di più siti', 'Richiesta ricevuta',
+        '<p>Ciao ' . h($nome) . ', abbiamo ricevuto la tua richiesta di collegare più siti a Hubble. Ti rispondiamo per email; quando il tuo account potrà collegare più siti te lo scriviamo.</p>' . $righe,
+        'Vai ai tuoi siti', hc_url('/hubble/'));
+    sicurezza_log('impostazioni', 'hubble', 0, 'hubble: l\'account ' . (int)$a['id'] . ' chiede ' . (int)$quanti . ' siti');
+    return $id;
+}
+
+/** Le richieste per il pannello: prima le aperte, poi le altre più recenti. */
+function hc_richieste(int $limite = 200): array {
+    hc_schema();
+    return db()->query('SELECT r.*, a.nome, a.email, a.limite_siti, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = r.account_id) AS siti
+        FROM ' . tbl('hc_richieste') . ' r JOIN ' . tbl('hc_account') . ' a ON a.id = r.account_id
+        ORDER BY (r.stato = \'aperta\') DESC, r.creata DESC, r.id DESC LIMIT ' . max(1, min(1000, $limite)))->fetchAll();
+}
+
+/**
+ * L'amministratore cambia i siti consentiti di un account. Se il limite sale e c'è una richiesta aperta, la richiesta passa ad
+ * "accolta" e parte l'email al tecnico. Ritorna ['prima' => n, 'dopo' => n, 'accolta' => bool, 'email' => bool].
+ */
+function hc_limite_imposta(int $id, int $n, string $chi = ''): array {
+    hc_schema();
+    $a = hc_account($id);
+    if (!$a) throw new RuntimeException('Account non trovato.');
+    if ($a['ruolo'] !== 'tecnico') throw new RuntimeException('I siti consentiti valgono per gli account da tecnico.');
+    if ($n < 1 || $n > HC_LIMITE_MAX) throw new RuntimeException('I siti consentiti vanno da 1 a ' . HC_LIMITE_MAX . '.');
+    $prima = hc_limite($a);
+    db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_siti = ? WHERE id = ?')->execute([$n, $id]);
+    $accolta = false; $email = false;
+    if ($n > $prima) {
+        $st = db()->prepare('UPDATE ' . tbl('hc_richieste') . ' SET stato = \'accolta\', chiusa = NOW(), limite_dato = ?, chi = ? WHERE account_id = ? AND stato = \'aperta\'');
+        $st->execute([$n, mb_substr($chi, 0, 120), $id]);
+        $accolta = $st->rowCount() > 0;
+        $email = hc_manda((string)$a['email'], 'Ora puoi collegare fino a ' . $n . ' siti a Hubble', 'Più siti per te',
+            '<p>Ciao ' . h((string)$a['nome']) . ', il tuo account Hubble ora può collegare fino a <b>' . $n . ' siti</b>. Per collegarne uno nuovo apri la console e premi "Aggiungi un sito".</p>',
+            'Collega un sito', hc_url('/hubble/'));
+    }
+    sicurezza_log('impostazioni', $chi !== '' ? $chi : 'hubble', 0, 'hubble: siti consentiti dell\'account ' . $id . ' da ' . $prima . ' a ' . $n . ($accolta ? ' (richiesta accolta)' : ''));
+    return ['prima' => $prima, 'dopo' => $n, 'accolta' => $accolta, 'email' => $email];
+}
+
+/** "Chiudi senza alzare": la richiesta aperta si chiude, il limite resta com'è. Niente email (la risposta, se serve, la scrive l'amministratore). */
+function hc_richiesta_chiudi(int $id, string $chi = ''): bool {
+    hc_schema();
+    $st = db()->prepare('UPDATE ' . tbl('hc_richieste') . ' SET stato = \'chiusa\', chiusa = NOW(), chi = ? WHERE id = ? AND stato = \'aperta\'');
+    $st->execute([mb_substr($chi, 0, 120), $id]);
+    if ($st->rowCount()) sicurezza_log('impostazioni', $chi !== '' ? $chi : 'hubble', 0, 'hubble: richiesta di più siti ' . $id . ' chiusa senza alzare il limite');
+    return $st->rowCount() > 0;
+}
+
+// ------------------------------------------------------------
+// Cosa c'è da sistemare (2.45.0): ogni motivo di un semaforo rosso o giallo, con la categoria e cosa fare
+// ------------------------------------------------------------
+
+const HC_CATEGORIE = ['aggiornamenti' => 'Aggiornamenti', 'sicurezza' => 'Sicurezza', 'online' => 'Online', 'certificato' => 'Certificato', 'seo' => 'Motori di ricerca', 'rapporto' => 'Ultimo rapporto'];
+const HC_GRAVITA = ['errore' => 'Da sistemare', 'attenzione' => 'Da migliorare'];
+const HC_ACCESSI_TROPPI = 20;      // accessi sbagliati in 24 ore che fanno giallo il semaforo della sicurezza
+
+/** Un elenco di nomi di file accorciato: i primi $n e "e altri N". */
+function hc_file_breve(array $file, int $n = 3): string {
+    $file = array_values($file);
+    $out = implode(', ', array_slice($file, 0, $n));
+    return count($file) > $n ? $out . ' e altri ' . (count($file) - $n) : $out;
+}
+
+/**
+ * Tutti i motivi per cui un sito non è verde. Ogni voce: cat (chiave di HC_CATEGORIE), liv ('errore' o 'attenzione'), breve (il testo
+ * del semaforo), titolo (la frase intera), cosa (cosa fare, in parole semplici), file (elenco di file, solo per i file del CMS).
+ * È l'unica fonte dei colori: hc_semafori() e lo stato della scheda vengono da qui, quindi niente rosso senza una voce rossa.
+ * I testi che arrivano dal sito (nomi di file, motivi) sono già puliti da hc_rapporto_pulisci(); chi li mostra li passa per h().
+ * Ordine: prima le voci da sistemare, poi le altre, e dentro l'ordine delle categorie.
+ */
+function hc_problemi(array $s, ?int $adesso = null): array {
+    $adesso = $adesso ?? time();
+    $r = hc_rapporto($s);
+    $v = [];
+    $add = function (string $cat, string $liv, string $breve, string $titolo, string $cosa, array $file = []) use (&$v) {
+        $v[] = ['cat' => $cat, 'liv' => $liv, 'breve' => $breve, 'titolo' => $titolo, 'cosa' => $cosa, 'file' => $file];
+    };
+    $quando = fn($ts) => $ts ? date('d/m/Y', (int)$ts) . ' alle ' . date('H:i', (int)$ts) : '';
+    if ($r) {
+        // Aggiornamenti
+        $u = $r['aggiornamenti']['ultimo'] ?? null;
+        $disp = (string)($r['aggiornamenti']['disponibile'] ?? '');
+        $ver = (string)$r['versione'];
+        if (is_array($u) && $u['esito'] !== '' && $u['esito'] !== 'ok' && $u['versione'] !== '' && version_compare($u['versione'], $ver, '>')) {
+            $add('aggiornamenti', 'errore', 'Aggiornamento a ' . $u['versione'] . ' non riuscito',
+                'L\'aggiornamento alla ' . $u['versione'] . ' non è riuscito' . ($u['quando'] ? ' il ' . $quando($u['quando']) : '') . ($u['motivo'] !== '' ? ' (' . $u['motivo'] . ')' : '') . '.',
+                'Il sito è tornato com\'era, quindi funziona. Riprova con "Aggiorna ora"; se non riesce di nuovo, nel pannello del sito apri Impostazioni, Aggiornamenti e guarda il registro.');
+        } elseif ($disp !== '' && version_compare($disp, $ver, '>')) {
+            $add('aggiornamenti', 'attenzione', 'Da aggiornare a ' . $disp, 'Versione ' . ($ver !== '' ? $ver : 'non nota') . ': c\'è la ' . $disp . '.',
+                'Premi "Aggiorna ora", oppure aspetta l\'aggiornamento automatico della notte se è acceso.');
+        }
+        if (empty($r['aggiornamenti']['automatici'])) {
+            $add('aggiornamenti', 'attenzione', 'Aggiornamenti automatici spenti', 'Gli aggiornamenti automatici della notte sono spenti.',
+                'Nel pannello del sito apri Impostazioni, Aggiornamenti e accendi l\'aggiornamento automatico: le versioni nuove si installano da sole, di notte, con la copia di sicurezza.');
+        }
+        // Sicurezza
+        $sic = $r['sicurezza']; $fc = $sic['file_cms'];
+        $tutti = array_merge($fc['cambiati'], $fc['mancanti'], $fc['in_piu']);
+        $nf = count($tutti);
+        if ($nf > 0) {
+            $pezzi = [];
+            if ($fc['cambiati']) $pezzi[] = count($fc['cambiati']) . ' cambiati';
+            if ($fc['mancanti']) $pezzi[] = count($fc['mancanti']) . ' mancanti';
+            if ($fc['in_piu']) $pezzi[] = count($fc['in_piu']) . ' in più';
+            $add('sicurezza', 'errore', $nf . ($nf === 1 ? ' file del CMS diverso' : ' file del CMS diversi'),
+                $nf . ($nf === 1 ? ' file del CMS è diverso' : ' file del CMS sono diversi') . ' da quelli ufficiali (' . implode(', ', $pezzi) . '): ' . hc_file_breve($tutti) . '.',
+                'Controlla chi li ha modificati. Se non sei stato tu, aggiorna il sito per rimettere quelli ufficiali; nel pannello del sito, Sicurezza, File del CMS, li confronti uno per uno.', $tutti);
+        }
+        if ($sic['amministratori_senza_2fa'] > 0) {
+            $n = (int)$sic['amministratori_senza_2fa'];
+            $add('sicurezza', 'attenzione', $n . ($n === 1 ? ' amministratore senza secondo fattore' : ' amministratori senza secondo fattore'),
+                $n . ($n === 1 ? ' amministratore entra' : ' amministratori entrano') . ' nel pannello solo con la password, senza secondo fattore.',
+                'Chiedi a ' . ($n === 1 ? 'quella persona' : 'quelle persone') . ' di attivarlo dal pannello del sito, nel proprio profilo: basta un\'app di autenticazione sul telefono.');
+        }
+        if ($sic['amministratori_nuovi_7g'] > 0) {
+            $n = (int)$sic['amministratori_nuovi_7g'];
+            $add('sicurezza', 'attenzione', $n . ($n === 1 ? ' amministratore nuovo' : ' amministratori nuovi'),
+                $n . ($n === 1 ? ' amministratore nuovo' : ' amministratori nuovi') . ' negli ultimi 7 giorni.',
+                'Nel pannello del sito apri Utenti e controlla di conoscerli tutti. Se uno non lo conosci, toglilo e cambia le password.');
+        }
+        if ($sic['cartella_install']) {
+            $add('sicurezza', 'attenzione', 'Cartella install ancora sul server', 'La cartella install, che serve solo per installare, è ancora sul server.',
+                'Cancellala dal pannello dell\'hosting (gestione dei file): il sito funziona lo stesso.');
+        }
+        if ($sic['accessi_falliti_24h'] >= HC_ACCESSI_TROPPI) {
+            $n = (int)$sic['accessi_falliti_24h']; $b = (int)$sic['blocchi_attivi'];
+            $add('sicurezza', 'attenzione', $n . ' accessi sbagliati in 24 ore',
+                $n . ' accessi sbagliati al pannello nelle ultime 24 ore' . ($b > 0 ? ', ' . $b . ($b === 1 ? ' indirizzo bloccato' : ' indirizzi bloccati') . ' adesso' : '') . '.',
+                'Di solito sono programmi che provano password a caso, e il sito li blocca da solo. Controlla che tutti gli amministratori abbiano una password lunga e il secondo fattore.');
+        }
+        // Motori di ricerca
+        $seo = $r['seo'];
+        if ($seo['noindex_sito']) {
+            $add('seo', 'errore', 'Sito nascosto ai motori', 'Tutto il sito è nascosto ai motori di ricerca (noindex): nei risultati delle ricerche non compare.',
+                'Se il sito è pronto, nel pannello del sito apri SEO e AEO, Motori di ricerca e togli l\'impostazione che lo nasconde.');
+        }
+        if ($seo['robots_blocca_tutto']) {
+            $add('seo', 'errore', 'robots.txt blocca tutto', 'Il file robots.txt chiede ai motori di ricerca di non leggere nessuna pagina.',
+                'Nel pannello del sito apri SEO e AEO e togli dal robots.txt la riga che blocca tutto (Disallow: /).');
+        }
+        if (!$seo['sitemap_ok']) {
+            $add('seo', 'attenzione', 'Sitemap che non risponde', 'La sitemap, l\'elenco delle pagine per i motori di ricerca, non risponde.',
+                'Apri l\'indirizzo del sito con /sitemap.xml in fondo: se dà errore, nel pannello del sito apri SEO e AEO e controlla la sitemap.');
+        }
+    }
+    // Online
+    if ($s['online'] !== null && (int)$s['online'] === 0) {
+        $min = $s['giu_dal'] ? max(1, (int)round(($adesso - (int)strtotime((string)$s['giu_dal'])) / 60)) : 0;
+        $da = $min >= 120 ? (int)round($min / 60) . ' ore' : $min . ($min === 1 ? ' minuto' : ' minuti');
+        $perche = (string)$s['online_motivo'] !== '' ? ' (' . $s['online_motivo'] . ')' : ((int)$s['online_codice'] ? ' (risponde con il codice ' . (int)$s['online_codice'] . ')' : '');
+        $add('online', 'errore', 'Giù dalle ' . ($s['giu_dal'] ? date('d/m/Y H:i', (int)strtotime((string)$s['giu_dal'])) : '?'),
+            'Il sito non risponde' . ($min ? ' da ' . $da : '') . $perche . '.',
+            'Apri il sito da un browser. Se non si apre, controlla nel pannello dell\'hosting che spazio e dominio siano pagati, oppure scrivi al fornitore dell\'hosting. Quando torna su ti scriviamo.');
+    }
+    // Certificato
+    if ($s['cert_controllato'] !== null) {
+        $cosa = 'Il certificato di solito si rinnova da solo: se non succede, rinnovalo dal pannello dell\'hosting (voce SSL o certificati) o chiedi al fornitore dell\'hosting.';
+        if ($s['cert_scade'] === null) {
+            if ((string)$s['cert_motivo'] !== 'il sito non usa https') $add('certificato', 'errore', ucfirst((string)$s['cert_motivo'] ?: 'non letto'), 'Il certificato HTTPS non si legge' . ((string)$s['cert_motivo'] !== '' ? ' (' . $s['cert_motivo'] . ')' : '') . '.', $cosa);
+        } else {
+            $g = (int)floor(((int)strtotime((string)$s['cert_scade']) - $adesso) / 86400);
+            $giorno = date('d/m/Y', (int)strtotime((string)$s['cert_scade']));
+            if (!(int)$s['cert_valido']) $add('certificato', 'errore', 'Non valido', 'Il certificato HTTPS non è valido: i browser mostrano un avviso a chi apre il sito.', $cosa);
+            elseif ($g < 0) $add('certificato', 'errore', 'Scaduto', 'Il certificato HTTPS è scaduto il ' . $giorno . ': i browser mostrano un avviso a chi apre il sito.', $cosa);
+            elseif ($g <= 7) $add('certificato', 'errore', 'Scade fra ' . $g . ' giorni', 'Il certificato HTTPS scade fra ' . $g . ($g === 1 ? ' giorno' : ' giorni') . ', il ' . $giorno . '.', $cosa);
+            elseif ($g <= 30) $add('certificato', 'attenzione', 'Scade fra ' . $g . ' giorni', 'Il certificato HTTPS scade fra ' . $g . ' giorni, il ' . $giorno . '.', $cosa);
+        }
+    }
+    // Ultimo rapporto
+    if ($s['ultimo_rapporto']) {
+        $ore = ($adesso - (int)strtotime((string)$s['ultimo_rapporto'])) / 3600;
+        $cosa = 'Il sito manda un rapporto al giorno. Controlla che sia online e premi "Chiedi il rapporto adesso"; se non arriva, nel pannello del sito apri Impostazioni, Hubble e premi "Manda il rapporto adesso".';
+        if ($ore > 72) $add('rapporto', 'errore', 'Nessun rapporto da ' . (int)floor($ore / 24) . ' giorni', 'Nessun rapporto dal sito da ' . (int)floor($ore / 24) . ' giorni: i numeri che vedi sono vecchi.', $cosa);
+        elseif ($ore > 36) $add('rapporto', 'attenzione', 'Ultimo rapporto ' . (int)round($ore) . ' ore fa', 'L\'ultimo rapporto è di ' . (int)round($ore) . ' ore fa: ne arriva uno al giorno.', $cosa);
+    }
+    $ordine = array_flip(array_keys(HC_CATEGORIE));
+    usort($v, fn($x, $y) => [$x['liv'] === 'errore' ? 0 : 1, $ordine[$x['cat']]] <=> [$y['liv'] === 'errore' ? 0 : 1, $ordine[$y['cat']]]);
+    return $v;
+}
+
+/** Il livello di tutto il sito: 'errore', 'attenzione' o 'ok' (dalle voci di hc_problemi()). */
+function hc_livello(array $problemi): string {
+    $l = 'ok';
+    foreach ($problemi as $p) { if ($p['liv'] === 'errore') return 'errore'; $l = 'attenzione'; }
+    return $l;
 }
