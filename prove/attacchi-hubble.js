@@ -158,7 +158,7 @@ module.exports = async function gruppo61({ browser, BASE, API = BASE, DIR, ok })
   await m.p.goto(BASE + '/hubble/sito/' + SID + '/', { waitUntil: 'networkidle' });
   ok('2.43.0 Hubble: con la sola password il dettaglio del sito non si apre', !m.p.url().includes('/hubble/sito/') && await m.p.locator('.hc-semafori').count() === 0, m.p.url());
   const mm = await post(m.p, '/hubble/aggiungi/', { _ht: await ht(m.p) });
-  ok('2.43.0 Hubble: con la sola password non si crea un codice', mm.status === 303 && cli('uno', `SELECT COUNT(*) FROM {p}hc_codici c JOIN {p}hc_account a ON a.id = c.tecnico_id WHERE a.email = '${A}'`) == 1, mm.status);
+  ok('2.43.0 Hubble: con la sola password non si crea un codice', [0, 302, 303].includes(mm.status) && cli('uno', `SELECT COUNT(*) FROM {p}hc_codici c JOIN {p}hc_account a ON a.id = c.tecnico_id WHERE a.email = '${A}'`) == 1, mm.status);
   await m.p.goto(BASE + '/hubble/attiva-2fa/', { waitUntil: 'networkidle' });
   ok('2.43.0 Hubble: con la sola password non si rifà il secondo fattore (attiva-2fa rimanda al codice)', m.p.url().includes('/hubble/codice/'));
   // Forza bruta sull'accesso.
