@@ -39,7 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $c = hubble_cfg();
 $collegato = hubble_collegato($c);
 $anteprima = null;
-if ($collegato || isset($_GET['anteprima'])) { try { $anteprima = hubble_rapporto_dati(); } catch (Throwable $e) { $anteprima = null; } }
+// Il rapporto si calcola solo a richiesta (su un sito grande la parte SEO legge tutti i contenuti).
+if (isset($_GET['anteprima'])) { try { $anteprima = hubble_rapporto_dati(); } catch (Throwable $e) { $anteprima = null; } }
 $quando = fn($t) => $t ? date('d/m/Y \a\l\l\e H:i', (int)$t) : '';
 
 require_once __DIR__ . '/includes/admin-header.php';
@@ -104,6 +105,7 @@ require_once __DIR__ . '/includes/admin-header.php';
     <?= csrf_field() ?><input type="hidden" name="azione" value="rapporto">
     <button class="btn btn-primary" type="submit">Manda il rapporto adesso</button>
   </form>
+  <p class="hb-nota"><a href="hubble.php?anteprima=1#hb-anteprima">Guarda il rapporto com'è adesso</a>: è quello che riceve la console, solo numeri e dati tecnici.</p>
   <p class="hb-nota">La console può chiedere solo due cose: il rapporto, e di installare l'ultima versione ufficiale di plumeCMS (con la copia di sicurezza prima e il ritorno indietro se il sito non risponde bene, come gli aggiornamenti automatici). Non può cambiare pagine, contenuti o impostazioni.</p>
 </div>
 

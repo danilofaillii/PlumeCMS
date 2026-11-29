@@ -1125,3 +1125,22 @@ grezzo, tempo entro 300 secondi, versione 1, privacy, idempotenza su `X-Plume-Id
 
 Gli attacchi all'addon sono il gruppo 58 di `tools/sicurezza-prova.js` (servono `CMS_DIR` e, se il config non ha già
 `CMS_WEBHOOK_LOCALE`, la porta `SIC_CRM`, di partenza 9976).
+
+## prova-hubble-sito.js (2.43.0)
+
+Hubble, lato sito: la firma dei pacchetti ufficiali e il collegamento a una console (finta).
+
+1. Una chiave di prova: `python3 tools/firma_plume.py nuova-chiave /tmp/chiave`, poi `export PLUME_FIRMA_CHIAVE=$(cat /tmp/chiave/segreta.txt)`
+   e `python3 tools/cms-pacchetto.py --aggiornamento` (gli zip escono firmati con quella chiave). La chiave vera non serve e non va
+   mai nel repository.
+2. Un sito 2.43.0 appena installato dallo zip (`prova-install.js`), con il server PHP a più processi (`PHP_CLI_SERVER_WORKERS=4`).
+3. `node prove/prova-hubble-sito.js <base> <cartella del CMS> <porta console finta> <porta ufficiale finto> <porta smtp> <cartella di lavoro>`.
+   La prova accende da sé la console finta (`prove/hubble-finta.php`), il sito ufficiale finto e il server di posta finto, scrive nel
+   `config.local.php` il blocco `// prova-hubble-sito` (`CMS_HUBBLE_LOCALE`, `CMS_FIRMA_PLUME_PROVA` con la chiave pubblica di prova,
+   `CMS_AGGIORNAMENTI_URL`, `CMS_GIRO_PROVA`) e lo toglie alla fine. Il sito resta alla versione finta successiva: per altre prove se
+   ne installa uno nuovo.
+4. Gli attacchi sono il gruppo 60 di `tools/sicurezza-prova.js` (serve `CMS_DIR`).
+
+`prova-hubble-fase1.js` dalla 2.43.0: il config del sito vuole `define('CMS_FIRMA_PLUME_PROVA', '<chiave pubblica di prova>');` e la prova
+va lanciata con `PLUME_FIRMA_CHIAVE` nell'ambiente (`hubble-cli.php pacchetto` rifirma i pacchetti finti): l'aggiornamento automatico
+installa solo pacchetti firmati.

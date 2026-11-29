@@ -362,7 +362,11 @@ function hubble_rapporto_dati(): array {
 
 /** La parte SEO del rapporto. */
 function hubble_seo(): array {
+    // Gli stessi file di admin/seo-tabella.php: la tabella legge gli alberi dell'editor (alt delle immagini).
+    require_once __DIR__ . '/sito-seo.php';
     require_once __DIR__ . '/seo.php';
+    require_once __DIR__ . '/editor-controlli.php';
+    require_once __DIR__ . '/editor.php';
     require_once __DIR__ . '/seo-tabella.php';
     $righe = array_values(array_filter(seo_tabella_righe(), fn($x) => $x['stato'] === 'pubblicato'));
     $titoli = [];
