@@ -50,7 +50,8 @@
 .hc-url{color:var(--testo-2);font-size:15px;overflow-wrap:anywhere}
 .hc-etichetta{display:inline-block;border:1px solid var(--bordo);border-radius:999px;padding:1px 10px;font-size:13px;color:var(--testo-2);white-space:nowrap}
 .hc-semafori{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.hc-sem{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--bordo);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.hc-sem{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--bordo);border-radius:12px;padding:9px 10px;font-size:14px;line-height:1.4;overflow-wrap:break-word;min-width:0}
+.hc-sem>span:last-child{min-width:0}
 .hc-sem b{font-weight:600}
 .hc-sem-errore{border-color:rgba(var(--errore-rgb),.7)}
 .hc-sem-attenzione{border-color:rgba(var(--viola-rgb),.7)}

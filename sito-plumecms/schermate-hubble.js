@@ -93,7 +93,7 @@ async function entra(p) {
   const link = await p.locator('.hc-sito h3 a').evaluateAll(as => as.map(a => [a.textContent.trim(), a.getAttribute('href')]));
   for (const [nome, href] of link) {
     await p.goto(B + href, { waitUntil: 'networkidle' }); await sleep(600);
-    if (/Studio/.test(nome)) { await taglio('console-sito-dentista', 'testata', '-#hc-f3'); await taglio('hubble-problemi', '.hc-art h1', '#problemi'); }
+    if (/Studio/.test(nome)) { await taglio('console-sito-dentista', 'testata', '-#hc-f3'); await taglio('hubble-problemi', '.hc-art h1', '#problemi', 10); }
     if (/Pizzeria/.test(nome)) {
       await taglio('console-numeri', '#hc-f3', '-#hc-f7');
       await taglio('hubble-sito', '.hc-semafori-grandi', '-#hc-f3');
