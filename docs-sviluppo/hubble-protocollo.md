@@ -1,0 +1,62 @@
+# Hubble, protocollo v1 fra i siti e la console
+
+Decisioni di Danilo (28-29 novembre 2026): console su hubble.plumecms.it (un plumeCMS con l'addon "hubble"), per tecnici con più siti
+anche su hosting diversi, gratis fino a 3 siti, cliente in sola lettura, aggiornamenti automatici, controllo online e certificato,
+**niente comandi a distanza oltre a "aggiorna" e "rapporto"**. La console non manda mai codice: dice "aggiorna", e il sito scarica da solo
+la versione ufficiale da plumecms.it, ne controlla dimensione, impronta e firma.
+
+## 1. Codice di collegamento
+La console lo dà al tecnico per un sito: `HUBBLE1-` seguito da base64url (senza `=`) di `{"u":"<indirizzo della console>","t":"<token>"}`.
+`u` è l'indirizzo base della console (https, niente percorso oltre la cartella dove gira), `t` 32 esadecimali, monouso, valido 48 ore,
+legato al tecnico che l'ha creato. Il proprietario del sito lo incolla nel suo pannello (Impostazioni > Hubble): è il suo consenso.
+
+## 2. Registrazione
+Il sito chiama `POST {u}/api/hubble.php?azione=registra` con JSON
+`{"token":t, "sito_url":..., "nome":..., "versione":..., "installazione_id":...}`.
+La console controlla il token (esiste, non usato, non scaduto, il tecnico non ha superato il suo limite di siti), lo segna usato e risponde
+`{"ok":true, "sito_id":"<32 esadecimali>", "segreto":"<64 esadecimali>"}`. Errori: `{"ok":false, "errore":"<testo per una persona>"}` con
+4xx. Il sito salva `sito_id`, l'indirizzo della console e il segreto **cifrato** (come il segreto dell'addon CRM: chiave dal config, anche
+`CMS_SEGRETO`), poi manda subito il primo rapporto.
+
+## 3. Firma delle chiamate (dopo la registrazione, in tutte e due le direzioni)
+Intestazioni: `X-Hubble-Sito: <sito_id>`, `X-Hubble-Tempo: <unix>`, `X-Hubble-Firma: sha256=<hex di hmac_sha256(segreto, tempo + "." + corpo)>`.
+Chi riceve rifiuta se `|adesso - tempo| > 300`, se la firma non torna (`hash_equals`) o se la stessa coppia (sito, tempo, impronta del
+corpo) è già passata nei 10 minuti. Corpo JSON, al massimo 256 KB. Solo https (le prove possono usare una costante per http).
+
+## 4. Rapporto (sito -> console)
+`POST {u}/api/hubble.php?azione=rapporto`, firmato. Una volta al giorno dal giro quotidiano (includes/giro.php), più subito dopo un
+evento grave (aggiornamento fallito o tornato indietro, file del CMS cambiati, noindex di tutto il sito acceso) e quando la console lo
+chiede. Contiene solo numeri e dati tecnici, **mai dati di visitatori, iscritti o contatti**:
+```
+{ "v":1, "quando":<unix>, "sito_url", "nome", "versione", "php", "installazione_id",
+  "aggiornamenti": {"automatici":bool, "ora":int, "ultimo":{"versione","esito","quando","motivo"}, "disponibile":"x.y.z"|null},
+  "sicurezza": {"accessi_falliti_24h", "accessi_falliti_7g", "blocchi_attivi", "amministratori", "amministratori_senza_2fa",
+                "amministratori_nuovi_7g", "cartella_install", "file_cms": {"controllati", "cambiati":[...max 50], "mancanti":[...], "in_piu":[...]}},
+  "statistiche": null | {"visite_oggi", "visite_7g", "visite_30g", "pagine_top":[{"percorso","visite"} x5], "sorgenti":[{"nome","visite"} x5]},
+  "seo": {"pagine", "senza_descrizione", "titoli_doppi", "immagini_senza_alt", "noindex_sito":bool, "robots_blocca_tutto":bool,
+          "sitemap_ok":bool, "errori_404_top":[{"percorso","volte"} x5]},
+  "comandi_eseguiti": [{"id","esito","testo"}] }
+```
+La console risponde `{"ok":true, "comandi":[{"id":"<16 esadecimali>","tipo":"aggiorna"|"rapporto"}]}` (i comandi in attesa per quel sito).
+`410` = il sito è stato scollegato dalla console: il sito cancella il collegamento.
+
+## 5. Comando diretto (console -> sito)
+`POST {sito}/api/hubble.php?azione=comando`, firmato con il segreto di quel sito, corpo `{"id","tipo"}`. Il sito risponde subito `202`
+`{"ok":true}` e lavora dopo aver mandato la risposta (finish_request) oppure, se non può, al giro successivo. Tipi ammessi: solo
+`aggiorna` (installa l'ultima versione ufficiale con lo stesso percorso dell'aggiornamento automatico: copia, controllo dopo, ritorno
+indietro; rispetta "una volta per versione" e i siti con moduli suoi, che non si aggiornano) e `rapporto`. Qualsiasi altro tipo: 400.
+Se la chiamata diretta non arriva (firewall), il comando arriva comunque nella risposta al rapporto (punto 4).
+
+## 6. Scollegare
+Dal sito: `POST {u}/api/hubble.php?azione=scollega` firmato, poi il sito cancella i suoi dati. Dalla console: il sito viene tolto e alla
+prossima chiamata il sito riceve 410 e cancella i suoi dati.
+
+## 7. Firma dei pacchetti ufficiali (Ed25519)
+`tools/cms-pacchetto.py` firma lo zip completo e quello di aggiornamento: nel `manifest.json` l'elenco di ogni voce con il suo sha256
+(`impronte_voci`: {"<nome nello zip>": "<sha256>"}) e `firma_plume` = base64 della firma Ed25519 dei byte del manifest **senza** il campo
+`firma_plume` (json con chiavi ordinate, `separators=(',',':')`, `ensure_ascii=False`). La chiave segreta si legge dalla variabile
+d'ambiente `PLUME_FIRMA_CHIAVE` (base64 della chiave segreta sodium da 64 byte); senza, lo zip esce senza firma e il costruttore lo dice.
+Le chiavi pubbliche accettate stanno nel CMS in un elenco (`includes/firma-plume.php`, per poterle cambiare con un pacchetto firmato
+dalla vecchia); la prima è `tools/firma-pubblica.txt`. Il motore (da questa versione) controlla la firma se c'è: firma sbagliata o voce con
+sha256 diverso = pacchetto rifiutato prima di toccare il sito. L'aggiornamento automatico e il comando `aggiorna` installano **solo**
+pacchetti con firma valida; un pacchetto caricato a mano senza firma resta possibile (moduli dei siti), con un avviso.
