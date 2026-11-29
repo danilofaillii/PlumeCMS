@@ -660,7 +660,7 @@ def hubble():
                         'motori di ricerca e certificato. Se qualcosa non va, ti arriva un\'email. Gratis fino a 3 siti.',
                   pulsanti=[{'testo': 'Crea un account gratuito', 'link': HUBBLE_REGISTRATI, 'stile': 'viola'},
                             {'testo': 'Entra', 'link': HUBBLE_URL, 'stile': 'filo'}],
-                  immagine=U + 'console-elenco.webp', etichetta_onda='Controllo ogni 5 minuti', barre=[])]], **spazi(64, 48))
+                  immagine=U + 'console-elenco.webp', etichetta_onda='Ogni 5 minuti', barre=[])]], **spazi(64, 48))
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["console-hubble"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     # Il problema in cui si riconosce chi segue più siti.
     p.sezione([(45, [titolo('Segui più siti? *Smetti di aprire un pannello alla volta.*', 'Per chi lavora sui siti degli altri',
@@ -813,7 +813,8 @@ def editor_json():
     header = {'versione': 1, 'elementi': [sez('plh01', [col('plh02', [
         wid('plh03', 'logo_sito', modo='entrambi', larghezza_immagine={'d': {'v': 32, 'u': 'px'}},
             senza_sottotitolo=True, maiuscolo=False, margine_sotto={'d': 0}),
-        wid('plh04', 'menu_nav', menu='posizione:principale', disposizione='orizzontale', spingi=True, collasso=960, hamburger_testo='Menu',
+        # 2.44.0: con la voce Hubble il menu sta su una riga solo da circa 1220 px; sotto diventa il pulsante Menu (prima 960).
+        wid('plh04', 'menu_nav', menu='posizione:principale', disposizione='orizzontale', spingi=True, collasso=1220, hamburger_testo='Menu',
             indicatore='linea', indicatore_colore='globale:primario', extra_testo='Scarica', extra_link='/scarica/', margine_sotto={'d': 0}),
         # Sul computer il pulsante; sul telefono la stessa voce sta in fondo al menu (extra_testo).
         wid('plh05', 'pulsanti', voci=[{'testo': 'Scarica', 'link': '/scarica/', 'stile': 'viola', 'nuova': False}], margine_sotto={'d': 0},
@@ -849,8 +850,8 @@ def editor_json():
 
 
 # ------------------------------------------------------------------ file
-# 2.44.0: le tre schermate della console Hubble (pagina /console-hubble/) non vengono da schermate.js: le fa uno script a parte su una
-# console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
+# 2.44.0: le tre schermate della console Hubble (pagina /console-hubble/) non vengono da schermate.js: le fa sito-plumecms/schermate-hubble.js
+# su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
 USATE = ['console-elenco', 'console-sito', 'console-numeri', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
          'tema-cosmo', 'tema-aria', 'tema-bottega',
          'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu']

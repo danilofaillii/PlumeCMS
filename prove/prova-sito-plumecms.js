@@ -91,7 +91,7 @@ async function contrastoParole(pg) {
   // Con la hero tenuta (2.18.0, "l'apertura resta quella del sito") il titolo della home è quello del sito, non quello del pacchetto.
   const tenuta = /l'apertura resta quella del sito/.test(log);
   const pagine = [...(conHome ? [['/', tenuta ? /./ : /leggero come una piuma/i]] : []), ['/funzionalita/', /vuoto/], ['/temi/', /Cambia vestito/], ['/documentazione/', /da leggere anche offline/],
-    ['/installazione/', /Installalo in 5 minuti/], ['/scarica/', new RegExp('Scarica plumeCMS ' + V.replace(/\./g, '\\.') + '$')], ['/domande-frequenti/', /Domande frequenti/], ['/plumecms-wordpress/', /plumeCMS e WordPress, a confronto/], ['/console-hubble/', /Tutti i tuoi siti, in un colpo d'occhio/]];
+    ['/installazione/', /Installalo in 5 minuti/], ['/scarica/', new RegExp('Scarica plumeCMS ' + V.replace(/\./g, '\\.') + '$')], ['/domande-frequenti/', /Domande frequenti/], ['/plumecms-wordpress/', /plumeCMS e WordPress, a confronto/], ['/console-hubble/', /Tutti i tuoi siti, in un colpo d'occhio/i]];
   for (const [u, re] of pagine) {
     const r = await v.goto(B + u, { waitUntil: 'networkidle' });
     const h1 = (await v.locator('h1').first().innerText({ timeout: 15000 }).catch(async () => 'senza h1: ' + (await v.title()) + ' | ' + (await v.locator('body').innerText()).slice(0, 300))).replace(/\s+/g, ' ');
@@ -399,6 +399,19 @@ async function contrastoParole(pg) {
     const vociH = (await v.locator('header nav a').allInnerTexts()).map(x => x.trim()).filter(Boolean);
     ok('2.44.0 Hubble: voce "Hubble" nel menu principale', await v.locator('header nav a[href$="/console-hubble/"]').count() >= 1 && vociH.some(x => /^Hubble$/i.test(x)), vociH);
     ok('2.44.0 Hubble: nel menu del piede', await v.locator('footer a[href$="/console-hubble/"]').count() >= 1);
+    // Con la voce Hubble il menu sta su una riga da 1220 px (collasso del widget); sotto c'è il pulsante Menu, mai voci su due righe.
+    for (const larg of [1100, 1220, 1240, 1280]) {
+      const pm = await (await br.newContext({ viewport: { width: larg, height: 600 } })).newPage();
+      await pm.goto(B + '/console-hubble/', { waitUntil: 'networkidle' });
+      const st = await pm.evaluate(() => {
+        const bott = [...document.querySelectorAll('header details.mn-h summary')].find(b => b.getBoundingClientRect().width > 0);
+        if (bott) return 'pulsante Menu';
+        const vis = [...document.querySelectorAll('header nav.mn a')].filter(a => a.getBoundingClientRect().width > 0);
+        return [...new Set(vis.map(a => Math.round(a.getBoundingClientRect().top / 8)))].length === 1 ? 'una riga' : 'due righe';
+      });
+      ok(`2.44.0 Hubble: il menu a ${larg} px sta su una riga o diventa il pulsante Menu`, st !== 'due righe' && (larg >= 1240 ? st === 'una riga' : true), st);
+      await pm.close();
+    }
     const telH = await (await br.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
     await telH.goto(B + '/console-hubble/', { waitUntil: 'networkidle' });
     ok('2.44.0 Hubble al telefono: niente scorrimento orizzontale', await telH.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await telH.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
