@@ -136,8 +136,8 @@ async function coerenza(p) {
     const t = await testo(an, '.hc-art');
     if (w === 1280) {
       ok('presentazione: /hubble/ senza accesso risponde 200 con il titolo', st === 200 && /Hubble, la console dei tuoi siti/.test(await testo(an, 'h1')), st);
-      ok('presentazione: pulsante "Crea un account gratuito" verso la registrazione', await an.locator('.hc-cta a.btn-viola[href="/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() >= 1);
-      ok('presentazione: pulsante "Accedi alla tua area" verso l\'accesso', await an.locator('.hc-cta a[href="/hubble/accedi/"]', { hasText: 'Accedi alla tua area' }).count() >= 1);
+      ok('presentazione: pulsante "Crea un account gratuito" verso la registrazione', await an.locator('.hc-cta a.btn-viola[href$="/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() >= 1);
+      ok('presentazione: pulsante "Accedi alla tua area" verso l\'accesso', await an.locator('.hc-cta a[href$="/hubble/accedi/"]', { hasText: 'Accedi alla tua area' }).count() >= 1);
       ok('presentazione: cosa fa Hubble (aggiornamenti, sicurezza, online ogni 5 minuti, certificato, statistiche, motori, email, rapporto, sola lettura, due comandi, firmati, nessun dato)',
         ['Aggiornamenti', 'Sicurezza', 'Ogni 5 minuti', 'Certificato HTTPS', 'Statistiche', 'Motori di ricerca', 'Email quando serve', 'Il rapporto del mese', 'sola lettura', '"Aggiorna ora" e "Chiedi il rapporto"', 'Pacchetti firmati', 'Nessun dato dei visitatori'].every(x => t.includes(x)));
       ok('presentazione: collegare un sito in 3 passi con il codice HUBBLE1- e Impostazioni, Hubble', /Collega un sito in 3 passi/.test(t) && /HUBBLE1-/.test(t) && /Impostazioni, Hubble/.test(t) && await an.locator('.hc-tre li').count() === 3);
@@ -164,7 +164,7 @@ async function coerenza(p) {
   await entra(p1, T1);
   ok('il tecnico entra nella console', p1.url() === B + '/hubble/', p1.url());
   await vai(p1, '/hubble/cos-e/');
-  ok('/hubble/cos-e/ per chi è entrato: "Vai ai tuoi siti" in cima e niente "Crea un account"', await p1.locator('.hc-gia-dentro a[href="/hubble/"]', { hasText: 'Vai ai tuoi siti' }).count() === 1 && await p1.locator('a:has-text("Crea un account gratuito")').count() === 0);
+  ok('/hubble/cos-e/ per chi è entrato: "Vai ai tuoi siti" in cima e niente "Crea un account"', await p1.locator('.hc-gia-dentro a[href$="/hubble/"]', { hasText: 'Vai ai tuoi siti' }).count() === 1 && await p1.locator('a:has-text("Crea un account gratuito")').count() === 0);
   const nomi = ['Officina Rossa', 'Bottega Verde', 'Libreria Gialla'];
   const ids = [];
   for (let k = 0; k < 3; k++) {
@@ -187,7 +187,7 @@ async function coerenza(p) {
   const tb = await testo(sc1, '.hc-problemi-breve');
   ok('elenco: le voci dicono la categoria (Aggiornamenti, Sicurezza, Motori di ricerca)', /Aggiornamenti:/.test(tb) && /Sicurezza:/.test(tb) && /Motori di ricerca:/.test(tb), tb);
   const altri = sc1.locator('.hc-altri a');
-  ok('elenco: "+N altri" porta al dettaglio, all\'elenco completo', /^\+\d+ altri/.test((await altri.innerText().catch(() => '')).trim()) && (await altri.getAttribute('href')) === `/hubble/sito/${ids[0]}/#problemi`);
+  ok('elenco: "+N altri" porta al dettaglio, all\'elenco completo', /^\+\d+ altri/.test((await altri.innerText().catch(() => '')).trim()) && String(await altri.getAttribute('href')).endsWith(`/hubble/sito/${ids[0]}/#problemi`));
   ok('elenco: il sito pulito non ha voci né bordo colorato', await sc2.locator('.hc-pb').count() === 0 && !/hc-sito-(errore|attenzione)/.test(await sc2.getAttribute('class')));
   ok('elenco: il sito solo da migliorare è giallo, "Da migliorare", senza voci rosse', /hc-sito-attenzione/.test(await sc3.getAttribute('class')) && /Da migliorare/.test(await sc3.locator('.hc-stato').innerText()) && await sc3.locator('.hc-pb-errore, .hc-sem-errore').count() === 0 && await sc3.locator('.hc-pb-attenzione').count() >= 2);
   ok('elenco: sei semafori per sito, con Motori di ricerca', await sc2.locator('.hc-sem').count() === 6 && /Motori di ricerca/.test(await sc2.locator('.hc-semafori').innerText()));
@@ -275,9 +275,9 @@ async function coerenza(p) {
 
   // === 4. Chiedi più siti
   await vai(p1, '/hubble/');
-  ok('al limite: "Hai raggiunto i 3 siti gratuiti" e il pulsante "Chiedi più siti"', /Hai raggiunto i 3 siti gratuiti/.test(await testo(p1, '.hc-aggiungi')) && await p1.locator('.hc-aggiungi a[href="/hubble/piu-siti/"]', { hasText: 'Chiedi più siti' }).count() === 1);
-  ok('nella barra del tecnico la voce "Più siti"', await p1.locator('.hc-barra a[href="/hubble/piu-siti/"]').count() === 1);
-  ok('il cliente non ha la voce "Più siti"', (await vai(pc, '/hubble/'), await pc.locator('.hc-barra a[href="/hubble/piu-siti/"]').count()) === 0);
+  ok('al limite: "Hai raggiunto i 3 siti gratuiti" e il pulsante "Chiedi più siti"', /Hai raggiunto i 3 siti gratuiti/.test(await testo(p1, '.hc-aggiungi')) && await p1.locator('.hc-aggiungi a[href$="/hubble/piu-siti/"]', { hasText: 'Chiedi più siti' }).count() === 1);
+  ok('nella barra del tecnico la voce "Più siti"', await p1.locator('.hc-barra a[href$="/hubble/piu-siti/"]').count() === 1);
+  ok('il cliente non ha la voce "Più siti"', (await vai(pc, '/hubble/'), await pc.locator('.hc-barra a[href$="/hubble/piu-siti/"]').count()) === 0);
   await vai(p1, '/hubble/piu-siti/');
   ok('il modulo: quanti, tipo di lavoro (4 scelte), messaggio, telefono; nome ed email dall\'account', await p1.locator('#hc-quanti[type=number][min="4"][max="500"]').count() === 1 && await p1.locator('input[name=tipo]').count() === 4 && await p1.locator('#hc-messaggio[maxlength="1000"]').count() === 1 && await p1.locator('#hc-telefono').count() === 1 && (await testo(p1, '#hc-piu')).includes(T1));
   const h1t = await ht(p1);
