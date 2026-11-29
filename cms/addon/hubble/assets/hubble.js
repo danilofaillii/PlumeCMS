@@ -12,3 +12,10 @@
     try { if (document.execCommand('copy')) fatto(); } catch (x) {}
   });
 })();
+/* 2.44.0: "Stampa o salva in PDF" del rapporto del mese (data-hc-stampa): la finestra di stampa del browser. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-hc-stampa]') : null;
+    if (b) { e.preventDefault(); window.print(); }
+  });
+})();

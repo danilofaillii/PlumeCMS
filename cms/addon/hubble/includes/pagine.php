@@ -12,6 +12,10 @@
  *   /hubble/sito/<sito_id>/        dettaglio con i quattro fronti, online e certificato; POST: aggiorna, rapporto, invita, togli, scollega
  *   /hubble/invito/?t=             l'invito di un cliente (sola lettura su un sito)
  *   /hubble/account/               password, cancella l'account
+ *   /hubble/azzera-2fa/?t=         (2.44.0) conferma dell'azzeramento del secondo fattore chiesto dall'amministratore del pannello
+ *   /hubble/marchio/               (2.44.0) "Il tuo marchio" del tecnico: nome dello studio, email di risposta, logo
+ *   /hubble/logo/<id>/             (2.44.0) il logo del tecnico: a lui, ai suoi clienti o con la firma k (email)
+ *   /hubble/sito/<sito_id>/rapporto/?mese=AAAA-MM   (2.44.0) il rapporto del mese, stampabile; POST (solo proprietario): manda, auto
  *   /hubble/informativa/, /hubble/condizioni/   bozze dei testi legali
  *
  * Ogni POST: token _ht (hc_csrf_ok), Origin e Referer del sito. Ogni pagina: noindex e Cache-Control private, no-store.
@@ -19,6 +23,7 @@
  */
 require_once __DIR__ . '/console.php';
 require_once __DIR__ . '/testi.php';
+require_once __DIR__ . '/mensile.php';
 
 const HC_MESSAGGI = [
     'uscito' => 'Sei uscito. A presto.',
@@ -57,7 +62,7 @@ function hc_riquadro(string $titolo, string $dentro, string $messaggio = '', str
     $barra = '';
     if ($a) {
         $barra = '<nav class="hc-barra" aria-label="Console Hubble"><a href="/hubble/" class="hc-marchio">Hubble</a>'
-            . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a><a href="/hubble/account/">Account</a>'
+            . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a>' . ($a['ruolo'] === 'tecnico' ? '<a href="/hubble/marchio/">Il tuo marchio</a>' : '') . '<a href="/hubble/account/">Account</a>'
             . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
     }
     return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . $barra . '<article class="pagina-generica hc-art"><span class="occhiello">Hubble</span><h1>' . h($titolo) . '</h1>'
@@ -144,6 +149,10 @@ function hc_pagina(string $percorso, array $q): void {
             if ($post) hc_codice_annulla((int)$a['id'], hc_post('id', 20));
             sito_vai('/hubble/?m=annullato', 303);
         case (bool)preg_match('~^/hubble/sito/([a-f0-9]{32})/$~', $percorso, $m): hc_pagina_sito($m[1], $q, $post);
+        case (bool)preg_match('~^/hubble/sito/([a-f0-9]{32})/rapporto/$~', $percorso, $m): hc_pagina_rapporto($m[1], $q, $post);
+        case $percorso === '/hubble/azzera-2fa/': hc_pagina_azzera($q, $post);
+        case $percorso === '/hubble/marchio/': hc_pagina_marchio($q, $post);
+        case (bool)preg_match('~^/hubble/logo/([1-9][0-9]{0,9})/$~', $percorso, $m): hc_logo_servi((int)$m[1], $q);
         case $percorso === '/hubble/invito/': hc_pagina_invito($q, $post);
         case $percorso === '/hubble/account/': hc_pagina_account($q, $post);
         case $percorso === '/hubble/informativa/': hc_html('Informativa sui dati', hc_riquadro('Informativa sui dati della console', hc_testo_informativa()));
@@ -351,6 +360,7 @@ function hc_dettaglio(array $s, bool $proprietario): string {
     $sem = '';
     foreach (hc_semafori($s) as [$nome, $liv, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $liv . '">' . hc_segno($liv) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
     $h .= '<ul class="hc-semafori hc-semafori-grandi">' . $sem . '</ul>';
+    $h .= '<p class="hc-azioni hc-al-rapporto"><a class="btn btn-filo" href="/hubble/sito/' . $id . '/rapporto/">Rapporto del mese</a></p>';
     if ($proprietario) {
         $h .= '<div class="hc-comandi"><form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="aggiorna"><button class="btn btn-viola" type="submit">Aggiorna ora</button></form>'
             . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="rapporto"><button class="btn btn-filo" type="submit">Chiedi il rapporto adesso</button></form></div>'
@@ -770,4 +780,123 @@ function hc_pagina_account(array $q, bool $post): never {
         . '<label class="spunta"><input type="checkbox" name="sicuro" value="1" required> <span>Sì, voglio cancellare il mio account</span></label>'
         . '<p class="hc-azioni"><button class="btn hc-btn-pericolo" type="submit">Cancella il mio account</button></p></form></section>';
     hc_html('Account', hc_riquadro('Il tuo account', $html, hc_messaggio($q), $errore));
+}
+
+// ------------------------------------------------------------ 2.44.0: azzerare il secondo fattore (link dell'email)
+
+/** Il link mandato dall'amministratore del pannello: GET mostra la conferma, POST azzera. Token sbagliato o scaduto: messaggio neutro. */
+function hc_pagina_azzera(array $q, bool $post): never {
+    $t = $post ? hc_post('t', 80) : (is_string($q['t'] ?? null) ? $q['t'] : '');
+    $no = function (): never {
+        hc_html('Link non valido', hc_riquadro('Questo link non vale più', '<p>Il link è scaduto, è già stato usato oppure non è completo. Se hai ancora bisogno di azzerare il secondo fattore, chiedi a chi gestisce la console di mandartene uno nuovo.</p><p><a class="btn btn-filo" href="/hubble/accedi/">Vai all\'accesso</a></p>'), 410);
+    };
+    $ok = hc_token_leggi('azzera2fa', $t);
+    $a = $ok ? hc_account($ok['account_id']) : null;
+    if (!$a || $a['stato'] !== 'attivo') $no();
+    if (!$post) hc_html('Azzera il secondo fattore', hc_riquadro('Azzera il secondo fattore', '<p>Confermando, il secondo fattore del tuo account e i codici di recupero vengono cancellati e sei disconnesso da tutti i dispositivi.</p>'
+        . '<p>Poi entri con email e password e la console ti chiede di attivare di nuovo il secondo fattore con un\'app sul telefono, come la prima volta.</p>'
+        . '<form method="post" action="/hubble/azzera-2fa/" id="hc-azzera">' . hc_csrf_campo() . '<input type="hidden" name="t" value="' . h($t) . '"><p class="hc-azioni"><button class="btn btn-viola" type="submit">Confermo: azzera il mio secondo fattore</button> <a href="/hubble/">Non adesso</a></p></form>'));
+    if (!hc_token_leggi('azzera2fa', $t, true)) $no();
+    hc_azzera_2fa_esegui((int)$a['id']);
+    hc_esci();
+    hc_html('Secondo fattore azzerato', hc_riquadro('Secondo fattore azzerato', '<p>Fatto: il secondo fattore e i codici di recupero sono cancellati e sei uscito da tutti i dispositivi. Ti abbiamo mandato un\'email di conferma.</p>'
+        . '<p>Adesso entra con email e password: la console ti chiede di attivare di nuovo il secondo fattore.</p><p><a class="btn btn-viola" href="/hubble/accedi/">Accedi</a></p>'));
+}
+
+// ------------------------------------------------------------ 2.44.0: il tuo marchio
+
+function hc_pagina_marchio(array $q, bool $post): never {
+    $a = hc_richiedi('/hubble/marchio/');
+    if ($a['ruolo'] !== 'tecnico') hc_html('Il tuo marchio', hc_riquadro('Il tuo marchio', '<p>Il marchio dei rapporti lo sceglie il tecnico che segue il sito: il tuo account è da cliente, in sola lettura.</p><p><a href="/hubble/">&larr; Torna ai siti</a></p>'), 403);
+    $msg = ''; $err = '';
+    $id = (int)$a['id'];
+    if ($post) {
+        try {
+            $az = hc_post('azione', 20);
+            if ($az === 'salva') {
+                hc_marchio_salva($id, hc_post('marchio_nome', 200), hc_post('marchio_email', 190));
+                $f = $_FILES['logo'] ?? null;
+                if (is_array($f) && !(is_int($f['error'] ?? null) && $f['error'] === UPLOAD_ERR_NO_FILE)) hc_logo_salva($id, $f);
+                $msg = 'Marchio salvato: lo vedi in cima ai rapporti del mese dei tuoi siti.';
+            } elseif ($az === 'togli-logo') {
+                hc_logo_togli($id);
+                $msg = 'Logo tolto: nei rapporti resta il nome dello studio.';
+            } else throw new RuntimeException('Richiesta non valida.');
+        } catch (RuntimeException $e) { $err = $e->getMessage(); }
+    }
+    $acc = hc_account($id) ?? $a;
+    $m = hc_marchio($acc);
+    $logo = hc_logo_url($acc);
+    $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
+        . '<p>Il tuo marchio va in cima al rapporto del mese che mandi ai clienti: il nome del tuo studio, il logo e l\'email a cui il cliente risponde. In fondo resta la riga "Rapporto preparato con Hubble".</p>';
+    if ($logo !== '') $html .= '<div class="hc-logo-ora"><img src="' . h($logo) . '" alt="' . h('Il tuo logo') . '"><form method="post" action="/hubble/marchio/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="togli-logo"><button type="submit" class="hc-link">Togli il logo</button></form></div>';
+    $html .= '<section class="modulo hc-modulo"><h2>Nome, email e logo</h2><form method="post" action="/hubble/marchio/" enctype="multipart/form-data" id="hc-marchio">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="salva">'
+        . '<div class="modulo-campi hc-campi">'
+        . hc_campo('marchio_nome', 'Nome dello studio', 'text', $m['nome_scritto'], 'organization', 'maxlength="120" placeholder="per esempio: Studio Rossi"', 'Se lo lasci vuoto nei rapporti va il tuo nome (' . $acc['nome'] . ').')
+        . hc_campo('marchio_email', 'Email di risposta', 'email', $m['email_scritta'], 'email', 'maxlength="190" placeholder="per esempio: assistenza@studiorossi.it"', 'Quando il cliente risponde al rapporto, scrive qui. Vuota: ' . $acc['email'] . '.')
+        . '<label for="hc-logo" class="hc-file-scelta"><span>' . ($logo !== '' ? 'Cambia il logo' : 'Logo') . '</span><input id="hc-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="hc-logo-aiuto"><small class="hc-aiuto" id="hc-logo-aiuto">PNG, JPG o WebP, fino a 1 MB. Niente SVG. Un logo largo si rimpicciolisce a 800 pixel.</small></label>'
+        . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Salva il marchio</button></p></form></section>';
+    hc_html('Il tuo marchio', hc_riquadro('Il tuo marchio', $html, $msg, $err));
+}
+
+// ------------------------------------------------------------ 2.44.0: il rapporto del mese
+
+function hc_pagina_rapporto(string $sitoId, array $q, bool $post): never {
+    $a = hc_richiedi('/hubble/sito/' . $sitoId . '/rapporto/');
+    $s = hc_sito_per_account($a, $sitoId);
+    if (!$s) sito_non_trovato();
+    $prop = $s['ruolo_qui'] === 'proprietario';
+    $mese = hc_mese_valido($post ? hc_post('mese', 7) : (is_string($q['mese'] ?? null) ? $q['mese'] : ''));
+    $id = h($s['sito_id']);
+    $qui = '/hubble/sito/' . $id . '/rapporto/';
+    $msg = ''; $err = '';
+    if ($post) {
+        if (!$prop) hc_html('Sola lettura', hc_riquadro('Sola lettura', '<p>Questo rapporto lo vedi in sola lettura: lo manda il tecnico che segue il sito.</p><p><a href="' . $qui . '">&larr; Torna al rapporto</a></p>'), 403);
+        try {
+            $az = hc_post('azione', 20);
+            if ($az === 'manda') {
+                $altro = mb_strtolower(trim(hc_post('email', 190)));
+                if ($altro !== '') {
+                    if (!hc_email_valida($altro)) throw new RuntimeException('Controlla l\'indirizzo email: sembra incompleto.');
+                    $chi = [$altro];
+                } else {
+                    $chi = hc_mensile_destinatari($s);
+                    if (!$chi) throw new RuntimeException('Questo sito non ha ancora un cliente invitato: scrivi l\'indirizzo a cui mandare il rapporto, oppure invita il cliente dalla pagina del sito.');
+                }
+                if (!sicurezza_limite('hubble-mensile:' . (int)$s['id'], 20, 86400)) throw new RuntimeException('Oggi per questo sito sono già partiti molti rapporti. Riprova domani.');
+                $n = hc_mensile_manda($s, $mese, $chi, hc_account((int)$a['id']) ?? $a);
+                if ($n === 0) throw new RuntimeException('L\'email non è partita: controlla la Configurazione email del sito e riprova.');
+                $msg = 'Rapporto di ' . hc_mese_nome($mese) . ' mandato a ' . implode(', ', $chi) . '.';
+            } elseif ($az === 'auto') {
+                $acceso = !empty($_POST['acceso']);
+                hc_mensile_auto_salva((int)$s['id'], $acceso, hc_post('email_auto', 190));
+                $msg = $acceso ? 'Invio automatico acceso: ogni giorno 1 il rapporto del mese prima parte da solo.' : 'Invio automatico spento.';
+            } else throw new RuntimeException('Richiesta non valida.');
+        } catch (RuntimeException $e) { $err = $e->getMessage(); }
+        $s = hc_sito_per_account($a, $sitoId) ?? $s;
+    }
+    $tecnico = hc_account((int)$s['tecnico_id']) ?? $a;
+    $d = hc_mensile_dati($s, $mese);
+    $opz = '';
+    foreach (hc_mesi_scelta() as $k => $nome) $opz .= '<option value="' . h($k) . '"' . ($k === $mese ? ' selected' : '') . '>' . h($nome) . '</option>';
+    $html = '<div class="hc-non-stampa"><p class="hc-sotto"><a href="/hubble/sito/' . $id . '/">&larr; Torna al sito</a>' . ($prop ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>'
+        . '<div class="hc-rap-scelta"><form method="get" action="' . $qui . '" class="hc-mese"><label for="hc-mese">Mese</label><select id="hc-mese" name="mese">' . $opz . '</select><button class="btn btn-filo" type="submit">Mostra il mese</button></form>'
+        . '<button type="button" class="btn btn-viola" data-hc-stampa>Stampa o salva in PDF</button></div>'
+        . '<p class="hc-aiuto">Per il PDF scegli "Salva come PDF" nella finestra di stampa del browser. Lo storico dei rapporti dura ' . HC_GIORNI_STORICO . ' giorni: si possono vedere il mese in corso e i tre prima.</p></div>';
+    $html .= hc_mensile_html($s, $d, $tecnico);
+    if ($prop) {
+        $clienti = hc_mensile_destinatari($s);
+        $html .= '<div class="hc-non-stampa"><section class="modulo hc-modulo" aria-labelledby="hc-manda-t"><h2 id="hc-manda-t">Manda al cliente</h2>'
+            . '<p>' . ($clienti ? 'Il rapporto di ' . h(hc_mese_nome($mese)) . ' va ai clienti invitati a vedere questo sito: <b>' . h(implode(', ', $clienti)) . '</b>.' : 'Questo sito non ha ancora clienti invitati: scrivi qui sotto l\'indirizzo a cui mandarlo.') . ' Il cliente risponde a ' . h(hc_marchio($tecnico)['email']) . '.</p>'
+            . '<form method="post" action="' . $qui . '" id="hc-manda">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="manda"><input type="hidden" name="mese" value="' . h($mese) . '"><div class="modulo-campi hc-campi">'
+            . hc_campo('email', $clienti ? 'Un altro indirizzo (facoltativo)' : 'Email del cliente', 'email', '', 'off', 'maxlength="190" placeholder="per esempio: titolare@bottega.it"' . ($clienti ? '' : ' required'), $clienti ? 'Se lo scrivi, il rapporto va solo a questo indirizzo.' : '')
+            . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Manda al cliente</button></p></form></section>'
+            . '<section class="modulo hc-modulo" aria-labelledby="hc-auto-t"><h2 id="hc-auto-t">Invio automatico</h2>'
+            . '<p>Ogni giorno 1 la console manda da sola il rapporto del mese prima ai clienti invitati' . ((string)$s['mensile_email'] !== '' ? ' e a ' . h((string)$s['mensile_email']) : '') . '. Una volta al mese.' . ((string)$s['mensile_ultimo'] !== '' ? ' Ultimo invio automatico: il rapporto di ' . h(hc_mese_nome((string)$s['mensile_ultimo'])) . '.' : '') . '</p>'
+            . '<form method="post" action="' . $qui . '" id="hc-auto">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="auto"><input type="hidden" name="mese" value="' . h($mese) . '">'
+            . '<label class="spunta"><input type="checkbox" name="acceso" value="1"' . ((int)$s['mensile_auto'] ? ' checked' : '') . '> <span>Manda il rapporto del mese ogni giorno 1</span></label>'
+            . '<div class="modulo-campi hc-campi">' . hc_campo('email_auto', 'Anche a questo indirizzo (facoltativo)', 'email', (string)$s['mensile_email'], 'off', 'maxlength="190" placeholder="per esempio: amministrazione@bottega.it"', 'Oltre ai clienti invitati. Senza clienti invitati e senza indirizzo non parte niente.') . '</div>'
+            . '<p class="hc-azioni"><button class="btn btn-filo" type="submit">Salva l\'invio automatico</button></p></form></section></div>';
+    }
+    hc_html('Rapporto di ' . hc_mese_nome($mese) . ' - ' . (string)$s['nome'], hc_riquadro('Rapporto del mese', $html, $msg, $err, true));
 }

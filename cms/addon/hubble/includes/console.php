@@ -13,6 +13,11 @@
  *   hc_comandi    i comandi "aggiorna" e "rapporto": in attesa, consegnati (diretti o nella risposta al rapporto), eseguiti
  *   hc_visti      le chiamate firmate già passate (sito, tempo, impronta del corpo) negli ultimi 10 minuti: niente replay
  *   hc_accessi    i clienti invitati a vedere un sito, in sola lettura
+ *   hc_online_giorni  (2.44.0) i controlli online di ogni giorno, per sito: quanti e quanti con il sito su (disponibilità del mese)
+ *
+ * Colonne aggiunte nella 2.44.0 (hc_colonne(), aggiunte da hc_installa() se mancano, anche su una console 2.43.0 già accesa):
+ *   hc_account   marchio_nome, marchio_email, marchio_logo ("Il tuo marchio" del tecnico, per il rapporto mensile)
+ *   hc_siti      mensile_auto, mensile_email, mensile_ultimo (invio automatico del rapporto del mese al cliente)
  *
  * Nomi delle funzioni hc_*: il lato sito del nucleo (includes/hubble.php) usa hubble_*. L'unica funzione con il nome hubble_ è
  * hubble_console_api() (includes/api.php), chiamata da api/hubble.php del nucleo.
@@ -161,22 +166,58 @@ function hc_tabelle(): array {
             `creato` DATETIME NOT NULL,
             PRIMARY KEY (`account_id`, `sito`), KEY `sito` (`sito`)
         ) $c",
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_online_giorni') . " (
+            `sito` INT NOT NULL,
+            `giorno` DATE NOT NULL,
+            `controlli` INT NOT NULL DEFAULT 0,
+            `su` INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (`sito`, `giorno`), KEY `giorno` (`giorno`)
+        ) $c",
     ];
+}
+
+/** 2.44.0: le colonne nate dopo la 2.43.0, [tabella => [colonna => definizione]]. hc_installa() le aggiunge se mancano. */
+function hc_colonne(): array {
+    return [
+        'hc_account' => [
+            'marchio_nome' => "VARCHAR(120) NOT NULL DEFAULT ''",
+            'marchio_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
+            'marchio_logo' => "VARCHAR(40) NOT NULL DEFAULT ''",
+        ],
+        'hc_siti' => [
+            'mensile_auto' => 'TINYINT NOT NULL DEFAULT 0',
+            'mensile_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
+            'mensile_ultimo' => "VARCHAR(7) NOT NULL DEFAULT ''",
+        ],
+    ];
+}
+
+function hc_impronta_schema(): string {
+    return md5(implode('', hc_tabelle()) . json_encode(hc_colonne()));
 }
 
 function hc_installa(): string {
     $t = hc_tabelle();
     foreach ($t as $sql) db()->exec($sql);
-    save_setting('hc_schema', md5(implode('', $t)));
-    return 'tabelle della console Hubble a posto';
+    $aggiunte = 0;
+    foreach (hc_colonne() as $tab => $colonne) {
+        $ci = db()->query('SHOW COLUMNS FROM ' . tbl($tab))->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($colonne as $col => $def) {
+            if (in_array($col, $ci, true)) continue;
+            db()->exec('ALTER TABLE ' . tbl($tab) . ' ADD COLUMN `' . $col . '` ' . $def);
+            $aggiunte++;
+        }
+    }
+    save_setting('hc_schema', hc_impronta_schema());
+    return 'tabelle della console Hubble a posto' . ($aggiunte ? " ($aggiunte colonne nuove)" : '');
 }
 
-/** Le tabelle ci sono? Una volta per richiesta (accendere l'addon le crea; dopo un ripristino si rifanno). */
+/** Le tabelle ci sono? Una volta per richiesta (accendere l'addon le crea; dopo un ripristino o un aggiornamento si rifanno). */
 function hc_schema(): void {
     static $fatto = false;
     if ($fatto) return;
     $fatto = true;
-    if ((string)get_setting('hc_schema', '') !== md5(implode('', hc_tabelle()))) hc_installa();
+    if ((string)get_setting('hc_schema', '') !== hc_impronta_schema()) hc_installa();
 }
 
 // ------------------------------------------------------------
@@ -352,6 +393,9 @@ function hc_account_elimina(int $id): void {
     foreach (db()->query('SELECT id FROM ' . tbl('hc_siti') . ' WHERE tecnico_id = ' . (int)$id)->fetchAll(PDO::FETCH_COLUMN) as $s) hc_sito_togli((int)$s);
     foreach (['hc_sessioni', 'hc_token', 'hc_accessi'] as $t) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE account_id = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_codici') . ' WHERE tecnico_id = ?')->execute([$id]);
+    // 2.44.0: il logo del marchio (includes/mensile.php) se ne va con l'account.
+    require_once __DIR__ . '/mensile.php';
+    hc_logo_togli($id);
     db()->prepare('DELETE FROM ' . tbl('hc_account') . ' WHERE id = ?')->execute([$id]);
 }
 
@@ -407,6 +451,44 @@ function hc_totp_attiva(array $a): array {
     [$chiaro, $hash] = sicurezza_recupero_genera();
     db()->prepare('UPDATE ' . tbl('hc_account') . ' SET totp_attivo = 1, recupero = ? WHERE id = ?')->execute([json_encode($hash), (int)$a['id']]);
     return $chiaro;
+}
+
+// ------------------------------------------------------------
+// Azzerare il secondo fattore (2.44.0): chi ha perso telefono e codici di recupero
+// ------------------------------------------------------------
+
+const HC_ORE_AZZERA = 24;          // link per azzerare il secondo fattore
+
+/**
+ * L'amministratore del pannello chiede di azzerare il secondo fattore di un account: niente si azzera subito, parte all'email
+ * dell'account un link monouso (hc_token, scopo 'azzera2fa', hash del token, 24 ore). Un link nuovo annulla quello di prima.
+ * Lancia RuntimeException con il motivo in parole semplici.
+ */
+function hc_azzera_2fa_richiedi(int $id, string $chi = ''): void {
+    $a = hc_account($id);
+    if (!$a) throw new RuntimeException('Account non trovato.');
+    if ($a['stato'] !== 'attivo') throw new RuntimeException('L\'account non è attivo: il secondo fattore si azzera solo per un account attivo.');
+    if (empty($a['totp_attivo']) && (string)$a['totp_segreto'] === '') throw new RuntimeException('Questo account non ha ancora attivato il secondo fattore: al prossimo accesso lo attiva da solo.');
+    if (!sicurezza_limite('hubble-azzera:' . $id, 5, 86400)) throw new RuntimeException('Per questo account sono già partite cinque richieste oggi. Riprova domani.');
+    $t = hc_token_crea('azzera2fa', $id, HC_ORE_AZZERA * 60);
+    $ok = hc_manda((string)$a['email'], 'Azzerare il secondo fattore del tuo account Hubble', 'Vuoi azzerare il secondo fattore?',
+        '<p>Ciao ' . h((string)$a['nome']) . ', chi gestisce la console Hubble ha chiesto di azzerare il secondo fattore del tuo account, di solito perché hai perso il telefono e i codici di recupero.</p>'
+        . '<p>Se sei d\'accordo premi il pulsante: alla pagina che si apre confermi. Dopo, al primo accesso con email e password attivi di nuovo il secondo fattore con il telefono, come la prima volta. Il link vale ' . HC_ORE_AZZERA . ' ore e si usa una volta sola.</p>'
+        . '<p>Se non l\'hai chiesto tu, ignora questa email: non cambia niente.</p>', 'Confermo: azzera il mio secondo fattore', hc_url('/hubble/azzera-2fa/?t=' . $t));
+    sicurezza_log('impostazioni', $chi !== '' ? $chi : 'hubble', 0, 'hubble: chiesto di azzerare il secondo fattore dell\'account ' . $id . ($ok ? '' : ' (email non partita)'));
+    if (!$ok) throw new RuntimeException('Il link è pronto ma l\'email non è partita: controlla la Configurazione email del sito e riprova.');
+}
+
+/** Il clic sul link: secondo fattore e codici di recupero cancellati, tutte le sessioni chiuse, email di conferma. */
+function hc_azzera_2fa_esegui(int $id): void {
+    db()->prepare('UPDATE ' . tbl('hc_account') . ' SET totp_segreto = \'\', totp_attivo = 0, totp_ultimo = 0, recupero = NULL WHERE id = ?')->execute([$id]);
+    hc_sessioni_chiudi($id);
+    $a = hc_account($id);
+    sicurezza_log('impostazioni', 'hubble', 0, 'hubble: azzerato il secondo fattore dell\'account ' . $id . ' (confermato dal link dell\'email)');
+    if ($a) hc_manda((string)$a['email'], 'Il secondo fattore del tuo account Hubble è stato azzerato', 'Secondo fattore azzerato',
+        '<p>Il secondo fattore del tuo account Hubble e i codici di recupero sono stati cancellati, e sei uscito da tutti i dispositivi.</p>'
+        . '<p>Al prossimo accesso con email e password la console ti chiede di attivarlo di nuovo con un\'app di autenticazione sul telefono, come la prima volta.</p>'
+        . '<p>Se non sei stato tu a confermare, scrivi subito a chi gestisce la console e cambia la password.</p>', 'Accedi alla console', hc_url('/hubble/accedi/'));
 }
 
 // ------------------------------------------------------------
@@ -714,7 +796,7 @@ function hc_sito_per_account(array $a, string $sitoId): ?array {
 /** Toglie un sito dalla console con tutti i suoi dati. Alla prossima chiamata il sito riceve 410 e cancella il collegamento. */
 function hc_sito_togli(int $id): void {
     hc_schema();
-    foreach (['hc_rapporti' => 'sito', 'hc_comandi' => 'sito', 'hc_accessi' => 'sito'] as $t => $c) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE ' . $c . ' = ?')->execute([$id]);
+    foreach (['hc_rapporti' => 'sito', 'hc_comandi' => 'sito', 'hc_accessi' => 'sito', 'hc_online_giorni' => 'sito'] as $t => $c) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE ' . $c . ' = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_token') . ' WHERE scopo = \'invito\' AND dato LIKE ?')->execute(['{"sito":' . $id . ',%']);
     db()->prepare('DELETE FROM ' . tbl('hc_siti') . ' WHERE id = ?')->execute([$id]);
 }

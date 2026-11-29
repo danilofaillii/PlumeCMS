@@ -2,6 +2,8 @@
 /**
  * Pannello, Hubble > La console (addon hubble): per l'amministratore del sito della console (hubble.plumecms.it).
  * Totali (tecnici, clienti, siti collegati, versioni), elenco degli account, sospendi e riattiva.
+ * 2.44.0: l'interruttore "La home del sito apre la console" (impostazione hc_home_console, acceso di partenza) e
+ * "Azzera il secondo fattore" (manda all'account un link monouso di 24 ore: hc_azzera_2fa_richiedi() in console.php).
  * Si apre da admin/addon-pagina.php?a=hubble&p=console: auth e CSRF del pannello sono già caricati (solo amministratore).
  */
 require_once __DIR__ . '/console.php';
@@ -15,8 +17,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $acc = $id ? hc_account($id) : null;
     $admin = (string)($_SESSION['admin_username'] ?? '');
     try {
+        if ($azione === 'home') {
+            $acceso = !empty($_POST['acceso']);
+            save_setting('hc_home_console', $acceso ? '1' : '0');
+            sicurezza_log('impostazioni', $admin, (int)($_SESSION['admin_user_id'] ?? 0), 'hubble: la home del sito ' . ($acceso ? 'apre la console' : 'resta la home del sito'));
+            flash('success', $acceso ? 'Fatto: chi apre la home del sito arriva alla console Hubble.' : 'Fatto: la home del sito resta la home del sito; la console è sempre in /hubble/.');
+            header('Location: ' . $qui);
+            exit;
+        }
         if (!$acc) throw new RuntimeException('Account non trovato.');
-        if ($azione === 'sospendi') {
+        if ($azione === 'azzera2fa') {
+            hc_azzera_2fa_richiedi($id, $admin);
+            flash('success', 'Link mandato a «' . $acc['email'] . '»: il secondo fattore si azzera quando la persona preme il pulsante dell\'email (vale 24 ore). Fino ad allora non cambia niente.');
+        } elseif ($azione === 'sospendi') {
             hc_account_stato($id, 'sospeso');
             sicurezza_log('impostazioni', $admin, (int)($_SESSION['admin_user_id'] ?? 0), 'hubble: sospeso l\'account ' . $id);
             flash('success', '«' . $acc['email'] . '» è sospeso: non entra più nella console e, se era dentro, è uscito. I suoi siti restano collegati e mandano i rapporti.');
@@ -38,7 +51,7 @@ $righe = hc_elenco_account($cerca);
 $adminTitle = 'Hubble, la console';
 require CMS_ADMIN . '/includes/admin-header.php';
 ?>
-<style>.hc-num{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem;margin:0 0 1.25rem}.hc-num div{border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;background:var(--card,transparent)}.hc-num b{display:block;font-size:1.6rem;line-height:1.2;color:var(--text)}.hc-num span{color:var(--text-muted);font-size:.85rem}.hc-azioni form{display:inline}.hc-azioni{white-space:nowrap}</style>
+<style>.hc-num{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem;margin:0 0 1.25rem}.hc-num div{border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;background:var(--card,transparent)}.hc-num b{display:block;font-size:1.6rem;line-height:1.2;color:var(--text)}.hc-num span{color:var(--text-muted);font-size:.85rem}.hc-azioni form{display:inline-block;margin:2px 4px 2px 0}.hc-spunta{display:flex;gap:.5rem;align-items:center;margin:0 0 .5rem}.hc-spunta input{width:20px;height:20px}</style>
 <p class="hint">La console Hubble per i tecnici sta sul sito pubblico, all'indirizzo <a href="<?= h(rtrim(cms_url_sito(), '/') . '/hubble/') ?>" target="_blank" rel="noopener"><?= h(rtrim(cms_url_sito(), '/') . '/hubble/') ?></a>. Qui vedi i numeri e gli account; i siti dei tecnici non si aprono da qui.</p>
 <div class="hc-num">
   <div><b><?= (int)$tot['tecnici'] ?></b><span>tecnici attivi</span></div>
@@ -48,6 +61,12 @@ require CMS_ADMIN . '/includes/admin-header.php';
   <div><b><?= (int)$tot['da_confermare'] ?></b><span>da confermare</span></div>
   <div><b><?= (int)$tot['sospesi'] ?></b><span>account sospesi</span></div>
 </div>
+<div class="sc-scatola"><h3>La home del sito</h3><div class="sc-corpo">
+  <form method="post" id="hc-home"><?= csrf_field() ?><input type="hidden" name="azione" value="home">
+    <label class="hc-spunta"><input type="checkbox" name="acceso" value="1"<?= (string)get_setting('hc_home_console', '1') === '1' ? ' checked' : '' ?>> <span>La home del sito apre la console</span></label>
+    <p class="hint">Acceso: chi apre <?= h(rtrim(cms_url_sito(), '/') . '/') ?> arriva subito alla console Hubble. Spento: la home resta la pagina del sito. Il pannello e l'anteprima non cambiano.</p>
+    <button class="btn btn-primary" type="submit">Salva</button></form>
+</div></div>
 <div class="sc-scatola"><h3>Versioni dei siti collegati</h3><div class="sc-corpo">
 <?php if (!$tot['versioni']): ?>
   <p class="empty-state">Ancora nessun sito collegato: i siti arrivano quando un tecnico si registra nella console e incolla il codice nel pannello del sito.</p>
@@ -73,6 +92,9 @@ require CMS_ADMIN . '/includes/admin-header.php';
       <td><?= h(HC_STATI[$r['stato']] ?? $r['stato']) ?></td><td><?= (int)$r['siti'] ?></td><td><?= (int)$r['totp_attivo'] ? 'attivo' : 'non ancora' ?></td>
       <td><?= $r['ultimo_accesso'] ? h(date('d/m/Y H:i', strtotime((string)$r['ultimo_accesso']))) : 'mai' ?></td>
       <td class="hc-azioni">
+        <?php if ($r['stato'] === 'attivo' && (int)$r['totp_attivo']): ?>
+          <form method="post" data-conferma="Mandare a <?= h($r['email']) ?> il link per azzerare il secondo fattore? Si azzera solo quando la persona preme il pulsante dell'email." data-conferma-ok="Manda il link"><?= csrf_field() ?><input type="hidden" name="azione" value="azzera2fa"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit">Azzera il secondo fattore</button></form>
+        <?php endif; ?>
         <?php if ($r['stato'] === 'sospeso'): ?>
           <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="riattiva"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit">Riattiva</button></form>
         <?php elseif ($r['stato'] === 'attivo'): ?>

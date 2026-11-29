@@ -5,6 +5,8 @@
  *  - ogni 5 minuti (cron_spesso): la home di ogni sito, codice e tempo; avviso dopo 10 minuti giù e quando torna (hc_giro_online);
  *  - una volta al giorno (cron): la scadenza del certificato, avviso a 30 e a 7 giorni (hc_giro_certificati), pulizia dello storico.
  * Le email vanno solo al tecnico proprietario del sito, una per evento: lo stato di ciò che è già stato detto sta in hc_siti.avvisi.
+ * 2.44.0: ogni controllo online si conta in hc_online_giorni (disponibilità del rapporto mensile) e il giro quotidiano manda, dal
+ * giorno 1 del mese, i rapporti mensili accesi dai tecnici (hc_mensile_giro(), includes/mensile.php).
  * Prove: CMS_HUBBLE_CERT_HOST="127.0.0.1:9765" nel config fa leggere il certificato da quel server (un sito http non ne ha).
  */
 require_once __DIR__ . '/console.php';
@@ -72,6 +74,9 @@ function hc_controlla_online(array $s): array {
     $giuDal = $su ? null : ((string)($s['giu_dal'] ?? '') !== '' ? $s['giu_dal'] : date('Y-m-d H:i:s'));
     db()->prepare('UPDATE ' . tbl('hc_siti') . ' SET online = ?, online_codice = ?, online_ms = ?, online_motivo = ?, online_controllato = NOW(), giu_dal = ? WHERE id = ?')
         ->execute([$su ? 1 : 0, $r['codice'], $r['ms'], hc_testo($motivo, 190), $giuDal, (int)$s['id']]);
+    // 2.44.0: il conteggio del giorno per la disponibilità del mese (un controllo, e se il sito era su).
+    db()->prepare('INSERT INTO ' . tbl('hc_online_giorni') . ' (sito, giorno, controlli, su) VALUES (?, CURDATE(), 1, ?) ON DUPLICATE KEY UPDATE controlli = controlli + 1, su = su + ?')
+        ->execute([(int)$s['id'], $su ? 1 : 0, $su ? 1 : 0]);
     $av = hc_avvisi($s);
     if (!$su && empty($av['giu']) && strtotime((string)$giuDal) <= time() - HC_MINUTI_GIU * 60) {
         $av['giu'] = (string)$giuDal;
@@ -172,7 +177,12 @@ function hc_giro_quotidiano(): string {
     db()->exec('DELETE FROM ' . tbl('hc_token') . ' WHERE scade < NOW()');
     db()->exec('DELETE FROM ' . tbl('hc_codici') . ' WHERE usato IS NULL AND scade < DATE_SUB(NOW(), INTERVAL 7 DAY)');
     db()->exec('DELETE FROM ' . tbl('hc_visti') . ' WHERE quando < DATE_SUB(NOW(), INTERVAL 10 MINUTE)');
+    // 2.44.0: i conteggi online di ogni giorno restano quanto i mesi che si possono scegliere nel rapporto mensile (quattro).
+    db()->exec('DELETE FROM ' . tbl('hc_online_giorni') . ' WHERE giorno < DATE_SUB(CURDATE(), INTERVAL 130 DAY)');
     // Le registrazioni mai confermate dopo sette giorni.
     db()->exec('DELETE FROM ' . tbl('hc_account') . " WHERE stato = 'da_confermare' AND creato < DATE_SUB(NOW(), INTERVAL 7 DAY)");
-    return "$n certificati controllati, $r rapporti vecchi tolti";
+    // 2.44.0: i rapporti mensili accesi dai tecnici, dal giorno 1 del mese.
+    $mens = '';
+    try { require_once __DIR__ . '/mensile.php'; $mens = hc_mensile_giro(); } catch (Throwable $e) { error_log('hubble: rapporti mensili: ' . $e->getMessage()); }
+    return "$n certificati controllati, $r rapporti vecchi tolti" . ($mens !== '' ? ", $mens" : '');
 }

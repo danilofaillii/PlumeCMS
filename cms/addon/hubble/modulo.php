@@ -4,12 +4,14 @@
  * (un plumeCMS con questo addon acceso). Account dei tecnici e dei clienti separati dal pannello, con il secondo fattore
  * obbligatorio; codici di collegamento; rapporti, comandi "aggiorna" e "rapporto", scollega (docs-sviluppo/hubble-protocollo.md);
  * controllo online ogni 5 minuti e del certificato ogni giorno; email al tecnico per evento. Manuale tecnico, capitolo 59.
+ * 2.44.0: la home del sito apre la console (interruttore nel pannello), azzerare il secondo fattore, il marchio del tecnico e il
+ * rapporto mensile per il cliente (includes/mensile.php).
  * Il manifesto non fa query.
  */
 $inc = __DIR__ . '/includes/';
 return [
     'etichetta' => 'Hubble, la console',
-    'versione' => '1.0.0',
+    'versione' => '1.1.0',
     'descrizione' => 'Trasforma questo sito nella console Hubble: i tecnici si registrano, collegano fino a 3 siti plumeCMS gratis (anche su hosting diversi) e vedono aggiornamenti, sicurezza, statistiche e motori di ricerca, con il controllo online e del certificato. Serve solo sul sito che fa da console.',
     'installa' => function () use ($inc) { require_once $inc . 'console.php'; return hc_installa(); },
     'pannello' => ['console' => $inc . 'admin-console.php'],
@@ -26,7 +28,14 @@ return [
             hubble_console_api($azione);
         },
         // Le pagine pubbliche della console: /hubble/... (includes/pagine.php).
+        // 2.44.0: la home del sito (/ senza parametri) apre la console, se l'interruttore del pannello è acceso (di partenza sì).
+        // 302 con no-store perché dipende da un'impostazione; l'anteprima da amministratore (?preview=1) e il pannello non passano di qui.
         'sito_percorso' => function (string $percorso, array $q) use ($inc) {
+            if ($percorso === '/' && !$q && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+                if ((string)get_setting('hc_home_console', '1') !== '1') return;
+                header('Cache-Control: no-store');
+                sito_vai('/hubble/', 302);
+            }
             if ($percorso !== '/hubble' && !str_starts_with($percorso, '/hubble/')) return;
             require_once $inc . 'pagine.php';
             hc_pagina($percorso, $q);

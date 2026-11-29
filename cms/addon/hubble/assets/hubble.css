@@ -106,3 +106,40 @@
 }
 @media (max-width:420px){.hc-semafori{grid-template-columns:1fr}}
 .hc-pagina .sr-solo{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* 2.44.0: il tuo marchio e il rapporto del mese (stampabile) */
+.hc-logo-ora{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:16px 0 0;border:1px solid var(--bordo);border-radius:12px;padding:12px 14px}
+/* fisso: fondo bianco dietro il logo del tecnico, che di solito è disegnato per fondi chiari */
+.hc-logo-ora img{max-height:64px;max-width:240px;height:auto;background:#fff;border-radius:8px;padding:6px}
+.hc-file-scelta input[type=file]{display:block;width:100%;max-width:100%;padding:10px;border:2px dashed var(--testo-2);border-radius:12px;color:var(--testo);background:transparent;font:inherit}
+.hc-file-scelta input[type=file]::file-selector-button{font:600 15px/1 var(--f-testo);margin-right:12px;padding:12px 16px;border-radius:10px;border:2px solid var(--ciano);background:transparent;color:var(--testo);cursor:pointer}
+.hc-file-scelta input[type=file]:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.hc-al-rapporto{margin:6px 0 0}
+.hc-rap-scelta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;justify-content:space-between;margin:12px 0 4px}
+.hc-mese{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0}
+.hc-mese label{font-weight:600}
+.hc-mese select{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--testo-2);background:transparent;color:var(--testo);font:inherit;max-width:100%}
+/* fisso: le voci della tendina le disegna il sistema, su fondo chiaro */
+.hc-mese select option{color:#111;background:#fff}
+.hc-mese select:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.hc-rapporto{margin:22px 0 0;border:1px solid var(--bordo);border-radius:16px;padding:20px 22px}
+.hc-rap-testa{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;border-bottom:1px solid var(--bordo);padding:0 0 14px}
+.hc-rap-logo{max-height:72px;max-width:260px;height:auto;background:#fff;border-radius:8px;padding:6px}
+.hc-rap-studio{margin:0;font-weight:700;letter-spacing:.04em}
+.hc-rap-titolo{margin:4px 0 2px!important;font-size:26px}
+.hc-rap-sito{margin:0;color:var(--testo-2);overflow-wrap:anywhere}
+.hc-rap-sez h3{margin:18px 0 12px;font-size:20px}
+.hc-rap-piede{margin:22px 0 0;padding:12px 0 0;border-top:1px solid var(--bordo);color:var(--testo-2);font-size:14px}
+@media (max-width:640px){.hc-rapporto{padding:14px 12px}.hc-rap-scelta .btn{width:100%;justify-content:center}.hc-mese{width:100%}.hc-mese select{flex:1 1 auto}}
+@media print{
+  /* fisso: solo il rapporto, nero su bianco; niente testata e piede del sito, barra della console, pulsanti e moduli. */
+  body>*:not(main),.hc-barra,.hc-non-stampa,.hc-msg,.hc-art>.occhiello,.hc-art>h1{display:none!important}
+  html,body,main,.hc-pagina,.hc-art,.hc-rapporto{background:#fff!important;color:#000!important;box-shadow:none!important}
+  .hc-pagina{padding:0!important;max-width:none!important}
+  .hc-rapporto{border:0;padding:0;margin:0}
+  .hc-rapporto *{color:#000!important;border-color:#bbb!important;background:transparent!important}
+  .hc-rap-logo{padding:0}
+  .hc-numeri{grid-template-columns:1fr 1fr!important}
+  .hc-rap-sez{break-inside:avoid}
+  .hc-segno{border-color:#000!important}
+  a{text-decoration:none!important}
+}
