@@ -119,7 +119,8 @@ async function nuovoCodice(p) {
 
   // === 1. Registrazione del tecnico con l'email verificata
   const p1 = await pagina(br, err);
-  ok('senza accesso /hubble/ mostra la presentazione con "Crea un account gratuito"', await vai(p1, '/hubble/') === 200 && await p1.locator('a:has-text("Crea un account gratuito")').count() === 1);
+  // 2.45.0: la presentazione ha il pulsante in cima e in fondo (>= 1).
+  ok('senza accesso /hubble/ mostra la presentazione con "Crea un account gratuito"', await vai(p1, '/hubble/') === 200 && await p1.locator('a:has-text("Crea un account gratuito")').count() >= 1);
   await vai(p1, '/hubble/registrati/');
   await p1.fill('#hc-nome', 'Tecnico Uno'); await p1.fill('#hc-email', T1); await p1.fill('#hc-password', 'password1234'); await p1.fill('#hc-password2', 'password1234'); await p1.check('input[name=condizioni]');
   await invia(p1, '#hc-registrati button[type=submit]');
@@ -412,7 +413,7 @@ async function nuovoCodice(p) {
   await pr.goto(linkPw, { waitUntil: 'networkidle' });
   await pr.fill('#hc-password', PW + '-nuova'); await pr.fill('#hc-password2', PW + '-nuova'); await invia(pr, '#hc-nuova-password button[type=submit]');
   ok('password nuova salvata', pr.url().includes('m=password'));
-  ok('la sessione del secondo tecnico è chiusa dopo il cambio', (await vai(p2, '/hubble/'), await p2.locator('a:has-text("Crea un account gratuito")').count() === 1));
+  ok('la sessione del secondo tecnico è chiusa dopo il cambio', (await vai(p2, '/hubble/'), await p2.locator('a:has-text("Crea un account gratuito")').count() >= 1));
   await vai(pr, '/hubble/accedi/'); await pr.fill('#hc-email', T2); await pr.fill('#hc-password', PW + '-nuova'); await invia(pr, '#hc-accedi button[type=submit]');
   ok('con la password nuova si chiede ancora il codice', pr.url().includes('/hubble/codice/'));
 
@@ -424,7 +425,7 @@ async function nuovoCodice(p) {
   await entra(p2, T2, PW + '-nuova');
   await Promise.all([adm.waitForNavigation({ waitUntil: 'networkidle' }), adm.locator('tr', { hasText: T2 }).locator('button:has-text("Sospendi")').click()]);
   ok('pannello: sospendi il secondo tecnico', /sospeso/.test(await adm.locator('.flash').first().innerText()));
-  ok('il tecnico sospeso esce subito', (await vai(p2, '/hubble/'), await p2.locator('a:has-text("Crea un account gratuito")').count() === 1));
+  ok('il tecnico sospeso esce subito', (await vai(p2, '/hubble/'), await p2.locator('a:has-text("Crea un account gratuito")').count() >= 1));
   await vai(p2, '/hubble/accedi/'); await p2.fill('#hc-email', T2); await p2.fill('#hc-password', PW + '-nuova'); await invia(p2, '#hc-accedi button[type=submit]');
   ok('il tecnico sospeso non rientra (e lo dice)', /sospeso/.test(await p2.locator('[role=alert]').innerText().catch(() => '')));
   await Promise.all([adm.waitForNavigation({ waitUntil: 'networkidle' }), adm.locator('tr', { hasText: T2 }).locator('button:has-text("Riattiva")').click()]);

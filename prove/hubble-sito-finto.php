@@ -8,7 +8,7 @@
  *                                       tipi ammessi aggiorna e rapporto (altrimenti 400); risponde 202 e lo scrive in comandi.json
  * Da riga di comando:  php prove/hubble-sito-finto.php <cartella> <azione> [argomenti]
  *   registra <codice HUBBLE1-...> <sito_url> [nome]   si registra alla console; salva sito_id e segreto in stato.json
- *   rapporto [variante]   manda un rapporto firmato. Varianti: normale, fallito, file, noindex, xss, enorme, grande, firma, tempo,
+ *   rapporto [variante]   manda un rapporto firmato. Varianti: normale, fallito, file, noindex, xss, enorme, grande, firma, tempo, rossi, gialli e dentista (2.45.0),
  *                         replay (due volte lo stesso), senza-stat, eseguiti (con i comandi ricevuti dal server segnati eseguiti)
  *   scollega              scollega dal lato sito
  *   grezzo <azione> <json> [firma]   una chiamata firmata qualsiasi (firma: "giusta", "sbagliata", "altro-sito:<id>")
@@ -93,6 +93,28 @@ function finto_rapporto(array $st, string $variante, string $dir): array {
     if ($variante === 'file') $r['sicurezza']['file_cms']['cambiati'] = ['includes/functions.php', 'sito/viste.php'];
     if ($variante === 'noindex') $r['seo']['noindex_sito'] = true;
     if ($variante === 'senza-stat') $r['statistiche'] = null;
+    // 2.45.0: tutti i motivi di rosso e giallo che vengono dal rapporto, per il dettaglio dei semafori.
+    if ($variante === 'rossi') {
+        $r['versione'] = '2.43.0';
+        $r['aggiornamenti'] = ['automatici' => false, 'ora' => 3, 'ultimo' => ['versione' => '2.44.0', 'esito' => 'fallito', 'quando' => intdiv(time(), 3600) * 3600 - 600, 'motivo' => 'spazio sul server finito'], 'disponibile' => '2.44.0'];
+        $r['sicurezza'] = ['accessi_falliti_24h' => 45, 'accessi_falliti_7g' => 130, 'blocchi_attivi' => 3, 'amministratori' => 4, 'amministratori_senza_2fa' => 2, 'amministratori_nuovi_7g' => 1, 'cartella_install' => true,
+            'file_cms' => ['controllati' => 512, 'cambiati' => ['includes/functions.php', 'sito/viste.php', 'admin/index.php', 'api/nl.php'], 'mancanti' => ['includes/seo.php'], 'in_piu' => []]];
+        $r['seo']['noindex_sito'] = true; $r['seo']['robots_blocca_tutto'] = true; $r['seo']['sitemap_ok'] = false;
+    }
+    // 2.45.0: per le schermate (lo studio dentistico di sito-plumecms/schermate-hubble.js): aggiornamento non riuscito, due file cambiati,
+    // un amministratore senza secondo fattore.
+    if ($variante === 'dentista') {
+        $r['versione'] = '2.44.0';
+        $r['aggiornamenti']['ultimo'] = ['versione' => '2.45.0', 'esito' => 'fallito', 'quando' => intdiv(time(), 3600) * 3600 - 600, 'motivo' => 'dopo l\'installazione il sito non rispondeva bene: tornato come prima'];
+        $r['aggiornamenti']['disponibile'] = '2.45.0';
+        $r['sicurezza']['file_cms']['cambiati'] = ['includes/functions.php', 'sito/viste.php'];
+        $r['sicurezza']['amministratori_senza_2fa'] = 1;
+    }
+    // 2.45.0: solo da migliorare (giallo): versione da aggiornare e un amministratore senza secondo fattore.
+    if ($variante === 'gialli') {
+        $r['versione'] = '2.43.0'; $r['aggiornamenti']['disponibile'] = '2.44.0';
+        $r['sicurezza']['amministratori_senza_2fa'] = 1;
+    }
     if ($variante === 'xss') {
         $x = '<script>window.__hcxss=1</script><img src=x onerror="window.__hcxss=2">';
         $r['nome'] = 'Sito ' . $x; $r['php'] = '8.4<b>'; $r['versione'] = '2.43.0"><script>';

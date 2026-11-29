@@ -124,7 +124,7 @@ function fileLogo(email) {
   ok('la home risponde 302 verso /hubble/', r0.status() === 302 && r0.headers()['location'] === B + '/hubble/', [r0.status(), r0.headers()['location']]);
   ok('il rimando dalla home non si tiene in memoria (no-store)', /no-store/.test(r0.headers()['cache-control'] || ''), r0.headers()['cache-control']);
   await vai(anon, '/');
-  ok('nel browser la home porta alla presentazione della console', anon.url() === B + '/hubble/' && await anon.locator('a:has-text("Crea un account gratuito")').count() === 1, anon.url());
+  ok('nel browser la home porta alla presentazione della console', anon.url() === B + '/hubble/' && await anon.locator('a:has-text("Crea un account gratuito")').count() >= 1, anon.url());
   const rq = await anon.context().request.get(B + '/?s=prova', { maxRedirects: 0 });
   ok('la home con una ricerca (?s=) non va alla console', rq.status() === 200, rq.status());
   const rp = await adm.goto(B + '/?preview=1', { waitUntil: 'networkidle' });
@@ -170,7 +170,7 @@ function fileLogo(email) {
   ok('conferma: "Secondo fattore azzerato"', /Secondo fattore azzerato/.test(await px.locator('h1').innerText()));
   ok('database: secondo fattore, chiave e codici di recupero cancellati', cli('uno', `SELECT CONCAT(totp_attivo, '|', totp_segreto, '|', IFNULL(recupero, 'nullo')) FROM {p}hc_account WHERE email = '${T1}'`) === '0||nullo');
   ok('tutte le sessioni dell\'account chiuse', cli('uno', `SELECT COUNT(*) FROM {p}hc_sessioni s JOIN {p}hc_account a ON a.id = s.account_id WHERE a.email = '${T1}'`) == 0);
-  ok('il tecnico è uscito anche dal suo browser', (await vai(p1, '/hubble/'), await p1.locator('a:has-text("Crea un account gratuito")').count() === 1));
+  ok('il tecnico è uscito anche dal suo browser', (await vai(p1, '/hubble/'), await p1.locator('a:has-text("Crea un account gratuito")').count() >= 1));
   ok('arriva l\'email "è stato azzerato"', !!(await aspettaEmail(POSTA, T1, da, x => /stato azzerato/.test(x.oggetto))));
   ok('il registro di sicurezza segna l\'azzeramento', cli('uno', "SELECT COUNT(*) FROM {p}sicurezza_log WHERE dettagli LIKE 'hubble: azzerato il secondo fattore%'") >= 1);
   await px.goto(linkAz, { waitUntil: 'networkidle' });
