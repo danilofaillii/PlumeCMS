@@ -8017,7 +8017,7 @@ ufficiali, che il motore controlla.
 | `prove/prova-hubble-sito.js` (con `prove/hubble-finta.php`, la console finta; `prove/finto-ufficiale.php`; `prove/smtp-finto.py`; `prove/hubble-cli.php`, che dalla 2.43.0 rifirma i pacchetti finti con `PLUME_FIRMA_CHIAVE`) | firma valida, firma di un'altra chiave, voce cambiata, voce aggiunta, senza firma (manuale con l'avviso; automatico, Installa ora e comando fermi con il motivo nel registro e nell'email); codici sbagliati, scaduti, verso indirizzi non ammessi (senza chiamate); collegamento, segreto cifrato, rapporto con le voci giuste e senza email o IP; statistiche con l'addon acceso; api/hubble.php con firma, orario, sito, tipo, id, corpo, metodo sbagliati e la ripetizione; comandi diretti e nella risposta al rapporto; aggiorna senza firma, con firma (anche con gli automatici spenti), già all'ultima; eventi gravi (PHP in più, noindex); rapporto dal cron; 410; Scollega; telefono |
 | gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |
 
-## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese)
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti)
 
 **Aggancio con `api/hubble.php` del nucleo** (all'unione dei due rami, 29 novembre 2026): il file del nucleo gestisce `azione=comando`
 (lato sito, capitolo 58) e per ogni altra azione chiama `cms_evento('hubble_api', $azione)`; l'addon registra l'evento `hubble_api` in
@@ -8027,7 +8027,7 @@ esce. Con l'addon spento la risposta è 404. `prove/hubble-api-ponte.php` serviv
 La console per i tecnici che seguono più siti plumeCMS, anche su hosting diversi, pensata per **hubble.plumecms.it**: un plumeCMS con
 l'addon `hubble` acceso. Il contratto con i siti è `docs-sviluppo/hubble-protocollo.md` (protocollo v1): qui c'è il **lato console**,
 alla lettera; il lato sito (Impostazioni > Hubble, `includes/hubble.php`, il comando diretto, la firma dei pacchetti) sta nel
-capitolo 58. Decisioni di Danilo: gratis fino a 3 siti per tecnico (oltre: "Hai raggiunto i 3 siti gratuiti", niente pagamenti),
+capitolo 58. Decisioni di Danilo: gratis fino a 3 siti per tecnico (oltre: "Hai raggiunto i 3 siti gratuiti" e, dalla 2.45.0, "Chiedi più siti": il limite lo alza a mano l'amministratore, 59.16; niente pagamenti né prezzi),
 cliente in sola lettura, controllo online e certificato, niente comandi a distanza oltre a "aggiorna" e "rapporto".
 
 File: `addon/hubble/modulo.php` (manifesto, nessuna query), `includes/console.php` (motore), `includes/api.php` (le chiamate dei
@@ -8075,6 +8075,7 @@ Create da `hc_installa()` (`console.php:199`) all'accensione; `hc_schema()` (`:2
 | `hc_visti` | (sito_id, tempo, sha256 del corpo) delle chiamate firmate dei 10 minuti: niente replay |
 | `hc_accessi` | (account, sito): i clienti invitati, sola lettura |
 | `hc_online_giorni` | (2.44.0) (sito, giorno): `controlli` e `su` del giorno, per la disponibilità del rapporto mensile; 130 giorni |
+| `hc_richieste` | (2.45.0, `console.php:178`) le richieste di più siti: account, `quanti`, `tipo` (agenzia, freelance, azienda, altro), `messaggio`, `telefono`, `stato` (aperta, accolta, chiusa), `creata`, `chiusa`, `limite_dato`, `chi` (l'amministratore). Cancellate con l'account |
 
 Colonne aggiunte nella 2.44.0 (`hc_colonne()`, `console.php:180`, aggiunte da `hc_installa()` se mancano): `hc_account.marchio_nome`,
 `marchio_email`, `marchio_logo`; `hc_siti.mensile_auto`, `mensile_email`, `mensile_ultimo`. `hc_token` ha lo scopo nuovo `azzera2fa`.
@@ -8163,7 +8164,7 @@ vuole `ruolo` tecnico).
 
 Evento `sito_percorso` per `/hubble` e `/hubble/...` (`hc_pagina()`, `pagine.php:129`), nel vestito del sito (`sito_html()`), sempre
 `noindex`, `Cache-Control: private, no-store`, `Referrer-Policy: same-origin`, senza popup. Percorsi nell'intestazione di
-`pagine.php`. I semafori (`hc_semafori()`, `:213`) hanno sempre un segno (spunta, !, x, ?), una parola e il testo per i lettori di
+`pagine.php`. I semafori (`hc_semafori()`, `pagine.php:226`; dalla 2.45.0 sei e calcolati dalle voci di `hc_problemi()`, 59.14) hanno sempre un segno (spunta, !, x, ?), una parola e il testo per i lettori di
 schermo (`hc_segno()`); grafici in CSS (barre) e SVG (visite del giorno dello storico, `hc_grafico_visite()`); nessuna libreria.
 Testi legali: `hc_testo_informativa()` e `hc_testo_condizioni()` (`testi.php`), con in cima "Bozza da far rivedere a un legale".
 
@@ -8264,17 +8265,100 @@ cron il giorno 1 non passa, recupera), per i siti con l'invio acceso, il tecnico
 `mensile_ultimo` con `UPDATE ... WHERE mensile_ultimo <> ?` (due giri insieme: manda uno) e poi manda il rapporto del mese scorso.
 Una volta per mese per sito. `hubble-console-cli.php mensile <timestamp>` lo prova con un'altra data.
 
-### 59.13 Prove
+### 59.13 La presentazione (2.45.0)
+
+`/hubble/` per chi non è entrato chiama `hc_pagina_presentazione()` (`pagine.php:959`), che serve anche `/hubble/cos-e/` a tutti
+(rotta nuova di `hc_pagina()`). Chi ha una sessione a metà va prima al codice (`hc_pagina_home()`, `pagine.php:174`). Contenuto: intro,
+pulsanti **Crea un account gratuito** (`/hubble/registrati/`) e **Accedi alla tua area** (`/hubble/accedi/`) in `.hc-cta` in cima e in
+fondo (per chi è entrato: `.hc-gia-dentro` con **Vai ai tuoi siti** e niente pulsanti di registrazione), dodici riquadri "Cosa fa
+Hubble" (`.hc-cosa`), "Quando un sito ha il bordo rosso", l'esempio di Marco (`.hc-storia`), i tre passi (`.hc-tre`), il rapporto del
+mese, "Gratis fino a 3 siti" (senza prezzi: oltre si chiedono dalla console), domande frequenti in `details.hc-faq`, link ai testi
+legali. Il numero dei siti gratuiti e i minuti dei controlli vengono dalle costanti (`HC_SITI_GRATIS`, `HC_MINUTI_ONLINE`, `HC_MINUTI_GIU`).
+
+Le quattro schermate stanno in `addon/hubble/assets/` (`hubble-elenco.webp`, `hubble-problemi.webp`, `hubble-sito.webp`,
+`hubble-rapporto.webp`, 1440 px, WebP qualità 80, 60-110 KB) e si servono come file statici: il `.htaccess` del CMS blocca negli addon
+solo il PHP e le cartelle `includes`, `sql`, `docs`. `hc_foto()` (`pagine.php:946`) accetta solo nomi `[a-z0-9-]+.webp` esistenti, legge
+larghezza e altezza con `getimagesize()` (niente salti della pagina), mette `?v=` con la data del file, `loading="lazy"` tranne la prima
+(`fetchpriority="high"`), `alt` descrittivo e la didascalia. Le fa `sito-plumecms/schermate-hubble.js` (59.17).
+
+### 59.14 Cosa c'è da sistemare: `hc_problemi()` (2.45.0)
+
+`hc_problemi($s)` (`console.php:1130`) è l'unica fonte dei colori: ritorna una voce per ogni motivo di rosso (`errore`, "Da sistemare")
+o giallo (`attenzione`, "Da migliorare"), con `cat` (chiave di `HC_CATEGORIE`, `:1112`: aggiornamenti, sicurezza, online, certificato,
+seo, rapporto), `breve` (il testo del semaforo), `titolo` (la frase intera), `cosa` (cosa fare) e `file` (solo per i file del CMS).
+Ordine: prima le voci da sistemare, poi le altre, nell'ordine delle categorie. Le condizioni:
+
+| Categoria | Rosso | Giallo |
+|---|---|---|
+| Aggiornamenti | ultimo tentativo non `ok` verso una versione più nuova di quella installata, con data e motivo | versione disponibile più nuova (solo senza il rosso); aggiornamenti automatici spenti |
+| Sicurezza | file del CMS cambiati, mancanti o in più (i primi 3 nel titolo con `hc_file_breve()`, `:1117`; tutti in `file`) | amministratori senza secondo fattore; amministratori nuovi in 7 giorni; cartella install; da `HC_ACCESSI_TROPPI` (20, `:1114`; prima 50) accessi sbagliati in 24 ore, con gli indirizzi bloccati |
+| Online | `online = 0`: da quanti minuti (da `giu_dal`), con il motivo o il codice | |
+| Certificato | non letto (tranne "il sito non usa https"), non valido, scaduto, entro 7 giorni | entro 30 giorni |
+| Motori di ricerca | `noindex` su tutto il sito; robots.txt che blocca tutto | sitemap che non risponde |
+| Ultimo rapporto | più di 72 ore | più di 36 ore |
+
+I testi del sito (nomi dei file, motivo dell'aggiornamento, motivo del certificato o dell'online) arrivano già puliti da
+`hc_rapporto_pulisci()` (niente a capo, caratteri di controllo e a 4 byte) e si mostrano sempre con `h()`. `hc_livello()` (`:1241`) dà il
+livello del sito. `hc_semafori($s, $problemi)` (`pagine.php:226`): per ogni categoria il livello e il testo della voce più grave
+(`+N` se ce ne sono altre), altrimenti i testi di prima (verde o `neutro`); quindi niente semaforo rosso senza una voce rossa. I
+semafori sono sei: Motori di ricerca è nuovo (prima i suoi problemi si vedevano solo nei numeri del dettaglio).
+
+Nell'elenco (`hc_scheda_sito()`, `pagine.php:281`): la scheda ha la classe `hc-sito-errore` o `hc-sito-attenzione` (bordo di 2 px) e
+l'etichetta di `hc_stato_sito()` (`:261`, segno e parola, "Da sistemare: N cose"), sotto il nome le prime 3 voci in una riga
+(`hc_voce_problema($p, false)`, `:267`) e "+N altri" verso `/hubble/sito/<id>/#problemi`. Nel dettaglio (`hc_dettaglio()`, `:379`) in
+cima la sezione `#problemi` con tutte le voci complete: segno, categoria (`.hc-cat`), gravità (`.hc-grav`), titolo, l'elenco dei file
+in un `details` oltre i 3, e **Cosa fare**; per il cliente in sola lettura una riga dice che le sistema il tecnico. Senza voci e con un
+rapporto: "Tutto a posto". Le soglie dei numeri del dettaglio (accessi sbagliati) usano la stessa costante.
+
+### 59.15 La versione nell'area personale (2.45.0)
+
+`hc_riquadro()` (`pagine.php:63`) mette nella barra della console, solo per chi è entrato (tecnico e cliente), `#hc-versione` "Hubble
+su plumeCMS <versione>" da `cms_versione()` (legge `VERSIONE`, come `#admin-versione` del pannello). Sta nella testata della barra
+(`.hc-barra-testa`, accanto al marchio) e non va a capo (`white-space:nowrap`); a 390 px la barra va a capo ma la versione resta in
+vista. In stampa la barra sparisce (rapporto del mese). A chi non è entrato non compare.
+
+### 59.16 Più siti: la richiesta e i siti consentiti (2.45.0)
+
+Il limite è `hc_account.limite_siti` (c'era dalla 2.43.0, di partenza `HC_SITI_GRATIS` = 3): lo usano `hc_codice_crea()` e la
+registrazione `hc_api_registra()` (`api.php`, conteggio con `FOR UPDATE`), quindi alzarlo permette davvero il sito in più fino alla
+registrazione. `hc_messaggio_limite()` (`console.php:737`) dice "i 3 siti gratuiti" fino a 3 e "i N siti consentiti al tuo account" oltre;
+lo stesso il 403 della registrazione (`api.php:134`).
+
+**La richiesta**, `/hubble/piu-siti/` (`hc_pagina_piu_siti()`, `pagine.php:1027`), solo tecnici (cliente: 403 anche in POST), voce
+**Più siti** nella barra e pulsante **Chiedi più siti** quando i siti collegati sono al limite (`hc_pagina_home()`; con una richiesta
+aperta al suo posto "La tua richiesta di più siti è arrivata il ..."). Campi: quanti (numero da `HC_RICHIESTA_MIN` 4 a
+`HC_RICHIESTA_MAX` 500, e più del limite di adesso), tipo (radio di `HC_TIPI_RICHIESTA`), messaggio facoltativo (1000 caratteri, a capo
+ammessi; ritorni a capo, caratteri di controllo e a 4 byte tolti), telefono facoltativo (`^\+?[0-9 .()/-]{6,30}$`). Nome ed email si
+prendono dall'account, mai dal modulo. `hc_richiesta_crea()` (`console.php:1015`): CSRF e Origin (`hc_post_ok()`), una richiesta aperta
+per account (controllo prima e dentro una transazione con `SELECT ... FOR UPDATE` sulla riga dell'account: quattro invii insieme ne
+salvano uno; la seconda risponde 409 con la data della prima), limite di 5 richieste al giorno per account e 10 per IP
+(`sicurezza_limite`), email all'indirizzo degli avvisi (`posta_notifica_email()`) con Reply-To del tecnico (`hc_manda()` ha i
+parametri `$rispondiA` e `$rispondiNome`, `console.php:706`; `moduli_intestazioni()` scarta un indirizzo con a capo) e il link al
+pannello `#hc-richieste`, conferma al tecnico, `sicurezza_log`. Dopo l'invio: 303 verso `?m=richiesta`.
+
+**Il pannello** (`admin-console.php`): riquadro **Richieste di più siti** (`#hc-richieste`, `:89`; aperte prima, `hc_richieste()`,
+`console.php:1067`) con data, tecnico (email, telefono, siti collegati su consentiti), quanti, tipo, messaggio (`white-space:pre-line`,
+con `h()`), stato e **Chiudi senza alzare** (azione `chiudi_richiesta`, `:31`, conferma del pannello; `hc_richiesta_chiudi()`,
+`console.php:1100`, nessuna email). Nella tabella degli account la colonna **Siti consentiti** con un campo numero e Salva per i tecnici
+(azione `limite`, `:39`: numero da 1 a `HC_LIMITE_MAX` 500, solo account da tecnico): `hc_limite_imposta()` (`console.php:1078`) salva e,
+se il limite sale, mette la richiesta aperta ad `accolta` con `limite_dato` e scrive al tecnico "Ora puoi collegare fino a N siti".
+Abbassarlo non scollega niente: il tecnico non aggiunge siti finché non torna sotto. Tutto in `sicurezza_log`.
+
+### 59.17 Prove
 
 | Prova | Cosa |
 |---|---|
 | `prove/prova-hubble-console.js` (con `prove/hubble-sito-finto.php`, `prove/hubble-cert-finto.py`, `prove/hubble-console-cli.php`, `prove/hubble-api-ponte.php`, `prove/smtp-finto.py`) | 143 controlli: registrazione con email, 2FA (QR, codice sbagliato, recupero monouso, replay, cinque errori), codice monouso e scaduto, sito_url interni, limite di 3 siti (anche col codice creato prima), rapporto nei quattro fronti, firma/tempo/replay/413/410, comandi diretti e nella risposta, eseguiti, email per evento una volta sola, XSS del rapporto, sito giù e tornato, certificato a 5 giorni, cliente in sola lettura (POST a mano 403, altri siti 404), secondo tecnico 404, CSRF, scollega dai due lati, 1280/768/390 px, password dimenticata, pannello con sospendi e riattiva, testi legali |
 | gruppo 61 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble.js`) | accesso fra tecnici e IDOR, cliente, CSRF e Origin, sessione mezza, codici indovinati (limite 429), 13 sito_url cattivi, rapporti enormi, annidati, elenchi, senza firma, segreto di un altro sito, replay, XSS, forza bruta |
 | `prove/prova-hubble-mensile.js` (2.44.0, con `hubble-console-cli.php semina-mese` e `mensile`) | 117 controlli: colonne e tabella nuove su una console 2.43.0, la home in 302 no-store verso /hubble/ (non con ?s=, ?preview=1, pannello), l'interruttore del pannello (anche senza CSRF), azzerare il 2FA (link per email, token come hash, 24 ore, GET non azzera, conferma, sessioni chiuse, email, registro, link riusato e scaduto, attivazione di nuovo), il marchio (logo PNG, JPG largo rimpicciolito a 800, rifiutati PNG con PHP, PHP come .png, SVG, GIF, oltre 1 MB, email sbagliata), il rapporto del mese su uno storico seminato (disponibilità, aggiornamenti, sicurezza, visite, motori di ricerca, niente dati di visitatori), stampa e PDF, Manda al cliente (indirizzi con a capo rifiutati, Reply-To, logo firmato), cliente in sola lettura, invio automatico il giorno 1 una volta sola, non il 10, non con il tecnico sospeso, conteggio online, secondo tecnico 404, 1280/768/390 px, bersagli di 44 px. `HUBBLE_PORTA` sposta le porte dei siti finti di `prova-hubble-console.js` |
+| `prove/prova-hubble-245.js` (2.45.0, varianti `rossi`, `gialli`, `dentista` di `hubble-sito-finto.php`) | 108 controlli: tabella nuova (anche dopo due accensioni), la presentazione (testi, pulsanti, quattro schermate caricate davvero con 200, image/webp, width, height, alt, lazy, contrasto 4,5, niente prezzi, 1280/768/390 px senza scorrimento di lato), `/hubble/cos-e/` per chi è entrato, il dettaglio dei rossi per ogni tipo (dal rapporto e, per online, certificato e ultimo rapporto, dal database), giallo, tutto a posto, coerenza fra semafori e voci, 390 px, cliente in sola lettura, la versione in ogni pagina del tecnico e del cliente a 1280 e 390, più siti (validazioni, una sola aperta, email con Reply-To, 409, cliente 403, pannello, siti consentiti 0 rifiutati, alzati a 5, quarto sito registrato via api, "siti consentiti al tuo account", Chiudi senza alzare) |
+| gruppo 63 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-245.js`, 2.45.0) | 38 attacchi (39 con il redattore): CSRF, token falso e Origin sul modulo, senza accesso, cliente 403, numeri fuori intervallo, esadecimali, con SQL, campi come elenco, telefono con CRLF e Bcc, account ed email di un altro tecnico nei campi, seconda richiesta, quattro invii insieme, XSS nel messaggio nel pannello, siti consentiti alzati senza pannello, da un tecnico, dal redattore, dall'amministratore senza CSRF, valori fuori intervallo, a un cliente, chiusura senza pannello, XSS nei motivi del dettaglio (nomi dei file e motivo dell'aggiornamento) nell'elenco e nel dettaglio, per tecnico e cliente, IDOR del dettaglio |
+| `sito-plumecms/schermate-hubble.js` (2.45.0) | le schermate della console sul sito di prova con tre siti finti (Pizzeria La Pala, Studio dentistico Sorriso con la variante `dentista`, Ferramenta del Borgo con `gialli`), il logo dello studio disegnato con GD e lo storico del mese scorso: scrive le WebP del sito di plumeCMS (`console-*.webp`) e della presentazione (`addon/hubble/assets/hubble-*.webp`). `PORTE_FINTI` sposta le porte dei siti finti |
 | gruppo 62 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-mensile.js`, 2.44.0) | 65 attacchi: token di azzeramento indovinati, malformati, come elenco, di un altro scopo, scaduti, riusati, POST senza CSRF o con Origin esterno, richiesto senza pannello o senza CSRF; IDOR del rapporto (GET e POST) e del logo fra tecnici e clienti, firma del logo inventata o di un altro account, percorsi strani, cartella dei loghi dal web; cliente che manda o cambia; email del cliente, dell'invio automatico e del marchio con CR/LF; XSS nel nome dello studio; logo PHP, PNG con PHP o script in coda, SVG, GIF+PHP, .php, HTML, `logo[]`, `logo.php.png`; intestazioni del logo; la home solo verso /hubble/ dello stesso sito |
 
 **Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
 (le prove usano il sito finto; la prima prova insieme si fa dopo l'unione dei due rami), Apache, PHP 8.4.27, il cron di un hosting
 per il giro online ogni 5 minuti. Per la 2.44.0: un programma di posta vero sul rapporto mensile (provato con il server finto e la
 lettura dell'email), la stampa in Safari e Firefox (provata in Chromium, con il PDF), il cron vero del giorno 1, GD assente (il logo
-resta com'è dopo i controlli, non ridisegnato: ramo non provato).
+resta com'è dopo i controlli, non ridisegnato: ramo non provato). Per la 2.45.0: la posta vera della richiesta di più siti (Reply-To
+letto dal server finto), un lettore di schermo vero sul dettaglio dei problemi, Safari e Firefox sulla presentazione.

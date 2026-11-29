@@ -2,6 +2,32 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.45.0 (29 novembre 2026) - Hubble: cosa c'è da sistemare, la presentazione, la versione, più siti
+
+- **Cosa c'è da sistemare** (console Hubble): un sito con qualcosa che non va ha il bordo rosso, o giallo se è solo da migliorare, e
+  un'etichetta con segno e parola ("Da sistemare: 3 cose"). Sotto il nome, nell'elenco dei siti, le tre cose più gravi e "+N altri"
+  che porta al dettaglio; in cima al dettaglio l'elenco completo, ognuna con la categoria (Aggiornamenti, Sicurezza, Online,
+  Certificato, Motori di ricerca, Ultimo rapporto), la gravità e **Cosa fare** in parole semplici: file del CMS cambiati con i nomi,
+  amministratori senza secondo fattore o nuovi, accessi sbagliati e indirizzi bloccati, cartella install, aggiornamento non riuscito
+  con il motivo, versione da aggiornare, aggiornamenti automatici spenti, sito giù da quanti minuti, certificato che scade o non
+  valido, sito nascosto ai motori, robots.txt che blocca tutto, sitemap che non risponde, nessun rapporto da giorni. I semafori
+  vengono dalle stesse voci, quindi niente rosso senza il suo motivo; i semafori diventano sei, con **Motori di ricerca**. Il cliente
+  in sola lettura vede lo stesso elenco. Gli accessi sbagliati fanno giallo da 20 in 24 ore (prima da 50).
+- **La presentazione della console** (/hubble/ per chi non è entrato, /hubble/cos-e/ per tutti): cosa fa Hubble, quando un sito ha
+  il bordo rosso, un esempio di una giornata di un tecnico, come si collega un sito in tre passi, il rapporto del mese, gratis fino
+  a 3 siti, domande frequenti, con quattro schermate vere della console e i pulsanti **Crea un account gratuito** e **Accedi alla
+  tua area** (chi è entrato vede **Vai ai tuoi siti**).
+- **La versione sempre in vista** nell'area personale della console, per tecnici e clienti, anche al telefono: "Hubble su plumeCMS 2.45.0"
+  nella barra in alto.
+- **Chiedi più siti** (console, voce **Più siti** della barra e pulsante quando hai collegato tutti i siti che puoi): quanti siti
+  servono (da 4 a 500), per che lavoro, un messaggio e un telefono facoltativi. Una richiesta aperta per volta. Arriva un'email
+  all'indirizzo per gli avvisi del sito della console (rispondendo si scrive al tecnico) e una di conferma al tecnico. Nel pannello
+  della console, **Hubble**, il riquadro **Richieste di più siti** e, per ogni tecnico, i **Siti consentiti** (3 di partenza): alzarli
+  accoglie la richiesta e scrive al tecnico "Ora puoi collegare fino a N siti"; **Chiudi senza alzare** la chiude. Niente pagamenti.
+- Sito di plumeCMS: le tre schermate della console rifatte con la console nuova, la schermata del rapporto del mese nella pagina
+  **Hubble, la console dei siti**, sei semafori, e "più di 3 siti: chiedili dalla console" nelle domande.
+- Le console 2.44.0 prendono da sole la tabella nuova delle richieste alla prima pagina aperta.
+
 ## 2.44.0 (29 novembre 2026) - Hubble: il rapporto del mese per il cliente, il tuo marchio, il secondo fattore da azzerare
 
 - **Il rapporto del mese** (console Hubble, dettaglio di un sito, pulsante **Rapporto del mese**): un riassunto del mese per il

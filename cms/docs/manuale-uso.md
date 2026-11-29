@@ -6586,7 +6586,8 @@ hubble.plumecms.it). Sui siti dei clienti non va acceso: loro si collegano alla 
 (il capitolo del collegamento a Hubble, nella prima parte).
 
 Cosa vale:
-- un account da tecnico collega **fino a 3 siti gratis**;
+- un account da tecnico collega **fino a 3 siti gratis**; se te ne servono di più, li chiedi dalla console (qui sotto, "Chiedere
+  più siti");
 - il cliente può vedere il suo sito, **in sola lettura**;
 - dalla console si chiede al sito solo **"aggiorna"** e **"manda il rapporto"**: niente altro arriva al sito, e il sito
   scarica l'aggiornamento da solo dal sito ufficiale;
@@ -6602,10 +6603,23 @@ Vuole sapere ogni mattina se tutti e due sono a posto, senza entrare nei due pan
    degli account e per gli avvisi.
 3. Controlla che il **cron** giri (capitolo 26): il controllo online parte dal giro di ogni 5 minuti, quello del
    certificato dal cron del mattino.
-4. Apri l'indirizzo del sito con **/hubble/** in fondo: deve comparire "Hubble, la console dei tuoi siti" con i pulsanti
-   **Crea un account gratuito** e **Accedi**.
+4. Apri l'indirizzo del sito con **/hubble/** in fondo: deve comparire la presentazione "Hubble, la console dei tuoi siti"
+   con i pulsanti **Crea un account gratuito** e **Accedi alla tua area** (qui sotto, "La pagina di presentazione").
 5. Leggi le pagine **Informativa sui dati** e **Condizioni d'uso** (in fondo alla pagina): sono **bozze**, da far rivedere
    a un legale prima di aprire la console al pubblico.
+
+### La pagina di presentazione
+
+Chi apre **/hubble/** senza essere entrato vede la presentazione della console: cosa fa Hubble, cosa vuol dire un sito con il
+bordo rosso, l'esempio di un tecnico con tre siti, come si collega un sito in tre passi, il rapporto del mese, "Gratis fino a 3
+siti" e le domande frequenti, con quattro schermate vere della console.
+
+1. Apri **/hubble/** da una finestra in cui non sei entrato (per esempio in incognito).
+2. In cima e in fondo ci sono **Crea un account gratuito** (per chi comincia) e **Accedi alla tua area** (per chi ha già
+   l'account).
+3. Se sei già entrato, la stessa pagina si apre da **/hubble/cos-e/**: in cima trovi **Vai ai tuoi siti**.
+
+Nella pagina non ci sono prezzi: oltre i 3 siti gratuiti si chiedono dalla console.
 
 ### Creare l'account da tecnico
 
@@ -6636,11 +6650,33 @@ Incollare il codice nel pannello del sito è il **consenso** di chi gestisce il 
 niente. Il sito deve essere aggiornato almeno alla 2.43.0.
 
 Con 3 siti collegati il pulsante non c'è più e compare "Hai raggiunto i 3 siti gratuiti": per collegarne un altro scollega
-prima uno dei tuoi siti.
+prima uno dei tuoi siti, oppure premi **Chiedi più siti** (qui sotto).
+
+### La versione della console
+
+In ogni pagina della console, quando sei entrato (tecnico o cliente), nella barra in alto accanto a **HUBBLE** c'è la versione,
+per esempio "Hubble su plumeCMS 2.45.0". Si vede anche al telefono. Serve quando scrivi a chi gestisce la console per un problema:
+dici la versione che vedi.
+
+### Chiedere più siti
+
+1. Nella barra della console premi **Più siti** (oppure, quando hai collegato tutti i siti che puoi, il pulsante **Chiedi più
+   siti** nella pagina dei tuoi siti).
+2. Scrivi **quanti siti ti servono in tutto**, contando anche quelli che hai già: un numero da 4 a 500.
+3. Scegli **per che tipo di lavoro**: Agenzia, Freelance, Azienda con più siti, Altro.
+4. Se vuoi, scrivi un **messaggio** (fino a 1000 caratteri, per esempio che siti segui e da quando ti servono) e un **telefono**.
+   Nome ed email li prendiamo dal tuo account.
+5. Premi **Manda la richiesta**. Deve comparire "Richiesta mandata" e ti arriva un'email "Abbiamo ricevuto la tua richiesta di più
+   siti".
+6. Quando il tuo account può collegare più siti ti arriva l'email "Ora puoi collegare fino a N siti": nella pagina dei tuoi siti
+   torna **Aggiungi un sito** e c'è scritto, per esempio, "Siti collegati: 3 su 10 consentiti".
+
+Si manda una richiesta alla volta: finché non ti rispondiamo la pagina dice "La tua richiesta è arrivata il ...". Nessun pagamento:
+ti rispondiamo per email. Il cliente in sola lettura non chiede siti.
 
 ### Leggere i semafori
 
-Nella pagina dei tuoi siti ogni sito ha cinque riquadri. Ognuno ha un segno e una parola, non solo un colore:
+Nella pagina dei tuoi siti ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:
 
 | Segno | Vuol dire |
 |---|---|
@@ -6654,12 +6690,37 @@ Nella pagina dei tuoi siti ogni sito ha cinque riquadri. Ognuno ha un segno e un
   molti accessi sbagliati.
 - **Online**: la home risponde (con il tempo di risposta) oppure "Giù dalle ...".
 - **Certificato**: quanti giorni mancano alla scadenza.
+- **Motori di ricerca**: "Visibile ai motori", oppure il sito nascosto (noindex), il robots.txt che blocca tutto, la sitemap che
+  non risponde.
 - **Ultimo rapporto**: quando è arrivato; da guardare dopo un giorno e mezzo, un problema dopo tre giorni.
 
 Fai clic sul nome del sito per il dettaglio: **Aggiornamenti**, **Sicurezza** (con l'elenco dei file cambiati),
 **Statistiche** (visite e pagine più viste, se sul sito è acceso l'addon Statistiche), **Motori di ricerca** (noindex,
 robots.txt, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati) e **Online e
 certificato**.
+
+### Cosa vuol dire il bordo rosso
+
+Un sito con qualcosa da sistemare ha il **bordo rosso** e l'etichetta **Da sistemare: N cose**; se è solo da migliorare, il bordo
+è **giallo** (viola nel tema scuro) con **Da migliorare**. Il colore non è mai da solo: c'è sempre il segno (✕ o !) e la parola.
+
+1. Nella pagina dei tuoi siti, sotto il nome di un sito con il bordo colorato, leggi le **tre cose più gravi**, ognuna con la sua
+   categoria, per esempio "Sicurezza: 2 file del CMS sono diversi da quelli ufficiali (2 cambiati): includes/functions.php,
+   sito/viste.php".
+2. Se ce ne sono altre, premi **+N altri**: si apre il dettaglio del sito, sull'elenco completo.
+3. Nel dettaglio, in cima, ogni voce ha la **categoria** (Aggiornamenti, Sicurezza, Online, Certificato, Motori di ricerca, Ultimo
+   rapporto), la **gravità** (Da sistemare, Da migliorare), cosa succede e **Cosa fare**. Con più di tre file cambiati, **Tutti i
+   N file** apre l'elenco intero.
+4. Fai quello che dice **Cosa fare**, poi premi **Chiedi il rapporto adesso**: quando la cosa è sistemata, la voce sparisce e il
+   bordo torna normale.
+
+Le cose che fanno rosso: un aggiornamento non riuscito, file del CMS cambiati, il sito giù, il certificato che scade entro 7 giorni,
+scaduto o non valido, il sito nascosto ai motori di ricerca o bloccato dal robots.txt, nessun rapporto da più di tre giorni. Quelle
+che fanno giallo: una versione nuova da installare, gli aggiornamenti automatici spenti, amministratori senza secondo fattore o nuovi,
+la cartella install, 20 o più accessi sbagliati in 24 ore, il certificato entro 30 giorni, la sitemap che non risponde, l'ultimo
+rapporto di più di un giorno e mezzo fa. Quando tutto va bene il dettaglio dice "Tutto a posto: niente da sistemare in questo sito".
+
+Il cliente in sola lettura vede lo stesso elenco: in cima una riga gli dice che queste cose le sistema il tecnico.
 
 ### Aggiorna ora e Chiedi il rapporto adesso
 
@@ -6788,14 +6849,31 @@ Il link arriva solo all'email dell'account: chi non ha accesso a quella casella 
 usato, la pagina dice "Questo link non vale più": premi di nuovo **Azzera il secondo fattore**. Ogni richiesta e ogni
 azzeramento restano nel registro di Sicurezza.
 
+### Le richieste di più siti e i siti consentiti (chi gestisce il sito della console)
+
+Quando un tecnico chiede più siti ti arriva un'email "Hubble: Marco Rossi chiede 10 siti" (con il nome del tecnico e il numero che chiede) all'indirizzo per gli avvisi del sito
+(**Impostazioni > Configurazione email**). Rispondendo all'email scrivi direttamente al tecnico.
+
+1. Nel pannello apri **Hubble**: nel riquadro **Richieste di più siti** trovi data, tecnico (con email, telefono e quanti siti ha
+   collegati su quanti consentiti), quanti siti chiede, il tipo di lavoro, il messaggio e lo stato.
+2. Per accoglierla, scendi in **Account della console**, sulla riga del tecnico scrivi il nuovo numero nella colonna **Siti
+   consentiti** (da 1 a 500; di partenza 3) e premi **Salva**.
+3. Deve comparire "ora può collegare fino a N siti: la sua richiesta è accolta e gli abbiamo scritto". Nel riquadro delle
+   richieste lo stato diventa **Accolta (N siti)** e al tecnico arriva l'email "Ora puoi collegare fino a N siti".
+4. Se non vuoi alzare il limite, premi **Chiudi senza alzare** sulla riga della richiesta e conferma: la richiesta si chiude e il
+   limite resta com'è. Al tecnico non arriva nessuna email: se vuoi spiegargli perché, scrivigli tu. Potrà mandarne una nuova.
+
+Abbassare i siti consentiti non scollega i siti che il tecnico ha già: semplicemente non ne aggiunge altri finché non scende sotto
+il limite.
+
 ### Il pannello della console (chi gestisce il sito della console)
 
-Nel pannello, voce **Hubble**: quanti tecnici, clienti e siti collegati, quanti siti sono giù, le versioni dei siti e
-l'elenco degli account. **Sospendi** un account che usa male la console: non entra più, e se era dentro esce; i suoi siti
+Nel pannello, voce **Hubble**: quanti tecnici, clienti e siti collegati, quanti siti sono giù, le richieste di più siti, le
+versioni dei siti e l'elenco degli account, con i siti consentiti di ogni tecnico. **Sospendi** un account che usa male la console: non entra più, e se era dentro esce; i suoi siti
 restano collegati. **Riattiva** lo riporta come prima. Nello stesso elenco c'è **Azzera il secondo fattore** (qui sopra), e
 in cima l'interruttore della home.
 
-**Cosa non c'è ancora.** Non ci sono piani a pagamento oltre i 3 siti. La console è provata con siti finti che parlano lo
+**Cosa non c'è ancora.** Non ci sono piani a pagamento: oltre i 3 siti il limite si alza a mano dalla richiesta. La console è provata con siti finti che parlano lo
 stesso protocollo; con i siti veri va provata la prima volta con un sito di prova.
 
 **Checklist**
@@ -6809,6 +6887,10 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 - [ ] Ho aperto il **Rapporto del mese** di un sito, l'ho salvato in PDF e me lo sono mandato con **Manda al cliente** (al mio
   indirizzo) per vedere com'è.
 - [ ] Per i clienti che lo vogliono ho acceso l'**invio automatico** del giorno 1.
+- [ ] Vedo la versione "Hubble su plumeCMS ..." nella barra della console.
+- [ ] Per ogni sito con il bordo rosso ho letto **Cosa fare** nel dettaglio e, dopo averlo fatto, ho chiesto il rapporto.
+- [ ] (Chi gestisce la console) L'email delle richieste di più siti arriva, e alzando i **Siti consentiti** il tecnico riceve la
+  sua email.
 
 ---
 
@@ -6827,6 +6909,8 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 | L'AI collegata riceve sempre "non autorizzato" | Su un sito aggiornato manca una riga nel `.htaccess`, oppure il collegamento è stato revocato: ricollegala (capitolo 41) |
 | Approvando un menu proposto dall'AI esce "è cambiato dopo la proposta" | Il menu è stato cambiato dopo la proposta: scartala e chiedi all'AI una proposta nuova (capitolo 41) |
 | Nel registro del CRM c'è "Rifiutato dal CRM" con "non riconosce l'indirizzo o il segreto" | Ricopia indirizzo e segreto dal CRM (Integrazioni > plumeCMS), salva, poi **Riprova adesso** (capitolo 42) |
+| Nella console Hubble un sito ha il bordo rosso e non so perché | Leggi sotto il nome le cose da sistemare, oppure apri il dettaglio: ogni voce dice **Cosa fare** (capitolo 43) |
+| Nella console Hubble mi servono più di 3 siti | Barra della console, **Più siti**: manda la richiesta e aspetta l'email (capitolo 43) |
 | Nella console Hubble un tecnico ha perso il telefono e i codici di recupero | Nel pannello, **Hubble**, **Azzera il secondo fattore** sulla sua riga: gli arriva un link da confermare (capitolo 43) |
 | Il rapporto del mese dice "Disponibilità: non misurata" | Per quel mese la console non aveva ancora i controlli online (si contano dalla 2.44.0), oppure il cron di ogni 5 minuti non gira (capitolo 43) |
 | I form non arrivano nel CRM e il registro è vuoto | La spunta **Manda i form al CRM** è tolta, oppure l'addon è spento (capitolo 42) |

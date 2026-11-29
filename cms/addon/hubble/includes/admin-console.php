@@ -118,7 +118,7 @@ require CMS_ADMIN . '/includes/admin-header.php';
   </tbody></table></div>
 <?php endif; ?>
 </div></div>
-<div class="sc-scatola" id="hc-account"><h3>Account della console</h3><div class="sc-corpo">
+<div class="sc-scatola"><h3>Account della console</h3><div class="sc-corpo">
   <form method="get" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem"><input type="hidden" name="a" value="hubble"><input type="hidden" name="p" value="console">
     <label for="hc-cerca" class="sr-solo">Cerca per nome o email</label><input type="search" id="hc-cerca" name="cerca" value="<?= h($cerca) ?>" placeholder="per esempio: rossi" style="max-width:280px">
     <button class="btn btn-secondary" type="submit">Cerca</button></form>

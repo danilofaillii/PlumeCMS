@@ -1158,3 +1158,9 @@ installa solo pacchetti firmati.
    `hubble-console-cli.php mensile <timestamp>`. Non accende siti finti: usa il primo indirizzo di `CMS_HUBBLE_LOCALE`. Atteso 117 su 117, in
    radice e in cartella; va bene anche su una console 2.43.0 con l'addon già acceso e i file 2.44.0 copiati sopra (prova le colonne nuove).
 4. Gli attacchi sono i gruppi 61 e 62 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble.js`, `prove/attacchi-hubble-mensile.js`; serve `CMS_DIR`).
+5. (2.45.0) `node prove/prova-hubble-245.js` con gli stessi argomenti: la presentazione in /hubble/ con le schermate, la versione
+   nell'area personale, "Chiedi più siti" con i siti consentiti del pannello, il dettaglio dei semafori rossi e gialli. Vuole quattro
+   indirizzi in `CMS_HUBBLE_LOCALE` (registra quattro siti finti senza accenderli, con le varianti `rossi`, `normale`, `gialli` di
+   `hubble-sito-finto.php`; online, certificato e ora del rapporto li scrive nel database). Atteso 108 su 108. Gli attacchi sono il
+   gruppo 63 (`prove/attacchi-hubble-245.js`).
+6. Le schermate della console (sito di plumeCMS e presentazione) le rifà `sito-plumecms/schermate-hubble.js`: istruzioni in testa al file.

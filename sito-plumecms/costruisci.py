@@ -674,7 +674,7 @@ def hubble():
                    {'testo': 'Il cliente chiede "come va il sito?" e tu devi andare a guardare', 'icona': 'croce-cerchio', 'link': ''}],
                    divisore=True)])],
               allineamento_verticale='center', **tinta(), **spazi(72, 72))
-    # Cosa vede il tecnico: cinque semafori per sito, poi il dettaglio.
+    # Cosa vede il tecnico: sei semafori per sito (2.45.0: anche Motori di ricerca), cosa c'è da sistemare, poi il dettaglio.
     vede = [('freccia-ricarica', 'Aggiornamenti', 'La versione di ogni sito, quella nuova da installare e com\'è andato l\'ultimo aggiornamento, anche quelli automatici di notte.'),
             ('scudo-spunta', 'Sicurezza', 'File del CMS diversi da quelli ufficiali, accessi sbagliati, indirizzi bloccati, amministratori senza il secondo codice.'),
             ('globo', 'Online', 'La console apre la home di ogni sito ogni 5 minuti e misura quanto ci mette a rispondere.'),
@@ -683,7 +683,7 @@ def hubble():
             ('cerca', 'Motori di ricerca', 'Sito nascosto per sbaglio, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati.')]
     riq = lambda v: w('riquadro_icona', icona=v[0], titolo=v[1], testo=v[2], livello='h3', vista='impilata', allineamento={'d': 'left'})
     p.sezione([[titolo('Cosa vedi, *per ogni sito.*', 'La console',
-                       'Ogni sito ha cinque semafori, con un segno e una parola, non solo un colore. Un clic sul nome e hai il dettaglio.', centro=True)]],
+                       'Ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio.', centro=True)]],
               ancora='cosa-vedi', **spazi(80, 8))
     p.sezione([[riq(vede[0])], [riq(vede[1])], [riq(vede[2])]], **spazi(24, 0))
     p.sezione([[riq(vede[3])], [riq(vede[4])], [riq(vede[5])]], **spazi(24, 48))
@@ -744,9 +744,15 @@ def hubble():
                   testo='Ogni mese un rapporto per il cliente, con il tuo logo: aggiornamenti, sicurezza, visite e motori di ricerca del mese. '
                         'Lo stampi, lo mandi al cliente dalla console, oppure parte da solo il giorno 1.')]],
               ancora='cliente', **spazi(72, 56))
+    # 2.45.0: il rapporto del mese, la schermata vera (una figura in più).
+    p.sezione([(45, [titolo('Il rapporto del mese, *con il tuo logo.*', livello='h2'),
+                     ricco('Disponibilità del sito, aggiornamenti fatti e non riusciti, sicurezza, visite e motori di ricerca del mese, '
+                           'senza parole tecniche, con il nome e il logo del tuo studio in cima.')]),
+               (55, [immagine('console-rapporto.webp', 'Hubble: il rapporto del mese di un sito con il logo dello studio del tecnico in cima')])],
+              allineamento_verticale='center', ancora='rapporto', **spazi(24, 72))
     # Domande frequenti (i dati FAQPage li scrive il widget).
     domande = [
-        ('Quanto costa Hubble?', 'Con un account da tecnico colleghi fino a 3 siti gratis. Se ne segui di più, scrivici.'),
+        ('Quanto costa Hubble?', 'Con un account da tecnico colleghi fino a 3 siti gratis. Più di 3 siti? Chiedili dalla console, con Più siti: scrivi quanti ne servono e ti rispondiamo per email.'),
         ('Cosa serve per collegare un sito?', 'Un sito fatto con plumeCMS 2.43.0 o più nuovo e l\'accesso al suo pannello da amministratore, tuo o di chi lo gestisce. Il sito può stare su qualsiasi hosting.'),
         ('La console può cambiare il mio sito?', 'No. Può solo chiedere al sito di mandare il rapporto e di installare l\'ultima versione ufficiale di plumeCMS, che il sito scarica da solo da plumecms.it e installa solo se la firma è giusta. Pagine, contenuti e impostazioni restano nelle mani di chi gestisce il sito.'),
         ('Il sito manda alla console i dati dei miei clienti?', 'No. Manda solo numeri e dati tecnici: versioni, aggiornamenti, accessi sbagliati, file cambiati, visite sommate, controlli per i motori di ricerca. Mai dati di visitatori, iscritti, clienti o contatti, mai indirizzi email o IP.'),
@@ -852,7 +858,7 @@ def editor_json():
 # ------------------------------------------------------------------ file
 # 2.44.0: le tre schermate della console Hubble (pagina /console-hubble/) non vengono da schermate.js: le fa sito-plumecms/schermate-hubble.js
 # su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
-USATE = ['console-elenco', 'console-sito', 'console-numeri', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
+USATE = ['console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
          'tema-cosmo', 'tema-aria', 'tema-bottega',
          'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu']
 
@@ -900,6 +906,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.45.0', 'La console dei siti dice cosa sistemare', ['Ogni sito con il bordo rosso dice in parole semplici cosa non va e cosa fare; la console ha una pagina che la presenta, mostra sempre la versione, e chi segue più di 3 siti li chiede da lì.']),
     ('2.44.0', 'Rapporto mensile per i clienti dalla console', ['Dalla console dei siti un rapporto ogni mese per ogni cliente, con il logo del tecnico: si stampa, si manda al cliente oppure parte da solo il giorno 1.']),
     ('2.43.0', 'Una console per tutti i tuoi siti', ['Chi segue più siti li collega a una console unica e vede aggiornamenti, sicurezza, visite e motori di ricerca di ognuno, con un avviso quando qualcosa non va. E ogni versione di plumeCMS ora è firmata: il sito installa solo quelle vere.']),
     ('2.42.0', 'Aggiornamenti automatici di notte', ['Il sito installa da solo le versioni nuove nell\'ora che scegli: prima fa una copia, poi controlla che tutto si apra e, se qualcosa non va, torna com\'era e te lo scrive. E controlla ogni giorno che i suoi file siano quelli originali.']),

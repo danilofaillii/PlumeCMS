@@ -11,7 +11,7 @@
  *    come il protocollo: niente dati dei visitatori.
  *  - L'invio: "Manda al cliente" dalla pagina del rapporto e, se il tecnico lo accende per quel sito, il giro quotidiano dal giorno 1
  *    del mese (hc_mensile_giro(), una volta per mese per sito: hc_siti.mensile_ultimo).
- * Manuale tecnico, capitolo 59 (59.11-59.13).
+ * Manuale tecnico, capitolo 59 (59.11, 59.12; le prove in 59.17).
  */
 require_once __DIR__ . '/console.php';
 

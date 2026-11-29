@@ -238,6 +238,8 @@ async function contrastoParole(pg) {
     if ((([a, b, c]) => a > 2 || (a === 2 && (b > 41 || (b === 41 && c >= 2))))(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     // 2.42.0: con sei novità mostrate la 2.40.1 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
+    // 2.45.0: con sei novità mostrate la 2.40.4 esce dall'elenco.
+    if ((([a, b]) => a > 2 || (a === 2 && b >= 45))(V.split('.').map(Number))) ok('Scarica (2.45.0): fra le novità la console che dice cosa sistemare', r && r.voci.some(x => /^2\.45\.0: La console dei siti dice cosa sistemare/.test(x)), r && r.voci);
     if ((([a, b]) => a > 2 || (a === 2 && b >= 43))(V.split('.').map(Number))) ok('Scarica (2.43.0): fra le novità la console', r && r.voci.some(x => /^2\.43\.0: Una console per tutti i tuoi siti/.test(x)), r && r.voci);
     if ((([a, b]) => a > 2 || (a === 2 && b >= 44))(V.split('.').map(Number))) ok('Scarica (2.44.0): fra le novità il rapporto mensile della console', r && r.voci.some(x => /^2\.44\.0: Rapporto mensile per i clienti dalla console/.test(x)), r && r.voci);
     else ok('Scarica: le novità di una versione non ancora uscita (2.44.0 con VERSIONE ' + V + ') non si vedono', r && !r.voci.some(x => /^2\.44\.0/.test(x)), r && r.voci);
@@ -391,6 +393,11 @@ async function contrastoParole(pg) {
     const pesiH = [];
     for (const n of ['console-elenco', 'console-sito', 'console-numeri']) pesiH.push(Math.round((await (await v.request.get(B + `/uploads/plumecms/${n}.webp`)).body()).length / 1024));
     ok('2.44.0 Hubble: ogni schermata sotto 150 KB', pesiH.every(x => x < 150), pesiH.map(x => x + ' KB'));
+    // 2.45.0: la figura del rapporto del mese, sei semafori con cosa c'è da sistemare, più di 3 siti chiesti dalla console.
+    const imgR = await v.evaluate(async () => { const i = [...document.images].find(x => (x.getAttribute('src') || '').includes('console-rapporto.webp')); if (!i) return 0; i.scrollIntoView(); await new Promise(r => setTimeout(r, 400)); if (!i.complete) await new Promise(r => { i.onload = r; setTimeout(r, 4000); }); return i.naturalWidth; });
+    ok('2.45.0 Hubble: la schermata del rapporto del mese caricata', imgR >= 1000, imgR);
+    ok('2.45.0 Hubble: sei semafori e cosa c\'è da sistemare sotto il nome', /sei semafori/.test(th) && /cosa c'è da sistemare/.test(th));
+    ok('2.45.0 Hubble: più di 3 siti si chiedono dalla console, senza prezzi', /Più di 3 siti\? Chiedili dalla console/.test(th));
     const gh = await grafoH('/console-hubble/');
     const fq = gh.find(x => x['@type'] === 'FAQPage');
     const nomiH = fq ? fq.mainEntity.map(q => q.name) : [];
