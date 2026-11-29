@@ -605,7 +605,7 @@ function hc_pagina_codice(array $q, bool $post): never {
         $errore = hc_codice_sbagliato($s);
     }
     $html = '<p>Scrivi il codice a sei cifre che vedi nell\'app di autenticazione del telefono (Google Authenticator, Microsoft Authenticator, Aegis o simili). Se hai perso il telefono, usa uno dei codici di recupero.</p>'
-        . '<section class="modulo hc-modulo"><form method="post" action="/hubble/codice/" id="hc-codice">' . hc_csrf_campo() . '<input type="hidden" name="torna" value="' . h($torna) . '"><div class="modulo-campi hc-campi">'
+        . '<section class="modulo hc-modulo"><form method="post" action="/hubble/codice/" id="hc-form-codice">' . hc_csrf_campo() . '<input type="hidden" name="torna" value="' . h($torna) . '"><div class="modulo-campi hc-campi">'
         . hc_campo('codice', 'Codice', 'text', '', 'one-time-code', 'required inputmode="numeric" maxlength="20" autofocus', 'Sei cifre, oppure un codice di recupero come abcde-fghij.')
         . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Entra</button></p></form></section>';
     hc_html('Il codice', hc_riquadro('Il secondo passo', $html, '', $errore));
@@ -759,7 +759,7 @@ function hc_pagina_account(array $q, bool $post): never {
     $tecnico = $a['ruolo'] === 'tecnico';
     $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
         . hc_numeri([['Nome', (string)$a['nome']], ['Email', (string)$a['email']], ['Tipo di account', $tecnico ? 'tecnico (' . hc_conta_siti((int)$a['id']) . ' siti su ' . hc_limite($a) . ' gratuiti)' : 'cliente, sola lettura'], ['Secondo fattore', 'attivo', 'ok']])
-        . '<section class="modulo hc-modulo"><h2>La password</h2><form method="post" action="/hubble/account/" id="hc-password">' . $c . '<input type="hidden" name="azione" value="password"><div class="modulo-campi hc-campi">'
+        . '<section class="modulo hc-modulo"><h2>La password</h2><form method="post" action="/hubble/account/" id="hc-form-password">' . $c . '<input type="hidden" name="azione" value="password"><div class="modulo-campi hc-campi">'
         . hc_campo('attuale', 'Password attuale', 'password', '', 'current-password', 'required maxlength="200"')
         . hc_campo('password', 'Password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')
         . hc_campo('password2', 'Ripeti la password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"')
