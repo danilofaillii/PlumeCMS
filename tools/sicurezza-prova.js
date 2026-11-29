@@ -4117,7 +4117,8 @@ echo json_encode($o);
       const f = o.firma ?? ('sha256=' + cr60.createHmac('sha256', o.segreto ?? seg60).update(t + '.' + c).digest('hex'));
       const h = { 'Content-Type': 'application/json' };
       if (!o.senza) Object.assign(h, { 'X-Hubble-Sito': o.sito ?? sid60, 'X-Hubble-Tempo': t, 'X-Hubble-Firma': f });
-      const r = await anon60.request.fetch(o.url ?? API60, { method: o.metodo ?? 'POST', data: o.metodo === 'GET' ? undefined : c, headers: h, maxRedirects: 0 });
+      // I byte esatti (un Buffer): con Content-Type JSON, Playwright rimette fra virgolette una stringa che non è JSON valido.
+      const r = await anon60.request.fetch(o.url ?? API60, { method: o.metodo ?? 'POST', data: o.metodo === 'GET' ? undefined : Buffer.from(c), headers: h, maxRedirects: 0 });
       return { s: r.status(), t: (await r.text()).slice(0, 200), c, tempo: t, f };
     };
     const id60 = () => cr60.randomBytes(8).toString('hex');
@@ -4140,7 +4141,7 @@ echo json_encode($o);
     const x60b = await chiama60({ id: id60(), tipo: 'esegui', codice: '<?php system("id");' });
     const x60c = await chiama60({ id: id60(), tipo: ['aggiorna'] });
     ok('2.43.0: tipi cattivi firmati (rm -rf, esegui con codice, un elenco): 400', x60.s === 400 && x60b.s === 400 && x60c.s === 400, [x60.s, x60b.s, x60c.s]);
-    x60 = await chiama60(null, { grezzo: 'non è json' });
+    x60 = await chiama60(null, { grezzo: 'non e json {' });
     ok('2.43.0: corpo non JSON firmato, 400', x60.s === 400, x60.s);
     x60 = await chiama60({ id: "1' OR '1'='1", tipo: 'aggiorna' });
     ok('2.43.0: id con SQL, 400', x60.s === 400, x60.s);
@@ -4182,7 +4183,7 @@ echo json_encode($o);
     }
     if (conNome60) fs.writeFileSync('/etc/hosts', hosts60);
     ok('2.43.0: codici verso http, IP interni, localhost, numeri, porte, credenziali, altri schemi, parametri' + (conNome60 ? ', un nome che porta a 127.0.0.1' : '') + ': tutti rifiutati senza chiamare',
-      esiti60.every(([, e]) => /non chiama|non è valido|rovinato/.test(e)) && !JSON.parse(cli60('leggi', 'hubble') || '{}').sito_id, esiti60.filter(([, e]) => !/non chiama|non è valido|rovinato/.test(e)));
+      esiti60.every(([, e]) => /non chiama|non è valido|rovinato|rete interna/.test(e) && !/rifiutato il collegamento|non risponde/.test(e)) && !JSON.parse(cli60('leggi', 'hubble') || '{}').sito_id, esiti60.filter(([, e]) => !/non chiama|non è valido|rovinato|rete interna/.test(e)));
     // 4. La firma dei pacchetti: una voce manomessa in un pacchetto firmato non passa
     const relCms60 = path.join(__dirname, '..', 'releases', 'cms');
     const zipV60 = fs.existsSync(relCms60) ? fs.readdirSync(relCms60).filter(f => /-aggiornamento\.zip$/.test(f)).sort().pop() : null;
