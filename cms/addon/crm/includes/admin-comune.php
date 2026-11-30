@@ -4,7 +4,7 @@
  * addon-pagina.php ha già controllato chi entra: amministratore, o commerciale sulle pagine di 'pannello_ruoli'.
  */
 require_once __DIR__ . '/agganci.php';
-crm_schema();
+crm_tabelle_ok();
 
 function crm_url(string $p, array $q = []): string {
     return 'addon-pagina.php?a=crm&p=' . $p . ($q ? '&' . http_build_query($q) : '');

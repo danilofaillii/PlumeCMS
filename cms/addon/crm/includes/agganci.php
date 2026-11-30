@@ -97,7 +97,7 @@ function crm_azione_trattativa_fai(array $f, array $nodo, int $iscritto): string
     $titolo = trim((string)($nodo['dati']['titolo'] ?? '')) ?: 'Trattativa di ' . (trim(crm_vedi(($c['nome'] ?? '') . ' ' . ($c['cognome'] ?? ''))) ?: (string)($c['email'] ?? ''));
     $ordinaria = crm_fasi()[$fase]['tipo'] === 'aperta' ? $fase : crm_fase_prima_aperta();
     db()->prepare('INSERT INTO ' . tbl('crm_trattative') . ' (titolo, contatto_id, azienda_id, commerciale_id, fase_id, creato, aggiornato) VALUES (?, ?, ?, ?, ?, NOW(), NOW())')
-        ->execute([crm_testo($titolo, 190), $iscritto, (int)($p['azienda_id'] ?? 0), (int)($p['commerciale_id'] ?? 0), $ordinaria]);
+        ->execute([crm_pulito($titolo, 190), $iscritto, (int)($p['azienda_id'] ?? 0), (int)($p['commerciale_id'] ?? 0), $ordinaria]);
     $nuova = (int)db()->lastInsertId();
     crm_nota_scrivi(['contatto_id' => $iscritto, 'trattativa_id' => $nuova], 'fase', 'Trattativa «' . crm_vedi($titolo) . '» aperta dall\'automazione «' . $f['nome'] . '» nella fase «' . crm_fase_nome($ordinaria) . '»');
     if ($ordinaria !== $fase) crm_trattativa_sposta_sistema($nuova, $fase);
@@ -205,23 +205,23 @@ function crm_da_form(array $d): void {
     $ct = (array)($d['contatto'] ?? []);
     $email = mb_strtolower(trim((string)($ct['email'] ?? '')));
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) return;
-    crm_schema();
+    crm_tabelle_ok();
     $ce = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
     $ce->execute([$email]);
     $id = (int)$ce->fetchColumn();
     if (!$id) {
         $ora = date('Y-m-d H:i:s');
         db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'crm', '', ?, ?)")
-            ->execute([$email, crm_testo($ct['nome'] ?? '', 100), crm_testo($ct['cognome'] ?? '', 100), $ora, $ora]);
+            ->execute([$email, crm_pulito($ct['nome'] ?? '', 100), crm_pulito($ct['cognome'] ?? '', 100), $ora, $ora]);
         $ce->execute([$email]);
         $id = (int)$ce->fetchColumn();
         if (!$id) return;
         newsletter_storia_scrivi($id, 'creato', mb_substr('Entrato nel CRM dal form «' . (string)($d['form']['nome'] ?? '') . '», senza consenso alla newsletter', 0, 255));
     }
     $p = crm_persona_riga($id);
-    $tel = crm_testo($ct['telefono'] ?? '', 40);
+    $tel = crm_pulito($ct['telefono'] ?? '', 40);
     if ($tel !== '' && (string)($p['telefono'] ?? '') === '') db()->prepare('UPDATE ' . tbl('crm_persone') . ' SET telefono = ?, aggiornato = NOW() WHERE contatto_id = ?')->execute([$tel, $id]);
-    $az = crm_testo($ct['azienda'] ?? '', 190);
+    $az = crm_pulito($ct['azienda'] ?? '', 190);
     if ($az !== '' && !(int)($p['azienda_id'] ?? 0)) {
         $sa = db()->prepare('SELECT id FROM ' . tbl('crm_aziende') . ' WHERE nome = ? LIMIT 1');
         $sa->execute([$az]);

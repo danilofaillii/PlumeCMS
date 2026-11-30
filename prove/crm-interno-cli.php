@@ -30,7 +30,7 @@ newsletter_schema();
 newsletter_flussi_schema();
 newsletter_tag_schema();
 newsletter_segmenti_schema();
-$crm = function () use ($dir) { require_once $dir . '/addon/crm/includes/agganci.php'; crm_schema(); };
+$crm = function () use ($dir) { require_once $dir . '/addon/crm/includes/agganci.php'; crm_tabelle_ok(); };
 $out = null;
 switch ($cmd) {
     case 'sql':

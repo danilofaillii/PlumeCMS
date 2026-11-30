@@ -19,11 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'punteggio':
                 $p = [];
                 foreach (array_keys(CRM_PUNTEGGIO_PARTENZA) as $k) $p[$k] = crm_intero($_POST['p_' . $k] ?? 0);
-                crm_cfg_salva(['punteggio' => $p]);
+                crm_imp_salva(['punteggio' => $p]);
                 $n = crm_punteggio_ricalcola();
                 flash('success', 'Regole salvate e punteggi ricalcolati (' . $n . ' cambiati).'); $ancora = 'crm-punteggio'; break;
             case 'ricalcola': $n = crm_punteggio_ricalcola(); flash('success', 'Punteggi ricalcolati: ' . $n . ' cambiati.'); $ancora = 'crm-punteggio'; break;
-            case 'accessi': crm_cfg_salva(['non_assegnati' => !empty($_POST['non_assegnati']), 'promemoria' => !empty($_POST['promemoria'])]); flash('success', 'Impostazioni salvate.'); $ancora = 'crm-accessi'; break;
+            case 'accessi': crm_imp_salva(['non_assegnati' => !empty($_POST['non_assegnati']), 'promemoria' => !empty($_POST['promemoria'])]); flash('success', 'Impostazioni salvate.'); $ancora = 'crm-accessi'; break;
             default: throw new InvalidArgumentException('azione sconosciuta.');
         }
         sicurezza_log('impostazioni', (string)($_SESSION['admin_username'] ?? ''), crm_uid(), 'CRM: ' . $azione);
@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     crm_torna($base, $ancora);
 }
 
-$cfg = crm_cfg();
+$cfg = crm_imp();
 $fasi = crm_fasi();
 $uso = db()->query('SELECT fase_id, COUNT(*) FROM ' . tbl('crm_trattative') . ' GROUP BY fase_id')->fetchAll(PDO::FETCH_KEY_PAIR);
 $commerciali = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('users') . " WHERE role = 'commerciale'")->fetchColumn();

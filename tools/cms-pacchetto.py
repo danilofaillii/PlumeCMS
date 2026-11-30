@@ -215,6 +215,9 @@ TOLTI += ['includes/importa-wp.php', 'includes/importa-wp-analisi.php', 'include
 TOLTI += [f'docs/immagini/manuale-uso/29-{f}.jpg' for f in ('collegati', 'report', 'ponte-scelta', 'ponte-wordpress')]
 # 2.38.0: Media > Senza alt è diventata Dati delle immagini (schermata 07-dati al posto di 07-senza-alt).
 TOLTI += ['docs/immagini/manuale-uso/07-senza-alt.jpg']
+# 2.49.0: tolto l'addon CRM Ads Evolution (decisione di Danilo, 30 novembre 2026: "Ads Evolution sparisce"). La dashboard,
+# una volta, lo spegne e toglie impostazioni e coda (admin/index.php); qui i suoi file spariscono dai siti che si aggiornano.
+TOLTI += ['addon/crm-ads-evolution/modulo.php', 'addon/crm-ads-evolution/includes/crm.php', 'addon/crm-ads-evolution/includes/admin-collegamento.php']
 
 
 PONTE = 'moduli/plume-motore'  # 2.41.1: il ponte del motore degli aggiornamenti

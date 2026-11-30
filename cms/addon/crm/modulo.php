@@ -13,7 +13,7 @@ return [
     'etichetta' => 'CRM',
     'versione' => '1.0.0',
     'descrizione' => 'Contatti, aziende, trattative a colonne, compiti con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Lavora con la newsletter: le campagne fanno nascere compiti e trattative, le trattative fanno partire le automazioni. Chi entra dal CRM senza consenso non riceve newsletter.',
-    'installa' => function () use ($crm) { require_once $crm; return crm_installa(); },
+    'installa' => function () use ($crm) { require_once $crm; return crm_crea_tabelle(); },
     'pannello' => [
         'oggi' => __DIR__ . '/includes/admin-oggi.php',
         'contatti' => __DIR__ . '/includes/admin-contatti.php',

@@ -12,8 +12,8 @@
  * consenso con la fonte (crm_consenso_registra(): riga in newsletter_consensi, tipo 'crm_mano', con data, utente e fonte).
  * Chi è in lista nera (si è disiscritto, rimbalzo, spam) non si riscrive dal CRM: solo lui, dal modulo.
  *
- * Tabelle (crm_installa(), idempotente, utf8 a tre byte come la newsletter): crm_fasi, crm_aziende, crm_persone,
- * crm_trattative, crm_compiti, crm_note, crm_promemoria. Impostazioni nella riga crm_cfg di settings (JSON).
+ * Tabelle (crm_crea_tabelle(), idempotente, utf8 a tre byte come la newsletter): crm_fasi, crm_aziende, crm_persone,
+ * crm_trattative, crm_compiti, crm_note, crm_promemoria. Impostazioni nella riga crm_imp di settings (JSON).
  * Manuale tecnico, capitolo 61.
  */
 
@@ -33,12 +33,12 @@ const CRM_SOGLIE = [10, 20, 30, 50, 75, 100];
 // Schema
 // ------------------------------------------------------------
 
-function crm_installa(): string {
-    crm_schema(true);
+function crm_crea_tabelle(): string {
+    crm_tabelle_ok(true);
     return 'tabelle del CRM a posto';
 }
 
-function crm_schema(bool $forza = false): void {
+function crm_tabelle_ok(bool $forza = false): void {
     static $fatto = false;
     if ($fatto && !$forza) return;
     $fatto = true;
@@ -153,8 +153,8 @@ function crm_schema(bool $forza = false): void {
 // Impostazioni, utente, permessi
 // ------------------------------------------------------------
 
-function crm_cfg(): array {
-    $c = json_decode((string)get_setting('crm_cfg', ''), true);
+function crm_imp(): array {
+    $c = json_decode((string)get_setting('crm_imp', ''), true);
     $c = is_array($c) ? $c : [];
     $p = is_array($c['punteggio'] ?? null) ? $c['punteggio'] : [];
     $punti = [];
@@ -162,11 +162,11 @@ function crm_cfg(): array {
     return ['non_assegnati' => !empty($c['non_assegnati']), 'promemoria' => !array_key_exists('promemoria', $c) || !empty($c['promemoria']), 'punteggio' => $punti];
 }
 
-function crm_cfg_salva(array $nuovo): void {
-    $c = crm_cfg();
+function crm_imp_salva(array $nuovo): void {
+    $c = crm_imp();
     foreach (['non_assegnati', 'promemoria'] as $k) if (array_key_exists($k, $nuovo)) $c[$k] = (bool)$nuovo[$k];
     if (isset($nuovo['punteggio']) && is_array($nuovo['punteggio'])) foreach (CRM_PUNTEGGIO_PARTENZA as $k => $v) if (isset($nuovo['punteggio'][$k])) $c['punteggio'][$k] = max($k === 'dimezza' ? 1 : 0, min($k === 'dimezza' ? 3650 : 1000, (int)$nuovo['punteggio'][$k]));
-    save_setting('crm_cfg', json_encode($c));
+    save_setting('crm_imp', json_encode($c));
 }
 
 /** L'id dell'utente collegato (0 da riga di comando). */
@@ -186,7 +186,7 @@ function crm_admin(): bool {
 function crm_sql_miei(string $col): string {
     if (crm_admin()) return '1';
     $uid = crm_uid();
-    return '(' . $col . ' = ' . $uid . (crm_cfg()['non_assegnati'] ? ' OR ' . $col . ' = 0' : '') . ')';
+    return '(' . $col . ' = ' . $uid . (crm_imp()['non_assegnati'] ? ' OR ' . $col . ' = 0' : '') . ')';
 }
 
 /** Gli utenti a cui si assegna: commerciali e amministratori (id => nome). */
@@ -212,7 +212,7 @@ function crm_intero($v): int { return is_scalar($v) && preg_match('/^\d{1,9}$/',
  * titoli: possono finire nelle email) perdono i tag; i testi lunghi (note, chiamate, motivi) restano come scritti, anche
  * "prezzo < 100": all'uscita passano sempre da h().
  */
-function crm_testo($v, int $max): string {
+function crm_pulito($v, int $max): string {
     $s = is_scalar($v) ? (string)$v : '';
     $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $s) ?? '';
     $s = trim($max > 255 ? $s : strip_tags($s));
@@ -250,7 +250,7 @@ function crm_euro_testo($v): string { return $v === null || $v === '' ? '' : num
 // ------------------------------------------------------------
 
 function crm_fasi(): array {
-    crm_schema();
+    crm_tabelle_ok();
     $out = [];
     foreach (db()->query('SELECT * FROM ' . tbl('crm_fasi') . ' ORDER BY ordine, id')->fetchAll() as $f) { $f['id'] = (int)$f['id']; $out[$f['id']] = $f; }
     return $out;
@@ -264,7 +264,7 @@ function crm_fase_prima_aperta(): int {
 }
 
 function crm_fase_salva(int $id, string $nome, string $tipo): void {
-    $nome = crm_testo($nome, 60);
+    $nome = crm_pulito($nome, 60);
     if ($nome === '') throw new InvalidArgumentException('scrivi il nome della fase.');
     if (!isset(CRM_FASI_TIPI[$tipo])) $tipo = 'aperta';
     if ($id) {
@@ -308,7 +308,7 @@ function crm_persona_riga(int $id): array {
 /** Un contatto con i dati del CRM, se l'utente può vederlo; altrimenti null. */
 function crm_persona(int $id): ?array {
     if ($id <= 0) return null;
-    crm_schema();
+    crm_tabelle_ok();
     $st = db()->prepare('SELECT i.*, COALESCE(p.telefono, \'\') AS telefono, COALESCE(p.ruolo, \'\') AS ruolo, COALESCE(p.azienda_id, 0) AS azienda_id,
         COALESCE(p.commerciale_id, 0) AS commerciale_id, COALESCE(p.punteggio, 0) AS punteggio, p.punteggio_at, a.nome AS azienda
         FROM ' . tbl('newsletter_iscritti') . ' i LEFT JOIN ' . tbl('crm_persone') . ' p ON p.contatto_id = i.id LEFT JOIN ' . tbl('crm_aziende') . ' a ON a.id = p.azienda_id
@@ -333,24 +333,24 @@ function crm_consenso_testo(array $c): array {
  * Ritorna ['id' => id] oppure ['esiste' => id] se l'email c'è già (l'id solo se l'utente può vederlo, 0 altrimenti).
  */
 function crm_persona_crea(array $d): array {
-    crm_schema();
+    crm_tabelle_ok();
     $email = mb_strtolower(trim(is_string($d['email'] ?? null) ? $d['email'] : ''));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\x00-\x1F\x7F<>"]/', $email) || strlen($email) > 190) throw new InvalidArgumentException('scrivi un indirizzo email valido (per esempio: mario.rossi@esempio.it).');
     $ce = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
     $ce->execute([$email]);
     if ($gia = (int)$ce->fetchColumn()) return ['esiste' => crm_persona($gia) ? $gia : 0];
     $consenso = !empty($d['consenso']);
-    $fonte = crm_testo($d['consenso_fonte'] ?? '', 200);
+    $fonte = crm_pulito($d['consenso_fonte'] ?? '', 200);
     if ($consenso && $fonte === '') throw new InvalidArgumentException('hai segnato il consenso alla newsletter: scrivi anche come l\'ha dato (per esempio: al telefono il 30 novembre, modulo firmato in negozio).');
     $azienda = crm_intero($d['azienda_id'] ?? 0);
     if ($azienda && !crm_azienda($azienda)) $azienda = 0;
     $ora = date('Y-m-d H:i:s');
     db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'crm', '', ?, ?)")
-        ->execute([$email, crm_testo($d['nome'] ?? '', 100), crm_testo($d['cognome'] ?? '', 100), $ora, $ora]);
+        ->execute([$email, crm_pulito($d['nome'] ?? '', 100), crm_pulito($d['cognome'] ?? '', 100), $ora, $ora]);
     $id = (int)db()->lastInsertId();
     newsletter_storia_scrivi($id, 'creato', 'Creato nel CRM, senza consenso alla newsletter');
     db()->prepare('INSERT INTO ' . tbl('crm_persone') . ' (contatto_id, telefono, ruolo, azienda_id, commerciale_id, creato, aggiornato) VALUES (?, ?, ?, ?, ?, NOW(), NOW())')
-        ->execute([$id, crm_testo($d['telefono'] ?? '', 40), crm_testo($d['ruolo'] ?? '', 100), $azienda, crm_commerciale_scelto($d['commerciale_id'] ?? 0)]);
+        ->execute([$id, crm_pulito($d['telefono'] ?? '', 40), crm_pulito($d['ruolo'] ?? '', 100), $azienda, crm_commerciale_scelto($d['commerciale_id'] ?? 0)]);
     if ($consenso) crm_consenso_registra($id, $fonte);
     return ['id' => $id];
 }
@@ -359,12 +359,12 @@ function crm_persona_crea(array $d): array {
 function crm_persona_salva(int $id, array $d): void {
     $p = crm_persona($id);
     if (!$p) throw new InvalidArgumentException('contatto non trovato.');
-    db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . ' SET nome = ?, cognome = ?, aggiornato = NOW() WHERE id = ?')->execute([crm_testo($d['nome'] ?? '', 100), crm_testo($d['cognome'] ?? '', 100), $id]);
+    db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . ' SET nome = ?, cognome = ?, aggiornato = NOW() WHERE id = ?')->execute([crm_pulito($d['nome'] ?? '', 100), crm_pulito($d['cognome'] ?? '', 100), $id]);
     $azienda = crm_intero($d['azienda_id'] ?? 0);
     if ($azienda && !crm_azienda($azienda)) $azienda = (int)$p['azienda_id'];
     crm_persona_riga($id);
     db()->prepare('UPDATE ' . tbl('crm_persone') . ' SET telefono = ?, ruolo = ?, azienda_id = ?, commerciale_id = ?, aggiornato = NOW() WHERE contatto_id = ?')
-        ->execute([crm_testo($d['telefono'] ?? '', 40), crm_testo($d['ruolo'] ?? '', 100), $azienda, crm_commerciale_scelto($d['commerciale_id'] ?? 0, (int)$p['commerciale_id']), $id]);
+        ->execute([crm_pulito($d['telefono'] ?? '', 40), crm_pulito($d['ruolo'] ?? '', 100), $azienda, crm_commerciale_scelto($d['commerciale_id'] ?? 0, (int)$p['commerciale_id']), $id]);
 }
 
 /** Il commerciale prende in carico un contatto senza commerciale (se l'amministratore permette di vedere quelli di nessuno). */
@@ -382,7 +382,7 @@ function crm_persona_prendi(int $id): bool {
  * (tipo 'crm_mano', con l'utente e la fonte), la storia, la lista principale, e fa partire le automazioni "Si iscrive".
  */
 function crm_consenso_registra(int $id, string $fonte): void {
-    $fonte = crm_testo($fonte, 200);
+    $fonte = crm_pulito($fonte, 200);
     if ($fonte === '') throw new InvalidArgumentException('scrivi come ha dato il consenso (per esempio: al telefono il 30 novembre).');
     $st = db()->prepare('SELECT * FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
     $st->execute([$id]);
@@ -405,7 +405,7 @@ function crm_consenso_registra(int $id, string $fonte): void {
  * tag, punteggio (minimo), azienda, consenso (si | no), pagina. Ritorna ['righe', 'totale'].
  */
 function crm_persone_elenco(array $f): array {
-    crm_schema();
+    crm_tabelle_ok();
     $w = [crm_sql_miei('COALESCE(p.commerciale_id, 0)')];
     $par = [];
     $cerca = trim(is_string($f['cerca'] ?? null) ? $f['cerca'] : '');
@@ -443,19 +443,19 @@ function crm_persone_elenco(array $f): array {
 
 function crm_azienda(int $id): ?array {
     if ($id <= 0) return null;
-    crm_schema();
+    crm_tabelle_ok();
     $st = db()->prepare('SELECT * FROM ' . tbl('crm_aziende') . ' a WHERE a.id = ? AND ' . crm_sql_miei('a.commerciale_id'));
     $st->execute([$id]);
     return $st->fetch() ?: null;
 }
 
 function crm_aziende_tutte(): array {
-    crm_schema();
+    crm_tabelle_ok();
     return db()->query('SELECT a.id, a.nome FROM ' . tbl('crm_aziende') . ' a WHERE ' . crm_sql_miei('a.commerciale_id') . ' ORDER BY a.nome LIMIT 2000')->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
 function crm_aziende_elenco(string $cerca, int $pagina = 1): array {
-    crm_schema();
+    crm_tabelle_ok();
     $w = crm_sql_miei('a.commerciale_id');
     $par = [];
     if (trim($cerca) !== '') { $l = '%' . addcslashes(mb_substr(trim($cerca), 0, 100), '%_\\') . '%'; $w .= ' AND (a.nome LIKE ? OR a.piva LIKE ? OR a.sito LIKE ?)'; array_push($par, $l, $l, $l); }
@@ -467,14 +467,14 @@ function crm_aziende_elenco(string $cerca, int $pagina = 1): array {
 }
 
 function crm_azienda_salva(int $id, array $d): int {
-    $nome = crm_testo($d['nome'] ?? '', 190);
+    $nome = crm_pulito($d['nome'] ?? '', 190);
     if ($nome === '') throw new InvalidArgumentException('scrivi il nome dell\'azienda.');
     $piva = preg_replace('/[^A-Za-z0-9]/', '', is_string($d['piva'] ?? null) ? $d['piva'] : '') ?? '';
     if (strlen($piva) > 20) throw new InvalidArgumentException('la partita IVA ha al massimo 20 caratteri.');
     $sito = trim(is_string($d['sito'] ?? null) ? $d['sito'] : '');
     if ($sito !== '' && !preg_match('~^https?://~i', $sito)) $sito = 'https://' . $sito;
     if ($sito !== '' && (!filter_var($sito, FILTER_VALIDATE_URL) || strlen($sito) > 255)) throw new InvalidArgumentException('il sito non sembra un indirizzo valido (per esempio: https://esempio.it).');
-    $v = [$nome, strtoupper($piva), $sito, crm_testo($d['telefono'] ?? '', 40), crm_testo($d['indirizzo'] ?? '', 255), crm_testo($d['note'] ?? '', 5000)];
+    $v = [$nome, strtoupper($piva), $sito, crm_pulito($d['telefono'] ?? '', 40), crm_pulito($d['indirizzo'] ?? '', 255), crm_pulito($d['note'] ?? '', 5000)];
     if ($id) {
         $a = crm_azienda($id);
         if (!$a) throw new InvalidArgumentException('azienda non trovata.');
@@ -499,7 +499,7 @@ function crm_azienda_persone(int $id): array {
 
 function crm_trattativa(int $id): ?array {
     if ($id <= 0) return null;
-    crm_schema();
+    crm_tabelle_ok();
     $st = db()->prepare('SELECT t.*, i.email, i.nome, i.cognome, a.nome AS azienda FROM ' . tbl('crm_trattative') . ' t LEFT JOIN ' . tbl('newsletter_iscritti') . ' i ON i.id = t.contatto_id LEFT JOIN ' . tbl('crm_aziende') . ' a ON a.id = t.azienda_id WHERE t.id = ? AND ' . crm_sql_miei('t.commerciale_id'));
     $st->execute([$id]);
     return $st->fetch() ?: null;
@@ -507,7 +507,7 @@ function crm_trattativa(int $id): ?array {
 
 /** Le trattative per la vista a colonne, raggruppate per fase. $f: commerciale, cerca. */
 function crm_trattative_colonne(array $f = []): array {
-    crm_schema();
+    crm_tabelle_ok();
     $w = crm_sql_miei('t.commerciale_id');
     $par = [];
     if (($c = crm_intero($f['commerciale'] ?? 0)) > 0) { $w .= ' AND t.commerciale_id = ?'; $par[] = $c; }
@@ -534,7 +534,7 @@ function crm_trattative_di(string $campo, int $id): array {
 
 /** Crea o modifica una trattativa. Il cambio di fase passa da crm_trattativa_sposta() (motivo, innesco). */
 function crm_trattativa_salva(int $id, array $d): int {
-    $titolo = crm_testo($d['titolo'] ?? '', 190);
+    $titolo = crm_pulito($d['titolo'] ?? '', 190);
     if ($titolo === '') throw new InvalidArgumentException('scrivi il titolo della trattativa (per esempio: Sito nuovo per il ristorante).');
     $contatto = crm_intero($d['contatto_id'] ?? 0);
     if ($contatto && !crm_persona($contatto)) throw new InvalidArgumentException('la persona scelta non c\'è (o non è tra i tuoi contatti).');
@@ -575,7 +575,7 @@ function crm_trattativa_sposta(int $id, int $fase, string $motivo = '', ?int $po
     if (!$t) throw new InvalidArgumentException('trattativa non trovata.');
     $fasi = crm_fasi();
     if (!isset($fasi[$fase])) throw new InvalidArgumentException('la fase scelta non c\'è.');
-    $motivo = crm_testo($motivo, 255);
+    $motivo = crm_pulito($motivo, 255);
     if ($fasi[$fase]['tipo'] === 'persa' && $motivo === '') throw new InvalidArgumentException('scrivi perché la trattativa è persa (per esempio: prezzo troppo alto, ha scelto un altro).');
     if ($fase === (int)$t['fase_id']) {
         if ($posto !== null) crm_trattativa_ordina($fase, $id, $posto);
@@ -612,7 +612,7 @@ function crm_trattativa_elimina(int $id): void {
 
 function crm_compito(int $id): ?array {
     if ($id <= 0) return null;
-    crm_schema();
+    crm_tabelle_ok();
     $st = db()->prepare('SELECT c.*, i.email, i.nome, i.cognome, a.nome AS azienda FROM ' . tbl('crm_compiti') . ' c LEFT JOIN ' . tbl('newsletter_iscritti') . ' i ON i.id = c.contatto_id LEFT JOIN ' . tbl('crm_aziende') . ' a ON a.id = c.azienda_id WHERE c.id = ? AND ' . crm_sql_miei('c.commerciale_id'));
     $st->execute([$id]);
     return $st->fetch() ?: null;
@@ -623,7 +623,7 @@ function crm_compito(int $id): ?array {
  * nessuno), contatto, azienda, trattativa, miei (vero: solo i miei anche per l'amministratore).
  */
 function crm_compiti(array $f = []): array {
-    crm_schema();
+    crm_tabelle_ok();
     $w = [crm_sql_miei('c.commerciale_id')];
     $par = [];
     $vista = (string)($f['vista'] ?? 'aperti');
@@ -649,7 +649,7 @@ function crm_compiti(array $f = []): array {
  */
 function crm_compito_salva(int $id, array $d, string $origine = '', bool $daCron = false): int {
     $tipo = isset(CRM_TIPI_COMPITO[$d['tipo'] ?? '']) ? (string)$d['tipo'] : 'chiama';
-    $titolo = crm_testo($d['titolo'] ?? '', 190);
+    $titolo = crm_pulito($d['titolo'] ?? '', 190);
     if ($titolo === '') $titolo = CRM_TIPI_COMPITO[$tipo];
     $contatto = crm_intero($d['contatto_id'] ?? 0);
     $azienda = crm_intero($d['azienda_id'] ?? 0);
@@ -666,7 +666,7 @@ function crm_compito_salva(int $id, array $d, string $origine = '', bool $daCron
     $ora = crm_ora_valida($oraIn);
     if ($oraIn !== '' && $ora === '') throw new InvalidArgumentException('l\'ora non è valida (per esempio: 09:30).');
     $scadenza = $data === null ? null : $data . ' ' . ($ora !== '' ? $ora : '09:00') . ':00';
-    $note = crm_testo($d['note'] ?? '', 5000);
+    $note = crm_pulito($d['note'] ?? '', 5000);
     if ($id) {
         $c = crm_compito($id);
         if (!$c) throw new InvalidArgumentException('compito non trovato.');
@@ -686,7 +686,7 @@ function crm_compito_chiudi(int $id, int $esito, string $nota = ''): void {
     if (!$c) throw new InvalidArgumentException('compito non trovato.');
     if ($c['fatto_at']) throw new InvalidArgumentException('questo compito è già chiuso.');
     if (!isset(CRM_ESITI[$esito])) $esito = 1;
-    $nota = crm_testo($nota, 2000);
+    $nota = crm_pulito($nota, 2000);
     $st = db()->prepare('UPDATE ' . tbl('crm_compiti') . ' SET fatto_at = NOW(), esito = ?, aggiornato = NOW() WHERE id = ? AND fatto_at IS NULL');
     $st->execute([CRM_ESITI[$esito][0], $id]);
     if ($st->rowCount() !== 1) return;
@@ -722,10 +722,10 @@ function crm_nota_scrivi(array $rif, string $tipo, string $testo, string $esito 
     return (int)db()->lastInsertId();
 }
 
-/** Una nota o una chiamata scritta da una persona dalla scheda (il testo passa da crm_testo). */
+/** Una nota o una chiamata scritta da una persona dalla scheda (il testo passa da crm_pulito). */
 function crm_nota_aggiungi(array $rif, string $tipo, $testo, $durata = 0, $esito = ''): void {
     $tipo = $tipo === 'chiamata' ? 'chiamata' : 'nota';
-    $t = crm_testo($testo, 5000);
+    $t = crm_pulito($testo, 5000);
     if ($t === '' && $tipo === 'nota') throw new InvalidArgumentException('scrivi il testo della nota.');
     $es = '';
     foreach (CRM_ESITI as $e) if ($e[0] === $esito) $es = $e[0];
@@ -811,8 +811,8 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
  * una soglia usata da un'automazione attiva. Ritorna quanti sono cambiati.
  */
 function crm_punteggio_ricalcola(array $soli = []): int {
-    crm_schema();
-    $r = crm_cfg()['punteggio'];
+    crm_tabelle_ok();
+    $r = crm_imp()['punteggio'];
     $h = max(1, (int)$r['dimezza']);
     $peso = fn(string $col) => "POW(0.5, TIMESTAMPDIFF(HOUR, $col, NOW()) / " . ($h * 24) . ')';
     $soli = array_values(array_filter(array_map('intval', $soli), fn($x) => $x > 0));
@@ -877,8 +877,8 @@ function crm_innesco(string $tipo, int $id, int $contatto): void {
  * un'email con l'elenco. Una sola volta al giorno per persona (crm_promemoria, chiave utente e giorno).
  */
 function crm_promemoria_giro(): string {
-    crm_schema();
-    if (!crm_cfg()['promemoria']) return 'promemoria spenti';
+    crm_tabelle_ok();
+    if (!crm_imp()['promemoria']) return 'promemoria spenti';
     $oggi = date('Y-m-d');
     $utenti = db()->query('SELECT id, username, display_name, email FROM ' . tbl('users') . " WHERE role IN ('admin', 'commerciale')")->fetchAll();
     $mandate = 0;
@@ -929,7 +929,7 @@ function crm_promemoria_email(array $u, array $compiti): array {
  * Ritorna [creati, saltati].
  */
 function crm_compiti_da_campagna(int $campagna, string $chi, array $d): array {
-    crm_schema();
+    crm_tabelle_ok();
     $st = db()->prepare('SELECT oggetto FROM ' . tbl('newsletter_campagne') . ' WHERE id = ?');
     $st->execute([$campagna]);
     $ogg = $st->fetchColumn();
@@ -960,7 +960,7 @@ function crm_compiti_da_campagna(int $campagna, string $chi, array $d): array {
 // ------------------------------------------------------------
 
 function crm_numeri(): array {
-    crm_schema();
+    crm_tabelle_ok();
     $n = function (string $sql, array $p = []) { $st = db()->prepare($sql); $st->execute($p); return (int)$st->fetchColumn(); };
     $uid = crm_uid();
     return [

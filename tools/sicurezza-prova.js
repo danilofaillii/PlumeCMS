@@ -3873,148 +3873,8 @@ echo json_encode($o);
     fs57.rmSync(POSTA57, { recursive: true, force: true });
   } else console.log('--  Iniezione di intestazioni nelle email (2.40.1): saltato (serve CMS_DIR)');
 
-  // === 58. (2.41.0) L'addon CRM Ads Evolution. La pagina dell'addon da anonimo e da redattore (vedere, salvare, mandare la prova,
-  //          Riprova); CSRF mancante o sbagliato; indirizzi che portano fuori dal permesso (http, 127.0.0.1, localhost, 10.x,
-  //          169.254.169.254, IPv6 locale, numeri al posto del nome, utente e password nell'indirizzo, a capo); il segreto e il token
-  //          mai visibili dopo il salvataggio e cifrati nel database; un CRM che rimanda a un indirizzo interno (non si segue);
-  //          iniezione di intestazioni e caratteri di controllo nei campi di un visitatore (nessuna intestazione in più al CRM,
-  //          JSON valido, registro pulito); corpo sotto i 64 KB anche con 50 campi enormi; un form senza privacy da anonimo non entra
-  //          in coda. Accende l'addon (se era spento lo rispegne) e il CRM finto (prove/crm-finto.php, porta SIC_CRM, 9976, oppure
-  //          quella di CMS_WEBHOOK_LOCALE se il config l'ha già). Serve CMS_DIR.
-  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm-ads-evolution', 'modulo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'crm-cli.php'))) {
-    const cp58 = require('child_process'), os58 = require('os');
-    const cli58 = (...a) => { try { return JSON.parse(cp58.execFileSync('php', [path.join(__dirname, '..', 'prove', 'crm-cli.php'), DIR, ...a.map(String)], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { errore_cli: String(e.message).slice(0, 200) }; } };
-    const attivi58 = path.join(DIR, 'moduli', 'addon-attivi.json');
-    const eraAcceso58 = (() => { try { return JSON.parse(fs.readFileSync(attivi58, 'utf8')).includes('crm-ads-evolution'); } catch (e) { return false; } })();
-    const cfgPrima58 = cli58('cfg');
-    cli58('accendi');
-    const loc58 = cli58('locale', '127.0.0.1:' + (process.env.SIC_CRM || '9976')).locale;
-    const PORTA58 = loc58.split(':')[1];
-    const DIRF58 = fs.mkdtempSync(path.join(os58.tmpdir(), 'sic58-'));
-    const TOK58 = 'b'.repeat(48), SEG58 = 'c'.repeat(64);
-    const finto58 = (c = {}) => fs.writeFileSync(path.join(DIRF58, 'config.json'), JSON.stringify(Object.assign({ token: TOK58, segreto: SEG58, attivo: true, modo: 'normale' }, c)));
-    const ricevuti58 = () => { try { return JSON.parse(fs.readFileSync(path.join(DIRF58, 'ricevuti.json'), 'utf8')); } catch (e) { return []; } };
-    finto58();
-    const srv58 = cp58.spawn('php', ['-S', loc58, path.join(__dirname, '..', 'prove', 'crm-finto.php')], { stdio: 'ignore', env: Object.assign({}, process.env, { CRM_FINTO_DIR: DIRF58 }) });
-    await new Promise(r => setTimeout(r, 2500)); // opcache del server di prova: il config nuovo si legge dopo un paio di secondi
-    const PAG58 = ADMIN + '/addon-pagina.php?a=crm-ads-evolution&p=collegamento';
-    const URL58 = `http://${loc58}/api/webhook_plumecms.php?token=${TOK58}`;
-    const form58 = (o) => new URLSearchParams(o).toString();
-    const H58 = { 'Content-Type': 'application/x-www-form-urlencoded' };
-    // Anonimo e redattore.
-    const anon58 = await browser.newContext();
-    const ra = await anon58.request.get(PAG58, { maxRedirects: 0 });
-    ok('2.41.0: pagina dell\'addon CRM da anonimo: rimanda all\'accesso, niente dati', [301, 302, 303].includes(ra.status()) && /login/.test(ra.headers()['location'] || ''), ra.status());
-    const rap = await anon58.request.post(PAG58, { form: { azione: 'salva', url: 'https://cattivo.esempio.it/x', segreto: 'd'.repeat(64), attivo: '1' }, maxRedirects: 0 });
-    ok('2.41.0: salvataggio da anonimo: respinto, configurazione intatta', rap.status() !== 200 && cli58('cfg').url === cfgPrima58.url, rap.status());
-    const rr = await red.ctx.request.get(PAG58, { maxRedirects: 0 });
-    ok('2.41.0: pagina dell\'addon CRM da redattore: respinta (niente indirizzo né registro)', rr.status() !== 200 || !/Collegamento con il CRM|Registro degli invii/.test(await rr.text()), rr.status());
-    const tRed58 = await tokenDi(red.p, ADMIN + '/index.php');
-    for (const az of ['salva', 'prova', 'riprova']) {
-      const n0 = ricevuti58().length;
-      const r = await red.ctx.request.post(PAG58, { form: { _csrf: tRed58, azione: az, id: '1', url: 'https://cattivo.esempio.it/x', segreto: 'd'.repeat(64), attivo: '1' }, maxRedirects: 0 });
-      ok(`2.41.0: redattore, azione "${az}" con il suo token: respinta`, r.status() !== 200 && cli58('cfg').url === cfgPrima58.url && ricevuti58().length === n0, r.status());
-    }
-    // CSRF.
-    for (const [nome, tok] of [['senza token', null], ['token sbagliato', 'f'.repeat(64)]]) {
-      const corpo = { azione: 'salva', url: URL58, segreto: SEG58, attivo: '1' }; if (tok) corpo._csrf = tok;
-      const r = await post(admin.p, PAG58, form58(corpo), H58);
-      ok(`2.41.0: salvataggio dell'amministratore ${nome}: 403, niente salvato`, r.status === 403 && cli58('cfg').url === cfgPrima58.url, r.status);
-    }
-    // Indirizzi verso fuori dal permesso.
-    const salva58 = async (url, seg = SEG58) => { const t = await tokenDi(admin.p, PAG58); await post(admin.p, PAG58, form58({ _csrf: t, azione: 'salva', url, segreto: seg, attivo: '1' }), H58); return cli58('cfg').url; };
-    for (const u of ['http://crm.esempio.it/api/webhook_plumecms.php', 'https://127.0.0.1/api', 'https://localhost/api', 'https://crm.localhost/api', 'https://10.1.2.3/api', 'https://192.168.1.1/api',
-      'https://169.254.169.254/latest/meta-data/', 'https://[::1]/api', 'https://[::ffff:127.0.0.1]/api', 'https://2130706433/api', 'https://0x7f000001/api', 'https://127.1/api', 'https://utente:pass@crm.esempio.it/api',
-      'https://crm.esempio.it:8443/api', 'https://crm.esempio.it/api\r\nX-Spia: 1', 'file:///etc/passwd', 'gopher://crm.esempio.it/', 'ftp://crm.esempio.it/']) {
-      ok('2.41.0: indirizzo del CRM rifiutato: ' + JSON.stringify(u).slice(1, -1), await salva58(u) === cfgPrima58.url);
-    }
-    ok('2.41.0: segreto con a capo o caratteri strani rifiutato', await salva58(URL58, 'c'.repeat(40) + '\r\nX: 1') === cfgPrima58.url);
-    // Salvo davvero (l'indirizzo locale del CRM finto è ammesso dal config delle prove): segreto e token non si rivedono.
-    ok('2.41.0: indirizzo del CRM finto (locale, permesso dal config delle prove) salvato', await salva58(URL58) === URL58);
-    const pag58 = await (await admin.ctx.request.get(PAG58)).text();
-    const c58 = cli58('cfg');
-    ok('2.41.0: dopo il salvataggio la pagina non mostra né il segreto né il token dell\'indirizzo', !pag58.includes(SEG58) && !pag58.includes(TOK58));
-    ok('2.41.0: il segreto nel database è cifrato (mai in chiaro)', c58.segreto_si_decifra && !String(c58.grezzo).includes(SEG58));
-    // Un CRM che rimanda a un indirizzo interno: non si segue.
-    finto58({ modo: '302' });
-    cli58('svuota');
-    cli58('evento', JSON.stringify({ tipo: 'form', id: 1, nome: 'Rimando', pagina: '/', contatto: { email: 'rimando@esempio.it' }, campi: [], privacy: 'ok' }));
-    const rim = (cli58('coda')[0] || {});
-    ok('2.41.0: il CRM risponde con un rimando verso un indirizzo interno: non seguito, invio fermo', rim.stato === 'errore' && /rimanda/.test(rim.risposta || '') && ricevuti58().length === 1, [rim.stato, rim.risposta]);
-    finto58();
-    // Intestazioni e caratteri di controllo nei campi del visitatore.
-    const cattivo = 'Maria\r\nX-Spia: 1\r\n\r\n{"versione":2}';
-    cli58('svuota');
-    cli58('evento', JSON.stringify({ tipo: 'form', id: 1, nome: 'Form\r\nX-Spia-Form: 1', pagina: '/x\r\nX-Spia: 2', contatto: { nome: cattivo, cognome: 'Rossi\u0000\u0007', email: 'spia@esempio.it\r\nBcc: altro@esempio.it', telefono: '333\r\nX-Spia: 3' },
-      campi: [{ etichetta: 'Nota\r\nX-Spia: 4', valore: 'riga uno\r\nX-Spia: 5\u0000\u001b[31m' }, { etichetta: '<script>alert(58)</script>', valore: '<img src=x onerror=alert(58)>' }], privacy: 'Privacy\r\nX-Spia: 6' }));
-    const ult58 = ricevuti58().slice(-1)[0] || {};
-    const corpo58 = ult58.corpo || {};
-    ok('2.41.0: a capo nei campi del visitatore: al CRM nessuna intestazione in più, solo le X-Plume', (ult58.intestazioni || []).length > 0 && !(ult58.intestazioni || []).some(h => /spia|bcc/i.test(h)), ult58.intestazioni);
-    ok('2.41.0: il corpo arrivato è JSON valido con versione 1, firma giusta, senza caratteri di controllo', corpo58.versione === 1 && ult58.firma_ok && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(JSON.stringify(corpo58).replace(/\\[nrt]/g, '')) && JSON.stringify(corpo58.contatto).indexOf('\\u0000') < 0, corpo58.contatto);
-    ok('2.41.0: un\'email con a capo non passa come email del contatto', corpo58.contatto && corpo58.contatto.email === '', corpo58.contatto && corpo58.contatto.email);
-    const riga58 = cli58('coda')[0] || {};
-    ok('2.41.0: nel registro form ed email senza a capo né caratteri di controllo', riga58.form !== undefined && !/[\r\n\u0000]/.test(riga58.form + riga58.email + riga58.risposta), [riga58.form, riga58.email]);
-    const htmlReg58 = await (await admin.ctx.request.get(PAG58)).text();
-    ok('2.41.0: il registro nel pannello mostra i testi del visitatore come testo (niente script)', !htmlReg58.includes('<script>alert(58)') && !htmlReg58.includes('onerror=alert(58)'));
-    // Corpo sotto i 64 KB con 60 campi da 20.000 caratteri.
-    const grosso58 = path.join(DIRF58, 'grosso.json'); // oltre 1 MB: una riga di comando non lo porta, va in un file
-    fs.writeFileSync(grosso58, JSON.stringify({ tipo: 'form', id: 1, nome: 'Grosso', pagina: '/', contatto: { email: 'grosso@esempio.it' }, campi: Array.from({ length: 60 }, (_, i) => ({ etichetta: 'Campo ' + i + ' ' + 'e'.repeat(300), valore: 'v'.repeat(20000) })), privacy: 'ok' }));
-    cli58('evento', '@' + grosso58);
-    const g58 = ricevuti58().slice(-1)[0] || {};
-    ok('2.41.0: 60 campi enormi: al CRM al massimo 50 campi, etichette di 120 caratteri, corpo entro 64 KB, accettato', g58.corpo_byte <= 65536 && g58.corpo && g58.corpo.campi.length === 50 && g58.corpo.campi.every(c => c.etichetta.length <= 120) && g58.codice === 200, [g58.corpo_byte, g58.codice]);
-    // Revisione 2.41.0: 50 campi pieni di caratteri a 4 byte (12 byte l'uno nel JSON): corpo sempre entro 64 KB, accettato dal CRM.
-    const emoji58 = path.join(DIRF58, 'emoji.json');
-    fs.writeFileSync(emoji58, JSON.stringify({ tipo: 'form', id: 1, nome: 'Emoji', pagina: '/', contatto: { email: 'emoji@esempio.it' }, campi: Array.from({ length: 50 }, (_, i) => ({ etichetta: 'Campo ' + i + ' ' + 'è'.repeat(100), valore: '\u{1F600}'.repeat(5000) })), privacy: 'ok' }));
-    cli58('evento', '@' + emoji58);
-    const em58 = ricevuti58().slice(-1)[0] || {};
-    ok('2.41.0: 50 campi di caratteri a 4 byte: corpo entro 64 KB, accettato dal CRM (nessun contatto perso per un 400)', em58.corpo_byte <= 65536 && em58.codice === 200 && em58.corpo && em58.corpo.contatto.email === 'emoji@esempio.it', [em58.corpo_byte, em58.codice]);
-    // Revisione 2.41.0: il segreto non si decifra con il solo database (una copia, uno snapshot): la chiave vuole anche CMS_SEGRETO del config.
-    {
-      const righe = cli58('sql', "SELECT setting_key k, setting_value v FROM {p}settings WHERE setting_key IN ('moduli_segreto', 'crm_ads')");
-      const val = (k) => ((Array.isArray(righe) ? righe : []).find(r => r.k === k) || {}).v || '';
-      let decifrato = '';
-      try {
-        const cfg = JSON.parse(val('crm_ads')); const d = Buffer.from(String(cfg.segreto).slice(3), 'base64');
-        const chiave = require('crypto').createHmac('sha256', val('moduli_segreto')).update('plumecms|crm-ads-evolution|segreto').digest();
-        const dec = require('crypto').createDecipheriv('aes-256-gcm', chiave, d.subarray(0, 12)); dec.setAuthTag(d.subarray(12, 28));
-        decifrato = Buffer.concat([dec.update(d.subarray(28)), dec.final()]).toString();
-      } catch (e) { decifrato = ''; }
-      ok('2.41.0: con il solo database (moduli_segreto e la riga crm_ads) il segreto del CRM non si decifra', val('crm_ads') !== '' && val('moduli_segreto') !== '' && decifrato !== SEG58, decifrato === SEG58 ? 'decifrato' : 'no');
-    }
-    // Revisione 2.41.0: il CRM risponde con HTML, caratteri di controllo e un carattere a 4 byte nel messaggio: nel registro solo testo.
-    finto58({ modo: 'cattivo' });
-    cli58('svuota');
-    cli58('evento', JSON.stringify({ tipo: 'form', id: 1, nome: 'Cattivo', pagina: '/', contatto: { email: 'cattivo@esempio.it' }, campi: [], privacy: 'ok' }));
-    const cat58 = cli58('coda')[0] || {};
-    const htmlCat58 = await (await admin.ctx.request.get(PAG58)).text();
-    ok('2.41.0: messaggio del CRM con HTML: fermo, nel registro come testo, senza caratteri di controllo', cat58.stato === 'errore' && /alert\(5801\)/.test(cat58.risposta || '') && !/[\u0000-\u001f]/.test(cat58.risposta || '') && !htmlCat58.includes('<script>alert(5801)') && !htmlCat58.includes('<img src=x onerror=alert(5802)') && htmlCat58.includes('&lt;script&gt;alert(5801)'), cat58.risposta);
-    // Revisione 2.41.0: Riprova mentre lo stesso invio sta partendo (CRM lento): non parte una seconda volta.
-    finto58({ modo: 'lento', lento_s: 4 });
-    cli58('svuota');
-    const n0r = ricevuti58().length;
-    const bg58 = cp58.spawn('php', [path.join(__dirname, '..', 'prove', 'crm-cli.php'), DIR, 'evento', JSON.stringify({ tipo: 'form', id: 1, nome: 'Gara', pagina: '/', contatto: { email: 'gara@esempio.it' }, campi: [], privacy: 'ok' })], { stdio: 'ignore' });
-    const fineBg58 = new Promise(r => bg58.on('exit', r));
-    await new Promise(r => setTimeout(r, 1500));
-    const gara58 = cli58('coda')[0] || {};
-    const tG58 = await tokenDi(admin.p, PAG58);
-    await post(admin.p, PAG58, form58({ _csrf: tG58, azione: 'riprova', id: String(gara58.id || 0) }), H58);
-    await fineBg58; await new Promise(r => setTimeout(r, 500));
-    const arr58 = ricevuti58().slice(n0r).filter(v => v.id === gara58.invio_id);
-    ok('2.41.0: Riprova mentre l\'invio sta partendo: al CRM una richiesta sola', gara58.id && arr58.length === 1, arr58.length);
-    finto58();
-    // Un form senza privacy (o senza captcha) da anonimo: niente in coda.
-    const ids58 = cli58('semina');
-    cli58('svuota');
-    const ctx58 = await browser.newContext();
-    for (const corpo of [{ modulo: 'form:' + ids58.form, pagina: '/', c_nome: 'A', c_cognome: 'B', c_email: 'np@esempio.it', c_quanti_coperti: '2', captcha: '' }, { modulo: 'form:' + ids58.form, pagina: '/', c_nome: 'A', c_cognome: 'B', c_email: 'np@esempio.it', c_quanti_coperti: '2', privacy: '1', captcha: 'x' }, { modulo: 'newsletter', pagina: '/', nome: 'A', cognome: 'B', email: 'np2@esempio.it' }]) {
-      await ctx58.request.post(BASE + PAN + '/api/modulo.php', { form: corpo, maxRedirects: 0 });
-    }
-    ok('2.41.0: form e newsletter mandati da anonimo senza privacy o senza captcha: niente in coda, niente al CRM', cli58('coda').length === 0);
-    await anon58.close(); await ctx58.close();
-    srv58.kill();
-    if (cfgPrima58.url === '') cli58('azzera'); // il sito torna senza collegamento, come prima
-    if (!eraAcceso58) cli58('spegni');
-  } else console.log('--  CRM Ads Evolution (2.41.0): saltato (serve CMS_DIR con l\'addon)');
+  // === 58. (2.41.0-2.48.0) L'addon CRM Ads Evolution: tolto nella 2.49.0 con le sue prove (decisione di Danilo, "Ads Evolution sparisce").
+  //          Il numero resta vuoto, come il 19 e il 41 dell'import da WordPress. Il CRM interno ha il gruppo 66.
 
   // === 59. (2.42.0) conteggio anonimo delle installazioni, giro quotidiano, aggiornamenti automatici e controllo dei file.
   //          Serve CMS_DIR. Mette per un momento un file nella serie plumecms-ultima-aggiornamento (così il sito conta, come il
@@ -4232,6 +4092,12 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'cms.php')) && fs.readFileSync(path.join(DIR, 'includes', 'cms.php'), 'utf8').includes('cms_hubble_console_qui') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-247.js'))) {
     await require('../prove/attacchi-hubble-247.js')({ browser, BASE, API: BASE + PAN, DIR, ok, adminPage: admin.p, ADMIN, tokenDi, post });
   } else console.log('--  2.47.0, Hubble solo su hubble.plumecms.it: saltato (serve CMS_DIR con plumeCMS 2.47.0)');
+
+  // === 66. (2.49.0) Il CRM interno (addon crm): IDOR fra commerciali, CSRF, XSS nelle note e nei nomi, il commerciale verso le
+  //          pagine dell'amministratore, il consenso forzato con un POST, numeri e date storti. Le prove stanno in prove/attacchi-crm.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'modulo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-crm.js'))) {
+    await require('../prove/attacchi-crm.js')({ browser, BASE, ADMIN, DIR, ok, adminPage: admin.p, redPage: red && red.p, tokenDi, post });
+  } else console.log('--  2.49.0, CRM interno: saltato (serve CMS_DIR con l\'addon crm)');
 
   // === pulizia: elimina il redattore di prova
   {

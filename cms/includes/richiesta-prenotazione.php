@@ -130,7 +130,7 @@ function rp_ricevi(array $p, string $pagina): string {
     foreach ($a as $x) {
         if (!posta_invia($x, $oggetto, $corpo, moduli_intestazioni($email, $nome), 'avviso_form')) error_log('richiesta di prenotazione: avviso non partito: ' . posta_errore());
     }
-    // 2.41.0: l'evento per gli addon (CRM Ads Evolution): nome, email e telefono nel contatto, il resto con le etichette del modulo.
+    // 2.41.0: l'evento per gli addon (addon CRM): nome, email e telefono nel contatto, il resto con le etichette del modulo.
     if (function_exists('moduli_inviato')) {
         $campi = [];
         foreach ($dati as $k => $v) if (!in_array($k, ['Nome', 'Email', 'Telefono'], true)) $campi[] = ['etichetta' => $k, 'valore' => $v, 'tipo' => $k === 'Note' ? 'testolungo' : (in_array($k, ['Persone', 'Ospiti'], true) ? 'numero' : 'testo')];

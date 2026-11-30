@@ -742,7 +742,7 @@ function form_ricevi(array $m, array $p, string $pagina, array $file = []): stri
             if (!posta_invia($a, $oggetto, $corpo, moduli_intestazioni($email, $nomeIntero), 'avviso_form', $daAllegare)) error_log('form: avviso non partito: ' . posta_errore());
         }
     }
-    // 2.41.0: l'evento per gli addon (CRM Ads Evolution). Profilo e disiscrizione no: non chiedono la privacy e non sono richieste.
+    // 2.41.0: l'evento per gli addon (addon CRM). Profilo e disiscrizione no: non chiedono la privacy e non sono richieste.
     if (!$profilo && $m['tipo'] !== 'disiscrizione' && function_exists('moduli_inviato')) {
         try { form_evento_inviato($m, $dati, $email, $nome, $nomeIntero, $pagina, $invioId, $allegati); } catch (Throwable $e) { error_log('form evento: ' . $e->getMessage()); }
     }

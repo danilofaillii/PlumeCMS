@@ -165,7 +165,7 @@ function test_sito_email(array $t): never {
     if (!posta_invia($email, $oggetto, $html, moduli_intestazioni(), 'test')) $torna('posta');
     $extra = ['inviata' => 1];
     $lista = (int)$t['dati']['dopo']['lista'];
-    // 2.41.0: l'evento per gli altri addon (CRM Ads Evolution): l'email, il risultato e le risposte sulla persona, con il consenso.
+    // 2.41.0: l'evento per gli altri addon (addon CRM): l'email, il risultato e le risposte sulla persona, con il consenso.
     if (function_exists('moduli_inviato')) {
         try {
             $parti = test_risultato_parti($t, $e);
