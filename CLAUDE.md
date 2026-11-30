@@ -116,7 +116,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.47.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.48.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -174,6 +174,15 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.48.0 (30 novembre, 15:28-16:20): **le due home di Hubble** (Danilo: "Lavoriamo anche all'home page di hubble. Aggiungiamo
+Hubble all'home page di plumecms"). Agente nella worktree agent-a623ed59df6d73e8b, ramo `home-hubble` (15:29-16:06; il primo lancio era nato nel second
+brain: trappola nota), unito da me. Home di plumecms.it: fascia `#hubble` come quella delle AI (Titolo, Testo, Pulsanti, Immagine `console-elenco.webp`),
+via la riga sotto la griglia, l'invito finale ha perso la tinta. Presentazione della console in fasce dentro `.hcp` (colori fissi nella pagina, eccezione
+voluta alla checklist), apertura con la finestra di vetro, quattro numeri, 12 riquadri, bordo rosso, Marco, 3 passi, rapporto, FAQ, `hc_barra()` separata da
+`hc_riquadro()`. Tecnico 59.13 e 60.5, manuale d'uso 43, prova-hubble-245 a 112. Prove dell'agente sugli zip: install 38/38 radice e cartella, pacchetto
+unico su 2.47.0 191/191, attacchi 738/738, console 143, mensile 117, 245 112, 246 131, 247 49. Mie (`$S/v40/b248.sh`, 16:08-16:18): install 38/38, CRM
+63/63, hubble sito 70/70, pacchetto unico su 2.47.0 191/191, attacchi 738/738, zero fatali. **Non provato**: i siti veri con il loro tema, Safari e Firefox.
 
 Fatto: plumeCMS 2.47.0 (30 novembre, 14:01-15:30): **Hubble solo di plumeCMS** (Danilo: "Nessuno deve avere la possibilità di crearsi il proprio
 hubble"). Agente nella worktree agent-a33c174ac24a1afdd, ramo `hubble-247` (14:02-15:15), unito da me. Lato sito solo `https://hubble.plumecms.it`
