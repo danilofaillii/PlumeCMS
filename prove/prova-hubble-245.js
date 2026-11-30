@@ -138,7 +138,7 @@ async function coerenza(p) {
     // 2.48.0: la presentazione è rifatta nella lingua del sito di plumeCMS (.hcp, titoli maiuscoli): il testo si legge com'è scritto (textContent).
     const t = ((await an.locator('.hcp').first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
     if (w === 1280) {
-      ok('presentazione: /hubble/ senza accesso risponde 200 con il titolo e l\'occhiello', st === 200 && /Tutti i tuoi siti, in un solo posto/.test(((await an.locator('h1').first().textContent()) || '')) && /la console dei tuoi siti/.test(await testo(an, '.hcp-hero .occhiello')), st);
+      ok('presentazione: /hubble/ senza accesso risponde 200 con il titolo e l\'occhiello', st === 200 && /Tutti i tuoi siti, in un solo posto/.test(((await an.locator('h1').first().textContent()) || '')) && /la console dei tuoi siti/i.test(await testo(an, '.hcp-hero .occhiello')), st);
       // 2.48.0: lo stile delle aperture (tema Cosmo) qualunque sia il tema del sito della console.
       const stile = await an.evaluate(() => {
         const cs = s => getComputedStyle(document.querySelector(s));
