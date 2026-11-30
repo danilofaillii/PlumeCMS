@@ -125,7 +125,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   cli('crea', T1, 'tecnico', PW); cli('crea', T2, 'tecnico', PW); cli('crea', T3, 'tecnico', PW); cli('crea', CL, 'cliente', PW);
   cli('esegui', `UPDATE {p}hc_account SET nome = 'Marco Scadenze' WHERE email = '${T1}'`);
   cli('esegui', `UPDATE {p}hc_account SET nome = 'Giulia Promemoria' WHERE email = '${T2}'`);
-  cli('esegui', `UPDATE {p}hc_account SET nome = 'Paolo Salti' WHERE email = '${T3}'`);
+  cli('esegui', `UPDATE {p}hc_account SET nome = 'Paolo Salti <img src=x>' WHERE email = '${T3}'`);
   const br = await chromium.launch();
   const adm = await pagina(br, err);
   await entraPannello(adm, B, UTENTE, PASSWORD);
@@ -358,6 +358,9 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   await sleep(1000);
   ok('cron fermo fino all\'ultimo giorno: un solo promemoria ("Oggi scade"), mai due insieme', n3() === 1 && quante(POSTA, T3, /^Oggi scade l'ampliamento/) === 1 && scadeDi(T3).endsWith('|1'), [n3(), scadeDi(T3)]);
   ok('tre giri insieme: una sola email anche all\'amministratore', n3A() === 1);
+  const mP = posta(POSTA).slice(INIZIO).filter(x => x.dest.includes(AVVISI) && /Paolo/.test(piatto(x.oggetto))).pop();
+  ok('email all\'amministratore: il nome del tecnico con un tag esce scritto, non come tag', !!mP && mP.html.includes('&lt;img src=x&gt;') && !mP.html.includes('<img src=x>'));
+  ok('email all\'amministratore: Rispondi va al tecnico', !!mP && mP.rispondi.includes(T3), mP && mP.rispondi);
   // Una scadenza nuova dal pannello rimette i promemoria
   f = await salvaLimite(adm, T3, 6, piu(25));
   ok('pannello: scadenza nuova a 25 giorni, promemoria azzerati', scadeDi(T3) === `6|${piu(25)}|`, scadeDi(T3));

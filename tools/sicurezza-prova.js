@@ -4219,6 +4219,12 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'modulo.php')) && fs.readFileSync(path.join(DIR, 'addon', 'hubble', 'includes', 'console.php'), 'utf8').includes('hc_richiesta_crea') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-245.js'))) {
     await require('../prove/attacchi-hubble-245.js')({ browser, BASE, DIR, ok, adminPage: admin.p, ADMIN, redPage: red && red.p });
   } else console.log('--  console Hubble 2.45.0: saltata (serve CMS_DIR con la console 2.45.0)');
+  // === 64. (2.46.0) La console Hubble, la scadenza dell'ampliamento dei siti: scadenza impostata da chi non è amministratore (senza
+  //          accesso, tecnico, redattore, senza CSRF) o dal tecnico per sé, date malformate o enormi, scadenza a un cliente, XSS nel nome
+  //          del tecnico e nel numero precompilato, rinnovo fuori dai 30 giorni. Le prove stanno in prove/attacchi-hubble-246.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'modulo.php')) && fs.readFileSync(path.join(DIR, 'addon', 'hubble', 'includes', 'console.php'), 'utf8').includes('hc_scadenza_stato') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-246.js'))) {
+    await require('../prove/attacchi-hubble-246.js')({ browser, BASE, DIR, ok, adminPage: admin.p, ADMIN, redPage: red && red.p });
+  } else console.log('--  console Hubble 2.46.0: saltata (serve CMS_DIR con la console 2.46.0)');
 
   // === pulizia: elimina il redattore di prova
   {
