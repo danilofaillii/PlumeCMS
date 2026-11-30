@@ -354,5 +354,107 @@ function crm_email_ricevuta(string $raw): bool {
     $testo = $m['testo'] . ($m['allegati'] ? "\n\n[" . $m['allegati'] . ($m['allegati'] === 1 ? ' allegato non salvato nel CRM: è nella casella di posta]' : ' allegati non salvati nel CRM: sono nella casella di posta]') : '');
     $ins = db()->prepare('INSERT IGNORE INTO ' . tbl('crm_email') . " (contatto_id, direzione, origine, utente_id, oggetto, testo, da_email, da_nome, a_email, message_id, impronta, in_risposta, codice, esito, quando, creato) VALUES (?, 'entrata', ?, 0, ?, ?, ?, ?, '', ?, ?, ?, '', 'ok', ?, NOW())");
     $ins->execute([$contatto, $origine, $oggetto, $testo, $da, $nome, mb_substr($mid, 0, 255), $impronta, mb_substr($rif[0] ?? '', 0, 255), $quando]);
-    return $ins->rowCount() === 1;
+    if ($ins->rowCount() !== 1) return false;
+    // 2.51.0: "Esce se risponde" delle automazioni e l'attività per il commerciale.
+    try { crm_risposta_esce($contatto, $oggetto); } catch (Throwable $e) { error_log('crm, esce se risponde: ' . $e->getMessage()); }
+    return true;
 }
+
+// ------------------------------------------------------------
+// 2.51.0: le sequenze con le automazioni della newsletter
+// ------------------------------------------------------------
+
+/**
+ * Una risposta del contatto è arrivata nella casella collegata: le automazioni con "Esce se risponde" lo fanno uscire
+ * (newsletter_flussi_risposta() del nucleo, generica) e, se è uscito da almeno una, nasce un'attività per il suo commerciale
+ * ("Ha risposto: ..."), da fare oggi. Poi l'evento contatto_risponde, per chi altro lo ascolta. Ritorna le automazioni lasciate.
+ */
+function crm_risposta_esce(int $contatto, string $oggetto): array {
+    if (!function_exists('newsletter_flussi_risposta')) @include_once cms_radice() . '/includes/newsletter-flussi.php';
+    $usciti = function_exists('newsletter_flussi_risposta') ? newsletter_flussi_risposta($contatto, 'ha risposto a un\'email') : [];
+    if ($usciti) {
+        $GLOBALS['crm_sistema'] = true;
+        try {
+            $comm = (int)(crm_persona_riga($contatto)['commerciale_id'] ?? 0);
+            crm_compito_salva(0, ['tipo' => 'scrivi', 'titolo' => mb_substr('Ha risposto: ' . ($oggetto !== '' ? $oggetto : 'senza oggetto'), 0, 190), 'contatto_id' => $contatto,
+                'commerciale_id' => $comm, 'scadenza' => date('Y-m-d'), 'ora' => date('H:i'), 'note' => 'È uscito dall\'automazione ' . implode(', ', array_map(fn($n) => '«' . $n . '»', $usciti)) . ' perché ha risposto. La risposta è nella scheda, sezione Email.'],
+                'risposta a un\'email (esce dalle automazioni)', true);
+        } finally { $GLOBALS['crm_sistema'] = false; }
+    }
+    if (function_exists('cms_evento')) { try { cms_evento('contatto_risponde', $contatto, ['oggetto' => $oggetto, 'automazioni_lasciate' => $usciti]); } catch (Throwable $e) { error_log('contatto_risponde: ' . $e->getMessage()); } }
+    return $usciti;
+}
+
+/** Il fornitore dell'email personale per il passo Email delle automazioni (filtro automazioni_email_personale). */
+function crm_email_personale_fornitore($p): array {
+    return ['etichetta' => 'Manda come email personale del commerciale assegnato',
+        'aiuto' => 'Parte in testo semplice, con il nome del commerciale del contatto come mittente e le risposte verso la casella collegata al CRM: sembra scritta a mano, senza grafica né link tracciati (aperture e clic non si contano), e finisce nella scheda del contatto fra le email 1:1. Chi non ha un commerciale la riceve con il nome del sito. Valgono le regole delle automazioni: parte solo per chi è iscritto.',
+        'manda' => 'crm_email_personale_automazione'];
+}
+
+/**
+ * Il mittente dell'email personale: il commerciale assegnato (nome visualizzato) con il suo indirizzo se è un mittente confermato
+ * in Consegna delle email, altrimenti l'indirizzo del sito. Senza commerciale (o se non è più amministratore o commerciale): il
+ * nome e l'indirizzo del sito. Ritorna [id del commerciale o 0, nome, indirizzo].
+ */
+function crm_email_personale_mittente(int $comm): array {
+    [$sito] = posta_mittente();
+    $u = null;
+    if ($comm) {
+        $st = db()->prepare('SELECT id, email, display_name, username FROM ' . tbl('users') . " WHERE id = ? AND role IN ('admin', 'commerciale')");
+        $st->execute([$comm]);
+        $u = $st->fetch() ?: null;
+    }
+    if (!$u) return [0, posta_nome_pulito((string)cms_impostazione('sito_nome', CMS_NOME)), (string)$sito];
+    $ind = (string)$sito;
+    $sua = mb_strtolower(trim((string)$u['email']));
+    if ($sua !== '' && function_exists('consegna_mittenti')) {
+        try { foreach (consegna_mittenti() as $m) if ($m['verificato_at'] && mb_strtolower((string)$m['email']) === $sua && filter_var($sua, FILTER_VALIDATE_EMAIL)) { $ind = (string)$m['email']; break; } } catch (Throwable $e) {}
+    }
+    return [(int)$u['id'], posta_nome_pulito((string)($u['display_name'] ?: $u['username'])), $ind];
+}
+
+/**
+ * Manda l'email personale di un passo delle automazioni. $x (dal nucleo): flusso (id e nome), nodo, iscritto, email, oggetto,
+ * testo (già personalizzati, in testo semplice), uscita (l'indirizzo per uscire dalla newsletter, solo nell'intestazione
+ * List-Unsubscribe: niente link nel testo). Testo semplice, Message-ID con il codice del CRM (come le email 1:1: la risposta si
+ * ritrova), Reply-To la casella collegata, niente pixel né link tracciati. La riga va in crm_email (origine 'flusso').
+ * Ritorna ['esito' => ok | saltato | rimbalzo | errore, 'testo' => per il registro dell'automazione].
+ */
+function crm_email_personale_automazione(array $x): array {
+    crm_tabelle_ok();
+    $id = (int)($x['iscritto'] ?? 0);
+    $st = db()->prepare('SELECT i.*, COALESCE(p.non_contattare, 0) AS non_contattare, COALESCE(p.commerciale_id, 0) AS commerciale_id FROM ' . tbl('newsletter_iscritti') . ' i LEFT JOIN ' . tbl('crm_persone') . ' p ON p.contatto_id = i.id WHERE i.id = ?');
+    $st->execute([$id]);
+    $p = $st->fetch();
+    if (!$p) return ['esito' => 'saltato', 'testo' => 'email personale non mandata: il contatto non c\'è più'];
+    // Le regole delle automazioni (solo chi è iscritto) le ha già guardate il nucleo; qui quelle del CRM in più.
+    if ((string)$p['stato'] !== 'attivo') return ['esito' => 'saltato', 'testo' => 'email personale non mandata: non è iscritto'];
+    [$puo, $perche] = crm_email_puo($p);
+    if (!$puo) return ['esito' => 'saltato', 'testo' => 'email personale non mandata: ' . mb_strtolower(mb_substr($perche, 0, 1)) . mb_substr($perche, 1)];
+    $oggetto = mb_substr(trim(posta_nome_pulito((string)($x['oggetto'] ?? ''))), 0, 200);
+    $testo = str_replace(["\r\n", "\r"], "\n", (string)($x['testo'] ?? ''));
+    $testo = mb_substr(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $testo) ?? '', 0, 50000);
+    if ($oggetto === '' || trim($testo) === '') return ['esito' => 'saltato', 'testo' => 'email personale non mandata: oggetto o testo vuoto'];
+    [$comm, $nome, $da] = crm_email_personale_mittente((int)$p['commerciale_id']);
+    if (!filter_var($da, FILTER_VALIDATE_EMAIL)) return ['esito' => 'errore', 'testo' => 'manca l\'indirizzo del mittente del sito (Impostazioni, Configurazione email)'];
+    $dominio = substr((string)strrchr($da, '@'), 1) ?: (string)(parse_url(cms_url_sito(), PHP_URL_HOST) ?: 'localhost');
+    $codice = bin2hex(random_bytes(12));
+    $mid = '<crm-' . $codice . '.' . bin2hex(random_bytes(6)) . '@' . preg_replace('/[^A-Za-z0-9.-]/', '', $dominio) . '>';
+    $int = 'From: ' . posta_nome_indirizzo($nome, $da) . "\r\n";
+    $imap = crm_imap_cfg();
+    if (filter_var($imap['indirizzo'], FILTER_VALIDATE_EMAIL) && $imap['indirizzo'] !== $da) $int .= 'Reply-To: ' . posta_nome_indirizzo($nome, $imap['indirizzo']) . "\r\n";
+    $int .= 'Message-ID: ' . $mid . "\r\n";
+    $usc = (string)($x['uscita'] ?? '');
+    if (preg_match('~^https?://[^\s<>"]{1,1000}$~', $usc)) $int .= 'List-Unsubscribe: <' . $usc . ">\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n";
+    $int .= "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n";
+    $ora = date('Y-m-d H:i:s');
+    db()->prepare('INSERT INTO ' . tbl('crm_email') . " (contatto_id, direzione, origine, utente_id, oggetto, testo, da_email, da_nome, a_email, message_id, impronta, in_risposta, codice, esito, quando, letta_at, creato) VALUES (?, 'uscita', 'flusso', ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 'invio', ?, ?, ?)")
+        ->execute([$id, $comm, $oggetto, $testo, $da, $nome, (string)$p['email'], $mid, sha1('mid|' . $mid), $codice, $ora, $ora, $ora]);
+    $riga = (int)db()->lastInsertId();
+    $ok = posta_invia((string)$p['email'], $oggetto, $testo, $int, 'flusso');
+    db()->prepare('UPDATE ' . tbl('crm_email') . ' SET esito = ?, errore = ? WHERE id = ?')->execute([$ok ? 'ok' : 'errore', $ok ? '' : mb_substr(posta_errore(), 0, 255), $riga]);
+    if (!$ok) return ['esito' => posta_esito() === 'rimbalzo' ? 'rimbalzo' : 'errore', 'testo' => 'email personale non partita (' . mb_substr(posta_errore(), 0, 150) . ')'];
+    return ['esito' => 'ok', 'testo' => 'email personale «' . $oggetto . '» da ' . $nome . ($comm ? '' : ' (senza commerciale: dal mittente del sito)')];
+}
+

@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $s = fn($k) => is_scalar($_POST[$k] ?? null) ? (string)$_POST[$k] : '';
         $postato = ['id' => $id, 'nome' => mb_substr(trim($s('nome')), 0, 100), 'stato' => isset(NL_AUT_STATI[$s('stato')]) ? $s('stato') : 'in_pausa', 'tag' => mb_substr($s('tag'), 0, 255),
             'inneschi' => nl_inneschi_validi(json_decode($s('inneschi'), true, 4) ?: []), 'mittente_id' => (int)$s('mittente_id'), 'rientro' => $s('rientro') !== '' ? 1 : 0, 'rientro_attesa' => (int)$s('rientro_attesa'),
-            'uscita' => ['disiscritto' => $s('uscita_disiscritto') !== '', 'segmento' => (int)$s('uscita_segmento')], 'grafo' => $grafoPostato];
+            'uscita' => ['disiscritto' => $s('uscita_disiscritto') !== '', 'segmento' => (int)$s('uscita_segmento'), 'risponde' => $s('uscita_risponde') !== ''], 'grafo' => $grafoPostato];
     }
 }
 $f = $id ? newsletter_flusso($id) : null;
@@ -275,13 +275,18 @@ if ($v['id']): ?>
         <p class="hint">Una persona entra quando fa almeno una di queste cose (fino a <?= NL_AUT_MAX_INNESCHI ?>).</p>
         <div id="fl-inneschi"></div>
         <button type="button" class="btn btn-secondary btn-sm" id="fl-innesco-piu">+ Aggiungi un innesco</button>
-        <details class="fl-impostazioni" id="fl-impostazioni"<?= $v['rientro'] || $v['uscita']['disiscritto'] || $v['uscita']['segmento'] ? ' open' : '' ?>>
+        <?php $flRisposte = nl_risposte_fonte(); /* 2.51.0: "Esce se risponde", se un addon legge le risposte (il CRM) */ ?>
+        <details class="fl-impostazioni" id="fl-impostazioni"<?= $v['rientro'] || $v['uscita']['disiscritto'] || $v['uscita']['segmento'] || !empty($v['uscita']['risponde']) ? ' open' : '' ?>>
           <summary>Impostazioni</summary>
           <label class="fl-spunta"><input type="checkbox" name="rientro" value="1" id="fl-rientro" <?= $v['rientro'] ? 'checked' : '' ?>> Chi ha finito può rientrare</label>
           <div class="form-group"><label for="fl-rientro-ore">Dopo quante ore dalla fine</label><input type="number" id="fl-rientro-ore" name="rientro_attesa" min="1" max="8760" value="<?= max(1, (int)$v['rientro_attesa']) ?>" aria-describedby="fl-rientro-aiuto"></div>
           <p class="hint" id="fl-rientro-aiuto">Senza la spunta ognuno passa una volta sola. L'anniversario rientra comunque una volta l'anno.</p>
           <p class="fl-sottotitolo">Esce prima della fine quando</p>
           <label class="fl-spunta"><input type="checkbox" name="uscita_disiscritto" value="1" <?= $v['uscita']['disiscritto'] ? 'checked' : '' ?>> si disiscrive o va in lista nera</label>
+          <?php if ($flRisposte !== '' || !empty($v['uscita']['risponde'])): ?>
+          <label class="fl-spunta"><input type="checkbox" name="uscita_risponde" value="1" id="fl-uscita-risponde" aria-describedby="fl-risponde-aiuto" <?= !empty($v['uscita']['risponde']) ? 'checked' : '' ?>> risponde a un'email</label>
+          <p class="hint" id="fl-risponde-aiuto"><?= $flRisposte !== '' ? h($flRisposte) : 'La funzione che legge le risposte adesso è spenta (Impostazioni, Addon): finché non si riaccende nessuno esce per una risposta.' ?></p>
+          <?php endif; ?>
           <div class="form-group"><label for="fl-uscita-seg">entra nel segmento</label><select id="fl-uscita-seg" name="uscita_segmento"><option value="0">Nessun segmento</option><?php foreach ($segmenti as $sid => $sn): ?><option value="<?= (int)$sid ?>" <?= (int)$v['uscita']['segmento'] === (int)$sid ? 'selected' : '' ?>><?= h($sn) ?></option><?php endforeach; ?></select></div>
           <p class="hint">Le condizioni si controllano a ogni giro del cron, anche durante un'attesa.</p>
           <div class="form-group"><label for="fl-mittente">Mittente delle email</label><select name="mittente_id" id="fl-mittente"><option value="0">Il predefinito<?= $flPre !== '' ? ' (' . h($flPre) . ')' : '' ?></option><?php foreach ($flMitt as $mid => $mn): ?><option value="<?= (int)$mid ?>" <?= (int)($v['mittente_id'] ?? 0) === (int)$mid ? 'selected' : '' ?>><?= h($mn) ?></option><?php endforeach; ?></select></div>
@@ -342,6 +347,8 @@ var FL_DATI = {
   tag: <?= json_encode(array_map('strval', $nomiTag) ?: new stdClass(), $j) ?>,
   modelli: <?= json_encode($modelliEmail ?: new stdClass(), $j) ?>,
   mittenti: <?= json_encode(['0' => 'Quello dell\'automazione'] + array_map('strval', $flMitt), $j) ?>,
+  personale: <?php $flPers = nl_email_personale(); echo json_encode($flPers ? ['etichetta' => $flPers['etichetta'], 'aiuto' => $flPers['aiuto']] : null, $j); /* 2.51.0 */ ?>,
+
   numeri: <?= json_encode($numeri['nodi'] ?: new stdClass(), $j) ?>,
   max: {nodi: <?= NL_AUT_MAX_NODI ?>, inneschi: <?= NL_AUT_MAX_INNESCHI ?>, rami: <?= NL_AUT_MAX_RAMI ?>},
   nome: <?= json_encode((string)$v['nome'], $j) ?>,

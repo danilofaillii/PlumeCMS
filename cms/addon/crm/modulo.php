@@ -1,44 +1,54 @@
 <?php
 /**
- * Addon CRM (2.49.0): contatti, aziende, trattative a colonne, compiti, note e chiamate, punteggio di interesse, ruolo
- * Commerciale. Un contatto del CRM è un contatto della newsletter (stessa riga): chi entra dal CRM senza consenso non riceve
- * newsletter. Motore in includes/crm.php, agganci con la newsletter in includes/agganci.php, pagine in includes/admin-*.php.
- * Manuale tecnico, capitolo 61. Il manifesto non fa query.
+ * Addon CRM (2.49.0): contatti, aziende, trattative a colonne, attività (fino alla 2.50.0 "compiti"), note e chiamate,
+ * punteggio di interesse, ruolo Commerciale. Un contatto del CRM è un contatto della newsletter (stessa riga): chi entra dal
+ * CRM senza consenso non riceve newsletter. Motore in includes/crm.php, agganci con la newsletter in includes/agganci.php,
+ * pagine in includes/admin-*.php. Manuale tecnico, capitolo 61. Il manifesto non fa query.
+ * 2.51.0 (regola di Danilo: "niente roba ridondata"): l'importazione e l'esportazione sono quelle della newsletter, con le
+ * colonne del CRM (includes/importa.php); con l'addon Prenotazioni acceso il calendario è la sua Agenda (filtri agenda_voci e
+ * agenda_azioni); nel passo Email delle automazioni "email personale del commerciale" e la regola "Esce se risponde".
  */
 $crm = __DIR__ . '/includes/crm.php';
 $ag = __DIR__ . '/includes/agganci.php';
+$imp = __DIR__ . '/includes/importa.php';
+$cal = __DIR__ . '/includes/calendario.php';
+$em = __DIR__ . '/includes/email.php';
 $pag = fn(string $p) => 'addon-pagina.php?a=crm&p=' . $p;
-$pagineComm = ['oggi', 'contatti', 'aziende', 'trattative', 'compiti', 'calendario'];
+// "compiti" resta per i vecchi indirizzi (porta ad "attivita"); "importa" porta a Newsletter e form, Importa contatti.
+$pagineComm = ['oggi', 'contatti', 'aziende', 'trattative', 'attivita', 'compiti', 'calendario'];
+// Con Prenotazioni acceso la voce Calendario porta all'Agenda (la lista degli addon accesi è un file: niente query).
+$conAgenda = function_exists('cms_addon_attivi') && in_array('prenotazioni', cms_addon_attivi(), true) && is_file(dirname(__DIR__) . '/prenotazioni/includes/admin-agenda.php');
+$urlCal = $conAgenda ? 'addon-pagina.php?a=prenotazioni&p=agenda' : $pag('calendario');
 return [
     'etichetta' => 'CRM',
-    'versione' => '1.1.0',
-    'descrizione' => 'Contatti, aziende, trattative a colonne, compiti con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia, calendario degli appuntamenti, importazione da CSV ed Excel. Lavora con la newsletter: le campagne fanno nascere compiti e trattative, le trattative fanno partire le automazioni. Chi entra dal CRM senza consenso non riceve newsletter.',
+    'versione' => '1.2.0',
+    'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia e un calendario delle attività (con Prenotazioni acceso, la sua Agenda). Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
     'installa' => function () use ($crm) { require_once $crm; return crm_crea_tabelle(); },
     'pannello' => [
         'oggi' => __DIR__ . '/includes/admin-oggi.php',
         'contatti' => __DIR__ . '/includes/admin-contatti.php',
         'aziende' => __DIR__ . '/includes/admin-aziende.php',
         'trattative' => __DIR__ . '/includes/admin-trattative.php',
-        'compiti' => __DIR__ . '/includes/admin-compiti.php',
+        'attivita' => __DIR__ . '/includes/admin-attivita.php',
+        'compiti' => __DIR__ . '/includes/admin-rimandi.php',
         'calendario' => __DIR__ . '/includes/admin-calendario.php',
-        'importa' => __DIR__ . '/includes/admin-importa.php',
+        'importa' => __DIR__ . '/includes/admin-rimandi.php',
         'impostazioni' => __DIR__ . '/includes/admin-impostazioni.php',
         'campagna' => __DIR__ . '/includes/admin-campagna.php',
     ],
-    // Il ruolo Commerciale (auth_puo() del nucleo): solo queste pagine; impostazioni, campagne e importazione restano dell'amministratore.
+    // Il ruolo Commerciale (auth_puo() del nucleo): solo queste pagine; impostazioni e campagne restano dell'amministratore.
     'pannello_ruoli' => ['commerciale' => $pagineComm],
     'home_ruoli' => ['commerciale' => 'oggi'],
     'menu' => [[
         'nome' => 'CRM', 'url' => $pag('oggi'), 'icona' => 'utenti', 'dopo' => 'Dashboard',
-        'attivo' => array_map($pag, array_merge($pagineComm, ['impostazioni', 'campagna', 'importa'])),
+        'attivo' => array_merge(array_map($pag, array_merge($pagineComm, ['impostazioni', 'campagna'])), $conAgenda ? [$urlCal] : []),
         'sotto' => [
             ['nome' => 'Oggi', 'url' => $pag('oggi'), 'attivo' => [$pag('oggi')]],
             ['nome' => 'Contatti', 'url' => $pag('contatti'), 'attivo' => [$pag('contatti')]],
             ['nome' => 'Aziende', 'url' => $pag('aziende'), 'attivo' => [$pag('aziende')]],
             ['nome' => 'Trattative', 'url' => $pag('trattative'), 'attivo' => [$pag('trattative')]],
-            ['nome' => 'Compiti', 'url' => $pag('compiti'), 'attivo' => [$pag('compiti')]],
-            ['nome' => 'Calendario', 'url' => $pag('calendario'), 'attivo' => [$pag('calendario')]],
-            ['nome' => 'Importa contatti', 'url' => $pag('importa'), 'attivo' => [$pag('importa')]],
+            ['nome' => 'Attività', 'url' => $pag('attivita'), 'attivo' => [$pag('attivita'), $pag('compiti')]],
+            ['nome' => 'Calendario', 'url' => $urlCal, 'attivo' => array_unique([$urlCal, $pag('calendario')])],
             ['nome' => 'Impostazioni del CRM', 'url' => $pag('impostazioni'), 'attivo' => [$pag('impostazioni')]],
         ],
     ]],
@@ -47,32 +57,49 @@ return [
             try { require_once $ag; crm_da_form($d); } catch (Throwable $e) { error_log('CRM, form: ' . $e->getMessage()); }
         },
         // 2.50.0: il link del calendario personale (feed iCal), /crm-calendario/<id>-<codice>.ics, senza accesso: vale il codice.
-        'sito_percorso' => function (string $percorso, array $q) {
+        'sito_percorso' => function (string $percorso, array $q) use ($cal) {
             if (!str_starts_with($percorso, '/crm-calendario/')) return;
-            require_once __DIR__ . '/includes/calendario.php';
+            require_once $cal;
             crm_calendario_feed($percorso);
         },
+        // 2.51.0: le tabelle del CRM prima della transazione dei pezzi dell'importazione della newsletter.
+        'newsletter_importa_giro_prima' => function () use ($crm) { require_once $crm; crm_tabelle_ok(); },
     ],
     'filtri' => [
         'utenti_ruoli' => function (array $r) { $r['commerciale'] = 'Commerciale (solo il CRM)'; return $r; },
-        'utenti_ruoli_aiuto' => function (array $a) { $a[] = 'Il commerciale vede solo il CRM, con i suoi contatti, aziende, trattative e compiti.'; return $a; },
+        'utenti_ruoli_aiuto' => function (array $a) { $a[] = 'Il commerciale vede solo il CRM, con i suoi contatti, aziende, trattative e attività.'; return $a; },
         'automazioni_inneschi' => function (array $n) use ($ag) { require_once $ag; return crm_inneschi_nomi($n); },
         'automazioni_inneschi_cosa' => function (array $c) use ($ag) { require_once $ag; return crm_inneschi_cosa($c); },
         'automazioni_inneschi_con_id' => function (array $t) { return array_merge($t, ['crm_fase', 'crm_esito', 'crm_punteggio']); },
         'automazioni_azioni' => function (array $a) use ($ag) { require_once $ag; return crm_azioni($a); },
+        // 2.51.0: le sequenze con le automazioni che ci sono: l'email personale del commerciale e "Esce se risponde".
+        'automazioni_email_personale' => function ($p) use ($em) { require_once $em; return crm_email_personale_fornitore($p); },
+        'automazioni_risposte' => function (string $t) {
+            return 'Quando la casella di posta collegata al CRM (si collega in CRM, Impostazioni del CRM) riceve una sua risposta, esce dall\'automazione e nasce un\'attività "Ha risposto" per il suo commerciale.';
+        },
         'segmenti_campi' => function (array $c) use ($ag) { require_once $ag; return crm_segmenti_campi($c); },
         'dashboard_riquadri' => function (array $r) use ($ag) { require_once $ag; return crm_riquadro_dashboard($r); },
         'campagna_azioni' => function (array $a, int $id) use ($pag) {
-            if (function_exists('is_admin') && is_admin()) $a[] = ['Crea compiti nel CRM per chi ha cliccato', $pag('campagna') . '&c=' . $id];
+            if (function_exists('is_admin') && is_admin()) $a[] = ['Crea attività nel CRM per chi ha cliccato', $pag('campagna') . '&c=' . $id];
             return $a;
         },
+        // 2.51.0: l'importazione e l'esportazione della newsletter con le colonne del CRM (niente motore separato).
+        'newsletter_importa_campi' => function (array $c) use ($imp) { require_once $imp; return crm_imp_campi($c); },
+        'newsletter_importa_modi' => function (array $m) use ($imp) { require_once $imp; return crm_imp_modi($m); },
+        'newsletter_importa_opzioni' => function (array $o) use ($imp) { require_once $imp; return crm_imp_opzioni($o); },
+        'newsletter_importa_riga' => function (array $e, array $x) use ($imp) { require_once $imp; return crm_imp_riga($e, $x); },
+        'newsletter_esporta_colonne' => function (array $c) use ($imp) { require_once $imp; return crm_esp_colonne($c); },
+        'newsletter_esporta_valori' => function (array $v, array $ids, array $col) use ($imp) { require_once $imp; return crm_esp_valori($v, $ids, $col); },
+        // 2.51.0: il calendario unico: le attività con data nell'Agenda delle Prenotazioni (che non legge le tabelle del CRM).
+        'agenda_voci' => function (array $v, int $da, int $a) use ($cal) { require_once $cal; return crm_agenda_voci($v, $da, $a); },
+        'agenda_azioni' => function (array $a) use ($cal) { require_once $cal; return crm_agenda_azioni($a); },
     ],
-    // 2.50.0: il giro frequente: le risposte dalla casella IMAP, i promemoria degli appuntamenti, le importazioni in corso.
+    // 2.50.0: il giro frequente: le risposte dalla casella IMAP e i promemoria degli appuntamenti.
     'cron_spesso' => [
         'CRM' => function () use ($crm) {
             require_once $crm;
             $log = [];
-            foreach ([['email.php', 'crm_imap_giro'], ['calendario.php', 'crm_promemoria_appuntamenti'], ['importa.php', 'crm_importa_giri']] as [$file, $fn]) {
+            foreach ([['email.php', 'crm_imap_giro'], ['calendario.php', 'crm_promemoria_appuntamenti']] as [$file, $fn]) {
                 try { require_once __DIR__ . '/includes/' . $file; $r = $fn(); if ($r !== '') $log[] = $r; } catch (Throwable $e) { $log[] = 'ERRORE ' . $fn . ': ' . $e->getMessage(); }
             }
             return implode('; ', $log);

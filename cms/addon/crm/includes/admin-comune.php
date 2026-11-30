@@ -4,6 +4,7 @@
  * addon-pagina.php ha già controllato chi entra: amministratore, o commerciale sulle pagine di 'pannello_ruoli'.
  */
 require_once __DIR__ . '/agganci.php';
+require_once __DIR__ . '/calendario.php';
 crm_tabelle_ok();
 
 function crm_url(string $p, array $q = []): string {
@@ -35,12 +36,14 @@ function crm_id_da(string $k): int {
 
 /** Le schede in alto in ogni pagina del CRM, e il foglio dell'addon. */
 function crm_testa(string $qui): void {
-    $voci = ['oggi' => 'Oggi', 'contatti' => 'Contatti', 'aziende' => 'Aziende', 'trattative' => 'Trattative', 'compiti' => 'Compiti', 'calendario' => 'Calendario'];
-    if (crm_admin()) { $voci['importa'] = 'Importa'; $voci['impostazioni'] = 'Impostazioni'; }
+    $voci = ['oggi' => 'Oggi', 'contatti' => 'Contatti', 'aziende' => 'Aziende', 'trattative' => 'Trattative', 'attivita' => 'Attività', 'calendario' => 'Calendario'];
+    if (crm_admin()) $voci['impostazioni'] = 'Impostazioni'; // 2.51.0: l'importazione sta in Newsletter e form (con le colonne del CRM)
     $css = dirname(__DIR__) . '/assets/crm.css';
     echo '<link rel="stylesheet" href="' . h(cms_modulo_url('crm') . '/assets/crm.css?v=' . (int)@filemtime($css)) . '">';
     echo '<nav class="imp-schede crm-schede" aria-label="Le parti del CRM">';
-    foreach ($voci as $k => $n) echo '<a href="' . h(crm_url($k)) . '"' . ($k === $qui ? ' class="attiva" aria-current="page"' : '') . '>' . h($n) . '</a>';
+    // 2.51.0: con Prenotazioni acceso il Calendario è la sua Agenda.
+    foreach ($voci as $k => $n) echo '<a href="' . h($k === 'calendario' ? crm_calendario_url() : crm_url($k)) . '"' . ($k === $qui ? ' class="attiva" aria-current="page"' : '') . '>' . h($n) . '</a>';
+
     echo '</nav>';
 }
 
@@ -70,16 +73,16 @@ function crm_nome_persona(array $r): string {
     return $n !== '' ? $n : (string)($r['email'] ?? '');
 }
 
-/** La riga di un compito (elenco di Oggi, Compiti, schede), con "Fatto" e l'esito. */
+/** La riga di un'attività (elenco di Oggi, Attività, schede), con "Fatto" e l'esito. */
 function crm_riga_compito(array $c, string $ritorno): string {
     $scaduto = !$c['fatto_at'] && $c['scadenza'] && substr((string)$c['scadenza'], 0, 10) < date('Y-m-d');
     $chi = crm_nome_persona($c);
     $h = '<li class="crm-compito' . ($scaduto ? ' crm-scaduto' : '') . ($c['fatto_at'] ? ' crm-fatto' : '') . '" data-compito="' . (int)$c['id'] . '">';
-    $h .= '<div class="crm-compito-testa"><span class="crm-tipo">' . h(CRM_TIPI_COMPITO[$c['tipo']] ?? '') . '</span> <a href="' . h(crm_url('compiti', ['id' => (int)$c['id']])) . '"><b>' . h(crm_vedi($c['titolo'])) . '</b></a></div>';
+    $h .= '<div class="crm-compito-testa"><span class="crm-tipo">' . h(CRM_TIPI_COMPITO[$c['tipo']] ?? '') . '</span> <a href="' . h(crm_url('attivita', ['id' => (int)$c['id']])) . '"><b>' . h(crm_vedi($c['titolo'])) . '</b></a></div>';
     $h .= '<div class="crm-compito-dati">';
     if ($chi !== '' && (int)$c['contatto_id']) $h .= '<a href="' . h(crm_url('contatti', ['id' => (int)$c['contatto_id']])) . '">' . h($chi) . '</a>';
     if (!empty($c['azienda'])) $h .= ' <span class="crm-muto">(' . h(crm_vedi($c['azienda'])) . ')</span>';
-    if ($c['scadenza']) $h .= ' <span class="crm-quando">' . ($scaduto ? '<b>Scaduto:</b> ' : '') . h(date('d/m/Y H:i', strtotime((string)$c['scadenza']))) . '</span>';
+    if ($c['scadenza']) $h .= ' <span class="crm-quando">' . ($scaduto ? '<b>Scaduta:</b> ' : '') . h(date('d/m/Y H:i', strtotime((string)$c['scadenza']))) . '</span>';
     if (crm_admin()) $h .= ' <span class="crm-muto">&middot; ' . h(crm_nome_commerciale((int)$c['commerciale_id'])) . '</span>';
     if ($c['fatto_at']) $h .= ' <span class="crm-esito">&#10003; ' . h(crm_esito_testo((string)$c['esito'])) . ', ' . h(date('d/m H:i', strtotime((string)$c['fatto_at']))) . '</span>';
     $h .= '</div>';
@@ -87,7 +90,7 @@ function crm_riga_compito(array $c, string $ritorno): string {
         $id = (int)$c['id'];
         $o = '';
         foreach (CRM_ESITI as $k => $e) $o .= '<option value="' . $k . '">' . h($e[1]) . '</option>';
-        $h .= '<form method="post" action="' . h(crm_url('compiti')) . '" class="crm-chiudi">' . csrf_field() . '<input type="hidden" name="azione" value="chiudi"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="ritorno" value="' . h($ritorno) . '">'
+        $h .= '<form method="post" action="' . h(crm_url('attivita')) . '" class="crm-chiudi">' . csrf_field() . '<input type="hidden" name="azione" value="chiudi"><input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="ritorno" value="' . h($ritorno) . '">'
             . '<label class="sr-solo" for="crm-es-' . $id . '">Esito</label><select id="crm-es-' . $id . '" name="esito">' . $o . '</select>'
             . '<label class="sr-solo" for="crm-nt-' . $id . '">Nota (facoltativa)</label><input type="text" id="crm-nt-' . $id . '" name="nota" maxlength="2000" placeholder="nota, facoltativa">'
             . '<button type="submit" class="btn btn-primary btn-sm">Fatto</button></form>';

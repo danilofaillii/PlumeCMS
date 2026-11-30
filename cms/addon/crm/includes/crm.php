@@ -164,43 +164,11 @@ function crm_tabelle_ok(bool $forza = false): void {
             `letto_at` DATETIME DEFAULT NULL,
             PRIMARY KEY (`utente_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-        // 2.50.0: le importazioni di contatti nel CRM e, per ognuna, le righe scritte (per il resoconto e per l'annullamento).
-        'crm_importazioni' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_importazioni') . " (
-            `id` INT(11) NOT NULL AUTO_INCREMENT,
-            `utente_id` INT(11) NOT NULL DEFAULT 0,
-            `nome_file` VARCHAR(200) NOT NULL DEFAULT '',
-            `file` VARCHAR(80) NOT NULL DEFAULT '',
-            `stato` VARCHAR(12) NOT NULL DEFAULT 'bozza',
-            `intestazione` TEXT,
-            `anteprima` MEDIUMTEXT,
-            `mappatura` TEXT,
-            `opzioni` TEXT,
-            `righe` INT(11) NOT NULL DEFAULT 0,
-            `posizione` INT(11) NOT NULL DEFAULT 0,
-            `conti` TEXT,
-            `scarti` MEDIUMTEXT,
-            `creato` DATETIME NOT NULL,
-            `aggiornato` DATETIME NOT NULL,
-            `finita_at` DATETIME DEFAULT NULL,
-            `annullata_at` DATETIME DEFAULT NULL,
-            PRIMARY KEY (`id`), KEY `stato` (`stato`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-        'crm_import_voci' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_import_voci') . " (
-            `id` INT(11) NOT NULL AUTO_INCREMENT,
-            `import_id` INT(11) NOT NULL,
-            `contatto_id` INT(11) NOT NULL DEFAULT 0,
-            `azione` VARCHAR(10) NOT NULL DEFAULT 'creato',
-            `azienda_id` INT(11) NOT NULL DEFAULT 0,
-            `trattativa_id` INT(11) NOT NULL DEFAULT 0,
-            `stato` VARCHAR(20) NOT NULL DEFAULT '',
-            `iscritto_agg` DATETIME DEFAULT NULL,
-            `persona_agg` DATETIME DEFAULT NULL,
-            PRIMARY KEY (`id`), KEY `import` (`import_id`), KEY `contatto` (`contatto_id`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
-    $impronta = md5(serialize($tabelle) . DB_NAME . 'crm-2');
+    $impronta = md5(serialize($tabelle) . DB_NAME . 'crm-3');
     if (!$forza && get_setting('crm_impronta', '') === $impronta) return;
     foreach ($tabelle as $sql) db()->exec($sql);
+    crm_pulizia_importa_250();
     // 2.50.0: colonne nuove sulle tabelle della 2.49.0 (un sito aggiornato le ha già create senza). Compiti: durata e luogo
     // dell'appuntamento, minuti del promemoria e quando è partito. Persone: "non vuole essere contattato".
     $colonne = [
@@ -224,9 +192,27 @@ function crm_tabelle_ok(bool $forza = false): void {
     save_setting('crm_impronta', $impronta);
 }
 
+/**
+ * 2.51.0: la pagina Importa del CRM della 2.50.0 non c'è più (si importa da Newsletter e form, Importa contatti, con le colonne
+ * del CRM). Le sue tabelle servivano solo al suo resoconto e al suo annullamento, che non ci sono più: si tolgono, con i file
+ * delle importazioni rimasti nella cartella privata dei contatti. I contatti, le aziende, le trattative e le note che quelle
+ * importazioni avevano scritto restano dove sono (sono dati veri). Un'importazione lasciata a metà: le righe già fatte restano,
+ * le altre non entrano (si rifà da Newsletter e form con lo stesso file: chi c'è già non diventa un doppione).
+ */
+function crm_pulizia_importa_250(): void {
+    foreach (['crm_import_voci', 'crm_importazioni'] as $t) {
+        try { db()->exec('DROP TABLE IF EXISTS ' . tbl($t)); } catch (Throwable $e) { error_log('crm, pulizia della 2.50.0: ' . $e->getMessage()); }
+    }
+    $d = cms_uploads_dir() . '/' . (string)get_setting('newsletter_cartella_file', '');
+    if (preg_match('/^contatti-[a-f0-9]{16}$/', (string)get_setting('newsletter_cartella_file', '')) && is_dir($d)) {
+        foreach (glob($d . '/crmimp-*.jsonl') ?: [] as $f) if (preg_match('/^crmimp-\d+-[a-f0-9]{12}\.jsonl$/', basename($f))) @unlink($f);
+    }
+}
+
 // ------------------------------------------------------------
 // Impostazioni, utente, permessi
 // ------------------------------------------------------------
+
 
 function crm_imp(): array {
     $c = json_decode((string)get_setting('crm_imp', ''), true);
@@ -753,7 +739,7 @@ function crm_compito_salva(int $id, array $d, string $origine = '', bool $daCron
     if (!in_array($prom, [0, 10, 15, 30, 60, 120, 1440], true)) $prom = 0;
     if ($id) {
         $c = crm_compito($id);
-        if (!$c) throw new InvalidArgumentException('compito non trovato.');
+        if (!$c) throw new InvalidArgumentException('attività non trovata.');
         $rifai = $scadenza !== $c['scadenza'] || $prom !== (int)($c['promemoria_min'] ?? 0); // promemoria da rimandare
         db()->prepare('UPDATE ' . tbl('crm_compiti') . ' SET tipo = ?, titolo = ?, contatto_id = ?, azienda_id = ?, trattativa_id = ?, commerciale_id = ?, scadenza = ?, note = ?, durata = ?, luogo = ?, promemoria_min = ?' . ($rifai ? ', promemoria_at = NULL' : '') . ', aggiornato = NOW() WHERE id = ?')
             ->execute([$tipo, $titolo, $contatto, $azienda, $tratt, crm_commerciale_scelto($d['commerciale_id'] ?? 0, (int)$c['commerciale_id']), $scadenza, $note, $durata, $luogo, $prom, $id]);
@@ -768,25 +754,25 @@ function crm_compito_salva(int $id, array $d, string $origine = '', bool $daCron
 /** Chiude un compito con un esito (CRM_ESITI) e una nota facoltativa; fa partire l'innesco "Compito chiuso con esito". */
 function crm_compito_chiudi(int $id, int $esito, string $nota = ''): void {
     $c = crm_compito($id);
-    if (!$c) throw new InvalidArgumentException('compito non trovato.');
-    if ($c['fatto_at']) throw new InvalidArgumentException('questo compito è già chiuso.');
+    if (!$c) throw new InvalidArgumentException('attività non trovata.');
+    if ($c['fatto_at']) throw new InvalidArgumentException('questa attività è già chiusa.');
     if (!isset(CRM_ESITI[$esito])) $esito = 1;
     $nota = crm_pulito($nota, 2000);
     $st = db()->prepare('UPDATE ' . tbl('crm_compiti') . ' SET fatto_at = NOW(), esito = ?, aggiornato = NOW() WHERE id = ? AND fatto_at IS NULL');
     $st->execute([CRM_ESITI[$esito][0], $id]);
     if ($st->rowCount() !== 1) return;
     crm_nota_scrivi(['contatto_id' => (int)$c['contatto_id'], 'azienda_id' => (int)$c['azienda_id'], 'trattativa_id' => (int)$c['trattativa_id']], 'compito',
-        CRM_TIPI_COMPITO[$c['tipo']] . ' «' . crm_vedi($c['titolo']) . '» chiuso: ' . CRM_ESITI[$esito][1] . ($nota !== '' ? '. ' . crm_vedi($nota) : ''), CRM_ESITI[$esito][0]);
+        CRM_TIPI_COMPITO[$c['tipo']] . ' «' . crm_vedi($c['titolo']) . '» chiusa: ' . CRM_ESITI[$esito][1] . ($nota !== '' ? '. ' . crm_vedi($nota) : ''), CRM_ESITI[$esito][0]);
     if ((int)$c['contatto_id']) crm_innesco('crm_esito', $esito, (int)$c['contatto_id']);
 }
 
 function crm_compito_riapri(int $id): void {
-    if (!crm_compito($id)) throw new InvalidArgumentException('compito non trovato.');
+    if (!crm_compito($id)) throw new InvalidArgumentException('attività non trovata.');
     db()->prepare("UPDATE " . tbl('crm_compiti') . " SET fatto_at = NULL, esito = '', aggiornato = NOW() WHERE id = ?")->execute([$id]);
 }
 
 function crm_compito_elimina(int $id): void {
-    if (!crm_compito($id)) throw new InvalidArgumentException('compito non trovato.');
+    if (!crm_compito($id)) throw new InvalidArgumentException('attività non trovata.');
     db()->prepare('DELETE FROM ' . tbl('crm_compiti') . ' WHERE id = ?')->execute([$id]);
 }
 
@@ -837,7 +823,7 @@ function crm_tabella_esiste(string $nome): bool {
  * liste, tag, lista nera: newsletter_contatto_cronologia() del nucleo), il CRM (note, chiamate, compiti, fasi, consenso) e,
  * se ci sono le loro tabelle, prenotazioni, iscrizioni agli eventi e ordini della Vetrina (in sola lettura). $tipo: un filtro.
  */
-const CRM_CRONOLOGIA_TIPI = ['newsletter' => 'Newsletter e form', 'email' => 'Email 1:1', 'crm' => 'Note, chiamate e compiti', 'trattative' => 'Trattative', 'sito' => 'Prenotazioni, eventi, ordini'];
+const CRM_CRONOLOGIA_TIPI = ['newsletter' => 'Newsletter e form', 'email' => 'Email 1:1', 'crm' => 'Note, chiamate e attività', 'trattative' => 'Trattative', 'sito' => 'Prenotazioni, eventi, ordini'];
 
 function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
     $c = crm_persona($id);
@@ -848,7 +834,7 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
         foreach (newsletter_contatto_cronologia($id, [], $quante) as $v) $voci[] = ['quando' => $v['quando'], 'gruppo' => 'newsletter', 'tipo' => $v['tipo'], 'testo' => $v['testo']];
     }
     if ($vuole('crm') || $vuole('trattative')) {
-        $nomi = ['nota' => 'Nota', 'chiamata' => 'Chiamata', 'compito' => 'Compito', 'fase' => 'Trattativa', 'consenso' => 'Consenso'];
+        $nomi = ['nota' => 'Nota', 'chiamata' => 'Chiamata', 'compito' => 'Attività', 'fase' => 'Trattativa', 'consenso' => 'Consenso'];
         foreach (crm_note_di('contatto_id', $id) as $n) {
             $g = $n['tipo'] === 'fase' ? 'trattative' : 'crm';
             if (!$vuole($g)) continue;
@@ -857,7 +843,7 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
             $voci[] = ['quando' => $n['creato'], 'gruppo' => $g, 'tipo' => $n['tipo'], 'testo' => $testo];
         }
         if ($vuole('crm')) foreach (crm_compiti(['contatto' => $id, 'vista' => 'tutti']) as $k) {
-            $voci[] = ['quando' => $k['creato'], 'gruppo' => 'crm', 'tipo' => 'compito', 'testo' => 'Compito creato: ' . CRM_TIPI_COMPITO[$k['tipo']] . ' «' . crm_vedi($k['titolo']) . '»' . ($k['scadenza'] ? ' per il ' . date('d/m/Y', strtotime((string)$k['scadenza'])) : '') . ($k['origine'] !== '' ? ' (da ' . crm_vedi($k['origine']) . ')' : '')];
+            $voci[] = ['quando' => $k['creato'], 'gruppo' => 'crm', 'tipo' => 'compito', 'testo' => 'Attività creata: ' . CRM_TIPI_COMPITO[$k['tipo']] . ' «' . crm_vedi($k['titolo']) . '»' . ($k['scadenza'] ? ' per il ' . date('d/m/Y', strtotime((string)$k['scadenza'])) : '') . ($k['origine'] !== '' ? ' (da ' . crm_vedi($k['origine']) . ')' : '')];
         }
     }
     // 2.50.0: le email 1:1 (mandate dal CRM, risposte lette dalla casella, registrate a mano).
@@ -866,7 +852,7 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
         $st->execute([$id]);
         foreach ($st as $e) {
             $ogg = '«' . ((string)$e['oggetto'] !== '' ? (string)$e['oggetto'] : 'senza oggetto') . '»';
-            if ($e['direzione'] === 'uscita') $t = ($e['origine'] === 'mano' ? 'Email mandata (registrata a mano) ' : ($e['esito'] === 'errore' ? 'Email NON partita ' : 'Email mandata dal CRM ')) . $ogg . (($e['display_name'] ?: $e['username']) ? ' da ' . ($e['display_name'] ?: $e['username']) : '');
+            if ($e['direzione'] === 'uscita') $t = ($e['origine'] === 'mano' ? 'Email mandata (registrata a mano) ' : ($e['esito'] === 'errore' ? 'Email NON partita ' : ($e['origine'] === 'flusso' ? 'Email personale mandata da un\'automazione ' : 'Email mandata dal CRM '))) . $ogg . (($e['display_name'] ?: $e['username']) ? ' da ' . ($e['display_name'] ?: $e['username']) : '');
             else $t = 'Email ricevuta ' . $ogg . ($e['origine'] === 'mano' ? ' (registrata a mano)' : ($e['origine'] === 'mittente' ? ' (trovata dal mittente)' : ' (risposta)'));
             $voci[] = ['quando' => $e['quando'], 'gruppo' => 'email', 'tipo' => $e['direzione'] === 'uscita' ? 'email_mandata' : 'email_ricevuta', 'testo' => $t];
         }
@@ -990,7 +976,7 @@ function crm_promemoria_giro(): string {
         if (posta_invia((string)$u['email'], $oggetto, $html, moduli_intestazioni(), 'crm')) $mandate++;
         else db()->prepare('DELETE FROM ' . tbl('crm_promemoria') . ' WHERE utente_id = ? AND giorno = ?')->execute([(int)$u['id'], $oggi]); // riprova al prossimo giro
     }
-    return $mandate ? "promemoria dei compiti mandati: $mandate" : 'nessun promemoria da mandare';
+    return $mandate ? "promemoria delle attività mandati: $mandate" : 'nessun promemoria da mandare';
 }
 
 function crm_promemoria_email(array $u, array $compiti): array {
@@ -1000,18 +986,18 @@ function crm_promemoria_email(array $u, array $compiti): array {
     $url = rtrim((string)(function_exists('cms_url_sito') ? cms_url_sito() : ''), '/') . '/admin/addon-pagina.php?a=crm&p=oggi';
     $riga = function (array $c): string {
         $chi = trim(crm_vedi($c['nome'] . ' ' . $c['cognome'])) ?: (string)$c['cemail'];
-        return '<li style="margin:0 0 8px">' . h(CRM_TIPI_COMPITO[$c['tipo']] ?? 'Compito') . ': <b>' . h(crm_vedi($c['titolo'])) . '</b>'
+        return '<li style="margin:0 0 8px">' . h(CRM_TIPI_COMPITO[$c['tipo']] ?? 'Attività') . ': <b>' . h(crm_vedi($c['titolo'])) . '</b>'
             . ($chi !== '' ? ' con ' . h($chi) : '') . ($c['azienda'] ? ' (' . h(crm_vedi($c['azienda'])) . ')' : '')
             . ' <span style="color:#555">alle ' . h(date('H:i', strtotime((string)$c['scadenza']))) . (substr((string)$c['scadenza'], 0, 10) !== date('Y-m-d') ? ' del ' . h(date('d/m', strtotime((string)$c['scadenza']))) : '') . '</span></li>';
     };
     $nome = (string)($u['display_name'] ?: $u['username']);
     $html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d2433;max-width:600px">'
-        . '<p>Buongiorno ' . h($nome) . ',</p><p>ecco i tuoi compiti nel CRM.</p>'
-        . ($scaduti ? '<h3 style="font-size:16px;color:#a12a2a;margin:18px 0 6px">Scaduti (' . count($scaduti) . ')</h3><ul style="padding-left:20px;margin:0">' . implode('', array_map($riga, $scaduti)) . '</ul>' : '')
+        . '<p>Buongiorno ' . h($nome) . ',</p><p>ecco le tue attività nel CRM.</p>'
+        . ($scaduti ? '<h3 style="font-size:16px;color:#a12a2a;margin:18px 0 6px">Scadute (' . count($scaduti) . ')</h3><ul style="padding-left:20px;margin:0">' . implode('', array_map($riga, $scaduti)) . '</ul>' : '')
         . ($diOggi ? '<h3 style="font-size:16px;margin:18px 0 6px">Di oggi (' . count($diOggi) . ')</h3><ul style="padding-left:20px;margin:0">' . implode('', array_map($riga, $diOggi)) . '</ul>' : '')
-        . '<p style="margin-top:20px"><a href="' . h($url) . '" style="background:#2348c9;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Apri i miei compiti</a></p>'
-        . '<p style="color:#555;font-size:13px">Ti arriva una volta al giorno, solo se hai compiti di oggi o scaduti. L\'amministratore può spegnere questo promemoria nelle impostazioni del CRM.</p></div>';
-    $oggetto = 'I tuoi compiti di oggi: ' . count($compiti) . (count($scaduti) ? ' (' . count($scaduti) . ' scaduti)' : '');
+        . '<p style="margin-top:20px"><a href="' . h($url) . '" style="background:#2348c9;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Apri le mie attività</a></p>'
+        . '<p style="color:#555;font-size:13px">Ti arriva una volta al giorno, solo se hai attività di oggi o scadute. L\'amministratore può spegnere questo promemoria nelle impostazioni del CRM.</p></div>';
+    $oggetto = 'Le tue attività di oggi: ' . count($compiti) . (count($scaduti) ? ' (' . count($scaduti) . ' scadute)' : '');
     return [$oggetto, $html];
 }
 

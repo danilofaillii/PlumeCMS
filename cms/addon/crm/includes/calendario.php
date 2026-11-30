@@ -66,12 +66,12 @@ function crm_ics_evento(array $c): array {
     $inizio = strtotime((string)$c['scadenza']);
     $durata = max(5, min(1440, (int)($c['durata'] ?? 60) ?: 60));
     $chi = trim(crm_vedi(($c['nome'] ?? '') . ' ' . ($c['cognome'] ?? ''))) ?: (string)($c['email'] ?? '');
-    $titolo = (CRM_TIPI_COMPITO[$c['tipo']] ?? 'Compito') . ': ' . crm_vedi($c['titolo']) . ($chi !== '' && !str_contains(crm_vedi($c['titolo']), $chi) ? ' (' . $chi . ')' : '');
+    $titolo = (CRM_TIPI_COMPITO[$c['tipo']] ?? 'Attività') . ': ' . crm_vedi($c['titolo']) . ($chi !== '' && !str_contains(crm_vedi($c['titolo']), $chi) ? ' (' . $chi . ')' : '');
     $descr = [];
     if ($chi !== '') $descr[] = 'Con: ' . $chi . (!empty($c['email']) ? ' <' . $c['email'] . '>' : '');
     if (!empty($c['azienda'])) $descr[] = 'Azienda: ' . crm_vedi($c['azienda']);
     if (trim((string)($c['note'] ?? '')) !== '') $descr[] = crm_vedi((string)$c['note']);
-    $descr[] = 'Nel CRM: ' . cms_url_pannello() . 'addon-pagina.php?a=crm&p=compiti&id=' . (int)$c['id'];
+    $descr[] = 'Nel CRM: ' . cms_url_pannello() . 'addon-pagina.php?a=crm&p=attivita&id=' . (int)$c['id'];
     $r = ['BEGIN:VEVENT', 'UID:crm-compito-' . (int)$c['id'] . '@' . $host, 'DTSTAMP:' . $z(time()), 'DTSTART:' . $z($inizio), 'DTEND:' . $z($inizio + $durata * 60),
         'SUMMARY:' . crm_ics_testo($titolo), 'DESCRIPTION:' . crm_ics_testo(implode("\n", $descr)), 'STATUS:CONFIRMED'];
     if (trim((string)($c['luogo'] ?? '')) !== '') $r[] = 'LOCATION:' . crm_ics_testo(crm_vedi((string)$c['luogo']));
@@ -168,15 +168,99 @@ function crm_promemoria_appuntamenti(): string {
         if ($up->rowCount() !== 1) continue;
         $chi = trim(crm_vedi($c['nome'] . ' ' . $c['cognome'])) ?: (string)$c['cemail'];
         $quando = date('H:i', strtotime((string)$c['scadenza'])) . (substr((string)$c['scadenza'], 0, 10) !== date('Y-m-d') ? ' di ' . crm_giorno_testo(substr((string)$c['scadenza'], 0, 10), false) : '');
-        $url = cms_url_pannello() . 'addon-pagina.php?a=crm&p=compiti&id=' . (int)$c['id'];
-        $corpo = '<p>Ciao ' . h(posta_nome_pulito((string)($c['display_name'] ?: $c['username']))) . ',</p><p>alle <b>' . h($quando) . '</b> hai: <b>' . h((CRM_TIPI_COMPITO[$c['tipo']] ?? 'Compito') . ', ' . crm_vedi($c['titolo'])) . '</b>'
+        $url = cms_url_pannello() . 'addon-pagina.php?a=crm&p=attivita&id=' . (int)$c['id'];
+        $corpo = '<p>Ciao ' . h(posta_nome_pulito((string)($c['display_name'] ?: $c['username']))) . ',</p><p>alle <b>' . h($quando) . '</b> hai: <b>' . h((CRM_TIPI_COMPITO[$c['tipo']] ?? 'Attività') . ', ' . crm_vedi($c['titolo'])) . '</b>'
             . ($chi !== '' ? ' con ' . h($chi) : '') . ($c['azienda'] ? ' (' . h(crm_vedi($c['azienda'])) . ')' : '') . '.</p>'
             . (trim((string)$c['luogo']) !== '' ? '<p>Dove: ' . h(crm_vedi((string)$c['luogo'])) . '</p>' : '')
             . (trim((string)$c['telefono']) !== '' ? '<p>Telefono: ' . h(crm_vedi((string)$c['telefono'])) . '</p>' : '');
-        $html = moduli_email_html('Fra poco: ' . crm_vedi($c['titolo']), $corpo, 'Apri il compito', $url);
+        $html = moduli_email_html('Fra poco: ' . crm_vedi($c['titolo']), $corpo, 'Apri l\'attività', $url);
         $ok = posta_invia((string)$c['uemail'], 'Promemoria: ' . crm_vedi($c['titolo']) . ' alle ' . $quando, $html, moduli_intestazioni(), 'crm');
         if ($ok) $mandati++;
         else db()->prepare('UPDATE ' . tbl('crm_compiti') . ' SET promemoria_at = NULL WHERE id = ?')->execute([(int)$c['id']]);
     }
     return $mandati ? "promemoria degli appuntamenti mandati: $mandati" : 'nessun promemoria di appuntamento';
+}
+
+// ------------------------------------------------------------
+// 2.51.0: il calendario unico con l'Agenda delle Prenotazioni
+// ------------------------------------------------------------
+
+/**
+ * L'addon Prenotazioni è acceso (e ha l'Agenda)? Allora il calendario del CRM è quello: le attività con data ci entrano dal
+ * filtro agenda_voci e la pagina Calendario del CRM porta lì. Spento: il CRM mostra il suo calendario, come nella 2.50.0.
+ */
+function crm_prenotazioni_accese(): bool {
+    if (!function_exists('cms_modulo')) return false;
+    $m = cms_modulo('prenotazioni');
+    return $m && !empty($m['addon']) && !empty($m['pannello']['agenda']);
+}
+
+/** L'indirizzo del calendario per il menu e le schede del CRM (l'Agenda, se Prenotazioni è acceso). */
+function crm_calendario_url(array $q = []): string {
+    if (crm_prenotazioni_accese()) return 'addon-pagina.php?' . http_build_query(['a' => 'prenotazioni', 'p' => 'agenda'] + $q);
+    return 'addon-pagina.php?a=crm&p=calendario' . ($q ? '&' . http_build_query($q) : '');
+}
+
+/** Solo l'amministratore e il Commerciale lavorano nel CRM: gli altri ruoli non ricevono voci. */
+function crm_utente_del_crm(): bool {
+    if (crm_admin()) return true;
+    return function_exists('auth_ruolo') && auth_ruolo() === 'commerciale' && crm_uid() > 0;
+}
+
+/**
+ * Le voci per l'Agenda (filtro agenda_voci): le attività con il giorno e l'ora fra $da e $a (secondi), quelle che l'utente può
+ * vedere (crm_calendario_eventi(): il Commerciale le sue). Un clic apre la scheda del contatto nel CRM (o l'attività, se non ha
+ * un contatto). Prenotazioni non legge mai le tabelle del CRM: riceve queste voci e le mostra.
+ */
+function crm_agenda_voci(array $voci, int $da, int $a): array {
+    if (!crm_utente_del_crm() || $a <= $da) return $voci;
+    $eventi = crm_calendario_eventi(date('Y-m-d', $da), date('Y-m-d', $a - 1));
+    foreach ($eventi as $giorno) foreach ($giorno as $c) {
+        $ts = strtotime((string)$c['scadenza']);
+        if ($ts === false || $ts < $da || $ts >= $a) continue;
+        $chi = trim(crm_vedi($c['nome'] . ' ' . $c['cognome'])) ?: (string)$c['email'];
+        $pezzi = [];
+        if ($chi !== '' && (int)$c['contatto_id']) $pezzi[] = 'con ' . $chi;
+        if (trim((string)$c['luogo']) !== '') $pezzi[] = crm_vedi($c['luogo']);
+        if (crm_admin()) $pezzi[] = crm_commerciali()[(int)$c['commerciale_id']] ?? 'senza commerciale';
+        $voci[] = ['inizio' => $ts, 'fine' => $ts + 60 * max(5, (int)$c['durata']), 'titolo' => (CRM_TIPI_COMPITO[$c['tipo']] ?? 'Attività') . ': ' . crm_vedi($c['titolo']),
+            'dettaglio' => implode(' - ', $pezzi), 'gruppo' => 'CRM', 'fatto' => (bool)$c['fatto_at'],
+            'url' => (int)$c['contatto_id'] ? 'addon-pagina.php?a=crm&p=contatti&id=' . (int)$c['contatto_id'] : 'addon-pagina.php?a=crm&p=attivita&id=' . (int)$c['id']];
+    }
+    return $voci;
+}
+
+/** I collegamenti del CRM sopra l'Agenda (filtro agenda_azioni). */
+function crm_agenda_azioni(array $az): array {
+    if (!crm_utente_del_crm()) return $az;
+    $az[] = ['+ Nuova attività del CRM', 'addon-pagina.php?a=crm&p=attivita&nuovo=1&tipo=appuntamento'];
+    $az[] = ['Il mio link del calendario', 'addon-pagina.php?a=crm&p=attivita#crm-link'];
+    return $az;
+}
+
+/**
+ * 2.51.0: il riquadro del link personale del calendario (crearlo, copiarlo, rifarlo, toglierlo). Sta nella pagina Calendario
+ * del CRM, o in Attività quando il calendario è l'Agenda delle Prenotazioni. Le azioni vanno sempre alla pagina Calendario
+ * (che con Prenotazioni acceso, dopo, torna in Attività).
+ */
+function crm_calendario_link_riquadro(string $link): string {
+    $az = h(crm_calendario_url_crm());
+    $h = '<section class="form-card" id="crm-link"><h3>Il tuo calendario su Google, Apple o Outlook</h3>'
+        . '<p>Un link segreto, solo tuo: il programma del calendario del telefono o del computer lo legge da solo e ti mostra i tuoi appuntamenti e le tue attività del CRM (di 60 giorni fa e dell\'anno che viene). Non mostra quelli degli altri.</p>';
+    if ($link === '') return $h . '<form method="post" action="' . $az . '">' . csrf_field() . '<button class="btn btn-primary btn-sm" name="azione" value="rigenera">Crea il mio link del calendario</button></form></section>';
+    return $h . '<div class="form-group"><label for="crm-link-testo">Il tuo link</label><input type="text" id="crm-link-testo" readonly value="' . h($link) . '" class="crm-link-campo" aria-describedby="crm-link-a"><p class="hint" id="crm-link-a">Chi ha questo link vede i tuoi appuntamenti: non darlo a nessuno. Se pensi che l\'abbia qualcun altro, fanne uno nuovo.</p></div>'
+        . '<p><button type="button" class="btn btn-primary btn-sm" data-crm-copia="crm-link-testo">Copia il link</button></p>'
+        . '<details class="pn-aiuto"><summary>Come lo aggiungo al mio calendario</summary><ol>'
+        . '<li><b>Google Calendar</b> (dal computer): a sinistra, accanto ad "Altri calendari", premi <b>+</b>, poi <b>Da URL</b>; incolla il link e premi <b>Aggiungi calendario</b>.</li>'
+        . '<li><b>iPhone e iPad</b>: Impostazioni, <b>Calendario</b>, <b>Account</b>, <b>Aggiungi account</b>, <b>Altro</b>, <b>Aggiungi calendario sottoscritto</b>; incolla il link.</li>'
+        . '<li><b>Outlook</b>: nel calendario, <b>Aggiungi calendario</b>, <b>Sottoscrivi dal Web</b> (o "Da Internet"); incolla il link.</li></ol>'
+        . '<p>I programmi di calendario rileggono il link da soli, di solito ogni qualche ora: un appuntamento nuovo può comparire dopo un po\'.</p></details>'
+        . '<form method="post" action="' . $az . '" class="crm-riga-form">' . csrf_field()
+        . '<button class="btn btn-secondary btn-sm" name="azione" value="rigenera" data-conferma="Fare un link nuovo? Quello di adesso smette di valere e va aggiunto di nuovo nel tuo programma di calendario." data-conferma-ok="Fai un link nuovo">Fai un link nuovo</button> '
+        . '<button class="btn btn-danger btn-sm" name="azione" value="revoca" data-conferma="Togliere il link? Il tuo programma di calendario non vedrà più gli appuntamenti del CRM." data-conferma-ok="Togli il link" data-conferma-pericolo>Togli il link</button></form></section>';
+}
+
+/** La pagina Calendario del CRM (anche con Prenotazioni acceso: serve il file .ics e le azioni del link). */
+function crm_calendario_url_crm(array $q = []): string {
+    return 'addon-pagina.php?a=crm&p=calendario' . ($q ? '&' . http_build_query($q) : '');
 }

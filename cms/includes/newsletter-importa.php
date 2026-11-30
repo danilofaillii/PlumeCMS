@@ -376,7 +376,7 @@ function newsletter_importazione(int $id): ?array {
     $i['intestazione'] = json_decode((string)$i['intestazione'], true) ?: [];
     $i['anteprima'] = json_decode(newsletter_4byte_fuori((string)$i['anteprima']), true) ?: [];
     $i['mappatura'] = json_decode((string)$i['mappatura'], true) ?: [];
-    $i['opzioni'] = (json_decode((string)$i['opzioni'], true) ?: []) + ['aggiorna' => false, 'vuote' => false, 'nera' => false, 'flussi' => false, 'tag' => 'aggiungi'];
+    $i['opzioni'] = (json_decode((string)$i['opzioni'], true) ?: []) + ['aggiorna' => false, 'vuote' => false, 'nera' => false, 'flussi' => false, 'tag' => 'aggiungi', 'modo' => 'newsletter', 'fonte' => '', 'extra' => []];
     $i['dettagli'] = json_decode((string)$i['dettagli'], true) ?: [];
     $i['liste'] = array_values(array_filter(array_map('intval', explode(',', (string)$i['liste']))));
     return $i;
@@ -388,14 +388,89 @@ function newsletter_importa_attributi(): array {
         && (!(int)$a['sistema'] || in_array($a['colonna'], ['email', 'nome', 'cognome', 'ext_id', 'opt_in'], true)));
 }
 
+// ------------------------------------------------------------
+// 2.51.0: gli agganci degli addon (il CRM): campi in più da abbinare, un modo d'entrata senza newsletter, opzioni, la riga
+// ------------------------------------------------------------
+
+/**
+ * I campi in più che gli addon accesi offrono al passo 2 (filtro newsletter_importa_campi). Chiave "x:nome" (minuscole,
+ * cifre, trattino basso): non si scontra mai con un attributo (maiuscole) né con _CONSENSO e _TAG. Ogni campo:
+ * etichetta, gruppo (il titolo del gruppo nella tendina), sinonimi (nomi di colonna che si abbinano da soli).
+ */
+function newsletter_importa_extra(): array {
+    $x = [];
+    if (function_exists('cms_filtro')) {
+        try { $x = cms_filtro('newsletter_importa_campi', []); } catch (Throwable $e) { error_log('newsletter_importa_campi: ' . $e->getMessage()); $x = []; }
+    }
+    $out = [];
+    foreach (is_array($x) ? $x : [] as $k => $c) {
+        if (!is_string($k) || !preg_match('/^x:[a-z][a-z0-9_]{0,30}$/', $k) || !is_array($c) || !is_string($c['etichetta'] ?? null)) continue;
+        $out[$k] = ['etichetta' => mb_substr($c['etichetta'], 0, 80), 'gruppo' => mb_substr(is_string($c['gruppo'] ?? null) ? $c['gruppo'] : 'Altri campi', 0, 40),
+            'sinonimi' => array_values(array_filter(array_map(fn($v) => is_string($v) ? newsletter_attributo_nome($v) : '', is_array($c['sinonimi'] ?? null) ? $c['sinonimi'] : [])))];
+    }
+    return $out;
+}
+
+/**
+ * I modi d'entrata in più (filtro newsletter_importa_modi), oltre a quello della newsletter (consenso confermato da chi importa).
+ * Ogni modo: etichetta, aiuto, stato dei contatti nuovi (mai 'attivo', mai uno della lista nera), fonte, nota per la storia.
+ * Con un modo in più il passo 3 chiede se i contatti hanno dato il consenso; il passo 4 chiede la fonte del consenso.
+ */
+function newsletter_importa_modi(): array {
+    $x = [];
+    if (function_exists('cms_filtro')) {
+        try { $x = cms_filtro('newsletter_importa_modi', []); } catch (Throwable $e) { error_log('newsletter_importa_modi: ' . $e->getMessage()); $x = []; }
+    }
+    $out = [];
+    foreach (is_array($x) ? $x : [] as $k => $m) {
+        $st = is_array($m) && is_string($m['stato'] ?? null) ? $m['stato'] : '';
+        if (!is_string($k) || $k === 'newsletter' || !preg_match('/^[a-z][a-z0-9_]{0,20}$/', $k) || !preg_match('/^[a-z_]{1,20}$/', $st) || $st === 'attivo' || in_array($st, NL_BLOCCATI, true) || !is_string($m['etichetta'] ?? null)) continue;
+        $out[$k] = ['etichetta' => mb_substr($m['etichetta'], 0, 120), 'aiuto' => mb_substr(is_string($m['aiuto'] ?? null) ? $m['aiuto'] : '', 0, 600), 'stato' => $st,
+            'fonte' => preg_match('/^[a-z_]{1,20}$/', (string)($m['fonte'] ?? '')) ? (string)$m['fonte'] : 'import', 'nota' => mb_substr(is_string($m['nota'] ?? null) ? $m['nota'] : '', 0, 120)];
+    }
+    return $out;
+}
+
+/**
+ * Le opzioni in più del passo 4 (filtro newsletter_importa_opzioni): nome => [etichetta, tipo 'scelta' (con opzioni) o
+ * 'casella', aiuto, gruppo]. Il valore salvato è sempre una delle opzioni (o 0/1 per la casella): niente valori inventati.
+ */
+function newsletter_importa_opzioni_extra(): array {
+    $x = [];
+    if (function_exists('cms_filtro')) {
+        try { $x = cms_filtro('newsletter_importa_opzioni', []); } catch (Throwable $e) { error_log('newsletter_importa_opzioni: ' . $e->getMessage()); $x = []; }
+    }
+    $out = [];
+    foreach (is_array($x) ? $x : [] as $k => $c) {
+        if (!is_string($k) || !preg_match('/^[a-z][a-z0-9_]{0,30}$/', $k) || !is_array($c) || !is_string($c['etichetta'] ?? null)) continue;
+        $tipo = ($c['tipo'] ?? '') === 'casella' ? 'casella' : 'scelta';
+        $op = [];
+        if ($tipo === 'scelta') foreach (is_array($c['opzioni'] ?? null) ? $c['opzioni'] : [] as $v => $e) if (is_scalar($e) && preg_match('/^[A-Za-z0-9_-]{1,40}$/', (string)$v)) $op[(string)$v] = (string)$e;
+        if ($tipo === 'scelta' && !$op) continue;
+        $out[$k] = ['etichetta' => mb_substr($c['etichetta'], 0, 120), 'tipo' => $tipo, 'opzioni' => $op, 'aiuto' => mb_substr(is_string($c['aiuto'] ?? null) ? $c['aiuto'] : '', 0, 600),
+            'gruppo' => mb_substr(is_string($c['gruppo'] ?? null) ? $c['gruppo'] : 'Altre opzioni', 0, 40)];
+    }
+    return $out;
+}
+
+/** Il nome leggibile di una colonna abbinata (attributo, data del consenso, tag, campo di un addon). */
+function newsletter_importa_nome_campo(string $n): string {
+    if ($n === '_CONSENSO') return 'data del consenso';
+    if ($n === '_TAG') return 'tag';
+    if (str_starts_with($n, 'x:')) { $x = newsletter_importa_extra()[$n] ?? null; return $x ? $x['etichetta'] . ' (' . $x['gruppo'] . ')' : 'campo di una funzione spenta'; }
+    return $n;
+}
+
 /** L'abbinamento di partenza (Brevo: le colonne con lo stesso nome di un attributo si abbinano da sole). */
 function newsletter_importa_abbina(array $testa, array $anteprima = []): array {
     $attr = newsletter_importa_attributi();
+    $extra = newsletter_importa_extra(); // 2.51.0: i campi degli addon si abbinano dopo gli attributi, con i loro sinonimi
     $usati = []; $out = [];
     foreach ($testa as $t) {
         $n = newsletter_attributo_nome((string)$t);
         $n = NL_ATTR_ALIAS[$n] ?? NL_IMP_SINONIMI[$n] ?? (in_array($n, NL_IMP_TAG_NOMI, true) && !isset($attr[$n]) ? '_TAG' : $n);
-        $ok = ($n === '_CONSENSO' || $n === '_TAG' || isset($attr[$n])) && !isset($usati[$n]);
+        if (!isset($attr[$n]) && $n !== '_CONSENSO' && $n !== '_TAG') foreach ($extra as $k => $x) if (in_array($n, $x['sinonimi'], true) && !isset($usati[$k])) { $n = $k; break; }
+        $ok = ($n === '_CONSENSO' || $n === '_TAG' || isset($attr[$n]) || isset($extra[$n])) && !isset($usati[$n]);
         if ($ok) $usati[$n] = true;
         $out[] = $ok ? $n : '';
     }
@@ -416,6 +491,7 @@ function newsletter_importa_salva_abbinamento(int $id, array $scelte, array $nuo
     $imp = newsletter_importazione($id);
     if (!$imp || $imp['stato'] !== 'bozza') return ['tutti' => 'Questa importazione non si può più cambiare.'];
     $attr = newsletter_importa_attributi();
+    $extra = newsletter_importa_extra();
     $err = []; $map = []; $usati = [];
     foreach ($imp['intestazione'] as $i => $t) {
         $s = (string)($scelte[$i] ?? '');
@@ -430,8 +506,8 @@ function newsletter_importa_salva_abbinamento(int $id, array $scelte, array $nuo
             } elseif (!isset($attr[$nome])) { $err[$i] = "L'attributo $nome esiste già ma non si può importare: scegli un altro nome."; $map[] = ''; continue; }
             $s = $nome;
         }
-        if ($s !== '' && $s !== '_CONSENSO' && $s !== '_TAG' && !isset($attr[$s])) $s = '';
-        if ($s !== '' && isset($usati[$s])) { $err[$i] = ($s === '_TAG' ? 'I tag sono già abbinati' : 'Questo attributo è già abbinato') . ' alla colonna «' . $imp['intestazione'][$usati[$s]] . '»: ' . ($s === '_TAG' ? 'metti tutti i tag in una colonna sola, separati da virgola.' : 'ogni attributo va a una colonna sola.'); $map[] = ''; continue; }
+        if ($s !== '' && $s !== '_CONSENSO' && $s !== '_TAG' && !isset($attr[$s]) && !isset($extra[$s])) $s = '';
+        if ($s !== '' && isset($usati[$s])) { $err[$i] = ($s === '_TAG' ? 'I tag sono già abbinati' : (isset($extra[$s]) ? 'Questo campo è già abbinato' : 'Questo attributo è già abbinato')) . ' alla colonna «' . $imp['intestazione'][$usati[$s]] . '»: ' . ($s === '_TAG' ? 'metti tutti i tag in una colonna sola, separati da virgola.' : 'ogni attributo va a una colonna sola.'); $map[] = ''; continue; }
         if ($s !== '') $usati[$s] = $i;
         $map[] = $s;
     }
@@ -441,10 +517,18 @@ function newsletter_importa_salva_abbinamento(int $id, array $scelte, array $nuo
     return $err;
 }
 
-/** Passo 3: le liste (esistenti, o una nuova in una cartella). Ritorna '' o l'errore. */
-function newsletter_importa_salva_liste(int $id, array $liste, string $nuova = '', int $cartella = 0): string {
+/**
+ * Passo 3: le liste (esistenti, o una nuova in una cartella). Ritorna '' o l'errore. 2.51.0: $modo, con un addon che offre
+ * un modo d'entrata senza newsletter (newsletter_importa_modi): 'newsletter' (il consenso c'è) o la chiave del modo; in un
+ * modo senza newsletter le liste non sono obbligatorie.
+ */
+function newsletter_importa_salva_liste(int $id, array $liste, string $nuova = '', int $cartella = 0, string $modo = 'newsletter'): string {
     $imp = newsletter_importazione($id);
     if (!$imp || $imp['stato'] !== 'bozza') return 'Questa importazione non si può più cambiare.';
+    $modi = newsletter_importa_modi();
+    if ($modo !== 'newsletter' && !isset($modi[$modo])) $modo = 'newsletter';
+    $opz = $imp['opzioni']; $opz['modo'] = $modo;
+    db()->prepare('UPDATE ' . tbl('newsletter_importazioni') . ' SET opzioni = ? WHERE id = ?')->execute([json_encode($opz), $id]);
     $esistono = array_map('intval', array_column(newsletter_liste(), 'id'));
     $liste = array_values(array_intersect(array_unique(array_map('intval', $liste)), $esistono));
     if (trim($nuova) !== '') {
@@ -452,7 +536,7 @@ function newsletter_importa_salva_liste(int $id, array $liste, string $nuova = '
         if (!is_int($r)) return $r;
         $liste[] = $r;
     }
-    if (!$liste) return 'Scegli almeno una lista, oppure scrivi il nome di una lista nuova: i contatti importati entrano lì.';
+    if (!$liste && $modo === 'newsletter') return 'Scegli almeno una lista, oppure scrivi il nome di una lista nuova: i contatti importati entrano lì.';
     db()->prepare('UPDATE ' . tbl('newsletter_importazioni') . ' SET liste = ?, passo = GREATEST(passo, 4), aggiornato = NOW() WHERE id = ?')->execute([implode(',', $liste), $id]);
     return '';
 }
@@ -462,10 +546,28 @@ function newsletter_importa_conferma(int $id, array $opz, bool $consenso): strin
     $imp = newsletter_importazione($id);
     if (!$imp || $imp['stato'] !== 'bozza') return 'Questa importazione è già partita.';
     if (!in_array('EMAIL', $imp['mappatura'], true)) return 'Torna al passo 2 e abbina la colonna EMAIL.';
-    if (!$imp['liste']) return 'Torna al passo 3 e scegli una lista.';
-    if (!$consenso) return 'Spunta la casella del consenso: si importano solo contatti che hanno dato il consenso a ricevere le tue email.';
+    // 2.51.0: il modo d'entrata scelto al passo 3. Senza newsletter: niente consenso, niente lista nera, niente automazioni;
+    // lo stato dei contatti nuovi si fissa qui (se l'addon si spegne a metà dei giri, i nuovi non diventano iscritti).
+    $modi = newsletter_importa_modi();
+    $modo = (string)($imp['opzioni']['modo'] ?? 'newsletter');
+    if ($modo !== 'newsletter' && !isset($modi[$modo])) return 'Torna al passo 3: la scelta sul consenso viene da una funzione che adesso è spenta.';
+    if ($modo === 'newsletter' && !$imp['liste']) return 'Torna al passo 3 e scegli una lista.';
+    $fonte = trim(newsletter_testo_pulito(is_string($opz['fonte'] ?? null) ? $opz['fonte'] : '', 190));
+    if ($modo === 'newsletter') {
+        if (!$consenso) return 'Spunta la casella del consenso: si importano solo contatti che hanno dato il consenso a ricevere le tue email.';
+        if ($modi && $fonte === '') return 'Scrivi da dove viene il consenso (per esempio: modulo cartaceo della fiera di marzo 2026): resta nel registro di ogni contatto nuovo.';
+    }
     $o = ['aggiorna' => !empty($opz['aggiorna']), 'nera' => !empty($opz['nera']), 'flussi' => !empty($opz['flussi']), 'tag' => ($opz['tag'] ?? '') === 'sostituisci' ? 'sostituisci' : 'aggiungi'];
     $o['vuote'] = $o['aggiorna'] && !empty($opz['vuote']); // Brevo: le celle vuote contano solo se si aggiorna
+    $o['modo'] = $modo;
+    $o['fonte'] = $modo === 'newsletter' ? $fonte : '';
+    if ($modo !== 'newsletter') { $o['nera'] = false; $o['flussi'] = false; $o['stato_nuovi'] = $modi[$modo]['stato']; $o['fonte_nuovi'] = $modi[$modo]['fonte']; $o['nota_nuovi'] = $modi[$modo]['nota']; }
+    $o['extra'] = [];
+    foreach (newsletter_importa_opzioni_extra() as $k => $c) {
+        $v = $opz['extra'][$k] ?? null;
+        if ($c['tipo'] === 'casella') $o['extra'][$k] = !empty($v) ? 1 : 0;
+        else $o['extra'][$k] = is_scalar($v) && isset($c['opzioni'][(string)$v]) ? (string)$v : (string)array_key_first($c['opzioni']);
+    }
     db()->prepare('UPDATE ' . tbl('newsletter_importazioni') . " SET opzioni = ?, stato = 'pronta', aggiornato = NOW() WHERE id = ? AND stato = 'bozza'")->execute([json_encode($o), $id]);
     return '';
 }
@@ -488,7 +590,10 @@ function newsletter_importa_giro(int $id, float $fino): bool {
         return true;
     }
     if ($imp['stato'] === 'pronta') db()->prepare('UPDATE ' . tbl('newsletter_importazioni') . " SET stato = 'in_corso' WHERE id = ?")->execute([$id]);
+    // 2.51.0: gli addon preparano le loro tabelle qui, fuori dalla transazione dei pezzi (un CREATE TABLE la chiuderebbe).
+    if (function_exists('cms_evento')) { try { cms_evento('newsletter_importa_giro_prima', $id); } catch (Throwable $e) { error_log('newsletter_importa_giro_prima: ' . $e->getMessage()); } }
     $pos = (int)$imp['posizione'];
+
     if ($pos === 0) { fgets($f); $pos = ftell($f); } else fseek($f, $pos);
     $finita = false;
     while (microtime(true) < $fino) {
@@ -562,7 +667,7 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
     $attr = newsletter_attributi();
     $colE = array_search('EMAIL', $map, true);
     $out = ['nuovi' => 0, 'aggiornati' => 0, 'invariati' => 0, 'doppioni' => 0, 'errori' => 0, 'scarti' => [],
-        'dettagli' => $imp['dettagli'] + ['bloccati' => 0, 'soppressi' => 0, 'non_valide' => 0, 'ext' => 0]];
+        'dettagli' => $imp['dettagli'] + ['bloccati' => 0, 'soppressi' => 0, 'non_valide' => 0, 'ext' => 0, 'avvisi' => []]];
     $riga0 = (int)$imp['fatte'] + 2; // la riga 1 del file sono le intestazioni
     // Prima le email del pezzo, poi tre domande per tutto il pezzo: già viste in un giro prima (doppioni), con i dati
     // cancellati (lista di soppressione), già contatti.
@@ -607,7 +712,34 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
     $st = db()->prepare("SELECT * FROM $t WHERE email IN ($in)");
     $st->execute(array_keys($buone));
     foreach ($st as $c) $esistenti[$c['email']] = $c;
-    $nomi = array_values(array_filter($map, fn($n) => $n !== '' && $n !== '_CONSENSO' && $n !== '_TAG' && $n !== 'EMAIL'));
+    $nomi = array_values(array_filter($map, fn($n) => $n !== '' && $n !== '_CONSENSO' && $n !== '_TAG' && $n !== 'EMAIL' && !str_starts_with($n, 'x:')));
+    // 2.51.0: le colonne abbinate ai campi di un addon (x:...) e il modo d'entrata. Senza newsletter i nuovi entrano con lo stato
+    // fissato alla conferma (per esempio solo_crm), senza consenso e senza riga nel registro dei consensi.
+    $colX = array_filter($map, fn($n) => is_string($n) && str_starts_with($n, 'x:'));
+    $senzaNl = ($o['modo'] ?? 'newsletter') !== 'newsletter';
+    $statoNuovi = $senzaNl && preg_match('/^[a-z_]{1,20}$/', (string)($o['stato_nuovi'] ?? '')) && ($o['stato_nuovi'] ?? '') !== 'attivo' ? (string)$o['stato_nuovi'] : ($senzaNl ? 'solo_crm' : 'attivo');
+    $conRiga = $colX || !empty($o['extra']) || $senzaNl;
+    // Il filtro newsletter_importa_riga riceve ['avvisi' => [], 'cambiato' => false] e il contesto; ritorna lo stesso array con
+    // gli avvisi (testi brevi, contati nel resoconto) e cambiato = vero se ha scritto qualcosa di un contatto che c'era già.
+    $riga = function (int $cid, bool $nuovo, array $r) use ($colX, $o, $id, $conRiga, &$out): bool {
+        if (!$conRiga || !function_exists('cms_filtro')) return false;
+        $vx = [];
+        foreach ($colX as $i => $k) $vx[$k] = newsletter_importa_valore((string)($r[$i] ?? ''));
+        try {
+            $esito = cms_filtro('newsletter_importa_riga', ['avvisi' => [], 'cambiato' => false], ['contatto_id' => $cid, 'nuovo' => $nuovo, 'valori' => $vx, 'aggiorna' => !empty($o['aggiorna']),
+                'extra' => (array)($o['extra'] ?? []), 'modo' => (string)($o['modo'] ?? 'newsletter'), 'importazione' => $id]);
+        } catch (Throwable $e) {
+            error_log('newsletter_importa_riga: ' . $e->getMessage());
+            $esito = ['avvisi' => ['i dati di una funzione in più non si sono scritti (errore imprevisto)'], 'cambiato' => false];
+        }
+        foreach (is_array($esito['avvisi'] ?? null) ? $esito['avvisi'] : [] as $a) {
+            if (!is_string($a) || $a === '') continue;
+            $a = mb_substr($a, 0, 150);
+            if (!isset($out['dettagli']['avvisi'][$a]) && count($out['dettagli']['avvisi']) >= 20) continue;
+            $out['dettagli']['avvisi'][$a] = (int)($out['dettagli']['avvisi'][$a] ?? 0) + 1;
+        }
+        return !empty($esito['cambiato']);
+    };
     // 2.23.0: la colonna dei tag (più tag separati da virgola o punto e virgola), aggiunti a quelli che ha o al loro posto.
     $colT = array_search('_TAG', $map, true);
     $tagModo = ($o['tag'] ?? 'aggiungi') === 'sostituisci' ? 'sostituisci' : 'aggiungi';
@@ -617,12 +749,14 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
     $liste = $imp['liste'];
     $nomeFile = $imp['origine'] === 'incolla' ? 'testo incollato' : 'file ' . newsletter_4byte_fuori((string)$imp['nome_file']);
     $ora = date('Y-m-d H:i:s');
-    $ins = db()->prepare("INSERT INTO $t (email, stato, fonte, consenso_versione, consenso_at, creato, aggiornato) VALUES (?, 'attivo', 'import', 'import', ?, ?, ?)");
+    $ins = $senzaNl
+        ? db()->prepare("INSERT INTO $t (email, stato, fonte, consenso_versione, consenso_at, creato, aggiornato) VALUES (?, " . db()->quote($statoNuovi) . ', ' . db()->quote(preg_match('/^[a-z_]{1,20}$/', (string)($o['fonte_nuovi'] ?? '')) ? (string)$o['fonte_nuovi'] : 'import') . ", '', NULL, ?, ?)")
+        : db()->prepare("INSERT INTO $t (email, stato, fonte, consenso_versione, consenso_at, creato, aggiornato) VALUES (?, 'attivo', 'import', 'import', ?, ?, ?)");
     $inL = db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_iscritti_liste') . ' (iscritto_id, lista_id, aggiunto) VALUES (?, ?, NOW())');
     $nomiL = array_column(newsletter_liste(), 'nome', 'id');
     $flussi = $o['flussi'] && !$o['nera'];
     $storia = []; $consensi = [];
-    $testoCons = 'Importazione n. ' . $id . ': chi ha importato ha confermato il consenso esplicito dei contatti';
+    $testoCons = 'Importazione n. ' . $id . ': chi ha importato ha confermato il consenso esplicito dei contatti' . (trim((string)($o['fonte'] ?? '')) !== '' ? '. Fonte: ' . (string)$o['fonte'] : '');
     // Nelle liste: la riga della storia si scrive solo se il contatto ci entra adesso; i flussi solo se chiesti.
     $inListe = function (int $cid) use ($liste, $inL, $nomiL, $flussi, $id, &$storia) {
         foreach ($liste as $l) {
@@ -652,15 +786,16 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
                 $x->execute([newsletter_testo_pulito($valori['EXT_ID'], 190)]);
                 if ($x->fetchColumn()) { $out['errori']++; $out['dettagli']['ext']++; $out['scarti'][] = [$n, 'Identificativo esterno (EXT_ID) già di un altro contatto', $r]; continue; }
             }
-            $ins->execute([$email, $consenso, $ora, $ora]);
+            $senzaNl ? $ins->execute([$email, $ora, $ora]) : $ins->execute([$email, $consenso, $ora, $ora]);
             $cid = (int)db()->lastInsertId();
-            $storia[] = [$cid, 'importato', $id, 'Importato dal ' . $nomeFile . ' (importazione n. ' . $id . ')'];
-            $consensi[] = $cid;
-            $c = ['id' => $cid, 'email' => $email, 'nome' => '', 'cognome' => '', 'ext_id' => null, 'opt_in' => 0, 'stato' => 'attivo'];
+            $storia[] = [$cid, 'importato', $id, 'Importato dal ' . $nomeFile . ' (importazione n. ' . $id . ')' . ($senzaNl && (string)($o['nota_nuovi'] ?? '') !== '' ? ', ' . (string)$o['nota_nuovi'] : '')];
+            if (!$senzaNl) $consensi[] = $cid;
+            $c = ['id' => $cid, 'email' => $email, 'nome' => '', 'cognome' => '', 'ext_id' => null, 'opt_in' => 0, 'stato' => $statoNuovi];
             newsletter_importa_valori($c, [], $valori, false, true);
             if ($o['nera']) newsletter_contatto_blocca($cid, 'import', 'importazione n. ' . $id);
             $inListe($cid);
             if ($tg = $tagDi($r)) newsletter_tag_aggiungi($cid, $tg, $origineT, $flussi);
+            $riga($cid, true, $r);
             $out['nuovi']++;
             continue;
         }
@@ -682,7 +817,9 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
             [$piu, $meno] = $tagModo === 'sostituisci' ? newsletter_tag_imposta($cid, $tg, $origineT, $flussi) : [newsletter_tag_aggiungi($cid, $tg, $origineT, $flussi), 0];
             if ($piu || $meno) $cambiati[] = 'tag';
         }
+        if ($riga($cid, false, $r)) $cambiati[] = 'dati di una funzione in più';
         $cambiati ? $out['aggiornati']++ : $out['invariati']++;
+
     }
     // La storia e il registro del consenso tutti insieme, a blocchi.
     $u = session_status() === PHP_SESSION_ACTIVE ? (int)($_SESSION['admin_user_id'] ?? 0) : 0;
@@ -888,11 +1025,27 @@ function newsletter_esporta_where(array $f): array {
     return ['0', []];
 }
 
-/** Le colonne che si possono esportare: gli attributi (non globali) e le colonne di stato. Chiave => etichetta. */
+/**
+ * Le colonne che si possono esportare: gli attributi (non globali), le colonne di stato e, dalla 2.51.0, quelle degli addon
+ * accesi (filtro newsletter_esporta_colonne: nome in maiuscole => etichetta; un attributo con lo stesso nome vince). I valori
+ * li dà il filtro newsletter_esporta_valori, un pezzo alla volta. Chiave => etichetta.
+ */
 function newsletter_esporta_colonne(): array {
     $out = [];
     foreach (newsletter_attributi() as $n => $a) if ($a['categoria'] !== 'global') $out[$n] = newsletter_attributo_etichetta($a);
-    return $out + NL_ESP_EXTRA;
+    $out += NL_ESP_EXTRA;
+    return $out + newsletter_esporta_colonne_extra();
+}
+
+/** 2.51.0: le colonne degli addon (filtro newsletter_esporta_colonne), solo con nomi semplici in maiuscole. */
+function newsletter_esporta_colonne_extra(): array {
+    $x = [];
+    if (function_exists('cms_filtro')) {
+        try { $x = cms_filtro('newsletter_esporta_colonne', []); } catch (Throwable $e) { error_log('newsletter_esporta_colonne: ' . $e->getMessage()); $x = []; }
+    }
+    $out = [];
+    foreach (is_array($x) ? $x : [] as $k => $e) if (is_string($k) && preg_match('/^[A-Z][A-Z0-9_]{0,40}$/', $k) && is_string($e)) $out[$k] = mb_substr($e, 0, 80);
+    return $out;
 }
 
 /**
@@ -973,6 +1126,13 @@ function newsletter_esporta_giro(int $id, float $fino): bool {
         if (!$pezzo) { $finita = true; break; }
         $valori = newsletter_valori_di(array_column($pezzo, 'id'), $soloAttr);
         $tagPezzo = in_array('TAG', $colonne, true) && !isset($attr['TAG']) ? newsletter_tag_di_tanti(array_column($pezzo, 'id')) : []; // 2.23.0
+        // 2.51.0: le colonne degli addon, tutte insieme per il pezzo (id del contatto => [colonna => valore]).
+        $colX = array_values(array_intersect($colonne, array_keys(newsletter_esporta_colonne_extra())));
+        $xPezzo = [];
+        if ($colX && function_exists('cms_filtro')) {
+            try { $xPezzo = cms_filtro('newsletter_esporta_valori', [], array_map('intval', array_column($pezzo, 'id')), $colX); } catch (Throwable $e) { error_log('newsletter_esporta_valori: ' . $e->getMessage()); $xPezzo = []; }
+            if (!is_array($xPezzo)) $xPezzo = [];
+        }
         foreach ($pezzo as $r) {
             $cid = (int)$r['id']; $out = [];
             foreach ($colonne as $n) {
@@ -983,7 +1143,8 @@ function newsletter_esporta_giro(int $id, float $fino): bool {
                     'MOTIVO' => newsletter_motivo_testo($r),
                     'LISTE' => implode(', ', array_map(fn($l) => newsletter_4byte_fuori((string)($nomiListe[$l] ?? '')), newsletter_liste_di($cid))),
                     'TAG' => implode(', ', $tagPezzo[$cid] ?? []),
-                    default => '',
+                    default => is_scalar($xPezzo[$cid][$n] ?? null) ? (string)$xPezzo[$cid][$n] : '',
+
                 };
             }
             fputcsv($o, sicurezza_csv_riga($out), $sep, '"', '');

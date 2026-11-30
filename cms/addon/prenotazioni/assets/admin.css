@@ -59,3 +59,9 @@
 .pa-modulo:not(:has(.pa-ora-altra input:checked)) .pa-forza{display:none}
 .pa-ora-altra{grid-column:span 2}
 #pa-prossimo{margin:.6rem 0 0}
+/* 2.51.0: le voci degli altri addon nell'Agenda (le attività del CRM): colore loro e il nome del gruppo scritto, mai solo il colore. */
+.pa-voce.pa-esterna{background:var(--info-chiaro);color:var(--info-testo);border-left-color:var(--info-bordo);border-left-style:dashed}
+.pa-voce.pa-esterna.pa-fatta{opacity:.7}
+.pa-gruppo{display:inline-block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1px solid currentColor;border-radius:4px;padding:0 .3rem;margin:.1rem .3rem .1rem 0}
+.pa-riga.pa-riga-esterna{background:var(--info-chiaro);color:var(--info-testo);border-color:var(--info-bordo)}
+.pa-riga.pa-riga-esterna .pa-muto{color:var(--info-testo)}

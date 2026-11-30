@@ -90,8 +90,8 @@ if ($id) {
     <div class="form-group"><label for="crm-tc">Chiusura prevista</label><input type="date" id="crm-tc" name="chiusura"></div><?= crm_campo_commerciale((int)$a['commerciale_id'], 'crm-tcomm') ?></div>
     <button type="submit" class="btn btn-primary btn-sm">Crea la trattativa</button></form></details>
 </section>
-<section class="form-card" id="crm-acompiti"><h3>Compiti aperti</h3>
-  <?php if (!$compiti): ?><p class="crm-vuoto">Nessun compito aperto con questa azienda.</p><?php else: ?><ul class="crm-compiti"><?php foreach ($compiti as $k) echo crm_riga_compito($k, crm_url('aziende', ['id' => $id])); ?></ul><?php endif; ?>
+<section class="form-card" id="crm-acompiti"><h3>Attività aperte</h3>
+  <?php if (!$compiti): ?><p class="crm-vuoto">Nessuna attività aperta con questa azienda.</p><?php else: ?><ul class="crm-compiti"><?php foreach ($compiti as $k) echo crm_riga_compito($k, crm_url('aziende', ['id' => $id])); ?></ul><?php endif; ?>
 </section>
 <section class="form-card" id="crm-note"><h3>Note</h3>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><div class="form-group"><label for="crm-nota">Nota</label><textarea id="crm-nota" name="testo" rows="2" maxlength="5000"></textarea></div><button type="submit" class="btn btn-secondary btn-sm" name="azione" value="nota">Salva la nota</button></form>

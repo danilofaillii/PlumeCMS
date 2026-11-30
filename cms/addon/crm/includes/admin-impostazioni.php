@@ -54,10 +54,10 @@ crm_testa('impostazioni');
 $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'email', 'form' => 'Ogni form compilato', 'test' => 'Ogni test compilato', 'sito' => 'Ogni prenotazione, iscrizione a un evento o ordine'];
 ?>
 <section class="form-card" id="crm-accessi"><h3>Chi vede cosa</h3>
-  <p>Commerciali: <b><?= $commerciali ?></b>. Un commerciale si crea in <a href="utenti.php">Utenti</a> con il ruolo "Commerciale": vede solo il CRM, con i suoi contatti, aziende, trattative e compiti; non vede newsletter, impostazioni e utenti.</p>
+  <p>Commerciali: <b><?= $commerciali ?></b>. Un commerciale si crea in <a href="utenti.php">Utenti</a> con il ruolo "Commerciale": vede solo il CRM, con i suoi contatti, aziende, trattative e attività; non vede newsletter, impostazioni e utenti.</p>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="accessi">
-    <label class="crm-spunta"><input type="checkbox" name="non_assegnati" value="1"<?= $cfg['non_assegnati'] ? ' checked' : '' ?>> I commerciali vedono anche i contatti, le aziende, le trattative e i compiti senza commerciale (e possono prenderli in carico)</label>
-    <label class="crm-spunta"><input type="checkbox" name="promemoria" value="1"<?= $cfg['promemoria'] ? ' checked' : '' ?>> Ogni mattina, un'email a chi ha compiti di oggi o scaduti</label>
+    <label class="crm-spunta"><input type="checkbox" name="non_assegnati" value="1"<?= $cfg['non_assegnati'] ? ' checked' : '' ?>> I commerciali vedono anche i contatti, le aziende, le trattative e le attività senza commerciale (e possono prenderli in carico)</label>
+    <label class="crm-spunta"><input type="checkbox" name="promemoria" value="1"<?= $cfg['promemoria'] ? ' checked' : '' ?>> Ogni mattina, un'email a chi ha attività di oggi o scadute</label>
     <p class="hint">L'email parte con il cron di ogni giorno (Impostazioni, Log cron), una volta sola al giorno per persona.</p>
     <button type="submit" class="btn btn-primary btn-sm">Salva</button>
   </form>

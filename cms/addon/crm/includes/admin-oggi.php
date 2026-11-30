@@ -17,14 +17,14 @@ require CMS_ADMIN . '/includes/admin-header.php';
 crm_testa('oggi');
 ?>
 <section class="form-card" id="crm-oggi">
-  <h3>I miei compiti di oggi</h3>
-  <p class="crm-numeri"><span><b><?= (int)$n['oggi'] ?></b> di oggi</span><span class="<?= $n['scaduti'] ? 'crm-rosso' : '' ?>"><b><?= (int)$n['scaduti'] ?></b> scaduti</span><span><b><?= (int)$n['aperte'] ?></b> trattative aperte</span><span><b><?= h(number_format($n['valore'], 0, ',', '.')) ?></b> euro in trattativa</span></p>
+  <h3>Le mie attività di oggi</h3>
+  <p class="crm-numeri"><span><b><?= (int)$n['oggi'] ?></b> di oggi</span><span class="<?= $n['scaduti'] ? 'crm-rosso' : '' ?>"><b><?= (int)$n['scaduti'] ?></b> scadute</span><span><b><?= (int)$n['aperte'] ?></b> trattative aperte</span><span><b><?= h(number_format($n['valore'], 0, ',', '.')) ?></b> euro in trattativa</span></p>
   <?php if (!$compiti): ?>
-  <p class="crm-vuoto">Niente da fare per oggi. Un compito nuovo lo crei dalla scheda di un contatto, oppure qui: <a href="<?= h(crm_url('compiti', ['nuovo' => 1])) ?>">nuovo compito</a>.</p>
+  <p class="crm-vuoto">Niente da fare per oggi. Un'attività nuova la crei dalla scheda di un contatto, oppure qui: <a href="<?= h(crm_url('attivita', ['nuovo' => 1])) ?>">nuova attività</a>.</p>
   <?php else: ?>
   <ul class="crm-compiti"><?php foreach ($compiti as $c) echo crm_riga_compito($c, crm_url('oggi')); ?></ul>
   <?php endif; ?>
-  <p class="crm-azioni-riga"><a class="btn btn-primary btn-sm" href="<?= h(crm_url('compiti', ['nuovo' => 1])) ?>">+ Nuovo compito</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('contatti', ['nuovo' => 1])) ?>">+ Nuovo contatto</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('trattative')) ?>">Le trattative</a></p>
+  <p class="crm-azioni-riga"><a class="btn btn-primary btn-sm" href="<?= h(crm_url('attivita', ['nuovo' => 1])) ?>">+ Nuova attività</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('contatti', ['nuovo' => 1])) ?>">+ Nuovo contatto</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('trattative')) ?>">Le trattative</a></p>
 </section>
 
 <?php if ($risposte): ?>
@@ -39,7 +39,7 @@ crm_testa('oggi');
 
 <?php if ($senza): ?>
 <section class="form-card" id="crm-senza">
-  <h3>Compiti senza commerciale</h3>
+  <h3>Attività senza commerciale</h3>
   <p class="hint">Nati da un'automazione o da una campagna per persone che non hanno un commerciale. Aprili e assegnali.</p>
   <ul class="crm-compiti"><?php foreach ($senza as $c) echo crm_riga_compito($c, crm_url('oggi')); ?></ul>
 </section>

@@ -14,7 +14,7 @@ require_once __DIR__ . '/crm.php';
 
 function crm_inneschi_nomi(array $n): array {
     $n['crm_fase'] = 'CRM: la trattativa entra in una fase';
-    $n['crm_esito'] = 'CRM: un compito si chiude con un esito';
+    $n['crm_esito'] = 'CRM: un\'attività si chiude con un esito';
     $n['crm_punteggio'] = 'CRM: supera un punteggio di interesse';
     return $n;
 }
@@ -34,17 +34,17 @@ function crm_azioni(array $a): array {
     $fasi = [];
     try { foreach (crm_fasi() as $id => $f) if ($f['tipo'] !== 'persa') $fasi[(string)$id] = crm_vedi($f['nome']); } catch (Throwable $e) {}
     $a['crm_compito'] = [
-        'nome' => 'CRM: crea un compito', 'icona' => "\u{2611}", 'descrizione' => 'Crea un compito nel CRM per un commerciale (per esempio: chiamare chi ha cliccato). Vale anche per chi non riceve più email.',
+        'nome' => 'CRM: crea un\'attività', 'icona' => "\u{2611}", 'descrizione' => 'Crea un\'attività nel CRM per un commerciale (per esempio: chiamare chi ha cliccato). Vale anche per chi non riceve più email.',
         'campi' => [
-            'tipo' => ['etichetta' => 'Tipo di compito', 'tipo' => 'scelta', 'opzioni' => CRM_TIPI_COMPITO],
-            'titolo' => ['etichetta' => 'Titolo del compito', 'tipo' => 'testo', 'aiuto' => 'Per esempio: Chiamare per la proposta. Vuoto: il tipo di compito.'],
-            'giorni' => ['etichetta' => 'Scadenza fra quanti giorni', 'tipo' => 'numero', 'min' => 0, 'max' => 365, 'predefinito' => 1, 'aiuto' => '0 = oggi. Il compito scade alle 9 di quel giorno.'],
-            'assegna' => ['etichetta' => 'A chi', 'tipo' => 'scelta', 'opzioni' => $comm, 'aiuto' => 'Se la persona non ha un commerciale, il compito resta senza: lo vede l\'amministratore.'],
+            'tipo' => ['etichetta' => 'Tipo di attività', 'tipo' => 'scelta', 'opzioni' => CRM_TIPI_COMPITO],
+            'titolo' => ['etichetta' => 'Titolo dell\'attività', 'tipo' => 'testo', 'aiuto' => 'Per esempio: Chiamare per la proposta. Vuoto: il tipo di attività.'],
+            'giorni' => ['etichetta' => 'Scadenza fra quanti giorni', 'tipo' => 'numero', 'min' => 0, 'max' => 365, 'predefinito' => 1, 'aiuto' => '0 = oggi. L\'attività scade alle 9 di quel giorno.'],
+            'assegna' => ['etichetta' => 'A chi', 'tipo' => 'scelta', 'opzioni' => $comm, 'aiuto' => 'Se la persona non ha un commerciale, l\'attività resta senza: la vede l\'amministratore.'],
         ],
         'valida' => function (array $d): string {
-            if (!isset(CRM_TIPI_COMPITO[$d['tipo'] ?? ''])) return 'scegli il tipo di compito.';
+            if (!isset(CRM_TIPI_COMPITO[$d['tipo'] ?? ''])) return 'scegli il tipo di attività.';
             $as = (string)($d['assegna'] ?? 'persona');
-            if ($as !== 'persona' && !isset(crm_commerciali()[crm_intero($as)])) return 'scegli a chi va il compito.';
+            if ($as !== 'persona' && !isset(crm_commerciali()[crm_intero($as)])) return 'scegli a chi va l\'attività.';
             return '';
         },
         'esegui' => 'crm_azione_compito',
@@ -72,7 +72,7 @@ function crm_azione_compito_fai(array $f, array $nodo, int $iscritto): string {
     $comm = $as === 'persona' ? (int)(crm_persona_riga($iscritto)['commerciale_id'] ?? 0) : crm_intero($as);
     $giorni = max(0, min(365, crm_intero($d['giorni'] ?? 1)));
     $id = crm_compito_salva(0, ['tipo' => $d['tipo'] ?? 'chiama', 'titolo' => $d['titolo'] ?? '', 'contatto_id' => $iscritto, 'commerciale_id' => $comm, 'scadenza' => date('Y-m-d', strtotime("+$giorni day")), 'ora' => '09:00'], 'automazione «' . (string)$f['nome'] . '»', true);
-    return 'compito #' . $id . ' creato nel CRM' . ($comm ? '' : ' (senza commerciale)');
+    return 'attività #' . $id . ' creata nel CRM' . ($comm ? '' : ' (senza commerciale)');
 }
 
 /** L'azione "Crea o sposta una trattativa" nel giro delle automazioni. */
@@ -180,14 +180,14 @@ function crm_riquadro_dashboard(array $r): array {
         $compiti = crm_compiti(['vista' => 'oggi', 'miei' => true, 'quanti' => 8]);
         $n = crm_numeri();
         $url = 'addon-pagina.php?a=crm&p=oggi';
-        $h = '<section class="db-scatola crm-riquadro" id="crm-oggi-dashboard" style="margin-top:1rem"><h3>I miei compiti di oggi <a href="' . h($url) . '">apri il CRM</a></h3>';
-        if (!$compiti) $h .= '<p class="hint" style="margin:0">Niente da fare per oggi. I compiti nuovi li crei dalla scheda di un contatto o in CRM, Compiti.</p>';
+        $h = '<section class="db-scatola crm-riquadro" id="crm-oggi-dashboard" style="margin-top:1rem"><h3>Le mie attività di oggi <a href="' . h($url) . '">apri il CRM</a></h3>';
+        if (!$compiti) $h .= '<p class="hint" style="margin:0">Niente da fare per oggi. Le attività nuove le crei dalla scheda di un contatto o in CRM, Attività.</p>';
         else {
-            $h .= '<p class="hint" style="margin:0 0 .5rem">' . $n['oggi'] . ' di oggi' . ($n['scaduti'] ? ', <b>' . $n['scaduti'] . ' scaduti</b>' : '') . '</p><ul class="db-lista">';
+            $h .= '<p class="hint" style="margin:0 0 .5rem">' . $n['oggi'] . ' di oggi' . ($n['scaduti'] ? ', <b>' . $n['scaduti'] . ' scadute</b>' : '') . '</p><ul class="db-lista">';
             foreach ($compiti as $c) {
                 $scad = substr((string)$c['scadenza'], 0, 10) < date('Y-m-d');
                 $chi = trim(crm_vedi($c['nome'] . ' ' . $c['cognome'])) ?: (string)$c['email'];
-                $h .= '<li><span>' . h(CRM_TIPI_COMPITO[$c['tipo']] ?? '') . ': <a href="addon-pagina.php?a=crm&amp;p=compiti&amp;id=' . (int)$c['id'] . '">' . h(crm_vedi($c['titolo'])) . '</a>' . ($chi !== '' ? ' (' . h($chi) . ')' : '') . '</span><span>' . ($scad ? '<b>scaduto</b> ' : '') . h(date($scad ? 'd/m H:i' : 'H:i', strtotime((string)$c['scadenza']))) . '</span></li>';
+                $h .= '<li><span>' . h(CRM_TIPI_COMPITO[$c['tipo']] ?? '') . ': <a href="addon-pagina.php?a=crm&amp;p=attivita&amp;id=' . (int)$c['id'] . '">' . h(crm_vedi($c['titolo'])) . '</a>' . ($chi !== '' ? ' (' . h($chi) . ')' : '') . '</span><span>' . ($scad ? '<b>scaduta</b> ' : '') . h(date($scad ? 'd/m H:i' : 'H:i', strtotime((string)$c['scadenza']))) . '</span></li>';
             }
             $h .= '</ul>';
         }

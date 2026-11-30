@@ -16,19 +16,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     try {
         [$fatti, $saltati] = crm_compiti_da_campagna($cid, ($_POST['chi'] ?? '') === 'apertura' ? 'apertura' : 'clic', $_POST);
-        flash('success', "Compiti creati: $fatti." . ($saltati ? " Saltati $saltati: avevano già un compito aperto da questa campagna." : ''));
-        crm_torna(crm_url('compiti', ['vista' => 'aperti', 'tutti' => 1]));
+        flash('success', "Attività create: $fatti." . ($saltati ? " Saltati $saltati: avevano già un'attività aperta da questa campagna." : ''));
+        crm_torna(crm_url('attivita', ['vista' => 'aperti', 'tutti' => 1]));
     } catch (InvalidArgumentException $e) { flash('error', 'Non fatto: ' . $e->getMessage()); crm_torna($url); }
 }
 
 $conta = function (string $tipo) use ($cid) { $s = db()->prepare('SELECT COUNT(DISTINCT iscritto_id) FROM ' . tbl('newsletter_eventi') . ' WHERE campagna_id = ? AND tipo = ?'); $s->execute([$cid, $tipo]); return (int)$s->fetchColumn(); };
 $clic = $conta('clic'); $aperture = $conta('apertura');
 $nome = newsletter_4byte_fuori((string)($camp['nome'] ?: $camp['oggetto']));
-$adminTitle = 'CRM, compiti da una campagna';
+$adminTitle = 'CRM, attività da una campagna';
 require CMS_ADMIN . '/includes/admin-header.php';
-crm_testa('compiti'); ?>
+crm_testa('attivita'); ?>
 <p class="crm-briciole"><a href="newsletter-report.php?id=<?= $cid ?>">&larr; Il report della campagna</a></p>
-<form method="post" class="form-card crm-modulo" id="crm-da-campagna"><h3>Compiti per chi ha reagito a «<?= h($nome) ?>»</h3><?= csrf_field() ?>
+<form method="post" class="form-card crm-modulo" id="crm-da-campagna"><h3>Attività per chi ha reagito a «<?= h($nome) ?>»</h3><?= csrf_field() ?>
   <p>Hanno cliccato <b><?= $clic ?></b> persone, hanno aperto <b><?= $aperture ?></b>.</p>
   <fieldset><legend>Per chi</legend>
     <label class="crm-spunta"><input type="radio" name="chi" value="clic" checked> Chi ha cliccato (<?= $clic ?>)</label>
@@ -40,7 +40,7 @@ crm_testa('compiti'); ?>
     <div class="form-group"><label for="crm-cg">Scadenza fra quanti giorni</label><input type="number" id="crm-cg" name="giorni" min="0" max="365" value="1"></div>
     <div class="form-group"><label for="crm-ca">A chi</label><select id="crm-ca" name="assegna"><option value="persona">Il commerciale di ogni persona</option><?php foreach (crm_commerciali() as $k => $v): ?><option value="<?= $k ?>"><?= h($v) ?></option><?php endforeach; ?></select></div>
   </div>
-  <p class="hint">Chi non ha un commerciale riceve un compito senza commerciale: lo trovi in CRM, Oggi, "Compiti senza commerciale".</p>
-  <button type="submit" class="btn btn-primary">Crea i compiti</button>
+  <p class="hint">Chi non ha un commerciale riceve un'attività senza commerciale: la trovi in CRM, Oggi, "Attività senza commerciale".</p>
+  <button type="submit" class="btn btn-primary">Crea le attività</button>
 </form>
 <?php require CMS_ADMIN . '/includes/admin-footer.php';

@@ -5,7 +5,8 @@
  * "Aggiungi a lista" e "Fai entrare nell'automazione" (solo per chi è iscritto: chi non ha consenso non riceve email di
  * marketing). Il commerciale vede solo i suoi contatti: per un id di un altro la risposta è 404, come per uno che non c'è.
  * 2.50.0: la sezione Email (scrivi un'email 1:1, registra un'email a mano, le email mandate e ricevute con "da leggere"),
- * "non vuole essere contattato" fra i dati, e "Esporta in CSV" nell'elenco (?esporta=1 con i filtri).
+ * "non vuole essere contattato" fra i dati. 2.51.0: importazione ed esportazione stanno in Newsletter e form (Importa contatti,
+ * Esporta i contatti), con le colonne del CRM (includes/importa.php): qui solo i rimandi, per l'amministratore.
  */
 require_once __DIR__ . '/admin-comune.php';
 require_once __DIR__ . '/email.php';
@@ -38,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', $azione === 'nota' ? 'Nota salvata.' : 'Chiamata registrata.'); $ancora = 'crm-cronologia'; break;
             case 'compito':
                 crm_compito_salva(0, ['contatto_id' => $id, 'azienda_id' => (int)crm_persona($id)['azienda_id']] + $_POST);
-                flash('success', 'Compito creato.'); $ancora = 'crm-compiti'; break;
+                flash('success', 'Attività creata.'); $ancora = 'crm-compiti'; break;
             case 'trattativa':
                 crm_trattativa_salva(0, ['contatto_id' => $id, 'azienda_id' => (int)crm_persona($id)['azienda_id']] + $_POST);
                 flash('success', 'Trattativa creata.'); $ancora = 'crm-trattative'; break;
@@ -219,7 +220,7 @@ if ($id) {
       $entrata = $e['direzione'] === 'entrata';
       $nuova = $entrata && !$e['letta_at'];
       [$nuovo, $citato] = crm_email_dividi((string)$e['testo']);
-      $verso = $entrata ? ($e['origine'] === 'mano' ? 'Ricevuta (registrata a mano)' : ($e['origine'] === 'mittente' ? 'Ricevuta, trovata dal mittente' : 'Risposta ricevuta')) : ($e['origine'] === 'mano' ? 'Mandata (registrata a mano)' : ($e['esito'] === 'errore' ? 'Non partita' : 'Mandata dal CRM')); ?>
+      $verso = $entrata ? ($e['origine'] === 'mano' ? 'Ricevuta (registrata a mano)' : ($e['origine'] === 'mittente' ? 'Ricevuta, trovata dal mittente' : 'Risposta ricevuta')) : ($e['origine'] === 'mano' ? 'Mandata (registrata a mano)' : ($e['esito'] === 'errore' ? 'Non partita' : ($e['origine'] === 'flusso' ? 'Mandata da un\'automazione' : 'Mandata dal CRM'))); ?>
     <li class="crm-email crm-email-<?= $entrata ? 'entrata' : 'uscita' ?><?= $nuova ? ' crm-da-leggere' : '' ?><?= $e['esito'] === 'errore' ? ' crm-email-errore' : '' ?>" id="crm-email-<?= (int)$e['id'] ?>">
       <details<?= $nuova || ($risp && (int)$risp['id'] === (int)$e['id']) ? ' open' : '' ?>><summary><span class="crm-email-verso"><?= h($verso) ?></span> <?= $nuova ? '<span class="crm-nuova">da leggere</span> ' : '' ?><span class="crm-email-ogg"><?= h($e['oggetto'] !== '' ? $e['oggetto'] : '(senza oggetto)') ?></span> <time class="crm-muto" datetime="<?= h(str_replace(' ', 'T', (string)$e['quando'])) ?>"><?= h(date('d/m/Y H:i', strtotime((string)$e['quando']))) ?></time></summary>
       <div class="crm-email-corpo">
@@ -253,10 +254,10 @@ if ($id) {
 </section>
 
 <section class="form-card" id="crm-compiti">
-  <h3>Compiti aperti</h3>
-  <?php if (!$compiti): ?><p class="crm-vuoto">Nessun compito aperto con questa persona.</p><?php else: ?>
+  <h3>Attività aperte</h3>
+  <?php if (!$compiti): ?><p class="crm-vuoto">Nessuna attività aperta con questa persona.</p><?php else: ?>
   <ul class="crm-compiti"><?php foreach ($compiti as $k) echo crm_riga_compito($k, crm_url('contatti', ['id' => $id])); ?></ul><?php endif; ?>
-  <details><summary>Nuovo compito</summary>
+  <details><summary>Nuova attività</summary>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="compito">
     <div class="crm-campi">
       <div class="form-group"><label for="crm-kt">Tipo</label><select id="crm-kt" name="tipo"><?php foreach (CRM_TIPI_COMPITO as $k => $v): ?><option value="<?= $k ?>"><?= h($v) ?></option><?php endforeach; ?></select></div>
@@ -265,7 +266,7 @@ if ($id) {
       <div class="form-group"><label for="crm-ko">Ora</label><input type="time" id="crm-ko" name="ora" value="09:00"></div>
       <?= crm_campo_commerciale((int)$c['commerciale_id'] ?: crm_uid(), 'crm-kcomm') ?>
     </div>
-    <button type="submit" class="btn btn-primary btn-sm">Crea il compito</button>
+    <button type="submit" class="btn btn-primary btn-sm">Crea l'attività</button>
   </form></details>
 </section>
 
@@ -294,11 +295,10 @@ if ($id) {
 }
 
 // ---------- Elenco ----------
-$esporta = !empty($_GET['esporta']);
 $f = ['cerca' => is_string($_GET['cerca'] ?? null) ? $_GET['cerca'] : '', 'fase' => crm_intero($_GET['fase'] ?? 0), 'commerciale' => is_string($_GET['commerciale'] ?? null) ? $_GET['commerciale'] : '',
     'tag' => crm_intero($_GET['tag'] ?? 0), 'punteggio' => crm_intero($_GET['punteggio'] ?? 0), 'azienda' => crm_intero($_GET['azienda'] ?? 0),
     'consenso' => in_array($_GET['consenso'] ?? '', ['si', 'no'], true) ? $_GET['consenso'] : '', 'ordine' => ($_GET['ordine'] ?? '') === 'punteggio' ? 'punteggio' : '', 'pagina' => crm_intero($_GET['pagina'] ?? 1)];
-if ($esporta) { require_once __DIR__ . '/importa.php'; crm_esporta_csv(array_diff_key($f, ['pagina' => 1])); }
+if (!empty($_GET['esporta'])) { header('Cache-Control: no-store'); header('Location: ' . (crm_admin() ? 'newsletter-contatti.php?esporta=1' : crm_url('contatti')), true, 302); exit; } // 2.51.0: un vecchio link
 $el = crm_persone_elenco($f);
 $aziende = crm_aziende_tutte();
 $nomiTag = newsletter_tag_nomi();
@@ -306,7 +306,7 @@ require CMS_ADMIN . '/includes/admin-header.php';
 crm_testa('contatti');
 $filtrato = array_filter(array_diff_key($f, ['pagina' => 1, 'ordine' => 1])) !== [];
 ?>
-<div class="crm-testa-elenco"><p class="hint">Tutte le persone: quelle della newsletter e quelle entrate dal CRM sono le stesse.</p><div class="crm-azioni-riga"><a class="btn btn-primary" href="<?= h(crm_url('contatti', ['nuovo' => 1])) ?>">+ Nuovo contatto</a><?php if (crm_admin()): ?> <a class="btn btn-secondary" href="<?= h(crm_url('importa')) ?>">Importa da un file</a><?php endif; ?></div></div>
+<div class="crm-testa-elenco"><p class="hint">Tutte le persone: quelle della newsletter e quelle entrate dal CRM sono le stesse.</p><div class="crm-azioni-riga"><a class="btn btn-primary" href="<?= h(crm_url('contatti', ['nuovo' => 1])) ?>">+ Nuovo contatto</a><?php if (crm_admin()): ?> <a class="btn btn-secondary" href="newsletter-importa.php" id="crm-importa">Importa da un file</a><?php endif; ?></div></div>
 <form method="get" class="form-card crm-filtri" id="crm-filtri" role="search">
   <h3>Cerca e filtra</h3>
   <input type="hidden" name="a" value="crm"><input type="hidden" name="p" value="contatti">
@@ -325,7 +325,8 @@ $filtrato = array_filter(array_diff_key($f, ['pagina' => 1, 'ordine' => 1])) !==
 <?php if (!$el['righe']): ?>
 <p class="crm-vuoto"><?= $filtrato ? 'Nessun contatto con questi filtri: prova a toglierne qualcuno, o cerca una parola più corta.' : (crm_admin() ? 'Ancora nessun contatto: crea il primo con "Nuovo contatto".' : 'Ancora nessun contatto tuo: crea il primo con "Nuovo contatto", oppure chiedi all\'amministratore di assegnartene.') ?></p>
 <?php else: ?>
-<p class="hint"><?= (int)$el['totale'] ?> contatti &middot; <a href="<?= h(crm_url('contatti', array_filter(array_diff_key($f, ['pagina' => 1])) + ['esporta' => 1])) ?>" id="crm-esporta">Esporta in CSV<?= $filtrato ? ' (con questi filtri)' : '' ?></a></p>
+<p class="hint"><?= (int)$el['totale'] ?> contatti<?php if (crm_admin()): ?> &middot; <a href="newsletter-contatti.php?esporta=1" id="crm-esporta">Esporta in CSV</a> (da Newsletter e form, con le colonne del CRM; per esportare solo una parte, un segmento con i campi del CRM)<?php endif; ?></p>
+
 <div class="admin-table-wrap"><table class="crm-tabella" id="crm-elenco">
   <thead><tr><th>Persona</th><th>Azienda</th><th>Fase</th><th>Punteggio</th><th>Newsletter</th><?php if (crm_admin()): ?><th>Commerciale</th><?php endif; ?></tr></thead>
   <tbody><?php foreach ($el['righe'] as $r): ?>

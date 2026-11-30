@@ -21,7 +21,11 @@ return [
         'persone' => __DIR__ . '/includes/admin-persone.php',
         'impostazioni' => __DIR__ . '/includes/admin-impostazioni.php',
     ],
+    // 2.51.0: l'Agenda si apre anche agli altri ruoli degli addon (il Commerciale del CRM): ci vedono solo le voci che gli
+    // addon gli danno con il filtro agenda_voci (le loro attività), mai le prenotazioni, che restano dell'amministratore.
+    'pannello_ruoli' => ['*' => ['agenda']],
     'menu' => [[
+
         'nome' => 'Prenotazioni', 'url' => $pag('agenda'), 'icona' => 'calendario-spunta', 'admin' => true, 'dopo' => 'Newsletter e form',
         'attivo' => array_map($pag, $pagine),
         'sotto' => [

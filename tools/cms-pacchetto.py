@@ -218,6 +218,11 @@ TOLTI += ['docs/immagini/manuale-uso/07-senza-alt.jpg']
 # 2.49.0: tolto l'addon CRM Ads Evolution (decisione di Danilo, 30 novembre 2026: "Ads Evolution sparisce"). La dashboard,
 # una volta, lo spegne e toglie impostazioni e coda (admin/index.php); qui i suoi file spariscono dai siti che si aggiornano.
 TOLTI += ['addon/crm-ads-evolution/modulo.php', 'addon/crm-ads-evolution/includes/crm.php', 'addon/crm-ads-evolution/includes/admin-collegamento.php']
+# 2.51.0: nel CRM niente doppioni (regola di Danilo, 30 novembre 2026): la pagina Importa del CRM non c'è più (si importa da
+# Newsletter e form, con le colonne del CRM), "Compiti" è diventata "Attività" (admin-attivita.php; il vecchio indirizzo lo
+# serve admin-rimandi.php). Le tabelle crm_importazioni e crm_import_voci le toglie crm_tabelle_ok() alla prima pagina del CRM.
+TOLTI += ['addon/crm/includes/admin-importa.php', 'addon/crm/includes/admin-compiti.php']
+
 
 
 PONTE = 'moduli/plume-motore'  # 2.41.1: il ponte del motore degli aggiornamenti

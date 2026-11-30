@@ -83,13 +83,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: newsletter-importa.php?id=' . $id . '&passo=3'); exit;
     }
     if ($azione === 'liste') {
-        $e = newsletter_importa_salva_liste($id, (array)($_POST['liste'] ?? []), (string)($_POST['lista_nuova'] ?? ''), (int)($_POST['cartella'] ?? 0));
+        $e = newsletter_importa_salva_liste($id, (array)($_POST['liste'] ?? []), (string)($_POST['lista_nuova'] ?? ''), (int)($_POST['cartella'] ?? 0), is_string($_POST['modo'] ?? null) ? $_POST['modo'] : 'newsletter');
         if ($e !== '') { $_SESSION['nli_errori'] = ['liste' => $e]; flash('error', $e); header('Location: newsletter-importa.php?id=' . $id . '&passo=3'); exit; }
         header('Location: newsletter-importa.php?id=' . $id . '&passo=4'); exit;
     }
     if ($azione === 'conferma') {
         $e = newsletter_importa_conferma($id, (array)($_POST['opz'] ?? []), !empty($_POST['consenso']));
-        if ($e !== '') { $_SESSION['nli_errori'] = ['consenso' => $e]; flash('error', $e); header('Location: newsletter-importa.php?id=' . $id . '&passo=4'); exit; }
+        if ($e !== '') { $_SESSION['nli_errori'] = [str_starts_with($e, 'Scrivi da dove') ? 'fonte' : 'consenso' => $e]; flash('error', $e); header('Location: newsletter-importa.php?id=' . $id . '&passo=4'); exit; }
         // I file piccoli finiscono subito; quelli grandi continuano a giri (questa pagina, poi il cron).
         try { newsletter_lavori_giro(8); } catch (Throwable $x) { error_log('importa: ' . $x->getMessage()); }
         header('Location: newsletter-importa.php?id=' . $id); exit;
@@ -115,6 +115,12 @@ $passi = [1 => 'Carica', 2 => 'Abbina i dati', 3 => 'Scegli la lista', 4 => 'Con
 $attrImp = newsletter_importa_attributi();
 $tipiNuovi = array_intersect_key(NL_ATTR_TIPI, array_flip(['text', 'float', 'date', 'boolean']));
 $nomiListe = array_column(newsletter_liste(), 'nome', 'id');
+// 2.51.0: i campi, i modi d'entrata e le opzioni che aggiungono gli addon accesi (il CRM). Senza addon la pagina è quella di prima.
+$extraImp = newsletter_importa_extra();
+$modiImp = newsletter_importa_modi();
+$opzImp = newsletter_importa_opzioni_extra();
+$modoImp = $imp ? (string)($imp['opzioni']['modo'] ?? 'newsletter') : 'newsletter';
+if ($modoImp !== 'newsletter' && !isset($modiImp[$modoImp])) $modoImp = 'newsletter';
 $erroreCampo = fn(string $k, string $idc) => isset($errori[$k]) ? '<p class="errore-campo" id="' . h($idc) . '-err" role="alert">' . h($errori[$k]) . '</p>' : '';
 
 require_once __DIR__ . '/includes/admin-header.php';
@@ -200,6 +206,9 @@ require_once __DIR__ . '/includes/admin-header.php';
               <option value="_CONSENSO"<?= $sc === '_CONSENSO' ? ' selected' : '' ?>>Data del consenso</option>
             </optgroup>
             <option value="_TAG"<?= $sc === '_TAG' ? ' selected' : '' ?>>Tag (più tag separati da virgola o punto e virgola)</option>
+            <?php foreach (array_unique(array_column($extraImp, 'gruppo')) as $gr): ?><optgroup label="<?= h($gr) ?>">
+              <?php foreach ($extraImp as $xk => $xc): if ($xc['gruppo'] !== $gr) continue; ?><option value="<?= h($xk) ?>"<?= $sc === $xk ? ' selected' : '' ?>><?= h($xc['etichetta']) ?></option><?php endforeach; ?>
+            </optgroup><?php endforeach; ?>
             <option value="_NUOVO"<?= $sc === '_NUOVO' ? ' selected' : '' ?>>Crea un nuovo attributo...</option>
           </select>
           <div class="nli-nuovo" data-nli-nuovo<?= $sc === '_NUOVO' ? '' : ' hidden' ?>>
@@ -227,7 +236,18 @@ require_once __DIR__ . '/includes/admin-header.php';
 <form method="post" class="form-card nli-largo" id="nli-liste">
   <?= csrf_field() ?><input type="hidden" name="azione" value="liste">
   <h3>Passo 3: scegli la lista</h3><input type="hidden" name="id" value="<?= $id ?>">
-  <p class="hint" style="margin-top:0">I contatti del file entrano nelle liste che spunti (anche più di una), oppure in una lista nuova. Chi c'è già entra anche lui, senza diventare un doppione.</p>
+  <?php if ($modiImp): /* 2.51.0: il consenso, prima delle liste */ ?>
+  <fieldset class="nlk-scelte nli-modo-consenso" id="nli-modo">
+    <legend>Questi contatti hanno dato il consenso a ricevere la newsletter?</legend>
+    <label><input type="radio" name="modo" value="newsletter"<?= $modoImp === 'newsletter' ? ' checked' : '' ?> aria-describedby="nli-modo-nl"> Sì: entrano nelle liste che scegli qui sotto</label>
+    <p class="hint" id="nli-modo-nl">Al passo dopo confermi il consenso e scrivi da dove viene (per esempio: modulo della fiera). Resta nel registro di ogni contatto nuovo.</p>
+    <?php foreach ($modiImp as $mk => $mm): ?>
+    <label><input type="radio" name="modo" value="<?= h($mk) ?>"<?= $modoImp === $mk ? ' checked' : '' ?> aria-describedby="nli-modo-<?= h($mk) ?>"> <?= h($mm['etichetta']) ?></label>
+    <p class="hint" id="nli-modo-<?= h($mk) ?>"><?= h($mm['aiuto']) ?></p>
+    <?php endforeach; ?>
+  </fieldset>
+  <?php endif; ?>
+  <p class="hint" style="margin-top:0">I contatti del file entrano nelle liste che spunti (anche più di una), oppure in una lista nuova. Chi c'è già entra anche lui, senza diventare un doppione.<?= $modiImp ? ' Senza consenso alla newsletter le liste non servono: puoi lasciarle tutte vuote.' : '' ?></p>
   <?php if (isset($errori['liste'])): ?><p class="errore-campo" id="nli-liste-err" role="alert"><?= h($errori['liste']) ?></p><?php endif; ?>
   <?php foreach ($cartelle as $c): if (!$c['liste']) continue; ?>
   <fieldset class="nlk-scelte"<?= isset($errori['liste']) ? ' aria-describedby="nli-liste-err"' : '' ?>>
@@ -254,19 +274,37 @@ require_once __DIR__ . '/includes/admin-header.php';
   <dl class="nli-riepilogo">
     <div><dt>Da dove</dt><dd><?= $imp['origine'] === 'incolla' ? 'Testo incollato' : h(newsletter_4byte_fuori($imp['nome_file'])) ?></dd></div>
     <div><dt>Righe di contatti</dt><dd><?= (int)$imp['righe'] ?></dd></div>
-    <div><dt>Attributi che si importano</dt><dd><?= h(implode(', ', array_map(fn($n) => $n === '_CONSENSO' ? 'data del consenso' : ($n === '_TAG' ? 'tag' : $n), $abbinati))) ?></dd></div>
-    <div><dt>Liste</dt><dd><?= h(implode(', ', array_map(fn($l) => newsletter_4byte_fuori((string)($nomiListe[$l] ?? '')), $imp['liste']))) ?></dd></div>
+    <div><dt>Attributi che si importano</dt><dd><?= h(implode(', ', array_map('newsletter_importa_nome_campo', $abbinati))) ?></dd></div>
+    <div><dt>Liste</dt><dd><?= $imp['liste'] ? h(implode(', ', array_map(fn($l) => newsletter_4byte_fuori((string)($nomiListe[$l] ?? '')), $imp['liste']))) : 'nessuna' ?></dd></div>
+    <?php if ($modiImp): ?><div><dt>Consenso alla newsletter</dt><dd><?= $modoImp === 'newsletter' ? 'sì' : h($modiImp[$modoImp]['etichetta']) ?></dd></div><?php endif; ?>
   </dl>
+  <?php if ($opzImp): /* 2.51.0: le opzioni degli addon (per esempio il commerciale del CRM) */
+    $oex = (array)($o['extra'] ?? []);
+    foreach (array_unique(array_column($opzImp, 'gruppo')) as $gr): ?>
+  <fieldset class="nlk-scelte nli-opzioni nli-opzioni-extra">
+    <legend><?= h($gr) ?></legend>
+    <?php foreach ($opzImp as $ok => $oc): if ($oc['gruppo'] !== $gr) continue; $idc = 'nli-x-' . $ok; ?>
+    <?php if ($oc['tipo'] === 'casella'): ?>
+    <label><input type="checkbox" name="opz[extra][<?= h($ok) ?>]" value="1"<?= !empty($oex[$ok]) ? ' checked' : '' ?><?= $oc['aiuto'] !== '' ? ' aria-describedby="' . h($idc) . '-a"' : '' ?>> <?= h($oc['etichetta']) ?></label>
+    <?php else: ?>
+    <div class="form-group"><label for="<?= h($idc) ?>"><?= h($oc['etichetta']) ?></label><select id="<?= h($idc) ?>" name="opz[extra][<?= h($ok) ?>]"<?= $oc['aiuto'] !== '' ? ' aria-describedby="' . h($idc) . '-a"' : '' ?>><?php foreach ($oc['opzioni'] as $ov => $oe): ?><option value="<?= h((string)$ov) ?>"<?= (string)($oex[$ok] ?? '') === (string)$ov ? ' selected' : '' ?>><?= h($oe) ?></option><?php endforeach; ?></select></div>
+    <?php endif; ?>
+    <?php if ($oc['aiuto'] !== ''): ?><p class="hint" id="<?= h($idc) ?>-a"><?= h($oc['aiuto']) ?></p><?php endif; ?>
+    <?php endforeach; ?>
+  </fieldset>
+  <?php endforeach; endif; ?>
   <fieldset class="nlk-scelte nli-opzioni">
     <legend>Opzioni</legend>
     <label><input type="checkbox" name="opz[aggiorna]" value="1" data-nli-aggiorna<?= $o['aggiorna'] ? ' checked' : '' ?> aria-describedby="nli-o1"> Aggiorna gli attributi dei contatti che ci sono già</label>
     <p class="hint" id="nli-o1">Spenta: chi c'è già resta com'è ed entra soltanto nelle liste scelte.</p>
     <label><input type="checkbox" name="opz[vuote]" value="1" data-nli-vuote<?= $o['vuote'] ? ' checked' : '' ?><?= $o['aggiorna'] ? '' : ' disabled' ?> aria-describedby="nli-o2"> Importa le celle vuote per cancellare i valori che ci sono</label>
     <p class="hint" id="nli-o2">Solo con l'aggiornamento acceso: una cella vuota nel file svuota quell'attributo nel contatto. Spenta, le celle vuote non toccano niente.</p>
+    <?php if ($modoImp === 'newsletter'): ?>
     <label><input type="checkbox" name="opz[nera]" value="1"<?= $o['nera'] ? ' checked' : '' ?> aria-describedby="nli-o3"> Metti in lista nera email tutti i contatti del file</label>
     <p class="hint" id="nli-o3">Per importare una lista di indirizzi che non devono ricevere niente (per esempio chi si è disiscritto da un altro servizio). Motivo: messo in lista nera con un'importazione.</p>
     <label><input type="checkbox" name="opz[flussi]" value="1"<?= $o['flussi'] ? ' checked' : '' ?> aria-describedby="nli-o4"> Fai partire le automazioni delle liste per i contatti importati</label>
     <p class="hint" id="nli-o4">Spenta di partenza: chi entra con un'importazione non riceve le email di benvenuto delle automazioni.</p>
+    <?php endif; ?>
   </fieldset>
   <?php if (in_array('_TAG', $imp['mappatura'], true)): /* 2.23.0 */ ?>
   <fieldset class="nlk-scelte nli-opzioni" id="nli-tag">
@@ -277,12 +315,22 @@ require_once __DIR__ . '/includes/admin-header.php';
     <p class="hint" id="nli-t2">Il contatto tiene solo i tag scritti nel file. Una cella vuota non toglie niente. I contatti nuovi ricevono i tag del file in tutti e due i casi; i tag nuovi nascono da soli. L'innesco «Riceve un tag» parte solo con la spunta delle automazioni qui sopra.</p>
   </fieldset>
   <?php endif; ?>
-  <p class="nl-avviso" role="note"><b>Attenzione:</b> alcune di queste opzioni sovrascrivono i dati dei contatti che ci sono già o li mettono in lista nera, e non si torna indietro.</p>
+  <p class="nl-avviso" role="note"><b>Attenzione:</b> alcune di queste opzioni sovrascrivono i dati dei contatti che ci sono già<?= $modoImp === 'newsletter' ? ' o li mettono in lista nera' : '' ?>, e non si torna indietro.</p>
+  <?php if ($modoImp !== 'newsletter'): /* 2.51.0: senza consenso alla newsletter */ ?>
+  <p class="nl-avviso nli-senza-nl" role="note" id="nli-senza-nl"><b>Senza newsletter:</b> <?= h($modiImp[$modoImp]['aiuto']) ?></p>
+  <?php else: ?>
+  <?php if ($modiImp): ?>
+  <div class="form-group nli-fonte<?= isset($errori['fonte']) ? ' sbagliato' : '' ?>"><label for="nli-fonte">Da dove viene il consenso</label>
+    <input type="text" id="nli-fonte" name="opz[fonte]" maxlength="190" value="<?= h((string)($o['fonte'] ?? '')) ?>" placeholder="per esempio: modulo cartaceo della fiera di marzo 2026" aria-describedby="nli-fonte-aiuto<?= isset($errori['fonte']) ? ' nli-fonte-err' : '' ?>"<?= isset($errori['fonte']) ? ' aria-invalid="true"' : '' ?>>
+    <p class="hint" id="nli-fonte-aiuto">Si scrive nel registro del consenso di ogni contatto nuovo, con il numero di questa importazione.</p>
+    <?php if (isset($errori['fonte'])): ?><p class="errore-campo" id="nli-fonte-err" role="alert"><?= h($errori['fonte']) ?></p><?php endif; ?></div>
+  <?php endif; ?>
   <div class="nli-consenso<?= isset($errori['consenso']) ? ' sbagliato' : '' ?>">
     <label><input type="checkbox" name="consenso" value="1" required aria-describedby="nli-consenso-aiuto<?= isset($errori['consenso']) ? ' nli-consenso-err' : '' ?>"<?= isset($errori['consenso']) ? ' aria-invalid="true"' : '' ?>> Confermo che questi contatti hanno dato il loro consenso esplicito a ricevere le mie email</label>
     <p class="hint" id="nli-consenso-aiuto">Si mandano email solo a chi ha dato un consenso esplicito. Il consenso si segna nel registro di ogni contatto nuovo, con il numero di questa importazione.</p>
     <?php if (isset($errori['consenso'])): ?><p class="errore-campo" id="nli-consenso-err" role="alert"><?= h($errori['consenso']) ?></p><?php endif; ?>
   </div>
+  <?php endif; ?>
   <div class="nl-riga"><a class="btn btn-secondary" href="newsletter-importa.php?id=<?= $id ?>&amp;passo=3">Indietro: scegli la lista</a><button class="btn btn-primary" type="submit">Conferma l'importazione</button></div>
 </form>
 
@@ -302,7 +350,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <div class="form-card nli-largo" id="nli-resoconto">
   <h3>Resoconto dell'importazione</h3>
   <?php if ($imp['stato'] === 'errore'): ?><p class="errore-campo" role="alert">L'importazione si è fermata: <?= h($imp['errore']) ?> Le righe fatte prima dell'errore sono entrate; per le altre rifai l'importazione con lo stesso file (chi c'è già non diventa un doppione).</p><?php endif; ?>
-  <p class="hint" style="margin-top:0"><?= h(date('d/m/Y H:i', strtotime($imp['creato']))) ?>, <?= $imp['origine'] === 'incolla' ? 'testo incollato' : 'file «' . h(newsletter_4byte_fuori($imp['nome_file'])) . '»' ?>, <?= (int)$imp['righe'] ?> righe. Liste: <?= h(implode(', ', array_map(fn($l) => newsletter_4byte_fuori((string)($nomiListe[$l] ?? 'lista eliminata')), $imp['liste']))) ?>.</p>
+  <p class="hint" style="margin-top:0"><?= h(date('d/m/Y H:i', strtotime($imp['creato']))) ?>, <?= $imp['origine'] === 'incolla' ? 'testo incollato' : 'file «' . h(newsletter_4byte_fuori($imp['nome_file'])) . '»' ?>, <?= (int)$imp['righe'] ?> righe. Liste: <?= $imp['liste'] ? h(implode(', ', array_map(fn($l) => newsletter_4byte_fuori((string)($nomiListe[$l] ?? 'lista eliminata')), $imp['liste']))) : 'nessuna' ?>.<?= ($imp['opzioni']['modo'] ?? 'newsletter') !== 'newsletter' ? ' Senza consenso alla newsletter: i contatti nuovi non ricevono niente finché non si iscrivono.' : ((string)($imp['opzioni']['fonte'] ?? '') !== '' ? ' Fonte del consenso: ' . h((string)$imp['opzioni']['fonte']) . '.' : '') ?></p>
   <dl class="nlk-numeri">
     <div><dt>Nuovi</dt><dd><?= (int)$imp['nuovi'] ?></dd></div>
     <div><dt>Aggiornati</dt><dd><?= (int)$imp['aggiornati'] ?></dd></div>
@@ -316,6 +364,8 @@ require_once __DIR__ . '/includes/admin-header.php';
     <?php if ((int)($d['soppressi'] ?? 0)): ?><li><?= (int)$d['soppressi'] === 1 ? '1 persona aveva' : (int)$d['soppressi'] . ' persone avevano' ?> chiesto di cancellare i loro dati: non si importano.</li><?php endif; ?>
     <?php if ((int)($d['ext'] ?? 0)): ?><li><?= (int)$d['ext'] === 1 ? '1 riga' : (int)$d['ext'] . ' righe' ?> con un identificativo esterno già di un altro contatto.</li><?php endif; ?>
     <?php if ($imp['opzioni']['nera']): ?><li>Tutti i contatti del file sono in lista nera (motivo: importazione).</li><?php endif; ?>
+    <?php foreach ((array)($d['avvisi'] ?? []) as $av => $quante): /* 2.51.0: gli avvisi delle funzioni in più (il CRM) */ ?><li class="nli-avviso-extra"><?= (int)$quante === 1 ? '1 riga' : (int)$quante . ' righe' ?>: <?= h((string)$av) ?>.</li><?php endforeach; ?>
+
   </ul>
   <div class="nl-riga">
     <?php if ($imp['scarti_file'] !== ''): ?><a class="btn btn-secondary" href="newsletter-importa.php?id=<?= $id ?>&amp;scarica=scarti">Scarica le righe scartate (CSV)</a><?php endif; ?>

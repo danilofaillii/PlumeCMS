@@ -386,7 +386,7 @@ function nl_flusso_riga(array $f): array {
     $f['stato'] = isset(NL_AUT_STATI[$f['stato'] ?? '']) ? $f['stato'] : ((int)$f['attivo'] ? 'attiva' : 'inattiva');
     $f['inneschi'] = nl_inneschi_validi(json_decode((string)($f['inneschi'] ?? ''), true) ?: [['tipo' => (string)$f['innesco'], 'id' => (int)$f['innesco_id']]]);
     $u = json_decode((string)($f['uscita'] ?? ''), true);
-    $f['uscita'] = ['disiscritto' => !empty($u['disiscritto']), 'segmento' => max(0, (int)($u['segmento'] ?? 0))];
+    $f['uscita'] = ['disiscritto' => !empty($u['disiscritto']), 'segmento' => max(0, (int)($u['segmento'] ?? 0)), 'risponde' => !empty($u['risponde'])]; // 2.51.0: risponde
     $f['tag'] = newsletter_4byte_fuori((string)($f['tag'] ?? ''));
     return $f;
 }
@@ -561,7 +561,69 @@ function nl_email_extra(array $d, callable $s, callable $int): array {
         // lo rimette sempre da quello già salvato o dal modello, quindi quello del browser non conta.
         'html' => is_string($d['html'] ?? null) ? mb_substr($d['html'], 0, 1500000) : '',
         'modello' => $int('modello', 0, 1000000), 'mittente_id' => $int('mittente_id', 0, 1000000),
+        // 2.51.0: "Manda come email personale" (un addon la manda, filtro automazioni_email_personale: il CRM, dal commerciale).
+        'personale' => $int('personale', 0, 1),
         'orario' => in_array($orario, ['ora', 'migliore'], true) ? $orario : 'subito', 'ora' => $int('ora', 0, 23, 10)];
+}
+
+/**
+ * 2.51.0: chi manda l'email personale di un passo Email (filtro automazioni_email_personale): un addon acceso (il CRM) che
+ * risponde con etichetta, aiuto e 'manda' (una funzione: riceve flusso, nodo, iscritto, email, oggetto, testo, uscita e
+ * ritorna ['esito' => ok|saltato|rimbalzo|errore, 'testo' => ...]). Nessuno: null, e la scelta non compare sulla tela.
+ */
+function nl_email_personale(): ?array {
+    if (!function_exists('cms_filtro')) return null;
+    try { $p = cms_filtro('automazioni_email_personale', null); } catch (Throwable $e) { error_log('automazioni_email_personale: ' . $e->getMessage()); return null; }
+    if (!is_array($p) || !is_callable($p['manda'] ?? null) || !is_string($p['etichetta'] ?? null)) return null;
+    return ['etichetta' => mb_substr($p['etichetta'], 0, 120), 'aiuto' => mb_substr((string)($p['aiuto'] ?? ''), 0, 800), 'manda' => $p['manda']];
+}
+
+/**
+ * 2.51.0: la regola d'uscita "Esce se risponde" c'è solo se un addon legge le risposte (filtro automazioni_risposte: un testo
+ * che spiega da dove, per esempio "la casella collegata al CRM"). Vuoto: la casella non compare.
+ */
+function nl_risposte_fonte(): string {
+    if (!function_exists('cms_filtro')) return '';
+    try { $t = cms_filtro('automazioni_risposte', ''); } catch (Throwable $e) { error_log('automazioni_risposte: ' . $e->getMessage()); return ''; }
+    return is_string($t) ? mb_substr($t, 0, 200) : '';
+}
+
+/**
+ * 2.51.0: un contatto ha risposto a un'email (lo dice un addon, per esempio il CRM che legge la sua casella). Fa uscire il
+ * contatto da ogni automazione con la regola "Esce se risponde" in cui sta camminando. Ritorna i nomi delle automazioni lasciate.
+ */
+function newsletter_flussi_risposta(int $iscritto, string $perche = 'ha risposto'): array {
+    if ($iscritto <= 0) return [];
+    newsletter_flussi_schema();
+    $st = db()->prepare('SELECT c.id, c.flusso_id, c.passo, f.uscita, f.nome FROM ' . tbl('newsletter_corsi') . ' c JOIN ' . tbl('newsletter_flussi') . " f ON f.id = c.flusso_id WHERE c.iscritto_id = ? AND c.stato = 'attivo'");
+    $st->execute([$iscritto]);
+    $usciti = [];
+    foreach ($st->fetchAll() as $c) {
+        $u = json_decode((string)$c['uscita'], true);
+        if (empty($u['risponde'])) continue;
+        if (nl_corso_chiudi((int)$c['id'], 'tolto', 'esce: ' . mb_substr($perche, 0, 100), (int)$c['flusso_id'], $iscritto, (int)$c['passo'])) $usciti[] = newsletter_4byte_fuori((string)$c['nome']);
+    }
+    return $usciti;
+}
+
+/** 2.51.0: il testo semplice di un'email personale: il corpo dell'editor senza HTML, con {nome} e gli attributi della persona. */
+function nl_testo_personale(string $corpo, array $iscritto): string {
+    $t = $corpo;
+    if (str_contains($t, '<')) {
+        // Un link diventa "testo (indirizzo)": nel testo semplice l'indirizzo resta scritto per intero, senza tracciamento.
+        $t = preg_replace_callback('~<a\s[^>]*href\s*=\s*["\']([^"\']{1,1000})["\'][^>]*>(.*?)</a>~is', function ($m) {
+            $url = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $testo = trim(html_entity_decode(strip_tags($m[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if (!preg_match('~^(https?://|mailto:|tel:)~i', $url)) return $m[2];
+            return htmlspecialchars($testo === '' || $testo === $url || 'mailto:' . $testo === $url ? $url : $testo . ' (' . $url . ')', ENT_QUOTES, 'UTF-8');
+        }, $t) ?? $t;
+        $t = preg_replace(['~<br\s*/?>~i',
+ '~</(p|div|h[1-6]|li|blockquote)>~i', '~<li[^>]*>~i'], ["\n", "\n\n", '- '], $t) ?? $t;
+        $t = html_entity_decode(strip_tags($t), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    $t = newsletter_4byte_fuori(newsletter_personalizza($t, $iscritto, false));
+    $t = preg_replace("/[ \t]+\n/", "\n", $t) ?? $t;
+    return trim(preg_replace("/\n{3,}/", "\n\n", $t) ?? $t);
 }
 
 /** Il nodo con questo id, o null. */
@@ -664,6 +726,12 @@ function newsletter_flusso_salva(int $id, array $d): int {
                     $dn['modello'] = 0;
                 }
                 if ($dn['editor'] === 'html' && trim($dn['html']) === '') $dn['editor'] = 'semplice';
+                // 2.51.0: l'email personale è testo semplice e la manda un addon acceso.
+                if ($dn['personale']) {
+                    if (!nl_email_personale()) throw new RuntimeException("L'email $dove è un'email personale, che manda una funzione adesso spenta (Impostazioni, Addon): riaccendila, oppure togli la spunta «personale».");
+                    if ($dn['editor'] !== 'semplice') throw new RuntimeException("L'email $dove è un'email personale: scegli «Testo semplice» come contenuto (l'email personale parte senza grafica).");
+                    if (trim(strip_tags($dn['corpo'])) === '') throw new RuntimeException("L'email $dove è un'email personale senza testo: scrivilo.");
+                }
                 if ($dn['oggetto'] === '' && $dn['editor'] !== 'modello') throw new RuntimeException("L'email $dove è senza oggetto: aprila e scrivilo.");
                 break;
             case 'percento':
@@ -724,7 +792,7 @@ function newsletter_flusso_salva(int $id, array $d): int {
     $ore = max(0, min(8760, (int)($d['rientro_attesa'] ?? 0)));
     $rientro = !empty($d['rientro']) ? 1 : 0;
     if ($rientro && $ore < 1) $ore = 1; // almeno un'ora: due automazioni non si rimbalzano un contatto a ogni giro
-    $uscita = ['disiscritto' => !empty($d['uscita_disiscritto']), 'segmento' => max(0, (int)($d['uscita_segmento'] ?? 0))];
+    $uscita = ['disiscritto' => !empty($d['uscita_disiscritto']), 'segmento' => max(0, (int)($d['uscita_segmento'] ?? 0)), 'risponde' => !empty($d['uscita_risponde'])];
     if ($uscita['segmento'] && function_exists('newsletter_segmento') && !newsletter_segmento($uscita['segmento'])) $uscita['segmento'] = 0;
     $tag = implode(', ', array_slice(array_values(array_unique(array_filter(array_map(fn($t) => mb_substr(trim(strip_tags($t)), 0, 40), explode(',', is_scalar($d['tag'] ?? null) ? (string)$d['tag'] : ''))))), 0, 5));
     // Le colonne sono utf8 a tre byte: un'emoji nel nome o nell'oggetto farebbe rifiutare la riga (o la taglierebbe).
@@ -1162,7 +1230,40 @@ function nl_corso_scorri(array $f, array $r, array &$conto, array &$log, bool $s
         if ($d['orario'] !== 'subito' && !$inviaOra) { $ferma(nl_email_quando($d, $iscritto), 'orario'); return; }
         if ($conto['inviate'] >= $conto['posti']) { $ferma(time(), $inviaOra ? 'orario' : null); return; } // resta dov'è, al prossimo giro
         $inviaOra = false;
+        if (!empty($d['personale'])) {
+            // 2.51.0: l'email personale la manda un addon (il CRM: dal commerciale, testo semplice, senza pixel né link tracciati).
+            // Le regole delle automazioni valgono come per le altre email: si arriva qui solo per chi è iscritto (non $soloAzioni).
+            $prov = nl_email_personale();
+            if (!$prov) { nl_registro($fid, $corso, $iscritto, $nodoId, 'email', 'email personale non mandata: la funzione che la manda è spenta'); if (!$vai('poi')) return; continue; }
+            $isc = ['id' => $iscritto, 'nome' => $r['nome'], 'email' => $r['email']];
+            try {
+                $e = ($prov['manda'])(['flusso' => ['id' => $fid, 'nome' => (string)$f['nome']], 'nodo' => $nodoId, 'iscritto' => $iscritto, 'email' => (string)$r['email'],
+                    'oggetto' => trim(newsletter_4byte_fuori(newsletter_personalizza((string)$d['oggetto'], $isc, false))), 'testo' => nl_testo_personale((string)$d['corpo'], $isc),
+                    'uscita' => function_exists('newsletter_link_uscita') ? newsletter_link_uscita($iscritto, ['f' => $fid, 'p' => $nodoId]) : '']);
+            } catch (Throwable $x) { error_log('automazioni, email personale: ' . $x->getMessage()); $e = ['esito' => 'errore', 'testo' => 'email personale non riuscita: ' . mb_substr($x->getMessage(), 0, 150)]; }
+            $esito = is_array($e) ? (string)($e['esito'] ?? 'errore') : 'errore';
+            $testoE = is_array($e) ? mb_substr((string)($e['testo'] ?? ''), 0, 250) : '';
+            if ($esito === 'rimbalzo') {
+                nl_corso_chiudi($corso, 'fermato', 'indirizzo rifiutato dal server di posta', $fid, $iscritto, $nodoId);
+                newsletter_evento_interno('rimbalzo', 0, $fid, $nodoId, $iscritto);
+                $log[] = 'automazione ' . $f['nome'] . ': email personale, indirizzo rifiutato';
+                return;
+            }
+            if ($esito === 'errore') { $log[] = 'automazione ' . $f['nome'] . ': ' . $testoE; $ferma(time() + 600, null); return; } // riprova fra 10 minuti
+            if ($esito === 'saltato') { nl_registro($fid, $corso, $iscritto, $nodoId, 'email', $testoE); if (!$vai('poi')) return; continue; }
+            $conto['inviate']++;
+            db()->prepare('UPDATE ' . tbl('newsletter_flussi') . ' SET inviate = inviate + 1 WHERE id = ?')->execute([$fid]);
+            nl_conta($fid, $nodoId, 'inviate');
+            nl_registro($fid, $corso, $iscritto, $nodoId, 'email', $testoE !== '' ? $testoE : 'email personale mandata');
+            if (function_exists('newsletter_storia_scrivi')) newsletter_storia_scrivi($iscritto, 'flusso_email', $f['nome'] . ' (email personale): ' . newsletter_4byte_fuori((string)$d['oggetto']), $fid);
+            // Niente aperture né clic da ascoltare (non è tracciata): se l'email aspetta una reazione, passato il tempo esce da "Se non fa niente".
+            $ascolta = $d['ascolto'] > 0 && newsletter_flusso_arrivo($g, $nodoId, 'nessuna') !== null;
+            if ($ascolta) { $ferma(time() + $d['ascolto'] * 60, 'email'); return; }
+            if (!$vai('poi')) return;
+            continue;
+        }
         [$oggetto, $html, $intest] = newsletter_email(nl_email_campagna($f, $d), ['id' => $iscritto, 'nome' => $r['nome'], 'email' => $r['email']], ['f' => $fid, 'p' => $nodoId]);
+
         $partita = posta_invia($r['email'], $oggetto, $html, $intest, 'flusso');
         newsletter_esito_invio($iscritto);
         if (!$partita && posta_esito() === 'rimbalzo') {

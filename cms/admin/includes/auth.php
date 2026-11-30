@@ -119,7 +119,10 @@ function auth_addon_ruolo_puo(string $ruolo, string $addon, string $pagina): boo
     if (!function_exists('cms_modulo') || !preg_match('/^[a-z][a-z0-9_-]{0,40}$/', $addon) || !preg_match('/^[a-z][a-z0-9_-]{0,40}$/', $pagina)) return false;
     $m = cms_modulo($addon);
     if (!$m || empty($m['addon']) || empty($m['pannello'][$pagina])) return false;
-    return in_array($pagina, (array)($m['pannello_ruoli'][$ruolo] ?? []), true);
+    // 2.51.0: la chiave '*' dà la pagina a ogni ruolo di un addon (l'Agenda delle Prenotazioni: chi non è amministratore ci
+    // vede solo le voci che gli danno gli addon, per esempio le sue attività del CRM, mai le prenotazioni).
+    return in_array($pagina, (array)($m['pannello_ruoli'][$ruolo] ?? []), true) || in_array($pagina, (array)($m['pannello_ruoli']['*'] ?? []), true);
+
 }
 
 /** La pagina di partenza di un ruolo di un addon ('' se nessun addon acceso la dà). */
