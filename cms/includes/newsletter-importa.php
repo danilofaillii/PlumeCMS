@@ -414,7 +414,8 @@ function newsletter_importa_extra(): array {
 /**
  * I modi d'entrata in più (filtro newsletter_importa_modi), oltre a quello della newsletter (consenso confermato da chi importa).
  * Ogni modo: etichetta, aiuto, stato dei contatti nuovi (mai 'attivo', mai uno della lista nera), fonte, nota per la storia.
- * Con un modo in più il passo 3 chiede se i contatti hanno dato il consenso; il passo 4 chiede la fonte del consenso.
+ * Con un modo in più il passo 3 chiede se i contatti hanno dato il consenso; il passo 4 offre il campo della fonte del consenso
+ * (facoltativo: la conferma del consenso resta la casella di sempre).
  */
 function newsletter_importa_modi(): array {
     $x = [];
@@ -555,7 +556,6 @@ function newsletter_importa_conferma(int $id, array $opz, bool $consenso): strin
     $fonte = trim(newsletter_testo_pulito(is_string($opz['fonte'] ?? null) ? $opz['fonte'] : '', 190));
     if ($modo === 'newsletter') {
         if (!$consenso) return 'Spunta la casella del consenso: si importano solo contatti che hanno dato il consenso a ricevere le tue email.';
-        if ($modi && $fonte === '') return 'Scrivi da dove viene il consenso (per esempio: modulo cartaceo della fiera di marzo 2026): resta nel registro di ogni contatto nuovo.';
     }
     $o = ['aggiorna' => !empty($opz['aggiorna']), 'nera' => !empty($opz['nera']), 'flussi' => !empty($opz['flussi']), 'tag' => ($opz['tag'] ?? '') === 'sostituisci' ? 'sostituisci' : 'aggiungi'];
     $o['vuote'] = $o['aggiorna'] && !empty($opz['vuote']); // Brevo: le celle vuote contano solo se si aggiorna

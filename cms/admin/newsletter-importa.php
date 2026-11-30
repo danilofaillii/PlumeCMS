@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($azione === 'conferma') {
         $e = newsletter_importa_conferma($id, (array)($_POST['opz'] ?? []), !empty($_POST['consenso']));
-        if ($e !== '') { $_SESSION['nli_errori'] = [str_starts_with($e, 'Scrivi da dove') ? 'fonte' : 'consenso' => $e]; flash('error', $e); header('Location: newsletter-importa.php?id=' . $id . '&passo=4'); exit; }
+        if ($e !== '') { $_SESSION['nli_errori'] = ['consenso' => $e]; flash('error', $e); header('Location: newsletter-importa.php?id=' . $id . '&passo=4'); exit; }
         // I file piccoli finiscono subito; quelli grandi continuano a giri (questa pagina, poi il cron).
         try { newsletter_lavori_giro(8); } catch (Throwable $x) { error_log('importa: ' . $x->getMessage()); }
         header('Location: newsletter-importa.php?id=' . $id); exit;
@@ -240,7 +240,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <fieldset class="nlk-scelte nli-modo-consenso" id="nli-modo">
     <legend>Questi contatti hanno dato il consenso a ricevere la newsletter?</legend>
     <label><input type="radio" name="modo" value="newsletter"<?= $modoImp === 'newsletter' ? ' checked' : '' ?> aria-describedby="nli-modo-nl"> Sì: entrano nelle liste che scegli qui sotto</label>
-    <p class="hint" id="nli-modo-nl">Al passo dopo confermi il consenso e scrivi da dove viene (per esempio: modulo della fiera). Resta nel registro di ogni contatto nuovo.</p>
+    <p class="hint" id="nli-modo-nl">Al passo dopo confermi il consenso e, se vuoi, scrivi da dove viene (per esempio: modulo della fiera): resta nel registro di ogni contatto nuovo.</p>
     <?php foreach ($modiImp as $mk => $mm): ?>
     <label><input type="radio" name="modo" value="<?= h($mk) ?>"<?= $modoImp === $mk ? ' checked' : '' ?> aria-describedby="nli-modo-<?= h($mk) ?>"> <?= h($mm['etichetta']) ?></label>
     <p class="hint" id="nli-modo-<?= h($mk) ?>"><?= h($mm['aiuto']) ?></p>
@@ -320,7 +320,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <p class="nl-avviso nli-senza-nl" role="note" id="nli-senza-nl"><b>Senza newsletter:</b> <?= h($modiImp[$modoImp]['aiuto']) ?></p>
   <?php else: ?>
   <?php if ($modiImp): ?>
-  <div class="form-group nli-fonte<?= isset($errori['fonte']) ? ' sbagliato' : '' ?>"><label for="nli-fonte">Da dove viene il consenso</label>
+  <div class="form-group nli-fonte<?= isset($errori['fonte']) ? ' sbagliato' : '' ?>"><label for="nli-fonte">Da dove viene il consenso (facoltativo, consigliato)</label>
     <input type="text" id="nli-fonte" name="opz[fonte]" maxlength="190" value="<?= h((string)($o['fonte'] ?? '')) ?>" placeholder="per esempio: modulo cartaceo della fiera di marzo 2026" aria-describedby="nli-fonte-aiuto<?= isset($errori['fonte']) ? ' nli-fonte-err' : '' ?>"<?= isset($errori['fonte']) ? ' aria-invalid="true"' : '' ?>>
     <p class="hint" id="nli-fonte-aiuto">Si scrive nel registro del consenso di ogni contatto nuovo, con il numero di questa importazione.</p>
     <?php if (isset($errori['fonte'])): ?><p class="errore-campo" id="nli-fonte-err" role="alert"><?= h($errori['fonte']) ?></p><?php endif; ?></div>

@@ -2198,7 +2198,7 @@ un valore del tipo sbagliato (lettere in un numero, il 31 febbraio) si ignora se
 **Con l'addon CRM acceso** (dalla 2.51.0) questa è anche l'importazione del CRM: al passo 2 la tendina ha il gruppo **CRM**
 (azienda, ruolo, telefono, commerciale, fase e titolo della trattativa, note); al passo 3 c'è la domanda **Questi contatti hanno
 dato il consenso a ricevere la newsletter?**, con **No: entrano solo nel CRM, senza newsletter** (le liste non servono e la casella
-del consenso sparisce); con **Sì**, al passo 4 scrivi **Da dove viene il consenso**. Al passo 4 c'è anche il **Commerciale per chi
+del consenso sparisce); con **Sì**, al passo 4 puoi scrivere **Da dove viene il consenso** (consigliato). Al passo 4 c'è anche il **Commerciale per chi
 non ce l'ha**. Anche **Esporta i contatti** ha le colonne del CRM. L'esempio completo è nel capitolo 44.
 
 **Checklist**
@@ -7139,7 +7139,7 @@ in più le colonne del CRM e la domanda sul consenso. In **CRM > Contatti**, **I
    **Commerciale** (la sua email, il nome utente o il nome), **Fase della trattativa**, **Titolo della trattativa** e **Note
    (nella scheda del CRM)**. I nomi più comuni (Società, Cellulare, Commerciale...) sono già abbinati.
 3. Al passo 3, **Questi contatti hanno dato il consenso a ricevere la newsletter?** Qui scegli **No: entrano solo nel CRM, senza
-   newsletter**: le liste non servono. (Con **Sì** scegli le liste come sempre, e al passo dopo scrivi da dove viene il consenso.)
+   newsletter**: le liste non servono. (Con **Sì** scegli le liste come sempre, e al passo dopo puoi scrivere da dove viene il consenso.)
 4. Al passo 4, in **CRM**, scegli il **Commerciale per chi non ce l'ha** e premi **Conferma l'importazione**.
 5. Il resoconto dice nuovi, aggiornati, invariati ed errori, e gli avvisi del CRM (per esempio "il commerciale scritto nel file
    non c'è", "la fase scritta nel file non c'è fra quelle del CRM").
@@ -7150,8 +7150,8 @@ in più le colonne del CRM e la domanda sul consenso. In **CRM > Contatti**, **I
 2. **No: entrano solo nel CRM, senza newsletter**.
 
 La regola del consenso vale anche qui: con **No** i contatti nuovi entrano **solo nel CRM** (non ricevono niente finché non si
-iscrivono o non registri il loro consenso nella scheda); con **Sì** la fonte del consenso è obbligatoria e resta nel registro di
-ogni contatto nuovo. Chi era già fra i contatti **non cambia mai** il suo stato: chi si è disiscritto resta disiscritto e i suoi
+iscrivono o non registri il loro consenso nella scheda); con **Sì** confermi il consenso con la casella di sempre e, se scrivi la
+fonte, resta nel registro di ogni contatto nuovo. Chi era già fra i contatti **non cambia mai** il suo stato: chi si è disiscritto resta disiscritto e i suoi
 dati, anche quelli del CRM, non si toccano. I dati del CRM di chi c'era già (azienda, ruolo, telefono, commerciale): con
 **Aggiorna gli attributi dei contatti che ci sono già** spenta si scrivono solo dove sono vuoti; accesa si sostituiscono. Una
 fase o un titolo della trattativa fanno nascere una trattativa se la persona non ne ha già una aperta.

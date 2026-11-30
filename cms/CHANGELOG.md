@@ -14,8 +14,8 @@ due cose alle automazioni che ci sono già.
 - **Un'importazione sola**: la pagina Importa del CRM non c'è più. Si importa da **Newsletter e form > Contatti > Importa
   contatti**, con la stessa anteprima, lo stesso resoconto e lo stesso "Lascia perdere". Con il CRM acceso ci sono in più le
   colonne del CRM (azienda, ruolo, telefono, commerciale, fase e titolo della trattativa, note) e la domanda **Questi contatti
-  hanno dato il consenso a ricevere la newsletter?**: con **No** entrano solo nel CRM, senza newsletter; con **Sì** si scrive da
-  dove viene il consenso. Chi c'era già non cambia stato, e chi si è disiscritto o è in lista nera non si tocca. Anche
+  hanno dato il consenso a ricevere la newsletter?**: con **No** entrano solo nel CRM, senza newsletter; con **Sì** si conferma il consenso
+  come sempre e si può scrivere da dove viene. Chi c'era già non cambia stato, e chi si è disiscritto o è in lista nera non si tocca. Anche
   **Esporta i contatti** della newsletter ha le colonne del CRM. Sui siti aggiornati spariscono le due tabelle della vecchia
   importazione del CRM (i contatti importati restano tutti). Da sapere: la vecchia importazione aveva "Annulla l'importazione"
   dopo la fine, quella della newsletter no; e il commerciale non esporta più (l'esportazione è dell'amministratore).

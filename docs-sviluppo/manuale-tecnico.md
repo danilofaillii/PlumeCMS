@@ -2189,8 +2189,9 @@ false]` e il contesto, gli avvisi si contano in `dettagli.avvisi` e escono nel r
 (`:1041`) e il filtro `newsletter_esporta_valori` in `newsletter_esporta_giro()` (un pezzo di 500 contatti alla volta). Senza
 addon la pagina e i giri sono quelli di prima. Il modo scelto al passo 3 sta in `opzioni.modo`; alla conferma
 (`newsletter_importa_conferma()`, `:545`) lo stato dei nuovi si fissa in `opzioni.stato_nuovi` (un addon spento a metà dei giri
-non fa diventare iscritto nessuno), senza consenso spariscono lista nera e automazioni, con il consenso e un modo in più la fonte
-(`opzioni.fonte`) è obbligatoria e finisce nel testo del registro dei consensi. Il CRM che usa questi agganci: capitolo 61.14.
+non fa diventare iscritto nessuno), senza consenso spariscono lista nera e automazioni, con il consenso e un modo in più c'è il campo
+della fonte (`opzioni.fonte`, facoltativo: un campo obbligatorio cambiava il flusso di sempre, e la prova 2.9.0 degli attacchi lo ha
+visto), che finisce nel testo del registro dei consensi. Il CRM che usa questi agganci: capitolo 61.14.
 
 ### 15.9 Segmenti, Aggiungi filtro e viste come Brevo (dalla 2.10.0)
 

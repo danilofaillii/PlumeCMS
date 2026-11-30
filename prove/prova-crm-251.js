@@ -149,13 +149,10 @@ async function prova(br) {
   await a.locator('input[name="liste[]"]').first().check();
   await invia(a, '#nli-liste button[type=submit]');
   ok('passo 4 con il consenso: casella del consenso e campo della fonte', await a.locator('input[name=consenso]').count() === 1 && await a.locator('#nli-fonte').count() === 1);
-  await a.check('input[name=consenso]');
-  await a.check('input[name="opz[aggiorna]"]');
-  await invia(a, '#nli-conferma button[type=submit]');
-  ok('senza la fonte: rifiutato, il perché sotto il campo', /da dove viene il consenso/.test(await flash(a)) && await a.locator('#nli-fonte-err').count() === 1, await flash(a));
   await a.fill('#nli-fonte', 'modulo firmato alla fiera di ottobre');
   await a.check('input[name=consenso]');
   await a.check('input[name="opz[aggiorna]"]');
+  ok('il campo della fonte è facoltativo (dice "consigliato")', /facoltativo, consigliato/.test(await a.locator('label[for=nli-fonte]').innerText()));
   await invia(a, '#nli-conferma button[type=submit]');
   const res2 = await resoconto(a);
   ok('resoconto con il consenso: 1 nuovo, 1 aggiornato, la fonte', /Nuovi 1/.test(res2) && /Aggiornati 1/.test(res2) && /Fonte del consenso: modulo firmato/.test(res2), res2.slice(0, 300));
