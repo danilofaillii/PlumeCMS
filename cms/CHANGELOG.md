@@ -2,6 +2,38 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.51.0 (30 novembre 2026) - Il CRM senza doppioni
+
+Regola di Danilo: "Non voglio roba ridondata. Ogni addon deve interfacciarsi con quello che già è in essere. Il CRM lavorerà con
+la base contatti dei form e delle newsletter." La 2.50.0 aveva messo nel CRM due doppioni: questa versione li toglie e aggiunge
+due cose alle automazioni che ci sono già.
+
+- **"Compiti" adesso si chiama "Attività"**, ovunque nel CRM: menu, pagina Oggi, scheda del contatto, calendario, email del
+  mattino e promemoria, messaggi, automazioni ("CRM: crea un'attività", "CRM: un'attività si chiude con un esito"). I dati sono
+  gli stessi; i vecchi indirizzi della pagina (anche quelli nelle email già arrivate) portano alla pagina nuova.
+- **Un'importazione sola**: la pagina Importa del CRM non c'è più. Si importa da **Newsletter e form > Contatti > Importa
+  contatti**, con la stessa anteprima, lo stesso resoconto e lo stesso "Lascia perdere". Con il CRM acceso ci sono in più le
+  colonne del CRM (azienda, ruolo, telefono, commerciale, fase e titolo della trattativa, note) e la domanda **Questi contatti
+  hanno dato il consenso a ricevere la newsletter?**: con **No** entrano solo nel CRM, senza newsletter; con **Sì** si scrive da
+  dove viene il consenso. Chi c'era già non cambia stato, e chi si è disiscritto o è in lista nera non si tocca. Anche
+  **Esporta i contatti** della newsletter ha le colonne del CRM. Sui siti aggiornati spariscono le due tabelle della vecchia
+  importazione del CRM (i contatti importati restano tutti). Da sapere: la vecchia importazione aveva "Annulla l'importazione"
+  dopo la fine, quella della newsletter no; e il commerciale non esporta più (l'esportazione è dell'amministratore).
+- **Un calendario solo**: con l'addon Prenotazioni acceso, le attività del CRM con il giorno e l'ora compaiono nella sua
+  **Agenda**, con il loro colore e la scritta CRM, e un clic apre la scheda del contatto. Il commerciale apre l'Agenda e ci vede
+  solo le sue attività, mai le prenotazioni dei clienti. La voce Calendario del CRM porta lì. Con Prenotazioni spento il CRM ha
+  il suo calendario come prima. Il file .ics, il link personale del calendario e i promemoria restano in tutti e due i casi.
+- **Email personali del commerciale nelle automazioni**: nel passo Email c'è la spunta **Manda come email personale del
+  commerciale assegnato**. Parte in testo semplice, con il nome del commerciale come mittente e le risposte verso la casella del
+  CRM, senza grafica e senza contare aperture e clic, e finisce nella scheda del contatto. Valgono le regole di sempre: solo a chi
+  è iscritto, mai a chi è in lista nera o ha chiesto di non essere contattato.
+- **"Esce se risponde"**: fra le regole d'uscita di un'automazione c'è **risponde a un'email**. Quando la casella collegata al CRM
+  riceve una risposta della persona, lei esce dall'automazione e il suo commerciale trova l'attività "Ha risposto: ...".
+- Manuale d'uso, capitolo 44 riscritto (con le schermate nuove: Agenda, importazione con il consenso, email personale), e un
+  richiamo nei capitoli 20 e 32.
+- Prove nuove: `prove/prova-crm-251.js` e il gruppo 68 degli attacchi. **Non provato**: una casella di posta vera, posta e
+  hosting veri.
+
 ## 2.50.0 (30 novembre 2026) - Il CRM scrive, ha il calendario e importa i contatti
 
 Richiesta di Danilo: "procedi con le altre cose del CRM".

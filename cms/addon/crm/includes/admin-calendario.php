@@ -104,5 +104,4 @@ foreach ($eventi as $g) $n += count($g);
 </section>
 
 <?= crm_calendario_link_riquadro($link) ?>
-<?php crm_script();
- require CMS_ADMIN . '/includes/admin-footer.php';
+<?php crm_script(); require CMS_ADMIN . '/includes/admin-footer.php';

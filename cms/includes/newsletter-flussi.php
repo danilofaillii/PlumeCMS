@@ -617,8 +617,7 @@ function nl_testo_personale(string $corpo, array $iscritto): string {
             if (!preg_match('~^(https?://|mailto:|tel:)~i', $url)) return $m[2];
             return htmlspecialchars($testo === '' || $testo === $url || 'mailto:' . $testo === $url ? $url : $testo . ' (' . $url . ')', ENT_QUOTES, 'UTF-8');
         }, $t) ?? $t;
-        $t = preg_replace(['~<br\s*/?>~i',
- '~</(p|div|h[1-6]|li|blockquote)>~i', '~<li[^>]*>~i'], ["\n", "\n\n", '- '], $t) ?? $t;
+        $t = preg_replace(['~<br\s*/?>~i', '~</(p|div|h[1-6]|li|blockquote)>~i', '~<li[^>]*>~i'], ["\n", "\n\n", '- '], $t) ?? $t;
         $t = html_entity_decode(strip_tags($t), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
     $t = newsletter_4byte_fuori(newsletter_personalizza($t, $iscritto, false));
