@@ -1,0 +1,90 @@
+/* Addon CRM (2.49.0): solo variabili degli aspetti del pannello, niente colori scritti a mano. */
+.crm-schede{margin-bottom:1rem}
+.crm-muto{color:var(--text-muted);font-size:.85rem}
+.crm-rosso{color:var(--errore-testo);font-weight:600}
+.crm-si{color:var(--successo-testo);font-weight:600}
+.crm-no{color:var(--text-muted);font-weight:600}
+.crm-numeri{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:0 0 .8rem}
+.crm-numeri b{font-size:1.3rem}
+.crm-campi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:0 1rem}
+.crm-campi>*{min-width:0}
+.crm-campi .crm-largo{grid-column:1/-1}
+.crm-campi-stretti{grid-template-columns:repeat(2,minmax(0,1fr))}
+.crm-modulo .form-group input,.crm-modulo .form-group select,.crm-modulo .form-group textarea{width:100%;box-sizing:border-box}
+.crm-spunta{display:flex;gap:.5rem;align-items:flex-start;margin:.4rem 0;font-weight:400}
+.crm-spunta input{margin-top:.25rem;min-width:18px;min-height:18px}
+.crm-consenso-campo{border:1px solid var(--bordo-forte);border-radius:var(--radius);padding:.6rem 1rem;margin:1rem 0;min-width:0}
+.crm-riga-form{display:flex;flex-wrap:wrap;gap:.4rem .6rem;align-items:center;margin:.5rem 0}
+.crm-riga-form label{font-weight:400}
+.crm-riga-form input,.crm-riga-form select{max-width:100%;min-width:0}
+.crm-in-linea{display:inline}
+.crm-testa-elenco{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.crm-testa-elenco .hint{margin:0}
+.crm-briciole{margin:0 0 .6rem}
+.crm-testata{margin:.2rem 0 .6rem;word-break:break-word}
+.crm-tag{display:inline-block;border:1px solid var(--bordo-forte);border-radius:999px;padding:.05rem .55rem;font-size:.8rem;margin:0 .2rem .2rem 0}
+.crm-fase-etichetta{display:inline-block;background:var(--fondo-2);border:1px solid var(--bordo-forte);border-radius:999px;padding:.05rem .55rem;font-size:.8rem;font-weight:600}
+.crm-stato-consenso{border-left:4px solid var(--bordo-forte);padding:.5rem .8rem;background:var(--fondo-2);border-radius:0 var(--radius) var(--radius) 0}
+.crm-stato-consenso.crm-si{border-left-color:var(--successo-bordo);color:var(--successo-testo)}
+.crm-stato-consenso.crm-no{border-left-color:var(--attenzione-bordo);color:var(--text)}
+.crm-lista-semplice{list-style:none;margin:0 0 .6rem;padding:0}
+.crm-lista-semplice li{padding:.45rem 0;border-bottom:1px solid var(--border)}
+.crm-lista-semplice li:last-child{border-bottom:0}
+.crm-compiti{list-style:none;margin:0 0 .6rem;padding:0}
+.crm-compito{border:1px solid var(--border);border-left:4px solid var(--bordo-forte);border-radius:var(--radius);padding:.6rem .8rem;margin-bottom:.5rem;background:var(--surface)}
+.crm-compito.crm-scaduto{border-left-color:var(--errore-bordo)}
+.crm-compito-dati{font-size:.88rem;margin:.2rem 0;word-break:break-word}
+.crm-tipo{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:700}
+.crm-scaduto .crm-quando b{color:var(--errore-testo)}
+.crm-esito{color:var(--successo-testo);font-weight:600}
+.crm-chiudi{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem}
+.crm-chiudi input[type=text]{flex:1 1 10rem;min-width:0}
+.crm-chiudi .btn,.crm-riga-form .btn,.crm-sposta .btn{min-height:44px}
+.crm-due{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:1rem;margin-bottom:1rem}
+.crm-filtro-cron{display:flex;flex-wrap:wrap;gap:.3rem .8rem;margin:.6rem 0;font-size:.9rem}
+.crm-filtro-cron a[aria-current]{font-weight:700;text-decoration:none;color:var(--text)}
+.crm-cron{list-style:none;margin:0;padding:0}
+.crm-cron li{padding:.45rem 0 .45rem .8rem;border-left:3px solid var(--border);margin-left:.2rem;word-break:break-word}
+.crm-cron li.crm-cron-crm{border-left-color:var(--coral)}
+.crm-cron li.crm-cron-trattative{border-left-color:var(--successo-bordo)}
+.crm-cron li.crm-cron-sito{border-left-color:var(--attenzione-bordo)}
+.crm-cron time{font-size:.8rem;color:var(--text-muted);margin-right:.4rem}
+.crm-cron-gruppo{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-right:.3rem}
+.crm-pagine{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.8rem}
+.crm-pagine a{padding:.3rem .6rem;border:1px solid var(--bordo-campo);border-radius:var(--radius);min-width:44px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+.crm-pagine a[aria-current]{background:var(--coral);color:var(--su-accento);border-color:var(--coral)}
+.crm-viste{display:flex;flex-wrap:wrap;gap:.3rem .9rem}
+.crm-viste a[aria-current]{font-weight:700;color:var(--text)}
+.crm-kanban{display:flex;gap:.8rem;overflow-x:auto;padding-bottom:.8rem;align-items:flex-start}
+.crm-colonna{flex:0 0 260px;background:var(--fondo-2);border:1px solid var(--border);border-radius:var(--radius);padding:.6rem;min-width:0}
+.crm-colonna h3{font-size:.95rem;margin:0 0 .5rem;display:flex;flex-wrap:wrap;gap:.3rem;align-items:baseline}
+.crm-colonna h3 small{color:var(--text-muted);font-weight:400;width:100%}
+.crm-conta{background:var(--surface);border:1px solid var(--bordo-forte);border-radius:999px;padding:0 .45rem;font-size:.78rem}
+.crm-colonna-vinta{border-top:4px solid var(--successo-bordo)}
+.crm-colonna-persa{border-top:4px solid var(--errore-bordo)}
+.crm-carte{list-style:none;margin:0;padding:0;min-height:3rem}
+.crm-carta{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.55rem .65rem;margin-bottom:.5rem;cursor:grab;display:flex;flex-direction:column;gap:.15rem;word-break:break-word}
+.crm-carta-titolo{font-weight:700}
+.crm-carta-dati{font-size:.85rem}
+.crm-carta.sortable-ghost{opacity:.4}
+.crm-sposta{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.35rem;font-size:.85rem}
+.crm-sposta select,.crm-sposta input{max-width:100%;min-width:0;flex:1 1 8rem}
+.crm-sposta label{font-weight:400}
+.crm-vuota{font-size:.85rem;color:var(--text-muted);margin:.3rem 0}
+.crm-avviso-js{border:1px solid var(--errore-bordo);background:var(--errore-chiaro);color:var(--errore-testo);padding:.5rem .8rem;border-radius:var(--radius)}
+.crm-avviso-js[hidden],[data-crm-motivo][hidden]{display:none}
+.crm-dialogo{border:1px solid var(--bordo-forte);border-radius:var(--radius);background:var(--surface);color:var(--text);max-width:min(92vw,440px);padding:1rem 1.2rem}
+.crm-dialogo::backdrop{background:var(--velo)}
+.crm-fasi{padding-left:1.3rem}
+.crm-fasi li{margin-bottom:.3rem}
+.crm-elimina{margin-top:1rem}
+.crm-modifica>summary,.crm-scheda details>summary{cursor:pointer;font-weight:600;color:var(--link);min-height:44px;display:flex;align-items:center}
+.crm-chiama{font-weight:700}
+.crm-vuoto{color:var(--text-muted);margin:.3rem 0 .8rem}
+.admin-content .crm-modulo textarea{min-height:4.5rem;height:6rem;font-family:inherit;font-size:inherit}
+.admin-content .crm-modulo textarea::placeholder{font-family:inherit}
+@media (max-width:640px){
+  .crm-colonna{flex-basis:82vw}
+  .crm-chiudi select,.crm-chiudi .btn{flex:1 1 auto}
+  .crm-testa-elenco .btn{width:100%;text-align:center;box-sizing:border-box}
+}

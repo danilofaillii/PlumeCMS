@@ -101,6 +101,50 @@ function auth_redattore_puo(string $pagina, string $tipo = ''): bool {
     return true;
 }
 
+/**
+ * 2.49.0: i ruoli degli addon (per esempio "Commerciale" del CRM). Un utente che non è amministratore né redattore apre solo
+ * il suo accesso, la password, l'uscita e le pagine degli addon che gli danno il suo ruolo (chiave 'pannello_ruoli' del
+ * manifesto: ['commerciale' => ['oggi', 'contatti', ...]]). Con l'addon spento non apre niente altro: mai le pagine del
+ * redattore. La dashboard lo manda alla pagina di partenza del suo ruolo (chiave 'home_ruoli').
+ */
+const AUTH_PAGINE_RUOLO = ['account.php', 'password.php', 'logout.php', 'login.php', 'index.php'];
+
+/** Il ruolo dell'utente collegato ('admin', 'editor', o un ruolo di un addon). */
+function auth_ruolo(): string {
+    return (string)(current_user()['role'] ?? 'admin');
+}
+
+/** Un ruolo di un addon (non amministratore, non redattore) può aprire questa pagina di un addon acceso? */
+function auth_addon_ruolo_puo(string $ruolo, string $addon, string $pagina): bool {
+    if (!function_exists('cms_modulo') || !preg_match('/^[a-z][a-z0-9_-]{0,40}$/', $addon) || !preg_match('/^[a-z][a-z0-9_-]{0,40}$/', $pagina)) return false;
+    $m = cms_modulo($addon);
+    if (!$m || empty($m['addon']) || empty($m['pannello'][$pagina])) return false;
+    return in_array($pagina, (array)($m['pannello_ruoli'][$ruolo] ?? []), true);
+}
+
+/** La pagina di partenza di un ruolo di un addon ('' se nessun addon acceso la dà). */
+function auth_home_ruolo(string $ruolo): string {
+    if (!function_exists('cms_moduli')) return '';
+    foreach (cms_moduli() as $nome => $m) {
+        $p = (string)($m['home_ruoli'][$ruolo] ?? '');
+        if ($p !== '' && auth_addon_ruolo_puo($ruolo, (string)$nome, $p)) return 'addon-pagina.php?a=' . $nome . '&p=' . $p;
+    }
+    return '';
+}
+
+/**
+ * L'utente collegato può aprire questa pagina? $q: la query (per addon-pagina.php: a e p). Amministratore tutto, redattore
+ * le sue pagine (auth_redattore_puo), gli altri ruoli quelle che gli danno gli addon accesi.
+ */
+function auth_puo(string $pagina, string $tipo = '', array $q = []): bool {
+    $ruolo = auth_ruolo();
+    if ($ruolo === 'admin') return true;
+    if ($ruolo === 'editor') return auth_redattore_puo($pagina, $tipo);
+    if (in_array($pagina, AUTH_PAGINE_RUOLO, true)) return true;
+    if ($pagina === 'addon-pagina.php') return auth_addon_ruolo_puo($ruolo, is_string($q['a'] ?? null) ? $q['a'] : '', is_string($q['p'] ?? null) ? $q['p'] : '');
+    return false;
+}
+
 /** Le pagine che un utente può aprire anche con la sessione "a meta" (2FA da configurare): il suo accesso e l'uscita. */
 const AUTH_PAGINE_LIBERE = ['account.php', 'logout.php', 'login.php'];
 
@@ -124,11 +168,25 @@ function require_login(): void {
     if (($user['role'] ?? '') !== 'admin') {
         $qui = basename((string)$_SERVER['SCRIPT_NAME']);
         $tipo = (string)($_GET['tipo'] ?? $_POST['tipo'] ?? '');
-        if (!auth_redattore_puo($qui, $tipo)) {
+        // 2.49.0: un ruolo di un addon (Commerciale del CRM) dalla dashboard va alla sua pagina di partenza.
+        if (($user['role'] ?? '') !== 'editor' && $qui === 'index.php') {
+            $casa = auth_home_ruolo((string)$user['role']);
+            if ($casa === '') flash('info', 'Il tuo ruolo lavora in una funzione del pannello che adesso è spenta: chiedi all\'amministratore di riaccenderla (Impostazioni, Addon).');
+            header('Location: ' . ($casa !== '' ? $casa : 'account.php'));
+            exit;
+        }
+        if (!auth_puo($qui, $tipo, $_GET)) {
             if (str_ends_with($qui, '-api.php') || $_SERVER['REQUEST_METHOD'] === 'POST') {
                 http_response_code(403);
                 if (str_ends_with($qui, '-api.php')) { header('Content-Type: application/json; charset=utf-8'); echo json_encode(['errore' => 'Riservato all\'amministratore.']); }
                 else echo 'Riservato all\'amministratore.';
+                exit;
+            }
+            if (($user['role'] ?? '') !== 'editor') {
+                // 2.49.0: un ruolo di un addon (Commerciale) su una pagina non sua: 403, anche con l'indirizzo scritto a mano.
+                http_response_code(403);
+                $casa = auth_home_ruolo((string)$user['role']) ?: 'account.php';
+                echo '<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagina non tua</title></head><body style="font-family:sans-serif;padding:1.5rem;max-width:40rem"><h1>Questa pagina non è fra le tue</h1><p>Il tuo ruolo lavora solo in una parte del pannello.</p><p><a href="' . htmlspecialchars($casa, ENT_QUOTES, 'UTF-8') . '">Torna alla tua pagina</a></p></body></html>';
                 exit;
             }
             flash('error', 'Questa pagina è riservata all\'amministratore.');

@@ -21,6 +21,25 @@ if (get_setting('importa_wp_schema', '') !== '' || get_setting('importa_wp_stato
         db()->exec('DROP TABLE IF EXISTS ' . tbl('importa_wp_voci'));
     } catch (Throwable $e) { error_log('dashboard, pulizia 2.20.0: ' . $e->getMessage()); }
 }
+// 2.49.0: l'addon CRM Ads Evolution non c'è più (decisione di Danilo). Una volta sola, alla prima dashboard di un
+// amministratore dopo l'aggiornamento: tolto dagli addon accesi, impostazioni (indirizzo, segreto cifrato) e coda cancellate,
+// e un avviso. La cartella addon/crm-ads-evolution la toglie il pacchetto (TOLTI di tools/cms-pacchetto.py); qui, se c'è ancora, anche.
+if (is_admin() && get_setting('crm_ads_tolto', '') === '') {
+    try {
+        $_eraAds = in_array('crm-ads-evolution', cms_addon_attivi(), true) || get_setting('crm_ads', '') !== '' || get_setting('crm_ads_schema', '') !== '';
+        if (in_array('crm-ads-evolution', cms_addon_attivi(), true)) {
+            require_once dirname(__DIR__) . '/includes/addon.php';
+            addon_scrivi(array_values(array_diff(cms_addon_attivi(), ['crm-ads-evolution'])));
+        }
+        db()->exec('DELETE FROM ' . tbl('settings') . " WHERE setting_key IN ('crm_ads', 'crm_ads_schema', 'crm_ads_pulito', 'crm_ads_visti')");
+        db()->exec('DROP TABLE IF EXISTS ' . tbl('crm_ads_coda'));
+        $_dirAds = dirname(__DIR__) . '/addon/crm-ads-evolution';
+        if (is_dir($_dirAds) && !is_link($_dirAds) && function_exists('cms_cancella_cartella')) cms_cancella_cartella($_dirAds);
+        save_setting('crm_ads_tolto', date('Y-m-d H:i:s'));
+        if ($_eraAds) flash('info', 'L\'addon CRM Ads Evolution non c\'è più: i form ora possono finire nel CRM di plumeCMS (Impostazioni, Addon, "CRM").');
+        unset($_eraAds, $_dirAds);
+    } catch (Throwable $e) { error_log('dashboard, pulizia 2.49.0: ' . $e->getMessage()); }
+}
 $adminTitle = 'Dashboard';
 
 $n = fn(string $sql) => (int)db()->query($sql)->fetchColumn();
@@ -68,7 +87,7 @@ if ($dbAdmin && function_exists('nl_passi_senza_modello')) {
     unset($_x);
 }
 
-// 2.41.0: gli avvisi degli addon (CRM Ads Evolution: contatti non consegnati), solo per l'amministratore.
+// 2.41.0: gli avvisi degli addon (fino alla 2.48.0 CRM Ads Evolution; dalla 2.49.0 nessuno del prodotto), solo per l'amministratore.
 if ($dbAdmin) { try { $avvisi = (array)cms_filtro('dashboard_avvisi', $avvisi); } catch (Throwable $e) { error_log('dashboard, avvisi degli addon: ' . $e->getMessage()); } }
 // 2.42.0: il controllo dei file del CMS (includes/impronte.php) ha trovato differenze; e il giro quotidiano a fine pagina
 // (includes/giro.php: versione con il conteggio anonimo, file, aggiornamento automatico se il server manda la pagina prima).
@@ -305,6 +324,13 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
 </div>
 <?php endif; ?>
 
+<?php
+// 2.49.0: i riquadri degli addon in cima alla dashboard (CRM: i miei compiti di oggi). HTML già con l'escape, scritto dall'addon.
+$riquadriModuli = [];
+try { $riquadriModuli = array_filter((array)cms_filtro('dashboard_riquadri', []), 'is_string'); } catch (Throwable $e) { error_log('dashboard, riquadri degli addon: ' . $e->getMessage()); }
+foreach ($riquadriModuli as $_rq) echo $_rq;
+unset($_rq);
+?>
 <div class="db-griglia">
   <div class="db-scatola">
     <h3>Contenuti <a href="contenuti.php?tipo=articoli">tutti</a></h3>

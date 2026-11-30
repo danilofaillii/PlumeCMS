@@ -89,7 +89,12 @@ require_once __DIR__ . '/includes/admin-header.php';
     <div><dt>Partita il</dt><dd><?= $c['invio_at'] ? h(date('d/m/Y H:i', strtotime((string)$c['invio_at']))) : '' ?></dd></div>
     <div><dt>Destinatari</dt><dd><?= (int)$c['destinatari'] ?></dd></div>
   </dl>
-  <p class="nl-riga" style="margin:.4rem 0 0"><a class="btn btn-secondary btn-sm" href="<?= h($base) ?>&amp;csv=report">Esporta il report (CSV)</a></p>
+  <p class="nl-riga" style="margin:.4rem 0 0"><a class="btn btn-secondary btn-sm" href="<?= h($base) ?>&amp;csv=report">Esporta il report (CSV)</a><?php
+    // 2.49.0: le azioni degli addon sulla campagna (CRM: "Crea compiti per chi ha cliccato"). Ogni voce: [testo, indirizzo].
+    $_azC = [];
+    try { $_azC = (array)cms_filtro('campagna_azioni', [], $id); } catch (Throwable $e) { error_log('campagna_azioni: ' . $e->getMessage()); }
+    foreach ($_azC as $_a) if (is_array($_a) && is_string($_a[0] ?? null) && is_string($_a[1] ?? null) && !preg_match('~^\s*(javascript|data):~i', $_a[1])) echo ' <a class="btn btn-secondary btn-sm" href="' . h($_a[1]) . '">' . h($_a[0]) . '</a>';
+    unset($_azC, $_a); ?></p>
 </div>
 
 <nav class="imp-schede" aria-label="Schede del report">

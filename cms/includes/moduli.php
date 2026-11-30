@@ -256,7 +256,7 @@ function moduli_inviato_testo(mixed $v, int $max, bool $righe = false): string {
 }
 
 /**
- * 2.41.0: i dati dell'evento nella forma del collegamento ai CRM (docs-sviluppo/addon/crm-ads-evolution-specifiche.md, punto 5),
+ * 2.41.0: i dati dell'evento in una forma sola (nata nella 2.41.0 per il collegamento a un CRM esterno, tolto nella 2.49.0; oggi la usa l addon CRM),
  * senza versione e sito (li aggiunge chi manda): form, contatto, campi (al massimo 50, i vuoti fuori), privacy, provenienza
  * (utm_* dalla pagina da cui arriva il form, letti dal Referer: niente cambia nell'HTML dei form).
  */

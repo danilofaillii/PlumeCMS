@@ -66,11 +66,12 @@ pagine, gestire il sito) c'è il manuale d'uso, `docs/manuale-uso.md`, con le sc
 53. Le pagine degli elenchi per i motori di ricerca e il controllo SEO (dalla 2.39.2)
 54. Il blog fatto con l'editor, la descrizione e l'Open Graph degli elenchi, la sitemap degli addon (dalla 2.40.0)
 55. Il nome del mittente nelle email (dalla 2.40.1)
-56. CRM Ads Evolution: i form del sito nel CRM (dalla 2.41.0)
+56. L'evento modulo_inviato (dalla 2.41.0); l'addon CRM Ads Evolution, tolto nella 2.49.0
 57. Giro quotidiano, aggiornamenti automatici, controllo dei file e conteggio anonimo (dalla 2.42.0)
 58. Hubble, lato sito: collegamento alla console e firma dei pacchetti ufficiali (dalla 2.43.0)
 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0)
 60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
+61. Il CRM interno: l'addon crm, a doppia mandata con la newsletter (dalla 2.49.0)
 
 Appendice A. Dove i documenti vecchi non corrispondono al codice
 
@@ -627,6 +628,11 @@ Per il redattore, inoltre:
 
 Le funzioni: `require_login()` (sessione valida, 2FA se obbligatoria, ruolo), `require_admin()` (in più il ruolo
 admin), `is_admin()`, `current_user()`.
+
+**Dalla 2.49.0 i ruoli degli addon**: un utente che non è `admin` né `editor` (il CRM aggiunge **Commerciale**, `commerciale`) apre
+solo account, password, uscita, la dashboard (che lo manda alla sua pagina di partenza) e le pagine degli addon accesi che gli danno il
+suo ruolo; fuori riceve 403. `auth_puo()`, `auth_addon_ruolo_puo()`, `auth_home_ruolo()`: capitolo 61.3. La colonna `users.role`
+diventa `VARCHAR(20)` quando si accende il CRM.
 
 ### 7.2 Le pagine del pannello
 
@@ -1970,6 +1976,8 @@ Intestazione e firma scritte qui valgono **solo** per l'email di conferma: le al
 
 ### 15.7 La base dei contatti come Brevo (dalla 2.8.0)
 
+> **2.49.0, il CRM** (capitolo 61): lo stato nuovo `solo_crm` di `newsletter_iscritti` (creato nel CRM o da un form, senza consenso: non riceve campagne né automazioni), il registro dei consensi con il tipo `crm_mano` (consenso registrato a mano, con chi e la fonte), le colonne del CRM in `crm_persone` con la stessa chiave del contatto.
+
 Fase 1 del piano di `docs-sviluppo/brevo-confronto.md` (richiesta di Danilo: "La gestione del menu newsletter e form deve
 lavorare esattamente come Brevo"). Motore in `includes/newsletter-contatti.php` (caricato in fondo a `includes/newsletter.php`);
 schema, migrazione, lista nera e storia in `includes/newsletter.php` (stesso file di chi li usa: niente problemi di opcache).
@@ -2169,6 +2177,8 @@ Prove: `prove/prova-importa.js` con `prove/importa-cli.php` (XLSX come Excel e L
 30 di `tools/sicurezza-prova.js`.
 
 ### 15.9 Segmenti, Aggiungi filtro e viste come Brevo (dalla 2.10.0)
+
+> **2.49.0**: i campi dei segmenti che danno gli addon accesi (filtro `segmenti_campi`, `nl_seg_campi_extra()`, campo `x:<chiave>`; il CRM: fase, commerciale, azienda, punteggio, trattativa aperta, valore). Capitolo 61.7.
 
 Fase 3 del piano di `docs-sviluppo/brevo-confronto.md` (capitoli 1.4, 3.4, la riga "Filtri" e "Viste" del capitolo 1.1).
 Motore in `includes/newsletter-segmenti.php` (caricato in fondo a `includes/newsletter.php` e caricato a mano, con
@@ -2757,6 +2767,8 @@ destinatari sotto un secondo, 390 px); attacchi del gruppo 36 in `tools/sicurezz
 legge la tabella nuova (`tr[data-campagna]`, soglia 0,2%).
 
 ### 15.14 Automazioni (dalla 2.15.0)
+
+> **2.49.0**: le azioni degli addon sulla tela (filtro `automazioni_azioni`: un tipo "parola_parola" con l'uscita "Poi", `nl_azioni_extra()`, `nl_tipo_esterno()`, `nl_dati_esterni()`), gli inneschi degli addon con l'id (filtro `automazioni_inneschi_con_id`). Il CRM aggiunge le azioni "CRM: crea un compito" e "CRM: crea o sposta una trattativa" e gli inneschi "la trattativa entra in una fase", "un compito si chiude con un esito", "supera un punteggio". Capitolo 61.7.
 
 Fase 8 del piano di `docs-sviluppo/brevo-confronto.md` (capitolo 1.17, "Fase 8, 2.15.0"). La pagina e il menu si chiamano
 **Automazioni** (`admin/includes/admin-header.php:37`); l'indirizzo resta `admin/newsletter-flussi.php` e le tabelle restano
@@ -4866,7 +4878,7 @@ spento finché l'amministratore non lo accende da **Impostazioni > Addon**.
 | Area riservata | `membri` | `membri`, `membri_sessioni`, `membri_token` | Accesso membri |
 | Corsi online (richiede `membri`) | `corsi` | `corsi`, `corsi_moduli`, `corsi_lezioni`, avanzamento | Elenco corsi |
 | Copia del sito altrove | `copia-altrove` | `copia_altrove_registro` | (nessuno) |
-| (2.41.0) CRM Ads Evolution | `crm-ads-evolution` | `crm_ads_coda` | (nessuno; capitolo 56) |
+| (2.49.0) CRM | `crm` | `crm_fasi`, `crm_aziende`, `crm_persone`, `crm_trattative`, `crm_compiti`, `crm_note`, `crm_promemoria` | (nessuno; capitolo 61. Il CRM Ads Evolution della 2.41.0 è stato tolto nella 2.49.0) |
 
 Scelte comuni:
 - doppie prenotazioni e posti degli eventi: transazione con `SELECT ... FOR UPDATE` più un indice UNIQUE;
@@ -7727,12 +7739,12 @@ sulla RFC 5322.
   (per un sito ancora sotto la 2.18.0, dove il pacchetto lo applica il motore vecchio: `sito.php` è già caricato da
   `aggiornamenti.php` prima che i file nuovi siano scritti). Prova: `$S/hh.sh` con `prove/home-hero-cli.php`.
 
-## 56. CRM Ads Evolution: i form del sito nel CRM (dalla 2.41.0)
+## 56. L'evento `modulo_inviato` (dalla 2.41.0); l'addon CRM Ads Evolution (2.41.0-2.48.0, tolto nella 2.49.0)
 
-**Cosa fa.** Un addon (spento finché non si accende da Impostazioni > Addon) che manda al CRM Ads Evolution ogni invio di un visitatore
-con la privacy accettata. Il contratto con il CRM è `docs-sviluppo/addon/crm-ads-evolution-specifiche.md` (versione 1, 27 novembre
-2026): il lato plumeCMS rispetta i punti 3 (indirizzo, intestazioni, firma), 5 (corpo JSON), 8 (risposte e nuovi tentativi) e 10.
-Il ricevitore nel CRM lo fa un'altra persona; per le prove c'è il CRM finto `prove/crm-finto.php`.
+**Com'era.** Dalla 2.41.0 alla 2.48.0 un addon mandava al CRM esterno Ads Evolution ogni invio di un visitatore con la privacy
+accettata. Nella 2.49.0 l'addon è stato tolto (decisione di Danilo: "Ads Evolution sparisce"), con le sue prove (`prova-crm-ads.js`,
+`crm-finto.php`, `crm-cli.php`), il gruppo 58 degli attacchi (il numero resta vuoto) e la specifica del collegamento. Resta nel nucleo
+l'evento `modulo_inviato`, qui sotto: lo ascolta il CRM interno (capitolo 61).
 
 ### 56.1 L'evento del nucleo: `modulo_inviato`
 
@@ -7768,50 +7780,15 @@ caselle. Il testo che arriva al CRM è quello della casella: per i form il conse
 di prenotazione, se il widget ha un testo suo, viaggia nella configurazione firmata (`includes/editor-widget-extra-e.php:224`) solo
 quando c'è un addon in ascolto, così con l'addon spento il widget resta identico al byte.
 
-### 56.2 L'addon
+### 56.2 L'addon tolto, sui siti che lo avevano (2.49.0)
 
-`addon/crm-ads-evolution/modulo.php`: pagina `collegamento` (menu "Newsletter e form", dopo Invii dei form, solo amministratore),
-evento `modulo_inviato`, filtro `dashboard_avvisi`, passo `cron_spesso`. Il motore è `includes/crm.php`:
-- Tabella `crm_ads_coda` (`crm_tabelle()`, `:25`, utf8mb4, `crm_schema()` con l'impronta): `invio_id` CHAR(32) unico, `prova`, `tipo`,
-  `form`, `email`, `corpo` (il JSON da mandare, in ASCII con `\uXXXX`: si salva in qualsiasi colonna e si firma byte per byte),
-  `stato` (`in_coda`, `inviato`, `errore`, `spento`, `non_consegnato`), `tentativi`, `prossimo`, `codice`, `risposta`, `visto`.
-- Impostazione `crm_ads` (JSON): `url` (con il token del CRM), `segreto` cifrato AES-256-GCM (o secretbox) con una chiave derivata da
-  `moduli_segreto()` (database) **e** da `CMS_SEGRETO` (config.local.php), come la password di Copia altrove (`crm_chiave()`, `:86`;
-  `crm_cifra()`, `:91`): con il solo database (copia del sito, snapshot, un dump) il segreto non si decifra, e una copia rimessa su
-  un'altra installazione non manda al CRM finché non si incolla di nuovo il segreto (gli invii restano "rifiutati", con Riprova). Il token
-  nell'indirizzo resta in chiaro: da solo non basta, il CRM vuole anche la firma. `attivo`. La pagina non mostra mai il segreto (solo le
-  ultime quattro lettere) né il token (`crm_url_breve()`, `:129`); campi vuoti al salvataggio = restano quelli di prima (`crm_salva()`, `:139`).
-- Il corpo (`crm_corpo()`, `:165`) resta sempre entro 64 KB: i valori si accorciano dimezzando da 2000 caratteri fino a uno (un carattere a
-  4 byte scritto `\uXXXX\uXXXX` pesa 12 byte), poi, se ancora non basta, si tolgono gli ultimi campi.
-- L'indirizzo: `nl_aut_webhook_controlla()` delle automazioni (solo https sulla 443, mai reti interne, nomi fatti di numeri, utente e
-  password; `CMS_WEBHOOK_LOCALE` per le prove), al salvataggio e di nuovo a ogni invio, con l'IP fissato da `CURLOPT_RESOLVE`, senza
-  seguire i rimandi, senza proxy, certificato controllato, al massimo 4 KB di risposta letti.
-- `crm_ricevi_evento()` (`:200`): mette l'invio in coda e lo manda in `register_shutdown_function`, dopo `fastcgi_finish_request()` o
-  `litespeed_finish_request()` dove ci sono (il visitatore ha già la pagina); altrimenti aspetta al massimo `CRM_TEMPO_SUBITO` (5 s). Dalla 2.41.1 la pagina dell'addon e il manuale d'uso lo dicono così (prima promettevano che il visitatore non aspetta mai).
-- `crm_invia_riga()` (`:230`): prende la riga per sé (`crm_prendi()`, `:215`, UPDATE con `prossimo` = `aggiornato` + 120 s: due giri non
-  mandano la stessa riga insieme, e quella coppia è il segno "sta partendo" che `crm_riprova()` rispetta), intestazioni `X-Plume-Id` (sempre `invio_id`), `X-Plume-Tempo`, `X-Plume-Firma` (`sha256=` HMAC di
-  `tempo.corpo`), `X-Plume-Prova: 1` per la prova, `User-Agent: plumeCMS/<versione>`.
-- `crm_esito()` (`:278`): 2xx con `creato`, `aggiornato`, `gia_ricevuto`, `prova_ok` = consegnato; `spento` = "integrazione spenta nel
-  CRM"; 400 e 401 = rifiutato, mai ritentato (il 401 dice di ricopiare indirizzo e segreto); 429, 5xx e nessuna risposta = nuovo
-  tentativo dopo `CRM_ATTESE` (1, 5, 15, 60 minuti, 6 e 24 ore); dopo il settimo tentativo `non_consegnato`; rimandi, 404 e risposte
-  che non sono del CRM = fermo, da guardare. La prova non si ritenta.
-- `crm_giro()` (`:311`, dal cron frequente): fino a 20 righe e 25 secondi a giro; con l'interruttore spento non manda niente.
-  `crm_pulisci()` (`:328`, una volta al giorno): righe oltre 180 giorni via, il corpo degli invii consegnati da più di 30 giorni via.
-- `crm_riprova()` (`:339`): la stessa riga, stesso `X-Plume-Id`, tentativi da capo; mai una riga che un altro giro sta mandando in quel
-  momento (prima della revisione partiva due volte, il CRM la scartava come `gia_ricevuto`). `crm_prova()` (`:349`): un contatto finto con
-  `X-Plume-Prova: 1`.
-- Dashboard: `crm_avvisi()` (`:369`) per i non consegnati, i 401 e i rifiutati non ancora visti; aprire la pagina dell'addon li segna visti.
-
-### 56.3 Prove
-
-| Prova | Risultato (2.41.0) |
-|---|---|
-| `prove/prova-crm-ads.js` (con `prove/crm-finto.php`, `prove/crm-cli.php`, `prove/smtp-finto.py`) | 63 su 63, in radice e in cartella |
-| gruppo 58 di `tools/sicurezza-prova.js` | 42 attacchi (4 aggiunti dalla revisione di sicurezza: corpo con caratteri a 4 byte, segreto dal solo database, messaggio del CRM con HTML, Riprova durante l'invio; sul codice di prima 3 di questi falliscono); tutta la batteria 695 su 695 su un sito nuovo con l'addon acceso |
-| `prove/prova-form-brevo.js`, `prova-test.js`, `prova-addon-eventi-iscrizione.js` con l'addon spento | 90, 196 e 48: come prima |
-
-**Non provato**: il ricevitore vero del CRM (lo fa un'altra persona), un hosting con PHP-FPM o LiteSpeed (la pagina che arriva prima
-dell'invio), un CRM dietro un certificato vero (le prove usano `http` locale permesso da `CMS_WEBHOOK_LOCALE`).
+- I file spariscono con il pacchetto di aggiornamento (`TOLTI` di `tools/cms-pacchetto.py`: `addon/crm-ads-evolution/modulo.php`,
+  `includes/crm.php`, `includes/admin-collegamento.php`).
+- Alla prima dashboard di un amministratore (`admin/index.php:27`, una volta sola, impostazione `crm_ads_tolto` con la data):
+  `crm-ads-evolution` tolto da `moduli/addon-attivi.json` (`addon_scrivi()`), impostazioni `crm_ads` (indirizzo e segreto cifrato),
+  `crm_ads_schema`, `crm_ads_pulito`, `crm_ads_visti` cancellate, `DROP TABLE IF EXISTS crm_ads_coda`, la cartella cancellata se è
+  rimasta, e l'avviso "L'addon CRM Ads Evolution non c'è più: i form ora possono finire nel CRM di plumeCMS" se l'addon c'era.
+- La prova è `prove/prova-crm-ads-tolto.js` (un sito 2.47.0 con l'addon acceso e un invio in coda, aggiornato alla 2.49.0).
 
 ## 57. Giro quotidiano, aggiornamenti automatici, controllo dei file e conteggio anonimo (dalla 2.42.0)
 
@@ -8605,3 +8582,141 @@ la prima sezione (l'apertura) resta quella del sito (`tieni_apertura`). Prova: `
 (fascia unica, occhiello e titolo, i quattro punti, niente prezzi, i due pulsanti con i loro indirizzi, la schermata che si carica, la
 riga vecchia sparita, 768 e 390 px senza scorrimento di lato).
 
+## 61. Il CRM interno: l'addon `crm`, a doppia mandata con la newsletter (dalla 2.49.0)
+
+Richiesta di Danilo (30 novembre 2026): "Parti subito con il CRM che dovrà essere legato a doppia mandata con le newsletter". Nella
+stessa versione l'addon CRM Ads Evolution (collegamento a un CRM esterno) è stato tolto (capitolo 56). Addon `addon/crm/`, spento
+finché non si accende da Impostazioni > Addon. Motore `addon/crm/includes/crm.php`, agganci con la newsletter
+`addon/crm/includes/agganci.php`, pagine `admin-oggi.php`, `admin-contatti.php`, `admin-aziende.php`, `admin-trattative.php`,
+`admin-compiti.php`, `admin-impostazioni.php`, `admin-campagna.php` con i pezzi comuni in `admin-comune.php`; `assets/crm.css` (solo
+variabili degli aspetti) e `assets/crm.js` (colonne con SortableJS del pannello, campo del motivo). Nomi delle funzioni scelti per non
+scontrarsi con quelli del vecchio addon (`crm_cfg`, `crm_installa`, `crm_schema`, `crm_testo` c'erano là): qui `crm_imp`,
+`crm_crea_tabelle`, `crm_tabelle_ok`, `crm_pulito`.
+
+### 61.1 Un solo archivio di persone e il consenso
+
+- Un contatto del CRM **è** una riga di `<prefisso>newsletter_iscritti`. Le colonne in più stanno in `<prefisso>crm_persone`
+  (chiave `contatto_id`): `telefono`, `ruolo`, `azienda_id`, `commerciale_id`, `punteggio`, `punteggio_at`. Attributi, tag, liste,
+  storia (`newsletter_storia`) e consensi (`newsletter_consensi`) sono quelli della newsletter.
+- **Stato nuovo `solo_crm`** di `newsletter_iscritti` (VARCHAR(20), nessuna modifica di schema): lo scrive `crm_persona_crea()`
+  (`crm.php:335`) per chi nasce dal CRM senza consenso, con `fonte = 'crm'`, e `crm_da_form()` (`agganci.php:204`) per chi arriva da
+  un form del sito senza iscriversi. Campagne (`newsletter_avvia_programmate()`, `nl_camp_*`), coda (`newsletter_invia_giro()`),
+  automazioni (`newsletter_flussi_innesco()`, `newsletter_flussi_inattivi()`, il giro) e il segmento "è iscritto" leggono solo
+  `stato = 'attivo'`: chi è `solo_crm` non riceve niente di marketing. Chi si iscrive da un form esce da `solo_crm` come prima: con la
+  doppia conferma `newsletter_richiesta()` lascia lo stato com'è e `newsletter_conferma_esito()` lo porta ad `attivo`; con un form
+  senza conferma `form.php` (`UPDATE ... stato = 'attivo'`) lo porta ad `attivo` subito.
+- **Consenso a mano** (`crm_consenso_registra()`, `crm.php:384`): solo da `solo_crm` o `in_attesa` (chi è in lista nera, `NL_BLOCCATI`,
+  si riscrive solo da solo, dal modulo); fonte obbligatoria; `stato = 'attivo'`, `opt_in = 1`, `consenso_at`, `consenso_versione =
+  'crm'`; una riga di `newsletter_consensi` con `tipo = 'crm_mano'` e il testo "Consenso registrato a mano nel CRM da <utente>. Fonte:
+  ...", la storia `iscrizione`, la lista principale (`newsletter_in_lista()`) e l'innesco `iscrizione` delle automazioni.
+- Nel nucleo: `newsletter_stato_testo()` dice "Non iscritto (solo nel CRM, senza consenso)" (`includes/newsletter-contatti.php:493`), il
+  filtro `stato=solo_crm` della pagina Contatti (`:520`, `:530`) e la riga nei numeri di `admin/newsletter-contatti.php`.
+
+### 61.2 Tabelle
+
+`crm_tabelle_ok()` (`crm.php:41`, idempotente con l'impronta `crm_impronta`, utf8 a tre byte come la newsletter; `crm_crea_tabelle()`
+la chiama all'accensione): `crm_fasi` (nome, tipo `aperta|vinta|persa`, ordine; sei di partenza, `CRM_FASI_PARTENZA`), `crm_aziende`,
+`crm_persone`, `crm_trattative` (titolo, contatto, azienda, `valore` DECIMAL(12,2) facoltativo, `chiusura` DATE, commerciale, fase,
+ordine nella colonna, `motivo_persa`, `chiusa_at`), `crm_compiti` (tipo `chiama|scrivi|appuntamento|altro`, scadenza DATETIME,
+`fatto_at`, `esito` da `CRM_ESITI`, `origine`), `crm_note` (tipo `nota|chiamata|fase|compito|consenso`, durata, esito, utente),
+`crm_promemoria` (chiave utente e giorno: l'email del mattino una volta). Alla prima accensione la colonna `role` di `users` passa da
+`ENUM('admin','editor')` a `VARCHAR(20) DEFAULT 'editor'` (in modalità stretta "commerciale" sarebbe rifiutato). Impostazioni nella
+riga `crm_imp` (JSON: `non_assegnati`, `promemoria`, `punteggio`) con `crm_imp()` e `crm_imp_salva()` (`:156`, `:165`).
+Testi: `crm_pulito()` (`:215`) toglie i caratteri di controllo e mette le emoji come entità; i campi fino a 255 caratteri perdono i tag
+(possono finire nelle email), note e chiamate restano come scritte. All'uscita sempre `h(crm_vedi(...))`.
+
+### 61.3 Il ruolo Commerciale (nel nucleo)
+
+`admin/includes/auth.php`: `auth_ruolo()`, `auth_puo($pagina, $tipo, $q)` (`:139`), `auth_addon_ruolo_puo()` (`:118`),
+`auth_home_ruolo()` (`:126`), `AUTH_PAGINE_RUOLO` (`:110`). Amministratore tutto; `editor` come prima (`auth_redattore_puo()`); ogni
+altro ruolo apre solo account, password, uscita, la dashboard (che lo manda alla pagina di partenza, chiave `home_ruoli` del
+manifesto) e le pagine degli addon accesi che glielo danno (chiave `pannello_ruoli`: per il CRM `oggi`, `contatti`, `aziende`,
+`trattative`, `compiti`; `impostazioni` e `campagna` no). Fuori: **403** con una pagina semplice (anche per l'indirizzo scritto a mano;
+il redattore resta rimandato alla dashboard come prima). Con l'addon spento il commerciale non apre niente (mai le pagine del
+redattore) e la dashboard lo manda a "Il mio accesso" con l'avviso. `admin/addon-pagina.php` passa da `require_admin()` a
+`require_login()` più `auth_puo()`. Il menu (`admin-header.php`) filtra con `auth_puo()` e toglie la Dashboard ai ruoli degli addon.
+`admin/utenti.php`: ruoli dal filtro `utenti_ruoli` (e l'aiuto da `utenti_ruoli_aiuto`); il ruolo di un addon spento resta all'utente
+che lo ha ed è mostrato "(la sua funzione è spenta)": un salvataggio non lo cambia in Amministratore senza volerlo.
+
+**Cosa vede il commerciale** (`crm_sql_miei()`, `crm.php:186`): le righe con `commerciale_id` suo, più quelle con 0 se l'interruttore
+`non_assegnati` è acceso. Ogni lettura per id passa da lì (`crm_persona()`, `crm_azienda()`, `crm_trattativa()`, `crm_compito()`):
+un id di un altro dà **404**, come uno che non c'è (`crm_non_trovato()`), anche nei POST e nel JSON del trascinamento. Scrive sempre
+sé stesso come commerciale (`crm_commerciale_scelto()`, `:202`: il `commerciale_id` del POST conta solo per l'amministratore); una
+trattativa o un compito si legano solo a persone, aziende e trattative che vede. "Prendilo in carico" (`crm_persona_prendi()`) solo
+per chi è di nessuno. Una email che c'è già ed è di un altro commerciale: "seguita da un altro commerciale", senza i suoi dati.
+Le azioni delle automazioni e il form lavorano per il sito (`$GLOBALS['crm_sistema']`, `crm_admin()` vero).
+
+### 61.4 Pagine
+
+- **Oggi** (`admin-oggi.php`): i miei compiti di oggi e scaduti (`crm_compiti(['vista' => 'oggi', 'miei' => true])`), i numeri
+  (`crm_numeri()`), per l'amministratore i compiti senza commerciale, le trattative che chiudono entro 14 giorni.
+- **Contatti** (`admin-contatti.php`): elenco `crm_persone_elenco()` (`crm.php:407`: tutti i `newsletter_iscritti` con LEFT JOIN, filtri
+  cerca, fase, commerciale, tag, punteggio, azienda, consenso, 50 per pagina), "Nuovo contatto", la scheda (dati, punteggio, tag,
+  consenso in chiaro `crm_consenso_testo()`, Aggiungi a lista con l'avviso, Fai entrare in un'automazione solo per chi riceve, con
+  `nl_aut_aggiungi()`; trattative, compiti, nota e chiamata, cronologia).
+- **Cronologia unica** (`crm_cronologia()`, `crm.php:757`): `newsletter_contatto_cronologia()` del nucleo (email, aperture, clic,
+  form, iscrizione, liste, tag, lista nera, automazioni) più `crm_note` e `crm_compiti` e, solo se le tabelle esistono
+  (`crm_tabella_esiste()`), `pren_prenotazioni`, `evi_iscrizioni` con `evi_eventi`, `vetrina_ordini` per email, in sola lettura.
+  Filtri `CRM_CRONOLOGIA_TIPI`.
+- **Aziende**, **Compiti** (viste oggi, aperti, fatti; per l'amministratore "Di chi"), **Impostazioni** (fasi con Su e Giù, punteggio,
+  interruttori; solo amministratore), **Campagna** (dal report: `crm_compiti_da_campagna()`, `crm.php:931`).
+- **Trattative** (`admin-trattative.php`): colonne `crm_trattative_colonne()` (vinte e perse per 90 giorni); su ogni scheda un modulo
+  "Sposta in" (POST normale, va da tastiera e senza JavaScript); il trascinamento manda `azione=sposta`, `posto` e, per Persa, il
+  motivo chiesto da un `<dialog>` (`crm.js`), con `Accept: application/json` e `X-CSRF`; risposte 403 (token), 404 (non tua), 422
+  (motivo mancante, fase che non c'è). `crm_trattativa_sposta()` (`crm.php:573`): Persa vuole il motivo, Vinta e Persa scrivono
+  `chiusa_at`, la nota `fase` nella cronologia, l'innesco `crm_fase`.
+
+### 61.5 Punteggio di interesse
+
+`crm_punteggio_ricalcola($soli)` (`crm.php:813`): ogni evento dell'ultimo anno vale i suoi punti (`CRM_PUNTEGGIO_PARTENZA`: apertura
+1, clic 3, form 10, test 5, sito 5), moltiplicati per `0.5 ^ (ore / (24 * dimezza))` (di partenza 30 giorni); fonti
+`newsletter_eventi` (apertura, clic), `moduli_invii` per email, `newsletter_storia` tipo `test`, e prenotazioni, iscrizioni agli eventi e
+ordini se le tabelle ci sono. Le visite delle Statistiche no: sono anonime per scelta (niente cookie, niente IP) e non si legano a una
+persona. Si ricalcola dal cron di ogni giorno (chiave `cron`), aprendo una scheda (se è più vecchio di un'ora), da "Ricalcola adesso",
+dopo un form. Chi supera una soglia usata da un'automazione attiva (`crm_soglie_attive()`, `CRM_SOGLIE`) fa partire `crm_punteggio`.
+
+### 61.6 Compiti ed email del mattino
+
+`crm_compito_salva()` (`crm.php:650`), `crm_compito_chiudi()` (`:684`: esito da `CRM_ESITI`, uno inventato vale "Fatto"; nota nella
+cronologia; innesco `crm_esito` con il numero dell'esito). `crm_promemoria_giro()` (`:879`, dal cron di ogni giorno se
+`promemoria` è acceso): a ogni amministratore e commerciale con compiti di oggi o scaduti un'email (`crm_promemoria_email()`), dopo un
+`INSERT IGNORE` su `crm_promemoria` (utente, giorno): una sola al giorno; se l'invio fallisce la riga si toglie e si riprova.
+
+### 61.7 La doppia mandata: agganci nel nucleo
+
+Il motore delle automazioni e dei segmenti non è stato riscritto: ha ricevuto punti di aggancio generici.
+
+| Aggancio (nucleo) | Dove | Cosa fa il CRM |
+|---|---|---|
+| filtro `automazioni_inneschi_con_id` | `nl_inneschi_con_id()`, `includes/newsletter-flussi.php:40`; usato da `nl_inneschi_validi()` | gli inneschi `crm_fase`, `crm_esito`, `crm_punteggio` tengono il loro id |
+| filtri `automazioni_inneschi` e `automazioni_inneschi_cosa` (2.22.0) | `nl_inneschi_nomi()`, `admin/newsletter-flussi.php:85` | nomi e scelte (fasi, esiti, soglie) |
+| filtro `automazioni_azioni` | `nl_azioni_extra()` (`:58`), `nl_tipo_esterno()` (`:70`), `nl_dati_esterni()` (`:542`), `nl_uscite()` (`:473`), `newsletter_flusso_salva()` (`:704`), `nl_corso_scorri()` (`:1138`) | azioni `crm_compito` e `crm_trattativa` (`crm_azioni()`, `agganci.php:31`) |
+| filtro `segmenti_campi` | `nl_seg_campi_extra()`, `includes/newsletter-segmenti.php:64`; validazione `:263`, SQL `:432` | campi `x:crm_fase`, `x:crm_commerciale`, `x:crm_azienda`, `x:crm_punteggio`, `x:crm_aperta`, `x:crm_valore` (`crm_segmenti_campi()`, `agganci.php:114`) |
+| filtro `campagna_azioni` | `admin/newsletter-report.php:95` | "Crea compiti nel CRM per chi ha cliccato" |
+| filtro `dashboard_riquadri` | `admin/index.php:330` | "I miei compiti di oggi" |
+| filtri `utenti_ruoli`, `utenti_ruoli_aiuto`; chiavi `pannello_ruoli`, `home_ruoli` | `admin/utenti.php:16`, `admin/includes/auth.php` | il ruolo Commerciale |
+| evento `modulo_inviato` (2.41.0, capitolo 56.1) | i sette punti di invio | `crm_da_form()`: la persona entra (o si ritrova), telefono e azienda, punteggio |
+
+**Azioni degli addon sulla tela.** Un tipo "parola_parola" che non è del nucleo è un'azione esterna: una sola uscita "Poi", dati
+ripuliti in modo generico (al massimo 20 chiavi `[a-z][a-z0-9_]`, valori interi o testi di 500 caratteri). Al salvataggio l'azione
+deve essere registrata (altrimenti "viene da una funzione che adesso è spenta") e passa dalla sua `valida`. Nel giro chiama la sua
+`esegui($f, $nodo, $iscritto)` e scrive il risultato nel registro; con l'addon spento il blocco resta sulla tela (letto, disegnato con
+"Azione di una funzione spenta") e nel giro si salta con una riga nel registro. La tela (`admin/assets/flussi.js`) disegna nome,
+icona, riassunto e campi (`scelta`, `numero`, `testo`) da `FL_DATI.azioniExtra`; la tavolozza li elenca nella scheda Azioni.
+
+**Inneschi e consenso.** `crm_innesco()` (`crm.php:866`) chiama `newsletter_flussi_innesco()`, che fa entrare solo chi è `attivo`: le
+automazioni che partono dal CRM non arrivano a chi non ha dato il consenso (scelta di sicurezza: anche le azioni senza email,
+come un tag, non partono per loro). Le azioni del CRM, invece, valgono anche per chi è dentro un'automazione con l'innesco "si
+disiscrive" (passano per `$soloAzioni`).
+
+### 61.8 Prove
+
+| Prova | Risultato (2.49.0) |
+|---|---|
+| `prove/prova-crm.js` (con `prove/crm-interno-cli.php`, `prove/smtp-finto.py`) | 115 su 115, in radice e in cartella |
+| `prove/prova-crm-ads-tolto.js` (sito 2.47.0 con CRM Ads Evolution acceso, aggiornato) | vedi il CHANGELOG |
+| attacchi, gruppo 66 (`prove/attacchi-crm.js`) | vedi il CHANGELOG |
+
+**Non fatto**: l'importazione dei contatti con i campi del CRM (telefono e azienda si scrivono dalla scheda o da un form), un
+calendario degli appuntamenti, l'email mandata dal CRM a una persona (le email passano dalle campagne e dalle automazioni, con il
+consenso), le visite delle Statistiche nel punteggio (impossibile senza identificare la persona).

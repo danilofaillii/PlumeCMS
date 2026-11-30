@@ -1,0 +1,97 @@
+<?php
+/**
+ * CRM > Compiti: i compiti (di oggi e scaduti, aperti, fatti), "Nuovo compito", la scheda del compito (?id=) per cambiarlo,
+ * riaprirlo o eliminarlo, e l'azione "chiudi" (Fatto con l'esito) usata da tutte le pagine del CRM e dalla dashboard.
+ * Chiudere fa partire l'innesco "Compito chiuso con esito" delle automazioni (solo per chi è iscritto alla newsletter).
+ */
+require_once __DIR__ . '/admin-comune.php';
+$id = crm_id_da('id');
+$base = crm_url('compiti');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    $azione = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : '';
+    $ritorno = crm_ritorno_sicuro($_POST['ritorno'] ?? '', $id ? crm_url('compiti', ['id' => $id]) : $base);
+    try {
+        if ($azione === 'salva') {
+            if ($id && !crm_compito($id)) crm_non_trovato('Questo compito');
+            $id = crm_compito_salva($id, $_POST);
+            flash('success', 'Compito salvato.');
+            crm_torna(crm_url('compiti', ['id' => $id]));
+        }
+        if (!crm_compito($id)) crm_non_trovato('Questo compito');
+        if ($azione === 'chiudi') { crm_compito_chiudi($id, crm_intero($_POST['esito'] ?? 1), is_string($_POST['nota'] ?? null) ? $_POST['nota'] : ''); flash('success', 'Compito fatto.'); }
+        elseif ($azione === 'riapri') { crm_compito_riapri($id); flash('success', 'Compito riaperto.'); }
+        elseif ($azione === 'elimina') { crm_compito_elimina($id); flash('success', 'Compito eliminato.'); $ritorno = $base; }
+        else throw new InvalidArgumentException('azione sconosciuta.');
+    } catch (InvalidArgumentException $e) {
+        flash('error', 'Non fatto: ' . $e->getMessage());
+        if ($azione === 'salva') crm_torna($id ? crm_url('compiti', ['id' => $id]) : crm_url('compiti', ['nuovo' => 1]));
+    }
+    crm_torna($ritorno);
+}
+
+$adminTitle = 'CRM, compiti';
+$modulo = function (array $c): string {
+    $v = fn($k) => h(crm_vedi($c[$k] ?? ''));
+    $to = '';
+    foreach (CRM_TIPI_COMPITO as $k => $n) $to .= '<option value="' . $k . '"' . (($c['tipo'] ?? 'chiama') === $k ? ' selected' : '') . '>' . h($n) . '</option>';
+    $po = '<option value="0">Nessuna</option>'; $visto = false;
+    foreach (crm_persone_elenco(['pagina' => 1])['righe'] as $p) { $sel = (int)$p['id'] === (int)($c['contatto_id'] ?? 0); $visto = $visto || $sel; $po .= '<option value="' . (int)$p['id'] . '"' . ($sel ? ' selected' : '') . '>' . h(crm_nome_persona($p)) . ' (' . h($p['email']) . ')</option>'; }
+    if (!$visto && (int)($c['contatto_id'] ?? 0)) $po .= '<option value="' . (int)$c['contatto_id'] . '" selected>' . h(crm_nome_persona($c)) . '</option>';
+    $ao = '<option value="0">Nessuna</option>';
+    foreach (crm_aziende_tutte() as $k => $n) $ao .= '<option value="' . (int)$k . '"' . ((int)$k === (int)($c['azienda_id'] ?? 0) ? ' selected' : '') . '>' . h(crm_vedi($n)) . '</option>';
+    $sc = (string)($c['scadenza'] ?? '');
+    return '<div class="crm-campi">'
+        . '<div class="form-group"><label for="crm-kt">Tipo</label><select id="crm-kt" name="tipo">' . $to . '</select></div>'
+        . '<div class="form-group crm-largo"><label for="crm-kti">Che cosa</label><input type="text" id="crm-kti" name="titolo" maxlength="190" value="' . $v('titolo') . '" placeholder="per esempio: richiamare per il preventivo"></div>'
+        . '<div class="form-group"><label for="crm-kp">Persona</label><select id="crm-kp" name="contatto_id">' . $po . '</select></div>'
+        . '<div class="form-group"><label for="crm-ka">Azienda</label><select id="crm-ka" name="azienda_id">' . $ao . '</select></div>'
+        . '<div class="form-group"><label for="crm-kd">Giorno</label><input type="date" id="crm-kd" name="scadenza" value="' . h($sc !== '' ? substr($sc, 0, 10) : (empty($c['id']) ? date('Y-m-d') : '')) . '"></div>'
+        . '<div class="form-group"><label for="crm-ko">Ora</label><input type="time" id="crm-ko" name="ora" value="' . h($sc !== '' ? substr($sc, 11, 5) : '09:00') . '"></div>'
+        . '<input type="hidden" name="trattativa_id" value="' . (int)($c['trattativa_id'] ?? 0) . '">'
+        . crm_campo_commerciale(empty($c['id']) ? crm_uid() : (int)($c['commerciale_id'] ?? 0), 'crm-kcomm')
+        . '<div class="form-group crm-largo"><label for="crm-kn">Note</label><textarea id="crm-kn" name="note" rows="2" maxlength="5000">' . $v('note') . '</textarea></div></div>';
+};
+
+if (!empty($_GET['nuovo'])) {
+    require CMS_ADMIN . '/includes/admin-header.php';
+    crm_testa('compiti');
+    $tr = crm_intero($_GET['trattativa'] ?? 0);
+    $pre = $tr && ($t = crm_trattativa($tr)) ? ['trattativa_id' => $tr, 'contatto_id' => (int)$t['contatto_id'], 'azienda_id' => (int)$t['azienda_id'], 'nome' => $t['nome'], 'cognome' => $t['cognome'], 'email' => $t['email']] : []; ?>
+<form method="post" action="<?= h($base) ?>" class="form-card crm-modulo" id="crm-nuovo-compito"><h3>Nuovo compito</h3><?= csrf_field() ?><input type="hidden" name="azione" value="salva">
+<?= $modulo($pre) ?><p><button type="submit" class="btn btn-primary">Crea il compito</button> <a class="btn btn-secondary" href="<?= h($base) ?>">Annulla</a></p></form>
+<?php require CMS_ADMIN . '/includes/admin-footer.php'; return;
+}
+
+if ($id) {
+    $c = crm_compito($id);
+    if (!$c) crm_non_trovato('Questo compito');
+    require CMS_ADMIN . '/includes/admin-header.php';
+    crm_testa('compiti'); ?>
+<p class="crm-briciole"><a href="<?= h($base) ?>">&larr; Tutti i compiti</a></p>
+<section class="form-card" id="crm-compito"><h3><?= h(CRM_TIPI_COMPITO[$c['tipo']] ?? '') ?>: <?= h(crm_vedi($c['titolo'])) ?></h3>
+  <ul class="crm-compiti"><?= crm_riga_compito($c, crm_url('compiti', ['id' => $id])) ?></ul>
+  <?php if ($c['origine'] !== ''): ?><p class="hint">Nato da: <?= h(crm_vedi($c['origine'])) ?></p><?php endif; ?>
+  <?php if ($c['fatto_at']): ?><form method="post" class="crm-in-linea"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button class="btn btn-secondary btn-sm" name="azione" value="riapri">Riapri il compito</button></form><?php endif; ?>
+  <details class="crm-modifica"><summary>Modifica il compito</summary><form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="salva"><?= $modulo($c) ?><button type="submit" class="btn btn-primary btn-sm">Salva il compito</button></form></details>
+  <form method="post" class="crm-elimina"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button type="submit" class="btn btn-danger btn-sm" name="azione" value="elimina" data-conferma="Eliminare il compito?" data-conferma-ok="Elimina il compito" data-conferma-pericolo>Elimina il compito</button></form>
+</section>
+<?php require CMS_ADMIN . '/includes/admin-footer.php'; return;
+}
+
+$vista = in_array($_GET['vista'] ?? '', ['oggi', 'aperti', 'fatti'], true) ? $_GET['vista'] : 'oggi';
+$comm = crm_admin() && is_string($_GET['commerciale'] ?? null) ? $_GET['commerciale'] : '';
+$compiti = crm_compiti(['vista' => $vista, 'commerciale' => $comm, 'miei' => !crm_admin() || $comm === '' && $vista === 'oggi' && empty($_GET['tutti'])]);
+require CMS_ADMIN . '/includes/admin-header.php';
+crm_testa('compiti'); ?>
+<div class="crm-testa-elenco">
+  <nav class="crm-viste" aria-label="Quali compiti"><?php foreach (['oggi' => 'Oggi e scaduti', 'aperti' => 'Tutti gli aperti', 'fatti' => 'Fatti'] as $k => $v): ?><a href="<?= h(crm_url('compiti', ['vista' => $k])) ?>"<?= $vista === $k ? ' aria-current="page"' : '' ?>><?= h($v) ?></a> <?php endforeach; ?></nav>
+  <a class="btn btn-primary" href="<?= h(crm_url('compiti', ['nuovo' => 1])) ?>">+ Nuovo compito</a>
+</div>
+<?php if (crm_admin()): ?><form method="get" class="crm-riga-form"><input type="hidden" name="a" value="crm"><input type="hidden" name="p" value="compiti"><input type="hidden" name="vista" value="<?= h($vista) ?>"><input type="hidden" name="tutti" value="1">
+  <label for="crm-kfc">Di chi</label><select id="crm-kfc" name="commerciale"><option value="">Di tutti</option><option value="-1"<?= $comm === '-1' ? ' selected' : '' ?>>Di nessuno</option><?php foreach (crm_commerciali() as $k => $v): ?><option value="<?= $k ?>"<?= $comm === (string)$k ? ' selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select><button class="btn btn-secondary btn-sm">Mostra</button></form>
+<?php if ($vista === 'oggi' && empty($_GET['tutti'])): ?><p class="hint">Qui vedi i tuoi. Per quelli dei commerciali scegli "Di chi".</p><?php endif; endif; ?>
+<?php if (!$compiti): ?><p class="crm-vuoto"><?= $vista === 'fatti' ? 'Ancora nessun compito fatto.' : 'Nessun compito qui. Creane uno con "Nuovo compito", oppure dalla scheda di un contatto.' ?></p>
+<?php else: ?><ul class="crm-compiti" id="crm-elenco-compiti"><?php foreach ($compiti as $c) echo crm_riga_compito($c, crm_url('compiti', ['vista' => $vista])); ?></ul><?php endif; ?>
+<?php require CMS_ADMIN . '/includes/admin-footer.php';

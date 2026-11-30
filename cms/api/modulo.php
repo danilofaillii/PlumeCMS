@@ -80,7 +80,7 @@ try {
     }
     [$dati, $errore] = moduli_leggi($_POST, false);
     if ($errore === '') $errore = newsletter_richiesta($dati);
-    // 2.41.0: l'evento per gli addon (CRM Ads Evolution), solo per una richiesta riuscita (la privacy l'ha già controllata moduli_leggi()).
+    // 2.41.0: l'evento per gli addon (addon CRM), solo per una richiesta riuscita (la privacy l'ha già controllata moduli_leggi()).
     if ($errore === '' && function_exists('moduli_inviato')) {
         moduli_inviato(['tipo' => 'newsletter', 'id' => 0, 'nome' => 'Iscrizione alla newsletter', 'pagina' => $pagina,
             'contatto' => ['nome' => $dati['nome'], 'cognome' => $dati['cognome'], 'email' => $dati['email']], 'campi' => [],

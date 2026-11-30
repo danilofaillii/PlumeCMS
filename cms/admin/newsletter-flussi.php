@@ -84,6 +84,15 @@ $inneschiCosa = ['lista' => $nomiListe, 'lista_tolto' => $nomiListe, 'form' => a
 // 2.22.0: le scelte degli inneschi degli addon (Test e questionari: i test, e in '_esiti' i risultati di ogni test per il filtro).
 try { $flCosa = cms_filtro('automazioni_inneschi_cosa', []); } catch (Throwable $e) { error_log('automazioni_inneschi_cosa: ' . $e->getMessage()); $flCosa = []; }
 $inneschiEsiti = is_array($flCosa['_esiti'] ?? null) ? $flCosa['_esiti'] : [];
+// 2.49.0: le azioni degli addon per la tela (nl_azioni_extra()): solo nome, icona, descrizione e campi; le funzioni restano qui.
+$azioniExtraJs = [];
+foreach (nl_azioni_extra() as $_azT => $_azV) {
+    $_campi = [];
+    foreach ((array)($_azV['campi'] ?? []) as $_k => $_c) if (is_string($_k) && is_array($_c)) $_campi[$_k] = ['e' => (string)($_c['etichetta'] ?? $_k), 't' => in_array($_c['tipo'] ?? '', ['scelta', 'numero'], true) ? $_c['tipo'] : 'testo',
+        'o' => array_map('strval', (array)($_c['opzioni'] ?? [])), 'min' => (int)($_c['min'] ?? 0), 'max' => (int)($_c['max'] ?? 100000), 'p' => $_c['predefinito'] ?? '', 'a' => (string)($_c['aiuto'] ?? '')];
+    $azioniExtraJs[$_azT] = ['nome' => (string)$_azV['nome'], 'icona' => (string)($_azV['icona'] ?? '*'), 'descrizione' => (string)($_azV['descrizione'] ?? ''), 'campi' => $_campi];
+}
+unset($_azT, $_azV, $_campi, $_k, $_c);
 foreach (is_array($flCosa) ? $flCosa : [] as $k => $v) if ($k !== '_esiti' && is_array($v) && !isset($inneschiCosa[$k])) $inneschiCosa[$k] = $v;
 unset($flCosa);
 $eventiNomi = ['entrato' => 'È entrato', 'email' => 'Email', 'attesa' => 'Attesa', 'bivio' => 'Ramo scelto', 'evento' => 'Attendi un evento', 'azione' => 'Azione', 'finito' => 'Ha finito', 'tolto' => 'Tolto', 'uscito' => 'È uscito', 'fermato' => 'Fermato'];
@@ -288,6 +297,9 @@ if ($v['id']): ?>
         <div class="fl-pezzo" data-tipo="webhook" role="button" tabindex="0"><b>&#8599; Webhook</b><small>Manda i dati del contatto a un altro servizio (https)</small></div>
         <div class="fl-pezzo" data-tipo="tag_aggiungi" role="button" tabindex="0"><b>&#127991; Aggiungi tag</b><small>Dà uno o più tag al contatto</small></div>
         <div class="fl-pezzo" data-tipo="tag_togli" role="button" tabindex="0"><b>&#10005; Togli tag</b><small>Toglie uno o più tag al contatto</small></div>
+        <?php foreach ($azioniExtraJs as $_azT => $_azV): /* 2.49.0: le azioni degli addon accesi (CRM) */ ?>
+        <div class="fl-pezzo" data-tipo="<?= h($_azT) ?>" role="button" tabindex="0"><b><span aria-hidden="true"><?= h($_azV['icona']) ?></span> <?= h($_azV['nome']) ?></b><small><?= h($_azV['descrizione']) ?></small></div>
+        <?php endforeach; unset($_azT, $_azV); ?>
       </section>
       <section class="fl-vista" id="fl-p-regole" role="tabpanel" aria-labelledby="fl-scheda-regole" hidden>
         <p class="hint">Fai clic su una regola (o Invio): entra dopo il blocco scelto sulla tela, collegata. Oppure trascinala sulla tela.</p>
@@ -307,6 +319,10 @@ if ($v['id']): ?>
     <aside class="fl-pannello" id="fl-pannello" aria-label="Il blocco scelto"><div class="fl-pannello-vuoto">Clicca un blocco per modificarlo.<br><br>Per cancellare un collegamento, clicca la linea e premi Canc.</div></aside>
   </div>
 </form>
+<?php
+// 2.49.0: le azioni degli addon per la tela: solo nome, icona, descrizione e campi (le funzioni restano sul server).
+$azioniExtraJs = $azioniExtraJs ?? [];
+?>
 <script type="application/json" id="nls-def"><?= json_encode($def, $j) ?></script>
 <script src="<?= pannello_file('assets/quill/quill.js') ?>"></script>
 <script src="<?= pannello_file('assets/segmenti.js') ?>"></script>
@@ -318,7 +334,8 @@ var FL_DATI = {
   cosa: <?= json_encode($inneschiCosa, $j) ?>,
   esiti: <?= json_encode($inneschiEsiti ?: new stdClass(), $j) ?>,
   condizioni: <?= json_encode(NL_CONDIZIONI, $j) ?>,
-  uscite: <?= json_encode(NL_USCITE, $j) ?>,
+  uscite: <?= json_encode(NL_USCITE + array_map(fn() => ['poi' => 'Poi'], $azioniExtraJs), $j) ?>,
+  azioniExtra: <?= json_encode($azioniExtraJs ?: new stdClass(), $j) ?>,
   liste: <?= json_encode(array_map('strval', $nomiListe), $j) ?>,
   segmenti: <?= json_encode($segmenti ?: new stdClass(), $j) ?>,
   attributi: <?= json_encode($attributi ?: new stdClass(), $j) ?>,

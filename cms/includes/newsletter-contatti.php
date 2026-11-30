@@ -490,6 +490,7 @@ function newsletter_contatto_crea(array $dati, array $liste = []): array {
 function newsletter_stato_testo(array $c): string {
     if ($c['stato'] === 'attivo') return 'Iscritto';
     if ($c['stato'] === 'in_attesa') return 'In attesa di conferma';
+    if ($c['stato'] === 'solo_crm') return 'Non iscritto (solo nel CRM, senza consenso)'; // 2.49.0: creato nel CRM, nessuna email di marketing
     return 'In lista nera';
 }
 
@@ -516,7 +517,7 @@ function newsletter_contatti_filtro(array $q): array {
     $stato = (string)($q['stato'] ?? '');
     $vecchi = ['attivo' => 'iscritti', 'uscito' => 'motivo:unsubscribedViaEmail', 'rimbalzato' => 'motivo:hardBounce', 'spam' => 'motivo:contactFlaggedAsSpam'];
     $stato = $vecchi[$stato] ?? $stato;
-    if (!in_array($stato, ['iscritti', 'lista_nera', 'in_attesa', 'errori'], true) && !(str_starts_with($stato, 'motivo:') && isset(NL_MOTIVI[substr($stato, 7)]))) $stato = '';
+    if (!in_array($stato, ['iscritti', 'lista_nera', 'in_attesa', 'errori', 'solo_crm'], true) && !(str_starts_with($stato, 'motivo:') && isset(NL_MOTIVI[substr($stato, 7)]))) $stato = '';
     $lista = (int)($q['lista'] ?? 0);
     $w = []; $par = [];
     if ($cerca !== '') {
@@ -526,6 +527,7 @@ function newsletter_contatti_filtro(array $q): array {
     }
     if ($stato === 'iscritti') $w[] = "i.stato = 'attivo'";
     elseif ($stato === 'in_attesa') $w[] = "i.stato = 'in_attesa'";
+    elseif ($stato === 'solo_crm') $w[] = "i.stato = 'solo_crm'"; // 2.49.0
     elseif ($stato === 'lista_nera') $w[] = "i.stato IN ('uscito', 'rimbalzato', 'spam', 'bloccato')";
     elseif ($stato === 'errori') $w[] = "i.stato = 'attivo' AND i.errori_di_fila >= 3";
     elseif ($stato !== '') {

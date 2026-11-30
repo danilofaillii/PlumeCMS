@@ -87,7 +87,7 @@ function evi_sito_invia(): never {
     }
     if (!is_array($r)) evi_torna($pagina, $ancora, $r);
     $nuova = evi_iscrizione($r['id']);
-    // 2.41.0: l'evento per gli altri addon (CRM Ads Evolution), con la privacy già spuntata qui sopra.
+    // 2.41.0: l'evento per gli altri addon (addon CRM), con la privacy già spuntata qui sopra.
     if (function_exists('moduli_inviato')) {
         moduli_inviato(['tipo' => 'evento', 'id' => (int)$e['id'], 'nome' => 'Iscrizione: ' . $e['titolo'], 'pagina' => $pagina,
             'contatto' => ['nome' => $d['nome'], 'email' => $d['email'], 'telefono' => $d['telefono']],

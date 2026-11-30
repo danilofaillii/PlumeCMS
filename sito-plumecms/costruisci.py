@@ -298,7 +298,8 @@ def funzionalita():
           '<li>Ogni persona ha i suoi tag: li danno i form, i test, l\'importazione e le automazioni, e da un tag può partire un flusso.</li>'
           '<li>Componi le email trascinando blocchi, oppure parti da un modello. Provi due versioni con il test A/B e la migliore parte da sola.</li>'
           '<li>Il report di ogni campagna ti dice chi ha aperto, chi ha cliccato e dove, e l\'orario migliore per scrivere a ognuno.</li>'
-          '<li>Le email arrivano nella posta, non nello spam: plumeCMS ti guida nella configurazione della consegna.</li></ul>']),
+          '<li>Le email arrivano nella posta, non nello spam: plumeCMS ti guida nella configurazione della consegna.</li>'
+          '<li>Con il CRM le stesse persone diventano clienti: chi clicca una campagna riceve una telefonata, una trattativa vinta fa partire il benvenuto, e chi non ha dato il consenso non riceve newsletter.</li></ul>']),
         ('automazioni', 'automazioni.webp', 'Automazioni: lavora anche quando dormi',
          ['Disegni il percorso sulla tela, con i blocchi uno sotto l\'altro, e plumeCMS lo fa fare a ogni persona che entra. Un benvenuto in tre email, gli auguri il giorno del compleanno, un richiamo a chi non apre da tre mesi.',
           '<ul><li>Si entra quando ci si iscrive, si viene tolti da una lista, arriva una data o lo decidi tu.</li>'
@@ -309,7 +310,6 @@ def funzionalita():
           '<ul><li>Il form ha la sua pagina da condividere, il codice da mettere in un altro sito e il QR da stampare.</li>'
           '<li>I popup li costruisci con l\'editor visuale, come una pagina, oppure con pochi campi; al centro, in basso a destra o come barra, e decidi tu quando e dove.</li>'
           '<li>Doppia conferma, dichiarazione per la privacy con la casella vuota, consenso registrato con data e ora.</li>'
-          '<li>Usi il CRM Ads Evolution? Accendi l\'addon e ogni form compilato con la privacy spuntata arriva anche lì, come contatto, con i suoi campi e il nome del sito.</li>'
           '<li>Chi vuole uscire esce da una lista sola o sceglie cosa ricevere, e ti dice perché.</li></ul>']),
         ('seo', 'seo.webp', 'SEO e AEO: ti trovano Google e le intelligenze artificiali',
          ['Sitemap, robots.txt, dati strutturati, titoli e descrizioni per ogni pagina, redirect e pagine 404 sotto controllo. In più quello che serve alle risposte delle intelligenze artificiali: <code>llms.txt</code>, riassunti in testa, risposte brevi.',
@@ -331,7 +331,7 @@ def funzionalita():
           '<li><strong>Area riservata</strong>, <strong>Corsi online</strong> e <strong>Copia del sito altrove</strong>, ogni notte.</li>'
           '<li><strong>Test e questionari</strong>: a punteggio, ad aree o "che tipo sei", la risposta breve sullo schermo e quella completa per email. Le domande si dividono in pagine trascinandole, e un telefono accanto mostra il test come lo vedrà chi lo fa.</li>'
           '<li><strong>AI collegate</strong>: la tua AI lavora sul sito e non pubblica mai. Cosa sa fare lo trovi <a href="#ai">in cima a questa pagina</a>.</li>'
-          '<li><strong>CRM Ads Evolution</strong>: ogni form del sito, compilato con la privacy spuntata, arriva nel CRM come contatto con i suoi campi; se il CRM non risponde il sito riprova da solo.</li></ul>',
+          '<li><strong>CRM</strong>: contatti, aziende, trattative a colonne e compiti con il promemoria del mattino, anche per i tuoi commerciali, ognuno con i suoi clienti.</li></ul>',
           'E il download manager: manuali, ebook e listini con il loro indirizzo, anche riservati in cambio dell\'iscrizione.']),
         ('sicurezza', 'sicurezza.webp', 'Al sicuro, senza doverci pensare ogni giorno',
          ['Accesso a due fattori, blocchi contro chi prova a indovinare le password, protezioni del browser, registro degli eventi. Prima di uscire plumeCMS è stato messo alla prova con più di 500 attacchi, addon compresi: tutti respinti.',
@@ -406,7 +406,7 @@ def documentazione(pagine_pdf):
                        'Due manuali in PDF. Uno per usare plumeCMS, con le schermate vere e un capitolo per ogni addon; uno per costruirti il tuo tema.',
                        livello='h1', centro=True)]], larghezza='stretta', **spazi(72, 24))
     man = [('lista-spunte', 'Manuale d\'uso', pagine_pdf['manuale-uso'], 'manuale-uso',
-            'Come si fa ogni cosa: articoli, pagine con l\'editor, menu, form, newsletter, sicurezza, aggiornamenti. Nella seconda parte gli undici addon: prenotazioni, eventi, recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, CRM Ads Evolution. Ogni capitolo ha un esempio vero, le schermate con i passi numerati e una checklist.'),
+            'Come si fa ogni cosa: articoli, pagine con l\'editor, menu, form, newsletter, sicurezza, aggiornamenti. Nella seconda parte gli undici addon: prenotazioni, eventi, recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, CRM. Ogni capitolo ha un esempio vero, le schermate con i passi numerati e una checklist.'),
            ('tavolozza', 'Manuale dei temi', pagine_pdf['manuale-temi'], 'manuale-temi',
             'Come si costruisce un tema da zero: cartella, colori, header e footer, CSS, infografiche, PHP, prove, distribuzione. Con il tema d\'esempio Lavagna.')]
     p.sezione([[w('invito_libero', icona=ic, titolo=n, livello='h2', testo=f'{d} {pag} pagine.', pulsante_testo='Scarica il PDF',
@@ -576,8 +576,8 @@ def faq():
         ('In fondo al mio sito c\'è scritto "Un nuovo sito plumeCMS". Si può cambiare?', 'Sì. In Impostazioni > Sito pubblico, riquadro La frase in fondo al sito, cambi il testo e l\'indirizzo del link, oppure togli la spunta e la frase non compare più.'),
         ('Posso far arrivare le richieste di un form a un\'altra persona?', 'Sì. Apri il form nel pannello e, nel riquadro Dopo l\'invio, scrivi gli indirizzi in Manda l\'avviso a: fino a cinque, separati da una virgola. Ogni form ha i suoi: i preventivi all\'ufficio commerciale, le candidature a chi si occupa del personale.'),
         ('Posso mettere gli orari di apertura e dire se adesso sono aperto?', 'Sì. Nell\'editor c\'è il widget Orari di apertura: scrivi gli orari di ogni giorno e le ferie, e il sito dice da solo "Aperto ora" o "Chiuso, apre domani alle 9:00". Gli orari entrano anche nei dati che Google sa leggere.'),
-        ('Cosa sono gli addon?', 'Funzioni in più che arrivano con plumeCMS e accendi solo se ti servono, in Impostazioni > Addon: prenotazioni, eventi con iscrizione, raccolta recensioni, vetrina prodotti, statistiche senza cookie, area riservata, corsi online, copia del sito altrove, test e questionari, AI collegate e il collegamento al CRM Ads Evolution. Spento, un addon sparisce dal sito ma i suoi dati restano.'),
-        ('Posso collegare il sito al mio CRM?', 'Sì, al CRM Ads Evolution, con l\'addon che porta il suo nome. Nel CRM copi l\'indirizzo e il segreto, nel sito li incolli e premi "Manda un contatto di prova". Da lì ogni form compilato con la privacy spuntata arriva nel CRM come contatto, con i suoi campi e il form che ha compilato. Se il CRM non risponde, il sito riprova da solo.'),
+        ('Cosa sono gli addon?', 'Funzioni in più che arrivano con plumeCMS e accendi solo se ti servono, in Impostazioni > Addon: prenotazioni, eventi con iscrizione, raccolta recensioni, vetrina prodotti, statistiche senza cookie, area riservata, corsi online, copia del sito altrove, test e questionari, AI collegate e il CRM. Spento, un addon sparisce dal sito ma i suoi dati restano.'),
+        ('Posso collegare il sito al mio CRM?', 'Il CRM c\'è già dentro plumeCMS: lo accendi in Impostazioni > Addon. Ogni form compilato con la privacy spuntata fa entrare la persona fra i contatti, con la sua storia: email aperte e cliccate, form, note, chiamate, trattative e compiti. I commerciali hanno un accesso loro e vedono solo i loro clienti. Le persone sono le stesse della newsletter, ma chi non ha dato il consenso non riceve newsletter.'),
         ('Seguo più siti: c\'è un posto unico per controllarli?', 'Sì: Hubble, la console dei siti. Colleghi i siti dei tuoi clienti, anche su hosting diversi, e in una pagina vedi aggiornamenti, sicurezza, visite, motori di ricerca, sito online e certificato di ognuno, con un\'email quando qualcosa non va. Fino a 3 siti è gratis. Tutto è spiegato nella pagina Hubble, la console dei siti.'),
         ('Posso far prenotare un appuntamento dal sito?', 'Sì, con l\'addon Prenotazioni e appuntamenti. Scrivi i servizi, chi li fa e i suoi orari: chi visita sceglie fra i posti davvero liberi, riceve la conferma per email e il promemoria il giorno prima. Tu vedi tutto nell\'agenda del pannello.'),
         ('Posso vendere i miei prodotti?', 'Sì, con l\'addon Vetrina prodotti: catalogo, varianti, carrello e ordini che arrivano per email e nel pannello. Il pagamento è con bonifico, alla consegna o con il tuo link PayPal.me o Stripe: per ora non c\'è il pagamento con carta direttamente sul sito.'),
@@ -919,6 +919,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.49.0', 'Il CRM dentro il sito', ['Contatti, aziende, trattative a colonne e compiti con il promemoria del mattino, anche per i commerciali. Le persone sono le stesse della newsletter: le campagne fanno nascere i compiti e le trattative fanno partire le automazioni, sempre con il consenso.']),
     ('2.48.1', 'L\'editor carica sempre la pagina', ['Nell\'editor visuale la pagina compare sempre nella tela, anche quando il collegamento è lento.']),
     ('2.48.0', 'Hubble si presenta meglio', ['Hubble, la console per chi segue più siti, ha la sua fascia nella home di plumeCMS e una presentazione nuova, con le schermate grandi e i numeri in evidenza.']),
     ('2.47.0', 'Hubble solo su hubble.plumecms.it', ['La console dei siti vive solo su hubble.plumecms.it: i siti si collegano solo lì, e i codici di altre console non si accettano più.']),
@@ -928,7 +929,6 @@ NOVITA = [
     ('2.43.0', 'Una console per tutti i tuoi siti', ['Chi segue più siti li collega a una console unica e vede aggiornamenti, sicurezza, visite e motori di ricerca di ognuno, con un avviso quando qualcosa non va. E ogni versione di plumeCMS ora è firmata: il sito installa solo quelle vere.']),
     ('2.42.0', 'Aggiornamenti automatici di notte', ['Il sito installa da solo le versioni nuove nell\'ora che scegli: prima fa una copia, poi controlla che tutto si apra e, se qualcosa non va, torna com\'era e te lo scrive. E controlla ogni giorno che i suoi file siano quelli originali.']),
     ('2.41.2', 'Aggiornamenti che passano da soli', ['Anche sugli hosting più severi l\'aggiornamento si installa con un solo Applica ora: il resto lo fa il pannello alla pagina dopo, senza niente da caricare a mano.']),
-    ('2.41.0', 'Il collegamento al CRM', ['Un addon nuovo manda al CRM ogni form del sito compilato con la privacy spuntata: contatti, richieste di prenotazione, newsletter, test, eventi, prenotazioni e download, con i campi e il nome del sito. Se il CRM non risponde il sito riprova da solo, e il registro dice com\'è andata.']),
     ('2.40.4', 'Aggiornamenti in due tempi', ['Sugli hosting più severi l\'aggiornamento installa prima il motore nuovo e poi, con un secondo Applica ora, tutto il resto: niente da caricare a mano.']),
     ('2.40.3', 'Niente falsi allarmi degli antivirus', ['Il file che conta aperture e clic delle newsletter è riscritto in forma piana: certi antivirus degli hosting lo scambiavano per un file pericoloso e bloccavano gli aggiornamenti.']),
     ('2.40.2', 'Aggiornamenti più robusti', ['Il pannello Aggiornamenti non riscrive i file che non cambiano, riprova se il server rifiuta un file per un momento e, se non ci riesce, dice il motivo.']),
