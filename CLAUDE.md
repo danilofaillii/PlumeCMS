@@ -112,7 +112,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.45.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.46.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -170,6 +170,19 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.46.0 (30 novembre, 11:08-12:55): **scadenza dell'ampliamento in Hubble e siti oltre il limite ridotti** (richieste di Danilo:
+"una data di scadenza per l'upgrade... Mancano xxx giorni alla scadenza dell'ampliamento dei siti"; poi "quando scade, i siti in più vengono solo
+visualizzati come link e nome, senza alcun tipo di info"). Agente nella worktree agent-a6a2adee8b7f0ab08, ramo `hubble-246` (11:10-12:38), unito da me.
+Campo "Scade il" accanto ai Siti consentiti (`hc_account.limite_scade`, `limite_promemoria`; `hc_richieste.rinnovo`, `scade_dato`), striscia nel portale
+(normale, gialla da 30, rossa da 7, "Manca 1 giorno", "Scade oggi"; il cliente non la vede), "Chiedi il rinnovo" nei 30 giorni anche con richiesta accolta,
+alla scadenza (il giorno dopo la data, che è l'ultimo valido) limite a 3 al volo e dal giro notturno con UPDATE condizionata, email al tecnico 30/7/1 e
+scaduto, all'indirizzo degli avvisi 7 giorni prima e alla scadenza, una sola. Siti oltre il limite (anche abbassato a mano): completi i collegati per
+primi, gli altri solo nome e indirizzo, solo Scollega (POST 403), niente controlli, email, comandi e mensile; i rapporti si salvano. Tecnico 59.17,
+manuale d'uso 43, `prove/prova-hubble-246.js` 131, gruppo 64 (43). Prove dell'agente sullo zip: install 38/38, console 143/143, mensile 117/117,
+245 108/108, 246 131/131 radice e cartella. Mie (`$S/v38/b246.sh`, 12:39-12:51): install 38/38, CRM 63/63, hubble sito 70/70, pacchetto unico su 2.45.0
+177/177, attacchi 933/933, zero fatali. PDF 13928 KB (margine 408 KB). **Non provato**: giorni che passano davvero, cron vero, posta vera, campo data
+in Safari e Firefox.
 
 Fatto: plumeCMS 2.45.0 (29-30 novembre, 22:45-00:22): **Hubble, presentazione e dettaglio dei problemi** (richieste di Danilo). Agente nella worktree
 agent-ae0bbda6b69570a8f, ramo `hubble-245` (22:46-23:50), unito da me con un fast-forward. `/hubble/` per chi non è entrato (e `/hubble/cos-e/`) è la
