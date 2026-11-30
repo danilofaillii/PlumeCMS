@@ -116,7 +116,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.46.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.47.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -174,6 +174,19 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.47.0 (30 novembre, 14:01-15:30): **Hubble solo di plumeCMS** (Danilo: "Nessuno deve avere la possibilità di crearsi il proprio
+hubble"). Agente nella worktree agent-a33c174ac24a1afdd, ramo `hubble-247` (14:02-15:15), unito da me. Lato sito solo `https://hubble.plumecms.it`
+(codice di un'altra console rifiutato prima di ogni chiamata; sito collegato altrove si scollega da solo con avviso 30 giorni); `addon/hubble/` fuori dallo
+zip completo, dall'aggiornamento e dal pacchetto unico, solo in `releases/hubble/hubble.plumecms-<v>.zip` e `-aggiornamento.zip`; su un sito che non è la
+console l'addon si spegne e la cartella si cancella alla prima pagina web (mai da riga di comando, mai con TOLTI: il pacchetto normale lo applica anche la
+console 2.46.0); la console si riconosce dall'host della richiesta o di `sito_url` uguale a hubble.plumecms.it (`CMS_HUBBLE_CONSOLE_PROVA` per le prove);
+la console chiede la serie `hubble.plumecms-ultima-aggiornamento` (file del Download che comincia con "hubble." = nascosto: niente widget, "Solo per la
+console" nel pannello, `/scarica/` con noindex). Questa volta la console va aggiornata a mano con `hubble.plumecms-2.47.0-aggiornamento.zip`. Tecnico 60,
+manuale d'uso 43, `prove/prova-hubble-247.js` 49, gruppo 65. Prove dell'agente: install 38/38 radice e cartella, 247 49/49, console 143/143, mensile
+117/117, 245 108/108, 246 131/131, hubble sito 70/70, fase 1 45/45, attacchi console 933/933. Mie (`$S/v39/b247.sh`, 15:15-15:26): install 38/38, CRM 63/63,
+hubble sito 70/70, pacchetto unico su 2.46.0 182/182, attacchi sito normale 738/738 (i gruppi 61-64 non valgono più lì), zero fatali. PDF 13931 KB.
+**Non provato**: hubble.plumecms.it vero, lo scaricamento vero del pacchetto della console dal sito ufficiale, Apache e PHP 8.4.27.
 
 Fatto: plumeCMS 2.46.0 (30 novembre, 11:08-12:55): **scadenza dell'ampliamento in Hubble e siti oltre il limite ridotti** (richieste di Danilo:
 "una data di scadenza per l'upgrade... Mancano xxx giorni alla scadenza dell'ampliamento dei siti"; poi "quando scade, i siti in più vengono solo
