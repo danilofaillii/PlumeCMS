@@ -221,7 +221,7 @@ TOLTI += ['addon/crm-ads-evolution/modulo.php', 'addon/crm-ads-evolution/include
 # 2.51.0: nel CRM niente doppioni (regola di Danilo, 30 novembre 2026): la pagina Importa del CRM non c'è più (si importa da
 # Newsletter e form, con le colonne del CRM), "Compiti" è diventata "Attività" (admin-attivita.php; il vecchio indirizzo lo
 # serve admin-rimandi.php). Le tabelle crm_importazioni e crm_import_voci le toglie crm_tabelle_ok() alla prima pagina del CRM.
-TOLTI += ['addon/crm/includes/admin-importa.php', 'addon/crm/includes/admin-compiti.php']
+TOLTI += ['addon/crm/includes/admin-importa.php', 'addon/crm/includes/admin-compiti.php', 'docs/immagini/manuale-uso/44-anteprima.jpg']
 
 
 

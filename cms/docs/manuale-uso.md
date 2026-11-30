@@ -2195,6 +2195,12 @@ Regole da sapere: chi c'è già non diventa un doppione; chi è in lista nera **
 un valore del tipo sbagliato (lettere in un numero, il 31 febbraio) si ignora senza errore; le date si scrivono come
 31/12/2026 o 2026-12-31 (nei file Excel le date vere si leggono da sole).
 
+**Con l'addon CRM acceso** (dalla 2.51.0) questa è anche l'importazione del CRM: al passo 2 la tendina ha il gruppo **CRM**
+(azienda, ruolo, telefono, commerciale, fase e titolo della trattativa, note); al passo 3 c'è la domanda **Questi contatti hanno
+dato il consenso a ricevere la newsletter?**, con **No: entrano solo nel CRM, senza newsletter** (le liste non servono e la casella
+del consenso sparisce); con **Sì**, al passo 4 scrivi **Da dove viene il consenso**. Al passo 4 c'è anche il **Commerciale per chi
+non ce l'ha**. Anche **Esporta i contatti** ha le colonne del CRM. L'esempio completo è nel capitolo 44.
+
 **Checklist**
 
 - [ ] Il file ha la colonna delle email e, in cima, i nomi delle colonne.
@@ -3003,7 +3009,9 @@ su ogni uscita quanti l'hanno presa. Sopra la tela: entrati, in corso, finiti, u
 **Le impostazioni** (scheda Inneschi, **Impostazioni**): **Chi ha finito può rientrare**, dopo quante ore (senza la spunta
 ognuno passa una volta sola; l'anniversario rientra comunque una volta l'anno); **Esce prima della fine quando** si disiscrive
 o entra in un segmento (si controlla a ogni giro, anche durante un'attesa); il **mittente** delle email (ogni email può
-sceglierne uno suo).
+sceglierne uno suo). Con l'addon CRM acceso (dalla 2.51.0) c'è anche **risponde a un'email**, e nel passo Email la spunta **Manda
+come email personale del commerciale assegnato**: una sequenza "da commerciale", in testo semplice, che si ferma quando la persona
+risponde (capitolo 44, "Sequenze").
 
 **Esempio: una sequenza di 11 email da scrivere una volta sola.** Hai un ebook e vuoi mandare a chi lo scarica 11 email: la
 prima il giorno dopo, poi una ogni 7 giorni, alle 8.
@@ -4730,7 +4738,10 @@ che hai scritto restano: cambi l'ora e premi di nuovo **Salva la prenotazione**.
 
 ### L'agenda e le prenotazioni nel pannello
 
-**Prenotazioni > Agenda** mostra la settimana, un giorno per colonna (al telefono uno sotto l'altro).
+**Prenotazioni > Agenda** mostra la settimana, un giorno per colonna (al telefono uno sotto l'altro). Con l'addon CRM acceso
+(dalla 2.51.0) è anche il calendario del CRM: le attività con il giorno e l'ora ci stanno accanto alle prenotazioni, con la scritta
+**CRM**, e il commerciale la apre per vedere solo le sue (capitolo 44).
+
 
 ![L'agenda della settimana](immagini/manuale-uso/33-agenda.jpg)
 
@@ -6859,13 +6870,14 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 
 ---
 
-## 44. CRM: contatti, trattative e compiti
+## 44. CRM: contatti, trattative e attività
 
 **A cosa serve.** Seguire le persone che possono diventare clienti: chi sono, a che punto è la trattativa, chi deve
-richiamarle e quando. Il CRM lavora con la newsletter: **le persone sono le stesse** (un contatto del CRM è un contatto
-della newsletter, con gli stessi dati, tag e cronologia), le campagne fanno nascere compiti e trattative, e le trattative
-fanno partire le automazioni. Dalla 2.50.0 scrivi ai contatti dalla loro scheda e leggi lì le risposte, segui gli appuntamenti
-in un calendario e porti nel CRM i contatti di un file.
+richiamarle e quando. Il CRM lavora con quello che c'è già nel sito, senza doppioni: **le persone sono le stesse** della
+newsletter e dei form (un contatto del CRM è un contatto della newsletter, con gli stessi dati, tag e cronologia), si importano
+ed esportano dalla newsletter, le campagne fanno nascere attività e trattative, le trattative fanno partire le automazioni e le
+automazioni possono mandare email personali del commerciale. Dalla 2.50.0 scrivi ai contatti dalla loro scheda e leggi lì le
+risposte, e segui gli appuntamenti in un calendario (con l'addon Prenotazioni acceso, è la sua Agenda).
 
 **La regola del consenso.** Una persona che crei nel CRM **non riceve nessuna newsletter** finché non dà il consenso: lo
 dà iscrivendosi da un form del sito (con la conferma dall'email, se il form la chiede), oppure lo registri tu, a mano, se
@@ -6873,42 +6885,43 @@ te l'ha dato a voce o per iscritto, scrivendo **come** l'ha dato. Nella scheda c
 newsletter o no. Chi si è disiscritto non si riscrive dal CRM: può farlo solo lui, dal modulo del sito.
 
 Accendi l'addon in **Impostazioni > Addon** (capitolo 31): nel menu compare **CRM**, con Oggi, Contatti, Aziende,
-Trattative, Compiti, Calendario, Importa contatti e Impostazioni del CRM.
+Trattative, Attività, Calendario e Impostazioni del CRM. Fino alla 2.50.0 le attività si chiamavano "compiti": è la stessa
+cosa, con lo stesso indirizzo di prima che porta alla pagina nuova.
 
 **Il commerciale.** In **Utenti** puoi creare un accesso con il ruolo **Commerciale**: entra direttamente nel CRM e vede
-solo i suoi contatti, le sue aziende, le sue trattative e i suoi compiti. Non vede la newsletter, le pagine, gli utenti e le
+solo i suoi contatti, le sue aziende, le sue trattative e le sue attività. Non vede la newsletter, le pagine, gli utenti e le
 impostazioni. Se l'amministratore lo permette (Impostazioni del CRM, **Chi vede cosa**), vede anche quello che non è di
 nessuno e può prenderlo in carico.
 
 ### Esempio: Marco, commerciale, inizia la giornata
 
-Marco lavora per uno studio grafico. Alle 8 gli arriva l'email **I tuoi compiti di oggi: 4 (1 scaduti)**.
+Marco lavora per uno studio grafico. Alle 8 gli arriva l'email **Le tue attività di oggi: 4 (1 scadute)**.
 
-1. Apre il link dell'email ed entra con nome e password: arriva su **CRM > Oggi**. In cima **I miei compiti di oggi**, con
-   lo scaduto bordato di rosso.
-2. Il primo compito è "Chiamare Anna Verdi per il preventivo". Tocca il nome di Anna: si apre la sua scheda. Tocca il
+1. Apre il link dell'email ed entra con nome e password: arriva su **CRM > Oggi**. In cima **Le mie attività di oggi**, con
+   la scaduta bordata di rosso.
+2. La prima attività è "Chiamare Anna Verdi per il preventivo". Tocca il nome di Anna: si apre la sua scheda. Tocca il
    numero di telefono: dal telefono parte la chiamata.
 3. Finita la telefonata, in **Cronologia** scrive in **Chiamata: com'è andata** "Vuole la proposta entro venerdì", i
    minuti e l'esito **Interessato**, e preme **Registra la chiamata**.
-4. Torna su **Oggi**: accanto al compito sceglie l'esito **Interessato**, scrive una nota se serve e preme **Fatto**.
+4. Torna su **Oggi**: accanto all'attività sceglie l'esito **Interessato**, scrive una nota se serve e preme **Fatto**.
 5. Nella scheda di Anna, in **Trattative**, la trattativa "Sito nuovo" è in **Contattato**: in **Trattative** la sposta in
    **Proposta inviata** (trascinandola, oppure con **Sposta in** e **Sposta**).
-6. Crea il compito per venerdì: nella scheda, **Compiti aperti > Nuovo compito**, tipo **Chiamata**, "Sentire Anna per la
-   proposta", il giorno e l'ora, **Crea il compito**.
+6. Crea l'attività per venerdì: nella scheda, **Attività aperte > Nuova attività**, tipo **Chiamata**, "Sentire Anna per la
+   proposta", il giorno e l'ora, **Crea l'attività**.
 
-![CRM > Oggi: i compiti di oggi, lo scaduto bordato di rosso, le risposte da leggere](immagini/manuale-uso/44-oggi.jpg)
+![CRM > Oggi: le attività di oggi, la scaduta bordata di rosso, le risposte da leggere](immagini/manuale-uso/44-oggi.jpg)
 
-1. **I miei compiti di oggi** con i numeri: di oggi, scaduti, trattative aperte, euro in trattativa.
-2. Ogni compito con l'esito e **Fatto**.
+1. **Le mie attività di oggi** con i numeri: di oggi, scadute, trattative aperte, euro in trattativa.
+2. Ogni attività con l'esito e **Fatto**.
 3. **Risposte da leggere**: le email arrivate dai tuoi contatti (dalla 2.50.0).
 
-Il compito di venerdì comparirà nell'email di venerdì mattina. Marco usa il CRM anche dal telefono: scheda, compiti e
+L'attività di venerdì comparirà nell'email di venerdì mattina. Marco usa il CRM anche dal telefono: scheda, attività e
 pulsante **Fatto** sono pensati per il dito.
 
 ### Contatti e scheda
 
-**CRM > Contatti** mostra tutte le persone (anche quelle arrivate dalla newsletter), con la ricerca (nome, email, telefono,
-azienda) e i filtri: fase della trattativa, commerciale, tag, punteggio minimo, azienda, iscritti o no alla newsletter.
+**CRM > Contatti** mostra tutte le persone (anche quelle arrivate dalla newsletter e dai form), con la ricerca (nome, email,
+telefono, azienda) e i filtri: fase della trattativa, commerciale, tag, punteggio minimo, azienda, iscritti o no alla newsletter.
 
 **+ Nuovo contatto**:
 1. Scrivi l'email (obbligatoria), nome, cognome, telefono, ruolo; scegli l'azienda (una nuova la crei in **Aziende**).
@@ -6918,9 +6931,9 @@ azienda) e i filtri: fase della trattativa, commerciale, tag, punteggio minimo, 
 
 La **scheda** ha: i dati (con **Modifica i dati**), il **punteggio di interesse**, il commerciale, i tag; **Newsletter e
 consenso** (lo stato in chiaro, **Registra il consenso**, **Aggiungi a una lista**, **Fai entrare in un'automazione**);
-**Trattative**; **Compiti aperti**; **Cronologia**: tutto quello che è successo, in ordine di tempo, con i filtri. Nella
+**Trattative**; **Attività aperte**; **Cronologia**: tutto quello che è successo, in ordine di tempo, con i filtri. Nella
 cronologia ci sono le email ricevute, le aperture e i clic, i form compilati, iscrizioni e uscite, i tag, le note, le
-chiamate, i compiti, i passaggi delle trattative e, se gli addon sono accesi, prenotazioni, iscrizioni agli eventi e ordini.
+chiamate, le attività, i passaggi delle trattative e, se gli addon sono accesi, prenotazioni, iscrizioni agli eventi e ordini.
 
 **Il punteggio di interesse** dice quanto la persona si sta interessando: si sommano i punti di aperture, clic, form, test
 e attività sul sito degli ultimi mesi; le cose più recenti valgono di più. Le regole si cambiano in **Impostazioni del CRM >
@@ -6946,28 +6959,28 @@ Trattativa, Vinta, Persa**. Ogni scheda dice titolo, persona, azienda, valore e 
 - Le fasi si cambiano in **Impostazioni del CRM > Le fasi delle trattative**: nome, ordine (Su, Giù), tipo (In corso, Vinta,
   Persa). Una fase con delle trattative non si toglie.
 
-### Compiti e promemoria del mattino
+### Attività e promemoria del mattino
 
-Un compito è una cosa da fare: **Chiamata**, **Scrivere**, **Appuntamento** o **Altro**, con il giorno, l'ora e il
+Un'attività è una cosa da fare: **Chiamata**, **Scrivere**, **Appuntamento** o **Altro**, con il giorno, l'ora e il
 commerciale. Si chiude con **Fatto** e un esito: Fatto, Interessato, Non risponde, Da richiamare, Non interessato.
-**CRM > Compiti** ha le viste Oggi e scaduti, Tutti gli aperti, Fatti. La dashboard ha il riquadro **I miei compiti di
-oggi**. Ogni mattina, con il cron del sito, chi ha compiti di oggi o scaduti riceve un'email, una sola volta al giorno
+**CRM > Attività** ha le viste Oggi e scadute, Tutte le aperte, Fatte. La dashboard ha il riquadro **Le mie attività di
+oggi**. Ogni mattina, con il cron del sito, chi ha attività di oggi o scadute riceve un'email, una sola volta al giorno
 (si spegne in **Impostazioni del CRM > Chi vede cosa**).
 
-### Esempio: una campagna che fa nascere i compiti
+### Esempio: una campagna che fa nascere le attività
 
 Lo studio manda la campagna "Offerta di dicembre". Il giorno dopo vuole richiamare chi ha cliccato.
 
 1. **Newsletter e form > Campagne email**, apri il **report** della campagna.
-2. Premi **Crea compiti nel CRM per chi ha cliccato**.
+2. Premi **Crea attività nel CRM per chi ha cliccato**.
 3. Scegli **Chi ha cliccato** (o chi ha aperto), il tipo **Chiamata**, "Chiamare per l'offerta di dicembre", la scadenza
    fra 1 giorno e **A chi**: **Il commerciale di ogni persona**.
-4. Premi **Crea i compiti**. Ogni commerciale li trova in **Oggi** e nell'email del mattino. Chi non ha un commerciale
-   finisce in **Oggi > Compiti senza commerciale** dell'amministratore. Se ripeti, chi ha già il compito aperto non ne
-   riceve un altro.
+4. Premi **Crea le attività**. Ogni commerciale le trova in **Oggi** e nell'email del mattino. Chi non ha un commerciale
+   finisce in **Oggi > Attività senza commerciale** dell'amministratore. Se ripeti, chi ha già l'attività aperta non ne
+   riceve un'altra.
 
-Lo stesso, da solo e per sempre, con un'automazione: innesco **Fa clic in una campagna**, poi l'azione **CRM: crea un
-compito**. Nelle automazioni trovi anche l'azione **CRM: crea o sposta una trattativa** e l'innesco **CRM: supera un
+Lo stesso, da solo e per sempre, con un'automazione: innesco **Fa clic in una campagna**, poi l'azione **CRM: crea
+un'attività**. Nelle automazioni trovi anche l'azione **CRM: crea o sposta una trattativa** e l'innesco **CRM: supera un
 punteggio di interesse** (per esempio "quando arriva a 30 punti, sposta la trattativa in Contattato").
 
 ### Esempio: una trattativa vinta che fa partire il benvenuto clienti
@@ -6979,12 +6992,43 @@ punteggio di interesse** (per esempio "quando arriva a 30 punti, sposta la tratt
 4. Quando un commerciale sposta una trattativa in **Vinta**, la persona riceve il benvenuto, al primo giro del cron.
 
 Attenzione: le automazioni mandano email di marketing, quindi partono **solo per chi è iscritto** alla newsletter. Se la
-persona della trattativa non ha dato il consenso, l'automazione non parte. Lo stesso per l'innesco **CRM: un compito si
+persona della trattativa non ha dato il consenso, l'automazione non parte. Lo stesso per l'innesco **CRM: un'attività si
 chiude con un esito**.
 
 **Nei segmenti** c'è il gruppo **CRM**: fase di una trattativa aperta, commerciale, azienda, punteggio di interesse, ha una
 trattativa aperta, valore delle trattative aperte. Per esempio "iscritti con una trattativa in Proposta inviata", per
 mandare solo a loro una campagna.
+
+### Sequenze: email personali del commerciale e "Esce se risponde"
+
+Dalla 2.51.0 una sequenza di email "da commerciale" si fa con le automazioni che ci sono già, senza un motore nuovo. Nel passo
+**Email** di un'automazione c'è la spunta **Manda come email personale del commerciale assegnato**: l'email parte in **testo
+semplice**, con il nome del commerciale della persona come mittente (e l'indirizzo del sito, o il suo se è un mittente
+confermato in Consegna delle email), le risposte vanno alla casella collegata al CRM, e finisce nella scheda del contatto fra
+le email 1:1. Non ha grafica né link che contano i clic: sembra scritta a mano. Chi non ha un commerciale la riceve con il nome
+del sito. Valgono le regole delle automazioni: parte **solo per chi è iscritto** alla newsletter, mai a chi è in lista nera o
+ha chiesto di non essere contattato.
+
+Nelle **Impostazioni** dell'automazione, fra **Esce prima della fine quando**, c'è **risponde a un'email**: quando la casella
+collegata al CRM (vedi sotto) riceve una sua risposta, la persona esce dall'automazione e nasce un'attività **Ha risposto: ...**
+per il suo commerciale, da fare oggi.
+
+**Esempio: due email dopo la fiera, finché non risponde.**
+
+1. **Newsletter e form > Automazioni > Crea un'automazione**, da zero. Nome "Seguito dopo la fiera". Innesco **Riceve un tag**,
+   il tag «Fiera 2026».
+2. Aggiungi un'**Email**: oggetto "Il preventivo di cui parlavamo, {nome}", contenuto **Testo semplice**, il testo come lo
+   scriverebbe Marco. Spunta **Manda come email personale del commerciale assegnato**: mittente e pulsante spariscono, perché li
+   decide il CRM.
+3. Aggiungi **Attendi** 3 giorni e una seconda **Email**, anche lei personale: "Ci sentiamo, {nome}?".
+4. A sinistra, **Impostazioni**, spunta **risponde a un'email** e salva con lo stato **Attiva**.
+5. Chi risponde alla prima email esce subito: la seconda non gli arriva, e Marco trova in **Oggi** l'attività "Ha risposto:
+   Re: Il preventivo di cui parlavamo".
+
+![Il passo Email "personale" nella tela delle automazioni](immagini/manuale-uso/44-personale.jpg)
+
+1. **Manda come email personale del commerciale assegnato**: testo semplice, mittente il commerciale.
+2. Il blocco sulla tela dice "email personale del commerciale".
 
 ### Scrivere un'email a un contatto e leggere la risposta
 
@@ -7016,7 +7060,7 @@ che contano i clic.
 mano**, scegli se è **Ricevuta** o **Mandata**, il giorno, l'ora, l'oggetto, incolla il testo e premi **Registra l'email**.
 
 **Non vuole essere contattato.** In **Modifica i dati** spunta **Ha chiesto di non essere contattato**: dal CRM non partono più
-email verso quella persona, e la cronologia lo ricorda.
+email verso quella persona (nemmeno quelle personali delle automazioni), e la cronologia lo ricorda.
 
 ### Collegare la casella di posta (solo l'amministratore)
 
@@ -7045,12 +7089,18 @@ Da sapere:
 
 ### Il calendario degli appuntamenti
 
-**CRM > Calendario** mostra i tuoi appuntamenti e i compiti con l'ora, in un mese o in una settimana. Il commerciale vede solo
-i suoi; l'amministratore sceglie **Di chi**. Al telefono il calendario diventa una lista giorno per giorno.
+Il calendario mostra i tuoi appuntamenti e le attività con l'ora. Il commerciale vede solo le sue. Dove sta dipende dall'addon
+Prenotazioni:
+- **Prenotazioni spento**: **CRM > Calendario**, in un mese o in una settimana; l'amministratore sceglie **Di chi**. Al telefono
+  il calendario diventa una lista giorno per giorno.
+- **Prenotazioni acceso** (dalla 2.51.0): un calendario solo, l'**Agenda** delle Prenotazioni (capitolo 32). La voce
+  **Calendario** del CRM porta lì: le attività del CRM stanno accanto alle prenotazioni, con il loro colore e la scritta **CRM**;
+  un clic su un'attività apre la scheda del contatto nel CRM. Il commerciale apre l'Agenda e ci vede **solo le sue attività**:
+  le prenotazioni dei clienti restano dell'amministratore.
 
 **Esempio: un sopralluogo giovedì alle 10:30.**
 
-1. **CRM > Calendario**: tocca **+** sul giorno giovedì (o **+ Nuovo appuntamento**).
+1. **CRM > Calendario**: tocca **+** sul giorno giovedì (o **+ Nuovo appuntamento**). Con l'Agenda: **+ Nuova attività del CRM**.
 2. Si apre **Nuovo appuntamento** con il giorno già scelto. Scrivi **Che cosa** "Sopralluogo in negozio", scegli la **Persona**,
    l'**Ora** 10:30, la **Durata** (per esempio Un'ora e mezza), **Dove** "Via Roma 12, Bologna" e il **Promemoria per email**
    (per esempio 15 minuti prima).
@@ -7065,51 +7115,51 @@ i suoi; l'amministratore sceglie **Di chi**. Al telefono il calendario diventa u
 2. **+** su un giorno: un appuntamento nuovo quel giorno.
 3. L'appuntamento, con l'ora, la persona e il luogo.
 
-**Il tuo calendario su Google, Apple o Outlook.** In fondo alla pagina, **Crea il mio link del calendario**, poi **Copia il
-link** e aggiungilo nel programma del calendario (i passi per Google Calendar, iPhone e Outlook sono in **Come lo aggiungo al
-mio calendario**). Il programma rilegge il link da solo, di solito ogni qualche ora, e mostra solo i tuoi appuntamenti. Il link
-è segreto: se pensi che l'abbia qualcun altro, **Fai un link nuovo** (quello vecchio smette di valere) o **Togli il link**.
+![L'Agenda delle Prenotazioni con le attività del CRM](immagini/manuale-uso/44-agenda.jpg)
 
-### Importare i contatti da un file (solo l'amministratore)
+1. Un'attività del CRM, con la scritta **CRM**, accanto alle prenotazioni: un clic apre la scheda del contatto.
+2. **+ Nuova attività del CRM** e **Il mio link del calendario**.
 
-**CRM > Importa** porta nel CRM i contatti di un file CSV (anche esportato da un altro programma) o Excel (.xlsx): una riga con i
-nomi delle colonne e un contatto per riga, fino a 20.000 righe.
+**Il tuo calendario su Google, Apple o Outlook.** In fondo alla pagina del calendario del CRM (con l'Agenda: in fondo a **CRM >
+Attività**), **Crea il mio link del calendario**, poi **Copia il link** e aggiungilo nel programma del calendario (i passi per
+Google Calendar, iPhone e Outlook sono in **Come lo aggiungo al mio calendario**). Il programma rilegge il link da solo, di solito
+ogni qualche ora, e mostra solo i tuoi appuntamenti. Il link è segreto: se pensi che l'abbia qualcun altro, **Fai un link nuovo**
+(quello vecchio smette di valere) o **Togli il link**.
 
-**Esempio: i contatti raccolti alla fiera.**
+### Importare ed esportare i contatti (solo l'amministratore)
 
-1. **CRM > Importa**, scegli il file e premi **Carica e scegli le colonne**.
-2. Per ogni colonna del file controlla il campo del CRM: Email (obbligatoria), Nome, Cognome, Telefono, Azienda, Ruolo,
-   Commerciale (la sua email o il nome utente), Fase della trattativa, Titolo della trattativa, Note, Tag, Consenso. I nomi più
-   comuni sono già abbinati.
-3. In **Le scelte**: cosa fare con chi è già nel CRM (**Completa solo i campi vuoti** o **Sovrascrivi**), il **Commerciale** per
-   le righe che non lo dicono e, se hai la colonna del consenso, **Come hanno dato il consenso** (per esempio "modulo di carta
-   firmato alla fiera di ottobre").
-4. Premi **Avanti: guarda l'anteprima**. **Non è stato scritto ancora niente**: vedi quanti contatti sono nuovi, quanti da
-   aggiornare, quanti scartati e perché (email non valida, doppia nel file, persona che ha chiesto la cancellazione dei suoi
-   dati), e gli avvisi (un commerciale o una fase che non ci sono).
-5. Se va bene, **Conferma e importa**. La pagina va avanti da sola e alla fine mostra il **resoconto**.
+Dalla 2.51.0 i contatti si importano in un posto solo: **Newsletter e form > Contatti > Importa contatti** (capitolo 20), lo
+stesso della newsletter, con la stessa anteprima, lo stesso resoconto e lo stesso "Lascia perdere". Con il CRM acceso ci sono
+in più le colonne del CRM e la domanda sul consenso. In **CRM > Contatti**, **Importa da un file** porta lì.
 
-![Le colonne del file e le scelte](immagini/manuale-uso/44-importa.jpg)
+**Esempio: i contatti raccolti alla fiera, senza consenso alla newsletter.**
 
-1. La colonna del file, gli esempi, il campo del CRM.
-2. Le scelte: doppioni, commerciale, fonte del consenso.
+1. **Newsletter e form > Contatti > Importa contatti**, **Carica un file**, scegli il file e premi **Avanti: abbina i dati**.
+2. Al passo 2, per ogni colonna del file c'è l'attributo; nel gruppo **CRM** trovi **Azienda**, **Ruolo**, **Telefono**,
+   **Commerciale** (la sua email, il nome utente o il nome), **Fase della trattativa**, **Titolo della trattativa** e **Note
+   (nella scheda del CRM)**. I nomi più comuni (Società, Cellulare, Commerciale...) sono già abbinati.
+3. Al passo 3, **Questi contatti hanno dato il consenso a ricevere la newsletter?** Qui scegli **No: entrano solo nel CRM, senza
+   newsletter**: le liste non servono. (Con **Sì** scegli le liste come sempre, e al passo dopo scrivi da dove viene il consenso.)
+4. Al passo 4, in **CRM**, scegli il **Commerciale per chi non ce l'ha** e premi **Conferma l'importazione**.
+5. Il resoconto dice nuovi, aggiornati, invariati ed errori, e gli avvisi del CRM (per esempio "il commerciale scritto nel file
+   non c'è", "la fase scritta nel file non c'è fra quelle del CRM").
 
-![L'anteprima: ancora non è stato scritto niente](immagini/manuale-uso/44-anteprima.jpg)
+![Il passo 3 dell'importazione con la domanda sul consenso](immagini/manuale-uso/44-importa.jpg)
 
-1. I numeri: nuovi, da aggiornare, scartati, iscritti.
-2. Riga per riga cosa succede e perché.
-3. **Conferma e importa**.
+1. **Questi contatti hanno dato il consenso a ricevere la newsletter?**
+2. **No: entrano solo nel CRM, senza newsletter**.
 
-La regola del consenso vale anche qui: chi entra dal file è **solo nel CRM**, a meno che il file dica "sì" nella colonna del
-consenso **e** tu scriva come l'ha dato (resta nel registro dei consensi). Chi era già fra i contatti **non cambia mai** il suo
-stato: chi si è disiscritto resta disiscritto. Le automazioni "Si iscrive" non partono per un'importazione.
+La regola del consenso vale anche qui: con **No** i contatti nuovi entrano **solo nel CRM** (non ricevono niente finché non si
+iscrivono o non registri il loro consenso nella scheda); con **Sì** la fonte del consenso è obbligatoria e resta nel registro di
+ogni contatto nuovo. Chi era già fra i contatti **non cambia mai** il suo stato: chi si è disiscritto resta disiscritto e i suoi
+dati, anche quelli del CRM, non si toccano. I dati del CRM di chi c'era già (azienda, ruolo, telefono, commerciale): con
+**Aggiorna gli attributi dei contatti che ci sono già** spenta si scrivono solo dove sono vuoti; accesa si sostituiscono. Una
+fase o un titolo della trattativa fanno nascere una trattativa se la persona non ne ha già una aperta.
 
-**Annullare.** Nel resoconto c'è **Annulla l'importazione**: toglie i contatti nuovi di quell'importazione che nessuno ha toccato
-dopo (nessuna nota, compito, email o trattativa spostata), con le aziende e le trattative nate lì. I contatti che c'erano già
-restano come sono. Si annulla una volta sola.
-
-**Esportare.** In **CRM > Contatti**, sotto i filtri, **Esporta in CSV** scarica i contatti che vedi (con i filtri scelti) in un
-file che si apre con Excel o LibreOffice. Il commerciale esporta solo i suoi.
+**Esportare.** Anche l'esportazione è quella della newsletter: **Newsletter e form > Contatti > Esporta i contatti** ha fra le
+colonne quelle del CRM (telefono, azienda, ruolo, commerciale, fase della trattativa aperta, punteggio). Per esportare solo una
+parte, crea un segmento con i campi del CRM (per esempio "commerciale è Marco") ed esporta il segmento. In **CRM > Contatti**,
+**Esporta in CSV** porta lì.
 
 ### Checklist
 
@@ -7119,9 +7169,9 @@ file che si apre con Excel o LibreOffice. Il commerciale esporta solo i suoi.
 - [ ] Le fasi delle trattative sono quelle del tuo lavoro.
 - [ ] Il cron del sito gira (Log cron): serve per l'email del mattino e per le automazioni.
 - [ ] Nel registro di un'automazione che parte dal CRM entrano solo persone iscritte.
-- [ ] Se usi le email dal CRM, la casella di posta è collegata e **Prova la connessione** dice "Collegata".
+- [ ] Se usi le email dal CRM o "Esce se risponde", la casella di posta è collegata e **Prova la connessione** dice "Collegata".
 - [ ] Ogni commerciale ha aggiunto il suo link del calendario al telefono, se gli serve.
-- [ ] Prima di ogni importazione hai guardato l'anteprima; il consenso è abbinato solo se il file lo dice davvero, con la fonte.
+- [ ] In ogni importazione hai risposto bene alla domanda sul consenso: **Sì** solo se le persone l'hanno dato davvero, con la fonte.
 
 Il capitolo 42 non c'è più: era l'addon CRM Ads Evolution, tolto nella 2.49.0. Sui siti che lo avevano l'aggiornamento lo
 spegne e toglie i suoi dati; i form ora possono finire in questo CRM.

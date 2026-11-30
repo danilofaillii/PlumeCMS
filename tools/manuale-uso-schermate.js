@@ -38,7 +38,8 @@
 // 2.38.0: il capitolo 27p (Pulizia, una foto): SOLO_CAPITOLI=27p con CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota.
 // 2.39.0: il capitolo 18e (popup costruito con l'editor, due foto) dopo il 18 (che rifà 18-popup e 19-popup-scegli con le carte nuove):
 //   SOLO_CAPITOLI=18,18e su un sito col kit appena installato, TMPDIR vuota.
-// 2.50.0: il capitolo 44 (CRM: Oggi, Trattative, Email, casella, calendario, importazione), sette foto: SOLO_CAPITOLI=44 su un sito col
+// 2.50.0: il capitolo 44 (CRM), dalla 2.51.0 otto foto (Oggi, Trattative, Email, casella, calendario, importazione della newsletter con il
+//   consenso, l'Agenda delle Prenotazioni con le attività, l'email personale nelle automazioni): SOLO_CAPITOLI=44 su un sito col
 //   kit appena installato, con CMS_DIR_MANUALE, POSTA_MANUALE e IMAP_MANUALE=<porta>:<cartella> (prove/imap-finto.py), TMPDIR vuota.
 const { chromium } = require('playwright');
 const pnConferme = require('../prove/conferme-pannello'); // UX 2026-11: conferme del pannello
@@ -2652,23 +2653,44 @@ capitoli['44'] = async () => {
   cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, durata, luogo, creato, aggiornato) VALUES ('appuntamento', 'Presentazione del catalogo', ${id.Luca}, ${marco}, DATE_ADD('${g} 15:00:00', INTERVAL -1 DAY), 60, 'In videochiamata', NOW(), NOW()), ('chiama', 'Richiamare Paolo', ${id.Paolo}, ${marco}, DATE_ADD('${g} 09:30:00', INTERVAL 1 DAY), 30, '', NOW(), NOW())`);
   await addonPag('crm', 'calendario&vista=settimana&data=' + g);
   await foto('44-calendario', { clip: { x: 240, y: 56, width: 960, height: 560 }, segni: [{ sel: '.crm-cal-vai', n: 1 }, { sel: `.crm-giorno[data-giorno="${g}"] .crm-aggiungi`, n: 2, lato: 'destra' }, { sel: `.crm-giorno[data-giorno="${g}"] .crm-ev-appuntamento`, n: 3 }] });
-  // L'importazione: i contatti della fiera.
+  // 2.51.0: l'importazione è quella della newsletter (Newsletter e form, Importa contatti) con le colonne del CRM: i contatti della
+  // fiera, senza consenso alla newsletter. La foto è il passo 3, con la domanda sul consenso.
   const csv = path.join(require('os').tmpdir(), 'contatti-fiera.csv');
-  fs.writeFileSync(csv, 'Email;Nome;Cognome;Telefono;Azienda;Ruolo;Commerciale;Consenso;Note\r\n'
-    + 'marta.riva@rivacalzature.it;Marta;Riva;331 220 4410;Riva Calzature;titolare;marco;sì;Vuole rifare il sito in primavera\r\n'
-    + 'giorgio.sala@salaottica.it;Giorgio;Sala;348 771 2093;Sala Ottica;titolare;marco;no;Interessato ai volantini\r\n'
-    + 'anna.verdi@fioreriaverdi.it;Anna;Verdi;333 412 7781;Fioreria Verdi;titolare;marco;sì;\r\n'
-    + 'chiara.neri@neriyoga.it;Chiara;Neri;;Neri Yoga;insegnante;;sì;Corsi online\r\n'
-    + 'indirizzo-sbagliato;Mario;;;;;;;\r\n');
-  await addonPag('crm', 'importa');
-  await p.setInputFiles('#crm-imp-file', csv);
-  await invia('#crm-imp-carica button[type=submit]');
-  await p.fill('#crm-imp-fonte', 'modulo di carta firmato alla fiera di ottobre');
-  await p.selectOption('#crm-imp-comm', String(marco));
-  await foto('44-importa', { clip: { x: 240, y: 56, width: 960, height: 744 }, segni: [{ sel: '#crm-imp-colonne table', n: 1 }, { sel: '#crm-imp-colonne fieldset', n: 2 }] });
-  await invia('#crm-imp-colonne button[type=submit]');
-  await foto('44-anteprima', { clip: { x: 240, y: 56, width: 960, height: 744 }, segni: [{ sel: '#crm-imp-anteprima .crm-numeri', n: 1 }, { sel: '#crm-imp-righe', n: 2 }, { sel: '#crm-imp-anteprima button[value=conferma]', n: 3 }] });
+  fs.writeFileSync(csv, 'Email;Nome;Cognome;Telefono;Azienda;Ruolo;Commerciale;Note\r\n'
+    + 'giorgio.sala@salaottica.it;Giorgio;Sala;348 771 2093;Sala Ottica;titolare;marco;Interessato ai volantini\r\n'
+    + 'chiara.neri@neriyoga.it;Chiara;Neri;;Neri Yoga;insegnante;;Corsi online\r\n'
+    + 'anna.verdi@fioreriaverdi.it;Anna;Verdi;333 412 7781;Fioreria Verdi;titolare;marco;\r\n');
+  await p.goto(B + '/admin/newsletter-importa.php', { waitUntil: 'networkidle' });
+  await p.check('input[name=modo][value=file]');
+  await p.setInputFiles('#nli-file', csv);
+  await invia('#nli-carica button[type=submit]');
+  await invia('#nli-abbina button[type=submit]');
+  await p.check('#nli-modo input[value=solo_crm]');
+  await foto('44-importa', { clip: { x: 240, y: 56, width: 960, height: 560 }, segni: [{ sel: '#nli-modo legend', n: 1 }, { sel: '#nli-modo input[value=solo_crm]', n: 2, lato: 'destra' }] });
+  await invia('#nli-liste button[type=submit]');
+  await p.selectOption('#nli-x-crm_commerciale', String(marco));
+  await invia('#nli-conferma button[type=submit]');
+  // 2.51.0: con l'addon Prenotazioni acceso il calendario è la sua Agenda: le attività del CRM accanto alle prenotazioni.
+  await p.goto(B + '/admin/addon.php', { waitUntil: 'networkidle' });
+  if (!await p.locator('[data-addon="prenotazioni"].acceso').count()) await invia('[data-addon="prenotazioni"] button');
+  await addonPag('prenotazioni', 'agenda');
+  cli('sql', `INSERT INTO {p}pren_servizi (nome, durata, risorse, attivo, ordine, creato) VALUES ('Consulenza in studio', 60, '', 1, 1, NOW())`);
+  cli('sql', `INSERT INTO {p}pren_risorse (nome, orari, ferie, attivo, ordine, creato) VALUES ('Giulia', '{}', '[]', 1, 1, NOW())`);
+  cli('sql', `INSERT INTO {p}pren_prenotazioni (codice, servizio_id, risorsa_id, servizio, risorsa, inizio, fine, inizio_ts, fine_ts, blocco_ts, nome, email, stato, consenso_at, creato, aggiornato) VALUES (MD5(RAND()), 1, 1, 'Consulenza in studio', 'Giulia', '${g} 11:00:00', '${g} 12:00:00', UNIX_TIMESTAMP('${g} 11:00:00'), UNIX_TIMESTAMP('${g} 12:00:00'), UNIX_TIMESTAMP('${g} 12:00:00'), 'Roberto Gentile', 'roberto.gentile@gentilecasa.it', 'confermata', NOW(), NOW(), NOW())`);
+  await addonPag('prenotazioni', 'agenda&vista=settimana&d=' + g);
+  await foto('44-agenda', { clip: { x: 240, y: 56, width: 960, height: 600 }, segni: [{ sel: `.pa-giorno[data-giorno="${g}"] .pa-esterna`, n: 1 }, { sel: '.pa-azione-extra', n: 2 }] });
+  // 2.51.0: il passo Email "personale" del commerciale in un'automazione, con "Esce se risponde".
+  const fl = cli('flusso', JSON.stringify({ nome: 'Seguito dopo la fiera', stato: 'in_pausa', inneschi: [{ tipo: 'tag', tag: [] }], uscita_risponde: 1, grafo: { nodi: [{ id: 0, tipo: 'innesco', x: 40, y: 40, dati: {} },
+    { id: 1, tipo: 'email', x: 40, y: 190, dati: { oggetto: 'Il preventivo di cui parlavamo, {nome}', corpo: '<p>Buongiorno {nome},</p><p>come promesso alla fiera, le scrivo per il preventivo dei volantini. Le va se ne parliamo al telefono questa settimana?</p>', editor: 'semplice', personale: 1 } },
+    { id: 2, tipo: 'attesa', x: 40, y: 340, dati: { minuti: 4320 } },
+    { id: 3, tipo: 'email', x: 40, y: 490, dati: { oggetto: 'Ci sentiamo, {nome}?', corpo: '<p>Buongiorno {nome}, le riscrivo per sapere se il preventivo le interessa ancora.</p>', editor: 'semplice', personale: 1 } }],
+    archi: [{ da: 0, uscita: 'poi', a: 1 }, { da: 1, uscita: 'poi', a: 2 }, { da: 2, uscita: 'poi', a: 3 }] } }));
+  if (typeof fl !== 'number') throw new Error('44: automazione non salvata: ' + JSON.stringify(fl));
+  await p.goto(B + '/admin/newsletter-flussi.php?id=' + fl, { waitUntil: 'networkidle' }); await dorme(300);
+  await p.locator('.fl-nodo[data-id="1"]').click(); await dorme(300);
+  await foto('44-personale', { clip: { x: 240, y: 56, width: 960, height: 700 }, segni: [{ sel: '#fp-personale', n: 1, lato: 'destra' }, { sel: '.fl-nodo[data-id="1"]', n: 2 }] });
 };
+
 
 module.exports = { capitoli };
 

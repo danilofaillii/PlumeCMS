@@ -2176,6 +2176,22 @@ Prove: `prove/prova-importa.js` con `prove/importa-cli.php` (XLSX come Excel e L
 `prova-newsletter-difetti.js` e `prova-contatti-brevo.js` adattati ai passi nuovi e alla finestra Esporta; attacchi: gruppo
 30 di `tools/sicurezza-prova.js`.
 
+**Agganci degli addon (dalla 2.51.0).** L'importazione e l'esportazione sono anche quelle del CRM (regola di Danilo: niente
+doppioni). Il nucleo non conosce il CRM: offre filtri generici, letti con un `try` e ripuliti. `newsletter_importa_extra()`
+(`includes/newsletter-importa.php:400`, filtro `newsletter_importa_campi`: chiavi `x:nome`, che non si scontrano mai con un
+attributo; etichetta, gruppo per l'`optgroup` del passo 2, sinonimi per l'abbinamento da solo, dopo gli attributi);
+`newsletter_importa_modi()` (`:419`, filtro `newsletter_importa_modi`: un modo d'entrata senza newsletter con lo stato dei nuovi,
+mai `attivo` né uno di `NL_BLOCCATI`); `newsletter_importa_opzioni_extra()` (`:438`, filtro `newsletter_importa_opzioni`: tendine o
+caselle del passo 4, il valore salvato è sempre una delle opzioni); il filtro `newsletter_importa_riga` (chiamato da
+`newsletter_importa_pezzo()`, `:729`, per ogni contatto scritto, dentro la transazione: riceve `['avvisi' => [], 'cambiato' =>
+false]` e il contesto, gli avvisi si contano in `dettagli.avvisi` e escono nel resoconto); l'evento
+`newsletter_importa_giro_prima` (`:594`, prima della transazione: le tabelle dell'addon); `newsletter_esporta_colonne_extra()`
+(`:1041`) e il filtro `newsletter_esporta_valori` in `newsletter_esporta_giro()` (un pezzo di 500 contatti alla volta). Senza
+addon la pagina e i giri sono quelli di prima. Il modo scelto al passo 3 sta in `opzioni.modo`; alla conferma
+(`newsletter_importa_conferma()`, `:545`) lo stato dei nuovi si fissa in `opzioni.stato_nuovi` (un addon spento a metà dei giri
+non fa diventare iscritto nessuno), senza consenso spariscono lista nera e automazioni, con il consenso e un modo in più la fonte
+(`opzioni.fonte`) è obbligatoria e finisce nel testo del registro dei consensi. Il CRM che usa questi agganci: capitolo 61.14.
+
 ### 15.9 Segmenti, Aggiungi filtro e viste come Brevo (dalla 2.10.0)
 
 > **2.49.0**: i campi dei segmenti che danno gli addon accesi (filtro `segmenti_campi`, `nl_seg_campi_extra()`, campo `x:<chiave>`; il CRM: fase, commerciale, azienda, punteggio, trattativa aperta, valore). Capitolo 61.7.
@@ -2968,6 +2984,18 @@ Nella 2.17.1 "Da un modello" copiava il modello nel passo; dalla 2.18.0 lo **ric
 design a blocchi delle email delle automazioni non segue le sezioni salvate sincronizzate (si aggiornano solo nelle campagne
 in bozza e nei modelli); il giro delle automazioni parte solo quando il limite orario della newsletter lascia posti (come
 prima).
+
+**Email personale e "Esce se risponde" (dalla 2.51.0).** Due agganci generici per le sequenze "da commerciale" senza un motore
+nuovo. Il passo Email ha il campo `personale` (`nl_email_extra()`, `includes/newsletter-flussi.php:554`): lo manda chi risponde al
+filtro `automazioni_email_personale` (`nl_email_personale()`, `:574`: etichetta, aiuto e la funzione `manda`); al salvataggio
+(`newsletter_flusso_salva()`, `:730`) vuole il testo semplice, un testo e un addon acceso. Nel giro (`nl_corso_scorri()`, `:1233`)
+il nucleo compone oggetto e testo semplice (`nl_testo_personale()`, `:610`: niente HTML, un link diventa "testo (indirizzo)",
+`{nome}` e gli attributi) e passa a `manda` anche l'indirizzo per uscire (solo per l'intestazione List-Unsubscribe); gli esiti
+`ok` (conta come inviata), `saltato` (registro e avanti), `rimbalzo` (come le altre email) ed `errore` (riprova fra 10 minuti).
+Le regole delle automazioni restano quelle: si arriva al passo solo per chi è `attivo`. Senza l'addon il passo si salta con una
+riga nel registro. La regola d'uscita `uscita.risponde` (`:795`) si mostra solo se un addon legge le risposte (filtro
+`automazioni_risposte`, `nl_risposte_fonte()`, `:585`); l'addon chiama `newsletter_flussi_risposta()` (`:595`), che chiude con
+"esce: ha risposto" i cammini attivi del contatto nelle automazioni con la regola e ritorna i loro nomi. Il CRM: capitolo 61.16.
 
 ### 15.15 Form a cinque passi, pagine pubbliche, gruppi di consenso, tracciamento (dalla 2.16.0)
 
@@ -4903,7 +4931,17 @@ Scelte comuni:
 
 Il modo di lanciarle è in `prove/LEGGIMI.md`.
 
+**L'Agenda per gli altri addon (dalla 2.51.0).** La chiave `'*'` di `pannello_ruoli` (`admin/includes/auth.php:124`) dà una pagina
+a ogni ruolo degli addon: Prenotazioni la usa per l'Agenda (`addon/prenotazioni/modulo.php`). Sull'Agenda
+(`includes/admin-agenda.php`) chi non è amministratore (`pren_admin_tutto()`, `includes/admin-comune.php:15`) non vede
+prenotazioni, conto da confermare, schede né "Nuova prenotazione": vede solo le voci degli addon. Le voci arrivano dal filtro
+`agenda_voci` (`pren_agenda_voci_extra()`, `:25`: inizio e fine in secondi, titolo, dettaglio, indirizzo del pannello che deve
+cominciare con `addon-pagina.php?`, gruppo, fatto; tutto con l'escape) e si mescolano alle prenotazioni in ordine di ora, con
+la classe `pa-esterna` (bordo tratteggiato e colori `--info-*`, il nome del gruppo scritto); i collegamenti sopra dal filtro
+`agenda_azioni` (`:43`). Prenotazioni non legge mai le tabelle degli altri addon. Il CRM: capitolo 61.15.
+
 ### 32.1 Le novità degli addon nella 2.1
+
 
 **Prenotazioni** (1.1.0, `docs-sviluppo/addon/prenotazioni.md`):
 - Prenotazioni > Nuova prenotazione (`addon/prenotazioni/includes/admin-nuova.php`): l'attività scrive una prenotazione
@@ -8696,6 +8734,11 @@ Il motore delle automazioni e dei segmenti non è stato riscritto: ha ricevuto p
 | filtro `dashboard_riquadri` | `admin/index.php:330` | "I miei compiti di oggi" |
 | filtri `utenti_ruoli`, `utenti_ruoli_aiuto`; chiavi `pannello_ruoli`, `home_ruoli` | `admin/utenti.php:16`, `admin/includes/auth.php` | il ruolo Commerciale |
 | evento `modulo_inviato` (2.41.0, capitolo 56.1) | i sette punti di invio | `crm_da_form()`: la persona entra (o si ritrova), telefono e azienda, punteggio |
+| filtri `newsletter_importa_campi`, `_modi`, `_opzioni`, `_riga`, evento `newsletter_importa_giro_prima` (2.51.0) | `includes/newsletter-importa.php` (capitolo 15.8) | le colonne del CRM, "solo nel CRM", il commerciale, i dati del CRM di ogni riga (61.14) |
+| filtri `newsletter_esporta_colonne` e `newsletter_esporta_valori` (2.51.0) | `newsletter_esporta_colonne()`, `newsletter_esporta_giro()` | le colonne del CRM nell'esportazione |
+| filtri `agenda_voci` e `agenda_azioni`, chiave `'*'` di `pannello_ruoli` (2.51.0) | Agenda delle Prenotazioni, `admin/includes/auth.php:124` | le attività nell'Agenda, anche per il Commerciale (61.15) |
+| filtri `automazioni_email_personale` e `automazioni_risposte`, `newsletter_flussi_risposta()`, evento `contatto_risponde` (2.51.0) | `includes/newsletter-flussi.php` (capitolo 15.14) | l'email personale del commerciale ed "Esce se risponde" (61.16) |
+
 
 **Azioni degli addon sulla tela.** Un tipo "parola_parola" che non è del nucleo è un'azione esterna: una sola uscita "Poi", dati
 ripuliti in modo generico (al massimo 20 chiavi `[a-z][a-z0-9_]`, valori interi o testi di 500 caratteri). Al salvataggio l'azione
@@ -8811,7 +8854,7 @@ Promemoria: `crm_promemoria_appuntamenti()` (`:159`), dal cron frequente: i comp
 quei minuti (e cominciati da meno di 30 minuti); `UPDATE ... promemoria_at = NOW() WHERE promemoria_at IS NULL` prima di
 mandare (una volta sola), di nuovo NULL se l'invio fallisce.
 
-### 61.12 Importazione ed esportazione
+### 61.12 Importazione ed esportazione (2.50.0; dalla 2.51.0 non c'è più: 61.14)
 
 `addon/crm/includes/importa.php`, pagina `admin-importa.php` (solo amministratore). Lettura con i lettori della newsletter
 (`newsletter_csv_righe()`, `newsletter_xlsx_righe()`: DTD rifiutata, zip bomba oltre 40 MB decompressi rifiutata prima di
@@ -8863,3 +8906,105 @@ apostrofo davanti alle celle che cominciano con `=`, `+`, `-`, `@`, tab o a capo
 **Non fatto o non provato**: un server IMAP vero (provato solo quello finto, senza TLS: ssl:// e STARTTLS non sono provati),
 Brevo che rispetti il Message-ID, i programmi di calendario veri (Google, Apple, Outlook) sul link personale, posta e hosting
 veri; le visite delle Statistiche nel punteggio (impossibile senza identificare la persona).
+
+### 61.14 La 2.51.0: niente doppioni (importazione unica)
+
+Regola di Danilo (30 novembre 2026): "Non voglio roba ridondata. Ogni addon deve interfacciarsi con quello che già è in essere. Il
+CRM lavorerà con la base contatti dei form e delle newsletter." La 2.50.0 aveva messo nel CRM due doppioni (l'importazione e il
+calendario); la 2.51.0 li toglie e aggiunge due cose alle automazioni che c'erano. Manifesto dell'addon a 1.2.0.
+
+**"Compiti" diventa "Attività"** ovunque lo vede una persona: menu, schede, Oggi, scheda del contatto, calendario, email del
+mattino (oggetto "Le tue attività di oggi: N (M scadute)") e promemoria, messaggi, inneschi e azioni delle automazioni ("CRM:
+un'attività si chiude con un esito", "CRM: crea un'attività"), il riquadro della dashboard. Tabelle, colonne e funzioni restano
+come sono (`crm_compiti`, `crm_compito_*`, il tipo `compito` di `crm_note`, l'UID `crm-compito-<id>` dei file .ics: un
+calendario che ha già l'evento non lo raddoppia). Pagina nuova `attivita` (`includes/admin-attivita.php`, era `admin-compiti.php`);
+il vecchio indirizzo `p=compiti` lo serve `includes/admin-rimandi.php`: 302 con `no-store` verso `p=attivita` con la stessa query
+(un 301 il browser lo ricorda), 307 per un POST (tiene metodo e dati). `compiti` resta fra le pagine del Commerciale per il
+rimando. Le note già scritte ("... chiuso: Fatto") restano come sono.
+
+**L'importazione è quella della newsletter.** Tolti `admin-importa.php`, il motore della 2.50.0 (`crm_importa_*`, anteprima,
+annullamento) e l'esportazione del CRM (`crm_esporta_csv()`). `includes/importa.php` adesso ha solo gli agganci (capitolo 15.8):
+- `crm_imp_campi()` (`:37`): `x:crm_azienda`, `x:crm_ruolo`, `x:crm_telefono`, `x:crm_commerciale`, `x:crm_fase`, `x:crm_trattativa`,
+  `x:crm_note` nel gruppo "CRM", con i sinonimi della 2.50.0 (Società, Cellulare, Venditore...). Nome, cognome e tag sono gli
+  attributi e la colonna dei tag della newsletter. Il telefono è del CRM perché la newsletter non ha un attributo telefono
+  (`SMS` è un nome riservato); un attributo `TELEFONO` creato a mano vince nell'abbinamento.
+- `crm_imp_modi()` (`:42`): il modo `solo_crm` ("No: entrano solo nel CRM, senza newsletter"), stato `solo_crm`, fonte `crm`.
+  **Scelta**: il consenso si dice per tutto il file al passo 3 (Sì con la fonte, o No), non riga per riga come la colonna
+  "Consenso" della 2.50.0: un file misto si divide in due importazioni. Con No le liste non sono obbligatorie (se scelte, il
+  contatto entra nelle liste ma, `solo_crm`, non riceve niente).
+- `crm_imp_opzioni()` (`:48`): "Commerciale per chi non ce l'ha" (Nessuno o un commerciale; un valore fuori elenco vale Nessuno,
+  e in `crm_imp_riga()` un commerciale tolto nel frattempo vale 0).
+- `crm_imp_riga()` (`:79`): per ogni contatto scritto dal nucleo (nuovo o che c'era e non è in lista nera: il nucleo salta
+  `NL_BLOCCATI` prima, quindi disiscritti e lista nera non si toccano nemmeno nel CRM). Azienda per nome o creata, telefono,
+  ruolo, commerciale (cella cercata con `crm_imp_commerciale()`, `:57`, fra email, nome utente e nome visualizzato di
+  amministratori e commerciali; se non c'è, avviso e il commerciale delle opzioni), trattativa se c'è una fase che esiste
+  (`crm_imp_fase()`, `:69`) o solo il titolo (la prima fase aperta) e la persona non ne ha una aperta, con la nota `fase` nella
+  cronologia; note in `crm_note`. Contatto nuovo: si scrive tutto; che c'era: con "Aggiorna gli attributi" i valori del file
+  sostituiscono, senza solo dove è vuoto. Gli avvisi sono testi fissi (il valore della cella non c'è dentro, così si contano
+  insieme). Le formule restano testo (`crm_pulito()`), e all'uscita sempre `h()`.
+- `crm_esp_colonne()` e `crm_esp_valori()` (`:148`, `:153`): `CRM_TELEFONO`, `CRM_AZIENDA`, `CRM_RUOLO`, `CRM_COMMERCIALE`,
+  `CRM_FASE` (della trattativa aperta più recente), `CRM_PUNTEGGIO` nell'esportazione della newsletter (formule neutralizzate da
+  `sicurezza_csv_riga()` come le altre colonne). **Scelta obbligata dalla regola**: l'esportazione della newsletter è solo
+  dell'amministratore, quindi il Commerciale non esporta più (nella 2.50.0 esportava i suoi); per esportare una parte si fa un
+  segmento con i campi del CRM. In CRM > Contatti "Importa da un file" ed "Esporta in CSV" portano alla newsletter (solo per
+  l'amministratore); `&esporta=1` e `p=importa` (vecchi indirizzi) rimandano.
+
+**Pulizia sui siti della 2.50.0.** `crm_tabelle_ok()` (`crm.php:41`) ha l'impronta `crm-3`: al primo giro dopo l'aggiornamento
+chiama `crm_pulizia_importa_250()` (`:202`), che fa `DROP TABLE IF EXISTS` di `crm_import_voci` e `crm_importazioni` e cancella i
+file `crmimp-*.jsonl` rimasti nella cartella privata dei contatti. **Scelta motivata**: quelle tabelle servivano solo al resoconto e
+all'annullamento della pagina che non c'è più; i contatti, le aziende, le trattative e le note scritte dalle importazioni restano
+(sono dati veri). Un'importazione del CRM lasciata a metà: le righe già fatte restano, le altre si rifanno da Newsletter e form
+con lo stesso file (chi c'è già non diventa un doppione). L'importazione della newsletter non ha un "annulla" dopo la conferma
+(ha "Lascia perdere" prima): l'annullamento della 2.50.0 si perde con lei. `tools/cms-pacchetto.py` (`TOLTI`) toglie
+`admin-importa.php`, `admin-compiti.php` e la schermata `44-anteprima.jpg`.
+
+### 61.15 Il calendario unico con l'Agenda delle Prenotazioni
+
+`includes/calendario.php`: `crm_prenotazioni_accese()` (`:192`, l'addon Prenotazioni acceso con la pagina Agenda),
+`crm_calendario_url()` (`:199`: l'Agenda o la pagina del CRM). Con Prenotazioni acceso:
+- le attività con la scadenza entrano nell'Agenda dal filtro `agenda_voci` (`crm_agenda_voci()`, `:215`), solo per l'amministratore e
+  il Commerciale (`crm_utente_del_crm()`, `:205`) e con `crm_calendario_eventi()`, quindi con `crm_sql_miei()`: il Commerciale le sue
+  (e quelle di nessuno se l'interruttore lo permette), l'amministratore tutte, con il nome del commerciale nel dettaglio. Un clic
+  apre la scheda del contatto (`p=contatti&id=`), o l'attività se non ha un contatto. Il filtro `agenda_azioni` (`:234`) mette
+  sopra l'Agenda "+ Nuova attività del CRM" e "Il mio link del calendario";
+- il Commerciale apre l'Agenda grazie alla chiave `'*'` di `pannello_ruoli` di Prenotazioni (capitolo 32) e lì vede solo le sue
+  voci: le prenotazioni, le schede e le altre pagine di Prenotazioni restano dell'amministratore (403/404);
+- la voce Calendario del menu del CRM e la scheda "Calendario" portano all'Agenda (il manifesto guarda `cms_addon_attivi()`, un file,
+  niente query); la pagina `p=calendario` (`admin-calendario.php`) serve ancora `?ics=<id>` e le azioni del link personale, e
+  per il resto rimanda all'Agenda con `vista=settimana&d=<data>` (302 `no-store`);
+- il riquadro del link personale (`crm_calendario_link_riquadro()`, `:246`) sta in fondo ad Attività; le sue azioni vanno alla
+  pagina del calendario del CRM, che dopo torna in Attività.
+Con Prenotazioni spento tutto è come nella 2.50.0. Restano in tutti e due i casi il .ics, il feed `/crm-calendario/...` e i
+promemoria.
+
+### 61.16 Le sequenze con le automazioni: email personale ed "Esce se risponde"
+
+- **Email personale** (capitolo 15.14): il CRM risponde al filtro `automazioni_email_personale` con
+  `crm_email_personale_fornitore()` (`email.php:389`). `crm_email_personale_automazione()` (`:424`): rilegge il contatto (deve
+  essere `attivo`; mai lista nera né `non_contattare`, `crm_email_puo()`), mittente da `crm_email_personale_mittente()` (`:400`): il
+  commerciale assegnato (solo se è ancora amministratore o commerciale) con il suo nome visualizzato e l'indirizzo del sito, o il
+  suo indirizzo **solo se è un mittente confermato** di Consegna delle email; senza commerciale (o con un id che non c'è) il nome e
+  l'indirizzo del sito. **Scelta**: senza commerciale l'email parte lo stesso dal sito (la sequenza va avanti), e il registro
+  dell'automazione lo dice. Intestazioni come le email 1:1 (61.9): `From` con `posta_nome_indirizzo()` (un nome con a capo o
+  `Bcc:` resta una riga sola), `Reply-To` la casella collegata, `Message-ID: <crm-CODICE.casuale@dominio>` (il codice in
+  `crm_email.codice`: la risposta si ritrova), `List-Unsubscribe` con l'indirizzo per uscire dalla newsletter (solo nell'intestazione),
+  `Content-Type: text/plain`; niente pixel né link riscritti. La riga va in `crm_email` con origine `flusso` e l'utente del
+  commerciale: nella scheda "Mandata da un'automazione", nella cronologia "Email personale mandata da un'automazione". Tipo per il
+  registro della posta `flusso` (non conta nel freno di 300 l'ora delle email 1:1: il ritmo lo danno le automazioni).
+- **Esce se risponde**: il filtro `automazioni_risposte` dà la spiegazione (la casella collegata al CRM). Quando
+  `crm_email_ricevuta()` (`:322`) salva una risposta (per codice o per mittente) chiama `crm_risposta_esce()` (`:372`):
+  `newsletter_flussi_risposta()` del nucleo fa uscire il contatto dalle automazioni con la regola e, se ne ha lasciata almeno una,
+  nasce un'attività "Ha risposto: <oggetto>" di tipo Scrivere per il suo commerciale, da fare subito, con l'automazione nella nota;
+  poi l'evento `contatto_risponde` (contatto, oggetto, automazioni lasciate) per chi altro lo ascolta. Una risposta con un codice
+  inventato non trova nessuno (il codice è 24 esadecimali casuali).
+
+### 61.17 Prove della 2.51.0
+
+| Prova | Risultato |
+|---|---|
+| `prove/prova-crm-251.js` (con `prove/smtp-finto.py` e `prove/imap-finto.py`): Attività e i vecchi indirizzi, importazione con le colonne del CRM nei due modi, esportazione, Agenda con amministratore e commerciale, email personale, "Esce se risponde", CRM spento | da compilare |
+| `prove/prova-crm.js` e `prove/prova-crm-250.js` adattate (Attività; la parte C della 2.50.0 diventa il controllo dei rimandi) | da compilare |
+| attacchi, gruppo 68 (`prove/attacchi-crm-251.js`, server finti su `SIC_SMTP251` e `SIC_IMAP251`, di partenza 9692 e 9693) | da compilare |
+
+`prove/crm-interno-cli.php` ha in più `prenotazioni accendi|spegni`, `esporta` (il CSV dell'esportazione della newsletter con tutte
+le colonne) e `corsi <id>` (i cammini del contatto nelle automazioni con l'ultima riga del registro).
