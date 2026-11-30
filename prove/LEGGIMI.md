@@ -1167,5 +1167,6 @@ installa solo pacchetti firmati.
    portale, rinnovo, scadenza al volo e dal cron, promemoria). Vuole quattro indirizzi in `CMS_HUBBLE_LOCALE` (registra quattro siti
    finti senza accenderli); le date sono relative a oggi (`hubble-console-cli.php oggi`) e il tempo che passa si simula scrivendo
    `limite_scade` nel database, con il giro `hubble-console-cli.php scadenze`. Conta solo le email arrivate dopo la sua partenza.
-   `FOTO=<cartella>` salva le schermate. Atteso 111 su 111. Gli attacchi sono il gruppo 64 (`prove/attacchi-hubble-246.js`).
+   `FOTO=<cartella>` salva le schermate. Atteso 131 su 131 (con i siti oltre il limite ridotti a nome e indirizzo). Gli attacchi sono
+   il gruppo 64 (`prove/attacchi-hubble-246.js`, 42; 43 con il redattore).
 7. Le schermate della console (sito di plumeCMS e presentazione) le rifà `sito-plumecms/schermate-hubble.js`: istruzioni in testa al file.

@@ -7,7 +7,7 @@
  *   /hubble/piu-siti/              (2.45.0) "Chiedi più siti" del tecnico: quanti, tipo di lavoro, messaggio, telefono; una richiesta aperta per account
  *                                  (2.46.0) ?quanti=N precompila il numero; nei 30 giorni prima della scadenza dell'ampliamento è una richiesta di rinnovo
  * (2.46.0) In cima a ogni pagina dell'area del tecnico: la striscia della scadenza dell'ampliamento (hc_striscia_scadenza()) e, se ha più
- * siti collegati di quelli che può avere, l'avviso che restano controllati ma non se ne aggiungono altri. Il cliente non le vede.
+ * siti collegati di quelli che può avere, l'avviso che restano collegati (completi solo i primi fino al limite) ma non se ne aggiungono altri. Il cliente non le vede.
  *   /hubble/registrati/            nome, email, password, condizioni (solo tecnici; i clienti arrivano da un invito)
  *   /hubble/conferma/?t=           conferma dell'email (un pulsante: i filtri antispam aprono i link da soli)
  *   /hubble/accedi/                email e password, poi /hubble/codice/ (sei cifre) o /hubble/attiva-2fa/ al primo accesso

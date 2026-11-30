@@ -6695,10 +6695,18 @@ Prima dei 30 giorni la striscia dice da quando potrai chiedere il rinnovo. Ti sc
 prima ("Fra N giorni scade l'ampliamento dei tuoi siti in Hubble", con il pulsante per chiedere il rinnovo).
 
 **Se l'ampliamento scade senza rinnovo**: dal giorno dopo puoi collegare 3 siti, quelli gratuiti, e ti arriva l'email "È scaduto
-l'ampliamento dei tuoi siti in Hubble". I siti che hai già collegati **restano collegati** e li controlliamo come prima. Se sono più
-di 3, in cima alle pagine compare "Hai N siti collegati e ne puoi avere 3: quelli già collegati restano controllati, per aggiungerne
-altri chiedi il rinnovo" e il pulsante **Aggiungi un sito** sparisce finché non torni sotto i 3 siti o non chiedi di nuovo più siti.
-Il cliente in sola lettura non vede la striscia.
+l'ampliamento dei tuoi siti in Hubble". I siti che hai già collegati **restano collegati**, ma:
+
+1. restano **completi** (semafori, cosa sistemare, rapporto del mese, Aggiorna ora) solo i **3 siti collegati per primi**;
+2. degli altri vedi **solo il nome e l'indirizzo**, con la scritta "Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo
+   i dati" e il pulsante **Chiedi il rinnovo**. Per questi siti non facciamo il controllo online e del certificato, non ti mandiamo
+   email e non parte il rapporto del mese; puoi solo scollegarli. Il tuo cliente vede anche lui solo nome e indirizzo;
+3. in cima alle pagine compare "Hai N siti collegati e ne puoi avere 3: quelli già collegati restano collegati, per aggiungerne altri
+   chiedi il rinnovo. Restano completi i 3 siti collegati per primi" e il pulsante **Aggiungi un sito** sparisce finché non torni
+   sotto i 3 siti o non chiedi di nuovo più siti.
+
+I siti ridotti continuano a mandare i loro rapporti: appena il rinnovo è accolto tornano completi da soli, con i dati aggiornati. Se
+scolleghi uno dei siti completi, il primo dei siti ridotti torna completo. Il cliente in sola lettura non vede la striscia.
 
 ### Leggere i semafori
 
@@ -6918,7 +6926,10 @@ delle richieste la riga ha la parola **Rinnovo**. Per accoglierlo scrivi la **nu
 premi **Salva**: la richiesta passa ad Accolta e al tecnico scriviamo noi. Per non rinnovare, **Chiudi senza alzare**.
 
 **Alla scadenza**: dal giorno dopo l'ultimo giorno il tecnico torna a 3 siti e la data si svuota da sola (anche se nessuno apre il
-pannello). I suoi siti non si scollegano: semplicemente non ne aggiunge altri finché non torna sotto i 3.
+pannello). I suoi siti non si scollegano, ma restano completi solo i 3 collegati per primi: degli altri, nella console, il tecnico e
+i suoi clienti vedono solo nome e indirizzo (niente controlli, email, comandi né rapporto del mese) e non ne aggiunge altri finché
+non torna sotto i 3. Lo stesso succede se abbassi a mano i siti consentiti. Quando rialzi il limite o rinnovi, tutto torna come prima
+da solo.
 
 ### Il pannello della console (chi gestisce il sito della console)
 

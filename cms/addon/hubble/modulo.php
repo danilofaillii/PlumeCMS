@@ -8,6 +8,8 @@
  * rapporto mensile per il cliente (includes/mensile.php).
  * 2.45.0: la presentazione in /hubble/, la versione nella barra, "Chiedi più siti" con i siti consentiti nel pannello, e il dettaglio
  * di ogni semaforo rosso o giallo (hc_problemi() in includes/console.php).
+ * 2.46.0: la scadenza dell'ampliamento dei siti (data nel pannello, striscia nel portale, rinnovo, promemoria) e i siti oltre il limite
+ * con solo nome e indirizzo (hc_sito_ridotto() in includes/console.php).
  * Il manifesto non fa query.
  */
 $inc = __DIR__ . '/includes/';

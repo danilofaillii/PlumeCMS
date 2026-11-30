@@ -8325,12 +8325,12 @@ registrazione `hc_api_registra()` (`api.php`, conteggio con `FOR UPDATE`), quind
 registrazione. `hc_messaggio_limite()` (`console.php:750`) dice "i 3 siti gratuiti" fino a 3 e "i N siti consentiti al tuo account" oltre;
 lo stesso il 403 della registrazione (`api.php:136`).
 
-**La richiesta**, `/hubble/piu-siti/` (`hc_pagina_piu_siti()`, `pagine.php:1057`), solo tecnici (cliente: 403 anche in POST), voce
+**La richiesta**, `/hubble/piu-siti/` (`hc_pagina_piu_siti()`, `pagine.php:1095`), solo tecnici (cliente: 403 anche in POST), voce
 **Più siti** nella barra e pulsante **Chiedi più siti** quando i siti collegati sono al limite (`hc_pagina_home()`; con una richiesta
 aperta al suo posto "La tua richiesta di più siti è arrivata il ..."). Campi: quanti (numero da `HC_RICHIESTA_MIN` 4 a
 `HC_RICHIESTA_MAX` 500, e più del limite di adesso), tipo (radio di `HC_TIPI_RICHIESTA`), messaggio facoltativo (1000 caratteri, a capo
 ammessi; ritorni a capo, caratteri di controllo e a 4 byte tolti), telefono facoltativo (`^\+?[0-9 .()/-]{6,30}$`). Nome ed email si
-prendono dall'account, mai dal modulo. `hc_richiesta_crea()` (`console.php:1028`): CSRF e Origin (`hc_post_ok()`), una richiesta aperta
+prendono dall'account, mai dal modulo. `hc_richiesta_crea()` (`console.php:1029`): CSRF e Origin (`hc_post_ok()`), una richiesta aperta
 per account (controllo prima e dentro una transazione con `SELECT ... FOR UPDATE` sulla riga dell'account: quattro invii insieme ne
 salvano uno; la seconda risponde 409 con la data della prima), limite di 5 richieste al giorno per account e 10 per IP
 (`sicurezza_limite`), email all'indirizzo degli avvisi (`posta_notifica_email()`) con Reply-To del tecnico (`hc_manda()` ha i
@@ -8338,10 +8338,10 @@ parametri `$rispondiA` e `$rispondiNome`, `console.php:719`; `moduli_intestazion
 pannello `#hc-richieste`, conferma al tecnico, `sicurezza_log`. Dopo l'invio: 303 verso `?m=richiesta`.
 
 **Il pannello** (`admin-console.php`): riquadro **Richieste di più siti** (`#hc-richieste`, `:98`; aperte prima, `hc_richieste()`,
-`console.php:1086`) con data, tecnico (email, telefono, siti collegati su consentiti), quanti, tipo, messaggio (`white-space:pre-line`,
+`console.php:1087`) con data, tecnico (email, telefono, siti collegati su consentiti), quanti, tipo, messaggio (`white-space:pre-line`,
 con `h()`), stato e **Chiudi senza alzare** (azione `chiudi_richiesta`, `:34`, conferma del pannello; `hc_richiesta_chiudi()`,
-`console.php:1137`, nessuna email). Nella tabella degli account la colonna **Siti consentiti** con un campo numero e Salva per i tecnici
-(azione `limite`, `:42`: numero da 1 a `HC_LIMITE_MAX` 500, solo account da tecnico): `hc_limite_imposta()` (`console.php:1101`) salva e,
+`console.php:1139`, nessuna email). Nella tabella degli account la colonna **Siti consentiti** con un campo numero e Salva per i tecnici
+(azione `limite`, `:42`: numero da 1 a `HC_LIMITE_MAX` 500, solo account da tecnico): `hc_limite_imposta()` (`console.php:1102`) salva e,
 se il limite sale, mette la richiesta aperta ad `accolta` con `limite_dato` e scrive al tecnico "Ora puoi collegare fino a N siti".
 Abbassarlo non scollega niente: il tecnico non aggiunge siti finché non torna sotto. Tutto in `sicurezza_log`.
 
@@ -8353,24 +8353,24 @@ portale del tecnico: Mancano xxx giorni alla scadenza dell'ampliamento dei siti.
 **Dati.** `hc_account.limite_scade` (DATE NULL: l'**ultimo giorno valido, compreso**; NULL = senza scadenza) e `limite_promemoria`
 ('' , '30', '7', '1': l'ultimo promemoria mandato al tecnico); `hc_richieste.rinnovo` (1 = richiesta di rinnovo) e `scade_dato` (la
 scadenza data accogliendola). Colonne in `hc_colonne()` (`console.php:200`), aggiunte da `hc_installa()` anche su una console 2.45.0.
-Le date sono nel fuso del sito: `hc_oggi()` (`console.php:1157`) è `date('Y-m-d')` con il fuso di `includes/config.php` (`CMS_FUSO`, di
-partenza Europe/Rome); `hc_giorni_a()` (`:1162`) conta i giorni con `DateTimeImmutable::diff` (niente errori con l'ora legale),
-`hc_data_it()` (`:1168`) scrive gg/mm/aaaa.
+Le date sono nel fuso del sito: `hc_oggi()` (`console.php:1159`) è `date('Y-m-d')` con il fuso di `includes/config.php` (`CMS_FUSO`, di
+partenza Europe/Rome); `hc_giorni_a()` (`:1164`) conta i giorni con `DateTimeImmutable::diff` (niente errori con l'ora legale),
+`hc_data_it()` (`:1170`) scrive gg/mm/aaaa.
 
 **Pannello** (`admin-console.php`). Nella riga di ogni tecnico, dentro lo stesso modulo dei siti consentiti (un solo Salva, `:42`), il
 campo `type=date` **Scade il** (`name=scade`, `min` oggi, `max` fra `HC_ANNI_SCADENZA` = 10 anni) e sotto la scadenza con i giorni che
 mancano ("Scade il gg/mm/aaaa, mancano N giorni", "manca 1 giorno", "oggi è l'ultimo giorno"), "Senza scadenza" o, con 3 siti, "La
-data vale solo sopra i 3 siti gratuiti". `hc_limite_imposta($id, $n, $chi, $scade)` (`console.php:1101`): con `$n <= HC_SITI_GRATIS`
+data vale solo sopra i 3 siti gratuiti". `hc_limite_imposta($id, $n, $chi, $scade)` (`console.php:1102`): con `$n <= HC_SITI_GRATIS`
 la data si svuota e `scade_ignorata` fa dire al messaggio "La data di scadenza non è stata salvata"; altrimenti `hc_scadenza_valida()`
-(`:1174`: `AAAA-MM-GG` vera con `checkdate`, non prima di oggi, non oltre 10 anni; altrimenti RuntimeException con il motivo, prima
+(`:1176`: `AAAA-MM-GG` vera con `checkdate`, non prima di oggi, non oltre 10 anni; altrimenti RuntimeException con il motivo, prima
 di qualsiasi UPDATE). Se la scadenza cambia, `limite_promemoria` torna vuoto (i promemoria ripartono). La richiesta aperta passa ad
 `accolta` (con `limite_dato` e `scade_dato`) se il limite sale, oppure se è un rinnovo e la scadenza cambia con lo stesso numero di
 siti o più. Al tecnico l'email "Ora puoi collegare fino a N siti a Hubble, fino al gg/mm/aaaa" (il corpo dice "fino al ... compreso"
 o "senza scadenza") quando il limite sale o quando cambia la scadenza di un ampliamento. Nel riquadro delle richieste la parola
 **Rinnovo** (`:108`) e, per le accolte, "(N siti fino al gg/mm/aaaa)". Aprire la pagina applica le scadenze passate
-(`hc_scadenze_applica_scadute()`, `console.php:1279`, chiamata a `admin-console.php:15`).
+(`hc_scadenze_applica_scadute()`, `console.php:1284`, chiamata a `admin-console.php:15`).
 
-**Portale.** `hc_scadenza_stato()` (`console.php:1185`) ritorna data, giorni, livello (`normale` sopra i 30 giorni, `giallo` da 30 a 8,
+**Portale.** `hc_scadenza_stato()` (`console.php:1187`) ritorna data, giorni, livello (`normale` sopra i 30 giorni, `giallo` da 30 a 8,
 `rosso` da 7 in giù), parola ("Ampliamento attivo", "Scade presto", "Scade fra pochissimo", "Ultimo giorno"), testo ("Mancano N giorni
 alla scadenza dell'ampliamento dei siti (fino a 10 siti, scade il gg/mm/aaaa).", "Manca 1 giorno ...", "Scade oggi l'ampliamento
 dei siti (...): da domani puoi collegarne 3.") e `rinnovabile` (giorni <= `HC_GIORNI_RINNOVO` = 30); null per i clienti, senza
@@ -8380,29 +8380,48 @@ parola in grassetto; CSS in fondo a `hubble.css`, nascosta in stampa) con, nei 3
 (`#hc-rinnova`, `/hubble/piu-siti/?quanti=<limite>`); prima dei 30 giorni "Il rinnovo si chiede dal gg/mm/aaaa" e il link a più
 siti (scelta: il pulsante solo quando il rinnovo si può davvero chiedere); con una richiesta aperta "La tua richiesta di rinnovo è
 arrivata il ...". Se i siti collegati sono più del limite, `#hc-oltre` (rossa): "Hai N siti collegati e ne puoi avere 3: quelli già
-collegati restano controllati, per aggiungerne altri chiedi il rinnovo" (`hc_messaggio_oltre()`, `console.php:1200`), con il
+collegati restano collegati, per aggiungerne altri chiedi il rinnovo. Restano completi i 3 siti collegati per primi; degli altri
+vedi solo nome e indirizzo finché non rinnovi" (`hc_messaggio_oltre()`, `console.php:1202`), con il
 pulsante verso il modulo; nell'elenco "Per ora non puoi aggiungere altri siti" (`pagine.php:221`). Il cliente non vede niente
 di tutto questo.
 
-**Il rinnovo** (`hc_pagina_piu_siti()`, `pagine.php:1057`, e `hc_richiesta_crea()`, `console.php:1028`): `?quanti=N` precompila (solo da
+**Il rinnovo** (`hc_pagina_piu_siti()`, `pagine.php:1095`, e `hc_richiesta_crea()`, `console.php:1029`): `?quanti=N` precompila (solo da
 4 a 500, cifre); nei 30 giorni il titolo è "Chiedi il rinnovo dei tuoi siti", la nota `#hc-rinnovo-info` dice la scadenza, il numero
 minimo è il limite di adesso (non più "più del limite"), il pulsante "Manda la richiesta di rinnovo", la richiesta si salva con
 `rinnovo = 1` anche se ce n'è già una accolta (solo una **aperta** blocca, come prima) e l'email all'amministratore dice "chiede il
 rinnovo, N siti" con la scadenza. Il campo `rinnovo` non si prende mai dal modulo.
 
-**Alla scadenza.** Dal giorno dopo l'ultimo giorno: `hc_scadenza_applica()` (`console.php:1219`) fa `UPDATE ... SET limite_siti = 3,
+**Alla scadenza.** Dal giorno dopo l'ultimo giorno: `hc_scadenza_applica()` (`console.php:1223`) fa `UPDATE ... SET limite_siti = 3,
 limite_scade = NULL, limite_promemoria = '' WHERE id = ? AND limite_scade = ? AND limite_scade < oggi`: solo chi cambia la riga registra
 l'evento in `sicurezza_log` ("hubble: scaduto l'ampliamento dell'account N ...") e manda le email, quindi una volta sola anche con
-richieste insieme. Si applica **al volo** con `hc_scadenza_controlla()` (`:1205`) in `hc_sessione()` (`console.php:592`: ogni pagina
+richieste insieme. Si applica **al volo** con `hc_scadenza_controlla()` (`:1209`) in `hc_sessione()` (`console.php:592`: ogni pagina
 dell'area), nella registrazione via api (`api.php:102`, prima del conteggio dei siti: un ampliamento scaduto non collega un sito in più)
-e in `hc_limite_imposta()`; dal pannello e dal cron con `hc_scadenze_applica_scadute()`. I siti già collegati non si scollegano e
-mandano i rapporti come prima; `hc_codice_crea()` e la registrazione rifiutano siti nuovi finché il tecnico non torna sotto il limite
+e in `hc_limite_imposta()`; dal pannello e dal cron con `hc_scadenze_applica_scadute()`. I siti già collegati non si scollegano
+(quelli oltre il limite diventano ridotti, sotto); `hc_codice_crea()` e la registrazione rifiutano siti nuovi finché il tecnico non torna sotto il limite
 (come quando l'amministratore abbassa il limite).
 
-**Email** (tutte con `hc_manda()`). Al tecnico: promemoria con `hc_promemoria_manda()` (`console.php:1252`) a 30, 7 e 1 giorno ("Fra N
+**I siti oltre il limite: solo nome e indirizzo** (richiesta di Danilo nella stessa versione: "quando scade, i siti in più vengono solo
+visualizzati come link e nome, senza alcun tipo di info"). Vale alla scadenza e quando l'amministratore abbassa il limite a mano.
+`hc_siti_completi($tecnico)` (`console.php:1316`) dà gli id dei siti **completi**: i collegati per primi (`ORDER BY creato, id`) fino al
+limite (con la scadenza controllata al volo); una lettura per tecnico per richiesta, in `$GLOBALS['hc_completi']`, svuotata da
+`hc_siti_completi_azzera()` quando cambia qualcosa (`hc_limite_imposta()`, `hc_scadenza_applica()`, `hc_sito_togli()`, la registrazione
+in `api.php`). `hc_sito_ridotto($s)` (`:1335`) dice se un sito è fuori. Un sito ridotto: nell'elenco (`hc_scheda_sito()`,
+`pagine.php:325`) e nel dettaglio (`hc_dettaglio_ridotto()`, `pagine.php:420`) solo nome, indirizzo cliccabile, l'etichetta "Solo nome
+e indirizzo" e la riga `hc_riga_ridotto()` (`pagine.php:315`): "Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo i dati"
+con **Chiedi il rinnovo** per il tecnico (per il cliente "i dati tornano quando il tecnico rinnova", senza pulsante); niente
+semafori, motivi, numeri, online, certificato, rapporto del mese, Aggiorna ora e Chiedi il rapporto: per il tecnico resta solo
+**Scollega**. Ogni altro POST sul dettaglio (aggiorna, rapporto, invita, togli) risponde 403 (`pagine.php:378`); la pagina del rapporto
+del mese di un sito ridotto mostra la versione ridotta, e il suo POST risponde 403 (`pagine.php:952`). Nessun dato del rapporto finisce
+nell'HTML. Dietro: niente controllo online (`controlli.php:104`) né certificato (`:174`), nessuna email di eventi (`hc_avvisa()`,
+`controlli.php:21`, e `hc_eventi_rapporto()` non chiamata, `api.php:169`), niente comandi nella risposta al rapporto (`api.php:169`),
+niente rapporto mensile automatico (`mensile.php:429`). I rapporti che il sito manda si accettano e si salvano come prima: rialzando
+il limite (o rinnovando) il sito torna completo da solo con i dati dell'ultimo rapporto. Se il tecnico scollega uno dei siti completi,
+il primo dei ridotti torna completo.
+
+**Email** (tutte con `hc_manda()`). Al tecnico: promemoria con `hc_promemoria_manda()` (`console.php:1257`) a 30, 7 e 1 giorno ("Fra N
 giorni scade l'ampliamento dei tuoi siti in Hubble", "Oggi scade ..." se parte il giorno stesso, pulsante **Chiedi il rinnovo** verso
 il modulo precompilato) e, alla scadenza, "È scaduto l'ampliamento dei tuoi siti in Hubble" (con i siti collegati se sono più di 3).
-All'indirizzo degli avvisi del sito (`posta_notifica_email()`, Reply-To il tecnico, `hc_avvisa_admin_scadenza()`, `:1240`): la prima
+All'indirizzo degli avvisi del sito (`posta_notifica_email()`, Reply-To il tecnico, `hc_avvisa_admin_scadenza()`, `:1245`): la prima
 volta che si scende a 7 giorni o meno e alla scadenza. Un solo promemoria per volta: il dovuto è il più vicino alla scadenza (1 se
 mancano 0 o 1 giorni, 7 fino a 7, 30 fino a 30) e parte solo se è più avanti di `limite_promemoria`; la colonna si segna **prima**
 di mandare con un UPDATE condizionato al valore di prima (tre giri insieme: una email). Se il cron salta il giorno dei 7, il
@@ -8410,7 +8429,7 @@ promemoria dei 7 parte appena possibile; se salta dai 30 all'ultimo giorno, part
 sospesi non ricevono le email al tecnico; l'amministratore sì. **Scelta**: la data scritta è l'ultimo giorno valido, quindi l'email
 "è scaduto" (al tecnico e all'amministratore) parte il primo giorno dopo, quando la scadenza si applica.
 
-**Cron.** `hc_giro_quotidiano()` (`controlli.php:189`) chiama `hc_scadenze_giro()` (`console.php:1291`): prima le scadute, poi i
+**Cron.** `hc_giro_quotidiano()` (`controlli.php:192`) chiama `hc_scadenze_giro()` (`console.php:1296`): prima le scadute, poi i
 promemoria degli account con la scadenza entro 30 giorni; il riassunto va nel registro del cron ("N ampliamenti scaduti, N
 promemoria"). Per le prove `hubble-console-cli.php scadenze` (il solo giro delle scadenze) e `oggi` (la data del sito).
 
@@ -8423,8 +8442,8 @@ promemoria"). Per le prove `hubble-console-cli.php scadenze` (il solo giro delle
 | `prove/prova-hubble-mensile.js` (2.44.0, con `hubble-console-cli.php semina-mese` e `mensile`) | 117 controlli: colonne e tabella nuove su una console 2.43.0, la home in 302 no-store verso /hubble/ (non con ?s=, ?preview=1, pannello), l'interruttore del pannello (anche senza CSRF), azzerare il 2FA (link per email, token come hash, 24 ore, GET non azzera, conferma, sessioni chiuse, email, registro, link riusato e scaduto, attivazione di nuovo), il marchio (logo PNG, JPG largo rimpicciolito a 800, rifiutati PNG con PHP, PHP come .png, SVG, GIF, oltre 1 MB, email sbagliata), il rapporto del mese su uno storico seminato (disponibilità, aggiornamenti, sicurezza, visite, motori di ricerca, niente dati di visitatori), stampa e PDF, Manda al cliente (indirizzi con a capo rifiutati, Reply-To, logo firmato), cliente in sola lettura, invio automatico il giorno 1 una volta sola, non il 10, non con il tecnico sospeso, conteggio online, secondo tecnico 404, 1280/768/390 px, bersagli di 44 px. `HUBBLE_PORTA` sposta le porte dei siti finti di `prova-hubble-console.js` |
 | `prove/prova-hubble-245.js` (2.45.0, varianti `rossi`, `gialli`, `dentista` di `hubble-sito-finto.php`) | 108 controlli: tabella nuova (anche dopo due accensioni), la presentazione (testi, pulsanti, quattro schermate caricate davvero con 200, image/webp, width, height, alt, lazy, contrasto 4,5, niente prezzi, 1280/768/390 px senza scorrimento di lato), `/hubble/cos-e/` per chi è entrato, il dettaglio dei rossi per ogni tipo (dal rapporto e, per online, certificato e ultimo rapporto, dal database), giallo, tutto a posto, coerenza fra semafori e voci, 390 px, cliente in sola lettura, la versione in ogni pagina del tecnico e del cliente a 1280 e 390, più siti (validazioni, una sola aperta, email con Reply-To, 409, cliente 403, pannello, siti consentiti 0 rifiutati, alzati a 5, quarto sito registrato via api, "siti consentiti al tuo account", Chiudi senza alzare) |
 | gruppo 63 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-245.js`, 2.45.0) | 38 attacchi (39 con il redattore): CSRF, token falso e Origin sul modulo, senza accesso, cliente 403, numeri fuori intervallo, esadecimali, con SQL, campi come elenco, telefono con CRLF e Bcc, account ed email di un altro tecnico nei campi, seconda richiesta, quattro invii insieme, XSS nel messaggio nel pannello, siti consentiti alzati senza pannello, da un tecnico, dal redattore, dall'amministratore senza CSRF, valori fuori intervallo, a un cliente, chiusura senza pannello, XSS nei motivi del dettaglio (nomi dei file e motivo dell'aggiornamento) nell'elenco e nel dettaglio, per tecnico e cliente, IDOR del dettaglio |
-| `prove/prova-hubble-246.js` (2.46.0, con `hubble-console-cli.php oggi` e `scadenze`) | 111 controlli: colonne nuove su una console 2.45.0 (tolte e rimesse, idempotenti, sql_mode stretto di `db()`), il campo "Scade il" nel pannello (min, un solo Salva, non per il cliente), data passata rifiutata anche senza il min del browser, data ignorata con 3 siti, 10 siti fino a oggi + 45 con richiesta accolta, "fino al" nelle richieste e nell'email, registro; la striscia in tutte le pagine del tecnico con i giorni giusti a 45, 31, 30, 8, 7, 2, 1 (singolare) e 0 ("Scade oggi"), fasce e parole, tre colori diversi, contrasto 4,5, 1280/768/390 px senza scorrimento e pulsante di 44 px, assente per il cliente; rinnovo rifiutato a 45 giorni con lo stesso numero, "Chiedi il rinnovo" a 20 giorni con il modulo precompilato, meno siti rifiutati, rinnovo anche con una accolta, segnato nel pannello, accolto con la data nuova e lo stesso numero (promemoria azzerati); scadenza al volo dalla registrazione via api (quarto sito 403) e dalla pagina (4 siti restano, avviso, Aggiungi un sito 403, email una volta); dal cron; promemoria 30, 7 (saltato: parte a 5), 1, scaduto, una volta ciascuno, all'amministratore a 7 giorni e alla scadenza; cron fermo fino all'ultimo giorno con tre giri insieme: una email; nome con un tag scritto come testo nell'email, Reply-To del tecnico; campo vuoto = senza scadenza; aprire il pannello applica le scadute |
-| gruppo 64 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-246.js`, 2.46.0) | 31 attacchi (32 con il redattore): scadenza senza accesso, dal tecnico della console al pannello, dal redattore, dall'amministratore senza CSRF; il tecnico per sé con campi in più in "Chiedi più siti" (limite, scade, rinnovo, account_id) e in Account; rinnovo a 90 giorni con lo stesso numero; XSS nel numero precompilato; tredici date cattive anche dall'amministratore (giorno inesistente, all'italiana, mese 13, anno a 5 cifre, senza zeri, con SQL, tutta a zero, ieri, fra 11 anni, 9999, lunghissima, con script, con l'ora), data come elenco, scadenza a un cliente e a un account inesistente, XSS nel nome del tecnico nel pannello e nella striscia, registro senza il nome |
+| `prove/prova-hubble-246.js` (2.46.0, con `hubble-console-cli.php oggi` e `scadenze`) | 131 controlli: colonne nuove su una console 2.45.0 (tolte e rimesse, idempotenti, sql_mode stretto di `db()`), il campo "Scade il" nel pannello (min, un solo Salva, non per il cliente), data passata rifiutata anche senza il min del browser, data ignorata con 3 siti, 10 siti fino a oggi + 45 con richiesta accolta, "fino al" nelle richieste e nell'email, registro; la striscia in tutte le pagine del tecnico con i giorni giusti a 45, 31, 30, 8, 7, 2, 1 (singolare) e 0 ("Scade oggi"), fasce e parole, tre colori diversi, contrasto 4,5, 1280/768/390 px senza scorrimento e pulsante di 44 px, assente per il cliente; rinnovo rifiutato a 45 giorni con lo stesso numero, "Chiedi il rinnovo" a 20 giorni con il modulo precompilato, meno siti rifiutati, rinnovo anche con una accolta, segnato nel pannello, accolto con la data nuova e lo stesso numero (promemoria azzerati); scadenza al volo dalla registrazione via api (quarto sito 403) e dalla pagina (4 siti restano, avviso, Aggiungi un sito 403, email una volta); dal cron; promemoria 30, 7 (saltato: parte a 5), 1, scaduto, una volta ciascuno, all'amministratore a 7 giorni e alla scadenza; cron fermo fino all'ultimo giorno con tre giri insieme: una email; nome con un tag scritto come testo nell'email, Reply-To del tecnico; campo vuoto = senza scadenza; aprire il pannello applica le scadute; i siti oltre il limite (scheda ridotta senza semafori con nome, indirizzo e Chiedi il rinnovo, i primi tre collegati completi, rapporto salvato ma niente comandi nella risposta né email di eventi, niente controllo online, dettaglio e rapporto del mese senza dati nell'HTML né pulsanti, POST di Aggiorna ora e di invito 403, Manda al cliente 403, cliente con solo nome e indirizzo, limite rialzato che fa tornare i dati, scollegato un completo che fa tornare completo il primo ridotto) |
+| gruppo 64 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-246.js`, 2.46.0) | 42 attacchi (43 con il redattore): scadenza senza accesso, dal tecnico della console al pannello, dal redattore, dall'amministratore senza CSRF; il tecnico per sé con campi in più in "Chiedi più siti" (limite, scade, rinnovo, account_id) e in Account; rinnovo a 90 giorni con lo stesso numero; XSS nel numero precompilato; tredici date cattive anche dall'amministratore (giorno inesistente, all'italiana, mese 13, anno a 5 cifre, senza zeri, con SQL, tutta a zero, ieri, fra 11 anni, 9999, lunghissima, con script, con l'ora), data come elenco, scadenza a un cliente e a un account inesistente, XSS nel nome del tecnico nel pannello e nella striscia, registro senza il nome; sito ridotto aperto da un altro tecnico (dettaglio e rapporto) e da un cliente senza accesso (404), dati del rapporto non nell'HTML, aggiorna, rapporto, invita e togli 403, Manda al cliente 403, scollega senza token e da un altro tecnico rifiutati |
 | `sito-plumecms/schermate-hubble.js` (2.45.0) | le schermate della console sul sito di prova con tre siti finti (Pizzeria La Pala, Studio dentistico Sorriso con la variante `dentista`, Ferramenta del Borgo con `gialli`), il logo dello studio disegnato con GD e lo storico del mese scorso: scrive le WebP del sito di plumeCMS (`console-*.webp`) e della presentazione (`addon/hubble/assets/hubble-*.webp`). `PORTE_FINTI` sposta le porte dei siti finti |
 | gruppo 62 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-mensile.js`, 2.44.0) | 65 attacchi: token di azzeramento indovinati, malformati, come elenco, di un altro scopo, scaduti, riusati, POST senza CSRF o con Origin esterno, richiesto senza pannello o senza CSRF; IDOR del rapporto (GET e POST) e del logo fra tecnici e clienti, firma del logo inventata o di un altro account, percorsi strani, cartella dei loghi dal web; cliente che manda o cambia; email del cliente, dell'invio automatico e del marchio con CR/LF; XSS nel nome dello studio; logo PHP, PNG con PHP o script in coda, SVG, GIF+PHP, .php, HTML, `logo[]`, `logo.php.png`; intestazioni del logo; la home solo verso /hubble/ dello stesso sito |
 

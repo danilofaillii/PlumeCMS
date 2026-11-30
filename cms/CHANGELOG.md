@@ -17,9 +17,15 @@ Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per p
   la richiesta è un **rinnovo** (anche con una richiesta già accolta, anche con lo stesso numero di siti) e nel pannello è segnata
   così. Per accoglierla si scrive la data nuova.
 - **Alla scadenza** (il giorno dopo l'ultimo, controllata dal giro di ogni notte e anche al volo quando il tecnico apre la console, un
-  sito si collega o si apre il pannello): il limite torna a 3 e la data si svuota. I siti già collegati restano e sono controllati, ma
+  sito si collega o si apre il pannello): il limite torna a 3 e la data si svuota. I siti già collegati restano collegati (completi i primi fino al limite, sotto), ma
   non se ne aggiungono altri finché non si torna sotto il limite; il portale lo dice ("Hai N siti collegati e ne puoi avere 3..."). La
   scadenza va nel registro della sicurezza.
+- **I siti oltre il limite: solo nome e indirizzo** (alla scadenza e anche quando l'amministratore abbassa il limite): restano completi
+  i siti collegati per primi fino al limite; degli altri, nella console, il tecnico e i suoi clienti vedono solo il nome e l'indirizzo
+  con "Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo i dati" e il pulsante **Chiedi il rinnovo** (il tecnico può solo
+  scollegarli). Per questi siti niente controllo online e del certificato, niente email, niente comandi e niente rapporto del mese;
+  i loro rapporti si salvano, così con il rinnovo i dati ricompaiono subito. Scollegando uno dei siti completi, il primo dei ridotti
+  torna completo.
 - **Email**: al tecnico 30, 7 e 1 giorno prima ("Fra N giorni scade l'ampliamento dei tuoi siti in Hubble", con **Chiedi il rinnovo**)
   e alla scadenza ("È scaduto..."); all'indirizzo per gli avvisi del sito 7 giorni prima e alla scadenza. Ognuna una volta sola, anche
   se il giro gira più volte; se un giorno salta parte appena possibile, mai due insieme.
