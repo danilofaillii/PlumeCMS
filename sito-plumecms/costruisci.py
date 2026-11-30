@@ -919,6 +919,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.48.1', 'L\'editor carica sempre la pagina', ['Nell\'editor visuale la pagina compare sempre nella tela, anche quando il collegamento è lento.']),
     ('2.48.0', 'Hubble si presenta meglio', ['Hubble, la console per chi segue più siti, ha la sua fascia nella home di plumeCMS e una presentazione nuova, con le schermate grandi e i numeri in evidenza.']),
     ('2.47.0', 'Hubble solo su hubble.plumecms.it', ['La console dei siti vive solo su hubble.plumecms.it: i siti si collegano solo lì, e i codici di altre console non si accettano più.']),
     ('2.46.0', 'Più siti anche per un periodo', ['Chi gestisce la console può dare più siti a un tecnico fino a una data: il tecnico vede quanti giorni mancano, riceve un promemoria per email e chiede il rinnovo con un pulsante.']),

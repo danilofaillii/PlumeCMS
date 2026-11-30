@@ -2,6 +2,14 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.48.1 (30 novembre 2026) - L'editor visuale carica sempre la pagina
+
+- **La tela dell'editor a volte restava vuota** (segnalazione di Danilo su plumecms.it: "a volte carica il contenuto a volte non lo carica,
+  pur avendo gli oggetti nel navigatore"): si vedevano solo header e footer. La tela avvisa il pannello che è pronta appena carica; se lo
+  script del pannello arrivava dopo (file grandi come l'editor del testo ancora in arrivo, tela già in memoria del browser) l'avviso si
+  perdeva e il disegno non partiva mai. Ora il pannello chiede lui alla tela se è pronta, subito e a ogni caricamento della tela.
+  Riprodotto in prova con lo script del pannello rallentato di 2,5 secondi: prima 0 tele piene su 5, ora 5 su 5.
+
 ## 2.48.0 (30 novembre 2026) - Hubble nella home di plumeCMS e la presentazione della console rifatta
 
 Due richieste di Danilo: "aggiungiamo Hubble all'home page di plumecms" e "lavoriamo anche all'home page di hubble".

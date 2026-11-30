@@ -956,6 +956,11 @@ Markup:
 
 - Larghezza della sezione: contenuta, stretta, piena, articolo, personalizzata.
 - In anteprima ogni elemento ha anche `data-ed-id` e `data-ed-tipo`, che usa l'editor.
+- **La tela e il pannello** (`admin/assets/editor/anteprima.js` dentro l'iframe, `admin/assets/editor/editor.js` fuori) parlano con
+  `postMessage`. La tela manda `{ed:'tela', tipo:'pronta'}` quando carica; il pannello disegna solo dopo averlo ricevuto (`telaPronta`).
+  Dalla 2.48.1 il pannello manda anche `{ed:'pannello', tipo:'ping'}` appena registrato il suo ascoltatore e a ogni `load` dell'iframe,
+  e la tela risponde `pronta`: prima, se `editor.js` arrivava dopo il caricamento della tela, il primo `pronta` si perdeva e la tela
+  restava con il solo header e footer (prova: `prove/prova-editor-tela.js`).
 - Classi per nascondere un elemento: `ed-no-d` (computer), `ed-no-t` (tablet), `ed-no-m` (telefono).
 
 CSS: ogni valore si raccoglie per misura (computer, tablet, telefono) e per selettore `.ed-<id>`. Tablet e

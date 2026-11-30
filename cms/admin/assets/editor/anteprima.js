@@ -195,6 +195,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.ed !== 'pannello') return;
     var m = e.data;
+    if (m.tipo === 'ping') { manda({ tipo: 'pronta' }); return; }
     if (m.tipo === 'disegna') {
       var y = window.scrollY;
       pagina.innerHTML = m.html;

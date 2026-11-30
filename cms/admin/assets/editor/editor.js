@@ -139,6 +139,10 @@
       case 'sposta': sposta(m.id, m.genitore, m.indice); break;
     }
   });
+  // 2.48.1: la tela manda "pronta" appena carica; se questo script arriva dopo (quill.js lento, tela già in memoria) il messaggio
+  // si perde e la tela resta con il solo header e footer. Allora il pannello chiede lui alla tela se è pronta, subito e a ogni load.
+  mandaTela({ tipo: 'ping' });
+  iframe.addEventListener('load', function () { mandaTela({ tipo: 'ping' }); });
 
   // ------------------------------------------------------------ azioni sull'albero
   function azione(az, id) {
