@@ -51,8 +51,10 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   'addon-pagina.php?a=test&p=test&id=1&passo=5', 'addon-pagina.php?a=test&p=test&id=1&passo=5&apri=ts-fin-email', 'addon-pagina.php?a=test&p=statistiche&id=1',
   // 2.49.0: il CRM (con l'addon acceso e i dati di prova-crm.js)
   'addon-pagina.php?a=crm&p=oggi', 'addon-pagina.php?a=crm&p=contatti', 'addon-pagina.php?a=crm&p=contatti&id=1', 'addon-pagina.php?a=crm&p=contatti&nuovo=1', 'addon-pagina.php?a=crm&p=aziende', 'addon-pagina.php?a=crm&p=trattative', 'addon-pagina.php?a=crm&p=trattative&id=1', 'addon-pagina.php?a=crm&p=compiti', 'addon-pagina.php?a=crm&p=impostazioni',
-  // 2.50.0: calendario, importazione, il compito con il .ics (con i dati di prova-crm-250.js)
-  'addon-pagina.php?a=crm&p=calendario', 'addon-pagina.php?a=crm&p=calendario&vista=settimana', 'addon-pagina.php?a=crm&p=importa', 'addon-pagina.php?a=crm&p=compiti&nuovo=1&tipo=appuntamento'];
+  // 2.50.0: calendario, l'appuntamento nuovo (con i dati di prova-crm-250.js). 2.51.0: Attività (era Compiti; l'importazione è quella
+  // della newsletter) e, con Prenotazioni acceso, l'Agenda con le attività del CRM (il calendario del CRM allora rimanda lì).
+  'addon-pagina.php?a=crm&p=calendario', 'addon-pagina.php?a=crm&p=calendario&vista=settimana', 'addon-pagina.php?a=crm&p=attivita', 'addon-pagina.php?a=crm&p=attivita&vista=aperti',
+  'addon-pagina.php?a=crm&p=attivita&nuovo=1&tipo=appuntamento', 'addon-pagina.php?a=prenotazioni&p=agenda', 'addon-pagina.php?a=prenotazioni&p=agenda&vista=giorno'];
 
 // La misura dentro la pagina: tutto quello che serve sta qui, la pagina non carica niente.
 function misura() {
