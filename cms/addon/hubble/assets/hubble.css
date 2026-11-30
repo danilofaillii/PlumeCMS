@@ -216,3 +216,6 @@
 .hc-scad-nota a{color:var(--testo)}
 .hc-scadenza .btn{flex:0 0 auto}
 @media (max-width:640px){.hc-scadenza{padding:12px}.hc-scadenza .btn{flex:1 1 100%;justify-content:center}}
+.hc-sito-ridotto{border-style:dashed}
+.hc-ridotto-nota{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--testo)}
+.hc-ridotto{border:1px dashed var(--bordo);border-radius:14px;padding:14px 16px;margin:0 0 18px}

@@ -139,6 +139,7 @@ function hc_api_registra(): never {
                 ->execute([$sitoId, $tecnico, $nome, $url['url'], $versione, $inst, hc_cifra($segreto)]);
             $id = (int)$db->lastInsertId();
         }
+        hc_siti_completi_azzera();
         $db->prepare('UPDATE ' . tbl('hc_codici') . ' SET sito = ? WHERE token = ?')->execute([$id, $h]);
         $db->commit();
     } catch (Throwable $e) {
@@ -163,8 +164,11 @@ function hc_api_rapporto(): never {
     // I comandi che il sito dice di aver eseguito.
     $up = $db->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'eseguito\', esito = ?, testo = ?, eseguito = NOW() WHERE id = ? AND sito = ? AND stato <> \'eseguito\'');
     foreach ($r['comandi_eseguiti'] as $c) $up->execute([$c['esito'], $c['testo'], $c['id'], (int)$s['id']]);
-    try { hc_eventi_rapporto(hc_sito((int)$s['id']) ?? $s, $r); } catch (Throwable $e) { error_log('hubble: avvisi del rapporto: ' . $e->getMessage()); }
-    hc_api_rispondi(200, ['ok' => true, 'comandi' => hc_comandi_da_consegnare((int)$s['id'])]);
+    // 2.46.0: un sito oltre i siti consentiti al tecnico manda i rapporti (si salvano, per quando torna completo), ma niente email di
+    // eventi e niente comandi nella risposta.
+    $ridotto = hc_sito_ridotto($s);
+    if (!$ridotto) { try { hc_eventi_rapporto(hc_sito((int)$s['id']) ?? $s, $r); } catch (Throwable $e) { error_log('hubble: avvisi del rapporto: ' . $e->getMessage()); } }
+    hc_api_rispondi(200, ['ok' => true, 'comandi' => $ridotto ? [] : hc_comandi_da_consegnare((int)$s['id'])]);
 }
 
 // ------------------------------------------------------------ Scollega dal sito (punto 6)

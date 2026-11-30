@@ -831,6 +831,7 @@ function hc_sito_togli(int $id): void {
     foreach (['hc_rapporti' => 'sito', 'hc_comandi' => 'sito', 'hc_accessi' => 'sito', 'hc_online_giorni' => 'sito'] as $t => $c) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE ' . $c . ' = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_token') . ' WHERE scopo = \'invito\' AND dato LIKE ?')->execute(['{"sito":' . $id . ',%']);
     db()->prepare('DELETE FROM ' . tbl('hc_siti') . ' WHERE id = ?')->execute([$id]);
+    hc_siti_completi_azzera(); // 2.46.0: il primo dei siti ridotti torna completo
 }
 
 function hc_avvisi(array $s): array {
@@ -1115,6 +1116,7 @@ function hc_limite_imposta(int $id, int $n, string $chi = '', string $scade = ''
     $cambiata = $primaScade !== $scade;
     db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_siti = ?, limite_scade = ?, limite_promemoria = IF(?, \'\', limite_promemoria) WHERE id = ?')
         ->execute([$n, $scade, $cambiata ? 1 : 0, $id]);
+    hc_siti_completi_azzera();
     $accolta = false; $email = false;
     $ap = hc_richiesta_aperta($id);
     if ($ap && ($n > $prima || (!empty($ap['rinnovo']) && $cambiata && $n >= $prima && $n > HC_SITI_GRATIS))) {
@@ -1198,7 +1200,9 @@ function hc_scadenza_stato(array $a): ?array {
 
 /** Il messaggio di chi ha più siti collegati di quelli che può avere (dopo una scadenza, o un limite abbassato). */
 function hc_messaggio_oltre(array $a, int $siti): string {
-    return 'Hai ' . $siti . ' siti collegati e ne puoi avere ' . hc_limite($a) . ': quelli già collegati restano controllati, per aggiungerne altri chiedi il rinnovo.';
+    $lim = hc_limite($a);
+    return 'Hai ' . $siti . ' siti collegati e ne puoi avere ' . $lim . ': quelli già collegati restano collegati, per aggiungerne altri chiedi il rinnovo. Restano completi '
+        . ($lim === 1 ? 'il sito collegato per primo' : 'i ' . $lim . ' siti collegati per primi') . '; degli altri vedi solo nome e indirizzo finché non rinnovi.';
 }
 
 /** Se la scadenza dell'account è passata la applica (una volta sola) e ritorna la riga aggiornata; altrimenti la riga com'è. */
@@ -1221,18 +1225,19 @@ function hc_scadenza_applica(array $a): bool {
     $st = db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_siti = ?, limite_scade = NULL, limite_promemoria = \'\' WHERE id = ? AND limite_scade = ? AND limite_scade < ?');
     $st->execute([HC_SITI_GRATIS, (int)$a['id'], $data, hc_oggi()]);
     if ($st->rowCount() !== 1) return false;
+    hc_siti_completi_azzera();
     $prima = (int)($a['limite_siti'] ?? 0);
     $siti = hc_conta_siti((int)$a['id']);
     sicurezza_log('impostazioni', 'hubble', 0, 'hubble: scaduto l\'ampliamento dell\'account ' . (int)$a['id'] . ' (' . $prima . ' siti fino al ' . $data . '): ora ' . HC_SITI_GRATIS . ', siti collegati ' . $siti);
     $nome = hc_testo((string)($a['nome'] ?? ''), 120);
-    $oltre = $siti > HC_SITI_GRATIS ? '<p>Hai ' . $siti . ' siti collegati: restano collegati e li controlliamo come prima, ma per aggiungerne altri devi tornare sotto i ' . HC_SITI_GRATIS . ' siti oppure chiedere il rinnovo.</p>' : '';
+    $oltre = $siti > HC_SITI_GRATIS ? '<p>Hai ' . $siti . ' siti collegati: restano tutti collegati. Restano completi i ' . HC_SITI_GRATIS . ' siti collegati per primi; degli altri nella console vedi solo nome e indirizzo, senza controlli né avvisi, finché non rinnovi. Per aggiungere siti devi tornare sotto i ' . HC_SITI_GRATIS . ' oppure chiedere il rinnovo.</p>' : '';
     if (($a['stato'] ?? '') === 'attivo') {
         hc_manda((string)$a['email'], 'È scaduto l\'ampliamento dei tuoi siti in Hubble', 'Ampliamento scaduto',
             '<p>Ciao ' . h($nome) . ', l\'ampliamento del tuo account Hubble (fino a ' . $prima . ' siti) è scaduto il ' . h(hc_data_it($data)) . '. Da oggi puoi collegare fino a ' . HC_SITI_GRATIS . ' siti gratuiti.</p>' . $oltre
             . '<p>Se ti servono ancora più siti, chiedi il rinnovo dalla console.</p>', 'Chiedi il rinnovo', hc_url('/hubble/piu-siti/?quanti=' . $prima));
     }
     hc_avvisa_admin_scadenza($a, 'Hubble: è scaduto l\'ampliamento di ' . $nome, 'Ampliamento scaduto',
-        '<p>L\'ampliamento di <b>' . h($nome) . '</b> (' . h((string)$a['email']) . ') è scaduto il ' . h(hc_data_it($data)) . ': poteva collegare ' . $prima . ' siti, ora ' . HC_SITI_GRATIS . '. Siti collegati adesso: ' . $siti . ' (restano collegati e controllati).</p>');
+        '<p>L\'ampliamento di <b>' . h($nome) . '</b> (' . h((string)$a['email']) . ') è scaduto il ' . h(hc_data_it($data)) . ': poteva collegare ' . $prima . ' siti, ora ' . HC_SITI_GRATIS . '. Siti collegati adesso: ' . $siti . ' (restano collegati; oltre i primi ' . HC_SITI_GRATIS . ' solo nome e indirizzo).</p>');
     return true;
 }
 
@@ -1264,7 +1269,7 @@ function hc_promemoria_manda(array $a): string {
     if (($a['stato'] ?? '') === 'attivo') {
         hc_manda((string)$a['email'], $fra . ' scade l\'ampliamento dei tuoi siti in Hubble', $g === 0 ? 'Ultimo giorno dell\'ampliamento' : 'L\'ampliamento sta per scadere',
             '<p>Ciao ' . h($nome) . ', il tuo account Hubble può collegare fino a <b>' . $stato['limite'] . ' siti</b> fino al <b>' . h(hc_data_it($stato['data'])) . '</b> compreso'
-            . ($g === 0 ? ': oggi è l\'ultimo giorno.' : '.') . ' Dopo la scadenza puoi collegarne ' . HC_SITI_GRATIS . ': i siti già collegati restano e li controlliamo come prima, ma non potrai aggiungerne altri.</p>'
+            . ($g === 0 ? ': oggi è l\'ultimo giorno.' : '.') . ' Dopo la scadenza puoi collegarne ' . HC_SITI_GRATIS . ': i siti già collegati restano collegati, ma solo i ' . HC_SITI_GRATIS . ' collegati per primi restano completi; degli altri vedrai solo nome e indirizzo, e non potrai aggiungerne altri.</p>'
             . '<p>Per continuare con ' . $stato['limite'] . ' siti, o di più, chiedi il rinnovo dalla console.</p>', 'Chiedi il rinnovo', hc_url('/hubble/piu-siti/?quanti=' . $stato['limite']));
     }
     if (HC_PROMEMORIA[$dovuto] >= 2 && (HC_PROMEMORIA[$fatto] ?? 0) < 2) {
@@ -1297,6 +1302,39 @@ function hc_scadenze_giro(): string {
         try { if (hc_promemoria_manda($a) !== '') $promemoria++; } catch (Throwable $e) { error_log('hubble: promemoria ' . (int)$a['id'] . ': ' . $e->getMessage()); }
     }
     return "$scadute ampliamenti scaduti, $promemoria promemoria";
+}
+
+
+// ------------------------------------------------------------
+// I siti oltre il limite (2.46.0, richiesta di Danilo: "quando scade, i siti in più vengono solo visualizzati come link e nome, senza
+// alcun tipo di info"). Restano completi i siti collegati per primi (creato più vecchio, poi id) fino al limite; gli altri sono
+// "ridotti": collegati, i rapporti si salvano, ma nella console si vedono solo nome e indirizzo, e niente controlli, email, comandi
+// né rapporto mensile. Vale alla scadenza e quando l'amministratore abbassa il limite; rialzandolo tutto torna da solo.
+// ------------------------------------------------------------
+
+/** Gli id dei siti completi di un tecnico (i primi collegati, fino al limite). Una lettura per tecnico per richiesta. */
+function hc_siti_completi(int $tecnico): array {
+    if (isset($GLOBALS['hc_completi'][$tecnico])) return $GLOBALS['hc_completi'][$tecnico];
+    $a = hc_account($tecnico);
+    $ids = [];
+    if ($a) {
+        $lim = hc_limite(hc_scadenza_controlla($a));
+        $st = db()->prepare('SELECT id FROM ' . tbl('hc_siti') . ' WHERE tecnico_id = ? ORDER BY creato, id LIMIT ' . max(0, min(100000, $lim)));
+        $st->execute([$tecnico]);
+        $ids = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    }
+    return $GLOBALS['hc_completi'][$tecnico] = $ids;
+}
+
+/** Dimentica i siti completi letti in questa richiesta (dopo un cambio di limite, una scadenza, un sito scollegato o collegato). */
+function hc_siti_completi_azzera(): void {
+    unset($GLOBALS['hc_completi']);
+}
+
+/** Il sito è oltre i siti consentiti al suo tecnico? */
+function hc_sito_ridotto(array $s): bool {
+    if (empty($s['id']) || empty($s['tecnico_id'])) return false;
+    return !in_array((int)$s['id'], hc_siti_completi((int)$s['tecnico_id']), true);
 }
 
 // ------------------------------------------------------------

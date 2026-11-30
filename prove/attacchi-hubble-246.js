@@ -2,7 +2,8 @@
 // respinto. Scadenza impostata da chi non è amministratore del pannello (senza accesso, tecnico della console, redattore, amministratore
 // senza CSRF), dal tecnico per sé (campi in più nel modulo "Chiedi più siti" e nella pagina Account), date malformate, enormi, passate,
 // con SQL o come elenco anche dall'amministratore, scadenza a un cliente, XSS nel nome del tecnico (pannello, email del promemoria e della
-// scadenza all'amministratore) e nel numero precompilato del modulo, rinnovo chiesto fuori dai 30 giorni con lo stesso numero.
+// scadenza all'amministratore) e nel numero precompilato del modulo, rinnovo chiesto fuori dai 30 giorni con lo stesso numero, e i siti
+// oltre il limite: IDOR da un altro tecnico e da un cliente, comandi, invito, rapporto del mese e scollega senza token su un sito ridotto.
 // Accende l'addon se era spento e alla fine lo rispegne; toglie i suoi account (@hubble-attacco64.it) all'inizio e alla fine.
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 
@@ -14,14 +15,17 @@ module.exports = async function gruppo64({ browser, BASE, DIR, ok, adminPage, AD
   cli('accendi');
   const pulisci = () => {
     cli('esegui', "DELETE r FROM {p}hc_richieste r JOIN {p}hc_account a ON a.id = r.account_id WHERE a.email LIKE '%@hubble-attacco64.it'");
+    cli('esegui', "DELETE c FROM {p}hc_comandi c JOIN {p}hc_siti s ON s.id = c.sito JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email LIKE '%@hubble-attacco64.it'");
+    cli('esegui', "DELETE x FROM {p}hc_accessi x JOIN {p}hc_account a ON a.id = x.account_id WHERE a.email LIKE '%@hubble-attacco64.it'");
+    cli('esegui', "DELETE s FROM {p}hc_siti s JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email LIKE '%@hubble-attacco64.it'");
     cli('esegui', "DELETE s FROM {p}hc_sessioni s JOIN {p}hc_account a ON a.id = s.account_id WHERE a.email LIKE '%@hubble-attacco64.it'");
     cli('esegui', "DELETE FROM {p}hc_account WHERE email LIKE '%@hubble-attacco64.it'");
     cli('esegui', "DELETE FROM {p}sicurezza_tentativi WHERE chiave LIKE 'hubble-%' OR chiave LIKE 'limite:hubble-%'");
   };
   pulisci();
   const PW = 'Attacco-Hubble-Prova-2026';
-  const A = 'tecnico-a@hubble-attacco64.it', C = 'cliente-a@hubble-attacco64.it';
-  for (const [e, r] of [[A, 'tecnico'], [C, 'cliente']]) cli('crea', e, r, PW);
+  const A = 'tecnico-a@hubble-attacco64.it', B2 = 'tecnico-b@hubble-attacco64.it', C = 'cliente-a@hubble-attacco64.it';
+  for (const [e, r] of [[A, 'tecnico'], [B2, 'tecnico'], [C, 'cliente']]) cli('crea', e, r, PW);
   const idDi = e => String(cli('uno', `SELECT id FROM {p}hc_account WHERE email = '${e}'`));
   const stato = e => String(cli('uno', `SELECT CONCAT(limite_siti, '|', IFNULL(limite_scade, '-')) FROM {p}hc_account WHERE email = '${e}'`));
   const OGGI = String(cli('oggi'));
@@ -124,6 +128,36 @@ module.exports = async function gruppo64({ browser, BASE, DIR, ok, adminPage, AD
     ok('2.46.0 Hubble: striscia nel portale con il nome cattivo: niente eseguito', await a.p.evaluate(() => window.__hc64 || 0) === 0 && await a.p.locator('#hc-scadenza').count() === 1);
     ok('2.46.0 Hubble: il cliente non vede la striscia del tecnico', (await c.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' }), await c.p.locator('#hc-scadenza').count()) === 0);
   }
+
+  // --- I siti oltre il limite (solo nome e indirizzo): IDOR e comandi. Quattro siti di A scritti nel database, il quarto è ridotto.
+  cli('esegui', `UPDATE {p}hc_account SET limite_siti = 3, limite_scade = NULL, nome = 'Tecnico A' WHERE email = '${A}'`);
+  const ids = [];
+  for (let k = 1; k <= 4; k++) {
+    const sid = (k + 'a64').padEnd(32, '0');
+    cli('esegui', `INSERT INTO {p}hc_siti (sito_id, tecnico_id, nome, sito_url, segreto, creato, rapporto, ultimo_rapporto) VALUES ('${sid}', ${idDi(A)}, 'Sito A${k}', 'https://a${k}.hubble-attacco64.it', '', DATE_SUB(NOW(), INTERVAL ${10 - k} DAY), '{"versione":"2.43.0","php":"8.4.27","segreto_del_rapporto":"rapporto64nascosto"}', NOW())`);
+    ids.push(sid);
+  }
+  const RID = ids[3];
+  const b2 = await entra(B2);
+  for (const u of [`/hubble/sito/${RID}/`, `/hubble/sito/${RID}/rapporto/`]) {
+    const r = await b2.ctx.request.get(BASE + u, { maxRedirects: 0 });
+    ok('2.46.0 Hubble: un altro tecnico non apre il sito ridotto di A (' + u.split('/').slice(-2, -1)[0] + '): 404', r.status() === 404, r.status());
+  }
+  const rc = await c.ctx.request.get(BASE + `/hubble/sito/${RID}/`, { maxRedirects: 0 });
+  ok('2.46.0 Hubble: un cliente senza accesso non apre il sito ridotto: 404', rc.status() === 404, rc.status());
+  await a.p.goto(BASE + `/hubble/sito/${RID}/`, { waitUntil: 'networkidle' });
+  ok('2.46.0 Hubble: il sito ridotto non mette i dati nell\'HTML nemmeno al suo tecnico', !/rapporto64nascosto|8\.4\.27/.test(await a.p.content()) && await a.p.locator('#hc-ridotto').count() === 1);
+  for (const az of ['aggiorna', 'rapporto', 'invita', 'togli']) {
+    const r = await post(a.p, `/hubble/sito/${RID}/`, { _ht: await ht(a.p), azione: az, email: 'x@hubble-attacco64.it', account: idDi(C) });
+    ok('2.46.0 Hubble: comando "' + az + '" su un sito ridotto: 403 e niente comandi', r.status === 403 && String(cli('uno', `SELECT COUNT(*) FROM {p}hc_comandi c JOIN {p}hc_siti s ON s.id = c.sito WHERE s.sito_id = '${RID}'`)) === '0', r.status);
+  }
+  const rm = await post(a.p, `/hubble/sito/${RID}/rapporto/`, { _ht: await ht(a.p), azione: 'manda', email: 'x@hubble-attacco64.it' });
+  ok('2.46.0 Hubble: rapporto del mese mandato da un sito ridotto: 403', rm.status === 403, rm.status);
+  const rs = await post(a.p, `/hubble/sito/${RID}/`, { azione: 'scollega', sicuro: '1' });
+  ok('2.46.0 Hubble: scollega di un sito ridotto senza token: 403 e il sito resta', rs.status === 403 && String(cli('uno', `SELECT COUNT(*) FROM {p}hc_siti WHERE sito_id = '${RID}'`)) === '1', rs.status);
+  const rsb = await post(b2.p, `/hubble/sito/${RID}/`, { _ht: await ht(b2.p), azione: 'scollega', sicuro: '1' });
+  ok('2.46.0 Hubble: un altro tecnico non scollega il sito ridotto di A (404)', rsb.status === 404 && String(cli('uno', `SELECT COUNT(*) FROM {p}hc_siti WHERE sito_id = '${RID}'`)) === '1', rsb.status);
+  await b2.ctx.close();
 
   for (const y of [a, c]) await y.ctx.close();
   await anon.close();

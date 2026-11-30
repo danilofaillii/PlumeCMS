@@ -2,7 +2,8 @@
 // consentiti, giorni che mancano, data passata rifiutata, data ignorata con il limite gratuito, richieste di rinnovo e "fino al"),
 // portale del tecnico (striscia in cima a ogni pagina dell'area con i giorni giusti, singolare, "Scade oggi", fasce di colore con la
 // parola, assente per il cliente, 1280, 768 e 390 px), rinnovo nei 30 giorni anche con una richiesta già accolta, scadenza applicata
-// al volo (pagina e registrazione via api) e dal cron, siti già collegati che restano, quarto sito rifiutato, promemoria 30, 7, 1 e
+// al volo (pagina e registrazione via api) e dal cron, siti già collegati che restano, quarto sito rifiutato, siti oltre il limite
+// con solo nome e indirizzo (niente dati, pulsanti, comandi, controlli né email; completi i primi collegati; tutto torna rialzando), promemoria 30, 7, 1 e
 // scaduto una volta sola e mai due insieme, email all'amministratore 7 giorni prima e alla scadenza, colonne nuove idempotenti.
 //
 // uso: node prove/prova-hubble-246.js <base> <cartella CMS> <utente> <password> <porta smtp> <cartella posta>
@@ -304,7 +305,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   const mS2 = await aspettaEmail(POSTA, T1, daM, x => /È scaduto l'ampliamento/.test(x.oggetto));
   ok('email "È scaduto" che dice dei 4 siti collegati', !!mS2 && /4 siti collegati/.test(mS2.html + mS2.testo));
   t = await testo(p1, '#hc-oltre');
-  ok('portale: "Hai 4 siti collegati e ne puoi avere 3: quelli già collegati restano controllati, per aggiungerne altri chiedi il rinnovo"', t.includes('Hai 4 siti collegati e ne puoi avere 3: quelli già collegati restano controllati, per aggiungerne altri chiedi il rinnovo'), t);
+  ok('portale: "Hai 4 siti collegati e ne puoi avere 3: quelli già collegati restano collegati, per aggiungerne altri chiedi il rinnovo"', t.includes('Hai 4 siti collegati e ne puoi avere 3: quelli già collegati restano collegati, per aggiungerne altri chiedi il rinnovo'), t);
   ok('portale: niente più striscia della scadenza, i 4 siti in elenco', await p1.locator('#hc-scadenza').count() === 0 && await p1.locator('.hc-sito').count() === 4);
   ok('portale: "Aggiungi un sito" non c\'è e il POST si rifiuta (403)', await p1.locator('form[action$="/hubble/aggiungi/"]').count() === 0 && (await postaForm(p1, '/hubble/aggiungi/', { _ht: await ht(p1) })).status === 403);
   ok('portale: l\'avviso c\'è anche nelle altre pagine dell\'area', (await vai(p1, '/hubble/account/'), await p1.locator('#hc-oltre').count()) === 1);
@@ -314,6 +315,63 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   ok('ricaricare le pagine non manda altre email di scadenza (due scadenze, due email)', quante(POSTA, T1, /È scaduto l'ampliamento/) === 2 && quante(POSTA, AVVISI, /èscadutol'ampliamentodiMarco/) === 2);
   // Rinnovo dopo la scadenza: una richiesta normale (sopra 3)
   ok('dopo la scadenza il pulsante dell\'avviso porta al modulo con 4', String(await (await vai(p1, '/hubble/'), p1.locator('#hc-oltre a.btn')).getAttribute('href')).endsWith('/hubble/piu-siti/?quanti=4'));
+
+
+  // === 4b. I siti oltre il limite: solo nome e indirizzo (Danilo: "i siti in più vengono solo visualizzati come link e nome, senza
+  // alcun tipo di info"). Restano completi i 3 collegati per primi (Uno, Due, Tre); Quattro è ridotto.
+  const idQ = String(q(`SELECT sito_id FROM {p}hc_siti WHERE nome = 'Quattro Scade' AND tecnico_id = ${idDi(T1)}`));
+  const nQ = String(q(`SELECT id FROM {p}hc_siti WHERE sito_id = '${idQ}'`));
+  ok('portale: l\'avviso dice che restano completi i 3 siti collegati per primi', (await testo(p1, '#hc-oltre')).includes('Restano completi i 3 siti collegati per primi'));
+  const schQ = p1.locator('.hc-sito', { hasText: 'Quattro Scade' });
+  ok('elenco: il sito oltre il limite è ridotto, senza semafori né voci, con nome e indirizzo cliccabili', /hc-sito-ridotto/.test(await schQ.getAttribute('class')) && await schQ.locator('.hc-sem, .hc-pb, .hc-stato').count() === 0
+    && await schQ.locator(`h3 a[href$="/hubble/sito/${idQ}/"]`).count() === 1 && await schQ.locator('a.hc-url[href^="http"]').count() === 1);
+  ok('elenco: al posto dei dati "Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo i dati" e il pulsante', (await testo(p1, '.hc-sito-ridotto')).includes('Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo i dati') && await schQ.locator('a.btn', { hasText: 'Chiedi il rinnovo' }).count() === 1);
+  ok('elenco: i tre siti collegati per primi restano completi (semafori)', (await Promise.all(['Uno Scade', 'Due Scade', 'Tre Scade'].map(n => p1.locator('.hc-sito', { hasText: n }).locator('.hc-sem').count()))).every(x => x === 6));
+  // Un comando in attesa e un rapporto pieno di problemi: si salva, ma niente comandi nella risposta e niente email di eventi.
+  cli('esegui', `INSERT INTO {p}hc_comandi (id, sito, tipo, stato, chi, creato) VALUES ('ridotto246q00001', ${nQ}, 'rapporto', 'in_attesa', ${idDi(T1)}, NOW())`);
+  daM = posta(POSTA).length;
+  const rq = finto(4, 'rapporto', 'rossi');
+  ok('il sito ridotto manda il rapporto: accettato e salvato', rq.codice === 200 && String(q(`SELECT rapporto IS NOT NULL AND ultimo_rapporto IS NOT NULL FROM {p}hc_siti WHERE id = ${nQ}`)) === '1', rq.codice);
+  ok('nella risposta al rapporto del sito ridotto niente comandi', rq.risposta && Array.isArray(rq.risposta.comandi) && rq.risposta.comandi.length === 0, rq.risposta);
+  await sleep(1500);
+  ok('nessuna email di eventi per il sito ridotto', posta(POSTA).slice(daM).filter(x => /Quattro/.test(piatto(x.oggetto))).length === 0);
+  cli('esegui', `UPDATE {p}hc_siti SET online_controllato = NULL, cert_controllato = NULL WHERE tecnico_id = ${idDi(T1)}`);
+  cli('online');
+  ok('niente controllo online per il sito ridotto (gli altri sì)', String(q(`SELECT CONCAT(SUM(id = ${nQ} AND online_controllato IS NOT NULL), '|', SUM(id <> ${nQ} AND online_controllato IS NOT NULL)) FROM {p}hc_siti WHERE tecnico_id = ${idDi(T1)}`)) === '0|3');
+  // Il dettaglio e il rapporto del mese
+  await vai(p1, `/hubble/sito/${idQ}/`);
+  const htmlQ = await p1.content();
+  ok('dettaglio ridotto: la riga del rinnovo, nessun semaforo, nessun motivo, niente Aggiorna ora né Chiedi il rapporto', /Oltre i siti consentiti: chiedi il rinnovo/.test(await testo(p1, '#hc-ridotto')) && await p1.locator('.hc-sem, #problemi, .hc-comandi').count() === 0
+    && await p1.locator('button', { hasText: /Aggiorna ora|Chiedi il rapporto/ }).count() === 0 && await p1.locator('a', { hasText: 'Rapporto del mese' }).count() === 0);
+  ok('dettaglio ridotto: nessun dato del rapporto nell\'HTML (motivo, PHP, file, visite)', !/spazio sul server finito|8\.4\.27|functions\.php|1210|Rapporto del /.test(htmlQ));
+  ok('dettaglio ridotto: per il tecnico resta Scollega', await p1.locator('form input[name=azione][value=scollega]').count() === 1);
+  const pq = await postaForm(p1, `/hubble/sito/${idQ}/`, { _ht: await ht(p1), azione: 'aggiorna' });
+  ok('POST di Aggiorna ora su un sito ridotto: rifiutato (403), nessun comando nuovo', pq.status === 403 && String(q(`SELECT COUNT(*) FROM {p}hc_comandi WHERE sito = ${nQ} AND tipo = 'aggiorna'`)) === '0', pq.status);
+  ok('POST di invito su un sito ridotto: rifiutato (403)', (await postaForm(p1, `/hubble/sito/${idQ}/`, { _ht: await ht(p1), azione: 'invita', email: 'nuovo@hubble-246.it' })).status === 403);
+  const rapQ = await vai(p1, `/hubble/sito/${idQ}/rapporto/`);
+  ok('rapporto del mese di un sito ridotto: solo la versione ridotta, senza dati', rapQ === 200 && await p1.locator('#hc-ridotto').count() === 1 && await p1.locator('.hc-rapporto').count() === 0 && !/1210|8\.4\.27/.test(await p1.content()));
+  ok('POST "Manda al cliente" del rapporto di un sito ridotto: rifiutato (403)', (await postaForm(p1, `/hubble/sito/${idQ}/rapporto/`, { _ht: await ht(p1), azione: 'manda', email: 'cliente@hubble-246.it' })).status === 403);
+  // Il cliente del sito ridotto
+  cli('esegui', `INSERT IGNORE INTO {p}hc_accessi (account_id, sito, creato) VALUES (${idDi(CL)}, ${nQ}, NOW())`);
+  await vai(pc, '/hubble/');
+  const schC = pc.locator('.hc-sito', { hasText: 'Quattro Scade' });
+  ok('il cliente del sito ridotto vede solo nome e indirizzo, senza pulsante', await schC.locator('.hc-sem').count() === 0 && await schC.locator('a.btn').count() === 0 && (await testo(pc, '.hc-sito-ridotto')).includes('i dati tornano quando il tecnico rinnova'));
+  await vai(pc, `/hubble/sito/${idQ}/`);
+  ok('il cliente nel dettaglio del sito ridotto: nessun dato', await pc.locator('.hc-sem, #problemi').count() === 0 && !/spazio sul server finito|8\.4\.27/.test(await pc.content()));
+  // L'amministratore rialza il limite: tutto torna da solo (il rapporto salvato ricompare subito)
+  metti(T1, 10, null, '');
+  await vai(p1, `/hubble/sito/${idQ}/`);
+  ok('limite rialzato: il dettaglio torna completo con i dati del rapporto salvato', await p1.locator('.hc-sem').count() === 6 && /spazio sul server finito/.test(await p1.content()));
+  // Di nuovo a 3, poi il tecnico scollega uno dei completi: il primo dei ridotti torna completo
+  metti(T1, 3, null, '');
+  await vai(p1, '/hubble/');
+  ok('di nuovo a 3: Quattro torna ridotto', /hc-sito-ridotto/.test(await p1.locator('.hc-sito', { hasText: 'Quattro Scade' }).getAttribute('class')));
+  const idU = String(q(`SELECT sito_id FROM {p}hc_siti WHERE nome = 'Uno Scade' AND tecnico_id = ${idDi(T1)}`));
+  await vai(p1, `/hubble/sito/${idU}/`);
+  await p1.check('input[name=sicuro]');
+  await invia(p1, 'form:has(input[value=scollega]) button[type=submit]');
+  await vai(p1, '/hubble/');
+  ok('scollegato uno dei completi: Quattro torna completo, niente più avviso', await p1.locator('.hc-sito-ridotto').count() === 0 && await p1.locator('.hc-sito', { hasText: 'Quattro Scade' }).locator('.hc-sem').count() === 6 && await p1.locator('#hc-oltre').count() === 0);
 
   // === 5. La scadenza dal cron, e i promemoria una volta sola
   metti(T2, 8, piu(-1), '');

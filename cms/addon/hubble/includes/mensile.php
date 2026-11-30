@@ -426,6 +426,7 @@ function hc_mensile_giro(?int $adesso = null): string {
     $st->execute([$mese]);
     $segna = db()->prepare('UPDATE ' . tbl('hc_siti') . ' SET mensile_ultimo = ? WHERE id = ? AND mensile_ultimo <> ?');
     foreach ($st->fetchAll() as $s) {
+        if (hc_sito_ridotto($s)) continue; // 2.46.0: niente rapporto mensile automatico per i siti oltre i siti consentiti
         try {
             $a_chi = hc_mensile_destinatari($s);
             if ((string)$s['mensile_email'] !== '') $a_chi[] = (string)$s['mensile_email'];

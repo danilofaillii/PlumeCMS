@@ -218,7 +218,7 @@ function hc_pagina_home(array $q): never {
         $piu = $ap ? '<p class="hc-aiuto">La tua richiesta di più siti è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p>'
             : '<p class="hc-azioni hc-piu-azioni"><a class="btn btn-filo" href="/hubble/piu-siti/">Chiedi più siti</a></p>';
         // 2.46.0: con più siti del limite (ampliamento scaduto) l'avviso sta in cima, nella striscia: qui solo che non se ne aggiungono altri.
-        if ($miei > $lim) $html .= '<p class="hc-avviso"><span class="hc-segno" aria-hidden="true">!</span> Per ora non puoi aggiungere altri siti: i ' . $miei . ' siti collegati restano controllati.</p>';
+        if ($miei > $lim) $html .= '<p class="hc-avviso"><span class="hc-segno" aria-hidden="true">!</span> Per ora non puoi aggiungere altri siti: i ' . $miei . ' siti collegati restano collegati.</p>';
         elseif ($miei >= $lim) $html .= '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> ' . h(hc_messaggio_limite($a)) . '</p>' . $piu;
         else $html .= '<form method="post" action="/hubble/aggiungi/">' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Aggiungi un sito</button></form><p class="hc-aiuto">Ti diamo un codice da incollare nel pannello del sito, in Impostazioni, Hubble. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta. <a href="/hubble/piu-siti/">Ti servono più di ' . $lim . ' siti?</a></p>';
         $aperti = hc_codici_aperti((int)$a['id']);
@@ -308,7 +308,27 @@ function hc_voce_problema(array $p, bool $completa): string {
     return $h . '<p class="hc-pb-cosa"><b>Cosa fare</b>: ' . h($p['cosa']) . '</p></div></li>';
 }
 
+/**
+ * 2.46.0: la riga dei siti oltre i siti consentiti al tecnico, al posto di tutti i dati. Il tecnico ha "Chiedi il rinnovo" (o la
+ * richiesta già arrivata); il cliente legge che i dati tornano quando il tecnico rinnova.
+ */
+function hc_riga_ridotto(array $s): string {
+    $prop = ($s['ruolo_qui'] ?? '') === 'proprietario';
+    if (!$prop) return '<p class="hc-ridotto-nota"><span class="hc-segno hc-neutro" aria-hidden="true">i</span> Oltre i siti consentiti al tecnico che lo segue: i dati tornano quando il tecnico rinnova.</p>';
+    $ap = hc_richiesta_aperta((int)$s['tecnico_id']);
+    $n = hc_conta_siti((int)$s['tecnico_id']);
+    return '<p class="hc-ridotto-nota"><span class="hc-segno hc-neutro" aria-hidden="true">i</span> Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo i dati.</p>'
+        . ($ap ? '<p class="hc-aiuto">La tua richiesta è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p>'
+            : '<p class="hc-azioni"><a class="btn btn-viola hc-rinnova-sito" href="/hubble/piu-siti/?quanti=' . max(HC_RICHIESTA_MIN, $n) . '">Chiedi il rinnovo</a></p>');
+}
+
 function hc_scheda_sito(array $s): string {
+    // 2.46.0: un sito oltre i siti consentiti mostra solo nome e indirizzo.
+    if (hc_sito_ridotto($s)) {
+        return '<li class="hc-sito hc-sito-ridotto"><div class="hc-sito-testa"><h3><a href="/hubble/sito/' . h($s['sito_id']) . '/">' . h((string)$s['nome']) . '</a></h3>'
+            . '<a class="hc-url" href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
+            . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . '<span class="hc-etichetta">Solo nome e indirizzo</span></div>' . hc_riga_ridotto($s) . '</li>';
+    }
     $pb = hc_problemi($s);
     $liv = hc_livello($pb);
     $sem = '';
@@ -355,10 +375,12 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
     if (!$s) sito_non_trovato();
     $proprietario = $s['ruolo_qui'] === 'proprietario';
     $msg = $post ? '' : hc_messaggio($q); $err = '';
+    $ridotto = hc_sito_ridotto($s); // 2.46.0: oltre i siti consentiti, solo nome, indirizzo e Scollega
     if ($post) {
         // Il cliente (sola lettura) non ha azioni: qualsiasi POST è rifiutato, anche fatto a mano.
         if (!$proprietario) hc_html('Sola lettura', hc_riquadro('Sola lettura', '<p>Questo sito lo vedi in sola lettura: le azioni le fa il tecnico che lo segue.</p><p><a href="/hubble/sito/' . h($sitoId) . '/">&larr; Torna al sito</a></p>'), 403);
         $azione = hc_post('azione', 20);
+        if ($ridotto && $azione !== 'scollega') hc_html('Oltre i siti consentiti', hc_riquadro('Oltre i siti consentiti', '<p>Questo sito è oltre i siti consentiti al tuo account: puoi solo scollegarlo. Chiedi il rinnovo per usarlo di nuovo.</p><p><a href="/hubble/sito/' . h($sitoId) . '/">&larr; Torna al sito</a></p>'), 403);
         try {
             switch ($azione) {
                 case 'aggiorna':
@@ -391,7 +413,21 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
         } catch (RuntimeException $e) { $err = $e->getMessage(); }
         $s = hc_sito_per_account($a, $sitoId) ?? $s;
     }
-    hc_html((string)$s['nome'], hc_riquadro((string)$s['nome'], hc_dettaglio($s, $proprietario), $msg, $err, true));
+    hc_html((string)$s['nome'], hc_riquadro((string)$s['nome'], $ridotto ? hc_dettaglio_ridotto($s, $proprietario) : hc_dettaglio($s, $proprietario), $msg, $err, true));
+}
+
+/** 2.46.0: il dettaglio di un sito oltre i siti consentiti: nome, indirizzo, la riga del rinnovo e (per il tecnico) Scollega. Nessun dato. */
+function hc_dettaglio_ridotto(array $s, bool $proprietario): string {
+    $id = h($s['sito_id']);
+    $h = '<p class="hc-sotto"><a href="/hubble/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
+        . ($proprietario ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>';
+    $h .= '<section class="hc-ridotto" id="hc-ridotto">' . hc_riga_ridotto($s + ['ruolo_qui' => $proprietario ? 'proprietario' : 'lettura']) . '</section>';
+    if ($proprietario) {
+        $h .= '<section class="hc-fronte hc-pericolo" aria-labelledby="hc-f8"><h2 id="hc-f8">Scollega il sito</h2><p>La console cancella tutti i dati di questo sito. Il sito se ne accorge alla prossima chiamata e cancella il collegamento anche dalla sua parte. Se scolleghi uno dei siti completi, il primo dei siti ridotti torna completo.</p>'
+            . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="scollega"><label class="spunta"><input type="checkbox" name="sicuro" value="1" required> <span>Sì, scollega questo sito dalla console</span></label>'
+            . '<p class="hc-azioni"><button class="btn hc-btn-pericolo" type="submit">Scollega il sito</button></p></form></section>';
+    }
+    return $h;
 }
 
 /** Una riga di numeri: [etichetta, valore, livello]. */
@@ -912,6 +948,8 @@ function hc_pagina_rapporto(string $sitoId, array $q, bool $post): never {
     $s = hc_sito_per_account($a, $sitoId);
     if (!$s) sito_non_trovato();
     $prop = $s['ruolo_qui'] === 'proprietario';
+    // 2.46.0: un sito oltre i siti consentiti non ha il rapporto del mese (niente dati nella pagina, POST rifiutati).
+    if (hc_sito_ridotto($s)) hc_html((string)$s['nome'], hc_riquadro((string)$s['nome'], hc_dettaglio_ridotto($s, $prop), '', $post ? 'Questo sito è oltre i siti consentiti: il rapporto del mese torna quando rinnovi.' : '', true), $post ? 403 : 200);
     $mese = hc_mese_valido($post ? hc_post('mese', 7) : (is_string($q['mese'] ?? null) ? $q['mese'] : ''));
     $id = h($s['sito_id']);
     $qui = '/hubble/sito/' . $id . '/rapporto/';

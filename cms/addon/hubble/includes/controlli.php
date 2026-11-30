@@ -18,6 +18,7 @@ function hc_proprietario(array $s): ?array {
 }
 
 function hc_avvisa(array $s, string $oggetto, string $titolo, string $corpo): bool {
+    if (hc_sito_ridotto($s)) return false; // 2.46.0: un sito oltre i siti consentiti non manda email di eventi
     $a = hc_proprietario($s);
     if (!$a) return false;
     $nome = hc_testo((string)$s['nome'], 80);
@@ -100,6 +101,7 @@ function hc_giro_online(bool $tutti = false): string {
     $inizio = microtime(true); $n = 0; $giu = 0;
     foreach ($st->fetchAll() as $s) {
         if (microtime(true) - $inizio > 40) break;
+        if (hc_sito_ridotto($s)) continue; // 2.46.0: niente controllo online per i siti oltre i siti consentiti
         try { $e = hc_controlla_online($s); $n++; if (!$e['online']) $giu++; } catch (Throwable $e) { error_log('hubble: online ' . $s['id'] . ': ' . $e->getMessage()); }
     }
     return $n ? "$n siti controllati" . ($giu ? ", $giu giù" : '') : '';
@@ -169,6 +171,7 @@ function hc_giro_quotidiano(): string {
     $inizio = microtime(true);
     foreach (db()->query('SELECT * FROM ' . tbl('hc_siti') . ' WHERE cert_controllato IS NULL OR cert_controllato <= DATE_SUB(NOW(), INTERVAL 20 HOUR) ORDER BY cert_controllato IS NOT NULL, cert_controllato LIMIT 200')->fetchAll() as $s) {
         if (microtime(true) - $inizio > 60) break;
+        if (hc_sito_ridotto($s)) continue; // 2.46.0: niente certificato per i siti oltre i siti consentiti
         try { hc_controlla_certificato($s); $n++; } catch (Throwable $e) { error_log('hubble: certificato ' . $s['id'] . ': ' . $e->getMessage()); }
     }
     $r = db()->exec('DELETE FROM ' . tbl('hc_rapporti') . ' WHERE ricevuto < DATE_SUB(NOW(), INTERVAL ' . HC_GIORNI_STORICO . ' DAY)');
