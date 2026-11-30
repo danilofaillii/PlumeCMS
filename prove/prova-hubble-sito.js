@@ -180,9 +180,10 @@ o.close()`, AGG, pAggiunta]);
     s.ok('codice: scaduto, la console lo dice', /scaduto/.test(r.errore), r);
     const richiestePrima = righe('richieste.jsonl').length;
     r = await collega(codiceHubble(token(), 'http://127.0.0.1:9'));
-    s.ok('codice: indirizzo http fuori dalle prove, rifiutato senza chiamare', /https/.test(r.errore), r);
+    // 2.47.0: un indirizzo che non è la console ufficiale (né in CMS_HUBBLE_LOCALE) si ferma prima, con "console ufficiale".
+    s.ok('codice: indirizzo http fuori dalle prove, rifiutato senza chiamare', /https|console ufficiale/.test(r.errore), r);
     r = await collega(codiceHubble(token(), 'https://10.0.0.5'));
-    s.ok('codice: indirizzo di una rete interna, rifiutato', /rete interna/.test(r.errore), r);
+    s.ok('codice: indirizzo di una rete interna, rifiutato', /rete interna|console ufficiale/.test(r.errore), r);
     r = await collega(codiceHubble(token(), 'https://hubble.esempio.it/?x=1'));
     s.ok('codice: indirizzo con parametri, rifiutato', /non è valido/.test(r.errore), r);
     s.ok('codice: con gli indirizzi rifiutati la console non ha ricevuto niente', righe('richieste.jsonl').length === richiestePrima);

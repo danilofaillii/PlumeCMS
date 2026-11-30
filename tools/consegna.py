@@ -254,6 +254,11 @@ def main():
         f'   hubble/hubble.plumecms-{V}-aggiornamento.zip è il suo aggiornamento. La console se lo prende da sola di notte (lo stesso',
         '   file è anche nel Download di plumecms.it, nascosto dalle pagine) oppure lo carichi tu in Impostazioni > Aggiornamenti.',
         '   Su hubble NON va mai il pacchetto unico.',
+    ] + ([
+        '   Questa volta caricalo tu a mano su hubble.plumecms.it (Impostazioni > Aggiornamenti > Carica un pacchetto > Applica ora):',
+        '   la console è alla 2.46.0, che di notte prenderebbe l\'aggiornamento normale. Non si rompe niente, ma la console resterebbe',
+        '   con le sue pagine della 2.46.0 fino al prossimo aggiornamento.',
+    ] if V == '2.47.0' else []) + [
         '',
         '4. Da leggere o conservare: i manuali in PDF (cartella manuali).',
     ]
