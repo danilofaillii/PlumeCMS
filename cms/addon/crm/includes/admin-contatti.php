@@ -142,7 +142,7 @@ if ($id) {
   <h3><?= h(crm_nome_persona($c)) ?></h3>
   <p class="crm-testata"><a href="mailto:<?= h($c['email']) ?>"><?= h($c['email']) ?></a><?php if ($c['telefono'] !== ''): ?> &middot; <a href="tel:<?= h(preg_replace('/[^0-9+]/', '', crm_vedi($c['telefono']))) ?>" class="crm-chiama"><?= h(crm_vedi($c['telefono'])) ?></a><?php endif; ?>
     <?= $c['azienda'] ? ' &middot; <a href="' . h(crm_url('aziende', ['id' => (int)$c['azienda_id']])) . '">' . h(crm_vedi($c['azienda'])) . '</a>' : '' ?></p>
-  <p class="crm-punteggio">Punteggio di interesse: <b id="crm-punti"><?= (int)$c['punteggio'] ?></b> <span class="crm-muto">(aperture, clic, form e attività sul sito degli ultimi mesi; i più recenti valgono di più)</span></p>
+  <p class="crm-punteggio">Punteggio di interesse: <b id="crm-punti"><?= (int)$c['punteggio'] ?></b> <span class="crm-muto">(aperture, clic, form, pagine importanti e attività sul sito degli ultimi mesi; i più recenti valgono di più)</span></p>
   <p>Commerciale: <b><?= h(crm_nome_commerciale((int)$c['commerciale_id'])) ?></b>
   <?php if (!crm_admin() && !(int)$c['commerciale_id']): ?><form method="post" class="crm-in-linea"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button class="btn btn-secondary btn-sm" name="azione" value="prendi">Prendilo in carico</button></form><?php endif; ?></p>
   <p>Tag: <?= $tagC ? implode(' ', array_map(fn($t) => '<span class="crm-tag">' . h((string)$t) . '</span>', $tagC)) : '<span class="crm-muto">nessuno</span>' ?></p>
@@ -233,6 +233,21 @@ if ($id) {
     </li>
   <?php endforeach; ?>
   </ul>
+  <?php endif; ?>
+</section>
+
+<?php $visite = crm_visite_raggruppa(crm_visite_di($id, 90, 1000)); ?>
+<section class="form-card" id="crm-visite">
+  <h3>Pagine visitate</h3>
+  <?php if (!crm_statistiche_accese()): ?><p class="crm-vuoto">Per vedere le pagine che legge sul sito serve l'addon <b>Statistiche delle visite</b>, che adesso è spento<?= crm_admin() ? ': si accende in <a href="' . h(crm_url('impostazioni')) . '#crm-sito">Impostazioni del CRM</a>' : '' ?>.</p>
+  <?php elseif (!$visite): ?><p class="crm-vuoto"><?= crm_imp()['riconosci'] ? 'Nessuna visita riconosciuta negli ultimi 90 giorni. La persona si riconosce sul sito dopo aver cliccato un link di una campagna o di un\'automazione della newsletter, se è iscritta e ha dato il consenso al tracciamento.' : '"Chi è sul sito adesso" è spento' . (crm_admin() ? ': si accende in <a href="' . h(crm_url('impostazioni')) . '#crm-sito">Impostazioni del CRM</a>.' : '.') ?></p>
+  <?php else: $giorno = ''; ?>
+  <ol class="crm-visite">
+  <?php foreach ($visite as $v): $g = substr($v['inizio'], 0, 10); if ($g !== $giorno): $giorno = $g; ?><li class="crm-visite-giorno"><b><?= h(date('d/m/Y', strtotime($g))) ?></b></li><?php endif; ?>
+    <li><time datetime="<?= h(str_replace(' ', 'T', $v['inizio'])) ?>"><?= h(date('H:i', strtotime($v['inizio']))) ?></time> <?= h(count($v['pagine']) === 1 ? '1 pagina' : count($v['pagine']) . ' pagine') ?>:
+      <?= implode(', ', array_map(fn($x) => '<code>' . h($x) . '</code>' . (crm_pagina_importante($x) ? ' <span class="crm-nuova">importante</span>' : ''), array_values(array_unique($v['pagine'])))) ?><?= $v['fonte'] !== '' ? ' <span class="crm-muto">da ' . h($v['fonte']) . '</span>' : '' ?></li>
+  <?php endforeach; ?>
+  </ol>
   <?php endif; ?>
 </section>
 

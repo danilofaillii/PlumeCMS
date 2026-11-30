@@ -714,8 +714,11 @@ function seo_tag_script(array $a): string {
         $js .= 'avvia();';
     } else {
         // Il consenso vive in localStorage: 'si' carica i tag, 'no' li tiene fermi, niente = banner.
-        $js .= "var c=null;try{c=localStorage.getItem('seo_consenso')}catch(e){}if(c==='si'){avvia()}else if(c!=='no'){window.seoConsensoChiedi=true}"
-            . "window.seoConsenso=function(v){try{localStorage.setItem('seo_consenso',v?'si':'no')}catch(e){}var b=document.getElementById('seo-consenso');if(b)b.remove();if(v)avvia()};";
+        // 2.52.0: "Rifiuta" scrive anche il cookie plume_rifiuta=1, che il server legge: chi ha rifiutato non viene riconosciuto
+        // dal CRM sulle pagine del sito (capitolo 61.18), nemmeno se ha cliccato un'email della newsletter. "Accetta" lo toglie.
+        $js .= "function rif(v){try{document.cookie='plume_rifiuta='+(v?'1;max-age=31536000':'0;max-age=0')+';path=/;SameSite=Lax'}catch(e){}}"
+            . "var c=null;try{c=localStorage.getItem('seo_consenso')}catch(e){}if(c==='si'){avvia()}else if(c==='no'){rif(true)}else{window.seoConsensoChiedi=true}"
+            . "window.seoConsenso=function(v){try{localStorage.setItem('seo_consenso',v?'si':'no')}catch(e){}rif(!v);var b=document.getElementById('seo-consenso');if(b)b.remove();if(v)avvia()};";
     }
     $js .= '})();';
     return '<script id="seo-tag"' . sicurezza_nonce_attr() . '>' . $js . '</script>';

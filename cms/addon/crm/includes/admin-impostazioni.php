@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/admin-comune.php';
 require_once __DIR__ . '/email.php';
+require_once __DIR__ . '/preventivi.php';
 if (!crm_admin()) crm_non_trovato('Questa pagina');
 $base = crm_url('impostazioni');
 
@@ -36,6 +37,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'casella_prova': [$ok, $msg] = crm_imap_prova(); flash($ok ? 'success' : 'error', $msg); $ancora = 'crm-casella'; break;
             case 'casella_leggi': $r = crm_imap_giro(); flash(str_contains($r, 'ERRORE') ? 'error' : 'success', ucfirst($r) . '.'); $ancora = 'crm-casella'; break;
             case 'casella_togli': save_setting('crm_imap', ''); flash('success', 'Casella scollegata: il CRM non la legge più. Le email già arrivate restano nelle schede.'); $ancora = 'crm-casella'; break;
+            // 2.52.0: "Chi è sul sito adesso" e le pagine importanti; le Statistiche accese da qui; i dati dei preventivi.
+            case 'sito':
+                $acceso = !empty($_POST['riconosci']);
+                crm_imp_salva(['riconosci' => $acceso]);
+                [$n, $scartate] = crm_pagine_salva($_POST['pagine'] ?? '');
+                flash($scartate ? 'error' : 'success', 'Salvato: "Chi è sul sito adesso" ' . ($acceso ? 'acceso' : 'spento') . ', ' . $n . ' pagine importanti.' . ($scartate ? ' Non sono indirizzi di questo sito, e non li ho tenuti: ' . implode(', ', array_slice($scartate, 0, 5)) . '.' : '') . ($acceso && !crm_statistiche_accese() ? ' Accendi anche le Statistiche, qui sotto: senza, non si riconosce nessuno.' : ''));
+                $ancora = 'crm-sito'; break;
+            case 'statistiche_accendi':
+                require_once cms_radice() . '/includes/addon.php';
+                addon_attiva('statistiche', true);
+                flash('success', 'Statistiche delle visite accese.');
+                $ancora = 'crm-sito'; break;
+            case 'preventivi':
+                $em = [];
+                foreach (['nome' => 190, 'indirizzo' => 255, 'piva' => 30, 'email' => 190, 'telefono' => 40] as $k => $max) $em[$k] = crm_pulito($_POST['em_' . $k] ?? '', $max);
+                if ($em['email'] !== '' && !filter_var($em['email'], FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('l\'email di chi emette non è valida (per esempio: info@studiorossi.it).');
+                $logo = trim(is_string($_POST['em_logo'] ?? null) ? $_POST['em_logo'] : '');
+                if ($logo !== '' && (!preg_match('~^(/|https?://)[^\s"<>]{1,500}$~', $logo) || str_starts_with($logo, '//'))) throw new InvalidArgumentException('il logo va scelto dai Media (un indirizzo che comincia con / o https://).');
+                $em['logo'] = $logo;
+                $val = crm_intero($_POST['validita'] ?? 30);
+                if ($val < 1 || $val > 365) throw new InvalidArgumentException('la validità va da 1 a 365 giorni.');
+                crm_imp_salva(['emittente' => $em, 'condizioni' => crm_pulito($_POST['condizioni'] ?? '', 5000), 'validita' => $val]);
+                flash('success', 'Dati dei preventivi salvati. Valgono per i preventivi che mandi da adesso: quelli già mandati restano come sono.');
+                $ancora = 'crm-preventivi'; break;
             case 'accessi': crm_imp_salva(['non_assegnati' => !empty($_POST['non_assegnati']), 'promemoria' => !empty($_POST['promemoria'])]); flash('success', 'Impostazioni salvate.'); $ancora = 'crm-accessi'; break;
             default: throw new InvalidArgumentException('azione sconosciuta.');
         }
@@ -51,7 +76,7 @@ $commerciali = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('users') . " WHERE
 $adminTitle = 'CRM, impostazioni';
 require CMS_ADMIN . '/includes/admin-header.php';
 crm_testa('impostazioni');
-$etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'email', 'form' => 'Ogni form compilato', 'test' => 'Ogni test compilato', 'sito' => 'Ogni prenotazione, iscrizione a un evento o ordine'];
+$etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'email', 'form' => 'Ogni form compilato', 'test' => 'Ogni test compilato', 'sito' => 'Ogni prenotazione, iscrizione a un evento o ordine', 'pagina' => 'Ogni visita a una pagina importante'];
 ?>
 <section class="form-card" id="crm-accessi"><h3>Chi vede cosa</h3>
   <p>Commerciali: <b><?= $commerciali ?></b>. Un commerciale si crea in <a href="utenti.php">Utenti</a> con il ruolo "Commerciale": vede solo il CRM, con i suoi contatti, aziende, trattative e attività; non vede newsletter, impostazioni e utenti.</p>
@@ -60,6 +85,47 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
     <label class="crm-spunta"><input type="checkbox" name="promemoria" value="1"<?= $cfg['promemoria'] ? ' checked' : '' ?>> Ogni mattina, un'email a chi ha attività di oggi o scadute</label>
     <p class="hint">L'email parte con il cron di ogni giorno (Impostazioni, Log cron), una volta sola al giorno per persona.</p>
     <button type="submit" class="btn btn-primary btn-sm">Salva</button>
+  </form>
+</section>
+
+<?php $stAccese = crm_statistiche_accese(); ?>
+<section class="form-card" id="crm-sito"><h3>Chi è sul sito adesso</h3>
+  <p>Quando un contatto clicca un link di una campagna o di un'automazione della newsletter, il sito può riconoscerlo sulle pagine che legge dopo: in <b>Oggi</b> vedi chi dei tuoi contatti è sul sito, nella scheda del contatto le <b>Pagine visitate</b>. Le email scritte dalla scheda di un contatto non riconoscono nessuno (non hanno link tracciati).</p>
+  <ul class="crm-lista-semplice">
+    <li>Si riconosce solo chi è <b>iscritto alla newsletter</b> e ha il <b>consenso al tracciamento</b> (l'attributo "Consenso al tracciamento" del contatto: di partenza è sì, e il contatto lo toglie dal centro preferenze). Chi si disiscrive o toglie il consenso smette subito di essere riconosciuto.</li>
+    <li>Il sito salva nel browser un cookie con un codice firmato, mai l'email. Chi rifiuta dal banner dei cookie del sito non viene riconosciuto. Nessun dato va a terzi.</li>
+    <li><b>Prima di accenderlo aggiorna l'informativa privacy</b>: il paragrafo pronto è in Statistiche, Impostazioni e privacy, e compare quando questa funzione è accesa.</li>
+  </ul>
+  <?php if (!$stAccese): ?>
+  <p class="crm-avviso" role="status">Le visite le registra l'addon <b>Statistiche delle visite</b>, che adesso è spento: senza, questa funzione non c'è.</p>
+  <form method="post" class="crm-in-linea"><?= csrf_field() ?><button class="btn btn-primary btn-sm" name="azione" value="statistiche_accendi">Accendi le Statistiche</button></form>
+  <?php else: ?><p class="crm-stato-consenso crm-si" role="status"><span aria-hidden="true">&#10003;</span> Le Statistiche delle visite sono accese.</p><?php endif; ?>
+  <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="sito">
+    <label class="crm-spunta"><input type="checkbox" name="riconosci" value="1"<?= $cfg['riconosci'] ? ' checked' : '' ?>> Riconosci sul sito i contatti che cliccano le email della newsletter</label>
+    <p class="hint">Spento di partenza: non riconosce nessuno finché non lo accendi.</p>
+    <div class="form-group crm-largo"><label for="crm-pagine">Pagine importanti (una per riga)</label><textarea id="crm-pagine" name="pagine" rows="5" maxlength="10000" placeholder="per esempio: /prezzi/" data-link-sito="riga" aria-describedby="crm-pagine-a"><?= h(implode("\n", array_column($cfg['pagine'], 'url'))) ?></textarea>
+      <p class="hint" id="crm-pagine-a">Quando un contatto riconosciuto ne visita una, nasce un'attività per il suo commerciale (una sola per contatto e pagina in 24 ore), il suo punteggio cresce e parte l'innesco delle automazioni "CRM: visita una pagina importante del sito". Al massimo <?= CRM_PAGINE_MAX ?> pagine.</p></div>
+    <button type="submit" class="btn btn-primary btn-sm">Salva</button>
+  </form>
+</section>
+
+<?php $em = crm_emittente(); $emImp = $cfg['emittente']; ?>
+<section class="form-card" id="crm-preventivi"><h3>I preventivi</h3>
+  <?php if ($em['fonte'] === 'vetrina'): ?><p class="crm-stato-consenso crm-si" role="status"><span aria-hidden="true">&#10003;</span> I dati di chi emette i preventivi vengono dalla Vetrina (Impostazioni del negozio): <b><?= h($em['nome']) ?></b><?= $em['piva'] !== '' ? ', P. IVA ' . h($em['piva']) : '' ?>. I campi qui sotto valgono solo se la Vetrina è spenta o non ha il nome dell'attività.</p>
+  <?php else: ?><p class="hint">Il nome, l'indirizzo e la partita IVA in testa ai preventivi. Con l'addon Vetrina acceso e il nome dell'attività scritto nelle Impostazioni del negozio, valgono quelli del negozio.</p><?php endif; ?>
+  <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="preventivi">
+    <div class="crm-campi">
+      <div class="form-group"><label for="crm-em-nome">Ragione sociale</label><input type="text" id="crm-em-nome" name="em_nome" maxlength="190" value="<?= h($emImp['nome']) ?>" placeholder="per esempio: Studio Rossi srl"></div>
+      <div class="form-group"><label for="crm-em-piva">Partita IVA</label><input type="text" id="crm-em-piva" name="em_piva" maxlength="30" value="<?= h($emImp['piva']) ?>" placeholder="per esempio: 01234567890"></div>
+      <div class="form-group crm-largo"><label for="crm-em-ind">Indirizzo</label><input type="text" id="crm-em-ind" name="em_indirizzo" maxlength="255" value="<?= h($emImp['indirizzo']) ?>" placeholder="per esempio: Via Roma 12, 40121 Bologna"></div>
+      <div class="form-group"><label for="crm-em-email">Email</label><input type="email" id="crm-em-email" name="em_email" maxlength="190" value="<?= h($emImp['email']) ?>" placeholder="per esempio: info@studiorossi.it"></div>
+      <div class="form-group"><label for="crm-em-tel">Telefono</label><input type="text" id="crm-em-tel" name="em_telefono" maxlength="40" value="<?= h($emImp['telefono']) ?>" placeholder="per esempio: 051 123456"></div>
+      <div class="form-group crm-largo"><label for="crm-em-logo">Logo (facoltativo)</label><input type="text" id="crm-em-logo" name="em_logo" maxlength="500" value="<?= h($emImp['logo']) ?>" placeholder="vuoto: il logo del sito" data-immagine></div>
+      <div class="form-group"><label for="crm-pv-giorni">Validità di partenza (giorni)</label><input type="number" id="crm-pv-giorni" name="validita" min="1" max="365" value="<?= (int)$cfg['validita'] ?>"></div>
+      <div class="form-group crm-largo"><label for="crm-pv-condizioni">Condizioni di partenza</label><textarea id="crm-pv-condizioni" name="condizioni" rows="4" maxlength="5000"><?= h(crm_vedi($cfg['condizioni'])) ?></textarea><p class="hint">Entrano in ogni preventivo nuovo; nel singolo preventivo si possono cambiare prima di mandarlo.</p></div>
+    </div>
+    <p class="hint">I numeri dei preventivi sono progressivi per anno (per esempio 2026-0001) e si danno quando il preventivo parte: una bozza cancellata non lascia buchi. Una revisione tiene il numero con la barra (2026-0001/2).</p>
+    <button type="submit" class="btn btn-primary btn-sm">Salva i dati dei preventivi</button>
   </form>
 </section>
 
@@ -106,7 +172,7 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
 </section>
 
 <section class="form-card" id="crm-punteggio"><h3>Il punteggio di interesse</h3>
-  <p class="hint">Quanto una persona si sta interessando: si sommano i punti delle sue azioni dell'ultimo anno, e ogni azione vale la metà dopo il numero di giorni scritto sotto (così conta di più quello che ha fatto di recente). Le visite contate dalle Statistiche non entrano: sono anonime per scelta, senza cookie, e non si legano a una persona.</p>
+  <p class="hint">Quanto una persona si sta interessando: si sommano i punti delle sue azioni dell'ultimo anno, e ogni azione vale la metà dopo il numero di giorni scritto sotto (così conta di più quello che ha fatto di recente). Le visite anonime delle Statistiche non entrano; entrano le visite alle pagine importanti dei contatti riconosciuti (vedi "Chi è sul sito adesso").</p>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="punteggio">
     <div class="crm-campi">
     <?php foreach ($etP as $k => $et): ?><div class="form-group"><label for="crm-p-<?= $k ?>"><?= h($et) ?>: punti</label><input type="number" id="crm-p-<?= $k ?>" name="p_<?= $k ?>" min="0" max="1000" value="<?= (int)$cfg['punteggio'][$k] ?>"></div><?php endforeach; ?>

@@ -356,6 +356,23 @@ function vt_prodotti(array $f = []): array {
     return array_map('vt_prodotto_completa', $st->fetchAll());
 }
 
+/**
+ * 2.52.0: i prodotti pubblicati per un documento di un altro addon (filtro catalogo_prodotti): il prezzo che si paga (scontato,
+ * se c'è) senza IVA, calcolato in centesimi interi con l'aliquota in decimi, e l'aliquota. Le varianti non entrano: il prezzo è
+ * quello del prodotto. Mai i prodotti non pubblicati.
+ */
+function vt_catalogo(string $cerca = '', int $quanti = 200): array {
+    $out = [];
+    foreach (vt_prodotti(['cerca' => mb_substr(trim($cerca), 0, 100), 'limite' => max(1, min(500, $quanti))]) as $p) {
+        $al = (int)round((float)$p['aliquota'] * 10); // 22.0 -> 220
+        $al = max(0, min(500, $al));
+        $lordo = vt_prezzo($p);
+        $netto = intdiv(2 * $lordo * 1000 + (1000 + $al), 2 * (1000 + $al)); // arrotondato al centesimo, senza float
+        $out[] = ['id' => 'vetrina:' . $p['id'], 'nome' => (string)$p['nome'], 'codice' => (string)$p['codice'], 'prezzo_cent' => $netto, 'aliquota10' => $al, 'fonte' => 'Vetrina'];
+    }
+    return $out;
+}
+
 /** Il prezzo che si paga per un prodotto (o una sua variante): quello della variante, se no lo scontato, se no il pieno. */
 function vt_prezzo(array $p, ?array $v = null): int {
     if ($v && $v['prezzo_cent'] !== null) return (int)$v['prezzo_cent'];

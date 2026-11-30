@@ -5,6 +5,13 @@
  */
 require_once __DIR__ . '/admin-comune.php';
 require_once __DIR__ . '/email.php';
+// 2.52.0: il riquadro "Sul sito adesso" si aggiorna da solo (crm.js): questa pagina con ?adesso=1 e Accept JSON dà solo lui.
+if (!empty($_GET['adesso'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['html' => crm_riquadro_adesso()], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 $n = crm_numeri();
 $risposte = crm_email_da_leggere(20); // 2.50.0
 $compiti = crm_compiti(['vista' => 'oggi', 'miei' => true, 'quanti' => 200]);
@@ -26,6 +33,8 @@ crm_testa('oggi');
   <?php endif; ?>
   <p class="crm-azioni-riga"><a class="btn btn-primary btn-sm" href="<?= h(crm_url('attivita', ['nuovo' => 1])) ?>">+ Nuova attività</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('contatti', ['nuovo' => 1])) ?>">+ Nuovo contatto</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('trattative')) ?>">Le trattative</a></p>
 </section>
+
+<section class="form-card" id="crm-adesso" aria-live="polite" data-crm-adesso="<?= h(crm_url('oggi', ['adesso' => 1])) ?>"><?= crm_riquadro_adesso() ?></section>
 
 <?php if ($risposte): ?>
 <section class="form-card" id="crm-risposte">
@@ -52,4 +61,4 @@ crm_testa('oggi');
     <?php foreach ($presto as $t): ?><li><a href="<?= h(crm_url('trattative', ['id' => (int)$t['id']])) ?>"><?= h(crm_vedi($t['titolo'])) ?></a> <span class="crm-muto"><?= h(crm_nome_persona($t)) ?> &middot; <?= h(crm_fase_nome((int)$t['fase_id'])) ?> &middot; <?= h(date('d/m/Y', strtotime((string)$t['chiusura']))) ?><?= $t['valore'] !== null ? ' &middot; ' . h(crm_euro_testo($t['valore'])) : '' ?></span></li><?php endforeach; ?>
   </ul><?php endif; ?>
 </section>
-<?php require CMS_ADMIN . '/includes/admin-footer.php';
+<?php crm_script(); require CMS_ADMIN . '/includes/admin-footer.php';

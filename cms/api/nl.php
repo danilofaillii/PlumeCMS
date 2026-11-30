@@ -35,12 +35,18 @@ try {
     if ($azione === 'c' && $indirizzoValido) {
         // Il clic si conta con la firma dell'evento (t). Il rimando verso un altro sito vale solo se anche l'indirizzo
         // è firmato (k, sicurezza: attacco 1); i link spediti prima, senza k, portano solo dentro il sito.
-        newsletter_evento('clic', $campagna, $flusso, $passo, $iscritto, $firma, $indirizzo);
+        $firmaGiusta = newsletter_evento('clic', $campagna, $flusso, $passo, $iscritto, $firma, $indirizzo);
         $indirizzoFirmato = newsletter_url_firmato($campagna, $flusso, $passo, $iscritto, $indirizzo, nl_parametro('k'));
         $hostLink = strtolower((string)parse_url($indirizzo, PHP_URL_HOST));
         $hostSito = strtolower((string)parse_url(MODULI_URL, PHP_URL_HOST));
         $stessoSito = $hostLink === $hostSito || $hostLink === preg_replace('/^www\./', '', $hostSito) || 'www.' . $hostLink === $hostSito;
         $destinazione = ($indirizzoFirmato || $stessoSito) ? $indirizzo : MODULI_URL . '/';
+        // 2.52.0: un clic vero (firma giusta, consenso al tracciamento) di una campagna o di un'automazione che porta dentro il
+        // sito: chi lo ascolta (il CRM, "Chi è sul sito adesso") può riconoscere il contatto sulle pagine dopo. Nessuno lo ascolta:
+        // non cambia niente. Prima del rimando: chi lo ascolta può ancora mandare un'intestazione (un cookie).
+        if ($firmaGiusta && $stessoSito && $iscritto > 0 && ($campagna > 0 || $flusso > 0) && newsletter_traccia_consentita($iscritto)) {
+            try { cms_evento('newsletter_clic_sito', $iscritto, $campagna, $flusso); } catch (Throwable $e) { error_log('nl, newsletter_clic_sito: ' . $e->getMessage()); }
+        }
         header('Location: ' . $destinazione, true, 302);
         exit;
     }

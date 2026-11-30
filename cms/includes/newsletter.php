@@ -743,6 +743,8 @@ function newsletter_togli_iscritti(array $ids): void {
     // 2.23.0: i tag del contatto e quelli che aspettavano la conferma (le tabelle ci sono dalla 2.23.0).
     try { db()->exec('DELETE FROM ' . tbl('newsletter_contatti_tag') . " WHERE contatto_id IN ($in)"); db()->exec('DELETE FROM ' . tbl('newsletter_tag_attese') . " WHERE iscritto_id IN ($in)"); } catch (PDOException $e) {}
     db()->exec('DELETE FROM ' . tbl('newsletter_iscritti') . " WHERE id IN ($in)");
+    // 2.52.0: chi tiene dati legati a questi contatti (le visite riconosciute delle Statistiche) li toglie anche lui.
+    if (function_exists('cms_evento')) { try { cms_evento('newsletter_contatti_tolti', $ids); } catch (Throwable $e) { error_log('newsletter_contatti_tolti: ' . $e->getMessage()); } }
 }
 
 /**

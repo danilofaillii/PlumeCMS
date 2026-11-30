@@ -6,6 +6,7 @@
  * Il trascinamento manda un POST con azione=sposta e risponde in JSON (con il CSRF nell'intestazione X-CSRF).
  */
 require_once __DIR__ . '/admin-comune.php';
+require_once __DIR__ . '/preventivi.php';
 $id = crm_id_da('id');
 $base = crm_url('trattative');
 $json = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
@@ -93,6 +94,13 @@ if ($id) {
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="salva"><?= $moduloTratt($t) ?>
   <button type="submit" class="btn btn-primary btn-sm">Salva la trattativa</button></form>
   <form method="post" class="crm-elimina"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button type="submit" class="btn btn-danger btn-sm" name="azione" value="elimina" data-conferma="Eliminare la trattativa? Note e attività restano sulla persona." data-conferma-ok="Elimina la trattativa" data-conferma-pericolo>Elimina la trattativa</button></form>
+</section>
+<?php $prevs = crm_preventivi_di($id); ?>
+<section class="form-card" id="crm-tpreventivi"><h3>Preventivi</h3>
+  <?php if (!$prevs): ?><p class="crm-vuoto">Nessun preventivo per questa trattativa: crealo qui sotto. Il cliente lo riceve con un'email e lo accetta online.</p>
+  <?php else: ?><ul class="crm-lista-semplice"><?php foreach ($prevs as $pv): ?><li><a href="<?= h(crm_url('preventivi', ['id' => (int)$pv['id']])) ?>"><b><?= h(crm_prev_numero($pv)) ?></b> <?= h(crm_vedi($pv['titolo'])) ?></a> <span class="crm-fase-etichetta crm-pv-stato-<?= h($pv['stato']) ?>"><?= h(CRM_PREV_STATI[$pv['stato']] ?? $pv['stato']) ?></span> <span class="crm-muto"><?= h(crm_cent_testo(crm_dec_cent($pv['totale']))) ?></span></li><?php endforeach; ?></ul><?php endif; ?>
+  <form method="post" action="<?= h(crm_url('preventivi')) ?>" class="crm-in-linea"><?= csrf_field() ?><input type="hidden" name="azione" value="crea"><input type="hidden" name="trattativa" value="<?= $id ?>"><button type="submit" class="btn btn-primary btn-sm">Crea un preventivo</button></form>
+  <?php if (!(int)$t['contatto_id']): ?><p class="hint">La trattativa non ha una persona: il preventivo si prepara, ma per mandarlo serve la persona (scegline una qui sopra).</p><?php endif; ?>
 </section>
 <section class="form-card" id="crm-tcompiti"><h3>Attività</h3><?php if (!$compiti): ?><p class="crm-vuoto">Nessuna attività legata a questa trattativa: creala in <a href="<?= h(crm_url('attivita', ['nuovo' => 1, 'trattativa' => $id])) ?>">Attività</a>.</p><?php else: ?><ul class="crm-compiti"><?php foreach ($compiti as $k) echo crm_riga_compito($k, crm_url('trattative', ['id' => $id])); ?></ul><?php endif; ?></section>
 <section class="form-card" id="crm-tnote"><h3>Note e passaggi</h3>

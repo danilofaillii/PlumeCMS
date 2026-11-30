@@ -38,6 +38,7 @@ require CMS_ADMIN . '/includes/admin-header.php';
       <li>Nessun cookie, nessun servizio esterno, nessun indirizzo IP salvato. Per questo non serve il banner dei cookie.</li>
       <li>«Visitatori»: persone diverse in un giorno, riconosciute con un codice anonimo che cambia ogni giorno. Chi torna domani conta di nuovo.</li>
     </ul>
+    <?php if (($stExtra = trim(st_privacy_extra())) !== ''): ?><p class="hint" id="st-riconosciuti"><b>C'è un'eccezione:</b> <?= nl2br(h($stExtra)) ?></p><?php endif; ?>
   </div>
   <div class="form-card">
     <h3>Testo per l'informativa privacy</h3>

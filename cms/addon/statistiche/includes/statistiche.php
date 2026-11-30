@@ -44,6 +44,18 @@ function st_tabelle(): array {
             `viste` INT(11) UNSIGNED NOT NULL DEFAULT 1,
             PRIMARY KEY (`giorno`, `impronta`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8',
+        // 2.52.0: le visite di un contatto riconosciuto da un altro addon (il CRM, con il consenso del contatto: filtro
+        // statistiche_visitatore). Una riga per pagina vista, solo l'id del contatto (mai l'email), il percorso e la
+        // provenienza. Senza addon che riconosce, la tabella resta vuota. Si cancella come le altre righe (st_pulizia) e
+        // quando il contatto si cancella (evento newsletter_contatti_tolti).
+        'stat_persone' => 'CREATE TABLE IF NOT EXISTS ' . tbl('stat_persone') . ' (
+            `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+            `contatto_id` INT(11) NOT NULL,
+            `quando` DATETIME NOT NULL,
+            `pagina` VARCHAR(191) NOT NULL,
+            `fonte` VARCHAR(100) NOT NULL DEFAULT \'\',
+            PRIMARY KEY (`id`), KEY `contatto` (`contatto_id`, `quando`), KEY `quando` (`quando`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
     ];
 }
 
@@ -172,6 +184,11 @@ function st_conta(int $codice, string $percorso): void {
             'utm_source' => st_utm($_GET['utm_source'] ?? ''), 'utm_medium' => st_utm($_GET['utm_medium'] ?? ''), 'utm_campaign' => st_utm($_GET['utm_campaign'] ?? ''),
             'dispositivo' => st_dispositivo((string)$_SERVER['HTTP_USER_AGENT']),
         ];
+        // 2.52.0: un altro addon può dire chi è il visitatore (il CRM, per chi ha cliccato un'email della newsletter e ha dato il
+        // consenso al tracciamento: filtro statistiche_visitatore). Senza addon che risponde resta 0: la visita è anonima come prima.
+        // Chi risponde deve pesare poco: è chiamato a ogni visita contata (il CRM guarda prima se c'è il suo cookie).
+        $dati['contatto'] = 0;
+        if (function_exists('cms_filtro')) { try { $dati['contatto'] = max(0, (int)cms_filtro('statistiche_visitatore', 0, $dati['pagina'])); } catch (Throwable $e) { error_log('statistiche_visitatore: ' . $e->getMessage()); } }
         // L'IP e lo user agent servono solo qui, per l'impronta: non escono da questa funzione e non si scrivono.
         $grezzo = sicurezza_ip() . '|' . (string)$_SERVER['HTTP_USER_AGENT'] . '|' . strtolower($host);
         register_shutdown_function(function () use ($dati, $grezzo) {
@@ -197,6 +214,7 @@ function st_registra(array $d, string $grezzo, ?string $giorno = null): void {
             db()->prepare('INSERT INTO ' . tbl('stat_visite') . ' (giorno, chiave, pagina, fonte, utm_source, utm_medium, utm_campaign, dispositivo, visite, visitatori) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                 ON DUPLICATE KEY UPDATE visite = visite + 1, visitatori = visitatori + ?')
                 ->execute([$giorno, $chiave, $d['pagina'], $d['fonte'], $d['utm_source'], $d['utm_medium'], $d['utm_campaign'], $d['dispositivo'], $nuovo ? 1 : 0, $nuovo ? 1 : 0]);
+            if (!empty($d['contatto'])) st_registra_persona((int)$d['contatto'], $d['pagina'], $d['fonte']);
             return;
         } catch (PDOException $e) {
             if ($giro === 0 && in_array((string)$e->getCode(), ['42S02'], true)) { st_installa(); continue; }
@@ -205,12 +223,54 @@ function st_registra(array $d, string $grezzo, ?string $giorno = null): void {
     }
 }
 
+/**
+ * 2.52.0: la visita di un contatto riconosciuto (una riga in stat_persone), poi l'evento contatto_visita_pagina per chi lo ascolta
+ * (il CRM: pagine importanti, attività, punteggio). Una pagina ricaricata entro 30 secondi non si scrive due volte.
+ */
+function st_registra_persona(int $contatto, string $pagina, string $fonte): void {
+    if ($contatto <= 0) return;
+    $ora = date('Y-m-d H:i:s');
+    try {
+        $st = db()->prepare('SELECT 1 FROM ' . tbl('stat_persone') . ' WHERE contatto_id = ? AND pagina = ? AND quando > ? LIMIT 1');
+        $st->execute([$contatto, $pagina, date('Y-m-d H:i:s', time() - 30)]);
+        if ($st->fetchColumn()) return;
+    } catch (PDOException $e) { if ((string)$e->getCode() !== '42S02') throw $e; st_installa(); }
+    db()->prepare('INSERT INTO ' . tbl('stat_persone') . ' (contatto_id, quando, pagina, fonte) VALUES (?, ?, ?, ?)')->execute([$contatto, $ora, $pagina, $fonte]);
+    if (function_exists('cms_evento')) { try { cms_evento('contatto_visita_pagina', $contatto, $pagina, $ora); } catch (Throwable $e) { error_log('contatto_visita_pagina: ' . $e->getMessage()); } }
+}
+
+/** 2.52.0: le visite di un contatto riconosciuto, dalla più recente (filtro visite_persona). */
+function st_visite_persona(int $contatto, int $giorni = 90, int $quante = 300): array {
+    st_installa_una_volta();
+    $st = db()->prepare('SELECT quando, pagina, fonte FROM ' . tbl('stat_persone') . ' WHERE contatto_id = ? AND quando > ? ORDER BY quando DESC, id DESC LIMIT ' . max(1, min(2000, $quante)));
+    $st->execute([$contatto, date('Y-m-d H:i:s', time() - max(1, min(3650, $giorni)) * 86400)]);
+    return $st->fetchAll();
+}
+
+/** 2.52.0: chi è sul sito adesso: l'ultima pagina di ogni contatto riconosciuto negli ultimi $minuti, con la prima della visita (filtro visite_adesso). */
+function st_visite_adesso(int $minuti = 5): array {
+    st_installa_una_volta();
+    $da = date('Y-m-d H:i:s', time() - max(1, min(120, $minuti)) * 60);
+    $out = [];
+    $st = db()->prepare('SELECT contatto_id, quando, pagina FROM ' . tbl('stat_persone') . ' WHERE quando > ? ORDER BY quando DESC, id DESC LIMIT 2000');
+    $st->execute([$da]);
+    foreach ($st->fetchAll() as $r) {
+        $id = (int)$r['contatto_id'];
+        if (!isset($out[$id])) $out[$id] = ['quando' => $r['quando'], 'pagina' => $r['pagina'], 'dal' => $r['quando'], 'pagine' => 0];
+        $out[$id]['dal'] = $r['quando'];
+        $out[$id]['pagine']++;
+    }
+    return $out;
+}
+
 /** La pulizia del cron: righe oltre il periodo scelto, impronte dei giorni passati. */
 function st_pulizia(): string {
     st_installa();
     $g = max(30, min(3650, (int)st_impostazioni()['giorni']));
     $a = db()->prepare('DELETE FROM ' . tbl('stat_visite') . ' WHERE giorno < ?');
     $a->execute([date('Y-m-d', strtotime("-$g days"))]);
+    // 2.52.0: le visite dei contatti riconosciuti per lo stesso periodo.
+    db()->prepare('DELETE FROM ' . tbl('stat_persone') . ' WHERE quando < ?')->execute([date('Y-m-d 00:00:00', strtotime("-$g days"))]);
     $b = db()->prepare('DELETE FROM ' . tbl('stat_impronte') . ' WHERE giorno < ?');
     $b->execute([date('Y-m-d')]);
     return $a->rowCount() ? $a->rowCount() . " righe oltre $g giorni tolte" : '';
@@ -305,5 +365,17 @@ function st_testo_privacy(): string {
         . "Non usiamo cookie né altri strumenti che salvano informazioni sul tuo dispositivo. Non salviamo il tuo indirizzo IP. Per non contarti due volte nello stesso giorno, il server calcola un codice anonimo a partire dall'indirizzo IP e dal tipo di browser, mescolati con un valore casuale che cambia ogni giorno e poi viene cancellato: il codice non permette di risalire a te, non si può collegare alle visite dei giorni dopo e viene cancellato entro il giorno successivo.\n\n"
         . "Conserviamo solo numeri complessivi: per ogni giorno e per ogni pagina quante visite, da quale sito si arrivava (solo il nome del sito, per esempio google.com), le campagne indicate nei link (utm_source, utm_medium, utm_campaign) e il tipo di dispositivo (computer, telefono o tablet). Non registriamo il paese, la città né altri dati su di te.\n\n"
         . ($dnt ? "Se il tuo browser chiede di non essere tracciato (Do Not Track o Global Privacy Control), la tua visita non viene contata.\n\n" : '')
-        . 'I numeri si conservano per ' . (int)st_impostazioni()['giorni'] . " giorni e poi si cancellano. La base giuridica è il legittimo interesse a capire come viene usato il sito; trattandosi di dati anonimi e aggregati, non serve il consenso.";
+        . 'I numeri si conservano per ' . (int)st_impostazioni()['giorni'] . " giorni e poi si cancellano. La base giuridica è il legittimo interesse a capire come viene usato il sito; trattandosi di dati anonimi e aggregati, non serve il consenso."
+        . st_privacy_extra();
+}
+
+/**
+ * 2.52.0: i paragrafi in più dell'informativa, dagli addon che riconoscono i visitatori (filtro statistiche_privacy_extra: un
+ * elenco di paragrafi). Senza, niente: il testo resta quello di prima.
+ */
+function st_privacy_extra(): string {
+    if (!function_exists('cms_filtro')) return '';
+    try { $p = cms_filtro('statistiche_privacy_extra', []); } catch (Throwable $e) { return ''; }
+    $p = array_values(array_filter(is_array($p) ? $p : [], fn($x) => is_string($x) && trim($x) !== ''));
+    return $p ? "\n\n" . implode("\n\n", $p) : '';
 }

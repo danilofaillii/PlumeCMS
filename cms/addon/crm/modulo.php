@@ -7,28 +7,35 @@
  * 2.51.0 (regola di Danilo: "niente roba ridondata"): l'importazione e l'esportazione sono quelle della newsletter, con le
  * colonne del CRM (includes/importa.php); con l'addon Prenotazioni acceso il calendario è la sua Agenda (filtri agenda_voci e
  * agenda_azioni); nel passo Email delle automazioni "email personale del commerciale" e la regola "Esce se risponde".
+ * 2.52.0: "Chi è sul sito adesso" (includes/sito.php: il CRM dice alle Statistiche chi è il visitatore, filtro
+ * statistiche_visitatore, e legge le visite con i loro filtri) e i preventivi che il cliente accetta online
+ * (includes/preventivi.php, pagina pubblica includes/preventivo-sito.php; prodotti e dati del negozio dalla Vetrina con i
+ * filtri catalogo_prodotti e dati_attivita).
  */
 $crm = __DIR__ . '/includes/crm.php';
 $ag = __DIR__ . '/includes/agganci.php';
 $imp = __DIR__ . '/includes/importa.php';
 $cal = __DIR__ . '/includes/calendario.php';
 $em = __DIR__ . '/includes/email.php';
+$sito = __DIR__ . '/includes/sito.php';
+$prev = __DIR__ . '/includes/preventivi.php';
 $pag = fn(string $p) => 'addon-pagina.php?a=crm&p=' . $p;
 // "compiti" resta per i vecchi indirizzi (porta ad "attivita"); "importa" porta a Newsletter e form, Importa contatti.
-$pagineComm = ['oggi', 'contatti', 'aziende', 'trattative', 'attivita', 'compiti', 'calendario'];
+$pagineComm = ['oggi', 'contatti', 'aziende', 'trattative', 'preventivi', 'attivita', 'compiti', 'calendario'];
 // Con Prenotazioni acceso la voce Calendario porta all'Agenda (la lista degli addon accesi è un file: niente query).
 $conAgenda = function_exists('cms_addon_attivi') && in_array('prenotazioni', cms_addon_attivi(), true) && is_file(dirname(__DIR__) . '/prenotazioni/includes/admin-agenda.php');
 $urlCal = $conAgenda ? 'addon-pagina.php?a=prenotazioni&p=agenda' : $pag('calendario');
 return [
     'etichetta' => 'CRM',
-    'versione' => '1.2.0',
-    'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia e un calendario delle attività (con Prenotazioni acceso, la sua Agenda). Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
+    'versione' => '1.3.0',
+    'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia, un calendario delle attività (con Prenotazioni acceso, la sua Agenda), chi dei contatti è sul sito adesso (con le Statistiche accese) e preventivi che il cliente accetta online. Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
     'installa' => function () use ($crm) { require_once $crm; return crm_crea_tabelle(); },
     'pannello' => [
         'oggi' => __DIR__ . '/includes/admin-oggi.php',
         'contatti' => __DIR__ . '/includes/admin-contatti.php',
         'aziende' => __DIR__ . '/includes/admin-aziende.php',
         'trattative' => __DIR__ . '/includes/admin-trattative.php',
+        'preventivi' => __DIR__ . '/includes/admin-preventivi.php',
         'attivita' => __DIR__ . '/includes/admin-attivita.php',
         'compiti' => __DIR__ . '/includes/admin-rimandi.php',
         'calendario' => __DIR__ . '/includes/admin-calendario.php',
@@ -47,6 +54,7 @@ return [
             ['nome' => 'Contatti', 'url' => $pag('contatti'), 'attivo' => [$pag('contatti')]],
             ['nome' => 'Aziende', 'url' => $pag('aziende'), 'attivo' => [$pag('aziende')]],
             ['nome' => 'Trattative', 'url' => $pag('trattative'), 'attivo' => [$pag('trattative')]],
+            ['nome' => 'Preventivi', 'url' => $pag('preventivi'), 'attivo' => [$pag('preventivi')]],
             ['nome' => 'Attività', 'url' => $pag('attivita'), 'attivo' => [$pag('attivita'), $pag('compiti')]],
             ['nome' => 'Calendario', 'url' => $urlCal, 'attivo' => array_unique([$urlCal, $pag('calendario')])],
             ['nome' => 'Impostazioni del CRM', 'url' => $pag('impostazioni'), 'attivo' => [$pag('impostazioni')]],
@@ -57,20 +65,37 @@ return [
             try { require_once $ag; crm_da_form($d); } catch (Throwable $e) { error_log('CRM, form: ' . $e->getMessage()); }
         },
         // 2.50.0: il link del calendario personale (feed iCal), /crm-calendario/<id>-<codice>.ics, senza accesso: vale il codice.
+        // 2.52.0: anche la pagina pubblica del preventivo, /preventivo/<codice>/ (solo con un codice di 48 esadecimali: una pagina
+        // del sito che si chiama "preventivo" resta com'è).
         'sito_percorso' => function (string $percorso, array $q) use ($cal) {
+            if (str_starts_with($percorso, '/preventivo/')) { require_once __DIR__ . '/includes/preventivo-sito.php'; crm_prev_sito($percorso); return; }
             if (!str_starts_with($percorso, '/crm-calendario/')) return;
             require_once $cal;
             crm_calendario_feed($percorso);
+        },
+        // 2.52.0: un clic di una campagna o di un'automazione che porta nel sito (api/nl.php): il cookie per riconoscerlo, se si può.
+        'newsletter_clic_sito' => function (int $iscritto) use ($sito) {
+            try { require_once $sito; crm_clic_sito($iscritto); } catch (Throwable $e) { error_log('CRM, clic: ' . $e->getMessage()); }
+        },
+        // 2.52.0: una pagina vista da un contatto riconosciuto (le Statistiche, dopo la risposta): le pagine importanti.
+        'contatto_visita_pagina' => function (int $contatto, string $pagina, string $quando = '') use ($sito) {
+            try { require_once $sito; crm_visita_pagina($contatto, $pagina, $quando); } catch (Throwable $e) { error_log('CRM, visita: ' . $e->getMessage()); }
         },
         // 2.51.0: le tabelle del CRM prima della transazione dei pezzi dell'importazione della newsletter.
         'newsletter_importa_giro_prima' => function () use ($crm) { require_once $crm; crm_tabelle_ok(); },
     ],
     'filtri' => [
+        // 2.52.0: chi è il visitatore (per le Statistiche), solo per chi ha il cookie del CRM; e il paragrafo dell'informativa.
+        'statistiche_visitatore' => function (int $id) use ($sito) {
+            if ($id > 0 || !isset($_COOKIE['plume_contatto'])) return $id; // senza il cookie niente file e niente query
+            try { require_once $sito; return crm_visitatore($id); } catch (Throwable $e) { error_log('CRM, visitatore: ' . $e->getMessage()); return 0; }
+        },
+        'statistiche_privacy_extra' => function (array $p) use ($sito) { require_once $sito; return crm_privacy_extra($p); },
         'utenti_ruoli' => function (array $r) { $r['commerciale'] = 'Commerciale (solo il CRM)'; return $r; },
         'utenti_ruoli_aiuto' => function (array $a) { $a[] = 'Il commerciale vede solo il CRM, con i suoi contatti, aziende, trattative e attività.'; return $a; },
         'automazioni_inneschi' => function (array $n) use ($ag) { require_once $ag; return crm_inneschi_nomi($n); },
         'automazioni_inneschi_cosa' => function (array $c) use ($ag) { require_once $ag; return crm_inneschi_cosa($c); },
-        'automazioni_inneschi_con_id' => function (array $t) { return array_merge($t, ['crm_fase', 'crm_esito', 'crm_punteggio']); },
+        'automazioni_inneschi_con_id' => function (array $t) { return array_merge($t, ['crm_fase', 'crm_esito', 'crm_punteggio', 'crm_visita', 'crm_preventivo']); },
         'automazioni_azioni' => function (array $a) use ($ag) { require_once $ag; return crm_azioni($a); },
         // 2.51.0: le sequenze con le automazioni che ci sono: l'email personale del commerciale e "Esce se risponde".
         'automazioni_email_personale' => function ($p) use ($em) { require_once $em; return crm_email_personale_fornitore($p); },
@@ -109,7 +134,9 @@ return [
         'CRM' => function () use ($crm) {
             require_once $crm;
             $n = crm_punteggio_ricalcola();
-            return 'punteggi cambiati: ' . $n . '; ' . crm_promemoria_giro();
+            $sc = '';
+            try { require_once __DIR__ . '/includes/preventivi.php'; $sc = crm_preventivi_scadenze(); } catch (Throwable $e) { $sc = 'ERRORE preventivi: ' . $e->getMessage(); }
+            return 'punteggi cambiati: ' . $n . '; ' . crm_promemoria_giro() . ($sc !== '' ? '; ' . $sc : '');
         },
     ],
 ];

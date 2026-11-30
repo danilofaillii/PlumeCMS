@@ -1,7 +1,9 @@
 <?php
 /**
  * Addon Statistiche (2.0.0): le visite del sito contate sul server, senza cookie e senza salvare l'indirizzo IP.
- * Ascolta l'evento sito_pagina_servita del nucleo (sito/index.php). Motore in includes/statistiche.php, pagine del
+ * Ascolta l'evento sito_pagina_servita del nucleo (sito/index.php).
+ * 2.52.0: un altro addon (il CRM) può dire chi è il visitatore (filtro statistiche_visitatore): quelle visite vanno anche in
+ * stat_persone e si leggono con i filtri visite_persona e visite_adesso; le altre restano anonime come prima. Motore in includes/statistiche.php, pagine del
  * pannello in includes/admin-*.php. Documentazione: docs-sviluppo/addon/statistiche.md e statistiche-uso.md.
  */
 return [
@@ -32,8 +34,24 @@ return [
             require_once __DIR__ . '/includes/statistiche.php';
             st_conta($codice, $percorso);
         },
+        // 2.52.0: un contatto della newsletter cancellato: via anche le sue visite riconosciute.
+        'newsletter_contatti_tolti' => function (array $ids) {
+            require_once __DIR__ . '/includes/statistiche.php';
+            $ids = array_values(array_filter(array_map('intval', $ids)));
+            if ($ids) { try { db()->exec('DELETE FROM ' . tbl('stat_persone') . ' WHERE contatto_id IN (' . implode(',', $ids) . ')'); } catch (Throwable $e) {} }
+        },
     ],
     'filtri' => [
+        // 2.52.0: le visite dei contatti riconosciuti (da un altro addon, filtro statistiche_visitatore) per chi le chiede, senza
+        // che legga le tabelle delle Statistiche. Con le Statistiche spente il valore resta null: "la funzione non c'è".
+        'visite_persona' => function ($v, int $contatto, int $giorni = 90, int $quante = 300) {
+            require_once __DIR__ . '/includes/statistiche.php';
+            try { return st_visite_persona($contatto, $giorni, $quante); } catch (Throwable $e) { error_log('visite_persona: ' . $e->getMessage()); return []; }
+        },
+        'visite_adesso' => function ($v, int $minuti = 5) {
+            require_once __DIR__ . '/includes/statistiche.php';
+            try { return st_visite_adesso($minuti); } catch (Throwable $e) { error_log('visite_adesso: ' . $e->getMessage()); return []; }
+        },
         'dashboard_numeri' => function (array $n) {
             require_once __DIR__ . '/includes/statistiche.php';
             try {
