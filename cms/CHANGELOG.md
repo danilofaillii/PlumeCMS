@@ -6,7 +6,34 @@ Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per p
 
 Richiesta di Danilo: "procedi con le altre cose del CRM".
 
-- In lavorazione.
+- **Scrivi ai contatti dalla loro scheda.** Nella scheda di un contatto c'è la sezione Email: "Scrivi un'email" parte con il tuo
+  nome e l'indirizzo del sito (o un altro indirizzo confermato in Consegna delle email), in testo semplice, senza immagini e senza
+  link che contano i clic. È corrispondenza di lavoro, non una newsletter: parte anche a chi è solo nel CRM, ma mai a chi è in
+  lista nera o ha chiesto di non essere contattato (c'è la casella nuova "Ha chiesto di non essere contattato" fra i dati).
+- **Le risposte tornano nella scheda.** L'amministratore collega la casella di posta in Impostazioni del CRM (server, porta,
+  utente, password, che si salva cifrata; "Prova la connessione", "Leggi adesso"). Il CRM la legge da solo con il cron, in sola
+  lettura (non cancella, non sposta, non segna niente), e mette nella scheda le risposte alle sue email e le email che arrivano
+  dai contatti del CRM, segnate "da leggere". In CRM > Oggi c'è il riquadro "Risposte da leggere"; dalla scheda "Rispondi" e
+  "Segna come letta". Risposte automatiche ed email non consegnate si saltano. Chi non collega la casella le registra a mano.
+- **Il calendario degli appuntamenti.** CRM > Calendario, a mese o a settimana (al telefono una lista per giorno): "+" su un
+  giorno crea un appuntamento quel giorno, un clic su un appuntamento apre la sua scheda. Gli appuntamenti hanno durata, luogo,
+  un promemoria per email al commerciale (da 10 minuti a un giorno prima) e il file .ics da aprire nel calendario del telefono.
+  Ogni utente ha il suo link segreto del calendario da aggiungere a Google, Apple o Outlook, con i soli suoi appuntamenti: si
+  rifà o si toglie quando vuoi. Il commerciale vede solo i suoi.
+- **Importa i contatti da un file** (solo l'amministratore, CRM > Importa): CSV o Excel, con l'abbinamento delle colonne ai campi
+  del CRM (email, nome, cognome, telefono, azienda, ruolo, commerciale, fase e titolo della trattativa, note, tag, consenso).
+  Prima di scrivere c'è sempre l'anteprima: nuovi, da aggiornare, scartati e perché. Chi entra dal file è solo nel CRM, a meno
+  che il file dica sì al consenso e tu scriva come l'hanno dato (resta nel registro dei consensi); chi c'era già non cambia mai il
+  suo stato (chi si è disiscritto resta disiscritto). Alla fine il resoconto e "Annulla l'importazione", che toglie i contatti
+  nuovi che nessuno ha toccato dopo. In Contatti, "Esporta in CSV" scarica i contatti che vedi, senza formule pericolose per
+  Excel.
+- Le email del CRM hanno un codice nel loro identificativo (Message-ID) per riconoscere le risposte: il motore della posta ora
+  tiene l'identificativo che gli passa il CRM con SMTP, Amazon SES e Mailgun.
+- Manuale d'uso, capitolo 44, con le prime sette schermate del CRM (Oggi, Trattative, Email, casella, calendario,
+  importazione e anteprima).
+- Prove nuove: `prove/prova-crm-250.js` (con il server di posta finto e il server IMAP finto `prove/imap-finto.py`) e il gruppo
+  67 degli attacchi. **Non provato**: una casella IMAP vera (con SSL/TLS o STARTTLS), Brevo con l'identificativo delle email, i
+  programmi di calendario veri sul link personale, posta e hosting veri.
 
 ## 2.49.0 (30 novembre 2026) - Il CRM dentro plumeCMS, a doppia mandata con la newsletter
 
