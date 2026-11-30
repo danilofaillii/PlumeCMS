@@ -1194,3 +1194,17 @@ rilegge il config dopo 2 secondi, e una pagina servita con il config vecchio tog
 console (gruppi 61-64) il sito si prepara così, con l'addon spento e senza `CMS_HUBBLE_LOCALE` fisso (lo mettono i gruppi): su una
 console preparata per le prove della console (con `CMS_HUBBLE_LOCALE` già scritto e la home che apre /hubble/) il gruppo 60 e qualche
 controllo della home (2.27.0, 2.39.0) falliscono per l'ambiente, non per il codice.
+
+## prova-crm-250.js (2.50.0)
+
+Il CRM della 2.50.0 nel browser: email 1:1 (testo semplice, Message-ID con il codice, From con il nome dell'utente, intestazioni
+iniettate, lista nera e "non contattare"), la casella IMAP dalle impostazioni (password cifrata), le risposte lette dal server finto
+(codice, mittente, risposte automatiche, rimbalzi, doppioni, XSS, sola lettura), Oggi e Rispondi del commerciale, calendario (mese,
+settimana, .ics, IDOR), link personale (codice sbagliato, rifatto, tolto), promemoria, importazione CSV e XLSX con l'anteprima, il
+consenso e l'annullamento, esportazione con le formule neutralizzate, 390 px.
+
+1. Un sito appena installato (anche senza kit), i server finti: `python3 -I prove/smtp-finto.py <porta smtp> <cartella posta> &` e
+   `python3 -I prove/imap-finto.py <porta imap> <cartella imap> &`.
+2. `node prove/prova-crm-250.js <base> <cartella CMS> <porta smtp> <cartella posta> <porta imap> <cartella imap> [cartella foto]`.
+3. Atteso (2.50.0): 106 su 106. Sullo stesso sito dopo `prova-crm.js` si tolgono prima `giulia.neri`, `uscito.crm` e
+   `gia.iscritta` `@crm-prova.it` (la prova li crea di nuovo).

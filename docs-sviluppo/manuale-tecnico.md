@@ -8852,8 +8852,9 @@ apostrofo davanti alle celle che cominciano con `=`, `+`, `-`, `@`, tab o a capo
 | Prova | Risultato |
 |---|---|
 | `prove/prova-crm.js` (con `prove/crm-interno-cli.php`, `prove/smtp-finto.py`) | 115 su 115, in radice e in cartella (2.49.0 e 2.50.0) |
-| `prove/prova-crm-250.js` (con `prove/imap-finto.py`, `prove/smtp-finto.py`): email, casella, risposte, calendario, link, promemoria, importazione, esportazione, 390 px | 106 su 106 (vedi il CHANGELOG per radice, cartella e sito aggiornato) |
-| attacchi, gruppo 66 (`prove/attacchi-crm.js`) e gruppo 67 (`prove/attacchi-crm-250.js`, server IMAP finto su `SIC_IMAP`, di partenza 9690) | vedi il CHANGELOG |
+| `prove/prova-crm-250.js` (con `prove/imap-finto.py`, `prove/smtp-finto.py`): email, casella, risposte, calendario, link, promemoria, importazione, esportazione, 390 px | 106 su 106 in radice, in cartella e su un sito 2.49.0 con il CRM acceso e i dati della 2.49.0, aggiornato dal pannello (13 su 13) |
+| attacchi, gruppo 66 (`prove/attacchi-crm.js`) e gruppo 67 (`prove/attacchi-crm-250.js`, server IMAP finto su `SIC_IMAP`, di partenza 9690) | 849 su 849 con l'addon acceso (70 del gruppo 67) |
+| `prove/prova-ux-pannello.js` sulle pagine del CRM (filtro `a=crm`) nei quattro aspetti | 279 su 279 |
 
 `prove/imap-finto.py <porta> <cartella>`: i messaggi in `<cartella>/INBOX/<uid>.eml`, utente `casella@crm-prova.it` e password
 `Imap-Prova-2026`, `modo.txt` per i guasti (`malformato`, `riga_enorme`, `letterale_enorme`, `lento`, `bye`, `rifiuta`),
