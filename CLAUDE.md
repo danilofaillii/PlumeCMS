@@ -116,7 +116,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.50.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.51.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -176,6 +176,22 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.51.0 (30 novembre-1 dicembre, 22:12-00:25): **niente doppioni nel CRM** (regola di Danilo, 30 novembre: "Non voglio roba
+ridondata. Ogni addon deve interfacciarsi con quello che già è in essere. Il CRM lavorerà con la base contatti dei form e delle newsletter").
+Agente nella worktree agent-a828fd631dbc61c8a, ramo `crm-251` (22:13-00:08), unito da me con un fast-forward. "Compiti" diventa "Attività" (pagina
+`attivita`, `admin-rimandi.php` per i vecchi indirizzi; tabelle e funzioni invariate); importazione unica in Newsletter > Importa contatti con gli
+agganci `newsletter_importa_campi|modi|opzioni|riga`, `newsletter_importa_giro_prima`, `newsletter_esporta_colonne|valori` (consenso deciso una volta
+per file al passo 3, fonte facoltativa come nella newsletter di sempre, niente annullamento dopo l'importazione, esportazione solo admin; tolte
+`crm_importazioni` e `crm_import_voci`, impronta `crm-3`); calendario unico: con Prenotazioni acceso le attività del CRM nella sua Agenda (`agenda_voci`,
+`agenda_azioni`, chiave generica `'*'` in `pannello_ruoli`); automazioni: "Manda come email personale del commerciale assegnato" (`automazioni_email_personale`)
+ed "Esce se risponde" (`automazioni_risposte`, `newsletter_flussi_risposta()`, evento `contatto_risponde`). Tecnico 15.8, 15.14, 32, 61.14-61.17, manuale
+d'uso 44 (schermate 44-agenda, 44-personale, 44-importa nuove, tolta 44-anteprima), `prove/prova-crm-251.js` 105, gruppo 68 (35). `prova-importa.js`: il
+blocco sull'esportazione di 20.000 righe era un difetto della prova (download nello stesso giro), corretto. Prove dell'agente sullo zip: install 38/38
+radice e cartella, crm 115, 250 80, 251 105 radice, cartella e aggiornato, aggiornamento da 2.50.0 13/13, attacchi 872/872, ux 539/539, newsletter 94/179/
+100/96, importa 85/85 (83/85 col CRM acceso, voluto). Mie (`$S/v44/b.sh`, 00:10-00:23): install 38/38, crm 115/115, crm 251 105/105, tela 5/5, hubble sito
+70/70, pacchetto unico su 2.50.0 193/193, attacchi 872/872, zero fatali. **PDF 14249 KB su 14336: margine 87 KB.** **Non provato**: casella IMAP vera,
+posta e hosting veri, calendari veri, Agenda con servizi e orari veri.
 
 Fatto: plumeCMS 2.50.0 (30 novembre, 19:26-21:38): **il seguito del CRM** (Danilo: "procedi con le altre cose del CRM"). Agente nella worktree
 agent-a4706ba46255381e6, ramo `crm-250` (19:29-21:23), unito da me con un fast-forward. Email 1:1 dalla scheda (testo semplice, niente tracciamento,
