@@ -317,7 +317,10 @@ const D = '@csv.prova-importa.it';
   await vai('newsletter-contatti.php?lista=' + grandeId);
   await p.check('#nlx-tutti'); await p.selectOption('#nlx-cosa', 'esporta'); await p.click('#nlx-applica');
   let grandeCsv = '';
-  const attesa = Promise.race([p.waitForEvent('download', { timeout: 600000 }).then(d => ['file', d]), p.waitForURL(/#nlx-esportazioni/, { timeout: 600000 }).then(() => ['giri'])]).catch(e => ['errore', e]);
+  // 2.51.0: quando il file è pronto in un giro la risposta è uno scaricamento: la navigazione verso la pagina si interrompe e
+  // waitForURL fallisce subito. Prima quel fallimento vinceva la gara e la prova aspettava per 10 minuti un link che non arriva
+  // (si fermava qui anche sulla 2.49.0 e sulla 2.50.0): ora un waitForURL fallito non chiude la gara.
+  const attesa = Promise.race([p.waitForEvent('download', { timeout: 600000 }).then(d => ['file', d]), p.waitForURL(/#nlx-esportazioni/, { timeout: 600000 }).then(() => ['giri'], () => new Promise(() => {}))]).catch(e => ['errore', e]);
   await p.click('#nlx-esporta-avvia');
   const esito = await attesa;
   if (esito[0] === 'file') grandeCsv = fs.readFileSync(await esito[1].path(), 'utf8');

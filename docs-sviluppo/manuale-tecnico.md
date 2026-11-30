@@ -9003,9 +9003,16 @@ promemoria.
 
 | Prova | Risultato |
 |---|---|
-| `prove/prova-crm-251.js` (con `prove/smtp-finto.py` e `prove/imap-finto.py`): Attività e i vecchi indirizzi, importazione con le colonne del CRM nei due modi, esportazione, Agenda con amministratore e commerciale, email personale, "Esce se risponde", CRM spento | da compilare |
-| `prove/prova-crm.js` e `prove/prova-crm-250.js` adattate (Attività; la parte C della 2.50.0 diventa il controllo dei rimandi) | da compilare |
-| attacchi, gruppo 68 (`prove/attacchi-crm-251.js`, server finti su `SIC_SMTP251` e `SIC_IMAP251`, di partenza 9692 e 9693) | da compilare |
+| `prove/prova-crm-251.js` (con `prove/smtp-finto.py` e `prove/imap-finto.py`): Attività e i vecchi indirizzi, importazione con le colonne del CRM nei due modi, esportazione, Agenda con amministratore e commerciale, email personale, "Esce se risponde", CRM spento | 105 su 105 in radice, in cartella e su un sito 2.50.0 con il CRM, i dati e un'importazione del CRM, aggiornato dal pannello (13 su 13, poi 13 su 13 i controlli dopo: tabelle tolte, dati tutti, rimandi) |
+| `prove/prova-crm.js` e `prove/prova-crm-250.js` adattate (Attività; la parte C della 2.50.0 diventa il controllo dei rimandi) | 115 su 115 e 80 su 80, in radice e in cartella; `prova-crm.js` 115 su 115 anche con Prenotazioni acceso |
+| attacchi, gruppo 68 (`prove/attacchi-crm-251.js`, server finti su `SIC_SMTP251` e `SIC_IMAP251`, di partenza 9692 e 9693) | 872 su 872 con CRM e Prenotazioni accesi (35 del gruppo 68) |
+| `prove/prova-ux-pannello.js` sulle pagine del CRM, dell'Agenda, dell'importazione e delle automazioni, nei quattro aspetti | 539 su 539 |
+| newsletter con il CRM acceso: contatti (con la semina), segmenti, campagne, automazioni | 94, 179, 100, 96 |
+
+`prove/prova-importa.js`: con il CRM acceso due controlli cambiano apposta (la colonna "Note" si abbina da sola alle note del CRM;
+al passo 4 ci sono il campo della fonte e il commerciale). La prova si fermava all'esportazione di 20.000 righe (anche sulla 2.49.0):
+quando il file è pronto in un giro la risposta è uno scaricamento, `waitForURL` falliva subito e vinceva la gara, e la prova aspettava
+un link che non arriva; corretta la prova (un `waitForURL` fallito non chiude la gara), il prodotto era giusto.
 
 `prove/crm-interno-cli.php` ha in più `prenotazioni accendi|spegni`, `esporta` (il CSV dell'esportazione della newsletter con tutte
 le colonne) e `corsi <id>` (i cammini del contatto nelle automazioni con l'ultima riga del registro).
