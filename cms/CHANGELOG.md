@@ -2,6 +2,29 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.46.0 (30 novembre 2026) - Hubble: la scadenza dell'ampliamento dei siti
+
+- **Scade il** (pannello della console, Hubble > Account della console): accanto ai **Siti consentiti** di ogni tecnico una data
+  facoltativa, l'ultimo giorno in cui può collegare quei siti, salvata con lo stesso pulsante **Salva**. Vuota = senza scadenza. Vale
+  solo sopra i 3 siti gratuiti (con 3 la data non si salva e il messaggio lo dice); una data passata o non valida si rifiuta. Sotto il
+  campo "Scade il gg/mm/aaaa, mancano N giorni". Nel riquadro delle richieste le accolte dicono "(N siti fino al gg/mm/aaaa)" e
+  l'email al tecnico "Ora puoi collegare fino a N siti a Hubble, fino al gg/mm/aaaa".
+- **La striscia nel portale del tecnico**, in cima a ogni pagina della console: "Mancano N giorni alla scadenza dell'ampliamento dei
+  siti (fino a 10 siti, scade il gg/mm/aaaa)", "Manca 1 giorno", "Scade oggi". Colore e parola cambiano: Ampliamento attivo (oltre 30
+  giorni), Scade presto (giallo, da 30 a 8), Scade fra pochissimo (rosso, da 7 in giù), Ultimo giorno. Il cliente in sola lettura non
+  la vede.
+- **Chiedi il rinnovo**: nei 30 giorni prima della scadenza il pulsante della striscia apre "Chiedi più siti" con il numero di adesso;
+  la richiesta è un **rinnovo** (anche con una richiesta già accolta, anche con lo stesso numero di siti) e nel pannello è segnata
+  così. Per accoglierla si scrive la data nuova.
+- **Alla scadenza** (il giorno dopo l'ultimo, controllata dal giro di ogni notte e anche al volo quando il tecnico apre la console, un
+  sito si collega o si apre il pannello): il limite torna a 3 e la data si svuota. I siti già collegati restano e sono controllati, ma
+  non se ne aggiungono altri finché non si torna sotto il limite; il portale lo dice ("Hai N siti collegati e ne puoi avere 3..."). La
+  scadenza va nel registro della sicurezza.
+- **Email**: al tecnico 30, 7 e 1 giorno prima ("Fra N giorni scade l'ampliamento dei tuoi siti in Hubble", con **Chiedi il rinnovo**)
+  e alla scadenza ("È scaduto..."); all'indirizzo per gli avvisi del sito 7 giorni prima e alla scadenza. Ognuna una volta sola, anche
+  se il giro gira più volte; se un giorno salta parte appena possibile, mai due insieme.
+- Le console 2.45.0 prendono da sole le colonne nuove alla prima pagina aperta. Addon Hubble 1.3.0.
+
 ## 2.45.0 (29 novembre 2026) - Hubble: cosa c'è da sistemare, la presentazione, la versione, più siti
 
 - **Cosa c'è da sistemare** (console Hubble): un sito con qualcosa che non va ha il bordo rosso, o giallo se è solo da migliorare, e

@@ -906,6 +906,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.46.0', 'Più siti anche per un periodo', ['Chi gestisce la console può dare più siti a un tecnico fino a una data: il tecnico vede quanti giorni mancano, riceve un promemoria per email e chiede il rinnovo con un pulsante.']),
     ('2.45.0', 'La console dei siti dice cosa sistemare', ['Ogni sito con il bordo rosso dice in parole semplici cosa non va e cosa fare; la console ha una pagina che la presenta, mostra sempre la versione, e chi segue più di 3 siti li chiede da lì.']),
     ('2.44.0', 'Rapporto mensile per i clienti dalla console', ['Dalla console dei siti un rapporto ogni mese per ogni cliente, con il logo del tecnico: si stampa, si manda al cliente oppure parte da solo il giorno 1.']),
     ('2.43.0', 'Una console per tutti i tuoi siti', ['Chi segue più siti li collega a una console unica e vede aggiornamenti, sicurezza, visite e motori di ricerca di ognuno, con un avviso quando qualcosa non va. E ogni versione di plumeCMS ora è firmata: il sito installa solo quelle vere.']),

@@ -234,12 +234,14 @@ async function contrastoParole(pg) {
     if ((([a, b, c]) => a === 2 && (b === 40 || (b === 41 && c === 0)))(V.split('.').map(Number))) ok('Scarica (2.40.0): fra le novità il blog disegnato con l\'editor', r && r.voci.some(x => /^2\.40\.0: Il blog disegnato con l'editor/.test(x)), r && r.voci);
     if ((([a, b, c]) => a === 2 && ((b === 40 && c >= 1) || b === 41))(V.split('.').map(Number))) ok('Scarica (2.40.1): fra le novità il nome del mittente com\'è scritto', r && r.voci.some(x => /^2\.40\.1: Il nome del mittente com'è scritto/.test(x)), r && r.voci);
     // 2.41.0: con sei novità mostrate la 2.39.1 esce dalla 2.40.4 e la 2.39.2 dalla 2.41.0 (controlli sopra limitati); al loro posto il CRM.
-    if ((([a, b]) => a > 2 || (a === 2 && b >= 41))(V.split('.').map(Number))) ok('Scarica (2.41.0): fra le novità il collegamento al CRM', r && r.voci.some(x => /^2\.41\.0: Il collegamento al CRM/.test(x)), r && r.voci);
+    // 2.46.0: con sei novità mostrate la 2.41.0 esce dall'elenco dalla 2.46.0.
+    if ((([a, b]) => a === 2 && b >= 41 && b < 46)(V.split('.').map(Number))) ok('Scarica (2.41.0): fra le novità il collegamento al CRM', r && r.voci.some(x => /^2\.41\.0: Il collegamento al CRM/.test(x)), r && r.voci);
     if ((([a, b, c]) => a > 2 || (a === 2 && (b > 41 || (b === 41 && c >= 2))))(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     // 2.42.0: con sei novità mostrate la 2.40.1 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
     // 2.45.0: con sei novità mostrate la 2.40.4 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 45))(V.split('.').map(Number))) ok('Scarica (2.45.0): fra le novità la console che dice cosa sistemare', r && r.voci.some(x => /^2\.45\.0: La console dei siti dice cosa sistemare/.test(x)), r && r.voci);
+    if ((([a, b]) => a > 2 || (a === 2 && b >= 46))(V.split('.').map(Number))) ok('Scarica (2.46.0): fra le novità più siti anche per un periodo', r && r.voci.some(x => /^2\.46\.0: Più siti anche per un periodo/.test(x)), r && r.voci);
     if ((([a, b]) => a > 2 || (a === 2 && b >= 43))(V.split('.').map(Number))) ok('Scarica (2.43.0): fra le novità la console', r && r.voci.some(x => /^2\.43\.0: Una console per tutti i tuoi siti/.test(x)), r && r.voci);
     if ((([a, b]) => a > 2 || (a === 2 && b >= 44))(V.split('.').map(Number))) ok('Scarica (2.44.0): fra le novità il rapporto mensile della console', r && r.voci.some(x => /^2\.44\.0: Rapporto mensile per i clienti dalla console/.test(x)), r && r.voci);
     else ok('Scarica: le novità di una versione non ancora uscita (2.44.0 con VERSIONE ' + V + ') non si vedono', r && !r.voci.some(x => /^2\.44\.0/.test(x)), r && r.voci);

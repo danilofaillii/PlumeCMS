@@ -6674,6 +6674,32 @@ dici la versione che vedi.
 Si manda una richiesta alla volta: finché non ti rispondiamo la pagina dice "La tua richiesta è arrivata il ...". Nessun pagamento:
 ti rispondiamo per email. Il cliente in sola lettura non chiede siti.
 
+### Quando il tuo ampliamento ha una scadenza
+
+Se chi gestisce la console ti ha dato più siti per un periodo, l'ampliamento ha una data di scadenza: è l'ultimo giorno in cui puoi
+collegare tutti quei siti.
+
+1. In cima a ogni pagina della console, sotto la barra, c'è una striscia con i giorni che mancano, per esempio "Mancano 45 giorni
+   alla scadenza dell'ampliamento dei siti (fino a 10 siti, scade il 14/01/2027)". Il giorno prima c'è scritto "Manca 1 giorno";
+   l'ultimo giorno "Scade oggi l'ampliamento dei siti".
+2. La striscia cambia colore e parola man mano che la data si avvicina: **Ampliamento attivo** (oltre 30 giorni), **Scade presto**
+   (gialla, da 30 a 8 giorni), **Scade fra pochissimo** (rossa, da 7 giorni in giù), **Ultimo giorno**.
+3. Nei 30 giorni prima della scadenza nella striscia compare il pulsante **Chiedi il rinnovo**. Premilo: si apre il modulo "Chiedi il
+   rinnovo dei tuoi siti" con già scritto il numero di siti che hai adesso. Puoi lasciarlo così o scrivere un numero più alto.
+4. Scegli il tipo di lavoro e premi **Manda la richiesta di rinnovo**. Deve comparire "Richiesta mandata"; nella striscia c'è scritto
+   "La tua richiesta di rinnovo è arrivata il ...". Il rinnovo si può chiedere anche se una richiesta ti era già stata accolta.
+5. Quando il rinnovo è accolto ti arriva l'email "Ora puoi collegare fino a N siti a Hubble, fino al ..." con la data nuova, e la
+   striscia mostra la nuova scadenza.
+
+Prima dei 30 giorni la striscia dice da quando potrai chiedere il rinnovo. Ti scriviamo anche per email 30 giorni, 7 giorni e 1 giorno
+prima ("Fra N giorni scade l'ampliamento dei tuoi siti in Hubble", con il pulsante per chiedere il rinnovo).
+
+**Se l'ampliamento scade senza rinnovo**: dal giorno dopo puoi collegare 3 siti, quelli gratuiti, e ti arriva l'email "È scaduto
+l'ampliamento dei tuoi siti in Hubble". I siti che hai già collegati **restano collegati** e li controlliamo come prima. Se sono più
+di 3, in cima alle pagine compare "Hai N siti collegati e ne puoi avere 3: quelli già collegati restano controllati, per aggiungerne
+altri chiedi il rinnovo" e il pulsante **Aggiungi un sito** sparisce finché non torni sotto i 3 siti o non chiedi di nuovo più siti.
+Il cliente in sola lettura non vede la striscia.
+
 ### Leggere i semafori
 
 Nella pagina dei tuoi siti ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:
@@ -6865,6 +6891,34 @@ Quando un tecnico chiede più siti ti arriva un'email "Hubble: Marco Rossi chied
 
 Abbassare i siti consentiti non scollega i siti che il tecnico ha già: semplicemente non ne aggiunge altri finché non scende sotto
 il limite.
+
+### La scadenza di un ampliamento (chi gestisce il sito della console)
+
+Puoi dare più siti a un tecnico per un periodo, per esempio un anno.
+
+1. Nel pannello apri **Hubble** e scendi in **Account della console**.
+2. Sulla riga del tecnico scrivi il numero nella colonna **Siti consentiti** (sopra 3) e, accanto, scegli la data in **Scade il**:
+   è l'ultimo giorno in cui il tecnico può collegare quei siti. Lascia la data vuota per un ampliamento senza scadenza.
+3. Premi **Salva** (un solo pulsante salva numero e data). Deve comparire, per esempio, "ora può collegare fino a 10 siti, fino al
+   14/01/2027 compreso". Sotto la data c'è scritto "Scade il 14/01/2027, mancano 45 giorni".
+4. Se nello stesso momento accogli una richiesta, nel riquadro delle richieste lo stato diventa **Accolta (10 siti fino al
+   14/01/2027)** e al tecnico arriva l'email "Ora puoi collegare fino a 10 siti a Hubble, fino al 14/01/2027".
+
+Una data già passata viene rifiutata ("La data di scadenza ... è già passata: scegli oggi o un giorno dopo"); con 3 siti consentiti
+la data non si salva ("vale solo per un ampliamento, cioè sopra i 3 siti gratuiti"). Per togliere la scadenza svuota il campo e
+premi **Salva**.
+
+**Le email che ricevi** all'indirizzo per gli avvisi del sito: 7 giorni prima della scadenza ("Hubble: fra 7 giorni scade
+l'ampliamento di Marco Rossi") e quando l'ampliamento è scaduto ("Hubble: è scaduto l'ampliamento di Marco Rossi"). Rispondendo
+scrivi al tecnico. Ogni email parte una volta sola, anche se il controllo della notte gira più volte; se un giorno salta, parte il
+giorno dopo.
+
+**Il rinnovo**: nei 30 giorni prima della scadenza il tecnico può chiedere il rinnovo, anche con lo stesso numero di siti. Nel riquadro
+delle richieste la riga ha la parola **Rinnovo**. Per accoglierlo scrivi la **nuova data** in **Scade il** (e, se vuoi, più siti) e
+premi **Salva**: la richiesta passa ad Accolta e al tecnico scriviamo noi. Per non rinnovare, **Chiudi senza alzare**.
+
+**Alla scadenza**: dal giorno dopo l'ultimo giorno il tecnico torna a 3 siti e la data si svuota da sola (anche se nessuno apre il
+pannello). I suoi siti non si scollegano: semplicemente non ne aggiunge altri finché non torna sotto i 3.
 
 ### Il pannello della console (chi gestisce il sito della console)
 
