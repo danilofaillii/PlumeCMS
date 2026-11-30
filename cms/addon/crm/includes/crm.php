@@ -739,8 +739,7 @@ function crm_note_di(string $campo, int $id): array {
 function crm_tabella_esiste(string $nome): bool {
     static $c = [];
     if (isset($c[$nome])) return $c[$nome];
-    $st = db()->prepare('SHOW TABLES LIKE ?');
-    $st->execute([str_replace(['_', '%'], ['\\_', '\\%'], trim(tbl($nome), '`'))]);
+    $st = db()->query('SHOW TABLES LIKE ' . db()->quote(str_replace(['_', '%'], ['\\_', '\\%'], trim(tbl($nome), '`'))));
     return $c[$nome] = (bool)$st->fetchColumn();
 }
 

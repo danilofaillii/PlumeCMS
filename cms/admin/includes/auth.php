@@ -182,8 +182,15 @@ function require_login(): void {
                 else echo 'Riservato all\'amministratore.';
                 exit;
             }
+            if (($user['role'] ?? '') !== 'editor') {
+                // 2.49.0: un ruolo di un addon (Commerciale) su una pagina non sua: 403, anche con l'indirizzo scritto a mano.
+                http_response_code(403);
+                $casa = auth_home_ruolo((string)$user['role']) ?: 'account.php';
+                echo '<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagina non tua</title></head><body style="font-family:sans-serif;padding:1.5rem;max-width:40rem"><h1>Questa pagina non è fra le tue</h1><p>Il tuo ruolo lavora solo in una parte del pannello.</p><p><a href="' . htmlspecialchars($casa, ENT_QUOTES, 'UTF-8') . '">Torna alla tua pagina</a></p></body></html>';
+                exit;
+            }
             flash('error', 'Questa pagina è riservata all\'amministratore.');
-            header('Location: ' . (($user['role'] ?? '') === 'editor' ? 'index.php' : (auth_home_ruolo((string)$user['role']) ?: 'account.php')));
+            header('Location: index.php');
             exit;
         }
     }

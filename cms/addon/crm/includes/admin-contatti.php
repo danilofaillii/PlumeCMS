@@ -124,7 +124,7 @@ if ($id) {
   <p class="crm-punteggio">Punteggio di interesse: <b id="crm-punti"><?= (int)$c['punteggio'] ?></b> <span class="crm-muto">(aperture, clic, form e attività sul sito degli ultimi mesi; i più recenti valgono di più)</span></p>
   <p>Commerciale: <b><?= h(crm_nome_commerciale((int)$c['commerciale_id'])) ?></b>
   <?php if (!crm_admin() && !(int)$c['commerciale_id']): ?><form method="post" class="crm-in-linea"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button class="btn btn-secondary btn-sm" name="azione" value="prendi">Prendilo in carico</button></form><?php endif; ?></p>
-  <p>Tag: <?= $tagC ? implode(' ', array_map(fn($t) => '<span class="crm-tag">' . h(newsletter_tag_vedi((string)$t['nome'])) . '</span>', $tagC)) : '<span class="crm-muto">nessuno</span>' ?></p>
+  <p>Tag: <?= $tagC ? implode(' ', array_map(fn($t) => '<span class="crm-tag">' . h((string)$t) . '</span>', $tagC)) : '<span class="crm-muto">nessuno</span>' ?></p>
   <?php if ($nomiTag): ?><form method="post" class="crm-riga-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><label for="crm-tag">Dai un tag</label><select id="crm-tag" name="tag"><?php foreach ($nomiTag as $k => $v): ?><option value="<?= (int)$k ?>"><?= h($v) ?></option><?php endforeach; ?></select><button class="btn btn-secondary btn-sm" name="azione" value="tag">Aggiungi il tag</button></form><?php endif; ?>
   <details class="crm-modifica"><summary>Modifica i dati</summary>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="salva">
