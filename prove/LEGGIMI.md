@@ -1186,3 +1186,8 @@ installa solo pacchetti firmati.
 Le pagine che `prova-install.js` apre su un sito che non è hubble.plumecms.it **tolgono la console** (si spegne e la cartella si cancella):
 dopo l'installazione si rimette `addon/hubble/` dallo zip della console (`unzip -o <zip> "addon/hubble/*"`) e poi si fa la preparazione
 di sempre; `hubble-console-cli.php accendi` scrive nel config `CMS_HUBBLE_CONSOLE_PROVA`, che fa da console un sito di prova.
+Se la costante si scrive a mano, si aspettano 3 secondi prima di rimettere la cartella: il server di prova (`php -S` con opcache)
+rilegge il config dopo 2 secondi, e una pagina servita con il config vecchio toglie di nuovo la console. Per gli attacchi sulla
+console (gruppi 61-64) il sito si prepara così, con l'addon spento e senza `CMS_HUBBLE_LOCALE` fisso (lo mettono i gruppi): su una
+console preparata per le prove della console (con `CMS_HUBBLE_LOCALE` già scritto e la home che apre /hubble/) il gruppo 60 e qualche
+controllo della home (2.27.0, 2.39.0) falliscono per l'ambiente, non per il codice.
