@@ -92,6 +92,6 @@ crm_testa('compiti'); ?>
 <?php if (crm_admin()): ?><form method="get" class="crm-riga-form"><input type="hidden" name="a" value="crm"><input type="hidden" name="p" value="compiti"><input type="hidden" name="vista" value="<?= h($vista) ?>"><input type="hidden" name="tutti" value="1">
   <label for="crm-kfc">Di chi</label><select id="crm-kfc" name="commerciale"><option value="">Di tutti</option><option value="-1"<?= $comm === '-1' ? ' selected' : '' ?>>Di nessuno</option><?php foreach (crm_commerciali() as $k => $v): ?><option value="<?= $k ?>"<?= $comm === (string)$k ? ' selected' : '' ?>><?= h($v) ?></option><?php endforeach; ?></select><button class="btn btn-secondary btn-sm">Mostra</button></form>
 <?php if ($vista === 'oggi' && empty($_GET['tutti'])): ?><p class="hint">Qui vedi i tuoi. Per quelli dei commerciali scegli "Di chi".</p><?php endif; endif; ?>
-<?php if (!$compiti): ?><p class="empty-state"><?= $vista === 'fatti' ? 'Ancora nessun compito fatto.' : 'Nessun compito qui. Creane uno con "Nuovo compito", oppure dalla scheda di un contatto.' ?></p>
+<?php if (!$compiti): ?><p class="crm-vuoto"><?= $vista === 'fatti' ? 'Ancora nessun compito fatto.' : 'Nessun compito qui. Creane uno con "Nuovo compito", oppure dalla scheda di un contatto.' ?></p>
 <?php else: ?><ul class="crm-compiti" id="crm-elenco-compiti"><?php foreach ($compiti as $c) echo crm_riga_compito($c, crm_url('compiti', ['vista' => $vista])); ?></ul><?php endif; ?>
 <?php require CMS_ADMIN . '/includes/admin-footer.php';

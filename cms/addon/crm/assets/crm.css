@@ -80,6 +80,9 @@
 .crm-elimina{margin-top:1rem}
 .crm-modifica>summary,.crm-scheda details>summary{cursor:pointer;font-weight:600;color:var(--link);min-height:44px;display:flex;align-items:center}
 .crm-chiama{font-weight:700}
+.crm-vuoto{color:var(--text-muted);margin:.3rem 0 .8rem}
+.admin-content .crm-modulo textarea{min-height:4.5rem;height:6rem;font-family:inherit;font-size:inherit}
+.admin-content .crm-modulo textarea::placeholder{font-family:inherit}
 @media (max-width:640px){
   .crm-colonna{flex-basis:82vw}
   .crm-chiudi select,.crm-chiudi .btn{flex:1 1 auto}

@@ -98,7 +98,7 @@ switch ($cmd) {
         break;
     case 'conta':
         $r = newsletter_regole_valida((string)$arg[0]);
-        $out = isset($r['errore']) ? $r : newsletter_regole_conta($r['regole']);
+        $out = isset($r['errore']) ? $r : newsletter_regole_conta($r['regole'])['n'];
         break;
     case 'campagna':
         [$ogg, $lista] = $arg;
@@ -108,6 +108,25 @@ switch ($cmd) {
         db()->prepare('UPDATE ' . tbl('newsletter_campagne') . ' SET invio_at = ? WHERE id = ?')->execute([date('Y-m-d H:i:s', time() - 60), $cid]);
         newsletter_avvia_programmate();
         $out = $cid;
+        break;
+    case 'innesco':
+        [$tipo, $iid, $cid] = $arg;
+        $crm();
+        newsletter_flussi_innesco($tipo, (int)$iid, (int)$cid);
+        $out = db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_corsi') . ' WHERE iscritto_id = ' . (int)$cid)->fetchColumn();
+        break;
+    case 'form':
+        // L'evento modulo_inviato come lo manda un form del sito con la privacy accettata.
+        [$email, $nome, $tel, $azienda] = array_pad($arg, 4, '');
+        $crm();
+        require_once $dir . '/includes/moduli.php';
+        moduli_inviato(['tipo' => 'form', 'id' => 1, 'nome' => 'Contatti', 'pagina' => '/contatti/', 'contatto' => ['nome' => $nome, 'email' => $email, 'telefono' => $tel, 'azienda' => $azienda], 'campi' => [['etichetta' => 'Messaggio', 'valore' => 'Vorrei un preventivo']], 'privacy' => 'Accetto']);
+        $out = db()->query('SELECT i.id, i.stato, p.telefono, a.nome AS azienda FROM ' . tbl('newsletter_iscritti') . ' i LEFT JOIN ' . tbl('crm_persone') . ' p ON p.contatto_id = i.id LEFT JOIN ' . tbl('crm_aziende') . ' a ON a.id = p.azienda_id WHERE i.email = ' . db()->quote(mb_strtolower($email)))->fetch(PDO::FETCH_ASSOC);
+        break;
+    case 'iscrivi':
+        // La richiesta di iscrizione con doppia conferma dal modulo della newsletter (l'email con il link va al server finto).
+        require_once $dir . '/includes/moduli.php';
+        $out = newsletter_richiesta(['email' => $arg[0], 'nome' => $arg[1] ?? '']);
         break;
     default:
         fwrite(STDERR, "comando sconosciuto\n"); exit(2);

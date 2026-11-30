@@ -74,7 +74,7 @@ if ($id) {
   <details class="crm-modifica"><summary>Modifica i dati</summary><form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="salva"><?= $campi($a) ?><button type="submit" class="btn btn-primary btn-sm">Salva l'azienda</button></form></details>
 </section>
 <section class="form-card" id="crm-persone"><h3>Persone</h3>
-  <?php if (!$persone): ?><p class="empty-state">Nessuna persona collegata: collegane una qui sotto, o scegli l'azienda nella scheda del contatto.</p><?php else: ?>
+  <?php if (!$persone): ?><p class="crm-vuoto">Nessuna persona collegata: collegane una qui sotto, o scegli l'azienda nella scheda del contatto.</p><?php else: ?>
   <ul class="crm-lista-semplice"><?php foreach ($persone as $p): ?><li><a href="<?= h(crm_url('contatti', ['id' => (int)$p['id']])) ?>"><?= h(crm_nome_persona($p)) ?></a> <span class="crm-muto"><?= h(crm_vedi($p['ruolo'])) ?> <?= h($p['email']) ?></span></li><?php endforeach; ?></ul><?php endif; ?>
   <form method="post" class="crm-riga-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><label for="crm-collega">Collega un contatto (gli ultimi 50 aggiornati)</label>
   <?php $tutti = crm_persone_elenco(['ordine' => '', 'pagina' => 1])['righe']; ?>
@@ -82,7 +82,7 @@ if ($id) {
   <button class="btn btn-secondary btn-sm" name="azione" value="persona">Collega</button></form>
 </section>
 <section class="form-card" id="crm-trattative"><h3>Trattative</h3>
-  <?php if (!$tratt): ?><p class="empty-state">Nessuna trattativa con questa azienda.</p><?php else: ?>
+  <?php if (!$tratt): ?><p class="crm-vuoto">Nessuna trattativa con questa azienda.</p><?php else: ?>
   <ul class="crm-lista-semplice"><?php foreach ($tratt as $t): ?><li><a href="<?= h(crm_url('trattative', ['id' => (int)$t['id']])) ?>"><?= h(crm_vedi($t['titolo'])) ?></a> <span class="crm-fase-etichetta"><?= h(crm_fase_nome((int)$t['fase_id'])) ?></span><?= $t['valore'] !== null ? ' <span class="crm-muto">' . h(crm_euro_testo($t['valore'])) . '</span>' : '' ?></li><?php endforeach; ?></ul><?php endif; ?>
   <details><summary>Nuova trattativa</summary><form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="trattativa">
     <div class="crm-campi"><div class="form-group"><label for="crm-tt">Titolo</label><input type="text" id="crm-tt" name="titolo" required maxlength="190"></div>
@@ -91,7 +91,7 @@ if ($id) {
     <button type="submit" class="btn btn-primary btn-sm">Crea la trattativa</button></form></details>
 </section>
 <section class="form-card" id="crm-acompiti"><h3>Compiti aperti</h3>
-  <?php if (!$compiti): ?><p class="empty-state">Nessun compito aperto con questa azienda.</p><?php else: ?><ul class="crm-compiti"><?php foreach ($compiti as $k) echo crm_riga_compito($k, crm_url('aziende', ['id' => $id])); ?></ul><?php endif; ?>
+  <?php if (!$compiti): ?><p class="crm-vuoto">Nessun compito aperto con questa azienda.</p><?php else: ?><ul class="crm-compiti"><?php foreach ($compiti as $k) echo crm_riga_compito($k, crm_url('aziende', ['id' => $id])); ?></ul><?php endif; ?>
 </section>
 <section class="form-card" id="crm-note"><h3>Note</h3>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><div class="form-group"><label for="crm-nota">Nota</label><textarea id="crm-nota" name="testo" rows="2" maxlength="5000"></textarea></div><button type="submit" class="btn btn-secondary btn-sm" name="azione" value="nota">Salva la nota</button></form>
@@ -105,7 +105,7 @@ $el = crm_aziende_elenco($cerca, crm_intero($_GET['pagina'] ?? 1));
 require CMS_ADMIN . '/includes/admin-header.php';
 crm_testa('aziende'); ?>
 <div class="crm-testa-elenco"><form method="get" class="crm-riga-form" role="search"><input type="hidden" name="a" value="crm"><input type="hidden" name="p" value="aziende"><label for="crm-acerca">Cerca un'azienda</label><input type="search" id="crm-acerca" name="cerca" value="<?= h($cerca) ?>" placeholder="nome, partita IVA, sito"><button class="btn btn-secondary btn-sm">Cerca</button></form><a class="btn btn-primary" href="<?= h(crm_url('aziende', ['nuovo' => 1])) ?>">+ Nuova azienda</a></div>
-<?php if (!$el['righe']): ?><p class="empty-state"><?= trim($cerca) !== '' ? 'Nessuna azienda con "' . h($cerca) . '": prova una parola più corta.' : 'Ancora nessuna azienda: crea la prima con "Nuova azienda".' ?></p>
+<?php if (!$el['righe']): ?><p class="crm-vuoto"><?= trim($cerca) !== '' ? 'Nessuna azienda con "' . h($cerca) . '": prova una parola più corta.' : 'Ancora nessuna azienda: crea la prima con "Nuova azienda".' ?></p>
 <?php else: ?><div class="admin-table-wrap"><table class="crm-tabella"><thead><tr><th>Azienda</th><th>Persone</th><th>Trattative aperte</th><th>Telefono</th></tr></thead><tbody>
 <?php foreach ($el['righe'] as $a): ?><tr><td><a href="<?= h(crm_url('aziende', ['id' => (int)$a['id']])) ?>"><b><?= h(crm_vedi($a['nome'])) ?></b></a></td><td><?= (int)$a['persone'] ?></td><td><?= (int)$a['aperte'] ?></td><td><?= h(crm_vedi($a['telefono'])) ?></td></tr><?php endforeach; ?>
 </tbody></table></div><?php endif; ?>

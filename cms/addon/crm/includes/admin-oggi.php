@@ -18,7 +18,7 @@ crm_testa('oggi');
   <h3>I miei compiti di oggi</h3>
   <p class="crm-numeri"><span><b><?= (int)$n['oggi'] ?></b> di oggi</span><span class="<?= $n['scaduti'] ? 'crm-rosso' : '' ?>"><b><?= (int)$n['scaduti'] ?></b> scaduti</span><span><b><?= (int)$n['aperte'] ?></b> trattative aperte</span><span><b><?= h(number_format($n['valore'], 0, ',', '.')) ?></b> euro in trattativa</span></p>
   <?php if (!$compiti): ?>
-  <p class="empty-state">Niente da fare per oggi. Un compito nuovo lo crei dalla scheda di un contatto, oppure qui: <a href="<?= h(crm_url('compiti', ['nuovo' => 1])) ?>">nuovo compito</a>.</p>
+  <p class="crm-vuoto">Niente da fare per oggi. Un compito nuovo lo crei dalla scheda di un contatto, oppure qui: <a href="<?= h(crm_url('compiti', ['nuovo' => 1])) ?>">nuovo compito</a>.</p>
   <?php else: ?>
   <ul class="crm-compiti"><?php foreach ($compiti as $c) echo crm_riga_compito($c, crm_url('oggi')); ?></ul>
   <?php endif; ?>
@@ -35,7 +35,7 @@ crm_testa('oggi');
 
 <section class="form-card" id="crm-presto">
   <h3>Trattative che chiudono nelle prossime due settimane</h3>
-  <?php if (!$presto): ?><p class="empty-state">Nessuna trattativa aperta con la chiusura prevista entro due settimane.</p>
+  <?php if (!$presto): ?><p class="crm-vuoto">Nessuna trattativa aperta con la chiusura prevista entro due settimane.</p>
   <?php else: ?><ul class="crm-lista-semplice">
     <?php foreach ($presto as $t): ?><li><a href="<?= h(crm_url('trattative', ['id' => (int)$t['id']])) ?>"><?= h(crm_vedi($t['titolo'])) ?></a> <span class="crm-muto"><?= h(crm_nome_persona($t)) ?> &middot; <?= h(crm_fase_nome((int)$t['fase_id'])) ?> &middot; <?= h(date('d/m/Y', strtotime((string)$t['chiusura']))) ?><?= $t['valore'] !== null ? ' &middot; ' . h(crm_euro_testo($t['valore'])) : '' ?></span></li><?php endforeach; ?>
   </ul><?php endif; ?>

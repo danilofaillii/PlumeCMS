@@ -56,7 +56,7 @@
   }
   kanban.querySelectorAll('.crm-carte').forEach(function (lista) {
     window.Sortable.create(lista, {
-      group: 'crm-trattative', animation: 120, filter: 'form, select, input, button, a', preventOnFilter: false,
+      group: 'crm-trattative', animation: 120, filter: 'select, input, button, label', preventOnFilter: false,
       onEnd: function (e) {
         if (e.from === e.to && e.oldIndex === e.newIndex) return;
         var carta = e.item, fase = e.to.getAttribute('data-fase'), posto = e.newIndex;

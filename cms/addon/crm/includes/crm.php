@@ -207,11 +207,15 @@ function crm_commerciale_scelto($valore, int $prima = -1): int {
 
 function crm_intero($v): int { return is_scalar($v) && preg_match('/^\d{1,9}$/', trim((string)$v)) ? (int)$v : 0; }
 
-/** Un testo dal modulo: senza tag, senza caratteri di controllo, con le emoji come entità (colonne a tre byte). */
+/**
+ * Un testo dal modulo: senza caratteri di controllo, con le emoji come entità (colonne a tre byte). I campi corti (nomi,
+ * titoli: possono finire nelle email) perdono i tag; i testi lunghi (note, chiamate, motivi) restano come scritti, anche
+ * "prezzo < 100": all'uscita passano sempre da h().
+ */
 function crm_testo($v, int $max): string {
     $s = is_scalar($v) ? (string)$v : '';
     $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $s) ?? '';
-    $s = trim(strip_tags($s));
+    $s = trim($max > 255 ? $s : strip_tags($s));
     return mb_substr(newsletter_4byte_dentro($s), 0, $max);
 }
 

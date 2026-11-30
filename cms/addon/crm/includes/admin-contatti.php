@@ -162,7 +162,7 @@ if ($id) {
 
 <section class="form-card" id="crm-trattative">
   <h3>Trattative</h3>
-  <?php if (!$tratt): ?><p class="empty-state">Nessuna trattativa: aprila qui sotto.</p><?php else: ?>
+  <?php if (!$tratt): ?><p class="crm-vuoto">Nessuna trattativa: aprila qui sotto.</p><?php else: ?>
   <ul class="crm-lista-semplice"><?php foreach ($tratt as $t): ?><li><a href="<?= h(crm_url('trattative', ['id' => (int)$t['id']])) ?>"><?= h(crm_vedi($t['titolo'])) ?></a> <span class="crm-fase-etichetta"><?= h(crm_fase_nome((int)$t['fase_id'])) ?></span><?= $t['valore'] !== null ? ' <span class="crm-muto">' . h(crm_euro_testo($t['valore'])) . '</span>' : '' ?></li><?php endforeach; ?></ul><?php endif; ?>
   <details><summary>Nuova trattativa</summary>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="trattativa">
@@ -179,7 +179,7 @@ if ($id) {
 
 <section class="form-card" id="crm-compiti">
   <h3>Compiti aperti</h3>
-  <?php if (!$compiti): ?><p class="empty-state">Nessun compito aperto con questa persona.</p><?php else: ?>
+  <?php if (!$compiti): ?><p class="crm-vuoto">Nessun compito aperto con questa persona.</p><?php else: ?>
   <ul class="crm-compiti"><?php foreach ($compiti as $k) echo crm_riga_compito($k, crm_url('contatti', ['id' => $id])); ?></ul><?php endif; ?>
   <details><summary>Nuovo compito</summary>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="compito">
@@ -211,7 +211,7 @@ if ($id) {
     </form>
   </div>
   <nav class="crm-filtro-cron" aria-label="Che cosa mostrare"><a href="<?= h(crm_url('contatti', ['id' => $id])) ?>#crm-cronologia"<?= $fCron === '' ? ' aria-current="true"' : '' ?>>Tutto</a><?php foreach (CRM_CRONOLOGIA_TIPI as $k => $v): ?> <a href="<?= h(crm_url('contatti', ['id' => $id, 'cron' => $k])) ?>#crm-cronologia"<?= $fCron === $k ? ' aria-current="true"' : '' ?>><?= h($v) ?></a><?php endforeach; ?></nav>
-  <?php if (!$cron): ?><p class="empty-state">Ancora niente da mostrare.</p><?php else: ?>
+  <?php if (!$cron): ?><p class="crm-vuoto">Ancora niente da mostrare.</p><?php else: ?>
   <ol class="crm-cron"><?php foreach ($cron as $v): ?><li class="crm-cron-<?= h($v['gruppo']) ?>" data-tipo="<?= h($v['tipo']) ?>"><time datetime="<?= h(str_replace(' ', 'T', (string)$v['quando'])) ?>"><?= h(date('d/m/Y H:i', strtotime((string)$v['quando']))) ?></time> <span class="crm-cron-gruppo"><?= h(CRM_CRONOLOGIA_TIPI[$v['gruppo']] ?? '') ?></span> <span class="crm-cron-testo"><?= h($v['testo']) ?></span></li><?php endforeach; ?></ol><?php endif; ?>
 </section>
 </div>
@@ -246,7 +246,7 @@ $filtrato = array_filter(array_diff_key($f, ['pagina' => 1, 'ordine' => 1])) !==
   <button type="submit" class="btn btn-secondary btn-sm">Filtra</button><?php if ($filtrato): ?> <a href="<?= h($base) ?>">Togli i filtri</a><?php endif; ?>
 </form>
 <?php if (!$el['righe']): ?>
-<p class="empty-state"><?= $filtrato ? 'Nessun contatto con questi filtri: prova a toglierne qualcuno, o cerca una parola più corta.' : (crm_admin() ? 'Ancora nessun contatto: crea il primo con "Nuovo contatto".' : 'Ancora nessun contatto tuo: crea il primo con "Nuovo contatto", oppure chiedi all\'amministratore di assegnartene.') ?></p>
+<p class="crm-vuoto"><?= $filtrato ? 'Nessun contatto con questi filtri: prova a toglierne qualcuno, o cerca una parola più corta.' : (crm_admin() ? 'Ancora nessun contatto: crea il primo con "Nuovo contatto".' : 'Ancora nessun contatto tuo: crea il primo con "Nuovo contatto", oppure chiedi all\'amministratore di assegnartene.') ?></p>
 <?php else: ?>
 <p class="hint"><?= (int)$el['totale'] ?> contatti</p>
 <div class="admin-table-wrap"><table class="crm-tabella" id="crm-elenco">
