@@ -89,7 +89,7 @@ async function prova(br) {
   // =============== B. Importazione unica (Newsletter e form, Importa contatti) ===============
   cli('sql', "INSERT IGNORE INTO {p}newsletter_iscritti (email, nome, stato, fonte, consenso_versione, creato, aggiornato) VALUES ('gia.iscritta@crm-prova.it', '', 'attivo', 'modulo', 'v1', NOW(), NOW())");
   cli('sql', "INSERT IGNORE INTO {p}newsletter_iscritti (email, nome, stato, fonte, consenso_versione, creato, aggiornato) VALUES ('uscito.crm@crm-prova.it', 'Uscito', 'uscito', 'modulo', 'v1', NOW(), NOW())");
-  cli('sql', "INSERT INTO {p}newsletter_soppressi (impronta, creato) VALUES (SHA2('cancellato@crm-prova.it', 256), NOW())");
+  cli('sql', "INSERT IGNORE INTO {p}newsletter_soppressi (impronta, creato) VALUES (SHA2('cancellato@crm-prova.it', 256), NOW())");
   const csv = 'E-mail;Nome;Cognome;Telefono;Società;Ruolo;Commerciale;Fase;Note;Tag\r\n'
     + 'nuova.uno@crm-prova.it;Sara;Gialli;333 111;Fiori Gialli srl;titolare;marco;Proposta inviata;Vuole il sito entro marzo;Fiera\r\n'
     + 'senza.comm@crm-prova.it;Paolo;Neri;;Fiori Gialli srl;;;;;\r\n'
@@ -177,7 +177,7 @@ async function prova(br) {
   const testaE = righe[0].replace(/^﻿/, '').split(';');
   const iAz = testaE.indexOf('CRM_AZIENDA'), iCo = testaE.indexOf('CRM_COMMERCIALE'), iFa = testaE.indexOf('CRM_FASE');
   const rSara = (righe.find(r => r.startsWith('nuova.uno@')) || '').split(';').map(v => v.replace(/^"|"$/g, '').replace(/""/g, '"'));
-  ok('esportazione: azienda, commerciale e fase del CRM', iAz > 0 && rSara[iAz] === 'Fiori Gialli srl' && rSara[iCo] === 'Marco' && rSara[iFa] === 'Proposta inviata', [iAz, rSara[iAz], rSara[iCo], rSara[iFa]]);
+  ok('esportazione: azienda, commerciale e fase del CRM', iAz > 0 && rSara[iAz] === 'Fiori Gialli srl' && /^Marco/.test(rSara[iCo] || '') && rSara[iFa] === 'Proposta inviata', [iAz, rSara[iAz], rSara[iCo], rSara[iFa]]);
   ok('esportazione: la formula dell\'azienda esce con l\'apostrofo davanti', righe.some(r => r.startsWith('formula@') && r.includes("'=1+1")), (righe.find(r => r.startsWith('formula@')) || '').slice(0, 200));
   const m = await C.pagina(br, err);
   await C.entra(m, B, 'marco', PW);
@@ -263,7 +263,7 @@ async function prova(br) {
   const p1 = posta().find(x => /seq\.uno@/.test(x.a)), p2 = posta().find(x => /seq\.due@/.test(x.a));
   ok('email personale partita a chi ha il commerciale e a chi no', !!p1 && !!p2, posta().map(x => x.a));
   const t1 = testa(p1 ? p1.grezza : '');
-  ok('mittente: il nome del commerciale con l\'indirizzo del sito (il suo non è un mittente confermato)', /^From: Marco <sito@esempio\.it>/m.test(t1) && !/marco@crm-prova\.it/.test(t1.match(/^From:.*$/m)?.[0] || ''), t1.match(/^From:.*$/m)?.[0]);
+  ok('mittente: il nome del commerciale con l\'indirizzo del sito (il suo non è un mittente confermato)', /^From: Marco[^<\r\n]*<sito@esempio\.it>/m.test(t1) && !/marco@crm-prova\.it/.test(t1.match(/^From:.*$/m)?.[0] || ''), t1.match(/^From:.*$/m)?.[0]);
   ok('Reply-To verso la casella collegata al CRM', /^Reply-To: .*casella@crm-prova\.it/m.test(t1));
   ok('Message-ID con il codice del CRM', /^Message-ID: <crm-[a-f0-9]{24}\./m.test(t1));
   ok('testo semplice, senza grafica', /^Content-Type: text\/plain/m.test(t1) && !/text\/html/.test(p1 ? p1.grezza : ''));

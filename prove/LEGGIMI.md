@@ -1208,3 +1208,22 @@ consenso e l'annullamento, esportazione con le formule neutralizzate, 390 px.
 2. `node prove/prova-crm-250.js <base> <cartella CMS> <porta smtp> <cartella posta> <porta imap> <cartella imap> [cartella foto]`.
 3. Atteso (2.50.0): 106 su 106. Sullo stesso sito dopo `prova-crm.js` si tolgono prima `giulia.neri`, `uscito.crm` e
    `gia.iscritta` `@crm-prova.it` (la prova li crea di nuovo).
+4. Dalla 2.51.0 la parte dell'importazione e dell'esportazione è diventata il controllo dei rimandi (l'importazione è quella della
+   newsletter): atteso 80 su 80. Il calendario lo prova con Prenotazioni spento.
+
+## prova-crm-251.js (2.51.0)
+
+Il CRM della 2.51.0, "niente doppioni": "Compiti" diventato "Attività" (menu, Oggi, pulsanti, l'azione delle automazioni) e i vecchi
+indirizzi (302 senza memoria, 307 per un POST); l'importazione della newsletter con le colonne del CRM (abbinamento da solo, "solo nel
+CRM" senza lista e senza consenso, commerciale per chi non ce l'ha, avvisi per commerciale e fase che non ci sono, formule, lista nera e
+cancellati non toccati; con il consenso la fonte obbligatoria e nel registro, "Aggiorna" che sostituisce i dati del CRM); l'esportazione
+della newsletter con le colonne del CRM; l'Agenda delle Prenotazioni con le attività (amministratore e commerciale, IDOR, prenotazioni
+nascoste, clic verso la scheda, link personale in Attività, 390 px) e il calendario del CRM di nuovo con Prenotazioni spento; il passo
+Email "personale" del commerciale (mittente, Reply-To, Message-ID, testo semplice, niente tracciamento, senza commerciale, a capo e Bcc
+nel nome, "non contattare"); "Esce se risponde" con l'attività "Ha risposto"; il CRM spento.
+
+1. Un sito appena installato (anche senza kit) dove `prova-crm.js` e `prova-crm-250.js` non sono passate (oppure tolti prima
+   `gia.iscritta` e `uscito.crm` `@crm-prova.it`), i server finti come per la 2.50.0. L'addon Prenotazioni lo accende e lo spegne la prova.
+2. `node prove/prova-crm-251.js <base> <cartella CMS> <porta smtp> <cartella posta> <porta imap> <cartella imap> [cartella foto]`.
+3. Atteso (2.51.0): 105 su 105, in radice, in cartella e su un sito 2.50.0 aggiornato. Su una copia di un sito (file e database) il
+   link personale del calendario ha l'indirizzo del sito di partenza: la prova lo legge con il suo percorso.
