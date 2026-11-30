@@ -177,7 +177,7 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 
 ## Stato al 31 ottobre 2026
 
-Fatto: plumeCMS 2.49.0 (30 novembre, 15:38-17:25): **il CRM interno, a doppia mandata con la newsletter** (Danilo: "Parti subito con il CRM che
+Fatto: plumeCMS 2.49.0 (30 novembre, 15:38-17:22): **il CRM interno, a doppia mandata con la newsletter** (Danilo: "Parti subito con il CRM che
 dovrà essere legato a doppia mandata con le newsletter"; poi "Ads Evolution sparisce"). Agente nella worktree agent-aec1b2b0255e54236, ramo `crm-interno`
 (15:39-17:05), unito da me sopra la 2.48.1 (conflitti in CHANGELOG, NOVITA, tecnico, prova del sito). Addon `cms/addon/crm/` spento di partenza (Oggi,
 Contatti con scheda e cronologia unica, Aziende, Trattative a colonne con motivo di perdita, Compiti con email del mattino, Impostazioni, Campagna), tabelle
