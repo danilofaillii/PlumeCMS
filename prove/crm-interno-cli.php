@@ -22,6 +22,7 @@
  *   spesso                     il giro frequente dell'addon (casella, promemoria, importazioni)
  *   promemoria                 crm_promemoria_appuntamenti()
  *   feed <id utente>           il link del calendario personale (creato se manca)
+ *   imposta <chiave> [valore]  save_setting (senza valore: la toglie)
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
@@ -162,6 +163,10 @@ switch ($cmd) {
     case 'promemoria':
         $crm(); require_once $dir . '/addon/crm/includes/calendario.php';
         $out = crm_promemoria_appuntamenti();
+        break;
+    case 'imposta':
+        if (isset($arg[1])) save_setting($arg[0], $arg[1]); else db()->prepare('DELETE FROM ' . tbl('settings') . ' WHERE setting_key = ?')->execute([$arg[0]]);
+        $out = true;
         break;
     case 'feed':
         $crm(); require_once $dir . '/addon/crm/includes/calendario.php';

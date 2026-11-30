@@ -4099,6 +4099,14 @@ echo json_encode($o);
     await require('../prove/attacchi-crm.js')({ browser, BASE, ADMIN, DIR, ok, adminPage: admin.p, redPage: red && red.p, tokenDi, post });
   } else console.log('--  2.49.0, CRM interno: saltato (serve CMS_DIR con l\'addon crm)');
 
+  // === 67. (2.50.0) Il CRM che scrive, ha il calendario e importa: IDOR sulle email e sugli appuntamenti di un altro commerciale,
+  //          il link del calendario con il codice sbagliato o tolto, formule nei CSV (esportazione e importazione), intestazioni
+  //          iniettate nell'oggetto e nel mittente, XSS nelle risposte ricevute, un server IMAP che risponde male o troppo
+  //          (SIC_IMAP, di partenza 9690), file enormi, zip bomba e DTD negli XLSX. Le prove stanno in prove/attacchi-crm-250.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'includes', 'imap.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-crm-250.js'))) {
+    await require('../prove/attacchi-crm-250.js')({ browser, BASE, ADMIN, DIR, ok, adminPage: admin.p });
+  } else console.log('--  2.50.0, CRM con email, calendario e importazione: saltato (serve CMS_DIR con l\'addon crm della 2.50.0)');
+
   // === pulizia: elimina il redattore di prova
   {
     await admin.p.goto(ADMIN + '/utenti.php', { waitUntil: 'networkidle' });
