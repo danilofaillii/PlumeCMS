@@ -259,7 +259,8 @@ async function contrastoParole(pg) {
     // 2.47.0: con sei novità mostrate la 2.41.2 esce dall'elenco dalla 2.47.0.
     if ((([a, b, c]) => a === 2 && (b > 41 || (b === 41 && c >= 2)) && b < 47)(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     // 2.42.0: con sei novità mostrate la 2.40.1 esce dall'elenco.
-    if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
+    // 2.49.0: con sei novità mostrate (2.49.0 senza la 2.41.0 tolta) la 2.42.0 esce dall'elenco.
+    if ((([a, b]) => a === 2 && b >= 42 && b < 49)(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
     // 2.45.0: con sei novità mostrate la 2.40.4 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 45))(V.split('.').map(Number))) ok('Scarica (2.45.0): fra le novità la console che dice cosa sistemare', r && r.voci.some(x => /^2\.45\.0: La console dei siti dice cosa sistemare/.test(x)), r && r.voci);
     if ((([a, b]) => a > 2 || (a === 2 && b >= 46))(V.split('.').map(Number))) ok('Scarica (2.46.0): fra le novità più siti anche per un periodo', r && r.voci.some(x => /^2\.46\.0: Più siti anche per un periodo/.test(x)), r && r.voci);
