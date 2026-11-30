@@ -312,7 +312,7 @@ require_once __DIR__ . '/includes/admin-header.php';
       <button class="btn btn-secondary btn-sm" type="button" data-apri-dialogo="#nlx-colonne">Personalizza le colonne</button>
     </div>
   </div>
-  <p class="hint" style="margin-top:0"><?= (int)array_sum(array_intersect_key($numeri, array_flip(['attivo', 'in_attesa', 'uscito', 'rimbalzato', 'spam', 'bloccato']))) ?> contatti: <?= (int)$numeri['attivo'] ?> iscritti, <?= (int)$numeri['in_attesa'] ?> in attesa di conferma, <a href="?stato=lista_nera"><?= (int)$numeri['lista_nera'] ?> in lista nera</a>.</p>
+  <p class="hint" style="margin-top:0"><?= (int)array_sum(array_intersect_key($numeri, array_flip(['attivo', 'in_attesa', 'uscito', 'rimbalzato', 'spam', 'bloccato', 'solo_crm']))) ?> contatti: <?= (int)$numeri['attivo'] ?> iscritti, <?= (int)$numeri['in_attesa'] ?> in attesa di conferma, <a href="?stato=lista_nera"><?= (int)$numeri['lista_nera'] ?> in lista nera</a><?php if (!empty($numeri['solo_crm'])): ?>, <a href="?stato=solo_crm"><?= (int)$numeri['solo_crm'] ?> solo nel CRM</a> (senza consenso: non ricevono newsletter)<?php endif; ?>.</p>
   <?php if ($numeri['segnalati']): ?><p class="nl-avviso" role="status"><b><?= (int)$numeri['segnalati'] ?></b> <?= $numeri['segnalati'] === 1 ? 'contatto ha' : 'contatti hanno' ?> avuto tre errori temporanei di fila (soft bounce): al quinto di fila vanno in lista nera. <a href="?stato=errori">Vedi chi</a>.</p><?php endif; ?>
 
   <form method="get" class="nlx-filtri" role="search" aria-label="Cerca i contatti">
@@ -330,6 +330,7 @@ require_once __DIR__ . '/includes/admin-header.php';
         <option value="">Tutti</option>
         <option value="iscritti"<?= $f['stato'] === 'iscritti' ? ' selected' : '' ?>>Iscritti</option>
         <option value="in_attesa"<?= $f['stato'] === 'in_attesa' ? ' selected' : '' ?>>In attesa di conferma</option>
+        <?php if (!empty($numeri['solo_crm'])): /* 2.49.0: creati nel CRM senza consenso */ ?><option value="solo_crm"<?= $f['stato'] === 'solo_crm' ? ' selected' : '' ?>>Solo nel CRM, senza consenso</option><?php endif; ?>
         <option value="lista_nera"<?= $f['stato'] === 'lista_nera' ? ' selected' : '' ?>>In lista nera (tutti i motivi)</option>
         <?php foreach (NL_MOTIVI as $k => $m): ?><option value="motivo:<?= h($k) ?>"<?= $f['stato'] === 'motivo:' . $k ? ' selected' : '' ?>>In lista nera: <?= h(lcfirst($m[0])) ?></option><?php endforeach; ?>
         <option value="errori"<?= $f['stato'] === 'errori' ? ' selected' : '' ?>>Iscritti con 3 errori temporanei di fila</option>
@@ -440,7 +441,7 @@ require_once __DIR__ . '/includes/admin-header.php';
       <tr>
         <td><input type="checkbox" class="nlx-sel" name="sel[]" value="<?= $id ?>" form="nlx-gruppo" aria-label="Scegli <?= h($r['email']) ?>"></td>
         <td><a href="newsletter-contatto.php?id=<?= $id ?>"><?= h($r['email']) ?></a><?php $nm = trim(newsletter_4byte_fuori($r['nome'] . ' ' . $r['cognome'])); if ($nm !== ''): ?><span class="nlx-sotto"><?= h($nm) ?></span><?php endif; ?></td>
-        <td><?= $r['stato'] === 'attivo' ? '<span class="nlx-stato nlx-si">&#10003; Sì</span>' : ($r['stato'] === 'in_attesa' ? '<span class="nlx-stato">&#8230; In attesa di conferma</span>' : '<span class="nlx-stato">No</span>') ?>
+        <td><?= $r['stato'] === 'attivo' ? '<span class="nlx-stato nlx-si">&#10003; Sì</span>' : ($r['stato'] === 'in_attesa' ? '<span class="nlx-stato">&#8230; In attesa di conferma</span>' : ($r['stato'] === 'solo_crm' ? '<span class="nlx-stato">No: solo nel CRM</span>' : '<span class="nlx-stato">No</span>')) ?>
           <?php if ($r['stato'] === 'attivo' && (int)$r['errori_di_fila'] >= 3): ?><span class="nl-errori" title="<?= h($r['ultimo_errore']) ?>"><?= (int)$r['errori_di_fila'] ?> errori temporanei di fila</span><?php endif; ?></td>
         <td><?= $nera ? '<span class="nlx-stato nlx-nera">&#10007; Sì</span><span class="nlx-sotto">' . h(newsletter_motivo_testo($r)) . ($r['blocco_at'] ? ', ' . h(date('d/m/Y', strtotime($r['blocco_at']))) : '') . '</span>' : 'No' ?></td>
         <td><?= h(date('d/m/Y H:i', strtotime($r['creato']))) ?></td>

@@ -11,6 +11,10 @@ var FL = (function () {
   var ICONE = {innesco: '\uD83D\uDE80', email: '✉️', attesa: '⏳', bivio: '\uD83D\uDD00', fine: '⏹', evento: '\uD83D\uDC41', dividi: '\uD83D\uDD00', percento: '⚖', lista_aggiungi: '➕', lista_togli: '➖', attributo: '✎', webhook: '↗', tag_aggiungi: '\uD83C\uDFF7', tag_togli: '\u2715'};
   var NOMI = {innesco: 'Inneschi', email: 'Email', attesa: 'Attesa', bivio: 'Sì o No', fine: 'Fine', evento: 'Attendi un evento', dividi: 'Divisione condizionale', percento: 'Divisione in percentuale', lista_aggiungi: 'Aggiungi a una lista', lista_togli: 'Togli da una lista', attributo: 'Aggiorna un attributo', webhook: 'Webhook', tag_aggiungi: 'Aggiungi tag', tag_togli: 'Togli tag'};
   var inneschi = (D.inneschi || []).slice();
+  // 2.49.0: le azioni degli addon accesi (CRM): nome, icona e campi arrivano dal server (FL_DATI.azioniExtra).
+  var EXTRA = D.azioniExtra || {};
+  Object.keys(EXTRA).forEach(function (t) { ICONE[t] = h(EXTRA[t].icona); NOMI[t] = h(EXTRA[t].nome); });
+  function extraValore(c, v) { return c.t === 'scelta' ? (c.o[v] != null ? c.o[v] : '') : String(v == null ? '' : v); }
 
   function h(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   function nodo(id) { return g.nodi.find(function (n) { return n.id === id; }); }
@@ -39,7 +43,7 @@ var FL = (function () {
     var u = {};
     if (n.tipo === 'dividi') { n.dati.rami.forEach(function (r, i) { u['r' + i] = r.nome || 'Ramo ' + (i + 1); }); u.altro = 'Altrimenti'; return u; }
     if (n.tipo === 'percento') { n.dati.rami.forEach(function (p, i) { u['p' + i] = p + '%'; }); return u; }
-    return D.uscite[n.tipo] || {};
+    return D.uscite[n.tipo] || (/^[a-z]+_[a-z0-9_]+$/.test(n.tipo) ? {poi: 'Poi'} : {});
   }
 
   // ---------- Riassunto di ogni blocco sulla tela ----------
@@ -66,6 +70,8 @@ var FL = (function () {
       case 'tag_aggiungi': case 'tag_togli': return nomiTag(d.tag).length ? h(nomiTag(d.tag).join(', ')) : '<i class="fl-manca">Scegli i tag</i>';
       case 'fine': return 'Il cammino finisce qui.';
     }
+    if (EXTRA[n.tipo]) return Object.keys(EXTRA[n.tipo].campi).map(function (k) { var c = EXTRA[n.tipo].campi[k], v = extraValore(c, d[k]); return v === '' ? '' : h(c.e) + ': ' + h(v); }).filter(Boolean).join('<br>') || '<i class="fl-manca">Da completare</i>';
+    if (!ICONE[n.tipo]) return '<i class="fl-manca">Azione di una funzione spenta</i>';
     return '';
   }
   // 2.23.0: i nomi dei tag scelti (quelli che non ci sono più si saltano).
@@ -252,7 +258,7 @@ var FL = (function () {
       lista_aggiungi: {lista: +(Object.keys(D.liste)[0] || 0)}, lista_togli: {lista: +(Object.keys(D.liste)[0] || 0)},
       attributo: {nome: Object.keys(D.attributi)[0] || '', valore: ''}, webhook: {url: ''},
       tag_aggiungi: {tag: []}, tag_togli: {tag: []}
-    }[tipo];
+    }[tipo] || (EXTRA[tipo] ? Object.keys(EXTRA[tipo].campi).reduce(function (o, k) { var c = EXTRA[tipo].campi[k]; o[k] = c.p !== '' ? c.p : (c.t === 'scelta' ? (Object.keys(c.o)[0] || '') : (c.t === 'numero' ? c.min : '')); return o; }, {}) : {});
   }
   // Senza una posizione: sotto il blocco scelto, collegato alla sua prima uscita libera (il "+" sotto un passo).
   function aggiungi(tipo, x, y) {
@@ -285,7 +291,7 @@ var FL = (function () {
     tela.querySelectorAll('.fl-nodo').forEach(function (el) { el.classList.toggle('fl-scelto', +el.dataset.id === id); });
     disegnaArchi();
     if (id === null) { pannelloVuoto(); return; }
-    var n = nodo(id), d = n.dati, html = '<h3><span><span aria-hidden="true">' + ICONE[n.tipo] + '</span> ' + NOMI[n.tipo] + (id ? ' #' + id : '') + '</span>' + (id ? ' <button type="button" class="fl-elimina" data-elimina="' + id + '" data-conferma="Togliere questo blocco dalla tela, con i suoi collegamenti?" data-conferma-ok="Togli il blocco" data-conferma-pericolo>Togli il blocco</button>' : '') + '</h3>';
+    var n = nodo(id), d = n.dati, html = '<h3><span><span aria-hidden="true">' + (ICONE[n.tipo] || '?') + '</span> ' + (NOMI[n.tipo] || 'Azione di una funzione spenta') + (id ? ' #' + id : '') + '</span>' + (id ? ' <button type="button" class="fl-elimina" data-elimina="' + id + '" data-conferma="Togliere questo blocco dalla tela, con i suoi collegamenti?" data-conferma-ok="Togli il blocco" data-conferma-pericolo>Togli il blocco</button>' : '') + '</h3>';
     var tempoCampo = function (et, min, minimo, aiuto) { var u = unita(min || minimo); return '<label for="fp-n">' + et + '</label><div class="fl-tempo"><input type="number" min="' + minimo + '" id="fp-n" value="' + (min ? u.n : 0) + '" aria-label="' + et + ': quanti"><select id="fp-u" aria-label="' + et + ': unità">' + opzUnita(min ? u.u : 1440) + '</select></div>' + (aiuto ? '<p class="hint">' + aiuto + '</p>' : ''); };
     switch (n.tipo) {
       case 'innesco': html += '<p class="hint">Il punto di partenza. Gli inneschi si scelgono a sinistra, nella scheda Inneschi. Tira dal pallino "Poi" al primo blocco.</p>'; break;
@@ -336,7 +342,19 @@ var FL = (function () {
         html += tempoCampo('Aspetta una reazione per', d.ascolto, 0, 'Con 0 l\'email prosegue subito dall\'uscita "Subito dopo". Con un tempo, resta in ascolto: appena la persona apre o clicca parte da "Se apre" o "Se clicca"; passato il tempo senza niente, da "Se non fa niente" (o da "Subito dopo" se quella è libera).');
         break;
     }
+    if (EXTRA[n.tipo]) {
+      var ex = EXTRA[n.tipo];
+      if (ex.descrizione) html += '<p class="hint">' + h(ex.descrizione) + '</p>';
+      Object.keys(ex.campi).forEach(function (k) {
+        var c = ex.campi[k], id = 'fp-x-' + k, v = d[k] == null ? '' : d[k];
+        var dentro = c.t === 'scelta' ? '<select id="' + id + '" data-extra="' + h(k) + '">' + opz(c.o, v) + '</select>'
+          : c.t === 'numero' ? '<input type="number" id="' + id + '" data-extra="' + h(k) + '" min="' + c.min + '" max="' + c.max + '" value="' + h(v) + '">'
+          : '<input type="text" id="' + id + '" data-extra="' + h(k) + '" maxlength="500" value="' + h(v) + '">';
+        html += campo(id, h(c.e), dentro, c.a ? h(c.a) : '');
+      });
+    } else if (!ICONE[n.tipo]) html += '<p class="hint">Questo blocco viene da una funzione che adesso è spenta (Impostazioni, Addon): chi arriva qui lo salta. Riaccendila, oppure togli il blocco.</p>';
     pannello.innerHTML = html;
+    if (EXTRA[n.tipo]) pannello.querySelectorAll('[data-extra]').forEach(function (el) { el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () { var k = el.getAttribute('data-extra'), c = EXTRA[n.tipo].campi[k]; d[k] = c.t === 'numero' ? (parseInt(el.value || '0', 10) || 0) : (c.t === 'scelta' && /^\d+$/.test(el.value) ? +el.value : el.value); disegna(); }); });
     var b = pannello.querySelector('[data-elimina]'); if (b) b.addEventListener('click', function () { elimina(+b.dataset.elimina); });
     var leggi = function (sel, ev, f) { var el = pannello.querySelector(sel); if (el) el.addEventListener(ev, function () { f(el); disegna(); }); };
     if (pannello.querySelector('#fp-n')) {

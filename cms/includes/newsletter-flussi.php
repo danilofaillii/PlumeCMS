@@ -33,6 +33,44 @@ function nl_inneschi_nomi(): array {
     return $n;
 }
 
+/**
+ * 2.49.0: gli inneschi degli addon che hanno un id (la scelta di automazioni_inneschi_cosa: per il CRM la fase della trattativa,
+ * l'esito del compito, la soglia del punteggio). Filtro automazioni_inneschi_con_id: un elenco di tipi. Senza, l'id torna 0.
+ */
+function nl_inneschi_con_id(): array {
+    static $n = null;
+    if ($n !== null) return $n;
+    $n = [];
+    if (function_exists('cms_filtro')) {
+        try { $x = cms_filtro('automazioni_inneschi_con_id', []); } catch (Throwable $e) { error_log('automazioni_inneschi_con_id: ' . $e->getMessage()); $x = []; }
+        foreach (is_array($x) ? $x : [] as $t) if (is_string($t) && preg_match('/^[a-z][a-z0-9_]{1,19}$/', $t)) $n[] = $t;
+    }
+    return $n;
+}
+
+/**
+ * 2.49.0: le azioni degli addon accesi sulla tela (filtro automazioni_azioni). Ogni voce: tipo => ['nome', 'icona' (un
+ * carattere), 'descrizione', 'campi' => [chiave => ['etichetta', 'tipo' => scelta|testo|numero, 'opzioni', 'min', 'max',
+ * 'predefinito', 'aiuto']], 'valida' => fn(array $dati): string (errore, '' se va), 'esegui' => fn(array $f, array $nodo,
+ * int $iscritto): string (la riga del registro)]. Un'azione ha sempre la sola uscita "Poi". Il tipo è "parola_parola": un blocco
+ * salvato resta sulla tela anche con l'addon spento (nl_tipo_esterno) e, nel giro, si salta con una riga nel registro.
+ */
+function nl_azioni_extra(): array {
+    static $a = null;
+    if ($a !== null) return $a;
+    $a = [];
+    if (function_exists('cms_filtro')) {
+        try { $x = cms_filtro('automazioni_azioni', []); } catch (Throwable $e) { error_log('automazioni_azioni: ' . $e->getMessage()); $x = []; }
+        foreach (is_array($x) ? $x : [] as $t => $v) if (is_string($t) && nl_tipo_esterno($t) && is_array($v) && is_string($v['nome'] ?? null) && is_callable($v['esegui'] ?? null)) $a[$t] = $v;
+    }
+    return $a;
+}
+
+/** Un tipo di blocco che viene da un addon (non è del nucleo e ha la forma "parola_parola"). */
+function nl_tipo_esterno(string $t): bool {
+    return !array_key_exists($t, NL_USCITE) && (bool)preg_match('/^[a-z]+_[a-z0-9_]{1,30}$/', $t);
+}
+
 /** Le condizioni di un bivio. 'id' dice cosa chiede la seconda casella: una lista, un'email del flusso, un numero di giorni. */
 const NL_CONDIZIONI = [
     'in_lista' => ['Sta in una lista', 'lista'], 'non_in_lista' => ['Non sta in una lista', 'lista'],
@@ -360,7 +398,7 @@ function nl_inneschi_validi($in): array {
         if (!is_array($x) || !isset(nl_inneschi_nomi()[$t = (string)($x['tipo'] ?? '')])) continue;
         $id = max(-365, min(3650, (int)($x['id'] ?? 0)));
         $attr = $t === 'anniversario' && preg_match('/^[A-Z0-9_]{1,50}$/', (string)($x['attr'] ?? '')) ? (string)$x['attr'] : '';
-        if (!in_array($t, ['lista', 'lista_tolto', 'form', 'apertura', 'clic', 'inattivo', 'anniversario', 'test'], true)) $id = 0;
+        if (!in_array($t, ['lista', 'lista_tolto', 'form', 'apertura', 'clic', 'inattivo', 'anniversario', 'test'], true) && !in_array($t, nl_inneschi_con_id(), true)) $id = 0;
         if ($t === 'anniversario') $id = max(0, min(365, $id));
         // 2.22.0: "Completa un test": id del test e, facoltativo, il risultato (f:<fascia>, a:<area>:<fascia>, p:<profilo>, r:<regola>).
         if ($t === 'test') { $id = max(0, min(999999999, (int)($x['id'] ?? 0))); $attr = preg_match('/^[a-z]:[a-z0-9:]{1,40}$/', (string)($x['esito'] ?? '')) ? (string)$x['esito'] : ''; }
@@ -432,6 +470,7 @@ function nl_uscite(array $n): array {
         foreach ($n['dati']['rami'] as $i => $p) $u["p$i"] = $p . '%';
         return $u;
     }
+    if (nl_tipo_esterno((string)$n['tipo'])) return ['poi' => 'Poi']; // 2.49.0: le azioni degli addon
     return NL_USCITE[$n['tipo']] ?? [];
 }
 
@@ -453,7 +492,7 @@ function newsletter_flusso_grafo_valido($g): array {
         if (!is_array($n)) continue;
         $id = (int)($n['id'] ?? -1);
         $tipo = (string)($n['tipo'] ?? '');
-        if ($id < 0 || $id > 100000 || isset($ids[$id]) || !array_key_exists($tipo, NL_USCITE)) continue;
+        if ($id < 0 || $id > 100000 || isset($ids[$id]) || (!array_key_exists($tipo, NL_USCITE) && !nl_tipo_esterno($tipo))) continue;
         if ($tipo === 'innesco' && $id !== 0) continue;
         if ($tipo !== 'innesco' && $id === 0) continue;
         $d = is_array($n['dati'] ?? null) ? $n['dati'] : [];
@@ -479,7 +518,7 @@ function newsletter_flusso_grafo_valido($g): array {
             'attributo' => ['nome' => preg_match('/^[A-Z0-9_]{1,50}$/', $s('nome', 50)) ? $s('nome', 50) : '', 'valore' => $s('valore', 500)],
             'webhook' => ['url' => $s('url', 500)],
             'tag_aggiungi', 'tag_togli' => ['tag' => array_values(array_unique(array_filter(array_map(fn($v) => is_scalar($v) && preg_match('/^\d{1,9}$/', (string)$v) ? (int)$v : 0, array_slice(is_array($d['tag'] ?? null) ? $d['tag'] : [], 0, 20)))))],
-            default => [],
+            default => nl_tipo_esterno($tipo) ? nl_dati_esterni($d) : [],
         };
         if ($tipo === 'percento' && count($dati['rami']) < 2) $dati['rami'] = [50, 50];
         $ids[$id] = true;
@@ -497,6 +536,18 @@ function newsletter_flusso_grafo_valido($g): array {
         $archi[] = ['da' => $da, 'uscita' => $u, 'a' => $al];
     }
     return ['nodi' => $nodi, 'archi' => $archi];
+}
+
+/** 2.49.0: i dati di un'azione di un addon: al massimo 20 chiavi semplici, ogni valore un numero intero o un testo di 500 caratteri. */
+function nl_dati_esterni(array $d): array {
+    $out = [];
+    foreach (array_slice($d, 0, 20, true) as $k => $v) {
+        if (!is_string($k) || !preg_match('/^[a-z][a-z0-9_]{0,19}$/', $k)) continue;
+        if (is_bool($v)) $out[$k] = (int)$v;
+        elseif (is_int($v) || is_float($v)) $out[$k] = max(-1000000000, min(1000000000, (int)$v));
+        elseif (is_string($v)) $out[$k] = mb_substr(trim($v), 0, 500);
+    }
+    return $out;
 }
 
 /** I campi del passo Email arrivati con la 2.15.0. Un'email di prima non li ha: valgono i predefiniti, e l'email resta quella di prima. */
@@ -648,6 +699,13 @@ function newsletter_flusso_salva(int $id, array $d): int {
                 $e = nl_aut_webhook_controlla($dn['url'], true);
                 if ($e['errore'] !== '') throw new RuntimeException("Il webhook $dove: " . $e['errore']);
                 break;
+            default:
+                // 2.49.0: le azioni degli addon (CRM: crea un compito, crea o sposta una trattativa).
+                if (nl_tipo_esterno((string)$n['tipo'])) {
+                    $az = nl_azioni_extra()[$n['tipo']] ?? null;
+                    if (!$az) throw new RuntimeException("Il blocco $dove viene da una funzione che adesso è spenta (Impostazioni, Addon): riaccendila, oppure togli il blocco.");
+                    if (is_callable($az['valida'] ?? null)) { $e = ($az['valida'])($dn); if (is_string($e) && $e !== '') throw new RuntimeException("Il blocco $dove: $e"); }
+                }
         }
         unset($dn);
     }
@@ -1075,6 +1133,16 @@ function nl_corso_scorri(array $f, array $r, array &$conto, array &$log, bool $s
                 nl_registro($fid, $corso, $iscritto, $nodoId, 'azione', !$nomiT ? 'i tag non ci sono più: niente da fare' : (($nodo['tipo'] === 'tag_aggiungi' ? ($n ? 'tag aggiunti: ' : 'aveva già i tag: ') : ($n ? 'tag tolti: ' : 'non aveva i tag: ')) . implode(', ', $nomiT)));
                 if (!$vai('poi')) return;
                 continue 2;
+            default:
+                // 2.49.0: un'azione di un addon (CRM). Con l'addon spento il blocco si salta, con una riga nel registro.
+                if (nl_tipo_esterno((string)$nodo['tipo'])) {
+                    $az = nl_azioni_extra()[$nodo['tipo']] ?? null;
+                    try { $testo = $az ? (string)($az['esegui'])($f, $nodo, $iscritto) : 'azione di una funzione spenta: saltata'; }
+                    catch (Throwable $e) { $testo = 'azione non riuscita: ' . mb_substr($e->getMessage(), 0, 150); error_log('automazioni, azione ' . $nodo['tipo'] . ': ' . $e->getMessage()); }
+                    nl_registro($fid, $corso, $iscritto, $nodoId, 'azione', $testo);
+                    if (!$vai('poi')) return;
+                    continue 2;
+                }
         }
         // Email.
         if ($soloAzioni) { nl_registro($fid, $corso, $iscritto, $nodoId, 'email', 'non mandata: non è iscritto'); if (!$vai('poi')) return; continue; }

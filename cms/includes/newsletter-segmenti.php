@@ -55,6 +55,27 @@ function nl_seg_tracciati(): string {
     return $c ? 'i.tracciamento = 1 AND ' : '';
 }
 
+/**
+ * 2.49.0: i campi delle condizioni che danno gli addon accesi (filtro segmenti_campi; il CRM: fase, commerciale, azienda,
+ * punteggio, trattativa aperta, valore). Ogni voce: chiave => ['gruppo', 'etichetta', 'tipo' (category, float, boolean, text),
+ * 'opzioni' (id => nome, per category), 'sql' => fn(array $condizione, array &$par): string]. Nelle regole il campo è "x:chiave";
+ * l'SQL lo scrive l'addon con i valori come parametri. Con l'addon spento la condizione non vale per nessuno (0).
+ */
+function nl_seg_campi_extra(): array {
+    static $c = null;
+    if ($c !== null) return $c;
+    $c = [];
+    if (function_exists('cms_filtro')) {
+        try { $x = cms_filtro('segmenti_campi', []); } catch (Throwable $e) { error_log('segmenti_campi: ' . $e->getMessage()); $x = []; }
+        foreach (is_array($x) ? $x : [] as $k => $v) {
+            if (!is_string($k) || !preg_match('/^[a-z][a-z0-9_]{1,30}$/', $k) || !is_array($v) || !is_callable($v['sql'] ?? null)) continue;
+            if (!in_array($v['tipo'] ?? '', ['category', 'float', 'boolean', 'text'], true)) continue;
+            $c['x:' . $k] = $v + ['gruppo' => 'Altro', 'etichetta' => $k, 'opzioni' => []];
+        }
+    }
+    return $c;
+}
+
 function newsletter_segmenti_schema(): void {
     static $fatto = false;
     if ($fatto) return;
@@ -142,6 +163,7 @@ function newsletter_regole_campi(bool $flusso = false): array {
         'form' => ['Form', 'Form inviato', 'form'],
     ];
     if ($flusso) $c['flusso_email'] = ['Questa automazione', 'Email di questa automazione', 'flusso_email'];
+    foreach (nl_seg_campi_extra() as $k => $v) $c[$k] = [(string)$v['gruppo'], (string)$v['etichetta'], (string)$v['tipo']]; // 2.49.0: gli addon (CRM)
     return $c;
 }
 
@@ -154,6 +176,8 @@ function newsletter_regole_definizione(int $segmentoEscluso = 0): array {
         if (str_starts_with($k, 'attr:')) {
             $a = newsletter_attributi()[substr($k, 5)];
             if ($a['opzioni']) $d['o'] = array_map(fn($x) => newsletter_4byte_fuori((string)$x), $a['opzioni']);
+        } elseif (str_starts_with($k, 'x:') && $tipo === 'category') {
+            $d['o'] = array_map('strval', (array)(nl_seg_campi_extra()[$k]['opzioni'] ?? [])) ?: new stdClass();
         }
         $campi[$k] = $d;
     }
@@ -236,6 +260,33 @@ function newsletter_condizione_valida($c, array $campi, array $ctx) {
         $v = is_array($v) ? $v : [$v];
         return array_values(array_unique(array_filter(array_map('nl_seg_int', array_slice($v, 0, $max)), fn($x) => $x > 0)));
     };
+    if (str_starts_with($campo, 'x:')) {
+        // 2.49.0: un campo di un addon: i valori nel loro tipo, le opzioni solo fra quelle che l'addon dà.
+        if (in_array($op, ['vuoto', 'pieno', 'si', 'no'], true)) return $out;
+        if ($tipo === 'category') {
+            $opz = (array)(nl_seg_campi_extra()[$campo]['opzioni'] ?? []);
+            $v = array_values(array_filter($ids($c['valore'] ?? [], 200), fn($x) => isset($opz[$x])));
+            if (!$v) return 'scegli almeno un\'opzione.';
+            $out['valore'] = $v;
+            return $out;
+        }
+        $leggiX = function ($v) use ($tipo) {
+            if (!is_scalar($v) || trim((string)$v) === '') return null;
+            if ($tipo === 'text') return newsletter_testo_pulito((string)$v, 500);
+            $t = str_replace(',', '.', trim((string)$v));
+            return is_numeric($t) && abs((float)$t) < 1e12 ? (float)$t : null;
+        };
+        $v = $leggiX($c['valore'] ?? null);
+        if ($v === null) return $tipo === 'float' ? 'scrivi il numero.' : 'scrivi il valore.';
+        $out['valore'] = $v;
+        if ($op === 'fra') {
+            $v2 = $leggiX($c['valore2'] ?? null);
+            if ($v2 === null) return 'scrivi anche il secondo valore.';
+            if ($v2 < $v) [$v, $v2] = [$v2, $v];
+            $out['valore'] = $v; $out['valore2'] = $v2;
+        }
+        return $out;
+    }
     if (str_starts_with($campo, 'attr:')) {
         $a = newsletter_attributi()[substr($campo, 5)];
         if (in_array($op, ['vuoto', 'pieno', 'mese_corrente', 'si', 'no'], true)) return $out;
@@ -378,6 +429,12 @@ function nl_seg_condizione_sql(array $c, array &$par, array $ctx): string {
     $op = $c['op'];
     $ev = tbl('newsletter_eventi'); $co = tbl('newsletter_coda'); $il = tbl('newsletter_iscritti_liste');
     if (str_starts_with($c['campo'], 'attr:')) return nl_seg_attributo_sql($c, $par);
+    if (str_starts_with($c['campo'], 'x:')) { // 2.49.0: un campo di un addon (CRM): l'SQL lo scrive l'addon, con i valori come parametri
+        $x = nl_seg_campi_extra()[$c['campo']] ?? null;
+        if (!$x) return '0';
+        try { $sql = (string)($x['sql'])($c, $par); } catch (Throwable $e) { error_log('segmenti_campi ' . $c['campo'] . ': ' . $e->getMessage()); return '0'; }
+        return $sql !== '' ? $sql : '0';
+    }
     switch ($c['campo']) {
         case 'stato':
             return ['iscritto' => "i.stato = 'attivo'", 'non_iscritto' => "i.stato <> 'attivo'", 'in_attesa' => "i.stato = 'in_attesa'"][$op];

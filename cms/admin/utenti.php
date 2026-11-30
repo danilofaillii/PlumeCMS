@@ -10,6 +10,12 @@ $adminTitle = 'Utenti';
 $io = current_user();
 $sonoAdmin = ($io['role'] ?? 'admin') === 'admin';
 const UTENTI_RUOLI = ['admin' => 'Amministratore', 'editor' => 'Redattore'];
+// 2.49.0: i ruoli degli addon accesi (filtro utenti_ruoli: il CRM aggiunge "Commerciale"). Un ruolo di un addon spento resta
+// all'utente che lo ha (si vede, non si sceglie per gli altri): mai un salvataggio che lo cambi in Amministratore senza volerlo.
+$ruoliUt = UTENTI_RUOLI;
+try { foreach ((array)cms_filtro('utenti_ruoli', []) as $k => $v) if (is_string($k) && preg_match('/^[a-z][a-z0-9_]{1,18}$/', $k) && !isset($ruoliUt[$k]) && is_string($v)) $ruoliUt[$k] = $v; } catch (Throwable $e) { error_log('utenti_ruoli: ' . $e->getMessage()); }
+$ruoliAiuto = '';
+try { $ruoliAiuto = trim(implode(' ', array_filter((array)cms_filtro('utenti_ruoli_aiuto', []), 'is_string'))); } catch (Throwable $e) {}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -37,7 +43,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nome = trim((string)($_POST['username'] ?? ''));
             $email = trim((string)($_POST['email'] ?? ''));
             $mostrato = mb_substr(trim((string)($_POST['display_name'] ?? '')), 0, 200) ?: $nome; // audit 2026-11: oltre 200 caratteri MySQL rispondeva "SQLSTATE[22001] Data too long"
-            $ruolo = isset(UTENTI_RUOLI[$_POST['role'] ?? '']) ? $_POST['role'] : 'editor';
+            $ruoloPrima = '';
+            if ($id) { $rp = db()->prepare('SELECT role FROM ' . tbl('users') . ' WHERE id = ?'); $rp->execute([$id]); $ruoloPrima = (string)$rp->fetchColumn(); }
+            $ruoloIn = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
+            $ruolo = isset($ruoliUt[$ruoloIn]) || ($ruoloIn !== '' && $ruoloIn === $ruoloPrima) ? $ruoloIn : 'editor';
             $p1 = (string)($_POST['password'] ?? ''); $p2 = (string)($_POST['password2'] ?? '');
             if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $nome)) throw new RuntimeException('Nome utente: da 3 a 50 caratteri, solo lettere, numeri, punto, trattino.');
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Email non valida.');
@@ -87,6 +96,7 @@ $utenti = db()->query('SELECT id, username, email, display_name, role, last_logi
 $sessioniPer = [];
 foreach (db()->query('SELECT utente_id, COUNT(*) n FROM ' . tbl('sicurezza_sessioni') . ' GROUP BY utente_id')->fetchAll() as $r) $sessioniPer[(int)$r['utente_id']] = (int)$r['n'];
 $modifica = isset($_GET['modifica']) ? array_values(array_filter($utenti, fn($u) => (int)$u['id'] === (int)$_GET['modifica']))[0] ?? null : null;
+if ($modifica && !isset($ruoliUt[$modifica['role']])) $ruoliUt[$modifica['role']] = ucfirst((string)$modifica['role']) . ' (la sua funzione è spenta)';
 require_once __DIR__ . '/includes/admin-header.php';
 ?>
 <link rel="stylesheet" href="<?= pannello_file('assets/css/contenuti.css') ?>">
@@ -100,8 +110,8 @@ require_once __DIR__ . '/includes/admin-header.php';
       <label>Email</label><input type="text" name="email" value="<?= h($modifica['email'] ?? '') ?>" required>
       <label>Nome mostrato</label><input type="text" name="display_name" maxlength="200" value="<?= h($modifica['display_name'] ?? '') ?>">
       <label>Ruolo</label>
-      <select name="role"><?php foreach (UTENTI_RUOLI as $k => $n): ?><option value="<?= $k ?>" <?= ($modifica['role'] ?? 'editor') === $k ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?></select>
-      <div class="hint">Il redattore scrive e pubblica; non vede utenti, impostazioni, aggiornamenti e SQL.</div>
+      <select name="role"><?php foreach ($ruoliUt as $k => $n): ?><option value="<?= h($k) ?>" <?= ($modifica['role'] ?? 'editor') === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
+      <div class="hint">Il redattore scrive e pubblica; non vede utenti, impostazioni, aggiornamenti e SQL.<?= $ruoliAiuto !== '' ? ' ' . h($ruoliAiuto) : '' ?></div>
       <label><?= $modifica ? 'Nuova password (vuota = resta quella)' : 'Password (almeno 12 caratteri)' ?></label><input type="password" name="password" autocomplete="new-password" <?= $modifica ? '' : 'required' ?>>
       <label>Ripeti la password</label><input type="password" name="password2" autocomplete="new-password">
       <div style="display:flex;gap:.5rem;margin-top:.8rem"><button class="btn btn-primary btn-sm" <?= $sonoAdmin ? '' : 'disabled' ?>><?= $modifica ? 'Salva' : 'Aggiungi' ?></button><?php if ($modifica): ?><a class="btn btn-secondary btn-sm" href="utenti.php">Annulla</a><?php endif; ?></div>
@@ -118,7 +128,7 @@ require_once __DIR__ . '/includes/admin-header.php';
               <?php if ($sonoAdmin && (int)$u['id'] !== (int)$io['id']): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="elimina"><input type="hidden" name="id" value="<?= $u['id'] ?>"><button type="submit" class="ct-rosso" data-conferma="Eliminare l'accesso di <?= h(($u['username'])) ?>?">Elimina</button></form><?php endif; ?>
             </div></td>
           <td class="ct-muto"><?= h($u['email']) ?></td>
-          <td class="ct-muto"><?= UTENTI_RUOLI[$u['role']] ?? h($u['role']) ?></td>
+          <td class="ct-muto"><?= h($ruoliUt[$u['role']] ?? ucfirst((string)$u['role'])) ?></td>
           <td class="ct-muto ct-quando"><?= $u['last_login'] ? h(utenti_quando((string)$u['last_login'])) : 'mai' ?></td>
           <td class="ct-muto"><?= !empty($u['totp_attivo']) ? '<span class="badge badge-published">attivo</span>' : 'no' ?>
             <?php if ($sonoAdmin && !empty($u['totp_attivo']) && (int)$u['id'] !== (int)$io['id']): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="azzera_2fa"><input type="hidden" name="id" value="<?= $u['id'] ?>"><button type="submit" class="ct-rosso" data-conferma="Azzerare il secondo fattore di questo utente? Serve se ha perso il telefono.">azzera</button></form><?php endif; ?></td>

@@ -305,6 +305,13 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
 </div>
 <?php endif; ?>
 
+<?php
+// 2.49.0: i riquadri degli addon in cima alla dashboard (CRM: i miei compiti di oggi). HTML già con l'escape, scritto dall'addon.
+$riquadriModuli = [];
+try { $riquadriModuli = array_filter((array)cms_filtro('dashboard_riquadri', []), 'is_string'); } catch (Throwable $e) { error_log('dashboard, riquadri degli addon: ' . $e->getMessage()); }
+foreach ($riquadriModuli as $_rq) echo $_rq;
+unset($_rq);
+?>
 <div class="db-griglia">
   <div class="db-scatola">
     <h3>Contenuti <a href="contenuti.php?tipo=articoli">tutti</a></h3>

@@ -103,7 +103,8 @@ if (!$sonoAdminMenu) {
     $_menuPuo = function (string $url): bool {
         $pag = basename((string)parse_url($url, PHP_URL_PATH));
         parse_str((string)parse_url($url, PHP_URL_QUERY), $q);
-        return auth_redattore_puo($pag, (string)($q['tipo'] ?? ''));
+        if ($pag === 'index.php' && auth_ruolo() !== 'editor') return false; // 2.49.0: un ruolo di un addon non ha la dashboard
+        return auth_puo($pag, (string)($q['tipo'] ?? ''), $q); // 2.49.0: anche i ruoli degli addon (Commerciale del CRM)
     };
     $_menuFiltrato = [];
     foreach ($menu as $_menuVoce) {
