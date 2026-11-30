@@ -8557,7 +8557,7 @@ la console, non nasconderla.
 | `prove/prova-sito-plumecms.js` | dalla 2.47.0: i due zip della console nel Download, nessuna pagina li mostra, la serie della console risponde, lo zip si scarica con noindex, la domanda "Posso installare Hubble sul mio server?" |
 | `prove/hubble-console-cli.php accendi` | scrive anche `CMS_HUBBLE_CONSOLE_PROVA` nel config: le prove della console (59.18) si fanno con lo zip della console |
 | gruppo 60 di `tools/sicurezza-prova.js` | `CMS_HUBBLE_LOCALE` con `hubble.esempio.invalid:443`, che per la prova vale come console ufficiale; i codici cattivi ora possono essere rifiutati anche con "non viene dalla console ufficiale" |
-| gruppo 65 di `tools/sicurezza-prova.js` | attacchi alla regola della console ufficiale (sotto) |
+| gruppo 65 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-247.js`) | 9 attacchi su un sito normale (sulla console di prova si salta): 16 codici che somigliano alla console ufficiale (sottodominio, credenziali, cartella, porta, http, punto finale, lettere simili, IP), comandi firmati con il segreto di un'altra console (410, niente in coda, non torna collegata), `hubble_post` verso un'altra console, la console accesa da Impostazioni > Addon con un CSRF valido, la cartella messa a mano e accesa (/hubble/ e la registrazione 404, cartella cancellata, carta assente), un collegamento simbolico al posto della cartella (niente cancellato fuori dal sito) |
 
 **Non provato**: hubble.plumecms.it vero (host vero della richiesta, cron vero con `sito_url` scritto), l'aggiornamento automatico vero
 della console dal sito ufficiale (provata la serie chiesta, non lo scaricamento), un hosting dove la cartella dell'addon non si può
