@@ -2,6 +2,12 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.50.0 (30 novembre 2026) - Il CRM scrive, ha il calendario e importa i contatti
+
+Richiesta di Danilo: "procedi con le altre cose del CRM".
+
+- In lavorazione.
+
 ## 2.49.0 (30 novembre 2026) - Il CRM dentro plumeCMS, a doppia mandata con la newsletter
 
 Richiesta di Danilo: "Parti subito con il CRM che dovrà essere legato a doppia mandata con le newsletter."

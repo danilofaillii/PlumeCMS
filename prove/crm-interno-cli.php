@@ -14,6 +14,14 @@
  *   flusso <json>              newsletter_flusso_salva(0, json): l'id o {errore}
  *   conta <json regole>        newsletter_regole_conta: il numero dei contatti, o l'errore
  *   campagna <oggetto> <lista> crea una campagna in bozza verso la lista e la fa partire; l'id
+ * 2.50.0:
+ *   imap <porta> [utente] [password] [cartella]   la casella del CRM verso il server IMAP finto (sicurezza nessuna), accesa
+ *   imap-giro                  un giro della casella (crm_imap_giro); la riga del registro
+ *   imap-cfg                   le impostazioni della casella (senza la password)
+ *   mime <file .eml>           il messaggio letto da crm_mime(): testo, oggetto, mittente, automatica
+ *   spesso                     il giro frequente dell'addon (casella, promemoria, importazioni)
+ *   promemoria                 crm_promemoria_appuntamenti()
+ *   feed <id utente>           il link del calendario personale (creato se manca)
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
@@ -127,6 +135,37 @@ switch ($cmd) {
         // La richiesta di iscrizione con doppia conferma dal modulo della newsletter (l'email con il link va al server finto).
         require_once $dir . '/includes/moduli.php';
         $out = newsletter_richiesta(['email' => $arg[0], 'nome' => $arg[1] ?? '']);
+        break;
+    case 'imap':
+        $crm(); require_once $dir . '/addon/crm/includes/email.php';
+        crm_imap_salva(['host' => '127.0.0.1', 'porta' => (int)$arg[0], 'sicurezza' => 'nessuna', 'utente' => $arg[1] ?? 'casella@crm-prova.it', 'password' => $arg[2] ?? 'Imap-Prova-2026', 'cartella' => $arg[3] ?? 'INBOX', 'acceso' => 1, 'indirizzo' => 'casella@crm-prova.it']);
+        $out = crm_imap_cfg()['acceso'];
+        break;
+    case 'imap-giro':
+        $crm(); require_once $dir . '/addon/crm/includes/email.php';
+        $out = crm_imap_giro();
+        break;
+    case 'imap-cfg':
+        $crm(); require_once $dir . '/addon/crm/includes/email.php';
+        $out = crm_imap_cfg(); $out['password'] = $out['password'] !== '' ? 'cifrata:' . (str_starts_with($out['password'], 'v') ? 'si' : 'no') : '';
+        break;
+    case 'mime':
+        $crm(); require_once $dir . '/addon/crm/includes/mime.php';
+        $m = crm_mime((string)file_get_contents($arg[0]));
+        $out = ['testo' => $m['testo'], 'oggetto' => crm_mime_testo_h(crm_mime_h($m['h'], 'subject')), 'da' => crm_mime_indirizzo(crm_mime_h($m['h'], 'from')), 'automatica' => crm_mime_automatica($m['h']), 'allegati' => $m['allegati'], 'citazione' => crm_mime_citazione($m['testo'])];
+        break;
+    case 'spesso':
+        $crm();
+        $m = cms_modulo('crm');
+        $out = $m && isset($m['cron_spesso']['CRM']) ? ($m['cron_spesso']['CRM'])() : 'addon spento';
+        break;
+    case 'promemoria':
+        $crm(); require_once $dir . '/addon/crm/includes/calendario.php';
+        $out = crm_promemoria_appuntamenti();
+        break;
+    case 'feed':
+        $crm(); require_once $dir . '/addon/crm/includes/calendario.php';
+        $out = crm_calendario_link((int)$arg[0]) ?: crm_calendario_rigenera((int)$arg[0]);
         break;
     default:
         fwrite(STDERR, "comando sconosciuto\n"); exit(2);

@@ -161,7 +161,7 @@ function crm_importa_righe(array $imp, int $da = 0): Generator {
         if (!is_array($r)) continue;
         $v = [];
         foreach ($imp['mappatura'] as $i => $c) if ($c !== '') $v[$c] = trim((string)($r[$i] ?? ''));
-        yield [$n, $v];
+        yield [$n + 1, $v]; // il numero di riga del foglio di calcolo: la riga 1 è quella dei nomi delle colonne
     }
     fclose($h);
 }
