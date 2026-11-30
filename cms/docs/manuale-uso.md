@@ -6628,14 +6628,17 @@ carica mai il pacchetto unico.
 
 ### La pagina di presentazione
 
-Chi apre **/hubble/** senza essere entrato vede la presentazione della console: cosa fa Hubble, cosa vuol dire un sito con il
-bordo rosso, l'esempio di un tecnico con tre siti, come si collega un sito in tre passi, il rapporto del mese, "Gratis fino a 3
-siti" e le domande frequenti, con quattro schermate vere della console.
+Chi apre **/hubble/** senza essere entrato vede la presentazione della console, con lo stesso aspetto del sito di plumeCMS (fondo
+blu notte, titoli grandi, schermate in una finestra di vetro): in cima "Tutti i tuoi siti, in un solo posto" con la schermata
+della console, poi quattro numeri (un controllo ogni 5 minuti, 6 semafori per sito, 3 siti gratis, 1 rapporto al mese), cosa fa
+Hubble, cosa vuol dire un sito con il bordo rosso, la mattina di un tecnico con tre siti, come si collega un sito in tre passi, il
+rapporto del mese, "Gratis fino a 3 siti" e le domande frequenti, con quattro schermate vere della console. L'aspetto non cambia con
+il tema del sito che fa da console.
 
 1. Apri **/hubble/** da una finestra in cui non sei entrato (per esempio in incognito).
 2. In cima e in fondo ci sono **Crea un account gratuito** (per chi comincia) e **Accedi alla tua area** (per chi ha già
    l'account).
-3. Se sei già entrato, la stessa pagina si apre da **/hubble/cos-e/**: in cima trovi **Vai ai tuoi siti**.
+3. Se sei già entrato, la stessa pagina si apre da **/hubble/cos-e/**: in cima trovi la barra della console e **Vai ai tuoi siti**.
 
 Nella pagina non ci sono prezzi: oltre i 3 siti gratuiti si chiedono dalla console.
 

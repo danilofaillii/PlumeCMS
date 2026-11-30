@@ -2,6 +2,28 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.48.0 (30 novembre 2026) - Hubble nella home di plumeCMS e la presentazione della console rifatta
+
+Due richieste di Danilo: "aggiungiamo Hubble all'home page di plumecms" e "lavoriamo anche all'home page di hubble".
+
+- **La presentazione della console** (`/hubble/` per chi non è entrato e `/hubble/cos-e/`) è rifatta nella lingua del sito di
+  plumeCMS e delle aperture: fondo blu notte con aloni viola e ciano, occhiello ciano, titoli grandi maiuscoli con la parte in
+  evidenza sfumata, la schermata della console in una finestra di vetro in bianco e nero con il velo ciano-viola, riquadri di vetro.
+  Contenuti di prima ma più visivi e con meno testo: quattro numeri in evidenza (un controllo ogni 5 minuti, 6 semafori per sito,
+  3 siti gratis, 1 rapporto al mese), dodici riquadri brevi, il bordo rosso con categoria, gravità e cosa fare, la mattina di Marco in
+  tre momenti, i tre passi con i numeri grandi, le schermate del rapporto grandi, "Gratis fino a 3 siti" con il 3 grande, le domande, e i
+  due pulsanti anche in fondo. I colori sono fissati nella pagina (`.hcp` in `addon/hubble/assets/hubble.css`): l'aspetto è lo stesso
+  con qualunque tema del sito che fa da console. Niente JavaScript, niente movimento obbligato; contrasto dei testi almeno 4,5; nessuno
+  scorrimento di lato a 1280, 768 e 390 px. Il resto della console (area del tecnico e del cliente, pannello) non cambia aspetto.
+- `hc_barra()` (barra della console e striscia della scadenza) separata da `hc_riquadro()`: la usa anche la presentazione per chi è
+  entrato. `hc_foto()` accetta una classe per la figura. Addon "Hubble, la console" 1.4.0.
+- **Sito di plumeCMS**: nella home la riga verso Hubble sotto la griglia dei sei riquadri diventa una fascia vera (`#hubble`): "Per
+  chi segue più siti", "Tutti i tuoi siti, in un solo posto", quattro punti, "Gratis fino a 3 siti" (nessun prezzo), **Scopri Hubble**
+  verso `/console-hubble/` e **Crea un account gratuito** verso la registrazione della console, con la schermata della console.
+  L'invito finale perde la tinta di fondo (le fasce si alternano). Novità 2.48.0 nella pagina Scarica.
+- Prove: `prove/prova-hubble-245.js` adattata ai testi nuovi, con i controlli dello stile (112), controlli "2.48.0 home" in
+  `prove/prova-sito-plumecms.js`.
+
 ## 2.47.0 (30 novembre 2026) - Hubble solo su hubble.plumecms.it
 
 Decisione di Danilo: "Nessuno deve avere la possibilità di crearsi il proprio hubble. Hubble è solo una prerogativa di plumecms."

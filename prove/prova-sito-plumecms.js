@@ -240,6 +240,7 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
+    if ((([a, b]) => a === 2 && b >= 48 && b < 54)(V.split('.').map(Number))) ok('Scarica (2.48.0): fra le novità Hubble che si presenta meglio', r && r.voci.some(x => /^2\.48\.0: Hubble si presenta meglio/.test(x)), r && r.voci);
     if ((([a, b]) => a === 2 && b >= 47 && b < 53)(V.split('.').map(Number))) ok('Scarica (2.47.0): fra le novità Hubble solo su hubble.plumecms.it', r && r.voci.some(x => /^2\.47\.0: Hubble solo su hubble\.plumecms\.it/.test(x)), r && r.voci);
     // 2.39.2: con sei novità mostrate la 2.36.0 esce dall'elenco dalla 2.39.2 in poi.
     if ((([a, b, c]) => a === 2 && b >= 36 && (b < 39 || (b === 39 && c <= 1)))(V.split('.').map(Number))) ok('Scarica (2.36.0): fra le novità le pagine per zona senza limite', r && r.voci.some(x => /^2\.36\.0: Pagine per zona senza limite/.test(x)), r && r.voci);
@@ -258,7 +259,7 @@ async function contrastoParole(pg) {
     // 2.47.0: con sei novità mostrate la 2.41.2 esce dall'elenco dalla 2.47.0.
     if ((([a, b, c]) => a === 2 && (b > 41 || (b === 41 && c >= 2)) && b < 47)(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     // 2.42.0: con sei novità mostrate la 2.40.1 esce dall'elenco.
-    if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
+    if ((([a, b]) => (a === 2 && b >= 42 && b < 48))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
     // 2.45.0: con sei novità mostrate la 2.40.4 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 45))(V.split('.').map(Number))) ok('Scarica (2.45.0): fra le novità la console che dice cosa sistemare', r && r.voci.some(x => /^2\.45\.0: La console dei siti dice cosa sistemare/.test(x)), r && r.voci);
     if ((([a, b]) => a > 2 || (a === 2 && b >= 46))(V.split('.').map(Number))) ok('Scarica (2.46.0): fra le novità più siti anche per un periodo', r && r.voci.some(x => /^2\.46\.0: Più siti anche per un periodo/.test(x)), r && r.voci);
@@ -448,7 +449,27 @@ async function contrastoParole(pg) {
     await telH.close();
     if (conHome) {
       await v.goto(B + '/', { waitUntil: 'networkidle' });
-      ok('2.44.0 Hubble: la home rimanda alla pagina con una riga, la griglia resta di sei', await v.locator('.ed-pagina a[href$="/console-hubble/"]').count() >= 1 && await v.locator('.ed-pagina .ed-w-riquadro_icona').count() === 6);
+      ok('2.44.0 Hubble: la home rimanda alla pagina, la griglia resta di sei', await v.locator('.ed-pagina a[href$="/console-hubble/"]').count() >= 1 && await v.locator('.ed-pagina .ed-w-riquadro_icona').count() === 6);
+      // 2.48.0, richiesta di Danilo: "aggiungiamo Hubble all'home page di plumecms". Una fascia vera (#hubble) al posto della riga.
+      const fh = v.locator('#hubble');
+      ok('2.48.0 home: la fascia di Hubble c\'è, una sola, con occhiello e titolo', await fh.count() === 1 && /Per chi segue più siti/i.test(await fh.locator('.ed-w-titolo').first().textContent()) && /Tutti i tuoi siti/i.test(await fh.locator('h2').first().textContent()));
+      const th = ((await fh.textContent()) || '').replace(/\s+/g, ' ');
+      ok('2.48.0 home: i quattro punti (aggiornamenti di notte, bordo rosso, rapporto del mese con il logo, cliente in sola lettura) e "Gratis fino a 3 siti"',
+        /Aggiornamenti anche di notte/.test(th) && /bordo rosso/i.test(th) && /rapporto del mese/i.test(th) && /logo/.test(th) && /sola lettura/.test(th) && /Gratis fino a 3 siti/.test(th) && await fh.locator('li').count() >= 4, th.slice(0, 300));
+      ok('2.48.0 home: nella fascia nessun prezzo', !/€|\beuro\b|prezz|al mese,|abbonament|\/mese/i.test(th));
+      ok('2.48.0 home: pulsante viola "Scopri Hubble" verso /console-hubble/', await fh.locator('a.btn-viola[href$="/console-hubble/"]', { hasText: 'Scopri Hubble' }).count() === 1);
+      ok('2.48.0 home: pulsante a filo "Crea un account gratuito" verso la registrazione della console', await fh.locator('a.btn-filo[href="https://hubble.plumecms.it/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() === 1);
+      const imgH = await fh.locator('img').first().evaluate(async i => { i.scrollIntoView(); if (!i.complete) await new Promise(r => { i.onload = r; i.onerror = r; setTimeout(r, 5000); }); return [i.getAttribute('src'), i.complete, i.naturalWidth, (i.getAttribute('alt') || '').length]; }).catch(() => null);
+      ok('2.48.0 home: la schermata della console si carica, con un alt', imgH && /console-elenco/.test(imgH[0]) && imgH[1] && imgH[2] > 0 && imgH[3] > 20, imgH);
+      ok('2.48.0 home: la riga vecchia sotto la griglia non c\'è più', !/Segui i siti dei tuoi clienti\? Con Hubble/.test((await v.locator('body').textContent()) || ''));
+      for (const larg of [768, 390]) {
+        const ph = await (await br.newContext({ viewport: { width: larg, height: 844 }, isMobile: larg < 500 })).newPage();
+        await ph.goto(B + '/', { waitUntil: 'networkidle' });
+        await ph.locator('#hubble').scrollIntoViewIfNeeded().catch(() => {});
+        const misure = await ph.evaluate(() => { const f = document.querySelector('#hubble'); const r = f ? f.getBoundingClientRect() : null; return [document.documentElement.scrollWidth, innerWidth, r ? Math.round(r.right) : -1]; });
+        ok(`2.48.0 home a ${larg} px: la fascia di Hubble senza scorrimento di lato`, misure[0] <= misure[1] && misure[2] <= misure[1], misure);
+        await ph.context().close();
+      }
     }
     await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
     ok('2.44.0 Hubble: in Funzionalità una riga dentro la sicurezza, non un blocco nuovo (dieci caratteristiche)', await v.locator('#sicurezza a[href$="/console-hubble/"]').count() === 1 && await v.locator('#hubble, #console-hubble').count() === 0

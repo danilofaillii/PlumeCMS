@@ -8030,7 +8030,7 @@ rifiutati, nessuna chiamata verso altri indirizzi, un collegamento vecchio a un'
 | `prove/prova-hubble-sito.js` (con `prove/hubble-finta.php`, la console finta; `prove/finto-ufficiale.php`; `prove/smtp-finto.py`; `prove/hubble-cli.php`, che dalla 2.43.0 rifirma i pacchetti finti con `PLUME_FIRMA_CHIAVE`) | firma valida, firma di un'altra chiave, voce cambiata, voce aggiunta, senza firma (manuale con l'avviso; automatico, Installa ora e comando fermi con il motivo nel registro e nell'email); codici sbagliati, scaduti, verso indirizzi non ammessi (senza chiamate); collegamento, segreto cifrato, rapporto con le voci giuste e senza email o IP; statistiche con l'addon acceso; api/hubble.php con firma, orario, sito, tipo, id, corpo, metodo sbagliati e la ripetizione; comandi diretti e nella risposta al rapporto; aggiorna senza firma, con firma (anche con gli automatici spenti), già all'ultima; eventi gravi (PHP in più, noindex); rapporto dal cron; 410; Scollega; telefono |
 | gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |
 
-## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento)
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta)
 
 **Aggancio con `api/hubble.php` del nucleo** (all'unione dei due rami, 29 novembre 2026): il file del nucleo gestisce `azione=comando`
 (lato sito, capitolo 58) e per ogni altra azione chiama `cms_evento('hubble_api', $azione)`; l'addon registra l'evento `hubble_api` in
@@ -8281,21 +8281,45 @@ cron il giorno 1 non passa, recupera), per i siti con l'invio acceso, il tecnico
 `mensile_ultimo` con `UPDATE ... WHERE mensile_ultimo <> ?` (due giri insieme: manda uno) e poi manda il rapporto del mese scorso.
 Una volta per mese per sito. `hubble-console-cli.php mensile <timestamp>` lo prova con un'altra data.
 
-### 59.13 La presentazione (2.45.0)
+### 59.13 La presentazione (2.45.0; rifatta nella 2.48.0)
 
-`/hubble/` per chi non è entrato chiama `hc_pagina_presentazione()` (`pagine.php:959`), che serve anche `/hubble/cos-e/` a tutti
-(rotta nuova di `hc_pagina()`). Chi ha una sessione a metà va prima al codice (`hc_pagina_home()`, `pagine.php:174`). Contenuto: intro,
-pulsanti **Crea un account gratuito** (`/hubble/registrati/`) e **Accedi alla tua area** (`/hubble/accedi/`) in `.hc-cta` in cima e in
-fondo (per chi è entrato: `.hc-gia-dentro` con **Vai ai tuoi siti** e niente pulsanti di registrazione), dodici riquadri "Cosa fa
-Hubble" (`.hc-cosa`), "Quando un sito ha il bordo rosso", l'esempio di Marco (`.hc-storia`), i tre passi (`.hc-tre`), il rapporto del
-mese, "Gratis fino a 3 siti" (senza prezzi: oltre si chiedono dalla console), domande frequenti in `details.hc-faq`, link ai testi
-legali. Il numero dei siti gratuiti e i minuti dei controlli vengono dalle costanti (`HC_SITI_GRATIS`, `HC_MINUTI_ONLINE`, `HC_MINUTI_GIU`).
+`/hubble/` per chi non è entrato chiama `hc_pagina_presentazione()` (`pagine.php:1041`), che serve anche `/hubble/cos-e/` a tutti
+(rotta di `hc_pagina()`). Chi ha una sessione a metà va prima al codice (`hc_pagina_home()`, `pagine.php:204`).
+
+**2.48.0** (Danilo: "lavoriamo anche all'home page di hubble"): la pagina non usa più `hc_riquadro()` ma una sua impaginazione a fasce,
+dentro `<div class="hcp">`, nella lingua del sito di plumeCMS e delle aperture (tema Cosmo): fondo blu notte `#060a17` con aloni viola e
+ciano, occhiello ciano maiuscolo (`.occhiello`), titoli Space Grotesk 700 maiuscoli con la parte in evidenza sfumata ciano-viola
+(`<em>`), testo Inter grigio, pulsanti `.btn-viola` e `.btn-filo` di `sito.css`, riquadri di vetro. I colori sono fissati come variabili
+dentro `.hcp` (`hubble.css:223`, blocco 2.48.0), così la pagina resta la stessa con qualunque tema del sito della console e i pulsanti
+del sito li leggono da lì; i caratteri sono quelli serviti in casa da `sito.css` (`@font-face` di Inter e Space Grotesk). Niente
+JavaScript e niente movimento: solo il bordo dei riquadri che si accende al passaggio, fermo con `prefers-reduced-motion`. Le fasce:
+
+1. l'apertura (`.hcp-hero`): occhiello "Hubble · la console dei tuoi siti", `h1` "Tutti i tuoi siti, *in un solo posto.*", testo
+   (`.hc-intro`), **Crea un account gratuito** e **Accedi alla tua area** in `.hc-cta`, "Gratis fino a 3 siti" (`.hc-sotto`); a destra la
+   schermata `hubble-elenco.webp` nella finestra di vetro (`.hcp-vetro`) in bianco e nero con il velo ciano-viola (`.hcp-velo`, come
+   `.finestra` delle aperture) e due riquadri di vetro sopra ("Online · ogni 5 minuti", "1 sito da sistemare", `.hcp-chip`, `aria-hidden`);
+2. quattro numeri in evidenza (`.hcp-numeri`): ogni 5 minuti, 6 semafori, 3 siti gratis, 1 rapporto al mese (minuti e siti dalle costanti);
+3. "Cosa fa Hubble": dodici riquadri brevi numerati (`.hc-cosa`), un titolo e una riga ciascuno;
+4. il bordo rosso, con le tre etichette Categoria, Gravità, Cosa fare e la schermata `hubble-problemi.webp`;
+5. l'esempio di Marco come tre momenti (`.hcp-linea`: 8:30, 8:32, giorno 1);
+6. i tre passi (`.hc-tre`, numeri grandi sfumati) e la nota sul consenso;
+7. il rapporto del mese con le due schermate grandi affiancate (`hubble-rapporto.webp`, `hubble-sito.webp`; una sotto l'altra al telefono);
+8. "Gratis fino a 3 siti" con il 3 grande (senza prezzi: oltre si chiedono dalla console);
+9. le domande frequenti in `details.hc-faq`;
+10. la chiusura con i due pulsanti di nuovo e i link a informativa e condizioni.
+
+Per chi è entrato in cima ci sono la barra della console con la versione (`hc_barra()`, `pagine.php:74`, separata da `hc_riquadro()`
+nella 2.48.0 perché la usino tutte e due) e `.hc-gia-dentro` con **Vai ai tuoi siti**; i pulsanti di registrazione non ci sono.
+`hcp_titolo()` (`pagine.php:1027`) scrive occhiello, `h2` con la parte fra asterischi in `<em>` (testo passato da `h()`) e il sottotitolo.
+Sotto 960 px apertura e bordo rosso vanno in una colonna, i numeri in due; sotto 640 px tutto in una colonna e i pulsanti larghi quanto
+la pagina. Contrasto dei testi almeno 4,5 sul fondo della presentazione.
 
 Le quattro schermate stanno in `addon/hubble/assets/` (`hubble-elenco.webp`, `hubble-problemi.webp`, `hubble-sito.webp`,
 `hubble-rapporto.webp`, 1440 px, WebP qualità 80, 60-110 KB) e si servono come file statici: il `.htaccess` del CMS blocca negli addon
-solo il PHP e le cartelle `includes`, `sql`, `docs`. `hc_foto()` (`pagine.php:946`) accetta solo nomi `[a-z0-9-]+.webp` esistenti, legge
+solo il PHP e le cartelle `includes`, `sql`, `docs`. `hc_foto()` (`pagine.php:1017`) accetta solo nomi `[a-z0-9-]+.webp` esistenti, legge
 larghezza e altezza con `getimagesize()` (niente salti della pagina), mette `?v=` con la data del file, `loading="lazy"` tranne la prima
-(`fetchpriority="high"`), `alt` descrittivo e la didascalia. Le fa `sito-plumecms/schermate-hubble.js` (59.17).
+(`fetchpriority="high"`), `alt` descrittivo e la didascalia; dalla 2.48.0 accetta una classe in più per la figura e mette l'immagine in
+`.hcp-cornice` (la finestra di vetro). Le fa `sito-plumecms/schermate-hubble.js` (59.17): nella 2.48.0 non sono cambiate.
 
 ### 59.14 Cosa c'è da sistemare: `hc_problemi()` (2.45.0)
 
@@ -8328,7 +8352,7 @@ rapporto: "Tutto a posto". Le soglie dei numeri del dettaglio (accessi sbagliati
 
 ### 59.15 La versione nell'area personale (2.45.0)
 
-`hc_riquadro()` (`pagine.php:63`) mette nella barra della console, solo per chi è entrato (tecnico e cliente), `#hc-versione` "Hubble
+`hc_barra()` (`pagine.php:74`, dalla 2.48.0; prima dentro `hc_riquadro()`) mette nella barra della console, solo per chi è entrato (tecnico e cliente), `#hc-versione` "Hubble
 su plumeCMS <versione>" da `cms_versione()` (legge `VERSIONE`, come `#admin-versione` del pannello). Sta nella testata della barra
 (`.hc-barra-testa`, accanto al marchio) e non va a capo (`white-space:nowrap`); a 390 px la barra va a capo ma la versione resta in
 vista. In stampa la barra sparisce (rapporto del mese). A chi non è entrato non compare.
@@ -8389,7 +8413,7 @@ o "senza scadenza") quando il limite sale o quando cambia la scadenza di un ampl
 `rosso` da 7 in giù), parola ("Ampliamento attivo", "Scade presto", "Scade fra pochissimo", "Ultimo giorno"), testo ("Mancano N giorni
 alla scadenza dell'ampliamento dei siti (fino a 10 siti, scade il gg/mm/aaaa).", "Manca 1 giorno ...", "Scade oggi l'ampliamento
 dei siti (...): da domani puoi collegarne 3.") e `rinnovabile` (giorni <= `HC_GIORNI_RINNOVO` = 30); null per i clienti, senza
-scadenza o con 3 siti. `hc_striscia_scadenza()` (`pagine.php:88`), chiamata da `hc_riquadro()` (`pagine.php:77`) per l'account entrato,
+scadenza o con 3 siti. `hc_striscia_scadenza()` (`pagine.php:90`), chiamata da `hc_barra()` (`pagine.php:83`) per l'account entrato,
 mette sotto la barra di **ogni pagina dell'area** del tecnico la striscia `#hc-scadenza` (classe `hc-scad-<livello>`, segno "i" o "!",
 parola in grassetto; CSS in fondo a `hubble.css`, nascosta in stampa) con, nei 30 giorni, il pulsante **Chiedi il rinnovo**
 (`#hc-rinnova`, `/hubble/piu-siti/?quanti=<limite>`); prima dei 30 giorni "Il rinnovo si chiede dal gg/mm/aaaa" e il link a più
@@ -8455,7 +8479,7 @@ promemoria"). Per le prove `hubble-console-cli.php scadenze` (il solo giro delle
 | `prove/prova-hubble-console.js` (con `prove/hubble-sito-finto.php`, `prove/hubble-cert-finto.py`, `prove/hubble-console-cli.php`, `prove/hubble-api-ponte.php`, `prove/smtp-finto.py`) | 143 controlli: registrazione con email, 2FA (QR, codice sbagliato, recupero monouso, replay, cinque errori), codice monouso e scaduto, sito_url interni, limite di 3 siti (anche col codice creato prima), rapporto nei quattro fronti, firma/tempo/replay/413/410, comandi diretti e nella risposta, eseguiti, email per evento una volta sola, XSS del rapporto, sito giù e tornato, certificato a 5 giorni, cliente in sola lettura (POST a mano 403, altri siti 404), secondo tecnico 404, CSRF, scollega dai due lati, 1280/768/390 px, password dimenticata, pannello con sospendi e riattiva, testi legali |
 | gruppo 61 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble.js`) | accesso fra tecnici e IDOR, cliente, CSRF e Origin, sessione mezza, codici indovinati (limite 429), 13 sito_url cattivi, rapporti enormi, annidati, elenchi, senza firma, segreto di un altro sito, replay, XSS, forza bruta |
 | `prove/prova-hubble-mensile.js` (2.44.0, con `hubble-console-cli.php semina-mese` e `mensile`) | 117 controlli: colonne e tabella nuove su una console 2.43.0, la home in 302 no-store verso /hubble/ (non con ?s=, ?preview=1, pannello), l'interruttore del pannello (anche senza CSRF), azzerare il 2FA (link per email, token come hash, 24 ore, GET non azzera, conferma, sessioni chiuse, email, registro, link riusato e scaduto, attivazione di nuovo), il marchio (logo PNG, JPG largo rimpicciolito a 800, rifiutati PNG con PHP, PHP come .png, SVG, GIF, oltre 1 MB, email sbagliata), il rapporto del mese su uno storico seminato (disponibilità, aggiornamenti, sicurezza, visite, motori di ricerca, niente dati di visitatori), stampa e PDF, Manda al cliente (indirizzi con a capo rifiutati, Reply-To, logo firmato), cliente in sola lettura, invio automatico il giorno 1 una volta sola, non il 10, non con il tecnico sospeso, conteggio online, secondo tecnico 404, 1280/768/390 px, bersagli di 44 px. `HUBBLE_PORTA` sposta le porte dei siti finti di `prova-hubble-console.js` |
-| `prove/prova-hubble-245.js` (2.45.0, varianti `rossi`, `gialli`, `dentista` di `hubble-sito-finto.php`) | 108 controlli: tabella nuova (anche dopo due accensioni), la presentazione (testi, pulsanti, quattro schermate caricate davvero con 200, image/webp, width, height, alt, lazy, contrasto 4,5, niente prezzi, 1280/768/390 px senza scorrimento di lato), `/hubble/cos-e/` per chi è entrato, il dettaglio dei rossi per ogni tipo (dal rapporto e, per online, certificato e ultimo rapporto, dal database), giallo, tutto a posto, coerenza fra semafori e voci, 390 px, cliente in sola lettura, la versione in ogni pagina del tecnico e del cliente a 1280 e 390, più siti (validazioni, una sola aperta, email con Reply-To, 409, cliente 403, pannello, siti consentiti 0 rifiutati, alzati a 5, quarto sito registrato via api, "siti consentiti al tuo account", Chiudi senza alzare) |
+| `prove/prova-hubble-245.js` (2.45.0, varianti `rossi`, `gialli`, `dentista` di `hubble-sito-finto.php`) | 112 controlli (108 fino alla 2.47.0; dalla 2.48.0 anche fondo, titolo e occhiello nello stile Cosmo, schermata dell'apertura in bianco e nero con il velo, quattro numeri, pulsanti anche in fondo, tre momenti di Marco; contrasto sul fondo della presentazione): tabella nuova (anche dopo due accensioni), la presentazione (testi, pulsanti, quattro schermate caricate davvero con 200, image/webp, width, height, alt, lazy, contrasto 4,5, niente prezzi, 1280/768/390 px senza scorrimento di lato), `/hubble/cos-e/` per chi è entrato, il dettaglio dei rossi per ogni tipo (dal rapporto e, per online, certificato e ultimo rapporto, dal database), giallo, tutto a posto, coerenza fra semafori e voci, 390 px, cliente in sola lettura, la versione in ogni pagina del tecnico e del cliente a 1280 e 390, più siti (validazioni, una sola aperta, email con Reply-To, 409, cliente 403, pannello, siti consentiti 0 rifiutati, alzati a 5, quarto sito registrato via api, "siti consentiti al tuo account", Chiudi senza alzare) |
 | gruppo 63 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-245.js`, 2.45.0) | 38 attacchi (39 con il redattore): CSRF, token falso e Origin sul modulo, senza accesso, cliente 403, numeri fuori intervallo, esadecimali, con SQL, campi come elenco, telefono con CRLF e Bcc, account ed email di un altro tecnico nei campi, seconda richiesta, quattro invii insieme, XSS nel messaggio nel pannello, siti consentiti alzati senza pannello, da un tecnico, dal redattore, dall'amministratore senza CSRF, valori fuori intervallo, a un cliente, chiusura senza pannello, XSS nei motivi del dettaglio (nomi dei file e motivo dell'aggiornamento) nell'elenco e nel dettaglio, per tecnico e cliente, IDOR del dettaglio |
 | `prove/prova-hubble-246.js` (2.46.0, con `hubble-console-cli.php oggi` e `scadenze`) | 131 controlli: colonne nuove su una console 2.45.0 (tolte e rimesse, idempotenti, sql_mode stretto di `db()`), il campo "Scade il" nel pannello (min, un solo Salva, non per il cliente), data passata rifiutata anche senza il min del browser, data ignorata con 3 siti, 10 siti fino a oggi + 45 con richiesta accolta, "fino al" nelle richieste e nell'email, registro; la striscia in tutte le pagine del tecnico con i giorni giusti a 45, 31, 30, 8, 7, 2, 1 (singolare) e 0 ("Scade oggi"), fasce e parole, tre colori diversi, contrasto 4,5, 1280/768/390 px senza scorrimento e pulsante di 44 px, assente per il cliente; rinnovo rifiutato a 45 giorni con lo stesso numero, "Chiedi il rinnovo" a 20 giorni con il modulo precompilato, meno siti rifiutati, rinnovo anche con una accolta, segnato nel pannello, accolto con la data nuova e lo stesso numero (promemoria azzerati); scadenza al volo dalla registrazione via api (quarto sito 403) e dalla pagina (4 siti restano, avviso, Aggiungi un sito 403, email una volta); dal cron; promemoria 30, 7 (saltato: parte a 5), 1, scaduto, una volta ciascuno, all'amministratore a 7 giorni e alla scadenza; cron fermo fino all'ultimo giorno con tre giri insieme: una email; nome con un tag scritto come testo nell'email, Reply-To del tecnico; campo vuoto = senza scadenza; aprire il pannello applica le scadute; i siti oltre il limite (scheda ridotta senza semafori con nome, indirizzo e Chiedi il rinnovo, i primi tre collegati completi, rapporto salvato ma niente comandi nella risposta né email di eventi, niente controllo online, dettaglio e rapporto del mese senza dati nell'HTML né pulsanti, POST di Aggiorna ora e di invito 403, Manda al cliente 403, cliente con solo nome e indirizzo, limite rialzato che fa tornare i dati, scollegato un completo che fa tornare completo il primo ridotto) |
 | gruppo 64 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-246.js`, 2.46.0) | 42 attacchi (43 con il redattore): scadenza senza accesso, dal tecnico della console al pannello, dal redattore, dall'amministratore senza CSRF; il tecnico per sé con campi in più in "Chiedi più siti" (limite, scade, rinnovo, account_id) e in Account; rinnovo a 90 giorni con lo stesso numero; XSS nel numero precompilato; tredici date cattive anche dall'amministratore (giorno inesistente, all'italiana, mese 13, anno a 5 cifre, senza zeri, con SQL, tutta a zero, ieri, fra 11 anni, 9999, lunghissima, con script, con l'ora), data come elenco, scadenza a un cliente e a un account inesistente, XSS nel nome del tecnico nel pannello e nella striscia, registro senza il nome; sito ridotto aperto da un altro tecnico (dettaglio e rapporto) e da un cliente senza accesso (404), dati del rapporto non nell'HTML, aggiorna, rapporto, invita e togli 403, Manda al cliente 403, scollega senza token e da un altro tecnico rifiutati |
@@ -8562,3 +8586,17 @@ la console, non nasconderla.
 **Non provato**: hubble.plumecms.it vero (host vero della richiesta, cron vero con `sito_url` scritto), l'aggiornamento automatico vero
 della console dal sito ufficiale (provata la serie chiesta, non lo scaricamento), un hosting dove la cartella dell'addon non si può
 cancellare (allora resta spenta e non caricata, e si riprova a ogni pagina).
+
+### 60.5 Hubble nella home del sito di plumeCMS (2.48.0)
+
+Richiesta di Danilo: "aggiungiamo Hubble all'home page di plumecms". In `sito-plumecms/costruisci.py`, `home()`, la riga della 2.44.0
+sotto la griglia dei sei riquadri diventa una fascia con l'ancora `#hubble`, costruita come la fascia delle AI di Funzionalità (stessi
+widget, niente stili nuovi): colonna del 45% con Titolo (occhiello "Per chi segue più siti", "Tutti i tuoi siti, *in un solo posto.*",
+sottotitolo), Testo con i quattro punti (aggiornamenti anche di notte, il bordo rosso, il rapporto del mese con il tuo logo, il cliente
+in sola lettura) e "Gratis fino a 3 siti" (nessun prezzo), Pulsanti **Scopri Hubble** (viola, `/console-hubble/`) e **Crea un account
+gratuito** (a filo, `HUBBLE_REGISTRATI`); colonna del 55% con l'Immagine `console-elenco.webp`. La fascia ha la tinta di fondo; l'invito
+finale dopo ("Il tuo sito può essere online stasera") la perde, perché le fasce si alternano. La griglia dei sei riquadri resta com'è,
+la prima sezione (l'apertura) resta quella del sito (`tieni_apertura`). Prova: `prove/prova-sito-plumecms.js`, controlli "2.48.0 home"
+(fascia unica, occhiello e titolo, i quattro punti, niente prezzi, i due pulsanti con i loro indirizzi, la schermata che si carica, la
+riga vecchia sparita, 768 e 390 px senza scorrimento di lato).
+
