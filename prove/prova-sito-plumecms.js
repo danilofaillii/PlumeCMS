@@ -266,7 +266,8 @@ async function contrastoParole(pg) {
     if ((([a, b]) => a > 2 || (a === 2 && b >= 46))(V.split('.').map(Number))) ok('Scarica (2.46.0): fra le novità più siti anche per un periodo', r && r.voci.some(x => /^2\.46\.0: Più siti anche per un periodo/.test(x)), r && r.voci);
     // 2.48.1: con sei novità mostrate la 2.43.0 esce dall'elenco dalla 2.48.1.
     if ((([a, b, c]) => a === 2 && b >= 43 && (b < 48 || (b === 48 && c === 0)))(V.split('.').map(Number))) ok('Scarica (2.43.0): fra le novità la console', r && r.voci.some(x => /^2\.43\.0: Una console per tutti i tuoi siti/.test(x)), r && r.voci);
-    if ((([a, b]) => a > 2 || (a === 2 && b >= 44))(V.split('.').map(Number))) ok('Scarica (2.44.0): fra le novità il rapporto mensile della console', r && r.voci.some(x => /^2\.44\.0: Rapporto mensile per i clienti dalla console/.test(x)), r && r.voci);
+    // 2.49.0: con sei novità mostrate la 2.44.0 esce dall'elenco dalla 2.49.0.
+    if ((([a, b]) => a === 2 && b >= 44 && b < 49)(V.split('.').map(Number))) ok('Scarica (2.44.0): fra le novità il rapporto mensile della console', r && r.voci.some(x => /^2\.44\.0: Rapporto mensile per i clienti dalla console/.test(x)), r && r.voci);
     else ok('Scarica: le novità di una versione non ancora uscita (2.44.0 con VERSIONE ' + V + ') non si vedono', r && !r.voci.some(x => /^2\.44\.0/.test(x)), r && r.voci);
     ok('Scarica: le novità finiscono non oltre il riquadro Cosa serve', r && r.fondo <= r.sinistra + 2, r && { fondo: r.fondo, sinistra: r.sinistra }); }
   // 2.6.0: il blocco del pannello più chiaro in Funzionalità, con la sua schermata caricata; il logo di header e footer dallo Stile.
