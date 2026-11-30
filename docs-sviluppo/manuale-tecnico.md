@@ -9012,7 +9012,8 @@ promemoria.
 `prove/prova-importa.js`: con il CRM acceso due controlli cambiano apposta (la colonna "Note" si abbina da sola alle note del CRM;
 al passo 4 ci sono il campo della fonte e il commerciale). La prova si fermava all'esportazione di 20.000 righe (anche sulla 2.49.0):
 quando il file è pronto in un giro la risposta è uno scaricamento, `waitForURL` falliva subito e vinceva la gara, e la prova aspettava
-un link che non arriva; corretta la prova (un `waitForURL` fallito non chiude la gara), il prodotto era giusto.
+un link che non arriva; corretta la prova (un `waitForURL` fallito non chiude la gara), il prodotto era giusto. Adesso 85 su 85 con il CRM spento,
+83 su 85 con il CRM acceso (i due controlli che cambiano apposta).
 
 `prove/crm-interno-cli.php` ha in più `prenotazioni accendi|spegni`, `esporta` (il CSV dell'esportazione della newsletter con tutte
 le colonne) e `corsi <id>` (i cammini del contatto nelle automazioni con l'ultima riga del registro).
