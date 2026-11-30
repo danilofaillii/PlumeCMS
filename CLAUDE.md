@@ -116,7 +116,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.48.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.49.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -141,6 +141,8 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   barre "Leggero", "Meno peso", "Più tempo" (`.chip`). Testo d'esempio quello del sito: "Il tuo sito, leggero come una piuma."
   Cambia solo la disposizione; con gli altri temi i colori seguono il tema. Proposte del 2 novembre: 15 tavole
   (`https://claude.ai/artifact/D72dbZ333x6ctQLqUk9Uzt`): Danilo ha scelto tutte e 15, fatte nella 2.17.0.
+- **Regola di Danilo (30 novembre 2026): niente CRM Ads Evolution.** "Ads Evolution sparisce": l'addon che mandava i form al CRM esterno
+  (2.41.0) è tolto nella 2.49.0, al suo posto il CRM interno (addon `crm`). Non riproporlo.
 - **Regola di Danilo (3 novembre 2026): niente import da WordPress.** "Funziona malissimo e non ho intenzione di proseguire
   questa cosa. Non facciamo import da wordpress." Tolto nella 2.20.0 con il plugin Ponte, da codice, prove, manuali, sito di
   plumeCMS e CHANGELOG. Non riproporlo.
@@ -174,6 +176,23 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.49.0 (30 novembre, 15:38-17:25): **il CRM interno, a doppia mandata con la newsletter** (Danilo: "Parti subito con il CRM che
+dovrà essere legato a doppia mandata con le newsletter"; poi "Ads Evolution sparisce"). Agente nella worktree agent-aec1b2b0255e54236, ramo `crm-interno`
+(15:39-17:05), unito da me sopra la 2.48.1 (conflitti in CHANGELOG, NOVITA, tecnico, prova del sito). Addon `cms/addon/crm/` spento di partenza (Oggi,
+Contatti con scheda e cronologia unica, Aziende, Trattative a colonne con motivo di perdita, Compiti con email del mattino, Impostazioni, Campagna), tabelle
+`crm_*`; un contatto del CRM è la riga di `newsletter_iscritti`: chi nasce nel CRM o da un form non di iscrizione ha lo stato `solo_crm` e non riceve
+niente finché non si iscrive o il commerciale registra il consenso (`crm_mano` in `newsletter_consensi`, fonte obbligatoria); ruolo Commerciale
+(`users.role` diventa VARCHAR(20) all'accensione, 403 fuori dal CRM, 404 sulle schede altrui); punteggio con dimezzamento ogni 30 giorni (senza le visite
+anonime delle Statistiche); agganci generici nel nucleo (`nl_azioni_extra`, `nl_tipo_esterno`, `nl_dati_esterni`, `automazioni_inneschi_con_id`,
+`segmenti_campi`, `dashboard_riquadri`, `campagna_azioni`, `utenti_ruoli`, `pannello_ruoli`, `home_ruoli`, `auth_puo`). CRM Ads Evolution tolto (cartella,
+prove, gruppo 58 vuoto, capitolo 42 del manuale d'uso vuoto, TOLTI, pulizia una volta alla dashboard); `modulo_inviato` ora lo ascolta il CRM. Manuale
+d'uso 44, tecnico 61 (56 ridotto all'evento), `prove/prova-crm.js` 115, gruppo 66 (83). Prove dell'agente sullo zip: install 38/38 radice e cartella, crm
+115/115 radice e cartella, attacchi 779/779, segmenti 179/179, automazioni 96/96, campagne 100/100, contatti 94/94, pulizia di Ads Evolution su un 2.47.0
+13/13 e 12/12, ux pannello 195/195. Mie (`$S/v42/b.sh`, 17:06-17:19): install 38/38, crm 115/115, tela 5/5, hubble sito 70/70, pacchetto unico su 2.48.1
+190/191 (KO della prova: novità 2.44.0 uscita, corretta, poi 191/191), attacchi 779/779, zero fatali. PDF 13813 KB. **Non provato**: posta e hosting veri,
+trascinamento col dito, altri addon accesi insieme, schermate del capitolo 44. **Attenzione**: `$S/crm/comuni.sh` imposta `R=/home/user/wt-crm`:
+nelle batterie si mette `R=/home/user/PlumeCMS` DOPO averlo caricato.
 
 Fatto: plumeCMS 2.48.1 (30 novembre, 16:25-16:50): **la tela dell'editor a volte vuota** (Danilo, con la schermata di plumecms.it: "a volte carica
 il contenuto a volte non lo carica, pur avendo gli oggetti nel navigatore"). Causa: `anteprima.js` (nell'iframe) manda `pronta` al caricamento, `editor.js`
