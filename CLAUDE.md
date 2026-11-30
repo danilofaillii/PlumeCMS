@@ -116,7 +116,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.49.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.50.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -176,6 +176,21 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.50.0 (30 novembre, 19:26-21:38): **il seguito del CRM** (Danilo: "procedi con le altre cose del CRM"). Agente nella worktree
+agent-a4706ba46255381e6, ramo `crm-250` (19:29-21:23), unito da me con un fast-forward. Email 1:1 dalla scheda (testo semplice, niente tracciamento,
+anche a `solo_crm`, mai a lista nera o `crm_persone.non_contattare`; Message-ID `<crm-CODICE.casuale@dominio>` con `posta_message_id()` nel nucleo,
+tenuto da SMTP, SES e Mailgun), casella IMAP collegata nelle Impostazioni del CRM (client a socket `includes/imap.php`, solo EXAMINE e BODY.PEEK,
+lettore MIME `includes/mime.php`, password cifrata, primo giro sugli ultimi 7 giorni, risposte dal codice o dal mittente, automatiche e rimbalzi
+saltati), Calendario mese e settimana con .ics e feed personale `/crm-calendario/<id>-<codice>.ics` (HMAC) e promemoria, Importazione CSV/XLSX solo
+admin (anteprima obbligatoria, `solo_crm` salvo colonna di consenso con fonte, tipo `crm_import`, annullamento) ed Esporta in CSV. Tabelle `crm_email`,
+`crm_calendari`, `crm_importazioni`, `crm_import_voci`. Tecnico 61.8-61.13, manuale d'uso 44 con 7 schermate, `prove/prova-crm-250.js` 106 (vuole
+`prove/imap-finto.py` acceso da fuori e un sito dove `prova-crm.js` non ha già creato giulia.neri), gruppo 67 (70). Prove dell'agente sullo zip:
+install 38/38 radice e cartella, crm 115/115 e 106/106 radice e cartella, aggiornamento da 2.49.0 con dati 13/13, attacchi 849/849, ux 279/279,
+contatti 94, segmenti 179, campagne 100, automazioni 96; `prova-importa.js` si ferma all'esportazione di 20.000 righe anche sulla 2.49.0 (non di questa
+versione, causa da cercare). Mie (`$S/v43/b.sh`): install 38/38, crm 115/115, crm 250 106/106 su sito nuovo, tela 5/5, hubble sito 70/70, pacchetto unico
+su 2.49.0 192/192, attacchi 849/849, zero fatali. **PDF 14194 KB su 14336: margine 142 KB, la prossima schermata nuova lo supera: chiedere a Danilo.**
+**Non provato**: casella IMAP vera con SSL/STARTTLS, calendari veri di Google/Apple/Outlook, posta e hosting veri.
 
 Fatto: plumeCMS 2.49.0 (30 novembre, 15:38-17:22): **il CRM interno, a doppia mandata con la newsletter** (Danilo: "Parti subito con il CRM che
 dovrà essere legato a doppia mandata con le newsletter"; poi "Ads Evolution sparisce"). Agente nella worktree agent-aec1b2b0255e54236, ramo `crm-interno`
