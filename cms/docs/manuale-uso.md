@@ -4069,14 +4069,15 @@ lo installo da solo"): la puoi installare tu con **Scarica e prepara** e poi **A
 
 ### Collegare il sito a Hubble
 
-Hubble è la console con cui il tuo tecnico (o la tua agenzia) segue i siti dei clienti, anche su hosting diversi: vede se il
-sito è aggiornato, se ci sono accessi sospetti o file cambiati, come va con i motori di ricerca, e può chiedere al sito di
-installare l'ultima versione ufficiale di plumeCMS. Non può cambiare pagine, contenuti o impostazioni.
+Hubble è la console ufficiale di plumeCMS, su **hubble.plumecms.it**, con cui il tuo tecnico (o la tua agenzia) segue i siti dei
+clienti, anche su hosting diversi: vede se il sito è aggiornato, se ci sono accessi sospetti o file cambiati, come va con i motori
+di ricerca, e può chiedere al sito di installare l'ultima versione ufficiale di plumeCMS. Non può cambiare pagine, contenuti o
+impostazioni. Dalla 2.47.0 il sito si collega **solo** a hubble.plumecms.it: non esistono altre console.
 
 Per collegare il sito:
 
-1. chiedi al tuo tecnico il **codice di collegamento**: lo crea dalla sua console, comincia con **HUBBLE1-**, vale 48 ore e una
-   volta sola;
+1. chiedi al tuo tecnico il **codice di collegamento**: lo crea dalla console su hubble.plumecms.it, comincia con **HUBBLE1-**,
+   vale 48 ore e una volta sola;
 2. nel pannello apri **Impostazioni > Hubble** (la voce la vede solo l'amministratore);
 3. incolla il codice nel campo **Codice di collegamento**;
 4. premi **Collega**: in alto compare il messaggio verde "Il sito è collegato alla console ..." e "Il primo rapporto è partito";
@@ -4106,6 +4107,11 @@ Pulsanti:
 Se il tecnico toglie il sito dalla sua console, al rapporto dopo il sito lo scopre e cancella da solo il collegamento: la pagina
 torna al campo del codice e dice quando e perché.
 
+Se il sito era collegato a una console che non è hubble.plumecms.it (fino alla 2.46.0 si poteva), dalla 2.47.0 il collegamento si
+toglie da solo appena apri il pannello: nella dashboard compare l'avviso "Il sito era collegato alla console Hubble ..., che non è
+quella ufficiale di plumeCMS: il collegamento è stato tolto", e **Impostazioni > Hubble** dice quando e perché. Per continuare con
+Hubble chiedi al tuo tecnico un codice della console su hubble.plumecms.it.
+
 **Checklist**
 
 - [ ] Prima di aggiornare ho una copia del sito recente (capitolo 29; il pannello ne fa comunque una).
@@ -4121,8 +4127,11 @@ torna al campo del codice e dice quando e perché.
   torna a com'era. Vale anche per gli aggiornamenti automatici.
 - *Hubble: "La console ha rifiutato il collegamento".* Il codice è già stato usato, è scaduto (vale 48 ore) o il tecnico ha
   raggiunto il numero di siti del suo piano: chiedigli un codice nuovo.
-- *Hubble: "Il codice porta a un indirizzo che il sito non chiama".* Il codice non è di una console vera (deve essere un
-  indirizzo https pubblico): controlla di averlo copiato intero, dal tecnico giusto.
+- *Hubble: "Questo codice non viene dalla console ufficiale di plumeCMS (hubble.plumecms.it)".* Il codice è stato fatto su
+  un'altra console: il sito accetta solo quelli di hubble.plumecms.it. Chiedi al tecnico un codice fatto lì, e controlla di
+  averlo copiato intero.
+- *Hubble: "Il codice porta a un indirizzo che il sito non chiama".* Il codice è rovinato o non è di una console vera: copialo
+  di nuovo, intero, dal tecnico giusto.
 - *Hubble: l'ultimo rapporto dice "non riuscito".* Il motivo è accanto. Di solito la console era irraggiungibile in quel momento:
   premi **Manda il rapporto adesso** più tardi. Se dice che il segreto non si legge più (succede dopo aver rimesso una copia del
   sito su un altro server), premi **Scollega da Hubble** e collega di nuovo con un codice nuovo.
@@ -4460,6 +4469,7 @@ gli serve, e il pannello resta semplice.
 | 40 | Test e questionari | coach, studi, scuole, chi vuole far conoscere un servizio con un test |
 | 41 | AI collegate | chi usa un'AI e vuole che legga il sito, faccia l'audit SEO e prepari bozze |
 | 42 | CRM Ads Evolution | chi usa il CRM Ads Evolution e vuole i contatti dei form del sito già lì |
+| 43 | Hubble, la console dei siti | chi segue più siti: si usa su hubble.plumecms.it, non si accende sul proprio sito |
 
 **È una beta.** La 2.0.0 è la prima versione con gli addon: sono provati (nel browser, contro gli attacchi,
 nell'installazione e nell'aggiornamento), ma non ancora su tanti siti veri. Ogni capitolo dice anche **cosa non c'è
@@ -6581,9 +6591,12 @@ della Vetrina e chi entra nell'Area riservata, e nemmeno i form per cambiare il 
 sola vedi per ogni sito se è aggiornato, se ci sono problemi di sicurezza, quante visite ha, come sta con i motori di
 ricerca, se è online e quando scade il suo certificato HTTPS. Ti arriva un'email quando qualcosa non va.
 
-Questo addon **trasforma il sito in cui lo accendi nella console**: serve solo sul sito che fa da console (per plumeCMS,
-hubble.plumecms.it). Sui siti dei clienti non va acceso: loro si collegano alla console da **Impostazioni > Hubble**
-(il capitolo del collegamento a Hubble, nella prima parte).
+**Hubble vive solo su hubble.plumecms.it** (dalla 2.47.0): è un servizio di plumeCMS, non un addon da accendere sul proprio
+sito. Lo zip di plumeCMS non contiene la console e in **Impostazioni > Addon** la sua carta non compare; su un sito che la aveva
+accesa (dalla 2.43.0 alla 2.46.0), con l'aggiornamento alla 2.47.0 la console si spegne e si toglie da sola, con un avviso nella
+dashboard (pagine, contenuti e impostazioni del sito non cambiano). Per usarla ti registri su **hubble.plumecms.it/hubble/**; i
+siti dei clienti si collegano da **Impostazioni > Hubble** (il capitolo del collegamento a Hubble, nella prima parte).
+Le parti "(chi gestisce il sito della console)" qui sotto valgono solo per chi gestisce hubble.plumecms.it.
 
 Cosa vale:
 - un account da tecnico collega **fino a 3 siti gratis**; se te ne servono di più, li chiedi dalla console (qui sotto, "Chiedere
@@ -6597,6 +6610,11 @@ Cosa vale:
 Vuole sapere ogni mattina se tutti e due sono a posto, senza entrare nei due pannelli.
 
 ### Accendere la console (chi gestisce il sito della console)
+
+Solo su hubble.plumecms.it, installato con lo zip della console (**hubble.plumecms-<versione>.zip**, nella cartella **hubble**
+della consegna). La console si aggiorna da sola con il suo pacchetto (**hubble.plumecms-<versione>-aggiornamento.zip**, che
+prende dal sito ufficiale; si può caricare anche a mano in **Impostazioni > Aggiornamenti**). Su hubble.plumecms.it non si
+carica mai il pacchetto unico.
 
 1. **Impostazioni > Addon**, carta **Hubble, la console**, **Accendi**. Nel menu del pannello compare **Hubble**.
 2. Controlla che il sito mandi le email (**Impostazioni > Configurazione email**, capitolo 25): servono per le conferme
@@ -6943,7 +6961,7 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 
 **Checklist**
 
-- [ ] L'addon è acceso solo sul sito che fa da console, con le email e il cron funzionanti.
+- [ ] (Chi gestisce la console) L'addon è acceso su hubble.plumecms.it, con le email e il cron funzionanti.
 - [ ] Informativa e condizioni riviste da un legale prima di aprire la console al pubblico.
 - [ ] Ho creato il mio account, attivato il secondo fattore e salvato i codici di recupero.
 - [ ] Ho collegato un sito di prova e vedo il primo rapporto nei quattro fronti.

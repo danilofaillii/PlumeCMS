@@ -1,6 +1,6 @@
 # Hubble, protocollo v1 fra i siti e la console
 
-Decisioni di Danilo (28-29 novembre 2026): console su hubble.plumecms.it (un plumeCMS con l'addon "hubble"), per tecnici con più siti
+Decisioni di Danilo (28-29 novembre 2026): console su hubble.plumecms.it (un plumeCMS con l'addon "hubble"; dalla 2.47.0 solo lì, punto 9), per tecnici con più siti
 anche su hosting diversi, gratis fino a 3 siti, cliente in sola lettura, aggiornamenti automatici, controllo online e certificato,
 **niente comandi a distanza oltre a "aggiorna" e "rapporto"**. La console non manda mai codice: dice "aggiorna", e il sito scarica da solo
 la versione ufficiale da plumecms.it, ne controlla dimensione, impronta e firma.
@@ -65,3 +65,13 @@ pacchetti con firma valida; un pacchetto caricato a mano senza firma resta possi
 Il rapporto mensile per il cliente lo costruisce la console da quello che ha già: lo storico dei rapporti del punto 4 (90 giorni) e i
 suoi controlli online (una riga al giorno per sito con il numero dei controlli e di quelli con il sito su). Nessun campo nuovo nel
 rapporto, nessuna chiamata nuova verso i siti, nessun dato dei visitatori. Manuale tecnico 59.12.
+
+## 9. Solo la console ufficiale (2.47.0)
+Decisione di Danilo (30 novembre 2026): "Hubble è solo una prerogativa di plumecms". Il protocollo non cambia; cambia chi può fare da
+console. Un sito accetta solo codici con `u` = `https://hubble.plumecms.it` (elenco `HUBBLE_UFFICIALI` in `includes/hubble.php`: https,
+porta 443, nessun percorso) e chiama solo quell'indirizzo (registrazione, rapporto, scollega); un codice con un altro `u` si rifiuta
+prima di qualsiasi chiamata. Un sito collegato a un'altra console (possibile fino alla 2.46.0) cancella da solo il collegamento alla
+prima occasione, senza avvisarla: ai suoi comandi risponde 410. Solo per le prove, un `u` il cui `host:porta` sta in `CMS_HUBBLE_LOCALE`
+vale come console ufficiale. L'addon della console non è più nel prodotto: c'è solo negli zip `hubble.plumecms-<versione>.zip` e
+`hubble.plumecms-<versione>-aggiornamento.zip`, funziona solo su hubble.plumecms.it, e la console chiede al sito ufficiale la serie
+`hubble.plumecms-ultima-aggiornamento` (manuale tecnico, capitolo 60).

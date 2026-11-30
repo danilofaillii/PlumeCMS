@@ -2,6 +2,32 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.47.0 (30 novembre 2026) - Hubble solo su hubble.plumecms.it
+
+Decisione di Danilo: "Nessuno deve avere la possibilità di crearsi il proprio hubble. Hubble è solo una prerogativa di plumecms."
+
+- **I siti si collegano solo alla console ufficiale** (`https://hubble.plumecms.it`, `HUBBLE_UFFICIALI` in `includes/hubble.php`,
+  come `VERSIONE_SITO_UFFICIALE`). Un codice HUBBLE1- di un'altra console si rifiuta subito, senza chiamarla: "Questo codice non viene
+  dalla console ufficiale di plumeCMS (hubble.plumecms.it)". Nessuna chiamata parte verso un altro indirizzo (`hubble_post`), e i
+  comandi in arrivo valgono solo dalla console ufficiale.
+- **Un sito già collegato a un'altra console** (possibile fino alla 2.46.0) si scollega da solo alla prima occasione (dashboard,
+  Impostazioni > Hubble, rapporto, giro quotidiano, comando in arrivo, che riceve 410): una riga nel registro della sicurezza e un
+  avviso nella dashboard per 30 giorni, con il link a Impostazioni > Hubble. Alla vecchia console non si manda niente.
+- **La console non è più nel prodotto.** Lo zip completo e quello di aggiornamento di plumeCMS non contengono più l'addon
+  "Hubble, la console" (`addon/hubble/`). Su ogni sito che non è hubble.plumecms.it la carta non compare in Impostazioni > Addon, le
+  pagine /hubble/ non si aprono e, alla prima pagina dopo l'aggiornamento, l'addon si spegne e la sua cartella si cancella (se era
+  acceso, con l'avviso "La console Hubble ora vive solo su hubble.plumecms.it"); i dati della console nel database restano.
+  hubble.plumecms.it (riconosciuto dall'host della richiesta o dall'indirizzo del sito) non perde mai l'addon, nemmeno con
+  l'aggiornamento normale.
+- **La console si aggiorna con il suo pacchetto.** Due zip nuovi in `releases/hubble/`: `hubble.plumecms-2.47.0.zip` (il CMS più la
+  console, per installarla) e `hubble.plumecms-2.47.0-aggiornamento.zip` (l'aggiornamento più la console), firmati come gli altri.
+  L'aggiornamento automatico e "Installa ora" della console chiedono al sito ufficiale la serie `hubble.plumecms-ultima-aggiornamento`
+  invece di quella normale. Il pacchetto unico del sito ufficiale porta i due zip nel Download, **nascosti dalle pagine**: nessun widget
+  Download li mostra (`scaricabili_nascosto()`, il nome comincia con "hubble."), si raggiungono solo dal loro indirizzo (con noindex).
+- Prove: `prove/prova-hubble-247.js` (49), controlli nuovi in `prove/prova-sito-plumecms.js`; le prove della console si fanno con lo zip
+  della console (`hubble-console-cli.php accendi` scrive `CMS_HUBBLE_CONSOLE_PROVA` nel config: senza, un sito di prova non fa da
+  console).
+
 ## 2.46.0 (30 novembre 2026) - Hubble: la scadenza dell'ampliamento dei siti
 
 - **Scade il** (pannello della console, Hubble > Account della console): accanto ai **Siti consentiti** di ogni tecnico una data

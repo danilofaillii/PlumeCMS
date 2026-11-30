@@ -66,6 +66,11 @@ pagine, gestire il sito) c'è il manuale d'uso, `docs/manuale-uso.md`, con le sc
 53. Le pagine degli elenchi per i motori di ricerca e il controllo SEO (dalla 2.39.2)
 54. Il blog fatto con l'editor, la descrizione e l'Open Graph degli elenchi, la sitemap degli addon (dalla 2.40.0)
 55. Il nome del mittente nelle email (dalla 2.40.1)
+56. CRM Ads Evolution: i form del sito nel CRM (dalla 2.41.0)
+57. Giro quotidiano, aggiornamenti automatici, controllo dei file e conteggio anonimo (dalla 2.42.0)
+58. Hubble, lato sito: collegamento alla console e firma dei pacchetti ufficiali (dalla 2.43.0)
+59. Hubble, la console: l'addon `hubble` (dalla 2.43.0)
+60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
 
 Appendice A. Dove i documenti vecchi non corrispondono al codice
 
@@ -4171,6 +4176,11 @@ Nel repository, fuori dalla cartella del CMS.
 - Senza argomenti: scrive `releases/cms/plumecms-<VERSIONE>.zip`, il prodotto da installare.
 - `--aggiornamento`: scrive anche `plumecms-<VERSIONE>-aggiornamento.zip`, il pacchetto per il pannello
   Aggiornamenti (tutti i file in `new/`, senza `.htaccess` e senza firma).
+- Dalla 2.47.0 (capitolo 60) l'addon della console Hubble (`addon/hubble/`, costante `CONSOLE`, `tools/cms-pacchetto.py:66`) resta fuori
+  da questi due zip: `elenco_file(console=False)` (`:69`) lo salta, e il costruttore si ferma se ci finisse. Lo portano solo i due zip
+  di `releases/hubble/`: `hubble.plumecms-<VERSIONE>.zip` (`scrivi_prodotto(..., console=True)`, `:284`) e, con `--aggiornamento`,
+  `hubble.plumecms-<VERSIONE>-aggiornamento.zip` (`scrivi_aggiornamento(..., console=True)`, `:293`), firmati come gli altri e con il
+  loro `includes/impronte.json` (con i file dell'addon).
 - `--sito <commit> <nome>`: pacchetto con i soli file cambiati da un commit; serve al repository di un sito con
   moduli suoi.
 
@@ -7913,6 +7923,9 @@ non cambia: formato dei pacchetti, `agg_secondo_tempo()` e il ponte (`AGG_PONTE`
 (fuori da questo capitolo). Due parti: il collegamento (Impostazioni > Hubble, rapporto, comandi) e la firma Ed25519 dei pacchetti
 ufficiali, che il motore controlla.
 
+**Dalla 2.47.0** il sito si collega solo alla console ufficiale `https://hubble.plumecms.it` (`HUBBLE_UFFICIALI`): codici di altre console
+rifiutati, nessuna chiamata verso altri indirizzi, un collegamento vecchio a un'altra console tolto da solo. Dettagli nel capitolo 60.
+
 ### 58.1 Firma dei pacchetti ufficiali
 
 - **Costruzione** (`tools/firma_plume.py`): `canonico()` (i byte firmati: il manifest senza `firma_plume`, `json.dumps(sort_keys=True,
@@ -8025,7 +8038,9 @@ ufficiali, che il motore controlla.
 esce. Con l'addon spento la risposta è 404. `prove/hubble-api-ponte.php` serviva solo prima dell'unione.
 
 La console per i tecnici che seguono più siti plumeCMS, anche su hosting diversi, pensata per **hubble.plumecms.it**: un plumeCMS con
-l'addon `hubble` acceso. Il contratto con i siti è `docs-sviluppo/hubble-protocollo.md` (protocollo v1): qui c'è il **lato console**,
+l'addon `hubble` acceso. **Dalla 2.47.0 l'addon non è più nel prodotto**: c'è solo negli zip della console (`releases/hubble/`) e
+funziona solo su hubble.plumecms.it (o con `CMS_HUBBLE_CONSOLE_PROVA` in un sito di prova); su ogni altro sito si spegne e si toglie da
+solo. Capitolo 60. Il contratto con i siti è `docs-sviluppo/hubble-protocollo.md` (protocollo v1): qui c'è il **lato console**,
 alla lettera; il lato sito (Impostazioni > Hubble, `includes/hubble.php`, il comando diretto, la firma dei pacchetti) sta nel
 capitolo 58. Decisioni di Danilo: gratis fino a 3 siti per tecnico (oltre: "Hai raggiunto i 3 siti gratuiti" e, dalla 2.45.0, "Chiedi più siti": il limite lo alza a mano l'amministratore, 59.16; niente pagamenti né prezzi),
 cliente in sola lettura, controllo online e certificato, niente comandi a distanza oltre a "aggiorna" e "rapporto".
@@ -8455,3 +8470,95 @@ resta com'è dopo i controlli, non ridisegnato: ramo non provato). Per la 2.45.0
 letto dal server finto), un lettore di schermo vero sul dettaglio dei problemi, Safari e Firefox sulla presentazione. Per la 2.46.0:
 il passare dei giorni vero (simulato spostando `limite_scade` nel database), il cron vero di un hosting, la posta vera dei promemoria,
 il campo data di Safari e Firefox (provato in Chromium, che in inglese mostra mm/dd/yyyy), un lettore di schermo sulla striscia.
+
+## 60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
+
+**Cosa fa.** Decisione di Danilo (30 novembre 2026): "Nessuno deve avere la possibilità di crearsi il proprio hubble. Hubble è solo una
+prerogativa di plumecms." Fino alla 2.46.0 l'addon della console (capitolo 59) era dentro ogni zip e si accendeva da Impostazioni >
+Addon, e il lato sito (capitolo 58) accettava qualsiasi console https. Dalla 2.47.0: i siti si collegano solo alla console ufficiale,
+l'addon non è più nel prodotto e la console si aggiorna con un pacchetto suo. Il codice resta GPL: lo scopo è che il prodotto non offra
+la console, non nasconderla.
+
+### 60.1 Lato sito: solo la console ufficiale
+
+- `HUBBLE_UFFICIALI` (`includes/hubble.php:48`): `['https://hubble.plumecms.it']`, come `VERSIONE_SITO_UFFICIALE` di
+  `includes/versione-nuova.php`; un elenco per poterne aggiungere una con un aggiornamento. L'host è anche `CMS_HUBBLE_HOST`
+  (`includes/cms.php:241`): se cambia uno, cambia l'altro.
+- `hubble_ufficiale($url)` (`hubble.php:91`): vero per un indirizzo dell'elenco (https, porta 443, niente cartella, niente
+  credenziali, parametri o frammento) oppure, **solo per le prove**, per un indirizzo il cui `host:porta` sta in `CMS_HUBBLE_LOCALE` (la
+  costante delle prove che c'era già, 58.2). Senza la costante, solo hubble.plumecms.it. `hubble_ufficiale_nome()` (`:83`) dà il nome
+  per i messaggi.
+- Il codice: `hubble_codice_leggi()` (`:186`) rifiuta prima di qualsiasi chiamata con "Questo codice non viene dalla console ufficiale
+  di plumeCMS (hubble.plumecms.it): il sito si collega solo lì. Chiedi al tuo tecnico un codice fatto su hubble.plumecms.it."
+- Le chiamate: `hubble_post()` (`:224`) non parte verso un indirizzo che non è ufficiale (toglie `/api/hubble.php?...` e controlla la
+  base): "il sito chiama solo la console ufficiale di plumeCMS (hubble.plumecms.it)". Vale per registrazione, rapporti e scollega.
+- **Un sito già collegato a un'altra console**: `hubble_collegato()` (`:63`), che tutti i percorsi chiamano prima di lavorare
+  (rapporto, giro, eventi gravi, pannello, `hubble_controlla_arrivo()` dei comandi in arrivo), se la console salvata non è ufficiale
+  chiama `hubble_dimentica()` (riga nel registro della sicurezza, evento `hubble`: "sito scollegato da Hubble (host): la console host non
+  è quella ufficiale di plumeCMS (hubble.plumecms.it): dalla 2.47.0 il sito si collega solo lì"), scrive l'impostazione `hubble_avviso`
+  e ritorna falso; i chiamanti si fermano (nessuno salva il suo `$c` vecchio dopo un falso). Alla vecchia console non si manda niente,
+  nemmeno lo scollega. Un comando in arrivo da lei riceve 410. La dashboard (`admin/index.php`, dopo gli avvisi del giro) chiama
+  `hubble_collegato()` se l'impostazione `hubble` non è vuota, così basta aprire il pannello; Impostazioni > Hubble rilegge lo stato
+  dopo il controllo e mostra il motivo nella riga "Ultimo collegamento tolto".
+- **L'avviso** (`hubble_avviso`, JSON con `quando`, `tipo` = `scollegato` o `console`, `testo`, `link`): la dashboard lo mostra per 30
+  giorni fra gli avvisi, solo all'amministratore.
+
+### 60.2 La console non è più nel prodotto
+
+- **Riconoscere la console**: `cms_hubble_console_qui()` (`includes/cms.php:253`). Vero con `CMS_HUBBLE_CONSOLE_PROVA` a true nel config
+  (solo per le prove), oppure se l'host della richiesta (`HTTP_HOST` senza porta) **o** l'host di `sito_url` è esattamente
+  `hubble.plumecms.it`. Due strade apposta: la console non deve mai credersi un sito normale per un indirizzo del sito scritto male.
+  `sito_url` si legge con `get_setting()` diretto, non con `cms_url_sito()` (che si ricorda il valore per tutta la richiesta): senza
+  database ancora pronto la risposta è falsa e non si ricorda.
+- **Non caricare**: `cms_moduli()` (`cms.php:218`), in una richiesta web (`cms_hubble_web()`, `:244`: non da riga di comando e con un
+  host) con la cartella `addon/hubble` presente e un sito che non è la console, non carica l'addon anche se acceso (niente pagine
+  /hubble/, niente `hubble_api`, niente menu) e registra a fine pagina `cms_hubble_console_togli()` (`:271`). Da riga di comando (il cron)
+  l'addon si carica come prima e niente si toglie: lì l'host della richiesta non c'è, e il cron della console vera non deve fermarsi
+  se `sito_url` non fosse scritto.
+- **Togliere**: `cms_hubble_console_togli()` ricontrolla (web, non console, cartella vera e non un collegamento simbolico), toglie
+  `hubble` da `moduli/addon-attivi.json` con `addon_scrivi()` se c'era, cancella la cartella con `cms_cancella_cartella()` (`:293`, senza
+  seguire i collegamenti simbolici), scrive l'avviso "La console Hubble ora vive solo su hubble.plumecms.it: su questo sito l'addon
+  "Hubble, la console" è stato spento e tolto. Pagine, contenuti e impostazioni del sito non cambiano." solo se l'addon era acceso, e una
+  riga nel registro. Le tabelle `hc_*` restano. Mai durante l'installazione (`CMS_INSTALLER`).
+- **La carta**: `addon_disponibili()` (`includes/addon.php:21`) salta `hubble` se il sito non è la console: la carta non compare e
+  `addon_attiva('hubble')` risponde "Addon sconosciuto".
+- **Perché non `TOLTI` né `elimina`** nel pacchetto: un sito 2.43.0-2.46.0 applica lo zip della 2.47.0 con il **suo** motore, che
+  cancellerebbe l'addon anche su hubble.plumecms.it (l'aggiornamento automatico della console 2.46.0 scarica il pacchetto normale).
+  Così il pacchetto normale non scrive e non toglie niente di `addon/hubble/`, e la pulizia la fa il codice 2.47.0 alla prima pagina,
+  sapendo dov'è. Su hubble.plumecms.it, dopo l'aggiornamento normale, restano i file dell'addon della versione di prima (compatibili:
+  la 2.47.0 non cambia le funzioni del nucleo che l'addon usa) fino al primo pacchetto della console.
+- **Controllo dei file**: sulla console `impronte_escluso()` (`includes/impronte.php:44`) non segna come "in più" i file di
+  `addon/hubble/` (dopo l'aggiornamento normale il suo `impronte.json` non li elenca; quello della console sì).
+
+### 60.3 Il pacchetto della console e il Download nascosto
+
+- `versione_serie()` (`includes/versione-nuova.php:64`): `VERSIONE_SERIE_CONSOLE` (`:39`, `hubble.plumecms-ultima-aggiornamento`) se
+  il sito è la console, l'addon è acceso e il suo `modulo.php` c'è; altrimenti `VERSIONE_SERIE` di sempre. La usa `versione_chiedi()`
+  (quindi il controllo, l'aggiornamento automatico notturno, "Installa ora" e il comando "aggiorna"); la cache del controllo ricorda la
+  serie (`serie`) e si rifà se cambia.
+- **Il Download del sito ufficiale**: `sito-plumecms/costruisci.py` mette i due zip di `releases/hubble/` in `uploads/scaricabili/`
+  (dentro il pacchetto unico di `tools/consegna.py`). `scaricabili_nascosto()` (`includes/scaricabili.php:171`, il nome comincia con
+  `hubble.`) li segna `nascosto` (`:158`): il widget Download non li elenca né fra gli ultimi né fra quelli da scegliere, e non li mostra
+  nemmeno se qualcuno li sceglie a mano (`editor-widget-download.php:14`, `:55`, `:62`); il pannello Download li mostra con "Solo per la
+  console". Le serie li comprendono, quindi `api/versione.php?serie=hubble.plumecms-ultima-aggiornamento` risponde e `/scarica/<nome>/`
+  li manda, con `X-Robots-Tag: noindex` (`includes/sito.php:361`). **Scelta**: niente firma o IP per scaricarli: il codice è GPL e lo
+  zip è firmato da plumeCMS; l'obiettivo è che il prodotto non offra la console, e nessuna pagina la offre.
+- `tools/consegna.py`: il pacchetto unico non può contenere `new/addon/hubble/` (si ferma); nella consegna, cartella `hubble/`, i due zip
+  della console e il LEGGIMI che dice quale va dove. Su hubble.plumecms.it mai il pacchetto unico.
+- **Passaggio della console alla 2.47.0**: con l'aggiornamento normale (anche quello automatico della notte, perché la 2.46.0 chiede
+  ancora la serie normale) la console resta com'è con l'addon della 2.46.0; da lì chiede la serie sua. Per avere subito l'addon della
+  2.47.0 si carica a mano `hubble.plumecms-2.47.0-aggiornamento.zip` in Impostazioni > Aggiornamenti.
+
+### 60.4 Prove
+
+| Prova | Cosa |
+|---|---|
+| `prove/prova-hubble-247.js` | 49 controlli: gli zip (addon assente dai due di plumeCMS e dal manifest, presente nei due della console, firmati, impronte), lato sito su un 2.47.0 (codice di un'altra console e di indirizzi simili rifiutati senza chiamare, codice della console della prova accettato, collegamento vecchio tolto dalla dashboard con avviso e riga nel registro, comando in arrivo 410, rapporto che non parte, carta assente anche con la cartella messa a mano, che sparisce), aggiornamento di un 2.46.0 con addon spento (cartella tolta, niente avviso), acceso dal pannello (spento, tolto, avviso, /hubble/ 404, tabelle rimaste), su un sito con `sito_url` hubble.plumecms.it (addon intatto e acceso, /hubble/ 200, nessun file in più), la serie chiesta (console e sito normale, con un sito ufficiale finto), la carta con `CMS_HUBBLE_CONSOLE_PROVA` |
+| `prove/prova-sito-plumecms.js` | dalla 2.47.0: i due zip della console nel Download, nessuna pagina li mostra, la serie della console risponde, lo zip si scarica con noindex, la domanda "Posso installare Hubble sul mio server?" |
+| `prove/hubble-console-cli.php accendi` | scrive anche `CMS_HUBBLE_CONSOLE_PROVA` nel config: le prove della console (59.18) si fanno con lo zip della console |
+| gruppo 60 di `tools/sicurezza-prova.js` | `CMS_HUBBLE_LOCALE` con `hubble.esempio.invalid:443`, che per la prova vale come console ufficiale; i codici cattivi ora possono essere rifiutati anche con "non viene dalla console ufficiale" |
+| gruppo 65 di `tools/sicurezza-prova.js` | attacchi alla regola della console ufficiale (sotto) |
+
+**Non provato**: hubble.plumecms.it vero (host vero della richiesta, cron vero con `sito_url` scritto), l'aggiornamento automatico vero
+della console dal sito ufficiale (provata la serie chiesta, non lo scaricamento), un hosting dove la cartella dell'addon non si può
+cancellare (allora resta spenta e non caricata, e si riprova a ogni pagina).
