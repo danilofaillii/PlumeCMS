@@ -168,7 +168,7 @@ function crm_pagina_norma(string $u): string {
         if ($b !== '' && str_starts_with($u, $b . '/')) $u = substr($u, strlen($b));
     }
     $u = (string)preg_replace('~[?#].*$~', '', $u);
-    if (!preg_match('~^/?[\p{L}\p{N}/._~%-]*$~u', $u) || str_contains($u, '..')) return '';
+    if (!preg_match('#^/?[\p{L}\p{N}/._~%-]*$#u', $u) || str_contains($u, '..')) return '';
     $u = '/' . trim($u, '/');
     return $u === '/' ? '/' : $u . '/';
 }

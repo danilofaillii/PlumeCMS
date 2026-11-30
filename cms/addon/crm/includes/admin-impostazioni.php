@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $acceso = !empty($_POST['riconosci']);
                 crm_imp_salva(['riconosci' => $acceso]);
                 [$n, $scartate] = crm_pagine_salva($_POST['pagine'] ?? '');
-                flash($scartate ? 'error' : 'success', 'Salvato: "Chi è sul sito adesso" ' . ($acceso ? 'acceso' : 'spento') . ', ' . $n . ' pagine importanti.' . ($scartate ? ' Non sono indirizzi di questo sito, e non li ho tenuti: ' . implode(', ', array_slice($scartate, 0, 5)) . '.' : '') . ($acceso && !crm_statistiche_accese() ? ' Accendi anche le Statistiche, qui sotto: senza, non si riconosce nessuno.' : ''));
+                flash($scartate ? 'error' : 'success', 'Salvato: "Chi è sul sito adesso" ' . ($acceso ? 'acceso' : 'spento') . ', ' . ($n === 1 ? '1 pagina importante' : $n . ' pagine importanti') . '.' . ($scartate ? ' Non sono indirizzi di questo sito, e non li ho tenuti: ' . implode(', ', array_slice($scartate, 0, 5)) . '.' : '') . ($acceso && !crm_statistiche_accese() ? ' Accendi anche le Statistiche, qui sotto: senza, non si riconosce nessuno.' : ''));
                 $ancora = 'crm-sito'; break;
             case 'statistiche_accendi':
                 require_once cms_radice() . '/includes/addon.php';

@@ -24,6 +24,7 @@
  */
 require_once __DIR__ . '/crm.php';
 require_once __DIR__ . '/email.php';
+require_once __DIR__ . '/agganci.php'; // crm_trattativa_sposta_sistema()
 
 const CRM_PREV_STATI = ['bozza' => 'Bozza', 'inviato' => 'Inviato', 'visto' => 'Visto dal cliente', 'accettato' => 'Accettato', 'rifiutato' => 'Rifiutato', 'scaduto' => 'Scaduto', 'sostituito' => 'Sostituito da una revisione'];
 const CRM_PREV_RIGHE_MAX = 100;
@@ -497,7 +498,7 @@ function crm_prev_rifiuta(string $codice, $motivo): array {
 function crm_prev_rinnovo(string $codice): array {
     $p = crm_prev_da_codice($codice);
     if (!$p || $p['stato'] !== 'scaduto') return [false, 'Il rinnovo si chiede solo per un preventivo scaduto.'];
-    $st = db()->prepare("UPDATE " . tbl('crm_preventivi') . " SET rinnovo_at = NOW(), stato = 'scaduto' WHERE id = ? AND (rinnovo_at IS NULL OR rinnovo_at < DATE_SUB(NOW(), INTERVAL 1 DAY))");
+    $st = db()->prepare("UPDATE " . tbl('crm_preventivi') . " SET rinnovo_at = NOW() WHERE id = ? AND (rinnovo_at IS NULL OR rinnovo_at < DATE_SUB(NOW(), INTERVAL 1 DAY))");
     $st->execute([$p['id']]);
     if ($st->rowCount() !== 1) return [true, 'La richiesta di rinnovo è già arrivata: ti ricontattiamo presto.'];
     $GLOBALS['crm_sistema'] = true;

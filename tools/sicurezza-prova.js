@@ -4116,6 +4116,15 @@ echo json_encode($o);
     await require('../prove/attacchi-crm-251.js')({ browser, BASE, ADMIN, DIR, ok, adminPage: admin.p });
   } else console.log('--  2.51.0, CRM con l\'Agenda, l\'importazione della newsletter e le email personali: saltato (serve CMS_DIR con il CRM della 2.51.0)');
 
+  // === 69. (2.52.0) "Chi è sul sito adesso" e i preventivi accettati online: cookie del riconoscimento falsificato, con l'id di un
+  //          altro contatto, scaduto, di un contatto senza consenso o disiscritto, storto; link pubblico del preventivo indovinato o di
+  //          una bozza, gettone di un altro preventivo, CSRF su accetta e rifiuta, accettazione doppia (anche in parallelo) e dopo la
+  //          scadenza, modifica dopo l'invio, XSS e formule nei campi e nel nome di chi accetta, IDOR del Commerciale, numeri negativi,
+  //          enormi e storti, troppe righe, logo e pagine importanti pericolosi. Le prove stanno in prove/attacchi-crm-252.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'includes', 'preventivi.php')) && fs.existsSync(path.join(DIR, 'addon', 'statistiche', 'modulo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-crm-252.js'))) {
+    await require('../prove/attacchi-crm-252.js')({ browser, BASE, ADMIN, DIR, ok, adminPage: admin.p });
+  } else console.log('--  2.52.0, CRM con chi è sul sito e i preventivi: saltato (serve CMS_DIR con il CRM della 2.52.0)');
+
 
   // === pulizia: elimina il redattore di prova
   {
