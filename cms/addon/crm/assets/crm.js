@@ -19,6 +19,21 @@
     aggiorna();
   });
 
+  // 2.50.0: "Copia il link" del calendario personale.
+  document.querySelectorAll('[data-crm-copia]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var c = document.getElementById(b.getAttribute('data-crm-copia'));
+      if (!c) return;
+      c.select();
+      var fatto = function () { var t = b.textContent; b.textContent = 'Copiato'; setTimeout(function () { b.textContent = t; }, 2000); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(c.value).then(fatto, function () { try { document.execCommand('copy'); fatto(); } catch (e) {} });
+      else { try { document.execCommand('copy'); fatto(); } catch (e) {} }
+    });
+  });
+  // 2.50.0: l'importazione in corso va avanti da sola (senza JavaScript c'è il pulsante "Continua").
+  var avanti = document.querySelector('form[data-crm-continua]');
+  if (avanti) setTimeout(function () { avanti.submit(); }, 400);
+
   var kanban = document.getElementById('crm-kanban');
   if (!kanban || !window.Sortable) return;
   var url = kanban.getAttribute('data-url');

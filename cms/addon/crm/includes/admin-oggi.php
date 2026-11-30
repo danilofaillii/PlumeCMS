@@ -4,7 +4,9 @@
  * oggi" con gli scaduti, poi i numeri e le trattative che chiudono presto.
  */
 require_once __DIR__ . '/admin-comune.php';
+require_once __DIR__ . '/email.php';
 $n = crm_numeri();
+$risposte = crm_email_da_leggere(20); // 2.50.0
 $compiti = crm_compiti(['vista' => 'oggi', 'miei' => true, 'quanti' => 200]);
 $senza = crm_admin() ? crm_compiti(['vista' => 'oggi', 'commerciale' => '-1', 'quanti' => 50]) : [];
 $st = db()->prepare('SELECT t.*, i.email, i.nome, i.cognome FROM ' . tbl('crm_trattative') . ' t LEFT JOIN ' . tbl('newsletter_iscritti') . ' i ON i.id = t.contatto_id WHERE t.chiusa_at IS NULL AND t.chiusura IS NOT NULL AND t.chiusura <= ? AND ' . crm_sql_miei('t.commerciale_id') . ' ORDER BY t.chiusura LIMIT 10');
@@ -24,6 +26,16 @@ crm_testa('oggi');
   <?php endif; ?>
   <p class="crm-azioni-riga"><a class="btn btn-primary btn-sm" href="<?= h(crm_url('compiti', ['nuovo' => 1])) ?>">+ Nuovo compito</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('contatti', ['nuovo' => 1])) ?>">+ Nuovo contatto</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('trattative')) ?>">Le trattative</a></p>
 </section>
+
+<?php if ($risposte): ?>
+<section class="form-card" id="crm-risposte">
+  <h3>Risposte da leggere <span class="crm-nuova"><?= count($risposte) ?></span></h3>
+  <p class="hint">Email arrivate dai tuoi contatti<?= crm_admin() ? ' (e da quelli senza commerciale)' : '' ?>. Si apre la scheda del contatto, con l'email in evidenza.</p>
+  <ul class="crm-lista-semplice"><?php foreach ($risposte as $e): ?>
+    <li><a href="<?= h(crm_url('contatti', ['id' => (int)$e['contatto_id']])) ?>#crm-email-<?= (int)$e['id'] ?>"><b><?= h(crm_nome_persona($e)) ?></b>: <?= h($e['oggetto'] !== '' ? $e['oggetto'] : '(senza oggetto)') ?></a> <span class="crm-muto"><?= h(date('d/m H:i', strtotime((string)$e['quando']))) ?><?= $e['origine'] === 'mittente' ? ' &middot; trovata dal mittente' : '' ?></span></li>
+  <?php endforeach; ?></ul>
+</section>
+<?php endif; ?>
 
 <?php if ($senza): ?>
 <section class="form-card" id="crm-senza">

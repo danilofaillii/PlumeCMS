@@ -35,8 +35,8 @@ function crm_id_da(string $k): int {
 
 /** Le schede in alto in ogni pagina del CRM, e il foglio dell'addon. */
 function crm_testa(string $qui): void {
-    $voci = ['oggi' => 'Oggi', 'contatti' => 'Contatti', 'aziende' => 'Aziende', 'trattative' => 'Trattative', 'compiti' => 'Compiti'];
-    if (crm_admin()) $voci['impostazioni'] = 'Impostazioni';
+    $voci = ['oggi' => 'Oggi', 'contatti' => 'Contatti', 'aziende' => 'Aziende', 'trattative' => 'Trattative', 'compiti' => 'Compiti', 'calendario' => 'Calendario'];
+    if (crm_admin()) { $voci['importa'] = 'Importa'; $voci['impostazioni'] = 'Impostazioni'; }
     $css = dirname(__DIR__) . '/assets/crm.css';
     echo '<link rel="stylesheet" href="' . h(cms_modulo_url('crm') . '/assets/crm.css?v=' . (int)@filemtime($css)) . '">';
     echo '<nav class="imp-schede crm-schede" aria-label="Le parti del CRM">';

@@ -326,13 +326,15 @@ function consegna_errore_api(string $nome, int $cod, string $dettaglio): never {
 /** Il messaggio MIME completo (From, To, Subject, Date, Message-ID, poi quello che compone posta_mime). */
 function consegna_mime_intero(string $a, string $oggetto, string $corpo, string $intestazioni, array $allegati, string $email, string $nome, array $int = []): string {
     [$tenute, $contenuto, $testo] = posta_mime($corpo, $intestazioni, $allegati, $int['testo'] ?? null);
+    // 2.50.0: il Message-ID di chi chiama, se è scritto bene (le email 1:1 del CRM), altrimenti uno a caso come prima.
+    $mid = function_exists('posta_message_id') ? posta_message_id($tenute, substr((string)strrchr($email, '@'), 1)) : '<' . bin2hex(random_bytes(12)) . '@' . substr((string)strrchr($email, '@'), 1) . '>';
     $tenute = array_values(array_filter($tenute, fn($h) => !preg_match('/^(From|To|Subject|Date|Message-ID):/i', $h)));
     $testa = array_merge([
         'Date: ' . date('r'),
         'From: ' . (function_exists('posta_nome_indirizzo') ? posta_nome_indirizzo($nome, $email) : ($nome !== '' ? posta_oggetto($nome) . ' ' : '') . "<$email>"),
         'To: ' . (function_exists('posta_to') ? posta_to($a, (string)($int['a'] ?? '')) : "<$a>"),
         'Subject: ' . posta_oggetto($oggetto),
-        'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . substr((string)strrchr($email, '@'), 1) . '>',
+        'Message-ID: ' . $mid,
     ], $tenute, $contenuto);
     return implode("\r\n", $testa) . "\r\n\r\n" . $testo;
 }

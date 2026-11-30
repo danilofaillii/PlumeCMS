@@ -280,6 +280,18 @@ function posta_invia(string $a, string $oggetto, string $corpo, string $intestaz
 }
 
 /**
+ * 2.50.0: il Message-ID di un'email. Quello di chi chiama, se è scritto bene (<locale@dominio>, solo caratteri ammessi: lo usa
+ * il CRM per riconoscere le risposte alle sue email 1:1), altrimenti uno a caso sul dominio $dominio. Ritorna "<...>".
+ */
+function posta_message_id(array $tenute, string $dominio): string {
+    foreach ($tenute as $h) {
+        if (preg_match('/^Message-ID:\s*(<[A-Za-z0-9!#$%&\'*+\/=?^_`{|}~.-]{1,120}@[A-Za-z0-9.-]{1,190}>)\s*$/i', $h, $m)) return $m[1];
+    }
+    $dominio = preg_replace('/[^A-Za-z0-9.-]/', '', $dominio) ?: 'localhost';
+    return '<' . bin2hex(random_bytes(12)) . '@' . $dominio . '>';
+}
+
+/**
  * 2.11.0: le intestazioni interne di plumeCMS, che non partono mai: X-Plume-A (base64: il nome nel campo "A",
  * Personalizza il campo "A" della campagna) e X-Plume-Testo (base64: il testo semplice scritto a mano). Le toglie da
  * $intestazioni e le ritorna: ['a' => nome o '', 'testo' => testo o null].
@@ -463,13 +475,14 @@ function posta_smtp(array $c, string $a, string $oggetto, string $corpo, string 
 
         // Intestazioni di chi chiama, tranne quelle che decide il server di posta.
         [$tenute, $contenuto, $testo] = posta_mime($corpo, $intestazioni, $allegati, $int['testo'] ?? null);
+        $mid = posta_message_id($tenute, substr(strrchr($mittente, '@') ?: '@' . (parse_url(cms_url_sito(), PHP_URL_HOST) ?: 'localhost'), 1));
         $tenute = array_values(array_filter($tenute, fn($h) => !preg_match('/^(From|To|Subject|Date|Message-ID):/i', $h)));
         $testa = array_merge([
             'Date: ' . date('r'),
             'From: ' . posta_nome_indirizzo((string)$nomeMitt, $mittente),
             'To: ' . posta_to($a, (string)($int['a'] ?? '')),
             'Subject: ' . posta_oggetto($oggetto),
-            'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . substr(strrchr($mittente, '@') ?: '@' . (parse_url(cms_url_sito(), PHP_URL_HOST) ?: 'localhost'), 1) . '>',
+            'Message-ID: ' . $mid,
         ], $tenute, $contenuto);
         // Corpo in base64 (anche le parti): righe corte e nessun punto a inizio riga da proteggere.
         fwrite($s, implode("\r\n", $testa) . "\r\n\r\n" . $testo . ".\r\n");

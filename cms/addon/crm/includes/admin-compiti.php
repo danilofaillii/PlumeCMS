@@ -5,6 +5,7 @@
  * Chiudere fa partire l'innesco "Compito chiuso con esito" delle automazioni (solo per chi è iscritto alla newsletter).
  */
 require_once __DIR__ . '/admin-comune.php';
+require_once __DIR__ . '/calendario.php';
 $id = crm_id_da('id');
 $base = crm_url('compiti');
 
@@ -49,6 +50,9 @@ $modulo = function (array $c): string {
         . '<div class="form-group"><label for="crm-ka">Azienda</label><select id="crm-ka" name="azienda_id">' . $ao . '</select></div>'
         . '<div class="form-group"><label for="crm-kd">Giorno</label><input type="date" id="crm-kd" name="scadenza" value="' . h($sc !== '' ? substr($sc, 0, 10) : (empty($c['id']) ? date('Y-m-d') : '')) . '"></div>'
         . '<div class="form-group"><label for="crm-ko">Ora</label><input type="time" id="crm-ko" name="ora" value="' . h($sc !== '' ? substr($sc, 11, 5) : '09:00') . '"></div>'
+        . '<div class="form-group"><label for="crm-kdu">Durata</label><select id="crm-kdu" name="durata">' . implode('', array_map(fn($k, $n) => '<option value="' . $k . '"' . ((int)($c['durata'] ?? 60) === $k ? ' selected' : '') . '>' . h($n) . '</option>', array_keys(CRM_DURATE), CRM_DURATE)) . '</select></div>'
+        . '<div class="form-group"><label for="crm-kpr">Promemoria per email</label><select id="crm-kpr" name="promemoria_min" aria-describedby="crm-kpr-a">' . implode('', array_map(fn($k, $n) => '<option value="' . $k . '"' . ((int)($c['promemoria_min'] ?? 0) === $k ? ' selected' : '') . '>' . h($n) . '</option>', array_keys(CRM_PROMEMORIA_SCELTE), CRM_PROMEMORIA_SCELTE)) . '</select><p class="hint" id="crm-kpr-a">Un\'email al commerciale del compito, prima dell\'ora scelta.</p></div>'
+        . '<div class="form-group crm-largo"><label for="crm-klu">Dove (facoltativo)</label><input type="text" id="crm-klu" name="luogo" maxlength="255" value="' . $v('luogo') . '" placeholder="per esempio: in negozio, via Roma 12, oppure in videochiamata"></div>'
         . '<input type="hidden" name="trattativa_id" value="' . (int)($c['trattativa_id'] ?? 0) . '">'
         . crm_campo_commerciale(empty($c['id']) ? crm_uid() : (int)($c['commerciale_id'] ?? 0), 'crm-kcomm')
         . '<div class="form-group crm-largo"><label for="crm-kn">Note</label><textarea id="crm-kn" name="note" rows="2" maxlength="5000">' . $v('note') . '</textarea></div></div>';
@@ -58,9 +62,15 @@ if (!empty($_GET['nuovo'])) {
     require CMS_ADMIN . '/includes/admin-header.php';
     crm_testa('compiti');
     $tr = crm_intero($_GET['trattativa'] ?? 0);
-    $pre = $tr && ($t = crm_trattativa($tr)) ? ['trattativa_id' => $tr, 'contatto_id' => (int)$t['contatto_id'], 'azienda_id' => (int)$t['azienda_id'], 'nome' => $t['nome'], 'cognome' => $t['cognome'], 'email' => $t['email']] : []; ?>
-<form method="post" action="<?= h($base) ?>" class="form-card crm-modulo" id="crm-nuovo-compito"><h3>Nuovo compito</h3><?= csrf_field() ?><input type="hidden" name="azione" value="salva">
-<?= $modulo($pre) ?><p><button type="submit" class="btn btn-primary">Crea il compito</button> <a class="btn btn-secondary" href="<?= h($base) ?>">Annulla</a></p></form>
+    $pre = $tr && ($t = crm_trattativa($tr)) ? ['trattativa_id' => $tr, 'contatto_id' => (int)$t['contatto_id'], 'azienda_id' => (int)$t['azienda_id'], 'nome' => $t['nome'], 'cognome' => $t['cognome'], 'email' => $t['email']] : [];
+    // 2.50.0: dal calendario arrivano il giorno (e l'ora) e il tipo "Appuntamento"; da una scheda il contatto.
+    $giorno = crm_data_valida($_GET['giorno'] ?? '');
+    if ($giorno) $pre['scadenza'] = $giorno . ' ' . (crm_ora_valida($_GET['ora'] ?? '') ?: '09:00') . ':00';
+    if (isset(CRM_TIPI_COMPITO[$_GET['tipo'] ?? ''])) $pre['tipo'] = (string)$_GET['tipo'];
+    if (($pc = crm_intero($_GET['contatto'] ?? 0)) && ($pp = crm_persona($pc))) $pre += ['contatto_id' => $pc, 'azienda_id' => (int)$pp['azienda_id'], 'nome' => $pp['nome'], 'cognome' => $pp['cognome'], 'email' => $pp['email']];
+    if (($pre['tipo'] ?? '') === 'appuntamento') $pre += ['promemoria_min' => 60]; ?>
+<form method="post" action="<?= h($base) ?>" class="form-card crm-modulo" id="crm-nuovo-compito"><h3><?= ($pre['tipo'] ?? '') === 'appuntamento' ? 'Nuovo appuntamento' : 'Nuovo compito' ?></h3><?= csrf_field() ?><input type="hidden" name="azione" value="salva">
+<?= $modulo($pre) ?><p><button type="submit" class="btn btn-primary"><?= ($pre['tipo'] ?? '') === 'appuntamento' ? 'Crea l\'appuntamento' : 'Crea il compito' ?></button> <a class="btn btn-secondary" href="<?= h($base) ?>">Annulla</a></p></form>
 <?php require CMS_ADMIN . '/includes/admin-footer.php'; return;
 }
 
@@ -73,6 +83,8 @@ if ($id) {
 <section class="form-card" id="crm-compito"><h3><?= h(CRM_TIPI_COMPITO[$c['tipo']] ?? '') ?>: <?= h(crm_vedi($c['titolo'])) ?></h3>
   <ul class="crm-compiti"><?= crm_riga_compito($c, crm_url('compiti', ['id' => $id])) ?></ul>
   <?php if ($c['origine'] !== ''): ?><p class="hint">Nato da: <?= h(crm_vedi($c['origine'])) ?></p><?php endif; ?>
+  <?php if ($c['scadenza']): ?><p class="crm-dettagli-app"><?= h(crm_giorno_testo(substr((string)$c['scadenza'], 0, 10))) ?>, dalle <?= h(date('H:i', strtotime((string)$c['scadenza']))) ?> alle <?= h(date('H:i', strtotime((string)$c['scadenza']) + 60 * max(5, (int)$c['durata']))) ?><?= trim((string)$c['luogo']) !== '' ? ' &middot; ' . h(crm_vedi($c['luogo'])) : '' ?><?= (int)$c['promemoria_min'] ? ' &middot; promemoria ' . h(mb_strtolower(CRM_PROMEMORIA_SCELTE[(int)$c['promemoria_min']] ?? '')) . ($c['promemoria_at'] ? ' (mandato)' : '') : '' ?></p>
+  <p><a class="btn btn-secondary btn-sm" href="<?= h(crm_url('calendario', ['ics' => $id])) ?>" id="crm-ics">Scarica per il calendario (.ics)</a> <a class="btn btn-secondary btn-sm" href="<?= h(crm_url('calendario', ['data' => substr((string)$c['scadenza'], 0, 10)])) ?>">Vedi nel calendario</a></p><?php endif; ?>
   <?php if ($c['fatto_at']): ?><form method="post" class="crm-in-linea"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button class="btn btn-secondary btn-sm" name="azione" value="riapri">Riapri il compito</button></form><?php endif; ?>
   <details class="crm-modifica"><summary>Modifica il compito</summary><form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="salva"><?= $modulo($c) ?><button type="submit" class="btn btn-primary btn-sm">Salva il compito</button></form></details>
   <form method="post" class="crm-elimina"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button type="submit" class="btn btn-danger btn-sm" name="azione" value="elimina" data-conferma="Eliminare il compito?" data-conferma-ok="Elimina il compito" data-conferma-pericolo>Elimina il compito</button></form>

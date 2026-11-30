@@ -88,3 +88,71 @@
   .crm-chiudi select,.crm-chiudi .btn{flex:1 1 auto}
   .crm-testa-elenco .btn{width:100%;text-align:center;box-sizing:border-box}
 }
+/* 2.50.0: calendario, email 1:1, importazione. Solo variabili degli aspetti. */
+.crm-cal-barra{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin:0 0 .8rem}
+.crm-cal-vai{display:flex;flex-wrap:wrap;gap:.4rem}
+.crm-cal-vai .btn,.crm-cal-barra>.btn{min-height:44px;display:inline-flex;align-items:center}
+.crm-cal-intestazione{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);font-weight:700;margin-bottom:2px}
+.crm-cal-intestazione span{padding:.2rem .4rem}
+.crm-cal-giorni{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.crm-giorno{border:1px solid var(--border);background:var(--surface);min-height:6.5rem;padding:.3rem .35rem;min-width:0;border-radius:4px}
+.crm-cal-settimana .crm-giorno{min-height:14rem}
+.crm-giorno.crm-fuori{background:var(--fondo-2)}
+.crm-giorno.crm-fuori .crm-giorno-num{color:var(--text-muted)}
+.crm-giorno.crm-oggi{border:2px solid var(--coral)}
+.crm-giorno-testa{display:flex;align-items:center;gap:.3rem;margin-bottom:.2rem}
+.crm-giorno-nome{display:none}
+.crm-giorno-num{font-size:.95rem}
+.crm-oggi-etichetta{font-size:.72rem;font-weight:700;color:var(--accento-testo);text-transform:uppercase}
+.crm-aggiungi{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;border:1px solid var(--bordo-campo);border-radius:50%;text-decoration:none;font-weight:700;color:var(--text);line-height:1}
+.crm-aggiungi:hover,.crm-aggiungi:focus-visible{background:var(--coral);color:var(--su-accento);border-color:var(--coral)}
+.crm-eventi{list-style:none;margin:0;padding:0}
+.crm-ev{margin:0 0 .2rem}
+.crm-ev a{display:block;font-size:.8rem;line-height:1.25;padding:.15rem .3rem;border-radius:3px;border-left:3px solid var(--bordo-forte);background:var(--fondo-2);color:var(--text);text-decoration:none;word-break:break-word}
+.crm-ev-appuntamento a{border:1px solid var(--coral);border-left-width:4px;background:var(--surface);font-weight:600}
+.crm-ev-fatto a{opacity:.75;text-decoration:line-through}
+.crm-ev a:hover,.crm-ev a:focus-visible{text-decoration:underline}
+.crm-ev time{font-variant-numeric:tabular-nums;color:var(--text-muted);margin-right:.15rem}
+.crm-ev-chi{display:block;color:var(--text-muted);font-weight:400}
+.crm-link-campo{width:100%;box-sizing:border-box;font-family:monospace;font-size:.85rem}
+.crm-dettagli-app{font-weight:600}
+.crm-email-lista{list-style:none;margin:0;padding:0}
+.crm-email{border:1px solid var(--border);border-left:4px solid var(--bordo-forte);border-radius:var(--radius);margin:0 0 .5rem;background:var(--surface)}
+.crm-email.crm-email-entrata{border-left-color:var(--successo-bordo)}
+.crm-email.crm-email-errore{border-left-color:var(--errore-bordo)}
+.crm-email.crm-da-leggere{border-left-color:var(--coral);box-shadow:0 0 0 1px var(--coral)}
+.crm-email>details>summary{cursor:pointer;padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline;min-height:44px;box-sizing:border-box}
+.crm-email-verso{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;font-weight:700;color:var(--text-muted)}
+.crm-email-ogg{font-weight:700;word-break:break-word}
+.crm-nuova{display:inline-block;background:var(--coral);color:var(--su-accento);border-radius:999px;padding:0 .5rem;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.crm-email-corpo{padding:0 .8rem .7rem}
+.crm-email-testo{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:.3rem 0;font-size:.92rem;line-height:1.5}
+.crm-email-citato summary{font-size:.85rem;color:var(--link);cursor:pointer;min-height:32px}
+.crm-email-citato .crm-email-testo{color:var(--text-muted);border-left:3px solid var(--border);padding-left:.6rem}
+.crm-email-azioni{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
+.crm-email-azioni .btn{min-height:44px}
+.crm-avviso{border:1px solid var(--attenzione-bordo);background:var(--mustard-light);color:var(--attenzione-testo);padding:.5rem .8rem;border-radius:var(--radius)}
+.crm-imp-tabella td,.crm-imp-tabella th{vertical-align:top}
+.crm-imp-cosa-nuovo{color:var(--successo-testo);font-weight:700}
+.crm-imp-cosa-aggiorna{color:var(--info-testo);font-weight:700}
+.crm-imp-cosa-scarto{color:var(--errore-testo);font-weight:700}
+.crm-passi{display:flex;flex-wrap:wrap;gap:.3rem 1rem;list-style:none;margin:0 0 1rem;padding:0;font-size:.9rem}
+.crm-passi li[aria-current]{font-weight:700;color:var(--text)}
+.crm-passi li{color:var(--text-muted)}
+.crm-barra-avanzamento{height:12px;background:var(--fondo-2);border:1px solid var(--bordo-campo);border-radius:999px;overflow:hidden}
+.crm-barra-avanzamento span{display:block;height:100%;background:var(--coral)}
+@media (max-width:640px){
+  .crm-cal-intestazione{display:none}
+  .crm-cal-giorni{display:block}
+  .crm-giorno{min-height:0;margin-bottom:.4rem;padding:.5rem .6rem}
+  .crm-cal-settimana .crm-giorno{min-height:0}
+  .crm-giorno.crm-giorno-vuoto:not(.crm-oggi){display:none}
+  .crm-giorno.crm-fuori{display:none}
+  .crm-giorno-nome{display:inline;font-weight:700}
+  .crm-giorno-num{display:none}
+  .crm-aggiungi{min-width:44px;min-height:44px}
+  .crm-ev a{font-size:.95rem;padding:.5rem .6rem;min-height:44px;box-sizing:border-box}
+  .crm-ev-chi{display:block}
+  .crm-cal-vai{width:100%}
+  .crm-cal-vai .btn{flex:1 1 auto;justify-content:center}
+}

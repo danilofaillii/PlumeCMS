@@ -132,10 +132,85 @@ function crm_tabelle_ok(bool $forza = false): void {
             `compiti` INT(11) NOT NULL DEFAULT 0,
             PRIMARY KEY (`utente_id`, `giorno`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8",
+        // 2.50.0: le email 1:1 (mandate dal CRM, risposte lette dalla casella IMAP, registrate a mano). utf8mb4: il testo di
+        // un'email ricevuta resta com'è arrivato (emoji comprese); si lega ai contatti per id, mai per email.
+        'crm_email' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_email') . " (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `contatto_id` INT(11) NOT NULL DEFAULT 0,
+            `direzione` VARCHAR(8) NOT NULL DEFAULT 'uscita',
+            `origine` VARCHAR(10) NOT NULL DEFAULT 'crm',
+            `utente_id` INT(11) NOT NULL DEFAULT 0,
+            `oggetto` VARCHAR(255) NOT NULL DEFAULT '',
+            `testo` MEDIUMTEXT,
+            `da_email` VARCHAR(190) NOT NULL DEFAULT '',
+            `da_nome` VARCHAR(190) NOT NULL DEFAULT '',
+            `a_email` VARCHAR(190) NOT NULL DEFAULT '',
+            `message_id` VARCHAR(255) NOT NULL DEFAULT '',
+            `impronta` CHAR(40) NOT NULL,
+            `in_risposta` VARCHAR(255) NOT NULL DEFAULT '',
+            `codice` VARCHAR(32) NOT NULL DEFAULT '',
+            `esito` VARCHAR(10) NOT NULL DEFAULT '',
+            `errore` VARCHAR(255) NOT NULL DEFAULT '',
+            `quando` DATETIME NOT NULL,
+            `letta_at` DATETIME DEFAULT NULL,
+            `creato` DATETIME NOT NULL,
+            PRIMARY KEY (`id`), UNIQUE KEY `impronta` (`impronta`), KEY `contatto` (`contatto_id`, `quando`), KEY `codice` (`codice`), KEY `daleggere` (`direzione`, `letta_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        // 2.50.0: il link del calendario personale (feed iCal): una riga per utente, con la parte variabile del codice segreto.
+        'crm_calendari' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_calendari') . " (
+            `utente_id` INT(11) NOT NULL,
+            `chiave` CHAR(32) NOT NULL DEFAULT '',
+            `creato` DATETIME NOT NULL,
+            `letto_at` DATETIME DEFAULT NULL,
+            PRIMARY KEY (`utente_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        // 2.50.0: le importazioni di contatti nel CRM e, per ognuna, le righe scritte (per il resoconto e per l'annullamento).
+        'crm_importazioni' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_importazioni') . " (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `utente_id` INT(11) NOT NULL DEFAULT 0,
+            `nome_file` VARCHAR(200) NOT NULL DEFAULT '',
+            `file` VARCHAR(80) NOT NULL DEFAULT '',
+            `stato` VARCHAR(12) NOT NULL DEFAULT 'bozza',
+            `intestazione` TEXT,
+            `anteprima` MEDIUMTEXT,
+            `mappatura` TEXT,
+            `opzioni` TEXT,
+            `righe` INT(11) NOT NULL DEFAULT 0,
+            `posizione` INT(11) NOT NULL DEFAULT 0,
+            `conti` TEXT,
+            `scarti` MEDIUMTEXT,
+            `creato` DATETIME NOT NULL,
+            `aggiornato` DATETIME NOT NULL,
+            `finita_at` DATETIME DEFAULT NULL,
+            `annullata_at` DATETIME DEFAULT NULL,
+            PRIMARY KEY (`id`), KEY `stato` (`stato`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        'crm_import_voci' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_import_voci') . " (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `import_id` INT(11) NOT NULL,
+            `contatto_id` INT(11) NOT NULL DEFAULT 0,
+            `azione` VARCHAR(10) NOT NULL DEFAULT 'creato',
+            `azienda_id` INT(11) NOT NULL DEFAULT 0,
+            `trattativa_id` INT(11) NOT NULL DEFAULT 0,
+            `stato` VARCHAR(20) NOT NULL DEFAULT '',
+            `iscritto_agg` DATETIME DEFAULT NULL,
+            `persona_agg` DATETIME DEFAULT NULL,
+            PRIMARY KEY (`id`), KEY `import` (`import_id`), KEY `contatto` (`contatto_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
-    $impronta = md5(serialize($tabelle) . DB_NAME . 'crm-1');
+    $impronta = md5(serialize($tabelle) . DB_NAME . 'crm-2');
     if (!$forza && get_setting('crm_impronta', '') === $impronta) return;
     foreach ($tabelle as $sql) db()->exec($sql);
+    // 2.50.0: colonne nuove sulle tabelle della 2.49.0 (un sito aggiornato le ha già create senza). Compiti: durata e luogo
+    // dell'appuntamento, minuti del promemoria e quando è partito. Persone: "non vuole essere contattato".
+    $colonne = [
+        'crm_compiti' => ['durata' => "INT(11) NOT NULL DEFAULT 60", 'luogo' => "VARCHAR(255) NOT NULL DEFAULT ''", 'promemoria_min' => "INT(11) NOT NULL DEFAULT 0", 'promemoria_at' => "DATETIME DEFAULT NULL"],
+        'crm_persone' => ['non_contattare' => "TINYINT(1) NOT NULL DEFAULT 0"],
+    ];
+    foreach ($colonne as $t => $cols) {
+        $ci = array_column(db()->query('SHOW COLUMNS FROM ' . tbl($t))->fetchAll(), 'Field');
+        foreach ($cols as $c => $def) if (!in_array($c, $ci, true)) db()->exec('ALTER TABLE ' . tbl($t) . " ADD `$c` $def");
+    }
     // Il ruolo "Commerciale": la colonna role della tabella degli utenti era un ENUM('admin','editor'). Diventa un testo
     // (stessi valori, stesso predefinito): un ruolo nuovo in modalità stretta sarebbe rifiutato.
     try {
@@ -310,7 +385,7 @@ function crm_persona(int $id): ?array {
     if ($id <= 0) return null;
     crm_tabelle_ok();
     $st = db()->prepare('SELECT i.*, COALESCE(p.telefono, \'\') AS telefono, COALESCE(p.ruolo, \'\') AS ruolo, COALESCE(p.azienda_id, 0) AS azienda_id,
-        COALESCE(p.commerciale_id, 0) AS commerciale_id, COALESCE(p.punteggio, 0) AS punteggio, p.punteggio_at, a.nome AS azienda
+        COALESCE(p.commerciale_id, 0) AS commerciale_id, COALESCE(p.punteggio, 0) AS punteggio, p.punteggio_at, COALESCE(p.non_contattare, 0) AS non_contattare, a.nome AS azienda
         FROM ' . tbl('newsletter_iscritti') . ' i LEFT JOIN ' . tbl('crm_persone') . ' p ON p.contatto_id = i.id LEFT JOIN ' . tbl('crm_aziende') . ' a ON a.id = p.azienda_id
         WHERE i.id = ? AND ' . crm_sql_miei('COALESCE(p.commerciale_id, 0)'));
     $st->execute([$id]);
@@ -363,8 +438,10 @@ function crm_persona_salva(int $id, array $d): void {
     $azienda = crm_intero($d['azienda_id'] ?? 0);
     if ($azienda && !crm_azienda($azienda)) $azienda = (int)$p['azienda_id'];
     crm_persona_riga($id);
-    db()->prepare('UPDATE ' . tbl('crm_persone') . ' SET telefono = ?, ruolo = ?, azienda_id = ?, commerciale_id = ?, aggiornato = NOW() WHERE contatto_id = ?')
-        ->execute([crm_pulito($d['telefono'] ?? '', 40), crm_pulito($d['ruolo'] ?? '', 100), $azienda, crm_commerciale_scelto($d['commerciale_id'] ?? 0, (int)$p['commerciale_id']), $id]);
+    db()->prepare('UPDATE ' . tbl('crm_persone') . ' SET telefono = ?, ruolo = ?, azienda_id = ?, commerciale_id = ?, non_contattare = ?, aggiornato = NOW() WHERE contatto_id = ?')
+        ->execute([crm_pulito($d['telefono'] ?? '', 40), crm_pulito($d['ruolo'] ?? '', 100), $azienda, crm_commerciale_scelto($d['commerciale_id'] ?? 0, (int)$p['commerciale_id']), empty($d['non_contattare']) ? 0 : 1, $id]);
+    // 2.50.0: "non vuole essere contattato" scritto nella cronologia quando cambia.
+    if (empty($d['non_contattare']) !== empty($p['non_contattare'])) crm_nota_scrivi(['contatto_id' => $id], 'nota', empty($d['non_contattare']) ? 'Può di nuovo essere contattato dal CRM.' : 'Ha chiesto di non essere contattato: dal CRM non partono più email.');
 }
 
 /** Il commerciale prende in carico un contatto senza commerciale (se l'amministratore permette di vedere quelli di nessuno). */
@@ -429,10 +506,11 @@ function crm_persone_elenco(array $f): array {
     $st->execute($par);
     $tot = (int)$st->fetchColumn();
     $pag = max(1, crm_intero($f['pagina'] ?? 1));
+    $lim = max(1, min(50000, (int)($f['limite'] ?? CRM_PER_PAGINA))); // 2.50.0: l'esportazione in CSV li vuole tutti
     $ord = (string)($f['ordine'] ?? '') === 'punteggio' ? 'COALESCE(p.punteggio, 0) DESC, i.id DESC' : 'GREATEST(i.aggiornato, COALESCE(p.aggiornato, i.aggiornato)) DESC, i.id DESC';
-    $st = db()->prepare("SELECT i.id, i.email, i.nome, i.cognome, i.stato, COALESCE(p.telefono, '') AS telefono, COALESCE(p.punteggio, 0) AS punteggio, COALESCE(p.commerciale_id, 0) AS commerciale_id, a.id AS azienda_id, a.nome AS azienda,
+    $st = db()->prepare("SELECT i.id, i.email, i.nome, i.cognome, i.stato, COALESCE(p.telefono, '') AS telefono, COALESCE(p.ruolo, '') AS ruolo, COALESCE(p.punteggio, 0) AS punteggio, COALESCE(p.commerciale_id, 0) AS commerciale_id, a.id AS azienda_id, a.nome AS azienda,
         (SELECT f.nome FROM " . tbl('crm_trattative') . ' t JOIN ' . tbl('crm_fasi') . " f ON f.id = t.fase_id WHERE t.contatto_id = i.id AND t.chiusa_at IS NULL ORDER BY t.aggiornato DESC LIMIT 1) AS fase
-        $da WHERE $where ORDER BY $ord LIMIT " . CRM_PER_PAGINA . ' OFFSET ' . (($pag - 1) * CRM_PER_PAGINA));
+        $da WHERE $where ORDER BY $ord LIMIT " . $lim . ' OFFSET ' . (($pag - 1) * $lim));
     $st->execute($par);
     return ['righe' => $st->fetchAll(), 'totale' => $tot, 'pagina' => $pag];
 }
@@ -667,16 +745,23 @@ function crm_compito_salva(int $id, array $d, string $origine = '', bool $daCron
     if ($oraIn !== '' && $ora === '') throw new InvalidArgumentException('l\'ora non è valida (per esempio: 09:30).');
     $scadenza = $data === null ? null : $data . ' ' . ($ora !== '' ? $ora : '09:00') . ':00';
     $note = crm_pulito($d['note'] ?? '', 5000);
+    // 2.50.0: durata e luogo (per il calendario e il file .ics) e il promemoria per email (minuti prima, da una scelta fissa).
+    $durata = crm_intero($d['durata'] ?? 60) ?: 60;
+    $durata = max(5, min(1440, $durata));
+    $luogo = crm_pulito($d['luogo'] ?? '', 255);
+    $prom = crm_intero($d['promemoria_min'] ?? 0);
+    if (!in_array($prom, [0, 10, 15, 30, 60, 120, 1440], true)) $prom = 0;
     if ($id) {
         $c = crm_compito($id);
         if (!$c) throw new InvalidArgumentException('compito non trovato.');
-        db()->prepare('UPDATE ' . tbl('crm_compiti') . ' SET tipo = ?, titolo = ?, contatto_id = ?, azienda_id = ?, trattativa_id = ?, commerciale_id = ?, scadenza = ?, note = ?, aggiornato = NOW() WHERE id = ?')
-            ->execute([$tipo, $titolo, $contatto, $azienda, $tratt, crm_commerciale_scelto($d['commerciale_id'] ?? 0, (int)$c['commerciale_id']), $scadenza, $note, $id]);
+        $rifai = $scadenza !== $c['scadenza'] || $prom !== (int)($c['promemoria_min'] ?? 0); // promemoria da rimandare
+        db()->prepare('UPDATE ' . tbl('crm_compiti') . ' SET tipo = ?, titolo = ?, contatto_id = ?, azienda_id = ?, trattativa_id = ?, commerciale_id = ?, scadenza = ?, note = ?, durata = ?, luogo = ?, promemoria_min = ?' . ($rifai ? ', promemoria_at = NULL' : '') . ', aggiornato = NOW() WHERE id = ?')
+            ->execute([$tipo, $titolo, $contatto, $azienda, $tratt, crm_commerciale_scelto($d['commerciale_id'] ?? 0, (int)$c['commerciale_id']), $scadenza, $note, $durata, $luogo, $prom, $id]);
         return $id;
     }
     $comm = $daCron ? max(0, crm_intero($d['commerciale_id'] ?? 0)) : crm_commerciale_scelto($d['commerciale_id'] ?? 0);
-    db()->prepare('INSERT INTO ' . tbl('crm_compiti') . ' (tipo, titolo, contatto_id, azienda_id, trattativa_id, commerciale_id, scadenza, note, origine, creato_da, creato, aggiornato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())')
-        ->execute([$tipo, $titolo, $contatto, $azienda, $tratt, $comm, $scadenza, $note, mb_substr(newsletter_4byte_dentro($origine), 0, 190), $daCron ? 0 : crm_uid()]);
+    db()->prepare('INSERT INTO ' . tbl('crm_compiti') . ' (tipo, titolo, contatto_id, azienda_id, trattativa_id, commerciale_id, scadenza, note, origine, creato_da, durata, luogo, promemoria_min, creato, aggiornato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())')
+        ->execute([$tipo, $titolo, $contatto, $azienda, $tratt, $comm, $scadenza, $note, mb_substr(newsletter_4byte_dentro($origine), 0, 190), $daCron ? 0 : crm_uid(), $durata, $luogo, $prom]);
     return (int)db()->lastInsertId();
 }
 
@@ -752,7 +837,7 @@ function crm_tabella_esiste(string $nome): bool {
  * liste, tag, lista nera: newsletter_contatto_cronologia() del nucleo), il CRM (note, chiamate, compiti, fasi, consenso) e,
  * se ci sono le loro tabelle, prenotazioni, iscrizioni agli eventi e ordini della Vetrina (in sola lettura). $tipo: un filtro.
  */
-const CRM_CRONOLOGIA_TIPI = ['newsletter' => 'Newsletter e form', 'crm' => 'Note, chiamate e compiti', 'trattative' => 'Trattative', 'sito' => 'Prenotazioni, eventi, ordini'];
+const CRM_CRONOLOGIA_TIPI = ['newsletter' => 'Newsletter e form', 'email' => 'Email 1:1', 'crm' => 'Note, chiamate e compiti', 'trattative' => 'Trattative', 'sito' => 'Prenotazioni, eventi, ordini'];
 
 function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
     $c = crm_persona($id);
@@ -773,6 +858,17 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
         }
         if ($vuole('crm')) foreach (crm_compiti(['contatto' => $id, 'vista' => 'tutti']) as $k) {
             $voci[] = ['quando' => $k['creato'], 'gruppo' => 'crm', 'tipo' => 'compito', 'testo' => 'Compito creato: ' . CRM_TIPI_COMPITO[$k['tipo']] . ' «' . crm_vedi($k['titolo']) . '»' . ($k['scadenza'] ? ' per il ' . date('d/m/Y', strtotime((string)$k['scadenza'])) : '') . ($k['origine'] !== '' ? ' (da ' . crm_vedi($k['origine']) . ')' : '')];
+        }
+    }
+    // 2.50.0: le email 1:1 (mandate dal CRM, risposte lette dalla casella, registrate a mano).
+    if ($vuole('email')) {
+        $st = db()->prepare('SELECT e.direzione, e.origine, e.oggetto, e.quando, e.esito, e.da_nome, u.display_name, u.username FROM ' . tbl('crm_email') . ' e LEFT JOIN ' . tbl('users') . ' u ON u.id = e.utente_id WHERE e.contatto_id = ? ORDER BY e.quando DESC LIMIT ' . (int)$quante);
+        $st->execute([$id]);
+        foreach ($st as $e) {
+            $ogg = '«' . ((string)$e['oggetto'] !== '' ? (string)$e['oggetto'] : 'senza oggetto') . '»';
+            if ($e['direzione'] === 'uscita') $t = ($e['origine'] === 'mano' ? 'Email mandata (registrata a mano) ' : ($e['esito'] === 'errore' ? 'Email NON partita ' : 'Email mandata dal CRM ')) . $ogg . (($e['display_name'] ?: $e['username']) ? ' da ' . ($e['display_name'] ?: $e['username']) : '');
+            else $t = 'Email ricevuta ' . $ogg . ($e['origine'] === 'mano' ? ' (registrata a mano)' : ($e['origine'] === 'mittente' ? ' (trovata dal mittente)' : ' (risposta)'));
+            $voci[] = ['quando' => $e['quando'], 'gruppo' => 'email', 'tipo' => $e['direzione'] === 'uscita' ? 'email_mandata' : 'email_ricevuta', 'testo' => $t];
         }
     }
     if ($vuole('sito')) {
