@@ -2,6 +2,37 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.49.0 (30 novembre 2026) - Il CRM dentro plumeCMS, a doppia mandata con la newsletter
+
+Richiesta di Danilo: "Parti subito con il CRM che dovrà essere legato a doppia mandata con le newsletter."
+
+- **Un addon nuovo, CRM**, spento finché non lo accendi da Impostazioni > Addon: contatti, aziende, trattative a colonne con il
+  trascinamento (e "Sposta in" da tastiera), compiti (chiamata, scrivere, appuntamento) con l'esito, note e chiamate registrate,
+  una cronologia unica per ogni persona, il punteggio di interesse, le fasi delle trattative a scelta (di partenza Nuovo contatto,
+  Contattato, Proposta inviata, Trattativa, Vinta, Persa; Persa chiede il motivo).
+- **Le persone sono le stesse della newsletter**: un contatto del CRM è un contatto della newsletter, con gli stessi dati, tag,
+  liste e cronologia. La cronologia mette insieme email ricevute, aperture, clic, form, iscrizioni e uscite, note, chiamate,
+  compiti, passaggi delle trattative e, se gli addon sono accesi, prenotazioni, iscrizioni agli eventi e ordini.
+- **Consenso**: chi entra dal CRM (o da un form che non è un'iscrizione) senza consenso ha lo stato nuovo "solo nel CRM" e non
+  riceve campagne né automazioni. Riceve dopo essersi iscritto da un form (con la doppia conferma, se c'è), oppure se il commerciale
+  registra a mano il consenso con la fonte: resta nel registro dei consensi con la data e il nome di chi l'ha scritto. Chi si è
+  disiscritto non si riscrive dal CRM.
+- **Il ruolo Commerciale** (Utenti): entra nel CRM e vede solo i suoi contatti, aziende, trattative e compiti (e, se l'amministratore
+  lo permette, quelli di nessuno da prendere in carico). Fuori dal CRM ogni pagina risponde 403, ogni scheda di un altro 404.
+- **I miei compiti di oggi** in cima al CRM e in dashboard, e ogni mattina un'email con i compiti di oggi e quelli scaduti, una sola
+  volta al giorno.
+- **Dalla newsletter al CRM**: nelle automazioni le azioni "CRM: crea un compito" e "CRM: crea o sposta una trattativa" e l'innesco
+  "CRM: supera un punteggio di interesse"; dal report di una campagna "Crea compiti nel CRM per chi ha cliccato"; ogni form del sito
+  fa entrare la persona nel CRM.
+- **Dal CRM alla newsletter**: gli inneschi "CRM: la trattativa entra in una fase" e "CRM: un compito si chiude con un esito" (solo
+  per chi è iscritto), nei segmenti il gruppo CRM (fase, commerciale, azienda, punteggio, trattativa aperta, valore), dalla scheda
+  "Aggiungi a una lista" e "Fai entrare in un'automazione".
+- **L'addon CRM Ads Evolution non c'è più** (decisione di Danilo: "Ads Evolution sparisce"). Sui siti che lo avevano l'aggiornamento
+  cancella la sua cartella e, alla prima dashboard, lo spegne, toglie indirizzo, segreto e coda, e lo dice con un avviso.
+- Nel nucleo, per gli addon: azioni e inneschi delle automazioni e campi dei segmenti che arrivano da un addon, ruoli degli utenti
+  dati da un addon, riquadri in dashboard, pulsanti nel report delle campagne. Senza addon accesi il pannello e il sito restano come
+  prima. Manuale d'uso capitolo 44 (il 42 è tolto), manuale tecnico capitolo 61.
+
 ## 2.47.0 (30 novembre 2026) - Hubble solo su hubble.plumecms.it
 
 Decisione di Danilo: "Nessuno deve avere la possibilità di crearsi il proprio hubble. Hubble è solo una prerogativa di plumecms."
@@ -172,32 +203,12 @@ Decisione di Danilo: "Nessuno deve avere la possibilità di crearsi il proprio h
   e non c'è niente da caricare a mano.
 - Il motore riprova anche a creare una cartella, se l'hosting la rifiuta per un momento (prima ci provava una volta sola).
 
-- **Una frase più precisa**: la pagina dell'addon CRM Ads Evolution e il manuale d'uso (capitolo 42) dicevano che il visitatore non
-  aspetta mai l'invio al CRM. È vero sui server con PHP-FPM o LiteSpeed (il caso più comune); su altri server, se il CRM è lento, il
-  grazie può arrivare fino a 5 secondi dopo. Ora lo dicono così.
-- **Sito di plumeCMS**: il collegamento al CRM compare anche fra i form (una riga, dentro la caratteristica) e nelle domande frequenti.
 - Nient'altro cambia: form, addon e sito restano identici alla 2.41.0.
 
-## 2.41.0 (27 novembre 2026) - I form del sito arrivano nel CRM Ads Evolution
+## 2.41.0 (27 novembre 2026) - L'evento dei form
 
-- **Cosa c'è di nuovo**: un addon nuovo, **CRM Ads Evolution**, spento finché non lo accendi da Impostazioni > Addon. Quando è acceso e
-  collegato, ogni form compilato sul sito arriva anche nel tuo CRM: il modulo dei contatti e gli altri form, la richiesta di
-  prenotazione, l'iscrizione alla newsletter, i test, le iscrizioni agli eventi, le prenotazioni e i download che chiedono i dati.
-  Il CRM crea il contatto (o lo ritrova dalla stessa email), mette i campi del form nei suoi campi con il nome che vede il visitatore
-  ("Quanti coperti?", "Data preferita") e segna cosa ha compilato e su quale sito.
-- **Come si collega**: nel CRM, Integrazioni > plumeCMS, copi l'indirizzo e il segreto; nel sito li incolli in Newsletter e form >
-  CRM Ads Evolution, spunti "Manda i form al CRM" e premi "Manda un contatto di prova". Il segreto si salva cifrato e non si mostra più: la chiave sta
-  anche nel file di configurazione del sito, quindi una copia del solo database non basta per leggerlo (se rimetti la copia del sito su
-  un'altra installazione, incolla di nuovo il segreto).
-- **Solo con la privacy**: al CRM arriva solo chi ha spuntato la privacy (tutti i form del sito la chiedono, e il sito la controlla
-  anche quando arriva l'invio). Con il testo della casella e l'ora in cui è stata spuntata.
-- **Se il CRM non risponde** il visitatore vede subito il suo grazie; il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e
-  24 ore. Ogni invio è nel **registro** della pagina dell'addon, con l'esito e il pulsante "Riprova adesso"; quello che non arriva
-  dopo tutti i tentativi, o che il CRM rifiuta, si vede anche in dashboard.
-- Più siti possono mandare allo stesso CRM: ogni invio porta il nome e l'indirizzo del sito.
-- Revisione di sicurezza prima dell'uscita: un form con molti campi pieni di emoji resta sotto il limite di 64 KB del CRM (prima il CRM
-  lo rifiutava), e "Riprova adesso" premuto mentre lo stesso invio sta partendo non lo manda due volte.
-- Con l'addon spento i form e il sito restano identici a prima.
+- Ogni form del sito compilato con la privacy spuntata lascia un evento (`modulo_inviato`) a cui gli addon possono agganciarsi. Il
+  collegamento a un CRM esterno nato con questa versione è stato tolto nella 2.49.0: al suo posto c'è il CRM di plumeCMS.
 
 ## 2.40.4 (21 novembre 2026) - Aggiornamenti in due tempi, senza toccare il server a mano
 
