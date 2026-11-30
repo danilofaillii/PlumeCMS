@@ -48,7 +48,9 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   'addon-pagina.php?a=test&p=test&id=1&passo=1', 'addon-pagina.php?a=test&p=test&id=1&passo=1&apri=ts-fin-nome', 'addon-pagina.php?a=test&p=test&id=1&passo=2',
   'addon-pagina.php?a=test&p=test&id=1&passo=2&apri=ts-fin-domanda', 'addon-pagina.php?a=test&p=test&id=1&passo=2&apri=ts-fin-persona', 'addon-pagina.php?a=test&p=test&id=1&passo=3',
   'addon-pagina.php?a=test&p=test&id=1&passo=3&apri=ts-fin-fascia', 'addon-pagina.php?a=test&p=test&id=1&passo=4', 'addon-pagina.php?a=test&p=test&id=1&passo=4&apri=ts-fin-avvertenza',
-  'addon-pagina.php?a=test&p=test&id=1&passo=5', 'addon-pagina.php?a=test&p=test&id=1&passo=5&apri=ts-fin-email', 'addon-pagina.php?a=test&p=statistiche&id=1'];
+  'addon-pagina.php?a=test&p=test&id=1&passo=5', 'addon-pagina.php?a=test&p=test&id=1&passo=5&apri=ts-fin-email', 'addon-pagina.php?a=test&p=statistiche&id=1',
+  // 2.49.0: il CRM (con l'addon acceso e i dati di prova-crm.js)
+  'addon-pagina.php?a=crm&p=oggi', 'addon-pagina.php?a=crm&p=contatti', 'addon-pagina.php?a=crm&p=contatti&id=1', 'addon-pagina.php?a=crm&p=contatti&nuovo=1', 'addon-pagina.php?a=crm&p=aziende', 'addon-pagina.php?a=crm&p=trattative', 'addon-pagina.php?a=crm&p=trattative&id=1', 'addon-pagina.php?a=crm&p=compiti', 'addon-pagina.php?a=crm&p=impostazioni'];
 
 // La misura dentro la pagina: tutto quello che serve sta qui, la pagina non carica niente.
 function misura() {
