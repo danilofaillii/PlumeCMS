@@ -107,8 +107,12 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   una versione cambia il motore dei pacchetti (`includes/aggiornamenti.php`) e il pacchetto usa voci nuove del manifest, codice e
   pagine non stanno nello stesso pacchetto (`consegna.py` controlla le voci; se il motore cambia solo dentro, `--uno`).
 - **Regola di Danilo (29 novembre 2026): lo zip per la console Hubble si chiama `hubble.plumecms-<versione>.zip`.** Lo scrive
-  `tools/cms-pacchetto.py` in `releases/hubble/`, copia identica dello zip completo (stessa firma; l'addon "Hubble, la console" si
-  accende dal pannello), e `consegna.py` lo mette nella consegna sotto `hubble/`. Su hubble.plumecms.it mai il pacchetto unico.
+  `tools/cms-pacchetto.py` in `releases/hubble/`, e `consegna.py` lo mette nella consegna sotto `hubble/`. Su hubble.plumecms.it mai il
+  pacchetto unico. **Dalla 2.47.0 (Danilo, 30 novembre 2026: "Nessuno deve avere la possibilità di crearsi il proprio hubble. Hubble è solo
+  una prerogativa di plumecms")** l'addon `addon/hubble/` NON sta più nello zip completo, nell'aggiornamento normale né nel pacchetto unico:
+  solo in `hubble.plumecms-<v>.zip` (installazione) e `hubble.plumecms-<v>-aggiornamento.zip` (aggiornamento della console, nel Download del
+  sito ufficiale come file nascosto, serie `hubble.plumecms-ultima-aggiornamento` che la console chiede da sola). I siti si collegano solo a
+  `https://hubble.plumecms.it`; su un sito che non è la console l'addon si spegne e si cancella alla prima pagina.
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
