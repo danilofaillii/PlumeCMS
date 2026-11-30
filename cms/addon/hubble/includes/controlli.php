@@ -184,5 +184,8 @@ function hc_giro_quotidiano(): string {
     // 2.44.0: i rapporti mensili accesi dai tecnici, dal giorno 1 del mese.
     $mens = '';
     try { require_once __DIR__ . '/mensile.php'; $mens = hc_mensile_giro(); } catch (Throwable $e) { error_log('hubble: rapporti mensili: ' . $e->getMessage()); }
-    return "$n certificati controllati, $r rapporti vecchi tolti" . ($mens !== '' ? ", $mens" : '');
+    // 2.46.0: le scadenze degli ampliamenti dei siti (applicate anche al volo: qui i promemoria e le scadute di chi non entra).
+    $scad = '';
+    try { $scad = hc_scadenze_giro(); } catch (Throwable $e) { error_log('hubble: scadenze: ' . $e->getMessage()); }
+    return "$n certificati controllati, $r rapporti vecchi tolti" . ($mens !== '' ? ", $mens" : '') . ($scad !== '' ? ", $scad" : '');
 }

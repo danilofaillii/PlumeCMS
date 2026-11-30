@@ -134,7 +134,7 @@
 @media (max-width:640px){.hc-rapporto{padding:14px 12px}.hc-rap-scelta .btn{width:100%;justify-content:center}.hc-mese{width:100%}.hc-mese select{flex:1 1 auto}}
 @media print{
   /* fisso: solo il rapporto, nero su bianco; niente testata e piede del sito, barra della console, pulsanti e moduli. */
-  body>*:not(main),.hc-barra,.hc-non-stampa,.hc-msg,.hc-art>.occhiello,.hc-art>h1{display:none!important}
+  body>*:not(main),.hc-barra,.hc-scadenza,.hc-non-stampa,.hc-msg,.hc-art>.occhiello,.hc-art>h1{display:none!important}
   html,body,main,.hc-pagina,.hc-art,.hc-rapporto{background:#fff!important;color:#000!important;box-shadow:none!important}
   .hc-pagina{padding:0!important;max-width:none!important}
   .hc-rapporto{border:0;padding:0;margin:0}
@@ -201,3 +201,18 @@
 .hc-pb-file summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .hc-tutto-ok{display:flex;gap:10px;align-items:center;margin:16px 0}
 @media (max-width:640px){.hc-cta .btn{flex:1 1 100%;justify-content:center}.hc-problemi{padding:12px}.hc-problemi-elenco>.hc-pb{padding:10px}}
+/* 2.46.0: la striscia della scadenza dell'ampliamento dei siti, in cima all'area del tecnico. Il colore cambia con la fascia
+   (normale sopra i 30 giorni, giallo da 30 a 8, rosso da 7 in giù), ma c'è sempre anche la parola in grassetto e il segno. */
+.hc-scadenza{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;border:1px solid var(--bordo);border-left-width:6px;border-radius:12px;padding:12px 16px;margin:0 0 18px;background:var(--vetro)}
+.hc-scad-normale{border-color:rgba(var(--ciano-rgb),.7)}
+.hc-scad-giallo{border-color:#eab308;background:rgba(234,179,8,.13)}
+.hc-scad-rosso{border-color:var(--errore);background:rgba(var(--errore-rgb),.13)}
+.hc-scad-segno{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:28px;height:28px;border-radius:50%;font:700 16px/1 var(--f-testo);color:#0b0f1a;background:var(--ciano)}
+.hc-scad-giallo .hc-scad-segno{background:#facc15}
+.hc-scad-rosso .hc-scad-segno{background:var(--errore)}
+.hc-scad-testo{margin:0;flex:1 1 300px;color:var(--testo);line-height:1.5}
+.hc-scad-testo b{font-weight:700}
+.hc-scad-nota{color:var(--testo-2);font-size:15px;flex:1 1 220px}
+.hc-scad-nota a{color:var(--testo)}
+.hc-scadenza .btn{flex:0 0 auto}
+@media (max-width:640px){.hc-scadenza{padding:12px}.hc-scadenza .btn{flex:1 1 100%;justify-content:center}}

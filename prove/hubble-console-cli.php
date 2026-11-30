@@ -16,6 +16,8 @@
  *                               bloccati il 15, un file cambiato il 20, 3 amministratori di cui 1 senza 2FA, 288 controlli al giorno
  *                               (il 12: 12 giù), visite 30 giorni 900 + giorno; più un rapporto il primo del mese dopo (visite 1234)
  *   mensile <timestamp>         (2.44.0) il giro dei rapporti mensili come se fosse quel momento (hc_mensile_giro)
+ *   scadenze                    (2.46.0) il giro delle scadenze degli ampliamenti (hc_scadenze_giro: scadute e promemoria)
+ *   oggi                        (2.46.0) la data di oggi nel fuso del sito (AAAA-MM-GG)
  * Stampa una riga JSON.
  */
 [$dir, $azione, $a1, $a2] = array_pad(array_slice($argv, 1, 4), 4, '');
@@ -65,6 +67,8 @@ switch ($azione) {
         break;
     case 'online': $fuori(hc_giro_online(true)); break;
     case 'mensile': $fuori(hc_mensile_giro((int)$a1 ?: null)); break;
+    case 'scadenze': $fuori(hc_scadenze_giro()); break;
+    case 'oggi': $fuori(date('Y-m-d')); break;
     case 'semina-mese':
         $sito = hc_sito_per_id($a1);
         if (!$sito || !preg_match('/^\d{4}-\d{2}$/', $a2)) { $fuori(['errore' => 'sito o mese']); break; }

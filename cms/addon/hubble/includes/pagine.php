@@ -5,6 +5,9 @@
  *   /hubble/                       senza accesso: la presentazione (2.45.0); con l'accesso: i siti con i semafori, cosa c'è da sistemare e "Aggiungi un sito"
  *   /hubble/cos-e/                 (2.45.0) la presentazione anche per chi è entrato, con "Vai ai tuoi siti" in cima
  *   /hubble/piu-siti/              (2.45.0) "Chiedi più siti" del tecnico: quanti, tipo di lavoro, messaggio, telefono; una richiesta aperta per account
+ *                                  (2.46.0) ?quanti=N precompila il numero; nei 30 giorni prima della scadenza dell'ampliamento è una richiesta di rinnovo
+ * (2.46.0) In cima a ogni pagina dell'area del tecnico: la striscia della scadenza dell'ampliamento (hc_striscia_scadenza()) e, se ha più
+ * siti collegati di quelli che può avere, l'avviso che restano controllati ma non se ne aggiungono altri. Il cliente non le vede.
  *   /hubble/registrati/            nome, email, password, condizioni (solo tecnici; i clienti arrivano da un invito)
  *   /hubble/conferma/?t=           conferma dell'email (un pulsante: i filtri antispam aprono i link da soli)
  *   /hubble/accedi/                email e password, poi /hubble/codice/ (sei cifre) o /hubble/attiva-2fa/ al primo accesso
@@ -71,10 +74,35 @@ function hc_riquadro(string $titolo, string $dentro, string $messaggio = '', str
             . ($a['ruolo'] === 'tecnico' ? '<a href="/hubble/marchio/">Il tuo marchio</a><a href="/hubble/piu-siti/">Più siti</a>' : '') . '<a href="/hubble/account/">Account</a>'
             . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
     }
+    $barra .= $a ? hc_striscia_scadenza($a) : '';
     return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . $barra . '<article class="pagina-generica hc-art"><span class="occhiello">Hubble</span><h1>' . h($titolo) . '</h1>'
         . ($messaggio !== '' ? '<p class="hc-msg hc-ok" role="status">' . h($messaggio) . '</p>' : '')
         . ($errore !== '' ? '<p class="modulo-errore hc-msg" role="alert">' . h($errore) . '</p>' : '')
         . $dentro . '</article></div>';
+}
+
+/**
+ * 2.46.0: la striscia della scadenza dell'ampliamento dei siti e l'avviso di chi ha più siti collegati del limite, per il tecnico.
+ * Colore per fascia (normale sopra i 30 giorni, giallo da 30 a 8, rosso da 7 in giù) e sempre anche una parola e un segno.
+ */
+function hc_striscia_scadenza(array $a): string {
+    if (($a['ruolo'] ?? '') !== 'tecnico') return '';
+    $out = '';
+    $sc = hc_scadenza_stato($a);
+    if ($sc) {
+        $ap = hc_richiesta_aperta((int)$a['id']);
+        if ($ap) $azione = '<span class="hc-scad-nota">La tua richiesta ' . (!empty($ap['rinnovo']) ? 'di rinnovo' : 'di più siti') . ' è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</span>';
+        elseif ($sc['rinnovabile']) $azione = '<a class="btn btn-viola" id="hc-rinnova" href="/hubble/piu-siti/?quanti=' . (int)$sc['limite'] . '">Chiedi il rinnovo</a>';
+        else $azione = '<span class="hc-scad-nota">Il rinnovo si chiede dal ' . h(hc_data_it(date('Y-m-d', strtotime($sc['data'] . ' -' . HC_GIORNI_RINNOVO . ' days')))) . '. <a href="/hubble/piu-siti/">Ti servono più siti?</a></span>';
+        $out .= '<div class="hc-scadenza hc-scad-' . h($sc['livello']) . '" id="hc-scadenza" data-giorni="' . (int)$sc['giorni'] . '"><span class="hc-scad-segno" aria-hidden="true">' . ($sc['livello'] === 'normale' ? 'i' : '!') . '</span>'
+            . '<p class="hc-scad-testo"><b>' . h($sc['parola']) . ':</b> ' . h($sc['testo']) . '</p>' . $azione . '</div>';
+    }
+    $siti = hc_conta_siti((int)$a['id']);
+    if ($siti > hc_limite($a)) {
+        $out .= '<div class="hc-scadenza hc-scad-rosso" id="hc-oltre" role="status"><span class="hc-scad-segno" aria-hidden="true">!</span><p class="hc-scad-testo"><b>Siti oltre il limite:</b> ' . h(hc_messaggio_oltre($a, $siti)) . '</p>'
+            . (hc_richiesta_aperta((int)$a['id']) ? '' : '<a class="btn btn-viola" href="/hubble/piu-siti/?quanti=' . max(HC_RICHIESTA_MIN, $siti) . '">Chiedi il rinnovo</a>') . '</div>';
+    }
+    return $out;
 }
 
 function hc_messaggio(array $q): string {
@@ -189,7 +217,9 @@ function hc_pagina_home(array $q): never {
         $ap = hc_richiesta_aperta((int)$a['id']);
         $piu = $ap ? '<p class="hc-aiuto">La tua richiesta di più siti è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p>'
             : '<p class="hc-azioni hc-piu-azioni"><a class="btn btn-filo" href="/hubble/piu-siti/">Chiedi più siti</a></p>';
-        if ($miei >= $lim) $html .= '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> ' . h(hc_messaggio_limite($a)) . '</p>' . $piu;
+        // 2.46.0: con più siti del limite (ampliamento scaduto) l'avviso sta in cima, nella striscia: qui solo che non se ne aggiungono altri.
+        if ($miei > $lim) $html .= '<p class="hc-avviso"><span class="hc-segno" aria-hidden="true">!</span> Per ora non puoi aggiungere altri siti: i ' . $miei . ' siti collegati restano controllati.</p>';
+        elseif ($miei >= $lim) $html .= '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> ' . h(hc_messaggio_limite($a)) . '</p>' . $piu;
         else $html .= '<form method="post" action="/hubble/aggiungi/">' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Aggiungi un sito</button></form><p class="hc-aiuto">Ti diamo un codice da incollare nel pannello del sito, in Impostazioni, Hubble. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta. <a href="/hubble/piu-siti/">Ti servono più di ' . $lim . ' siti?</a></p>';
         $aperti = hc_codici_aperti((int)$a['id']);
         if ($aperti) {
@@ -804,7 +834,7 @@ function hc_pagina_account(array $q, bool $post): never {
     $c = hc_csrf_campo();
     $tecnico = $a['ruolo'] === 'tecnico';
     $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
-        . hc_numeri([['Nome', (string)$a['nome']], ['Email', (string)$a['email']], ['Tipo di account', $tecnico ? 'tecnico (' . hc_conta_siti((int)$a['id']) . ' siti su ' . hc_limite($a) . ' gratuiti)' : 'cliente, sola lettura'], ['Secondo fattore', 'attivo', 'ok']])
+        . hc_numeri([['Nome', (string)$a['nome']], ['Email', (string)$a['email']], ['Tipo di account', $tecnico ? 'tecnico (' . hc_conta_siti((int)$a['id']) . ' siti su ' . hc_limite($a) . (hc_limite($a) <= HC_SITI_GRATIS ? ' gratuiti' : ' consentiti' . (($sc = hc_scadenza_stato($a)) ? ', fino al ' . hc_data_it($sc['data']) : '')) . ')' : 'cliente, sola lettura'], ['Secondo fattore', 'attivo', 'ok']])
         . '<section class="modulo hc-modulo"><h2>La password</h2><form method="post" action="/hubble/account/" id="hc-form-password">' . $c . '<input type="hidden" name="azione" value="password"><div class="modulo-campi hc-campi">'
         . hc_campo('attuale', 'Password attuale', 'password', '', 'current-password', 'required maxlength="200"')
         . hc_campo('password', 'Password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')
@@ -1029,12 +1059,18 @@ function hc_pagina_piu_siti(array $q, bool $post): never {
     $titolo = 'Ti servono più siti?';
     if ($a['ruolo'] !== 'tecnico') hc_html($titolo, hc_riquadro($titolo, '<p>Più siti li chiede il tecnico che segue i tuoi siti: il tuo account è da cliente, in sola lettura.</p><p><a href="/hubble/">&larr; Torna ai siti</a></p>'), 403);
     $lim = hc_limite($a);
-    $intro = '<p>Il tuo account collega fino a <b>' . $lim . ' siti</b>' . ($lim <= HC_SITI_GRATIS ? ', gratis' : '') . '; adesso ne hai ' . hc_conta_siti((int)$a['id']) . '. Scrivici quanti ne servono: ti rispondiamo per email a <b>' . h((string)$a['email']) . '</b>.</p>';
+    // 2.46.0: nei 30 giorni prima della scadenza dell'ampliamento la richiesta è un rinnovo (anche con il numero di siti di adesso).
+    $sc = hc_scadenza_stato($a);
+    $rinnovo = $sc !== null && $sc['rinnovabile'];
+    if ($rinnovo) $titolo = 'Chiedi il rinnovo dei tuoi siti';
+    $intro = '<p>Il tuo account collega fino a <b>' . $lim . ' siti</b>' . ($lim <= HC_SITI_GRATIS ? ', gratis' : ($sc ? ' fino al ' . h(hc_data_it($sc['data'])) : '')) . '; adesso ne hai ' . hc_conta_siti((int)$a['id']) . '. Scrivici quanti ne servono: ti rispondiamo per email a <b>' . h((string)$a['email']) . '</b>.</p>'
+        . ($rinnovo ? '<p class="hc-avviso" id="hc-rinnovo-info"><span class="hc-segno" aria-hidden="true">!</span> Il tuo ampliamento scade il ' . h(hc_data_it($sc['data'])) . ': questa è una richiesta di rinnovo. Puoi chiedere lo stesso numero di siti di adesso, oppure di più.</p>' : '');
     $ap = hc_richiesta_aperta((int)$a['id']);
     if ($ap && !$post) {
         hc_html($titolo, hc_riquadro($titolo, $intro . '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> La tua richiesta di ' . (int)$ap['quanti'] . ' siti è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p><p><a href="/hubble/">&larr; Torna ai tuoi siti</a></p>', hc_messaggio($q)));
     }
-    $v = ['quanti' => '', 'tipo' => '', 'messaggio' => '', 'telefono' => ''];
+    $pre = (string)($q['quanti'] ?? '');
+    $v = ['quanti' => preg_match('/^\d{1,3}$/', $pre) && (int)$pre >= HC_RICHIESTA_MIN && (int)$pre <= HC_RICHIESTA_MAX ? $pre : '', 'tipo' => '', 'messaggio' => '', 'telefono' => ''];
     $err = '';
     if ($post) {
         $v = ['quanti' => hc_post('quanti', 10), 'tipo' => hc_post('tipo', 20), 'messaggio' => hc_post('messaggio', 4000), 'telefono' => hc_post('telefono', 40)];
@@ -1048,12 +1084,12 @@ function hc_pagina_piu_siti(array $q, bool $post): never {
     foreach (HC_TIPI_RICHIESTA as $k => $t) $tipi .= '<label class="hc-scelta"><input type="radio" name="tipo" value="' . h($k) . '"' . ($v['tipo'] === $k ? ' checked' : '') . ' required> <span>' . h($t) . '</span></label>';
     $html = $intro
         . '<form method="post" action="/hubble/piu-siti/" class="modulo hc-modulo" id="hc-piu">' . hc_csrf_campo() . '<div class="modulo-campi hc-campi">'
-        . hc_campo('quanti', 'Quanti siti ti servono in tutto', 'number', $v['quanti'], 'off', 'required min="' . HC_RICHIESTA_MIN . '" max="' . HC_RICHIESTA_MAX . '" step="1" inputmode="numeric"', 'Un numero da ' . HC_RICHIESTA_MIN . ' a ' . HC_RICHIESTA_MAX . ', contando anche quelli che hai già.')
+        . hc_campo('quanti', 'Quanti siti ti servono in tutto', 'number', $v['quanti'], 'off', 'required min="' . ($rinnovo ? max(HC_RICHIESTA_MIN, $lim) : HC_RICHIESTA_MIN) . '" max="' . HC_RICHIESTA_MAX . '" step="1" inputmode="numeric"', 'Un numero da ' . ($rinnovo ? max(HC_RICHIESTA_MIN, $lim) : HC_RICHIESTA_MIN) . ' a ' . HC_RICHIESTA_MAX . ', contando anche quelli che hai già.')
         . '<fieldset class="hc-tipi"><legend>Per che tipo di lavoro</legend>' . $tipi . '</fieldset>'
         . '<label for="hc-messaggio"><span>Messaggio (facoltativo)</span><textarea id="hc-messaggio" name="messaggio" rows="5" maxlength="' . HC_RICHIESTA_TESTO . '" aria-describedby="hc-messaggio-aiuto">' . h($v['messaggio']) . '</textarea>'
         . '<small class="hc-aiuto" id="hc-messaggio-aiuto">Al massimo ' . HC_RICHIESTA_TESTO . ' caratteri: per esempio che siti segui e da quando ti servono.</small></label>'
         . hc_campo('telefono', 'Telefono (facoltativo)', 'tel', $v['telefono'], 'tel', 'maxlength="30"', 'Se preferisci essere richiamato.')
         . '</div><p class="hc-aiuto">Nome ed email li prendiamo dal tuo account: ' . h((string)$a['nome']) . ', ' . h((string)$a['email']) . '.</p>'
-        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit">Manda la richiesta</button><a href="/hubble/">Torna ai tuoi siti</a></p></form>';
+        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit">' . ($rinnovo ? 'Manda la richiesta di rinnovo' : 'Manda la richiesta') . '</button><a href="/hubble/">Torna ai tuoi siti</a></p></form>';
     hc_html($titolo, hc_riquadro($titolo, $html, $post ? '' : hc_messaggio($q), $err));
 }

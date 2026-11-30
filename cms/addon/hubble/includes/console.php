@@ -19,6 +19,10 @@
  * Colonne aggiunte nella 2.44.0 (hc_colonne(), aggiunte da hc_installa() se mancano, anche su una console 2.43.0 già accesa):
  *   hc_account   marchio_nome, marchio_email, marchio_logo ("Il tuo marchio" del tecnico, per il rapporto mensile)
  *   hc_siti      mensile_auto, mensile_email, mensile_ultimo (invio automatico del rapporto del mese al cliente)
+ * Colonne aggiunte nella 2.46.0 (la scadenza dell'ampliamento dei siti):
+ *   hc_account   limite_scade (DATE: ultimo giorno dei siti consentiti sopra i gratuiti; NULL = senza scadenza), limite_promemoria
+ *                (l'ultimo promemoria mandato al tecnico: '', '30', '7', '1')
+ *   hc_richieste rinnovo (1 = richiesta di rinnovo nei 30 giorni prima della scadenza), scade_dato (la scadenza data accogliendola)
  *
  * Nomi delle funzioni hc_*: il lato sito del nucleo (includes/hubble.php) usa hubble_*. L'unica funzione con il nome hubble_ è
  * hubble_console_api() (includes/api.php), chiamata da api/hubble.php del nucleo.
@@ -199,6 +203,13 @@ function hc_colonne(): array {
             'marchio_nome' => "VARCHAR(120) NOT NULL DEFAULT ''",
             'marchio_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
             'marchio_logo' => "VARCHAR(40) NOT NULL DEFAULT ''",
+            // 2.46.0: la scadenza dell'ampliamento dei siti (hc_scadenza_*()).
+            'limite_scade' => 'DATE DEFAULT NULL',
+            'limite_promemoria' => "VARCHAR(4) NOT NULL DEFAULT ''",
+        ],
+        'hc_richieste' => [
+            'rinnovo' => 'TINYINT NOT NULL DEFAULT 0',
+            'scade_dato' => 'DATE DEFAULT NULL',
         ],
         'hc_siti' => [
             'mensile_auto' => 'TINYINT NOT NULL DEFAULT 0',
@@ -593,6 +604,8 @@ function hc_sessione(): ?array {
     } catch (Throwable $e) { error_log('hubble: sessione: ' . $e->getMessage()); return null; }
     if (!$r) return null;
     if (strtotime((string)$r['s_ultimo']) < time() - 60) db()->prepare('UPDATE ' . tbl('hc_sessioni') . ' SET ultimo = NOW() WHERE token = ?')->execute([$r['s_token']]);
+    // 2.46.0: la scadenza dell'ampliamento dei siti si controlla anche qui, al volo (non dipende solo dal cron).
+    $r = hc_scadenza_controlla($r);
     $fase = (string)$r['fase']; $tok = (string)$r['s_token']; $err = (int)$r['errori'];
     unset($r['fase'], $r['errori'], $r['s_ultimo'], $r['s_token'], $r['password_hash']);
     return $s = ['account' => $r, 'fase' => $fase, 'token' => $tok, 'errori' => $err];
@@ -982,7 +995,7 @@ function hc_elenco_account(string $cerca = '', int $limite = 500): array {
     hc_schema();
     $w = ''; $p = [];
     if ($cerca !== '') { $w = ' WHERE (a.email LIKE ? OR a.nome LIKE ?)'; $p = ['%' . sicurezza_like($cerca) . '%', '%' . sicurezza_like($cerca) . '%']; }
-    $st = db()->prepare('SELECT a.id, a.email, a.nome, a.ruolo, a.stato, a.totp_attivo, a.limite_siti, a.creato, a.ultimo_accesso, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = a.id) AS siti
+    $st = db()->prepare('SELECT a.id, a.email, a.nome, a.ruolo, a.stato, a.totp_attivo, a.limite_siti, a.limite_scade, a.creato, a.ultimo_accesso, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = a.id) AS siti
         FROM ' . tbl('hc_account') . ' a' . $w . ' ORDER BY a.id DESC LIMIT ' . max(1, min(5000, $limite)));
     $st->execute($p);
     return $st->fetchAll();
@@ -1016,9 +1029,14 @@ function hc_richiesta_crea(array $a, string $quanti, string $tipo, string $messa
     hc_schema();
     if (($a['ruolo'] ?? '') !== 'tecnico') throw new RuntimeException('Più siti li chiede l\'account del tecnico: il tuo è un account da cliente, in sola lettura.');
     if ($ap = hc_richiesta_aperta((int)$a['id'])) throw new RuntimeException('La tua richiesta è arrivata il ' . date('d/m/Y', strtotime((string)$ap['creata'])) . ': ti rispondiamo per email.');
+    // 2.46.0: nei 30 giorni prima della scadenza dell'ampliamento la richiesta è un rinnovo, anche con una richiesta già accolta,
+    // e può chiedere lo stesso numero di siti di adesso.
+    $scad = hc_scadenza_stato($a);
+    $rinnovo = $scad !== null && $scad['rinnovabile'];
     $quanti = trim($quanti);
     if (!preg_match('/^\d{1,4}$/', $quanti) || (int)$quanti < HC_RICHIESTA_MIN || (int)$quanti > HC_RICHIESTA_MAX) throw new RuntimeException('Scrivi quanti siti ti servono in tutto: un numero da ' . HC_RICHIESTA_MIN . ' a ' . HC_RICHIESTA_MAX . '.');
-    if ((int)$quanti <= hc_limite($a)) throw new RuntimeException('Il tuo account collega già ' . hc_limite($a) . ' siti: scrivi un numero più alto.');
+    if ($rinnovo && (int)$quanti < hc_limite($a)) throw new RuntimeException('Per il rinnovo scrivi almeno i siti che puoi collegare adesso (' . hc_limite($a) . '), oppure di più.');
+    if (!$rinnovo && (int)$quanti <= hc_limite($a)) throw new RuntimeException('Il tuo account collega già ' . hc_limite($a) . ' siti: scrivi un numero più alto.');
     if (!isset(HC_TIPI_RICHIESTA[$tipo])) throw new RuntimeException('Scegli per che tipo di lavoro ti servono i siti.');
     // Il messaggio: a capo ammessi (si mostrano come testo), niente caratteri di controllo né a 4 byte.
     $messaggio = mb_convert_encoding($messaggio, 'UTF-8', 'UTF-8');
@@ -1035,8 +1053,8 @@ function hc_richiesta_crea(array $a, string $quanti, string $tipo, string $messa
         $c = $db->prepare('SELECT COUNT(*) FROM ' . tbl('hc_richieste') . ' WHERE account_id = ? AND stato = \'aperta\'');
         $c->execute([(int)$a['id']]);
         if ((int)$c->fetchColumn() > 0) { $db->rollBack(); throw new RuntimeException('La tua richiesta è già arrivata: ti rispondiamo per email.'); }
-        $db->prepare('INSERT INTO ' . tbl('hc_richieste') . ' (account_id, quanti, tipo, messaggio, telefono, stato, creata) VALUES (?, ?, ?, ?, ?, \'aperta\', NOW())')
-            ->execute([(int)$a['id'], (int)$quanti, $tipo, $messaggio, $telefono]);
+        $db->prepare('INSERT INTO ' . tbl('hc_richieste') . ' (account_id, quanti, tipo, messaggio, telefono, stato, creata, rinnovo) VALUES (?, ?, ?, ?, ?, \'aperta\', NOW(), ?)')
+            ->execute([(int)$a['id'], (int)$quanti, $tipo, $messaggio, $telefono, $rinnovo ? 1 : 0]);
         $id = (int)$db->lastInsertId();
         $db->commit();
     } catch (RuntimeException $e) {
@@ -1047,11 +1065,12 @@ function hc_richiesta_crea(array $a, string $quanti, string $tipo, string $messa
     }
     $nome = hc_testo((string)$a['nome'], 120); $email = (string)$a['email'];
     $righe = '<ul><li><b>Tecnico</b>: ' . h($nome) . ' (' . h($email) . ')</li><li><b>Siti che servono</b>: ' . (int)$quanti . ' (oggi ne può collegare ' . hc_limite($a) . ', ne ha ' . hc_conta_siti((int)$a['id']) . ')</li>'
+        . ($rinnovo ? '<li><b>Rinnovo</b>: l\'ampliamento di oggi scade il ' . h(hc_data_it($scad['data'])) . '</li>' : '')
         . '<li><b>Tipo di lavoro</b>: ' . h(HC_TIPI_RICHIESTA[$tipo]) . '</li>' . ($telefono !== '' ? '<li><b>Telefono</b>: ' . h($telefono) . '</li>' : '') . '</ul>'
         . ($messaggio !== '' ? '<p><b>Messaggio</b>:</p><p>' . nl2br(h($messaggio)) . '</p>' : '');
     $notifica = function_exists('posta_notifica_email') ? posta_notifica_email() : '';
     if ($notifica !== '' && hc_email_valida($notifica)) {
-        hc_manda($notifica, 'Hubble: ' . $nome . ' chiede ' . (int)$quanti . ' siti', 'Una richiesta di più siti',
+        hc_manda($notifica, 'Hubble: ' . $nome . ($rinnovo ? ' chiede il rinnovo, ' : ' chiede ') . (int)$quanti . ' siti', $rinnovo ? 'Una richiesta di rinnovo' : 'Una richiesta di più siti',
             '<p>Un tecnico della console Hubble chiede di collegare più siti.</p>' . $righe
             . '<p>Per accoglierla, nel pannello del sito apri Hubble e alza i "Siti consentiti" sulla riga del tecnico: la richiesta passa ad Accolta e al tecnico scriviamo noi. Rispondendo a questa email scrivi direttamente al tecnico.</p>',
             'Apri il pannello', rtrim(cms_url_pannello(), '/') . '/addon-pagina.php?a=hubble&p=console#hc-richieste', $email, $nome);
@@ -1059,41 +1078,59 @@ function hc_richiesta_crea(array $a, string $quanti, string $tipo, string $messa
     hc_manda($email, 'Abbiamo ricevuto la tua richiesta di più siti', 'Richiesta ricevuta',
         '<p>Ciao ' . h($nome) . ', abbiamo ricevuto la tua richiesta di collegare più siti a Hubble. Ti rispondiamo per email; quando il tuo account potrà collegare più siti te lo scriviamo.</p>' . $righe,
         'Vai ai tuoi siti', hc_url('/hubble/'));
-    sicurezza_log('impostazioni', 'hubble', 0, 'hubble: l\'account ' . (int)$a['id'] . ' chiede ' . (int)$quanti . ' siti');
+    sicurezza_log('impostazioni', 'hubble', 0, 'hubble: l\'account ' . (int)$a['id'] . ($rinnovo ? ' chiede il rinnovo, ' : ' chiede ') . (int)$quanti . ' siti');
     return $id;
 }
 
 /** Le richieste per il pannello: prima le aperte, poi le altre più recenti. */
 function hc_richieste(int $limite = 200): array {
     hc_schema();
-    return db()->query('SELECT r.*, a.nome, a.email, a.limite_siti, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = r.account_id) AS siti
+    return db()->query('SELECT r.*, a.nome, a.email, a.limite_siti, a.limite_scade, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = r.account_id) AS siti
         FROM ' . tbl('hc_richieste') . ' r JOIN ' . tbl('hc_account') . ' a ON a.id = r.account_id
         ORDER BY (r.stato = \'aperta\') DESC, r.creata DESC, r.id DESC LIMIT ' . max(1, min(1000, $limite)))->fetchAll();
 }
 
 /**
- * L'amministratore cambia i siti consentiti di un account. Se il limite sale e c'è una richiesta aperta, la richiesta passa ad
- * "accolta" e parte l'email al tecnico. Ritorna ['prima' => n, 'dopo' => n, 'accolta' => bool, 'email' => bool].
+ * L'amministratore cambia i siti consentiti di un account e, dalla 2.46.0, la scadenza dell'ampliamento ($scade: AAAA-MM-GG oppure
+ * vuota = senza scadenza). La scadenza vale solo sopra i siti gratuiti: con il limite a HC_SITI_GRATIS (o meno) si svuota e
+ * 'scade_ignorata' dice se ne era stata scritta una. Una data passata o non valida si rifiuta (RuntimeException).
+ * Se il limite sale, o se una richiesta di rinnovo riceve una scadenza nuova, la richiesta aperta passa ad "accolta"; al tecnico
+ * scriviamo quando il limite sale o quando cambia la scadenza di un ampliamento.
+ * Ritorna ['prima', 'dopo', 'accolta', 'email', 'scade' (AAAA-MM-GG o null), 'scade_ignorata'].
  */
-function hc_limite_imposta(int $id, int $n, string $chi = ''): array {
+function hc_limite_imposta(int $id, int $n, string $chi = '', string $scade = ''): array {
     hc_schema();
     $a = hc_account($id);
     if (!$a) throw new RuntimeException('Account non trovato.');
     if ($a['ruolo'] !== 'tecnico') throw new RuntimeException('I siti consentiti valgono per gli account da tecnico.');
     if ($n < 1 || $n > HC_LIMITE_MAX) throw new RuntimeException('I siti consentiti vanno da 1 a ' . HC_LIMITE_MAX . '.');
+    $a = hc_scadenza_controlla($a);
+    $scade = trim($scade);
+    $ignorata = false;
+    if ($n <= HC_SITI_GRATIS) { $ignorata = $scade !== ''; $scade = null; }
+    elseif ($scade === '') $scade = null;
+    else $scade = hc_scadenza_valida($scade);
     $prima = hc_limite($a);
-    db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_siti = ? WHERE id = ?')->execute([$n, $id]);
+    $primaScade = $a['limite_scade'] ? substr((string)$a['limite_scade'], 0, 10) : null;
+    $cambiata = $primaScade !== $scade;
+    db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_siti = ?, limite_scade = ?, limite_promemoria = IF(?, \'\', limite_promemoria) WHERE id = ?')
+        ->execute([$n, $scade, $cambiata ? 1 : 0, $id]);
     $accolta = false; $email = false;
-    if ($n > $prima) {
-        $st = db()->prepare('UPDATE ' . tbl('hc_richieste') . ' SET stato = \'accolta\', chiusa = NOW(), limite_dato = ?, chi = ? WHERE account_id = ? AND stato = \'aperta\'');
-        $st->execute([$n, mb_substr($chi, 0, 120), $id]);
+    $ap = hc_richiesta_aperta($id);
+    if ($ap && ($n > $prima || (!empty($ap['rinnovo']) && $cambiata && $n >= $prima && $n > HC_SITI_GRATIS))) {
+        $st = db()->prepare('UPDATE ' . tbl('hc_richieste') . ' SET stato = \'accolta\', chiusa = NOW(), limite_dato = ?, scade_dato = ?, chi = ? WHERE account_id = ? AND stato = \'aperta\'');
+        $st->execute([$n, $scade, mb_substr($chi, 0, 120), $id]);
         $accolta = $st->rowCount() > 0;
-        $email = hc_manda((string)$a['email'], 'Ora puoi collegare fino a ' . $n . ' siti a Hubble', 'Più siti per te',
-            '<p>Ciao ' . h((string)$a['nome']) . ', il tuo account Hubble ora può collegare fino a <b>' . $n . ' siti</b>. Per collegarne uno nuovo apri la console e premi "Aggiungi un sito".</p>',
+    }
+    if ($n > $prima || ($n > HC_SITI_GRATIS && $cambiata)) {
+        $quando = $scade !== null ? ', fino al <b>' . h(hc_data_it($scade)) . '</b> compreso. Qualche giorno prima della scadenza ti scriviamo per ricordartelo, e dalla console puoi chiedere il rinnovo' : ', senza scadenza';
+        $email = hc_manda((string)$a['email'], 'Ora puoi collegare fino a ' . $n . ' siti a Hubble' . ($scade !== null ? ', fino al ' . hc_data_it($scade) : ''), 'Più siti per te',
+            '<p>Ciao ' . h((string)$a['nome']) . ', il tuo account Hubble ora può collegare fino a <b>' . $n . ' siti</b>' . $quando . '. Per collegarne uno nuovo apri la console e premi "Aggiungi un sito".</p>',
             'Collega un sito', hc_url('/hubble/'));
     }
-    sicurezza_log('impostazioni', $chi !== '' ? $chi : 'hubble', 0, 'hubble: siti consentiti dell\'account ' . $id . ' da ' . $prima . ' a ' . $n . ($accolta ? ' (richiesta accolta)' : ''));
-    return ['prima' => $prima, 'dopo' => $n, 'accolta' => $accolta, 'email' => $email];
+    sicurezza_log('impostazioni', $chi !== '' ? $chi : 'hubble', 0, 'hubble: siti consentiti dell\'account ' . $id . ' da ' . $prima . ' a ' . $n
+        . ($cambiata ? ($scade !== null ? ', scadenza ' . $scade : ', senza scadenza') : '') . ($accolta ? ' (richiesta accolta)' : ''));
+    return ['prima' => $prima, 'dopo' => $n, 'accolta' => $accolta, 'email' => $email, 'scade' => $scade, 'scade_ignorata' => $ignorata];
 }
 
 /** "Chiudi senza alzare": la richiesta aperta si chiude, il limite resta com'è. Niente email (la risposta, se serve, la scrive l'amministratore). */
@@ -1103,6 +1140,163 @@ function hc_richiesta_chiudi(int $id, string $chi = ''): bool {
     $st->execute([mb_substr($chi, 0, 120), $id]);
     if ($st->rowCount()) sicurezza_log('impostazioni', $chi !== '' ? $chi : 'hubble', 0, 'hubble: richiesta di più siti ' . $id . ' chiusa senza alzare il limite');
     return $st->rowCount() > 0;
+}
+
+// ------------------------------------------------------------
+// La scadenza dell'ampliamento (2.46.0): i siti consentiti sopra i gratuiti possono avere una data di scadenza.
+// La data è l'ultimo giorno valido (compreso), nel fuso del sito (date_default_timezone_set in includes/config.php).
+// Dal giorno dopo il limite torna a HC_SITI_GRATIS: i siti già collegati restano e sono controllati, ma non se ne aggiungono altri.
+// La scadenza si applica al volo (hc_scadenza_controlla() quando si legge la sessione, nel pannello e nella registrazione via api)
+// e dal cron quotidiano (hc_scadenze_giro()), con una UPDATE condizionata: l'evento e le email partono una volta sola.
+// ------------------------------------------------------------
+
+const HC_GIORNI_RINNOVO = 30;      // nei 30 giorni prima della scadenza il tecnico può chiedere il rinnovo
+const HC_ANNI_SCADENZA = 10;       // la scadenza più lontana che si può scrivere
+const HC_PROMEMORIA = ['' => 0, '30' => 1, '7' => 2, '1' => 3]; // i promemoria al tecnico, in ordine
+
+function hc_oggi(): string {
+    return date('Y-m-d');
+}
+
+/** I giorni da oggi a una data AAAA-MM-GG (negativi se è passata), nel fuso del sito. */
+function hc_giorni_a(string $data): int {
+    $d = (new DateTimeImmutable(hc_oggi()))->diff(new DateTimeImmutable(substr($data, 0, 10)));
+    return $d->invert ? -(int)$d->days : (int)$d->days;
+}
+
+/** AAAA-MM-GG come gg/mm/aaaa. */
+function hc_data_it(string $data): string {
+    $p = explode('-', substr($data, 0, 10));
+    return count($p) === 3 ? $p[2] . '/' . $p[1] . '/' . $p[0] : $data;
+}
+
+/** Una scadenza scritta dall'amministratore: AAAA-MM-GG vera, da oggi a HC_ANNI_SCADENZA anni. Ritorna la data, o lancia il motivo. */
+function hc_scadenza_valida(string $s): string {
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) throw new RuntimeException('La data di scadenza non è valida: sceglila dal calendario del campo "Scade il" (giorno, mese e anno), oppure lascia il campo vuoto per un ampliamento senza scadenza.');
+    if ($s < hc_oggi()) throw new RuntimeException('La data di scadenza ' . hc_data_it($s) . ' è già passata: scegli oggi o un giorno dopo.');
+    if ($s > date('Y-m-d', strtotime('+' . HC_ANNI_SCADENZA . ' years'))) throw new RuntimeException('La data di scadenza è troppo lontana: al massimo fra ' . HC_ANNI_SCADENZA . ' anni. Per un ampliamento senza scadenza lascia il campo vuoto.');
+    return $s;
+}
+
+/**
+ * La scadenza dell'ampliamento di un account da tecnico, per la striscia del portale e il pannello; null se non c'è.
+ * ['data', 'giorni', 'livello' (normale, giallo, rosso), 'parola', 'testo', 'rinnovabile', 'limite'].
+ */
+function hc_scadenza_stato(array $a): ?array {
+    if (($a['ruolo'] ?? '') !== 'tecnico' || empty($a['limite_scade']) || hc_limite($a) <= HC_SITI_GRATIS) return null;
+    $data = substr((string)$a['limite_scade'], 0, 10);
+    $g = hc_giorni_a($data);
+    if ($g < 0) return null;
+    $lim = hc_limite($a);
+    $livello = $g > 30 ? 'normale' : ($g > 7 ? 'giallo' : 'rosso');
+    $parola = $g === 0 ? 'Ultimo giorno' : ($livello === 'rosso' ? 'Scade fra pochissimo' : ($livello === 'giallo' ? 'Scade presto' : 'Ampliamento attivo'));
+    $dentro = '(fino a ' . $lim . ' siti, scade il ' . hc_data_it($data) . ')';
+    $testo = $g === 0 ? 'Scade oggi l\'ampliamento dei siti ' . $dentro . ': da domani puoi collegarne ' . HC_SITI_GRATIS . '.'
+        : ($g === 1 ? 'Manca 1 giorno' : 'Mancano ' . $g . ' giorni') . ' alla scadenza dell\'ampliamento dei siti ' . $dentro . '.';
+    return ['data' => $data, 'giorni' => $g, 'livello' => $livello, 'parola' => $parola, 'testo' => $testo, 'rinnovabile' => $g <= HC_GIORNI_RINNOVO, 'limite' => $lim];
+}
+
+/** Il messaggio di chi ha più siti collegati di quelli che può avere (dopo una scadenza, o un limite abbassato). */
+function hc_messaggio_oltre(array $a, int $siti): string {
+    return 'Hai ' . $siti . ' siti collegati e ne puoi avere ' . hc_limite($a) . ': quelli già collegati restano controllati, per aggiungerne altri chiedi il rinnovo.';
+}
+
+/** Se la scadenza dell'account è passata la applica (una volta sola) e ritorna la riga aggiornata; altrimenti la riga com'è. */
+function hc_scadenza_controlla(array $a): array {
+    if (empty($a['limite_scade']) || empty($a['id'])) return $a;
+    if (substr((string)$a['limite_scade'], 0, 10) >= hc_oggi()) return $a;
+    try {
+        hc_scadenza_applica($a);
+    } catch (Throwable $e) { error_log('hubble: scadenza dell\'account ' . (int)$a['id'] . ': ' . $e->getMessage()); }
+    $a['limite_siti'] = HC_SITI_GRATIS; $a['limite_scade'] = null; $a['limite_promemoria'] = '';
+    return $a;
+}
+
+/**
+ * Applica la scadenza passata: limite a HC_SITI_GRATIS, scadenza e promemoria vuoti. La UPDATE è condizionata alla stessa scadenza:
+ * se due richieste arrivano insieme, una sola registra l'evento e manda le email ("È scaduto" al tecnico, avviso all'amministratore).
+ */
+function hc_scadenza_applica(array $a): bool {
+    $data = substr((string)$a['limite_scade'], 0, 10);
+    $st = db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_siti = ?, limite_scade = NULL, limite_promemoria = \'\' WHERE id = ? AND limite_scade = ? AND limite_scade < ?');
+    $st->execute([HC_SITI_GRATIS, (int)$a['id'], $data, hc_oggi()]);
+    if ($st->rowCount() !== 1) return false;
+    $prima = (int)($a['limite_siti'] ?? 0);
+    $siti = hc_conta_siti((int)$a['id']);
+    sicurezza_log('impostazioni', 'hubble', 0, 'hubble: scaduto l\'ampliamento dell\'account ' . (int)$a['id'] . ' (' . $prima . ' siti fino al ' . $data . '): ora ' . HC_SITI_GRATIS . ', siti collegati ' . $siti);
+    $nome = hc_testo((string)($a['nome'] ?? ''), 120);
+    $oltre = $siti > HC_SITI_GRATIS ? '<p>Hai ' . $siti . ' siti collegati: restano collegati e li controlliamo come prima, ma per aggiungerne altri devi tornare sotto i ' . HC_SITI_GRATIS . ' siti oppure chiedere il rinnovo.</p>' : '';
+    if (($a['stato'] ?? '') === 'attivo') {
+        hc_manda((string)$a['email'], 'È scaduto l\'ampliamento dei tuoi siti in Hubble', 'Ampliamento scaduto',
+            '<p>Ciao ' . h($nome) . ', l\'ampliamento del tuo account Hubble (fino a ' . $prima . ' siti) è scaduto il ' . h(hc_data_it($data)) . '. Da oggi puoi collegare fino a ' . HC_SITI_GRATIS . ' siti gratuiti.</p>' . $oltre
+            . '<p>Se ti servono ancora più siti, chiedi il rinnovo dalla console.</p>', 'Chiedi il rinnovo', hc_url('/hubble/piu-siti/?quanti=' . $prima));
+    }
+    hc_avvisa_admin_scadenza($a, 'Hubble: è scaduto l\'ampliamento di ' . $nome, 'Ampliamento scaduto',
+        '<p>L\'ampliamento di <b>' . h($nome) . '</b> (' . h((string)$a['email']) . ') è scaduto il ' . h(hc_data_it($data)) . ': poteva collegare ' . $prima . ' siti, ora ' . HC_SITI_GRATIS . '. Siti collegati adesso: ' . $siti . ' (restano collegati e controllati).</p>');
+    return true;
+}
+
+/** L'avviso all'indirizzo di notifica del sito della console (come le richieste di più siti), con Reply-To il tecnico. */
+function hc_avvisa_admin_scadenza(array $a, string $oggetto, string $titolo, string $corpo): bool {
+    $notifica = function_exists('posta_notifica_email') ? posta_notifica_email() : '';
+    if ($notifica === '' || !hc_email_valida($notifica)) return false;
+    return hc_manda($notifica, $oggetto, $titolo, $corpo . '<p>Per cambiare la scadenza, nel pannello del sito apri Hubble: nella riga del tecnico ci sono "Siti consentiti" e "Scade il".</p>',
+        'Apri il pannello', rtrim(cms_url_pannello(), '/') . '/addon-pagina.php?a=hubble&p=console#hc-account', (string)$a['email'], hc_testo((string)($a['nome'] ?? ''), 120));
+}
+
+/**
+ * Il promemoria dovuto a un account con la scadenza fra 0 e 30 giorni: uno solo per volta, il più vicino alla scadenza (se il cron salta
+ * il giorno dei 7, parte appena possibile; se salta dai 30 all'ultimo giorno, parte solo quello di 1). Il passo si segna prima di mandare,
+ * con una UPDATE condizionata: anche due giri insieme ne mandano uno. All'amministratore la prima volta che si scende a 7 giorni o meno.
+ */
+function hc_promemoria_manda(array $a): string {
+    $stato = hc_scadenza_stato($a);
+    if (!$stato) return '';
+    $g = $stato['giorni'];
+    $dovuto = $g <= 1 ? '1' : ($g <= 7 ? '7' : ($g <= 30 ? '30' : ''));
+    $fatto = (string)($a['limite_promemoria'] ?? '');
+    if ($dovuto === '' || (HC_PROMEMORIA[$dovuto] ?? 0) <= (HC_PROMEMORIA[$fatto] ?? 0)) return '';
+    $st = db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_promemoria = ? WHERE id = ? AND limite_promemoria = ? AND limite_scade = ?');
+    $st->execute([$dovuto, (int)$a['id'], $fatto, $stato['data']]);
+    if ($st->rowCount() !== 1) return '';
+    $nome = hc_testo((string)($a['nome'] ?? ''), 120);
+    $fra = $g === 0 ? 'Oggi' : ($g === 1 ? 'Fra 1 giorno' : 'Fra ' . $g . ' giorni');
+    if (($a['stato'] ?? '') === 'attivo') {
+        hc_manda((string)$a['email'], $fra . ' scade l\'ampliamento dei tuoi siti in Hubble', $g === 0 ? 'Ultimo giorno dell\'ampliamento' : 'L\'ampliamento sta per scadere',
+            '<p>Ciao ' . h($nome) . ', il tuo account Hubble può collegare fino a <b>' . $stato['limite'] . ' siti</b> fino al <b>' . h(hc_data_it($stato['data'])) . '</b> compreso'
+            . ($g === 0 ? ': oggi è l\'ultimo giorno.' : '.') . ' Dopo la scadenza puoi collegarne ' . HC_SITI_GRATIS . ': i siti già collegati restano e li controlliamo come prima, ma non potrai aggiungerne altri.</p>'
+            . '<p>Per continuare con ' . $stato['limite'] . ' siti, o di più, chiedi il rinnovo dalla console.</p>', 'Chiedi il rinnovo', hc_url('/hubble/piu-siti/?quanti=' . $stato['limite']));
+    }
+    if (HC_PROMEMORIA[$dovuto] >= 2 && (HC_PROMEMORIA[$fatto] ?? 0) < 2) {
+        hc_avvisa_admin_scadenza($a, 'Hubble: ' . mb_strtolower($fra) . ' scade l\'ampliamento di ' . $nome, 'Un ampliamento sta per scadere',
+            '<p>L\'ampliamento di <b>' . h($nome) . '</b> (' . h((string)$a['email']) . ') scade il ' . h(hc_data_it($stato['data'])) . ': può collegare ' . $stato['limite'] . ' siti, ne ha ' . hc_conta_siti((int)$a['id']) . '. Dopo la scadenza torna a ' . HC_SITI_GRATIS . '.</p>');
+    }
+    sicurezza_log('impostazioni', 'hubble', 0, 'hubble: promemoria della scadenza (' . $dovuto . ') all\'account ' . (int)$a['id']);
+    return $dovuto;
+}
+
+/** Applica tutte le scadenze passate (il cron e il pannello prima di mostrare gli account). Ritorna quante. */
+function hc_scadenze_applica_scadute(): int {
+    hc_schema();
+    $n = 0;
+    $st = db()->prepare('SELECT * FROM ' . tbl('hc_account') . ' WHERE limite_scade IS NOT NULL AND limite_scade < ?');
+    $st->execute([hc_oggi()]);
+    foreach ($st->fetchAll() as $a) {
+        try { if (hc_scadenza_applica($a)) $n++; } catch (Throwable $e) { error_log('hubble: scadenza ' . (int)$a['id'] . ': ' . $e->getMessage()); }
+    }
+    return $n;
+}
+
+/** Il giro quotidiano delle scadenze: prima le scadute (si applicano), poi i promemoria. Ritorna il riassunto per il registro del cron. */
+function hc_scadenze_giro(): string {
+    hc_schema();
+    $scadute = hc_scadenze_applica_scadute(); $promemoria = 0;
+    $st = db()->prepare('SELECT * FROM ' . tbl('hc_account') . ' WHERE limite_scade IS NOT NULL AND limite_scade >= ? AND limite_scade <= ?');
+    $st->execute([hc_oggi(), date('Y-m-d', strtotime(hc_oggi() . ' +' . HC_GIORNI_RINNOVO . ' days'))]);
+    foreach ($st->fetchAll() as $a) {
+        try { if (hc_promemoria_manda($a) !== '') $promemoria++; } catch (Throwable $e) { error_log('hubble: promemoria ' . (int)$a['id'] . ': ' . $e->getMessage()); }
+    }
+    return "$scadute ampliamenti scaduti, $promemoria promemoria";
 }
 
 // ------------------------------------------------------------

@@ -98,6 +98,8 @@ function hc_api_registra(): never {
     if ($c['usato'] !== null) hc_api_no(410, 'Questo codice è già stato usato. Dalla console crea un codice nuovo con "Aggiungi un sito".');
     if (strtotime((string)$c['scade']) < time()) hc_api_no(410, 'Il codice è scaduto (vale ' . HC_ORE_CODICE . ' ore). Dalla console crea un codice nuovo.');
     if ($c['a_stato'] !== 'attivo' || $c['a_ruolo'] !== 'tecnico') hc_api_no(403, 'L\'account del tecnico che ha creato il codice non è attivo.');
+    // 2.46.0: la scadenza dell'ampliamento si controlla anche qui: un ampliamento scaduto non fa collegare un sito in più.
+    if ($acc = hc_account((int)$c['tecnico_id'])) $c['limite_siti'] = hc_limite(hc_scadenza_controlla($acc));
 
     $url = hc_url_controlla(is_string($j['sito_url'] ?? null) ? $j['sito_url'] : '');
     if ($url['errore'] !== '') hc_api_no(400, 'Indirizzo del sito non accettato: ' . $url['errore']);
