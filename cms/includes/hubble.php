@@ -24,6 +24,9 @@
  *   nella risposta al rapporto. La console non manda mai codice.
  * - Scollegare: dal pannello (si avvisa la console e si cancella) o dalla console (al primo rapporto risponde 410 e il sito
  *   cancella i suoi dati).
+ * - 2.47.0: solo la console ufficiale (HUBBLE_UFFICIALI, oggi https://hubble.plumecms.it): un codice di un'altra console si rifiuta,
+ *   nessuna chiamata parte verso altri indirizzi, e un sito collegato a un'altra console (possibile fino alla 2.46.0) si scollega
+ *   da solo alla prima occasione (hubble_collegato), con una riga nel registro e un avviso nella dashboard (impostazione hubble_avviso).
  * Tutto sta nell'impostazione "hubble" (JSON); le chiamate già viste stanno in aggiornamenti/.hubble-visti.json. Nessun errore
  * va a video: nel log e nello stato che il pannello mostra.
  */
@@ -39,6 +42,10 @@ const HUBBLE_TIMEOUT = 10;            // secondi per una chiamata alla console
 const HUBBLE_GRAVE_OGNI = 600;        // un rapporto per evento grave ogni 10 minuti al massimo
 const HUBBLE_ELENCO = 50;             // voci di un elenco nel rapporto (file cambiati, ecc.)
 const HUBBLE_TIPI = ['aggiorna', 'rapporto'];
+// 2.47.0 (decisione di Danilo: "Hubble è solo una prerogativa di plumecms"): le sole console a cui un sito si collega, come
+// VERSIONE_SITO_UFFICIALE in includes/versione-nuova.php. Un elenco per poterne aggiungere una con un aggiornamento; oggi una.
+// L'host è anche CMS_HUBBLE_HOST in includes/cms.php: se cambia uno, cambia l'altro.
+const HUBBLE_UFFICIALI = ['https://hubble.plumecms.it'];
 
 // ------------------------------------------------------------
 // Stato e segreto
@@ -55,7 +62,43 @@ function hubble_salva(array $c): void {
 
 function hubble_collegato(?array $c = null): bool {
     $c ??= hubble_cfg();
-    return !empty($c['sito_id']) && !empty($c['console']) && !empty($c['segreto']);
+    if (empty($c['sito_id']) || empty($c['console']) || empty($c['segreto'])) return false;
+    // 2.47.0: fino alla 2.46.0 un sito si poteva collegare a qualsiasi console. Collegato a una console che non è quella ufficiale:
+    // alla prima occasione (rapporto, giro, pannello, comando in arrivo) il collegamento si toglie da solo, con una riga nel
+    // registro e un avviso nella dashboard. Alla console non si manda niente (nemmeno lo scollega): non è più fra quelle ammesse.
+    if (!hubble_ufficiale((string)$c['console'])) {
+        $host = (string)($c['host'] ?? parse_url((string)$c['console'], PHP_URL_HOST));
+        hubble_dimentica('la console ' . $host . ' non è quella ufficiale di plumeCMS (' . hubble_ufficiale_nome() . '): dalla 2.47.0 il sito si collega solo lì');
+        try {
+            save_setting('hubble_avviso', json_encode(['quando' => time(), 'tipo' => 'scollegato', 'link' => 'hubble.php',
+                'testo' => 'Il sito era collegato alla console Hubble ' . $host . ', che non è quella ufficiale di plumeCMS: il collegamento è stato tolto. Hubble ora vive solo su ' . hubble_ufficiale_nome() . ': se vuoi, chiedi al tuo tecnico un codice di quella console.'],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        } catch (Throwable $e) { error_log('hubble, avviso: ' . $e->getMessage()); }
+        return false;
+    }
+    return true;
+}
+
+/** Il nome della console ufficiale per i messaggi (hubble.plumecms.it). */
+function hubble_ufficiale_nome(): string {
+    return (string)parse_url(HUBBLE_UFFICIALI[0], PHP_URL_HOST);
+}
+
+/**
+ * 2.47.0: l'indirizzo è una console ufficiale? Uno di HUBBLE_UFFICIALI (https, porta 443, senza cartella). Solo per le prove, anche
+ * un indirizzo il cui host:porta sta in CMS_HUBBLE_LOCALE (nel config.local.php di un sito di prova: mai su un sito vero).
+ */
+function hubble_ufficiale(string $url): bool {
+    $p = parse_url(rtrim(trim($url), '/'));
+    if (!is_array($p) || empty($p['host'])) return false;
+    $schema = strtolower((string)($p['scheme'] ?? ''));
+    $host = strtolower(trim((string)$p['host'], '[]'));
+    $porta = (int)($p['port'] ?? ($schema === 'https' ? 443 : 80));
+    if (in_array("$host:$porta", hubble_locali(), true)) return true;
+    if ($schema !== 'https' || $porta !== 443 || isset($p['user']) || isset($p['pass']) || isset($p['query']) || isset($p['fragment'])) return false;
+    if (($p['path'] ?? '') !== '') return false;
+    foreach (HUBBLE_UFFICIALI as $u) if (strtolower((string)parse_url($u, PHP_URL_HOST)) === $host) return true;
+    return false;
 }
 
 /** La chiave che cifra il segreto, mai salvata: dal segreto del sito (database) e da CMS_SEGRETO (config). */
@@ -139,6 +182,8 @@ function hubble_codice_leggi(string $codice): array {
         || isset($p['user']) || isset($p['pass']) || isset($p['query']) || isset($p['fragment']) || strlen($u) > 300
         || (isset($p['path']) && !preg_match('~^(/[A-Za-z0-9._~-]+)*$~D', $p['path'])) || str_contains($u, '..'))
         throw new RuntimeException('L\'indirizzo della console nel codice non è valido.' . $rifai);
+    // 2.47.0: solo la console ufficiale di plumeCMS (HUBBLE_UFFICIALI).
+    if (!hubble_ufficiale($u)) throw new RuntimeException('Questo codice non viene dalla console ufficiale di plumeCMS (' . hubble_ufficiale_nome() . '): il sito si collega solo lì. Chiedi al tuo tecnico un codice fatto su ' . hubble_ufficiale_nome() . '.');
     $err = hubble_indirizzo_controlla($u, false)['errore'];
     if ($err !== '') throw new RuntimeException('Il codice porta a un indirizzo che il sito non chiama: ' . $err);
     return ['u' => $u, 't' => $j['t']];
@@ -174,6 +219,9 @@ function hubble_indirizzo_controlla(string $url, bool $risolvi = true): array {
 
 /** POST verso la console. ['codice' => int, 'corpo' => string, 'errore' => '' o il motivo per una persona]. Non lancia eccezioni. */
 function hubble_post(string $url, string $corpo, array $intestazioni): array {
+    // 2.47.0: niente parte verso una console che non è quella ufficiale (l'indirizzo senza il percorso dell'api).
+    $base = (string)preg_replace('~/api/hubble\.php(\?.*)?$~', '', $url);
+    if (!hubble_ufficiale($base)) return ['codice' => 0, 'corpo' => '', 'errore' => 'il sito chiama solo la console ufficiale di plumeCMS (' . hubble_ufficiale_nome() . ').'];
     $c = hubble_indirizzo_controlla($url, true);
     if ($c['errore'] !== '') return ['codice' => 0, 'corpo' => '', 'errore' => $c['errore']];
     if ($c['ip'] === '') return ['codice' => 0, 'corpo' => '', 'errore' => 'il nome ' . $c['host'] . ' non si trova (la console è scritta giusta?).'];

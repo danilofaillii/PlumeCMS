@@ -3,6 +3,7 @@
  * Impostazioni > Hubble (2.43.0): collega il sito alla console di chi lo segue (il codice HUBBLE1-... che dà il tecnico),
  * stato del collegamento, rapporto subito, scollega. Motore in includes/hubble.php (manuale tecnico, capitolo 58).
  * Solo per l'amministratore; ogni POST con il token CSRF.
+ * 2.47.0: solo la console ufficiale (hubble.plumecms.it, HUBBLE_UFFICIALI in includes/hubble.php).
  */
 require_once __DIR__ . '/includes/auth.php';
 require_once dirname(__DIR__) . '/includes/hubble.php';
@@ -38,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $c = hubble_cfg();
 $collegato = hubble_collegato($c);
+if (!$collegato) $c = hubble_cfg(); // 2.47.0: un collegamento a una console non ufficiale si è appena tolto: si mostra lo stato nuovo
 $anteprima = null;
 // Il rapporto si calcola solo a richiesta (su un sito grande la parte SEO legge tutti i contenuti).
 if (isset($_GET['anteprima'])) { try { $anteprima = hubble_rapporto_dati(); } catch (Throwable $e) { $anteprima = null; } }
@@ -64,13 +66,13 @@ require_once __DIR__ . '/includes/admin-header.php';
 <form method="post" class="form-card" id="hb-collega">
   <h3>Collega il sito a Hubble</h3>
   <?= csrf_field() ?><input type="hidden" name="azione" value="collega">
-  <p style="margin-top:0">Hubble è la console con cui il tuo tecnico segue i siti dei suoi clienti: vede se il sito è aggiornato, se ci sono accessi sospetti o file cambiati, come va con i motori di ricerca, e può chiedere al sito di installare l'ultima versione ufficiale di plumeCMS. Non può cambiare pagine, contenuti o impostazioni.</p>
+  <p style="margin-top:0">Hubble è la console ufficiale di plumeCMS, su <strong><?= h(hubble_ufficiale_nome()) ?></strong>, con cui il tuo tecnico segue i siti dei suoi clienti: vede se il sito è aggiornato, se ci sono accessi sospetti o file cambiati, come va con i motori di ricerca, e può chiedere al sito di installare l'ultima versione ufficiale di plumeCMS. Non può cambiare pagine, contenuti o impostazioni.</p>
   <?php if (!empty($c['scollegato'])): ?><p class="hb-nota" role="status">Ultimo collegamento tolto il <?= h($quando($c['scollegato']['quando'] ?? 0)) ?> (<?= h((string)($c['scollegato']['console'] ?? '')) ?>): <?= h((string)($c['scollegato']['perche'] ?? '')) ?>.</p><?php endif; ?>
   <div class="form-group">
     <label for="hb-codice">Codice di collegamento</label>
     <textarea id="hb-codice" name="codice" rows="3" class="hb-codice" required spellcheck="false" autocomplete="off" placeholder="per esempio: HUBBLE1-eyJ1Ijoi..." aria-describedby="hb-codice-aiuto<?= $errCodice !== '' ? ' hb-codice-errore' : '' ?>"<?= $errCodice !== '' ? ' aria-invalid="true"' : '' ?>><?= h((string)($_POST['codice'] ?? '')) ?></textarea>
     <?php if ($errCodice !== ''): ?><p class="errore-campo" id="hb-codice-errore" role="alert"><?= h($errCodice) ?></p><?php endif; ?>
-    <p class="hint" id="hb-codice-aiuto">Te lo dà il tuo tecnico dalla sua console: comincia con HUBBLE1-, vale 48 ore e una volta sola. Incollandolo dai il tuo consenso al collegamento; lo puoi togliere quando vuoi da questa pagina.</p>
+    <p class="hint" id="hb-codice-aiuto">Te lo dà il tuo tecnico dalla console su <?= h(hubble_ufficiale_nome()) ?>: comincia con HUBBLE1-, vale 48 ore e una volta sola. Il sito accetta solo i codici di quella console. Incollandolo dai il tuo consenso al collegamento; lo puoi togliere quando vuoi da questa pagina.</p>
   </div>
   <details class="pn-aiuto"><summary>Cosa riceve la console</summary>
     <p>Una volta al giorno, e subito dopo un problema grave, il sito manda un rapporto con soli numeri e dati tecnici:</p>

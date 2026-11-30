@@ -212,9 +212,15 @@ function cms_moduli(): array {
     }
     // 2.0.0: gli addon (addon/<nome>/modulo.php) sono moduli che arrivano con il prodotto e si accendono dal pannello,
     // Impostazioni > Addon. Quelli accesi sono scritti in moduli/addon-attivi.json (fuori dagli aggiornamenti, dentro la copia del sito).
+    // 2.47.0: la console Hubble (addon/hubble/) c'è solo su hubble.plumecms.it (decisione di Danilo). Su ogni altro sito, in una
+    // richiesta web, l'addon non si carica e a fine pagina si spegne e si toglie (cms_hubble_console_togli). Da riga di comando
+    // (cron) si carica come prima e non si toglie niente: lì l'host della richiesta non c'è, e la console non deve fermarsi.
+    $consoleNo = cms_hubble_web() && is_dir(cms_radice() . '/addon/hubble') && !cms_hubble_console_qui();
+    if ($consoleNo && !defined('CMS_INSTALLER')) register_shutdown_function('cms_hubble_console_togli');
     foreach (cms_addon_attivi() as $nome) {
         $f = cms_radice() . '/addon/' . $nome . '/modulo.php';
         if (isset($m[$nome]) || !is_file($f)) continue;
+        if ($nome === 'hubble' && $consoleNo) continue;
         try {
             $def = require $f;
         } catch (Throwable $e) {
@@ -225,6 +231,73 @@ function cms_moduli(): array {
         $m[$nome] = $def + ['nome' => $nome, 'etichetta' => ucfirst($nome), 'versione' => '', 'cartella' => dirname($f), 'addon' => true];
     }
     return $m;
+}
+
+// ------------------------------------------------------------
+// 2.47.0: la console Hubble solo su hubble.plumecms.it
+// ------------------------------------------------------------
+
+/** L'unico host dove vive la console Hubble (l'indirizzo completo, per il lato sito, è HUBBLE_UFFICIALI in includes/hubble.php). */
+const CMS_HUBBLE_HOST = 'hubble.plumecms.it';
+
+/** Una richiesta web (con l'host della richiesta)? Da riga di comando no. */
+function cms_hubble_web(): bool {
+    return PHP_SAPI !== 'cli' && (string)($_SERVER['HTTP_HOST'] ?? '') !== '';
+}
+
+/**
+ * Questo sito è la console Hubble? Sì se l'host della richiesta oppure l'host dell'indirizzo del sito (sito_url) è esattamente
+ * hubble.plumecms.it. Solo per le prove: CMS_HUBBLE_CONSOLE_PROVA a true nel config.local.php fa console un sito qualunque.
+ * Due strade apposta: la console non deve mai riconoscersi "normale" per un indirizzo del sito scritto male.
+ */
+function cms_hubble_console_qui(): bool {
+    static $si = null;
+    if ($si !== null) return $si;
+    if (defined('CMS_HUBBLE_CONSOLE_PROVA') && CMS_HUBBLE_CONSOLE_PROVA === true) return $si = true;
+    $h = strtolower((string)preg_replace('/:\d+$/', '', trim((string)($_SERVER['HTTP_HOST'] ?? ''))));
+    if ($h === CMS_HUBBLE_HOST) return $si = true;
+    // L'impostazione letta direttamente (non cms_url_sito(), che si ricorda il valore per tutta la richiesta): senza database
+    // ancora pronto la risposta non si ricorda, e il sito non si considera "normale" per questo.
+    if (!function_exists('get_setting')) return false;
+    try { $u = strtolower((string)parse_url((string)get_setting('sito_url', ''), PHP_URL_HOST)); } catch (Throwable $e) { return false; }
+    return $si = ($u === CMS_HUBBLE_HOST);
+}
+
+/**
+ * A fine pagina, su un sito che non è la console: l'addon hubble si spegne (se era acceso, con un avviso nella dashboard) e la
+ * sua cartella si cancella. I dati della console nel database restano (tabelle hc_*): non servono a nessuno, ma non si buttano.
+ * Mai da riga di comando, mai sulla console, mai durante l'installazione.
+ */
+function cms_hubble_console_togli(): void {
+    try {
+        if (!cms_hubble_web() || cms_hubble_console_qui()) return;
+        $dir = cms_radice() . '/addon/hubble';
+        if (!is_dir($dir) || is_link($dir)) return;
+        $acceso = in_array('hubble', cms_addon_attivi(), true);
+        if ($acceso) {
+            require_once __DIR__ . '/addon.php';
+            addon_scrivi(array_values(array_diff(cms_addon_attivi(), ['hubble'])));
+        }
+        $tolto = cms_cancella_cartella($dir);
+        if (function_exists('save_setting') && function_exists('db')) {
+            if ($acceso) save_setting('hubble_avviso', json_encode(['quando' => time(), 'tipo' => 'console', 'testo' => 'La console Hubble ora vive solo su hubble.plumecms.it: su questo sito l\'addon "Hubble, la console" è stato spento e tolto. Pagine, contenuti e impostazioni del sito non cambiano.', 'link' => 'addon.php'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            if (!function_exists('sicurezza_log')) @include_once __DIR__ . '/sicurezza.php';
+            if (function_exists('sicurezza_log')) sicurezza_log('hubble', '', 0, 'addon "Hubble, la console" ' . ($acceso ? 'spento e ' : '') . ($tolto ? 'tolto' : 'non tolto del tutto (permessi)') . ': la console vive solo su ' . CMS_HUBBLE_HOST);
+        }
+    } catch (Throwable $e) {
+        error_log('cms: addon hubble non tolto: ' . $e->getMessage());
+    }
+}
+
+/** Cancella una cartella con tutto quello che c'è dentro, senza seguire i collegamenti simbolici. Vero se non c'è più. */
+function cms_cancella_cartella(string $dir): bool {
+    if (is_link($dir) || is_file($dir)) return @unlink($dir);
+    if (!is_dir($dir)) return true;
+    foreach ((array)@scandir($dir) as $f) {
+        if ($f === '.' || $f === '..' || $f === '') continue;
+        cms_cancella_cartella($dir . '/' . $f);
+    }
+    return @rmdir($dir);
 }
 
 /** I nomi degli addon accesi (moduli/addon-attivi.json). Solo nomi validi, senza doppioni. */

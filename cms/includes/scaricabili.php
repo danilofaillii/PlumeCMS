@@ -155,10 +155,21 @@ function scaricabili_elenco(): array {
             'conteggio' => (int)($r['conteggio'] ?? 0), 'ultimo' => (string)($r['ultimo'] ?? ''),
             'url' => $riservato ? '' : '/scarica/' . $nome . '/',
             'riservato' => $riservato, 'percorso' => "$dir/$f",
+            'nascosto' => !$riservato && scaricabili_nascosto($nome),
         ];
     }
     uasort($out, fn($a, $b) => $b['data'] <=> $a['data'] ?: strcmp($a['nome'], $b['nome']));
     return $out;
+}
+
+/**
+ * 2.47.0: un file nascosto dalle pagine del sito: si scarica dal suo indirizzo e la sua serie risponde in api/versione.php, ma il
+ * widget Download non lo mostra (né fra gli ultimi né fra quelli da scegliere). Sono gli zip della console Hubble
+ * (hubble.plumecms-<versione>.zip e hubble.plumecms-<versione>-aggiornamento.zip), che il sito ufficiale tiene per l'aggiornamento
+ * di hubble.plumecms.it: il prodotto non offre la console. Il codice è GPL e non è un segreto: lo scopo è non offrirla, non nasconderla.
+ */
+function scaricabili_nascosto(string $nome): bool {
+    return str_starts_with($nome, 'hubble.');
 }
 
 /**

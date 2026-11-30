@@ -83,6 +83,16 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/giro.php')) {
     } catch (Throwable $e) { error_log('dashboard, giro quotidiano: ' . $e->getMessage()); }
     unset($_imp, $_n);
 }
+// 2.47.0: Hubble solo su hubble.plumecms.it. Un sito collegato a un'altra console si scollega qui (hubble_collegato lo fa da sé);
+// l'avviso (impostazione hubble_avviso: console scollegata, o addon della console spento e tolto) resta 30 giorni.
+if ($dbAdmin) {
+    try {
+        if ((string)get_setting('hubble', '') !== '' && is_file(dirname(__DIR__) . '/includes/hubble.php')) { require_once dirname(__DIR__) . '/includes/hubble.php'; hubble_collegato(); }
+        $_hav = json_decode((string)get_setting('hubble_avviso', ''), true);
+        if (is_array($_hav) && (int)($_hav['quando'] ?? 0) > time() - 30 * 86400 && ($_hav['testo'] ?? '') !== '') $avvisi[] = [(string)$_hav['testo'], (string)($_hav['link'] ?? 'hubble.php')];
+    } catch (Throwable $e) { error_log('dashboard, avviso di Hubble: ' . $e->getMessage()); }
+    unset($_hav);
+}
 if (!$dbAdmin) $avvisi = [];
 // 1.3.0: c'è una versione nuova di plumeCMS? Solo per l'amministratore, da quello che il pannello sa già (includes/versione-nuova.php).
 $versioneNuova = null; $versioneDaControllare = false;

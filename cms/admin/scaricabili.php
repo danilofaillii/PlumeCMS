@@ -75,7 +75,7 @@ require_once __DIR__ . '/includes/admin-header.php';
         <?php foreach ($file as $x): ?>
           <tr id="dl-<?= h($x['nome']) ?>">
             <td style="max-width:360px">
-              <b><?= h($x['titolo']) ?></b><?= $x['versione'] !== '' ? ' <span class="badge badge-published">' . h($x['versione']) . '</span>' : '' ?><?= $x['riservato'] ? ' <span class="badge badge-scheduled dl-riservato">Riservato</span>' : '' ?><br>
+              <b><?= h($x['titolo']) ?></b><?= $x['versione'] !== '' ? ' <span class="badge badge-published">' . h($x['versione']) . '</span>' : '' ?><?= $x['riservato'] ? ' <span class="badge badge-scheduled dl-riservato">Riservato</span>' : '' ?><?= !empty($x['nascosto']) ? ' <span class="badge badge-scheduled" title="Solo per l\'aggiornamento della console Hubble: non compare nelle pagine del sito">Solo per la console</span>' : '' ?><br>
               <small style="color:var(--text-muted)"><?= h($x['file']) ?> &middot; caricato il <?= h(date('d/m/Y', $x['data'])) ?></small>
               <?php if ($x['descrizione'] !== ''): ?><br><small><?= h(mb_strimwidth($x['descrizione'], 0, 140, '…')) ?></small><?php endif; ?>
               <?php if ($x['riservato']): $cons = scaricabili_consegne($x['file']); ?>

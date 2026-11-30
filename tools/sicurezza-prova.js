@@ -4108,7 +4108,8 @@ echo json_encode($o);
     const CFG60 = path.join(DIR, 'includes/config.local.php');
     const cfgPrima60 = fs.readFileSync(CFG60, 'utf8');
     const scriviCfg60 = async (t) => { fs.writeFileSync(CFG60, t); const d = Math.floor(Date.now() / 1000) + 30; fs.utimesSync(CFG60, d, d); await new Promise(r => setTimeout(r, 3000)); };
-    await scriviCfg60(cfgPrima60 + "\ndefine('CMS_HUBBLE_LOCALE', '127.0.0.1:1'); // gruppo 60\n");
+    // 2.47.0: hubble.esempio.invalid:443 in CMS_HUBBLE_LOCALE la fa valere come console ufficiale per la prova (non risponde: nome .invalid).
+    await scriviCfg60(cfgPrima60 + "\ndefine('CMS_HUBBLE_LOCALE', '127.0.0.1:1,hubble.esempio.invalid:443'); // gruppo 60\n");
     const sid60 = cr60.randomBytes(16).toString('hex'), seg60 = cr60.randomBytes(32).toString('hex');
     cli60('codice', `require_once '${DIR}/includes/hubble.php'; hubble_salva(['console' => 'https://hubble.esempio.invalid', 'host' => 'hubble.esempio.invalid', 'sito_id' => '${sid60}', 'segreto' => hubble_cifra('${seg60}'), 'collegato' => time(), 'attesa' => [], 'da_dire' => [], 'visti' => []]); return 1;`);
     const chiama60 = async (corpo, o = {}) => {
@@ -4183,7 +4184,7 @@ echo json_encode($o);
     }
     if (conNome60) fs.writeFileSync('/etc/hosts', hosts60);
     ok('2.43.0: codici verso http, IP interni, localhost, numeri, porte, credenziali, altri schemi, parametri' + (conNome60 ? ', un nome che porta a 127.0.0.1' : '') + ': tutti rifiutati senza chiamare',
-      esiti60.every(([, e]) => /non chiama|non è valido|rovinato|rete interna/.test(e) && !/rifiutato il collegamento|non risponde/.test(e)) && !JSON.parse(cli60('leggi', 'hubble') || '{}').sito_id, esiti60.filter(([, e]) => !/non chiama|non è valido|rovinato|rete interna/.test(e)));
+      esiti60.every(([, e]) => /non chiama|non è valido|rovinato|rete interna|console ufficiale/.test(e) && !/rifiutato il collegamento|non risponde/.test(e)) && !JSON.parse(cli60('leggi', 'hubble') || '{}').sito_id, esiti60.filter(([, e]) => !/non chiama|non è valido|rovinato|rete interna|console ufficiale/.test(e)));
     // 4. La firma dei pacchetti: una voce manomessa in un pacchetto firmato non passa
     const relCms60 = path.join(__dirname, '..', 'releases', 'cms');
     const zipV60 = fs.existsSync(relCms60) ? fs.readdirSync(relCms60).filter(f => /-aggiornamento\.zip$/.test(f)).sort().pop() : null;

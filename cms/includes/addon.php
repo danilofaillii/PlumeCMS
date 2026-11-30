@@ -6,6 +6,8 @@
  * scritti in moduli/addon-attivi.json, che gli aggiornamenti non toccano e la copia del sito porta con sé.
  * Spegnere un addon non cancella niente: tabelle e dati restano, e tornano quando lo si riaccende.
  * Le pagine del pannello di un addon passano da admin/addon-pagina.php?a=<addon>&p=<pagina> (solo amministratore).
+ * 2.47.0: l'addon "hubble" (la console) non è più nel prodotto: c'è solo nello zip della console, per hubble.plumecms.it
+ * (cms_hubble_console_qui() in includes/cms.php); sugli altri siti non compare e si toglie da solo.
  */
 require_once __DIR__ . '/cms.php';
 
@@ -15,6 +17,8 @@ function addon_disponibili(): array {
     foreach (glob(cms_radice() . '/addon/*/modulo.php') ?: [] as $f) {
         $nome = basename(dirname($f));
         if (!preg_match('/^[a-z][a-z0-9_-]{0,40}$/', $nome)) continue;
+        // 2.47.0: la console Hubble esiste solo su hubble.plumecms.it: altrove la carta non compare (e la cartella si toglie).
+        if ($nome === 'hubble' && !cms_hubble_console_qui()) continue;
         $acceso = isset(cms_moduli()[$nome]);
         try { $def = $acceso ? cms_moduli()[$nome] : (require $f); } catch (Throwable $e) { error_log("cms: addon $nome illeggibile: " . $e->getMessage()); continue; }
         if (!is_array($def)) continue;

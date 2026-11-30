@@ -759,6 +759,8 @@ def hubble():
         ('Come entro nella console?', 'Con email e password e con il codice a sei cifre di un\'app di autenticazione sul telefono: il secondo codice è obbligatorio per tutti, tecnici e clienti.'),
         ('E se perdo il telefono?', 'Entri con uno degli otto codici di recupero che la console ti dà quando attivi il secondo codice: tienili in un posto sicuro. Se hai perso anche quelli, il secondo codice si può azzerare e lo attivi di nuovo.'),
         ('Posso scollegare un sito?', 'Sì, quando vuoi: dal dettaglio del sito nella console oppure dal pannello del sito, in Impostazioni > Hubble. La console cancella i dati di quel sito; per ricollegarlo serve un codice nuovo.'),
+        # 2.47.0: la console solo su hubble.plumecms.it (decisione di Danilo).
+        ('Posso installare Hubble sul mio server?', 'No: Hubble è un servizio di plumeCMS e vive solo su hubble.plumecms.it. Lo zip di plumeCMS non contiene la console, e i siti si collegano solo a quella ufficiale.'),
         ('Il cliente vede tutti i miei siti?', 'No. Il cliente che inviti vede solo il suo sito, in sola lettura, senza pulsanti.'),
     ]
     p.sezione([[titolo('Domande su Hubble', livello='h2', centro=True),
@@ -906,6 +908,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.47.0', 'Hubble solo su hubble.plumecms.it', ['La console dei siti vive solo su hubble.plumecms.it: i siti si collegano solo lì, e i codici di altre console non si accettano più.']),
     ('2.46.0', 'Più siti anche per un periodo', ['Chi gestisce la console può dare più siti a un tecnico fino a una data: il tecnico vede quanti giorni mancano, riceve un promemoria per email e chiede il rinnovo con un pulsante.']),
     ('2.45.0', 'La console dei siti dice cosa sistemare', ['Ogni sito con il bordo rosso dice in parole semplici cosa non va e cosa fare; la console ha una pagina che la presenta, mostra sempre la versione, e chi segue più di 3 siti li chiede da lì.']),
     ('2.44.0', 'Rapporto mensile per i clienti dalla console', ['Dalla console dei siti un rapporto ogni mese per ogni cliente, con il logo del tecnico: si stampa, si manda al cliente oppure parte da solo il giorno 1.']),
@@ -1036,6 +1039,13 @@ def main():
         file.append({'da': 'file/' + nome, 'a': dest})
 
     for n, f in list(zips.items()) + list(pdf.items()):
+        metti(f, os.path.basename(f), 'uploads/scaricabili/' + os.path.basename(f))
+    # 2.47.0: gli zip della console Hubble nel Download, per l'aggiornamento di hubble.plumecms.it (serie
+    # hubble.plumecms-ultima-aggiornamento). Il Download li tiene nascosti dalle pagine (scaricabili_nascosto: il nome comincia con
+    # "hubble."): nessun widget li mostra, si raggiungono solo dal loro indirizzo, che chiede la console.
+    for f in (os.path.join(REL, 'hubble', f'hubble.plumecms-{V}.zip'), os.path.join(REL, 'hubble', f'hubble.plumecms-{V}-aggiornamento.zip')):
+        if not os.path.exists(f):
+            errore(f'manca {f}: prima python3 tools/cms-pacchetto.py --aggiornamento')
         metti(f, os.path.basename(f), 'uploads/scaricabili/' + os.path.basename(f))
     zip_lavagna(os.path.join(out, 'file', 'tema-lavagna.zip'))
     file.append({'da': 'file/tema-lavagna.zip', 'a': 'uploads/scaricabili/tema-lavagna.zip'})

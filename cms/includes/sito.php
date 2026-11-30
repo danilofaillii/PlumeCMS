@@ -358,6 +358,7 @@ function sito_manda_scaricabile(string $file, int $iscritto = 0): void {
     header('Content-Length: ' . filesize($file));
     // Un file riservato non resta nelle cache condivise: il link è personale.
     header('Cache-Control: ' . ($iscritto ? 'private, no-store' : 'public, max-age=3600'));
+    if (scaricabili_nascosto(pathinfo($file, PATHINFO_FILENAME))) header('X-Robots-Tag: noindex'); // 2.47.0: gli zip della console Hubble
     header('X-Robots-Tag: noindex');
     if ($iscritto) { header('Referrer-Policy: no-referrer'); scaricabili_conta_consegna($file, $iscritto); }
     scaricabili_conta($file);

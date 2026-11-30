@@ -34,6 +34,9 @@ require_once __DIR__ . '/aggiornamenti.php';
 // 1.6.1: il sito ufficiale di plumeCMS, un sottodominio del sito di Danilo (prima https://duhtron.it/test, l'installazione di prova).
 const VERSIONE_SITO_UFFICIALE = 'https://plumecms.it'; // 2.4.0: il dominio definitivo (prima https://plumecms.danilofailli.it)
 const VERSIONE_SERIE = 'plumecms-ultima-aggiornamento';
+// 2.47.0: la console Hubble (hubble.plumecms.it con l'addon acceso) prende il suo aggiornamento, che porta anche l'addon:
+// hubble.plumecms-<versione>-aggiornamento.zip nel Download del sito ufficiale (nascosto dalle pagine, includes/scaricabili.php).
+const VERSIONE_SERIE_CONSOLE = 'hubble.plumecms-ultima-aggiornamento';
 const VERSIONE_OGNI = 86400;            // un controllo al giorno
 const VERSIONE_MAX_ZIP = 52428800;      // 50 MB
 const VERSIONE_TIMEOUT = 5;             // secondi per la risposta JSON
@@ -52,6 +55,16 @@ function versione_sito(): string {
  */
 function versione_installabile_qui(): bool {
     return !(glob(cms_radice() . '/moduli/*/modulo.php') ?: []);
+}
+
+/**
+ * 2.47.0: la serie da chiedere al sito ufficiale. La console (cms_hubble_console_qui() e l'addon hubble acceso) chiede la sua: con
+ * l'aggiornamento normale perderebbe le novità dell'addon (che non c'è più nel prodotto). Ogni altro sito la serie di sempre.
+ */
+function versione_serie(): string {
+    $console = function_exists('cms_hubble_console_qui') && cms_hubble_console_qui() && in_array('hubble', cms_addon_attivi(), true)
+        && is_file(cms_radice() . '/addon/hubble/modulo.php');
+    return $console ? VERSIONE_SERIE_CONSOLE : VERSIONE_SERIE;
 }
 
 /** Il controllo e acceso? (Aggiornamenti, "Controlla da solo") */
@@ -201,7 +214,7 @@ function versione_conteggio(): array {
 function versione_chiedi(): array {
     // 2.42.0: il conteggio anonimo delle installazioni (decisione di Danilo): solo un numero casuale del sito, la versione di
     // plumeCMS e quella di PHP (maggiore e minore). Niente indirizzo, nome o email. Il sito ufficiale non salva l'IP.
-    $u = versione_sito() . '/api/versione.php?' . http_build_query(['serie' => VERSIONE_SERIE] + versione_conteggio(), '', '&', PHP_QUERY_RFC3986);
+    $u = versione_sito() . '/api/versione.php?' . http_build_query(['serie' => versione_serie()] + versione_conteggio(), '', '&', PHP_QUERY_RFC3986);
     $j = json_decode(versione_http($u, 16384, VERSIONE_TIMEOUT), true);
     if (!is_array($j)) throw new RuntimeException('Il sito ufficiale non ha dato una risposta leggibile.');
     $v = (string)($j['versione'] ?? ''); $nome = (string)($j['nome'] ?? ''); $sha = strtolower((string)($j['sha256'] ?? ''));
@@ -224,14 +237,15 @@ function versione_cache(): ?array {
 function versione_da_controllare(): bool {
     if (!versione_attivo()) return false;
     $c = versione_cache();
-    return !$c || (int)$c['quando'] < time() - VERSIONE_OGNI || (string)($c['sito'] ?? '') !== versione_sito();
+    return !$c || (int)$c['quando'] < time() - VERSIONE_OGNI || (string)($c['sito'] ?? '') !== versione_sito()
+        || (string)($c['serie'] ?? VERSIONE_SERIE) !== versione_serie(); // 2.47.0: la console che cambia serie ricontrolla subito
 }
 
 /** Controlla adesso (o usa quello che sa, se ha controllato da meno di un giorno e non si forza). Non lancia mai eccezioni. */
 function versione_controlla(bool $forza = false): array {
     if (!$forza && !versione_da_controllare() && ($c = versione_cache())) return $c;
-    try { $c = ['quando' => time(), 'sito' => versione_sito(), 'dati' => versione_chiedi(), 'errore' => '']; }
-    catch (Throwable $e) { $c = ['quando' => time(), 'sito' => versione_sito(), 'dati' => null, 'errore' => $e->getMessage()]; }
+    try { $c = ['quando' => time(), 'sito' => versione_sito(), 'serie' => versione_serie(), 'dati' => versione_chiedi(), 'errore' => '']; }
+    catch (Throwable $e) { $c = ['quando' => time(), 'sito' => versione_sito(), 'serie' => versione_serie(), 'dati' => null, 'errore' => $e->getMessage()]; }
     save_setting('versione_controllo_cache', json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     return $c;
 }

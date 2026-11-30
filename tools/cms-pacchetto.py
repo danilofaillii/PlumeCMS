@@ -3,10 +3,15 @@
 Costruisce i pacchetti del CMS (il prodotto, senza il modulo di danilofailli.it e senza i contenuti).
 
     python3 tools/cms-pacchetto.py                 scrive releases/cms/<nome>-<versione>.zip (il CMS da estrarre in una cartella vuota)
-                                                   e la sua copia releases/hubble/hubble.plumecms-<versione>.zip
-                                                   (lo zip per installare la console su hubble.plumecms.it)
+                                                   e releases/hubble/hubble.plumecms-<versione>.zip (lo zip per installare la console
+                                                   su hubble.plumecms.it: lo stesso CMS più l'addon della console)
     python3 tools/cms-pacchetto.py --aggiornamento scrive anche releases/cms/<nome>-<versione>-aggiornamento.zip
                                                    (manifest per il pannello Aggiornamenti: tutti i file del nucleo sotto new/)
+                                                   e releases/hubble/hubble.plumecms-<versione>-aggiornamento.zip (lo stesso più l'addon)
+
+2.47.0 (decisione di Danilo: "Hubble è solo una prerogativa di plumecms"): l'addon della console (cms/addon/hubble/) non è più nel
+prodotto. Lo zip completo e quello di aggiornamento di plumeCMS non lo contengono; solo i due zip di releases/hubble/ sì, firmati come
+gli altri (PLUME_FIRMA_CHIAVE).
     python3 tools/cms-pacchetto.py --sito <commit> <nome>
                                                    il pacchetto per danilofailli.it (nucleo E modulo danilofailli) con i file
                                                    di cms/ cambiati o nuovi dopo <commit>: releases/pacchetti/<nome>.zip
@@ -58,7 +63,10 @@ def leggi_versione():
         return f.read().strip()
 
 
-def elenco_file():
+CONSOLE = 'addon/hubble/'  # 2.47.0: l'addon della console Hubble, solo negli zip di releases/hubble/
+
+
+def elenco_file(console=False):
     out = []
     for c in CARTELLE:
         base = os.path.join(SITE, c)
@@ -69,6 +77,8 @@ def elenco_file():
             for f in sorted(file):
                 rel = os.path.relpath(os.path.join(radice, f), SITE).replace(os.sep, '/')
                 if rel.startswith(ESCLUDI_PREFISSI) or rel in ESCLUDI_FILE or f.endswith(('.log', '.pyc')) or f == '.DS_Store':
+                    continue
+                if rel.startswith(CONSOLE) and not console:
                     continue
                 out.append(rel)
     for f in FILE_RADICE:
@@ -158,8 +168,8 @@ def impronte(versione, file):
 FIRMA_COMPLETO = 'firma-plume.json'
 
 
-def scrivi_prodotto(versione, dest):
-    file = elenco_file()
+def scrivi_prodotto(versione, dest, console=False):
+    file = elenco_file(console)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     voci = {}
 
@@ -210,10 +220,13 @@ TOLTI += ['docs/immagini/manuale-uso/07-senza-alt.jpg']
 PONTE = 'moduli/plume-motore'  # 2.41.1: il ponte del motore degli aggiornamenti
 
 
-def scrivi_aggiornamento(versione, file, dest):
-    """Lo stesso codice come pacchetto per il pannello Aggiornamenti: ogni file va in new/<percorso> (la cartella del CMS)."""
+def scrivi_aggiornamento(versione, file, dest, console=False):
+    """Lo stesso codice come pacchetto per il pannello Aggiornamenti: ogni file va in new/<percorso> (la cartella del CMS).
+    2.47.0: con console=True è il pacchetto della console Hubble (anche l'addon hubble, che il pacchetto normale non porta)."""
     manifest = {
-        'nome': f'{NOME_PRODOTTO} {versione}', 'descrizione': f'Aggiornamento del CMS alla versione {versione}: tutti i file del nucleo.',
+        'nome': f'{NOME_PRODOTTO} {versione}' + (' per la console Hubble' if console else ''),
+        'descrizione': (f'Aggiornamento della console Hubble (hubble.plumecms.it) alla versione {versione}: tutti i file del nucleo e l\'addon della console.'
+                        if console else f'Aggiornamento del CMS alla versione {versione}: tutti i file del nucleo.'),
         'creato': __import__('datetime').date.today().isoformat(),
         # 2.40.4: pacchetto in due tempi. In "file" solo il motore degli aggiornamenti: un motore fino alla 2.40.3 scrive solo
         # quello (il primo file passa anche sugli hosting che rifiutano il secondo file PHP di fila) e salta le voci *_dopo_motore,
@@ -257,19 +270,28 @@ def main():
     cartella = os.path.join(REPO, 'releases', 'cms')
     dest = os.path.join(cartella, f'{NOME_PRODOTTO}-{versione}.zip')
     file = scrivi_prodotto(versione, dest)
+    if any(f.startswith(CONSOLE) for f in file):
+        errore('l\'addon della console Hubble è finito nello zip del prodotto')
     print(f'{os.path.relpath(dest, REPO)}: {len(file)} file, {os.path.getsize(dest) // 1024} KB')
     for a in AVVISI: print('avviso:', a)
-    # Regola di Danilo (29 novembre 2026): lo zip per la console Hubble si chiama hubble.plumecms-<versione>.zip. È lo zip
-    # completo (stesso contenuto e stessa firma: l'addon "hubble" si accende dal pannello), con il nome suo e in una cartella sua.
+    # Regola di Danilo (29 novembre 2026): lo zip per la console Hubble si chiama hubble.plumecms-<versione>.zip, in una cartella sua.
+    # 2.47.0: non più una copia dello zip completo, ma lo zip completo più l'addon della console (il prodotto non lo porta più),
+    # firmato come gli altri. Con --aggiornamento anche il pacchetto di aggiornamento della console, che hubble.plumecms.it chiede
+    # al sito ufficiale (serie hubble.plumecms-ultima-aggiornamento, includes/versione-nuova.php).
     cartella_h = os.path.join(REPO, 'releases', 'hubble')
     os.makedirs(cartella_h, exist_ok=True)
     dest_h = os.path.join(cartella_h, f'hubble.plumecms-{versione}.zip')
-    shutil.copyfile(dest, dest_h)
-    print(f'{os.path.relpath(dest_h, REPO)}: lo zip per hubble.plumecms.it')
+    file_h = scrivi_prodotto(versione, dest_h, console=True)
+    if not any(f.startswith(CONSOLE) for f in file_h):
+        errore('nello zip della console manca l\'addon hubble')
+    print(f'{os.path.relpath(dest_h, REPO)}: lo zip per hubble.plumecms.it, {len(file_h)} file, {os.path.getsize(dest_h) // 1024} KB')
     if '--aggiornamento' in sys.argv:
         dest2 = os.path.join(cartella, f'{NOME_PRODOTTO}-{versione}-aggiornamento.zip')
         scrivi_aggiornamento(versione, file, dest2)
         print(f'{os.path.relpath(dest2, REPO)}: pacchetto per il pannello Aggiornamenti, {os.path.getsize(dest2) // 1024} KB')
+        dest2_h = os.path.join(cartella_h, f'hubble.plumecms-{versione}-aggiornamento.zip')
+        scrivi_aggiornamento(versione, file_h, dest2_h, console=True)
+        print(f'{os.path.relpath(dest2_h, REPO)}: pacchetto di aggiornamento della console Hubble, {os.path.getsize(dest2_h) // 1024} KB')
 
 
 # ---------------------------------------------------------------------------------------------------------------

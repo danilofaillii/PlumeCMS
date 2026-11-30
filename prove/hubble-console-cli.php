@@ -2,7 +2,8 @@
 /**
  * Aiuti da riga di comando per prove/prova-hubble-console.js e per il gruppo 61 degli attacchi (2.43.0, mai nel prodotto).
  * uso: php prove/hubble-console-cli.php <cartella CMS della console> <azione> [argomenti]
- *   accendi | spegni            l'addon hubble acceso (con le sue tabelle) o spento
+ *   accendi | spegni            l'addon hubble acceso (con le sue tabelle) o spento; accendi scrive anche CMS_HUBBLE_CONSOLE_PROVA
+ *                               nel config (2.47.0: senza, un sito che non è hubble.plumecms.it non fa da console)
  *   uno "<query con {p}>"       la prima colonna della prima riga
  *   esegui "<query con {p}>"    una query che cambia i dati
  *   totp <email> [scarto]       il codice a sei cifre di adesso per quell'account (scarto in passi da 30 secondi)
@@ -44,6 +45,11 @@ if ($azione === 'accendi' || $azione === 'spegni') {
     $l = array_values(array_diff($l, ['hubble']));
     if ($azione === 'accendi') $l[] = 'hubble';
     file_put_contents($f, json_encode($l));
+    // 2.47.0: la console vive solo su hubble.plumecms.it; un sito di prova fa da console solo con CMS_HUBBLE_CONSOLE_PROVA nel config
+    // (altrimenti, a fine pagina, l'addon si spegne e la sua cartella si cancella: includes/cms.php, cms_hubble_console_togli).
+    $cfg = "$dir/includes/config.local.php";
+    if ($azione === 'accendi' && is_file($cfg) && !str_contains((string)file_get_contents($cfg), 'CMS_HUBBLE_CONSOLE_PROVA'))
+        file_put_contents($cfg, rtrim((string)file_get_contents($cfg)) . "\ndefine('CMS_HUBBLE_CONSOLE_PROVA', true);\n");
 }
 require_once "$dir/includes/config.php";
 require_once "$dir/includes/db.php";
