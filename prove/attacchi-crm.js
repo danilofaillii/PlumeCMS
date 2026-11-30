@@ -43,7 +43,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage, red
   const post = async (pag, campi, extra = {}) => { const r = await u1.ctx.request.post(P(pag), { form: Object.assign({ _csrf: t1 }, campi), headers: Object.assign({}, ORIG, extra), maxRedirects: 0 }); return { s: r.status(), b: await r.text() }; };
 
   // ---------- IDOR in lettura ----------
-  for (const [pag, id, n] of [['contatti', d2.id, 'contatto'], ['aziende', d2.az, 'azienda'], ['trattative', d2.t, 'trattativa'], ['compiti', d2.k, 'compito']]) {
+  for (const [pag, id, n] of [['contatti', d2.id, 'contatto'], ['aziende', d2.az, 'azienda'], ['trattative', d2.t, 'trattativa'], ['attivita', d2.k, 'attività']]) {
     const r = await u1.ctx.request.get(P(pag, '&id=' + id), { maxRedirects: 0 });
     const b = await r.text();
     ok(`2.49.0: commerciale apre ${n} dell'altro commerciale: 404 senza i suoi dati`, r.status() === 404 && !b.includes('sicdue'), r.status());
@@ -55,9 +55,9 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage, red
   ok('2.49.0: nota sul contatto dell\'altro: 404, nessuna nota', r.s === 404 && +uno("SELECT COUNT(*) FROM {p}crm_note WHERE testo = 'nota intrusa'") === 0, r.s);
   r = await post('contatti', { azione: 'consenso', id: d2.id, fonte: 'inventata' });
   ok('2.49.0: consenso sul contatto dell\'altro: 404, resta senza consenso', r.s === 404 && uno(`SELECT stato FROM {p}newsletter_iscritti WHERE id = ${d2.id}`) === 'solo_crm', r.s);
-  r = await post('compiti', { azione: 'chiudi', id: d2.k, esito: '2' });
+  r = await post('attivita', { azione: 'chiudi', id: d2.k, esito: '2' });
   ok('2.49.0: chiude il compito dell\'altro: 404, resta aperto', r.s === 404 && uno(`SELECT fatto_at IS NULL FROM {p}crm_compiti WHERE id = ${d2.k}`) == 1, r.s);
-  r = await post('compiti', { azione: 'elimina', id: d2.k });
+  r = await post('attivita', { azione: 'elimina', id: d2.k });
   ok('2.49.0: elimina il compito dell\'altro: 404, c\'è ancora', r.s === 404 && +uno(`SELECT COUNT(*) FROM {p}crm_compiti WHERE id = ${d2.k}`) === 1);
   r = await post('trattative', { azione: 'sposta', id: d2.t, fase: uno('SELECT MAX(id) FROM {p}crm_fasi') }, { Accept: 'application/json', 'X-CSRF': t1 });
   ok('2.49.0: sposta la trattativa dell\'altro (JSON): 404', r.s === 404 && +uno(`SELECT fase_id FROM {p}crm_trattative WHERE id = ${d2.t}`) === +uno('SELECT id FROM {p}crm_fasi ORDER BY ordine LIMIT 1'), r.s);
@@ -70,18 +70,18 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage, red
   // ---------- Assegnazioni forzate ----------
   r = await post('trattative', { azione: 'salva', titolo: 'Furba', contatto_id: d2.id });
   ok('2.49.0: trattativa nuova sul contatto dell\'altro: rifiutata', +uno("SELECT COUNT(*) FROM {p}crm_trattative WHERE titolo = 'Furba'") === 0);
-  r = await post('compiti', { azione: 'salva', titolo: 'Furbo', contatto_id: d2.id });
+  r = await post('attivita', { azione: 'salva', titolo: 'Furbo', contatto_id: d2.id });
   ok('2.49.0: compito nuovo sul contatto dell\'altro: rifiutato', +uno("SELECT COUNT(*) FROM {p}crm_compiti WHERE titolo = 'Furbo'") === 0);
   r = await post('contatti', { azione: 'salva', id: d1.id, nome: 'sicuno', commerciale_id: c2 });
   ok('2.49.0: il commerciale si passa il contatto a un altro col POST: resta suo', +uno(`SELECT commerciale_id FROM {p}crm_persone WHERE contatto_id = ${d1.id}`) === c1);
-  r = await post('compiti', { azione: 'salva', titolo: 'Per l altro', commerciale_id: c2 });
+  r = await post('attivita', { azione: 'salva', titolo: 'Per l altro', commerciale_id: c2 });
   ok('2.49.0: compito nuovo con commerciale_id dell\'altro: va a lui stesso', +uno("SELECT commerciale_id FROM {p}crm_compiti WHERE titolo = 'Per l altro'") === c1);
   r = await post('contatti', { azione: 'prendi', id: d2.id });
   ok('2.49.0: "prendi in carico" un contatto dell\'altro: 404', r.s === 404 && +uno(`SELECT commerciale_id FROM {p}crm_persone WHERE contatto_id = ${d2.id}`) === c2);
   // ---------- CSRF e Origin ----------
-  r = await u1.ctx.request.post(P('compiti'), { form: { azione: 'salva', titolo: 'Senza token' }, headers: ORIG, maxRedirects: 0 });
+  r = await u1.ctx.request.post(P('attivita'), { form: { azione: 'salva', titolo: 'Senza token' }, headers: ORIG, maxRedirects: 0 });
   ok('2.49.0: POST senza token: 403, niente creato', r.status() === 403 && +uno("SELECT COUNT(*) FROM {p}crm_compiti WHERE titolo = 'Senza token'") === 0, r.status());
-  r = await u1.ctx.request.post(P('compiti'), { form: { _csrf: t1, azione: 'salva', titolo: 'Altro sito' }, headers: { Origin: 'https://cattivo.esempio' }, maxRedirects: 0 });
+  r = await u1.ctx.request.post(P('attivita'), { form: { _csrf: t1, azione: 'salva', titolo: 'Altro sito' }, headers: { Origin: 'https://cattivo.esempio' }, maxRedirects: 0 });
   ok('2.49.0: POST con il token da un altro sito (Origin): 403', r.status() === 403 && +uno("SELECT COUNT(*) FROM {p}crm_compiti WHERE titolo = 'Altro sito'") === 0, r.status());
   r = await u1.ctx.request.post(P('trattative'), { form: { _csrf: 'f'.repeat(64), azione: 'sposta', id: d1.t, fase: 1 }, headers: Object.assign({ Accept: 'application/json' }, ORIG), maxRedirects: 0 });
   ok('2.49.0: trascinamento con un token falso: 403 in JSON', r.status() === 403 && /scaduta/.test(await r.text()));
@@ -97,7 +97,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage, red
   await post('contatti', { azione: 'chiamata', id: xid, testo: '<iframe src=javascript:alert(6)>', durata: '3', esito: '"><b>' });
   await post('aziende', { azione: 'salva', nome: '<img src=x onerror=alert(7)>Bar', sito: 'javascript:alert(8)' });
   await post('trattative', { azione: 'salva', titolo: '<script>alert(9)</script>T', contatto_id: xid, valore: '10' });
-  for (const u of [P('contatti', '&id=' + xid), P('contatti'), P('trattative'), P('aziende'), P('oggi'), P('compiti')]) {
+  for (const u of [P('contatti', '&id=' + xid), P('contatti'), P('trattative'), P('aziende'), P('oggi'), P('attivita')]) {
     await u1.p.goto(u, { waitUntil: 'networkidle' });
     const h = await u1.p.content();
     ok('2.49.0: XSS, nessun codice eseguito né elemento iniettato in ' + u.replace(/^.*p=/, ''), !u1.alert() && await u1.p.locator('script:text("alert"), img[src=x], svg[onload], iframe').count() === 0 && !/<script>alert/.test(h));
@@ -137,9 +137,9 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage, red
   }
   await post('trattative', { azione: 'salva', titolo: 'Data storta', contatto_id: d1.id, chiusura: '2026-02-31' });
   ok('2.49.0: data che non esiste (31 febbraio): rifiutata', +uno("SELECT COUNT(*) FROM {p}crm_trattative WHERE titolo = 'Data storta'") === 0);
-  await post('compiti', { azione: 'salva', titolo: 'Ora storta', scadenza: '2026-12-01', ora: '25:61' });
+  await post('attivita', { azione: 'salva', titolo: 'Ora storta', scadenza: '2026-12-01', ora: '25:61' });
   ok('2.49.0: ora storta: rifiutata', +uno("SELECT COUNT(*) FROM {p}crm_compiti WHERE titolo = 'Ora storta'") === 0);
-  await post('compiti', { azione: 'salva', titolo: 'Data testo', scadenza: "1' OR '1'='1" });
+  await post('attivita', { azione: 'salva', titolo: 'Data testo', scadenza: "1' OR '1'='1" });
   ok('2.49.0: data con un\'iniezione: rifiutata', +uno("SELECT COUNT(*) FROM {p}crm_compiti WHERE titolo = 'Data testo'") === 0);
   for (const q of ['&id[]=1', '&id=-1', '&id=1e3', '&id=0x10', '&pagina=-9', '&pagina[]=1', '&punteggio[]=1', '&fase=1%20OR%201=1', '&commerciale[]=1', '&cerca[]=x', '&consenso[]=si', '&cerca=%27%22%3C%3E%25_']) {
     const x = await u1.ctx.request.get(P('contatti', q), { maxRedirects: 0 });
@@ -149,9 +149,9 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage, red
   ok('2.49.0: sposta in una fase "abc": 422', r.s === 422, r.s);
   r = await post('trattative', { azione: 'sposta', id: d1.t, fase: '999999999' }, { Accept: 'application/json', 'X-CSRF': t1 });
   ok('2.49.0: sposta in una fase che non c\'è: 422', r.s === 422);
-  r = await post('compiti', { azione: 'chiudi', 'id[]': d1.k, esito: '99' });
+  r = await post('attivita', { azione: 'chiudi', 'id[]': d1.k, esito: '99' });
   ok('2.49.0: id come elenco: niente chiuso, nessun errore', r.s < 500 && uno(`SELECT fatto_at IS NULL FROM {p}crm_compiti WHERE id = ${d1.k}`) == 1, r.s);
-  r = await post('compiti', { azione: 'chiudi', id: d1.k, esito: '99' });
+  r = await post('attivita', { azione: 'chiudi', id: d1.k, esito: '99' });
   ok('2.49.0: esito inventato: si chiude come "Fatto"', uno(`SELECT esito FROM {p}crm_compiti WHERE id = ${d1.k}`) === 'fatto');
   await post('contatti', { azione: 'chiamata', id: d1.id, testo: 'lunga', durata: '-50' });
   ok('2.49.0: durata negativa: diventa 0', +uno(`SELECT durata FROM {p}crm_note WHERE contatto_id = ${d1.id} AND testo = 'lunga'`) === 0);

@@ -23,6 +23,10 @@
  *   promemoria                 crm_promemoria_appuntamenti()
  *   feed <id utente>           il link del calendario personale (creato se manca)
  *   imposta <chiave> [valore]  save_setting (senza valore: la toglie)
+ * 2.51.0:
+ *   prenotazioni accendi|spegni   l'addon Prenotazioni (per il calendario unico con l'Agenda)
+ *   esporta                    l'esportazione dei contatti della newsletter con tutte le colonne (anche quelle del CRM): il CSV
+ *   corsi <id contatto>        i cammini del contatto nelle automazioni (flusso, stato, passo) con l'ultima riga del registro
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
@@ -172,7 +176,23 @@ switch ($cmd) {
         $crm(); require_once $dir . '/addon/crm/includes/calendario.php';
         $out = crm_calendario_link((int)$arg[0]) ?: crm_calendario_rigenera((int)$arg[0]);
         break;
+    case 'prenotazioni':
+        $out = addon_attiva('prenotazioni', ($arg[0] ?? '') === 'accendi');
+        break;
+    case 'esporta':
+        require_once $dir . '/includes/newsletter-importa.php';
+        newsletter_importa_schema();
+        $e = newsletter_esporta_crea(['tipo' => 'contatti', 'q' => []], array_keys(newsletter_esporta_colonne()), ';', 1);
+        while (!newsletter_esporta_giro((int)$e, microtime(true) + 20));
+        $out = (string)file_get_contents(newsletter_dir_privata() . '/' . newsletter_esportazione((int)$e)['file']);
+        break;
+    case 'corsi':
+        $st = db()->prepare('SELECT c.flusso_id, c.stato, c.passo, (SELECT r.dettaglio FROM ' . tbl('newsletter_flussi_registro') . ' r WHERE r.corso_id = c.id ORDER BY r.id DESC LIMIT 1) AS ultimo FROM ' . tbl('newsletter_corsi') . ' c WHERE c.iscritto_id = ? ORDER BY c.id');
+        $st->execute([(int)$arg[0]]);
+        $out = $st->fetchAll(PDO::FETCH_ASSOC);
+        break;
     default:
         fwrite(STDERR, "comando sconosciuto\n"); exit(2);
+
 }
 echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";

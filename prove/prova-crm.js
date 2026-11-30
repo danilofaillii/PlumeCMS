@@ -42,7 +42,7 @@ async function prova(br) {
   svuotaPosta();
   await a.goto(B + '/admin/index.php', { waitUntil: 'networkidle' });
   ok('menu: c\'è la voce CRM', await a.locator('.admin-nav a:has-text("CRM")').count() > 0);
-  ok('dashboard: riquadro "I miei compiti di oggi"', await a.locator('#crm-oggi-dashboard').count() === 1);
+  ok('dashboard: riquadro "Le mie attività di oggi"', await a.locator('#crm-oggi-dashboard').count() === 1);
   const marco = cli('utente', 'marco', 'commerciale', PW), luca = cli('utente', 'luca', 'commerciale', PW);
   ok('utenti commerciali creati (colonna role non più ENUM)', marco > 0 && luca > 0, [marco, luca]);
   await a.goto(B + '/admin/utenti.php');
@@ -137,7 +137,7 @@ async function prova(br) {
   ok('cronologia: nessun elemento img iniettato', await a.locator('#crm-cronologia img').count() === 0);
   await a.goto(P('contatti', `&id=${anna}&cron=crm`));
   const soloCrm = await a.locator('#crm-cronologia .crm-cron').innerText();
-  ok('filtro "Note, chiamate e compiti": niente email', /Chiamata/.test(soloCrm) && !/Ha ricevuto/.test(soloCrm));
+  ok('filtro "Note, chiamate e attività": niente email', /Chiamata/.test(soloCrm) && !/Ha ricevuto/.test(soloCrm));
   await foto(a, 'scheda');
 
   // ---------- Punteggio ----------
@@ -214,17 +214,17 @@ async function prova(br) {
   ok('cronologia: i passaggi di fase', /da «Trattativa» a «Vinta»/.test(cronT));
 
   // ---------- Compiti ed email del mattino ----------
-  await a.goto(P('compiti', '&nuovo=1'));
+  await a.goto(P('attivita', '&nuovo=1'));
   await a.selectOption('#crm-kt', 'chiama'); await a.fill('#crm-kti', 'Chiamare Anna per il contratto');
   await a.selectOption('#crm-kp', String(anna)); await a.selectOption('#crm-kcomm', String(marco));
-  await invia(a, 'button:has-text("Crea il compito")');
+  await invia(a, 'button:has-text("Crea l\'attività")');
   const k1 = +uno("SELECT id FROM {p}crm_compiti WHERE titolo = 'Chiamare Anna per il contratto'");
   cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, creato, aggiornato) VALUES ('scrivi', 'Mandare il listino', ${giulia}, ${marco}, DATE_SUB(NOW(), INTERVAL 1 DAY), NOW(), NOW())`);
   cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, creato, aggiornato) VALUES ('chiama', 'Compito di Luca', ${paolo}, ${luca}, NOW(), NOW(), NOW())`);
   svuotaPosta();
   cli('cron');
   const mattino = posta().filter(m => /marco@crm-prova/.test(m.a));
-  ok('email del mattino a marco: compiti di oggi e scaduti', mattino.length === 1 && /I tuoi compiti di oggi: 2 \(1 scaduti\)/.test(mattino[0].oggetto) && /Mandare il listino/.test(mattino[0].html) && /Chiamare Anna/.test(mattino[0].html), mattino.map(m => m.oggetto));
+  ok('email del mattino a marco: compiti di oggi e scaduti', mattino.length === 1 && /Le tue attività di oggi: 2 \(1 scadute\)/.test(mattino[0].oggetto) && /Mandare il listino/.test(mattino[0].html) && /Chiamare Anna/.test(mattino[0].html), mattino.map(m => m.oggetto));
   ok('email del mattino anche a luca, con solo il suo', posta().filter(m => /luca@crm-prova/.test(m.a)).length === 1 && !/Chiamare Anna/.test(posta().find(m => /luca@crm-prova/.test(m.a)).html));
   cli('cron');
   ok('secondo giro dello stesso giorno: nessuna email in più', posta().filter(m => /marco@crm-prova/.test(m.a)).length === 1);
@@ -247,7 +247,7 @@ async function prova(br) {
   const tLuca = +uno("SELECT id FROM {p}crm_trattative WHERE titolo = 'Trattativa di Luca'");
   cli('sql', `INSERT INTO {p}crm_aziende (nome, commerciale_id, creato, aggiornato) VALUES ('Azienda di Luca', ${luca}, NOW(), NOW())`);
   const aLuca = +uno("SELECT id FROM {p}crm_aziende WHERE nome = 'Azienda di Luca'");
-  for (const [u, n] of [[P('contatti', '&id=' + paolo), 'contatto di luca'], [P('trattative', '&id=' + tLuca), 'trattativa di luca'], [P('compiti', '&id=' + kLuca), 'compito di luca'], [P('aziende', '&id=' + aLuca), 'azienda di luca'], [P('contatti', '&id=999999'), 'contatto che non c\'è']]) {
+  for (const [u, n] of [[P('contatti', '&id=' + paolo), 'contatto di luca'], [P('trattative', '&id=' + tLuca), 'trattativa di luca'], [P('attivita', '&id=' + kLuca), 'compito di luca'], [P('aziende', '&id=' + aLuca), 'azienda di luca'], [P('contatti', '&id=999999'), 'contatto che non c\'è']]) {
     ok('commerciale, indirizzo scritto a mano verso ' + n + ': 404', (await m.goto(u)).status() === 404);
   }
   ok('elenco contatti di marco: anna e giulia, non paolo', await (async () => { await m.goto(P('contatti')); const t = await m.locator('body').innerText(); return /Anna Verdi/.test(t) && /Giulia Neri/.test(t) && !/paolo\.bianchi/.test(t); })());
@@ -256,7 +256,7 @@ async function prova(br) {
   // POST verso la trattativa di luca: 404 (JSON e modulo).
   const rj = await m.evaluate(async ([u, id]) => { const t = document.querySelector('meta[name=pn-csrf]').content; const d = new FormData(); d.append('azione', 'sposta'); d.append('id', id); d.append('fase', '1'); d.append('_csrf', t); const r = await fetch(u, { method: 'POST', body: d, headers: { Accept: 'application/json', 'X-CSRF': t } }); return r.status; }, [P('trattative'), String(tLuca)]);
   ok('commerciale sposta la trattativa di luca con un POST: 404', rj === 404 && +uno(`SELECT fase_id FROM {p}crm_trattative WHERE id = ${tLuca}`) === fase('Contattato'), rj);
-  const rc = await m.evaluate(async ([u, id]) => { const t = document.querySelector('meta[name=pn-csrf]').content; const d = new FormData(); d.append('azione', 'chiudi'); d.append('id', id); d.append('esito', '1'); d.append('_csrf', t); const r = await fetch(u, { method: 'POST', body: d }); return r.status; }, [P('compiti'), String(kLuca)]);
+  const rc = await m.evaluate(async ([u, id]) => { const t = document.querySelector('meta[name=pn-csrf]').content; const d = new FormData(); d.append('azione', 'chiudi'); d.append('id', id); d.append('esito', '1'); d.append('_csrf', t); const r = await fetch(u, { method: 'POST', body: d }); return r.status; }, [P('attivita'), String(kLuca)]);
   ok('commerciale chiude il compito di luca con un POST: 404 e resta aperto', rc === 404 && uno(`SELECT fatto_at IS NULL FROM {p}crm_compiti WHERE id = ${kLuca}`) == 1, rc);
   // Il commerciale crea un contatto: è suo, e non può assegnarlo a un altro.
   await m.goto(P('contatti', '&nuovo=1'));
@@ -294,13 +294,13 @@ async function prova(br) {
   // ---------- 390 px: il commerciale dal telefono ----------
   const t = await C.pagina(br, err, { telefono: true });
   await C.entra(t, B, 'marco', PW);
-  for (const [u, n] of [[P('oggi'), 'oggi'], [P('contatti', '&id=' + anna), 'scheda'], [P('compiti'), 'compiti'], [P('trattative'), 'colonne']]) {
+  for (const [u, n] of [[P('oggi'), 'oggi'], [P('contatti', '&id=' + anna), 'scheda'], [P('attivita'), 'compiti'], [P('trattative'), 'colonne']]) {
     await t.goto(u, { waitUntil: 'networkidle' });
     const larga = await t.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     ok('390 px, ' + n + ': la pagina non scorre di lato', larga <= 1, larga);
     await foto(t, 'tel-' + n);
   }
-  await t.goto(P('compiti'));
+  await t.goto(P('attivita'));
   const altezze = await t.locator('.crm-chiudi button').evaluateAll(b => b.map(x => x.getBoundingClientRect().height));
   ok('390 px: i pulsanti "Fatto" sono alti almeno 44 px', altezze.length > 0 && altezze.every(hh => hh >= 44), altezze);
   await t.goto(P('contatti', '&id=' + giulia));
@@ -311,7 +311,7 @@ async function prova(br) {
   const fl1 = cli('flusso', JSON.stringify({ nome: 'CRM Clic in offerta', stato: 'attiva', inneschi: [{ tipo: 'clic', id: semi.campagna }], grafo: { nodi: [{ id: 0, tipo: 'innesco', x: 40, y: 40, dati: {} }, { id: 1, tipo: 'crm_compito', x: 40, y: 200, dati: { tipo: 'chiama', titolo: 'Chiamare: ha cliccato l\'offerta', giorni: 0, assegna: 'persona' } }], archi: [{ da: 0, uscita: 'poi', a: 1 }] } }));
   ok('automazione con l\'azione "CRM: crea un compito" salvata', typeof fl1 === 'number', fl1);
   const flBad = cli('flusso', JSON.stringify({ nome: 'CRM Sbagliata', stato: 'attiva', inneschi: [{ tipo: 'clic', id: 0 }], grafo: { nodi: [{ id: 0, tipo: 'innesco', x: 40, y: 40, dati: {} }, { id: 1, tipo: 'crm_compito', x: 40, y: 200, dati: { tipo: 'nuota', assegna: '999999' } }], archi: [{ da: 0, uscita: 'poi', a: 1 }] } }));
-  ok('azione con dati sbagliati: rifiutata con il messaggio', flBad && /tipo di compito/.test(flBad.errore || ''), flBad);
+  ok('azione con dati sbagliati: rifiutata con il messaggio', flBad && /tipo di attività/.test(flBad.errore || ''), flBad);
   cli('innesco', 'clic', String(semi.campagna), String(anna));
   cli('giro'); cli('giro');
   ok('clic sulla campagna -> compito creato per il commerciale di anna', +uno(`SELECT COUNT(*) FROM {p}crm_compiti WHERE contatto_id = ${anna} AND commerciale_id = ${marco} AND origine LIKE 'automazione%'`) === 1);
@@ -328,7 +328,7 @@ async function prova(br) {
   const tagId = +uno("SELECT id FROM {p}newsletter_tag WHERE nome = 'CRM Interessato'");
   const fl3 = cli('flusso', JSON.stringify({ nome: 'CRM Esito', stato: 'attiva', inneschi: [{ tipo: 'crm_esito', id: 2 }], grafo: { nodi: [{ id: 0, tipo: 'innesco', x: 40, y: 40, dati: {} }, { id: 1, tipo: 'tag_aggiungi', x: 40, y: 200, dati: { tag: [tagId] } }], archi: [{ da: 0, uscita: 'poi', a: 1 }] } }));
   const kG = +uno(`SELECT id FROM {p}crm_compiti WHERE titolo = 'Mandare il listino'`);
-  await m.goto(P('compiti'));
+  await m.goto(P('attivita'));
   const rg = m.locator(`[data-compito="${kG}"]`);
   await rg.locator('select[name=esito]').selectOption('2');
   await Promise.all([m.waitForNavigation(), rg.locator('button:has-text("Fatto")').click()]);
@@ -337,20 +337,20 @@ async function prova(br) {
   // La tela: le azioni e gli inneschi del CRM ci sono.
   await a.goto(B + '/admin/newsletter-flussi.php?id=' + fl1, { waitUntil: 'networkidle' });
   ok('tela: le azioni del CRM fra le azioni', await a.locator('.fl-pezzo[data-tipo=crm_compito]').count() === 1 && await a.locator('.fl-pezzo[data-tipo=crm_trattativa]').count() === 1);
-  ok('tela: il blocco "CRM: crea un compito" disegnato con il riassunto', /CRM: crea un compito/.test(await a.locator('#fl-tela').innerText()) && /Chiamare: ha cliccato/.test(await a.locator('#fl-tela').innerText()));
+  ok('tela: il blocco "CRM: crea un compito" disegnato con il riassunto', /CRM: crea un'attività/.test(await a.locator('#fl-tela').innerText()) && /Chiamare: ha cliccato/.test(await a.locator('#fl-tela').innerText()));
   await a.click('#fl-scheda-inneschi').catch(() => {});
   ok('tela: gli inneschi del CRM nella tendina', await a.locator('select[data-k=tipo] option[value=crm_fase]').count() > 0);
   // Dal report della campagna: compiti per chi ha cliccato.
   await a.goto(B + '/admin/newsletter-report.php?id=' + semi.campagna);
-  ok('report: il pulsante "Crea compiti nel CRM per chi ha cliccato"', await a.locator('a:has-text("Crea compiti nel CRM")').count() === 1);
-  await Promise.all([a.waitForNavigation(), a.click('a:has-text("Crea compiti nel CRM")')]);
+  ok('report: il pulsante "Crea compiti nel CRM per chi ha cliccato"', await a.locator('a:has-text("Crea attività nel CRM")').count() === 1);
+  await Promise.all([a.waitForNavigation(), a.click('a:has-text("Crea attività nel CRM")')]);
   await a.fill('#crm-cti', 'Offerta dicembre: richiamare');
   await invia(a, '#crm-da-campagna button[type=submit]');
-  ok('compiti dalla campagna: uno (anna)', /Compiti creati: 1/.test(await flash(a)), await flash(a));
+  ok('compiti dalla campagna: uno (anna)', /Attività create: 1/.test(await flash(a)), await flash(a));
   await a.goto(B + '/admin/addon-pagina.php?a=crm&p=campagna&c=' + semi.campagna);
   await a.fill('#crm-cti', 'Offerta dicembre: richiamare');
   await invia(a, '#crm-da-campagna button[type=submit]');
-  ok('di nuovo: saltato chi ha già il compito aperto', /Compiti creati: 0\. Saltati 1/.test(await flash(a)), await flash(a));
+  ok('di nuovo: saltato chi ha già il compito aperto', /Attività create: 0\. Saltati 1/.test(await flash(a)), await flash(a));
   // Form del sito -> contatto nel CRM, senza consenso.
   const nf = cli('form', 'Nuovo.Cliente@crm-prova.it', 'Nuovo', '06 1234567', 'Pizzeria Nuova');
   ok('form del sito: persona nuova nel CRM, senza consenso, con telefono e azienda', nf && nf.stato === 'solo_crm' && nf.telefono === '06 1234567' && nf.azienda === 'Pizzeria Nuova', nf);

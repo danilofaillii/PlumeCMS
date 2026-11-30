@@ -1,4 +1,5 @@
-// Gruppo 67 degli attacchi (tools/sicurezza-prova.js): il CRM della 2.50.0 (email 1:1, casella IMAP, calendario, importazione).
+// Gruppo 67 degli attacchi (tools/sicurezza-prova.js): il CRM della 2.50.0 (email 1:1, casella IMAP, calendario; dalla 2.51.0
+// l'importazione è quella della newsletter e i suoi attacchi stanno nel gruppo 68, prove/attacchi-crm-251.js).
 // IDOR sulle email e sugli appuntamenti di un altro commerciale, link del calendario con il codice sbagliato o scaduto, CSV con
 // formule nell'esportazione e nell'importazione, iniezione di intestazioni nell'oggetto e nel mittente, XSS nel corpo e
 // nell'oggetto di una risposta ricevuta, un server IMAP che risponde male o troppo (righe e dati enormi, lento, malformato),
@@ -75,9 +76,9 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage }) {
     x = await u1.ctx.request.get(P('calendario', q), { maxRedirects: 0 });
     ok('2.50.0: calendario' + q + ': nessun errore del server, niente dell\'altro', x.status() < 500 && !(await x.text()).includes('Appuntamento sic250due'), x.status());
   }
-  r = await post('compiti', { azione: 'salva', id: d2.k, titolo: 'Spostato', scadenza: '2026-12-24', promemoria_min: '10' });
+  r = await post('attivita', { azione: 'salva', id: d2.k, titolo: 'Spostato', scadenza: '2026-12-24', promemoria_min: '10' });
   ok('2.50.0: modifica l\'appuntamento dell\'altro: 404, niente cambia', r.s === 404 && uno(`SELECT titolo FROM {p}crm_compiti WHERE id = ${d2.k}`) === 'Appuntamento sic250due', r.s);
-  await post('compiti', { azione: 'salva', titolo: 'Promemoria strano', scadenza: '2026-12-20', ora: '10:00', promemoria_min: '7', durata: '99999999' });
+  await post('attivita', { azione: 'salva', titolo: 'Promemoria strano', scadenza: '2026-12-20', ora: '10:00', promemoria_min: '7', durata: '99999999' });
   ok('2.50.0: promemoria fuori dalle scelte e durata enorme: promemoria 0, durata al massimo 1440', uno("SELECT CONCAT(promemoria_min,'|',durata) FROM {p}crm_compiti WHERE titolo = 'Promemoria strano'") === '0|1440');
   // ---------- Il link del calendario ----------
   const anon = await browser.newContext();
@@ -154,59 +155,13 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage }) {
     const lg = fs.readFileSync(path.join(IDIR, 'comandi.log'), 'utf8');
     ok('2.50.0: il CRM non ha mai scritto nella casella (niente STORE, COPY, MOVE, EXPUNGE, DELETE)', !/ (STORE|COPY|MOVE|EXPUNGE|DELETE|APPEND) /i.test(lg));
   } finally { srv.kill(); fs.rmSync(IDIR, { recursive: true, force: true }); }
-  // ---------- Importazione ed esportazione ----------
-  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'sic-imp-'));
-  const carica = async (nome, dati) => {
-    const y = await ap.context().request.post(P('importa'), { multipart: { _csrf: ta, azione: 'carica', file: { name: nome, mimeType: 'application/octet-stream', buffer: dati } }, headers: ORIG, maxRedirects: 0 });
-    const dove = y.headers()['location'] || '';
-    await ap.goto(dove ? new URL(dove, ADMIN + '/').href : P('importa'));
-    return { dove, flash: (await ap.locator('.flash').allInnerTexts().catch(() => [])).join(' ').trim() };
-  };
-  await ap.goto(P('importa')); // i messaggi delle prove di prima
-  let c = await carica('grande.csv', Buffer.alloc(11 * 1024 * 1024, 'a'));
-  ok('2.50.0: file oltre 10 MB: rifiutato in parole', /troppo grande/.test(c.flash), c.flash);
-  c = await carica('righe.csv', Buffer.from('email\n' + Array.from({ length: 20002 }, (_, i) => `r${i}@crm-attacco.it`).join('\n')));
-  ok('2.50.0: oltre 20.000 righe: rifiutato in parole', /più di 20\.000 righe/.test(c.flash), c.flash);
-  const xlsx = (nome, foglio, extra = '') => { const f2 = path.join(TMP, nome); execFileSync('python3', ['-I', '-c', `
-import zipfile, sys
-z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED)
-z.writestr('xl/workbook.xml', '<?xml version="1.0"?>' + sys.argv[3] + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="a" sheetId="1"/></sheets></workbook>')
-z.writestr('xl/worksheets/sheet1.xml', sys.argv[2] if sys.argv[2] != 'BOMBA' else '<worksheet><sheetData>' + ('<row><c><v>1</v></c></row>' * 2500000) + '</sheetData></worksheet>')
-z.close()`, f2, foglio, extra]); return fs.readFileSync(f2); };
-  c = await carica('bomba.xlsx', xlsx('bomba.xlsx', 'BOMBA'));
-  ok('2.50.0: XLSX zip bomba (60 MB decompressi): rifiutato prima di aprirlo', /troppo grande/.test(c.flash), c.flash);
-  c = await carica('dtd.xlsx', xlsx('dtd.xlsx', '<worksheet><sheetData/></worksheet>', '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>'));
-  ok('2.50.0: XLSX con una DTD (entità esterne): rifiutato', /DTD/.test(c.flash), c.flash);
-  c = await carica('script.php', Buffer.from('<?php echo 1;'));
-  ok('2.50.0: un file .php: rifiutato', /non si legge/.test(c.flash), c.flash);
-  ok('2.50.0: nessun file caricato resta fuori dalla cartella privata', !fs.readdirSync(path.join(DIR, 'uploads')).some(f2 => /\.(php|xlsx|csv)$/i.test(f2)));
-  c = await carica('formule.csv', Buffer.from('email;nome;cognome;azienda\r\nformula-att@crm-attacco.it;=cmd|\' /C calc\'!A0;@SOMMA(A1);-2+3\r\n'));
-  const impId = +((c.dove.match(/id=(\d+)/) || [])[1] || 0);
-  if (impId) {
-    await apost('importa', { azione: 'scelte', id: impId, 'col[0]': 'email', 'col[1]': 'nome', 'col[2]': 'cognome', 'col[3]': 'azienda', doppioni: 'vuoti' });
-    let s2 = await apost('importa', { azione: 'conferma', id: impId });
-    ok('2.50.0: conferma senza aver visto l\'anteprima: rifiutata, niente scritto', s2 === 303 && !uno("SELECT id FROM {p}newsletter_iscritti WHERE email = 'formula-att@crm-attacco.it'"));
-    await ap.goto(P('importa', `&id=${impId}&passo=anteprima`));
-    await apost('importa', { azione: 'scelte', id: impId, 'col[0]': 'email', 'col[1]': 'nome', 'col[2]': 'cognome', 'col[3]': 'azienda', doppioni: 'tutto' });
-    s2 = await apost('importa', { azione: 'conferma', id: impId });
-    ok('2.50.0: scelte cambiate dopo l\'anteprima: la conferma non vale', !uno("SELECT id FROM {p}newsletter_iscritti WHERE email = 'formula-att@crm-attacco.it'"));
-    await ap.goto(P('importa', `&id=${impId}&passo=anteprima`));
-    await apost('importa', { azione: 'conferma', id: impId });
-    ok('2.50.0: CSV con formule importato come testo', uno("SELECT nome FROM {p}newsletter_iscritti WHERE email = 'formula-att@crm-attacco.it'") === "=cmd|' /C calc'!A0");
-    const e = await ap.context().request.get(P('contatti', '&esporta=1&cerca=formula-att'));
-    const et = await e.text();
-    ok('2.50.0: esportazione: = @ - con l\'apostrofo davanti (nessuna formula eseguibile)', et.includes(`"'=cmd|' /C calc'!A0"`) && et.includes("'@SOMMA(A1)") && et.includes("'-2+3"), et.split('\n')[1]);
-    s2 = await apost('importa', { azione: 'annulla', id: impId });
-    s2 = await apost('importa', { azione: 'annulla', id: impId });
-    ok('2.50.0: annullare due volte: la seconda non fa niente, nessun errore', s2 < 500 && !uno("SELECT id FROM {p}newsletter_iscritti WHERE email = 'formula-att@crm-attacco.it'"));
-  } else ok('2.50.0: CSV con formule caricato', false, c);
-  for (const q of ['&id[]=1', '&id=-1', '&id=1e3', '&passo[]=x', '&id=999999999']) {
+  // ---------- Importazione ed esportazione (dalla 2.51.0 quelle della newsletter, con le colonne del CRM: gruppo 68) ----------
+  for (const q of ['', '&id[]=1', '&id=-1', '&passo[]=x']) {
     const y = await ap.context().request.get(P('importa', q), { maxRedirects: 0 });
-    ok('2.50.0: indirizzo storto importa' + q + ': nessun errore del server', y.status() < 500, y.status());
+    ok('2.51.0: vecchio indirizzo importa' + q + ': rimanda all\'importazione della newsletter', y.status() === 302 && /newsletter-importa\.php/.test(y.headers().location || ''), y.status());
   }
-  x = await u1.ctx.request.get(P('contatti', '&esporta=1'));
-  ok('2.50.0: il commerciale esporta: niente contatti dell\'altro', !(await x.text()).includes('sic250due@crm-attacco.it'));
-  fs.rmSync(TMP, { recursive: true, force: true });
+  x = await u1.ctx.request.get(P('contatti', '&esporta=1'), { maxRedirects: 0 });
+  ok('2.51.0: il commerciale con il vecchio link di esportazione: nessun CSV, niente verso la newsletter', x.status() === 302 && !/newsletter-contatti/.test(x.headers().location || '') && !(await x.text()).includes('sic250due@crm-attacco.it'), x.status());
 
   await u1.ctx.close(); await anon.close();
   if (imapPrima === null) cli('imposta', 'crm_imap'); else cli('imposta', 'crm_imap', imapPrima);

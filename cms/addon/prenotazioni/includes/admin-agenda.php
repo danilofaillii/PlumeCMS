@@ -31,7 +31,7 @@ $daConfermare = $tutto ? (int)db()->query('SELECT COUNT(*) FROM ' . tbl('pren_pr
 $passo = $vista === 'settimana' ? 7 : 1;
 $oggi = (new DateTimeImmutable('today', $tz))->format('Y-m-d');
 $titolo = $vista === 'settimana' ? 'Settimana dal ' . pren_giorno_esteso($inizio->getTimestamp(), false) . ' al ' . pren_giorno_esteso($fine->modify('-1 day')->getTimestamp()) : ucfirst(pren_giorno_esteso($inizio->getTimestamp()));
-$vuoto = $tutto ? 'Nessuna prenotazione.' : 'Niente in questo giorno.';
+$vuoto = $tutto && !$azioniExtra ? 'Nessuna prenotazione.' : 'Niente in questo giorno.';
 /** Una voce di un addon nella settimana (link alla sua scheda) o nel giorno (una riga). */
 $voceEsterna = function (array $v, bool $riga): string {
     $chiusa = $v['fatto'] ? ' &middot; fatta' : '';
@@ -80,7 +80,7 @@ pren_admin_schede('agenda');
     <span class="pa-azioni"><?= pren_stato_badge((string)$p['stato']) ?> <a class="btn btn-secondary btn-sm" href="<?= h(pren_admin_url('elenco', ['id' => $p['id']])) ?>">Apri</a></span>
   </div>
   <?php endforeach; ?>
-  <?php if (empty($perGiorno[$inizio->format('Y-m-d')])): ?><p class="pa-vuoto"><?= $tutto ? 'Nessuna prenotazione in questo giorno.' : 'Niente in questo giorno.' ?></p><?php endif; ?>
+  <?php if (empty($perGiorno[$inizio->format('Y-m-d')])): ?><p class="pa-vuoto"><?= $tutto && !$azioniExtra ? 'Nessuna prenotazione in questo giorno.' : 'Niente in questo giorno.' ?></p><?php endif; ?>
 </div>
 <?php endif; ?>
 <?php require CMS_ADMIN . '/includes/admin-footer.php';

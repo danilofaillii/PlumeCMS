@@ -1,6 +1,6 @@
 // Il CRM della 2.50.0 provato nel browser come l'amministratore e come due commerciali: email 1:1 con le risposte lette dalla
 // casella IMAP (server finto), calendario degli appuntamenti con il file .ics, il link del calendario personale e i promemoria,
-// importazione dei contatti (CSV e XLSX) con l'anteprima, il consenso e l'annullamento, esportazione in CSV.
+// (dalla 2.51.0 importazione ed esportazione sono quelle della newsletter: prove/prova-crm-251.js).
 // Su un sito appena installato (anche senza kit), con i server finti accesi:
 //   python3 -I prove/smtp-finto.py <porta smtp> <cartella posta> &
 //   python3 -I prove/imap-finto.py <porta imap> <cartella imap> &
@@ -211,7 +211,7 @@ async function prova(br) {
   const cella = a.locator(`.crm-giorno[data-giorno="${giorno}"]`);
   ok('nel mese: l\'appuntamento nel suo giorno, con l\'ora', /10:30\s*Sopralluogo in negozio/.test(await cella.innerText()) && await cella.locator('.crm-ev-appuntamento').count() === 1);
   await invia(a, `.crm-giorno[data-giorno="${giorno}"] .crm-ev a`);
-  ok('clic sull\'appuntamento: si apre la sua scheda', new RegExp('p=compiti&id=' + app).test(a.url()));
+  ok('clic sull\'appuntamento: si apre la sua scheda', new RegExp('p=attivita&id=' + app).test(a.url()));
   await a.goto(P('calendario', '&vista=settimana&data=' + giorno));
   ok('vista settimana: sette giorni, l\'appuntamento con la persona e il luogo', await a.locator('.crm-cal-settimana .crm-giorno').count() === 7 && /Giulia Neri/.test(await a.locator(`.crm-giorno[data-giorno="${giorno}"]`).innerText()) && /Via Roma 12/.test(await a.locator(`.crm-giorno[data-giorno="${giorno}"]`).innerText()));
   await foto(a, 'calendario');
@@ -222,7 +222,7 @@ async function prova(br) {
   const calM = await m.locator('#crm-calendario').innerText();
   ok('il commerciale vede solo i suoi appuntamenti', /Sopralluogo in negozio/.test(calM) && !/Appuntamento di Luca|amministratore/.test(calM));
   ok('IDOR: Marco scarica il .ics dell\'appuntamento di Luca: 404', (await m.context().request.get(P('calendario', '&ics=' + appL))).status() === 404);
-  ok('IDOR: Marco apre l\'appuntamento di Luca: 404', (await m.goto(P('compiti', '&id=' + appL))).status() === 404);
+  ok('IDOR: Marco apre l\'appuntamento di Luca: 404', (await m.goto(P('attivita', '&id=' + appL))).status() === 404);
   // Il link del calendario personale.
   await m.goto(P('calendario'));
   await invia(m, '#crm-link button[value=rigenera]');
@@ -259,100 +259,11 @@ async function prova(br) {
   ok('calendario a 390 px: il nome del giorno scritto', /^(lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica) \d+/.test(await m.locator(`.crm-giorno[data-giorno="${giorno}"] .crm-giorno-nome`).innerText()));
   await m.setViewportSize({ width: 1280, height: 900 });
 
-  // =============== C. Importazione ===============
-  ok('il commerciale non apre l\'importazione', [403, 404].includes((await m.goto(P('importa'))).status()));
-  cli('sql', "INSERT IGNORE INTO {p}newsletter_iscritti (email, nome, stato, fonte, consenso_versione, creato, aggiornato) VALUES ('gia.iscritta@crm-prova.it', '', 'attivo', 'modulo', 'v1', NOW(), NOW())");
-  cli('sql', "INSERT INTO {p}newsletter_soppressi (impronta, creato) VALUES (SHA2('cancellato@crm-prova.it', 256), NOW())");
-  const csv = 'E-mail;Nome;Cognome;Telefono;Società;Ruolo;Commerciale;Fase;Note;Tag;Consenso\r\n'
-    + 'nuova.iscritta@crm-prova.it;Sara;Gialli;333 111;Fiori Gialli srl;titolare;marco;Proposta inviata;Vuole il sito entro marzo;Fiera, Caldo;sì\r\n'
-    + 'senza.consenso@crm-prova.it;Paolo;Neri;;Fiori Gialli srl;;;;;;no\r\n'
-    + 'gia.iscritta@crm-prova.it;Lucia;;333 222;;;;;;;sì\r\n'
-    + 'uscito.crm@crm-prova.it;Torna;;;;;;;;;sì\r\n'
-    + 'non-una-email;X;;;;;;;;;\r\n'
-    + 'nuova.iscritta@crm-prova.it;Doppia;;;;;;;;;\r\n'
-    + 'formula@crm-prova.it;=HYPERLINK("http://male.it","clic");+SOMMA(1);;;;sconosciuto;Fase che non c\'è;;;\r\n'
-    + 'cancellato@crm-prova.it;Via;;;;;;;;;sì\r\n';
-  const csvF = path.join(POSTA, 'importa.csv'); fs.writeFileSync(csvF, csv);
+  // =============== C. Importazione ed esportazione (dalla 2.51.0 quelle della newsletter: prove/prova-crm-251.js) ===============
+  ok('il commerciale non apre l\'importazione', [403, 404].includes((await m.goto(P('importa'))).status()) || /p=oggi/.test(m.url()));
   await a.goto(P('importa'));
-  await a.setInputFiles('#crm-imp-file', csvF);
-  await invia(a, '#crm-imp-carica button[type=submit]');
-  ok('file caricato: le colonne con l\'abbinamento proposto', await a.locator('#crm-imp-colonne').count() === 1 && await a.inputValue('#crm-col-0') === 'email' && await a.inputValue('#crm-col-4') === 'azienda' && await a.inputValue('#crm-col-10') === 'consenso');
-  ok('niente è stato scritto prima dell\'anteprima', +uno("SELECT COUNT(*) FROM {p}newsletter_iscritti WHERE email IN ('nuova.iscritta@crm-prova.it','senza.consenso@crm-prova.it')") === 0);
-  await a.selectOption('#crm-imp-comm', String(luca));
-  await invia(a, '#crm-imp-colonne button[type=submit]');
-  ok('colonna del consenso senza la fonte: rifiutato con il perché', /scrivi anche come le persone hanno dato il consenso/.test(await flash(a)), await flash(a));
-  await a.fill('#crm-imp-fonte', 'modulo firmato alla fiera di ottobre');
-  await a.selectOption('#crm-imp-comm', String(luca));
-  await invia(a, '#crm-imp-colonne button[type=submit]');
-  const ant = await a.locator('#crm-imp-anteprima').innerText().catch(() => '');
-  ok('anteprima: 3 nuovi, 2 da aggiornare, 3 scartati, 1 iscritto', /3\s*nuovi/.test(ant) && /2\s*già nel CRM/.test(ant) && /3\s*scartati/.test(ant) && /1\s*entrano iscritti/.test(ant), ant.slice(0, 300));
-  ok('anteprima: i perché (email non valida, doppia nel file, cancellazione dei dati, stato che resta)', /email mancante o non valida/.test(ant) && /email già nella riga 2 del file/.test(ant) && /cancellazione dei suoi dati/.test(ant) && /lo stato di iscrizione resta «in lista nera»/.test(ant));
-  ok('anteprima: avvisi per il commerciale e la fase che non ci sono', /il commerciale «sconosciuto» non c'è/.test(ant) && /la fase «Fase che non c'è» non c'è/.test(ant));
-  ok('dopo l\'anteprima ancora niente scritto', +uno("SELECT COUNT(*) FROM {p}newsletter_iscritti WHERE email = 'nuova.iscritta@crm-prova.it'") === 0);
-  await foto(a, 'importa-anteprima');
-  await invia(a, '#crm-imp-anteprima button[value=conferma]');
-  for (let i = 0; i < 20 && await a.locator('#crm-imp-corso').count(); i++) await a.waitForTimeout(500);
-  await a.waitForLoadState('networkidle');
-  const res = await a.locator('#crm-imp-resoconto').innerText().catch(() => '');
-  ok('resoconto: 3 nuovi, 2 aggiornati, 3 scartati, 1 iscritto, 1 azienda, 1 trattativa', /3\s*nuovi/.test(res) && /2\s*aggiornati/.test(res) && /3\s*scartati/.test(res) && /1\s*iscritti/.test(res) && /1\s*aziende nuove/.test(res) && /1\s*trattative nuove/.test(res), res.slice(0, 300));
-  const sara = cli('sql', "SELECT i.id, i.stato, i.nome, p.telefono, p.ruolo, p.commerciale_id, a.nome AS azienda FROM {p}newsletter_iscritti i LEFT JOIN {p}crm_persone p ON p.contatto_id = i.id LEFT JOIN {p}crm_aziende a ON a.id = p.azienda_id WHERE i.email = 'nuova.iscritta@crm-prova.it'")[0] || {};
-  ok('con il consenso e la fonte: iscritta, dati, azienda, commerciale dal file', sara.stato === 'attivo' && sara.nome === 'Sara' && sara.telefono === '333 111' && sara.azienda === 'Fiori Gialli srl' && +sara.commerciale_id === marco, sara);
-  const cons = cli('sql', `SELECT tipo, testo FROM {p}newsletter_consensi WHERE contatto_id = ${sara.id}`)[0] || {};
-  ok('registro dei consensi: tipo crm_import con la fonte e chi ha importato', cons.tipo === 'crm_import' && /Fonte: modulo firmato alla fiera di ottobre/.test(cons.testo) && /da Bottega di prova/.test(cons.testo), cons);
-  ok('trattativa nella fase del file, tag e nota', uno(`SELECT f.nome FROM {p}crm_trattative t JOIN {p}crm_fasi f ON f.id = t.fase_id WHERE t.contatto_id = ${sara.id}`) === 'Proposta inviata'
-    && +uno(`SELECT COUNT(*) FROM {p}newsletter_contatti_tag WHERE contatto_id = ${sara.id}`) === 2 && /Vuole il sito entro marzo/.test(uno(`SELECT testo FROM {p}crm_note WHERE contatto_id = ${sara.id}`) || ''));
-  ok('senza consenso: solo nel CRM, con il commerciale scelto per tutti', uno("SELECT CONCAT(i.stato,'|',p.commerciale_id) FROM {p}newsletter_iscritti i JOIN {p}crm_persone p ON p.contatto_id = i.id WHERE i.email = 'senza.consenso@crm-prova.it'") === 'solo_crm|' + luca);
-  ok('chi c\'era già non cambia stato: l\'uscito resta uscito, l\'iscritta resta iscritta', uno("SELECT stato FROM {p}newsletter_iscritti WHERE email = 'uscito.crm@crm-prova.it'") === 'uscito' && uno("SELECT stato FROM {p}newsletter_iscritti WHERE email = 'gia.iscritta@crm-prova.it'") === 'attivo');
-  ok('chi c\'era già: completati solo i campi vuoti', uno("SELECT nome FROM {p}newsletter_iscritti WHERE email = 'gia.iscritta@crm-prova.it'") === 'Lucia' && uno("SELECT nome FROM {p}newsletter_iscritti WHERE email = 'uscito.crm@crm-prova.it'") === 'Uscito');
-  ok('chi ha chiesto la cancellazione non rientra', +uno("SELECT COUNT(*) FROM {p}newsletter_iscritti WHERE email = 'cancellato@crm-prova.it'") === 0);
-  ok('la formula resta testo nel database', uno("SELECT nome FROM {p}newsletter_iscritti WHERE email = 'formula@crm-prova.it'") === '=HYPERLINK("http://male.it","clic")');
-  ok('il file caricato non resta sul server', !fs.readdirSync(path.join(CMS, 'uploads')).some(d => /^contatti-/.test(d) && fs.readdirSync(path.join(CMS, 'uploads', d)).some(f => /^crmimp-/.test(f))));
-  // Esportazione: le formule neutralizzate.
-  const esp = await a.context().request.get(P('contatti', '&esporta=1&cerca=formula'));
-  const espT = await esp.text();
-  ok('esportazione CSV: text/csv, il punto e virgola', /text\/csv/.test(esp.headers()['content-type']) && /^﻿?Email;Nome;Cognome/.test(espT));
-  ok('esportazione: la formula con l\'apostrofo davanti (= e +)', espT.includes(`formula@crm-prova.it;"'=HYPERLINK(""http://male.it"",""clic"")";'+SOMMA(1)`), espT.split('\n')[1]);
-  const espM = await m.context().request.get(P('contatti', '&esporta=1'));
-  const espMT = await espM.text();
-  ok('il commerciale esporta solo i suoi contatti', /giulia\.neri@crm-prova\.it/.test(espMT) && /nuova\.iscritta@crm-prova\.it/.test(espMT) && !/senza\.consenso@crm-prova\.it/.test(espMT));
-  // Annullamento: un contatto toccato dopo resta.
-  const impId = +uno('SELECT MAX(id) FROM {p}crm_importazioni');
-  cli('sql', `INSERT INTO {p}crm_note (tipo, contatto_id, testo, utente_id, creato) VALUES ('nota', ${sara.id}, 'toccato dopo', 1, DATE_ADD(NOW(), INTERVAL 2 SECOND))`);
-  await new Promise(x => setTimeout(x, 2500));
-  await a.goto(P('importa', '&id=' + impId));
-  await invia(a, '#crm-imp-resoconto button[value=annulla]');
-  ok('annullata: tolti i 2 non toccati, lasciato quello con la nota', /contatti tolti 2, lasciati 1/.test(await flash(a)), await flash(a));
-  ok('dopo l\'annullamento: Sara (toccata) resta, gli altri due nuovi no; chi c\'era già resta', +uno("SELECT COUNT(*) FROM {p}newsletter_iscritti WHERE email = 'nuova.iscritta@crm-prova.it'") === 1 && +uno("SELECT COUNT(*) FROM {p}newsletter_iscritti WHERE email IN ('senza.consenso@crm-prova.it','formula@crm-prova.it')") === 0 && +uno("SELECT COUNT(*) FROM {p}newsletter_iscritti WHERE email IN ('gia.iscritta@crm-prova.it','uscito.crm@crm-prova.it')") === 2);
-  ok('l\'azienda usata da Sara resta', +uno("SELECT COUNT(*) FROM {p}crm_aziende WHERE nome = 'Fiori Gialli srl'") === 1);
-  ok('un\'importazione si annulla una volta', await a.locator('#crm-imp-resoconto button[value=annulla]').count() === 0);
-  // XLSX.
-  const xlsx = path.join(POSTA, 'contatti.xlsx');
-  execFileSync('python3', ['-I', '-c', `
-import zipfile, sys
-z = zipfile.ZipFile(sys.argv[1], 'w')
-z.writestr('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>')
-z.writestr('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="Foglio1" sheetId="1"/></sheets></workbook>')
-z.writestr('xl/sharedStrings.xml', '<?xml version="1.0" encoding="UTF-8"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Email</t></si><si><t>Nome</t></si><si><t>Azienda</t></si><si><t>excel.uno@crm-prova.it</t></si><si><t>Elena</t></si><si><t>Studio Blu</t></si></sst>')
-z.writestr('xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c></row><row r="2"><c r="A2" t="s"><v>3</v></c><c r="B2" t="s"><v>4</v></c><c r="C2" t="s"><v>5</v></c></row></sheetData></worksheet>')
-z.close()`, xlsx]);
-  await a.goto(P('importa'));
-  await a.setInputFiles('#crm-imp-file', xlsx);
-  await invia(a, '#crm-imp-carica button[type=submit]');
-  await invia(a, '#crm-imp-colonne button[type=submit]');
-  ok('XLSX: anteprima con 1 nuovo', /1\s*nuovi/.test(await a.locator('#crm-imp-anteprima').innerText().catch(() => '')));
-  await invia(a, '#crm-imp-anteprima button[value=conferma]');
-  await a.waitForLoadState('networkidle');
-  ok('XLSX importato: contatto e azienda', uno("SELECT CONCAT(i.nome,'|',a.nome,'|',i.stato) FROM {p}newsletter_iscritti i JOIN {p}crm_persone p ON p.contatto_id = i.id JOIN {p}crm_aziende a ON a.id = p.azienda_id WHERE i.email = 'excel.uno@crm-prova.it'") === 'Elena|Studio Blu|solo_crm');
-  // Un file .xls vecchio e un file finto.
-  const fintoX = path.join(POSTA, 'finto.xlsx'); fs.writeFileSync(fintoX, 'non sono un excel');
-  await a.goto(P('importa'));
-  await a.setInputFiles('#crm-imp-file', fintoX);
-  await invia(a, '#crm-imp-carica button[type=submit]');
-  ok('un file che non è Excel: rifiutato in parole', /non lo è/.test(await flash(a)), await flash(a));
-  await a.setViewportSize({ width: 390, height: 844 });
-  await a.goto(P('importa'));
-  ok('importa a 390 px: niente scorrimento di lato', !await scorreDiLato(a));
-  await a.setViewportSize({ width: 1280, height: 900 });
+  ok('2.51.0: la vecchia pagina Importa del CRM porta a Newsletter e form, Importa contatti', /newsletter-importa\.php/.test(a.url()));
+  ok('2.51.0: le tabelle delle importazioni del CRM non ci sono più', cli('sql', "SHOW TABLES LIKE '%crm_import%'").length === 0);
 
   // ---------- Il giro frequente ----------
   const sp = cli('spesso');
