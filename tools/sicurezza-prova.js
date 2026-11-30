@@ -4226,6 +4226,12 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'modulo.php')) && fs.readFileSync(path.join(DIR, 'addon', 'hubble', 'includes', 'console.php'), 'utf8').includes('hc_scadenza_stato') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-246.js'))) {
     await require('../prove/attacchi-hubble-246.js')({ browser, BASE, DIR, ok, adminPage: admin.p, ADMIN, redPage: red && red.p });
   } else console.log('--  console Hubble 2.46.0: saltata (serve CMS_DIR con la console 2.46.0)');
+  // === 65. (2.47.0) Hubble solo su hubble.plumecms.it: codici che somigliano alla console ufficiale, comandi firmati da un'altra
+  //          console, la console accesa da Impostazioni > Addon o messa a mano, un collegamento simbolico al posto della sua cartella.
+  //          Le prove stanno in prove/attacchi-hubble-247.js. Serve CMS_DIR; si salta sulla console di prova.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'cms.php')) && fs.readFileSync(path.join(DIR, 'includes', 'cms.php'), 'utf8').includes('cms_hubble_console_qui') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-247.js'))) {
+    await require('../prove/attacchi-hubble-247.js')({ browser, BASE, API: BASE + PAN, DIR, ok, adminPage: admin.p, ADMIN, tokenDi, post });
+  } else console.log('--  2.47.0, Hubble solo su hubble.plumecms.it: saltato (serve CMS_DIR con plumeCMS 2.47.0)');
 
   // === pulizia: elimina il redattore di prova
   {

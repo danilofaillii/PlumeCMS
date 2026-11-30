@@ -1170,3 +1170,19 @@ installa solo pacchetti firmati.
    `FOTO=<cartella>` salva le schermate. Atteso 131 su 131 (con i siti oltre il limite ridotti a nome e indirizzo). Gli attacchi sono
    il gruppo 64 (`prove/attacchi-hubble-246.js`, 42; 43 con il redattore).
 7. Le schermate della console (sito di plumeCMS e presentazione) le rifà `sito-plumecms/schermate-hubble.js`: istruzioni in testa al file.
+
+## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
+
+1. Gli zip: `python3 tools/cms-pacchetto.py --aggiornamento` (scrive anche i due zip della console in `releases/hubble/`).
+2. Un sito installato dallo zip 2.47.0 (S) e uno dallo zip 2.46.0 (V), con lo stesso amministratore di `prova-install.js`.
+3. `node prove/prova-hubble-247.js <base S> <cartella S> <base V> <cartella V> <zip 2.46.0> <cartella releases> <porta base>`: accende da sé
+   la console finta (`hubble-finta.php`, porta base + 1) e un sito ufficiale finto che annota la serie chiesta (porta base + 2), e tocca il
+   config dei due siti (blocco `// prova-hubble-247`, rimesso com'era alla fine). V viene aggiornato tre volte (fra un caso e l'altro torna
+   alla 2.46.0 con i file dello zip 2.46.0). Atteso 49 su 49.
+4. Gli attacchi sono il gruppo 65 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-247.js`, su un sito normale; sulla console di prova
+   si salta).
+
+**Le prove della console dalla 2.47.0**: il sito si installa dallo zip della console (`releases/hubble/hubble.plumecms-<versione>.zip`).
+Le pagine che `prova-install.js` apre su un sito che non è hubble.plumecms.it **tolgono la console** (si spegne e la cartella si cancella):
+dopo l'installazione si rimette `addon/hubble/` dallo zip della console (`unzip -o <zip> "addon/hubble/*"`) e poi si fa la preparazione
+di sempre; `hubble-console-cli.php accendi` scrive nel config `CMS_HUBBLE_CONSOLE_PROVA`, che fa da console un sito di prova.
