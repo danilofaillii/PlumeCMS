@@ -194,6 +194,24 @@ async function contrastoParole(pg) {
   ok('2.1.0: /scarica/manuale-uso-addon/ porta a /scarica/manuale-uso/', [301, 302].includes(rAdd.status()) && /\/scarica\/manuale-uso\/$/.test(rAdd.headers()['location'] || ''), [rAdd.status(), rAdd.headers()['location']]);
   const pdfUso = await (await v.request.get(B + '/scarica/manuale-uso/')).body();
   ok('2.1.0: il manuale d\'uso scaricato ha anche la Parte seconda (gli addon)', /Parte seconda/.test(execFileSync('python3', ['-I', '-c', 'import sys,io,pypdf;r=pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read()));print(" ".join(p.extract_text() for p in r.pages[1:6]))'], { input: pdfUso, encoding: 'utf8', maxBuffer: 64 << 20 })));
+  // 2.47.0: gli zip della console Hubble stanno nel Download (per l'aggiornamento di hubble.plumecms.it), ma nessuna pagina li mostra.
+  if ((([a, b]) => a > 2 || (a === 2 && b >= 47))(V.split('.').map(Number))) {
+    ok('2.47.0: i due zip della console Hubble sono nel Download', ['', '-aggiornamento'].every(x => fs.existsSync(path.join(DIR, 'uploads', 'scaricabili', `hubble.plumecms-${V}${x}.zip`))));
+    let visti247 = [];
+    for (const u of ['/scarica/', '/', '/console-hubble/', '/documentazione/', '/installazione/']) {
+      await v.goto(B + u, { waitUntil: 'networkidle' });
+      visti247 = visti247.concat(await v.locator('a[href*="hubble.plumecms-"]').evaluateAll(as => as.map(a => a.getAttribute('href'))));
+      if (/hubble\.plumecms-\d/.test(await v.content())) visti247.push(u + ' (nel testo)');
+    }
+    ok('2.47.0: nessuna pagina del sito mostra gli zip della console', visti247.length === 0, visti247);
+    const rv247 = await v.request.get(B + '/api/versione.php?serie=hubble.plumecms-ultima-aggiornamento');
+    const jv247 = rv247.status() === 200 ? await rv247.json() : {};
+    ok('2.47.0: la serie della console risponde (per l\'aggiornamento di hubble.plumecms.it)', jv247.versione === V && jv247.nome === `hubble.plumecms-${V}-aggiornamento.zip`, [rv247.status(), jv247]);
+    const rz247 = await v.request.get(B + `/scarica/hubble.plumecms-${V}-aggiornamento/`);
+    ok('2.47.0: lo zip della console si scarica dal suo indirizzo (noindex)', rz247.status() === 200 && (rz247.headers()['x-robots-tag'] || '').includes('noindex'), [rz247.status(), rz247.headers()['x-robots-tag']]);
+    await v.goto(B + '/console-hubble/', { waitUntil: 'networkidle' });
+    ok('2.47.0: la pagina di Hubble dice che la console vive solo su hubble.plumecms.it', /vive solo su hubble\.plumecms\.it/.test(await v.locator('body').textContent()));
+  }
   // 1.6.4: il manuale tecnico non c'è più, nemmeno su un sito che lo aveva (la parte 1 lo toglie).
   const rTec = await v.request.get(B + '/scarica/manuale-tecnico/');
   ok('/scarica/manuale-tecnico/: tolto (404)', rTec.status() === 404, rTec.status());
@@ -222,6 +240,7 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
+    if ((([a, b]) => a === 2 && b >= 47 && b < 53)(V.split('.').map(Number))) ok('Scarica (2.47.0): fra le novità Hubble solo su hubble.plumecms.it', r && r.voci.some(x => /^2\.47\.0: Hubble solo su hubble\.plumecms\.it/.test(x)), r && r.voci);
     // 2.39.2: con sei novità mostrate la 2.36.0 esce dall'elenco dalla 2.39.2 in poi.
     if ((([a, b, c]) => a === 2 && b >= 36 && (b < 39 || (b === 39 && c <= 1)))(V.split('.').map(Number))) ok('Scarica (2.36.0): fra le novità le pagine per zona senza limite', r && r.voci.some(x => /^2\.36\.0: Pagine per zona senza limite/.test(x)), r && r.voci);
     // 2.44.0: con sei novità mostrate la 2.40.3 esce dall'elenco dalla 2.44.0.
@@ -236,7 +255,8 @@ async function contrastoParole(pg) {
     // 2.41.0: con sei novità mostrate la 2.39.1 esce dalla 2.40.4 e la 2.39.2 dalla 2.41.0 (controlli sopra limitati); al loro posto il CRM.
     // 2.46.0: con sei novità mostrate la 2.41.0 esce dall'elenco dalla 2.46.0.
     if ((([a, b]) => a === 2 && b >= 41 && b < 46)(V.split('.').map(Number))) ok('Scarica (2.41.0): fra le novità il collegamento al CRM', r && r.voci.some(x => /^2\.41\.0: Il collegamento al CRM/.test(x)), r && r.voci);
-    if ((([a, b, c]) => a > 2 || (a === 2 && (b > 41 || (b === 41 && c >= 2))))(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
+    // 2.47.0: con sei novità mostrate la 2.41.2 esce dall'elenco dalla 2.47.0.
+    if ((([a, b, c]) => a === 2 && (b > 41 || (b === 41 && c >= 2)) && b < 47)(V.split('.').map(Number))) ok('Scarica (2.41.2): fra le novità gli aggiornamenti che passano da soli', r && r.voci.some(x => /^2\.41\.2: Aggiornamenti che passano da soli/.test(x)), r && r.voci);
     // 2.42.0: con sei novità mostrate la 2.40.1 esce dall'elenco.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Scarica (2.42.0): fra le novità gli aggiornamenti automatici', r && r.voci.some(x => /^2\.42\.0: Aggiornamenti automatici di notte/.test(x)), r && r.voci);
     // 2.45.0: con sei novità mostrate la 2.40.4 esce dall'elenco.
