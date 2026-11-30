@@ -217,15 +217,26 @@ def home():
     p.sezione([[titolo('Tutto quello che serve, *già dentro.*', 'Nello zaino', 'Niente da installare a parte, niente abbonamenti da ricordare.', centro=True)]], **spazi(80, 8))
     p.sezione([[riq(funzioni[0])], [riq(funzioni[1])], [riq(funzioni[2])]], **spazi(24, 0))
     p.sezione([[riq(funzioni[3])], [riq(funzioni[4])], [riq(funzioni[5])]], **spazi(24, 40))
-    # 2.44.0: una riga (non un riquadro: la griglia resta di sei) verso la pagina della console Hubble.
-    p.sezione([[ricco('<p style="text-align:center">Segui i siti dei tuoi clienti? Con <a href="/console-hubble/">Hubble, la console dei siti</a>, '
-                      'li controlli tutti da una pagina sola, gratis fino a 3 siti.</p>')]], larghezza='stretta', **spazi(0, 80))
+    # 2.48.0, richiesta di Danilo: "aggiungiamo Hubble all'home page di plumecms". Una fascia vera nella lingua delle altre (come la
+    # fascia delle AI in Funzionalità: titolo con occhiello, punti, pulsanti viola e a filo, schermata accanto) al posto della riga
+    # della 2.44.0. La griglia dei sei riquadri sopra resta com'è. Niente prezzi: solo "gratis fino a 3 siti".
+    p.sezione([(45, [titolo('Tutti i tuoi siti, *in un solo posto.*', 'Per chi segue più siti',
+                            'Hubble è la console gratuita di plumeCMS per chi cura i siti dei clienti, anche su hosting diversi. Una pagina sola, e sai subito quale sito ha bisogno di te.'),
+                     ricco('<ul><li><strong>Aggiornamenti anche di notte</strong>: vedi chi è indietro, aggiorni con un clic e sai com\'è andato l\'aggiornamento automatico.</li>'
+                           '<li><strong>Il bordo rosso</strong>: un sito che ha qualcosa da sistemare si vede subito, con scritto in parole semplici cosa non va e cosa fare.</li>'
+                           '<li><strong>Il rapporto del mese</strong> per ogni cliente, con il tuo logo: lo stampi, lo mandi o parte da solo.</li>'
+                           '<li><strong>Il cliente guarda e basta</strong>: gli dai un accesso in sola lettura al suo sito, e non tocca niente.</li></ul>',
+                           '<p><strong>Gratis fino a 3 siti.</strong></p>'),
+                     pulsanti(('Scopri Hubble', '/console-hubble/', 'viola'), ('Crea un account gratuito', HUBBLE_REGISTRATI, 'filo'))]),
+               (55, [immagine('console-elenco.webp', 'Hubble: i siti di un tecnico con i sei semafori, e il bordo rosso sul sito che ha qualcosa da sistemare')])],
+              allineamento_verticale='center', ancora='hubble', **tinta(), **spazi(72, 72))
     # Il ritorno.
     p.sezione([[w('invito_libero', icona='razzo', titolo='Il tuo sito può essere online stasera.', livello='h2',
                   testo='Scarica plumeCMS, caricalo sul server e rispondi a cinque domande. Se ti blocchi c\'è il manuale d\'uso, con le schermate. '
                         'Se il manuale non basta, ce ne sono altri due.',
                   pulsante_testo='Scarica plumeCMS', link={'url': '/scarica/', 'nuova': False})]],
-              larghezza='stretta', **tinta(), **spazi(72, 72))
+              # 2.48.0: senza la tinta, perché sopra ora c'è la fascia di Hubble con la tinta (le fasce si alternano).
+              larghezza='stretta', **spazi(72, 72))
     # 2.18.0, regola di Danilo: "ogni volta che aggiorniamo la versione lascia la hero dell'home page così com'è". Con
     # tieni_apertura il pannello (dalla 2.18.0) tiene la prima sezione della home del sito, se ha un'Apertura e la home viene da un pacchetto.
     return dict(slug='home', titolo='plumeCMS', tieni_apertura=True, struttura=p.albero(),
@@ -908,6 +919,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.48.0', 'Hubble si presenta meglio', ['Hubble, la console per chi segue più siti, ha la sua fascia nella home di plumeCMS e una presentazione nuova, con le schermate grandi e i numeri in evidenza.']),
     ('2.47.0', 'Hubble solo su hubble.plumecms.it', ['La console dei siti vive solo su hubble.plumecms.it: i siti si collegano solo lì, e i codici di altre console non si accettano più.']),
     ('2.46.0', 'Più siti anche per un periodo', ['Chi gestisce la console può dare più siti a un tecnico fino a una data: il tecnico vede quanti giorni mancano, riceve un promemoria per email e chiede il rinnovo con un pulsante.']),
     ('2.45.0', 'La console dei siti dice cosa sistemare', ['Ogni sito con il bordo rosso dice in parole semplici cosa non va e cosa fare; la console ha una pagina che la presenta, mostra sempre la versione, e chi segue più di 3 siti li chiede da lì.']),

@@ -63,8 +63,10 @@ async function contrasto(p, sel) {
     const rgb = c => (c.match(/[\d.]+/g) || []).map(Number);
     const lum = ([r, g, b]) => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
     const out = [];
-    const fondo = rgb(getComputedStyle(document.body).backgroundColor);
+    // 2.48.0: il fondo è quello del primo contenitore con un colore pieno (la presentazione ha il suo), altrimenti quello della pagina.
+    const fondoDi = e => { for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] === 1)) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
     for (const e of document.querySelectorAll(sel)) {
+      const fondo = fondoDi(e);
       const c = rgb(getComputedStyle(e).color); const a = c[3] === undefined ? 1 : c[3];
       const mix = [0, 1, 2].map(i => c[i] * a + fondo[i] * (1 - a));
       const l1 = lum(mix), l2 = lum(fondo);
@@ -133,16 +135,29 @@ async function coerenza(p) {
   for (const w of [1280, 768, 390]) {
     const an = await pagina(br, err, w, 900);
     const st = await vai(an, '/hubble/');
-    const t = await testo(an, '.hc-art');
+    // 2.48.0: la presentazione è rifatta nella lingua del sito di plumeCMS (.hcp, titoli maiuscoli): il testo si legge com'è scritto (textContent).
+    const t = ((await an.locator('.hcp').first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
     if (w === 1280) {
-      ok('presentazione: /hubble/ senza accesso risponde 200 con il titolo', st === 200 && /Hubble, la console dei tuoi siti/.test(await testo(an, 'h1')), st);
+      ok('presentazione: /hubble/ senza accesso risponde 200 con il titolo e l\'occhiello', st === 200 && /Tutti i tuoi siti, in un solo posto/.test(((await an.locator('h1').first().textContent()) || '')) && /la console dei tuoi siti/.test(await testo(an, '.hcp-hero .occhiello')), st);
+      // 2.48.0: lo stile delle aperture (tema Cosmo) qualunque sia il tema del sito della console.
+      const stile = await an.evaluate(() => {
+        const cs = s => getComputedStyle(document.querySelector(s));
+        const img = document.querySelector('.hcp-hero .hc-foto img');
+        return { fondo: cs('.hcp').backgroundColor, font: cs('.hcp h1').fontFamily, maiuscolo: cs('.hcp h1').textTransform, em: cs('.hcp h1 em').backgroundImage,
+          occhiello: cs('.hcp-hero .occhiello').color, filtro: img ? getComputedStyle(img).filter : '', velo: getComputedStyle(document.querySelector('.hcp-hero .hcp-cornice'), '::after').backgroundImage };
+      });
+      ok('presentazione: fondo blu notte, titolo Space Grotesk maiuscolo con la parte sfumata, occhiello ciano', stile.fondo === 'rgb(6, 10, 23)' && /Space Grotesk/.test(stile.font) && stile.maiuscolo === 'uppercase' && /gradient/.test(stile.em) && stile.occhiello === 'rgb(34, 211, 238)', stile);
+      ok('presentazione: la schermata dell\'apertura in bianco e nero con il velo ciano-viola', /grayscale\(1\)/.test(stile.filtro) && /gradient/.test(stile.velo), stile);
+      const nums = await an.locator('.hcp-numeri li').allTextContents();
+      ok('presentazione: quattro numeri in evidenza (ogni 5 minuti, 6 semafori, 3 siti gratis, 1 rapporto al mese)', nums.length === 4 && /5\s*minuti/.test(nums[0]) && /6\s*semafori/.test(nums[1]) && /3\s*siti gratis/.test(nums[2]) && /1\s*rapporto al mese/.test(nums[3]), nums);
+      ok('presentazione: in fondo di nuovo i due pulsanti', await an.locator('.hcp-fine .hc-cta a').count() === 2);
       ok('presentazione: pulsante "Crea un account gratuito" verso la registrazione', await an.locator('.hc-cta a.btn-viola[href$="/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() >= 1);
       ok('presentazione: pulsante "Accedi alla tua area" verso l\'accesso', await an.locator('.hc-cta a[href$="/hubble/accedi/"]', { hasText: 'Accedi alla tua area' }).count() >= 1);
       ok('presentazione: cosa fa Hubble (aggiornamenti, sicurezza, online ogni 5 minuti, certificato, statistiche, motori, email, rapporto, sola lettura, due comandi, firmati, nessun dato)',
         ['Aggiornamenti', 'Sicurezza', 'Ogni 5 minuti', 'Certificato HTTPS', 'Statistiche', 'Motori di ricerca', 'Email quando serve', 'Il rapporto del mese', 'sola lettura', '"Aggiorna ora" e "Chiedi il rapporto"', 'Pacchetti firmati', 'Nessun dato dei visitatori'].every(x => t.includes(x)));
-      ok('presentazione: collegare un sito in 3 passi con il codice HUBBLE1- e Impostazioni, Hubble', /Collega un sito in 3 passi/.test(t) && /HUBBLE1-/.test(t) && /Impostazioni, Hubble/.test(t) && await an.locator('.hc-tre li').count() === 3);
+      ok('presentazione: collegare un sito in 3 passi con il codice HUBBLE1- e Impostazioni, Hubble', /Collega un sito in 3 passi/i.test(t) && /HUBBLE1-/.test(t) && /Impostazioni, Hubble/.test(t) && await an.locator('.hc-tre li').count() === 3);
       ok('presentazione: gratis fino a 3 siti e "chiedi più siti", senza prezzi', /Gratis fino a 3 siti/.test(t) && /più siti/i.test(t) && !/€|\beuro\b|prezz|al mese\b|abbonament/i.test(t));
-      ok('presentazione: l\'esempio di Marco e le domande frequenti', /Un lunedì di Marco/.test(t) && await an.locator('details.hc-faq').count() >= 5);
+      ok('presentazione: l\'esempio di Marco (tre momenti) e le domande frequenti', /Un lunedì di Marco/i.test(t) && await an.locator('.hcp-linea li').count() === 3 && await an.locator('details.hc-faq').count() >= 5);
       const imgs = await immagini(an, '.hc-foto img');
       ok('presentazione: quattro schermate della console', imgs.length === 4, imgs.map(x => x[0]));
       ok('presentazione: ogni schermata si carica davvero (larghezza naturale > 0)', imgs.length === 4 && imgs.every(x => x[1] && x[2] > 0), imgs.map(x => [x[0], x[2]]));

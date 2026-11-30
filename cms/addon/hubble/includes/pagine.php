@@ -64,21 +64,23 @@ function hc_testa(): string {
 
 /** Il riquadro: barra della console (se si è entrati), occhiello, titolo, messaggi, contenuto. */
 function hc_riquadro(string $titolo, string $dentro, string $messaggio = '', string $errore = '', bool $largo = false): string {
-    $a = hc_corrente();
-    $barra = '';
-    if ($a) {
-        // 2.45.0: la versione sempre in vista nell'area personale (tecnico e cliente), anche al telefono: la barra va a capo, la versione resta.
-        $barra = '<nav class="hc-barra" aria-label="Console Hubble"><span class="hc-barra-testa"><a href="/hubble/" class="hc-marchio">Hubble</a>'
-            . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">Hubble su plumeCMS ' . h(cms_versione()) . '</span></span>'
-            . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a>'
-            . ($a['ruolo'] === 'tecnico' ? '<a href="/hubble/marchio/">Il tuo marchio</a><a href="/hubble/piu-siti/">Più siti</a>' : '') . '<a href="/hubble/account/">Account</a>'
-            . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
-    }
-    $barra .= $a ? hc_striscia_scadenza($a) : '';
-    return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . $barra . '<article class="pagina-generica hc-art"><span class="occhiello">Hubble</span><h1>' . h($titolo) . '</h1>'
+    return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . hc_barra() . '<article class="pagina-generica hc-art"><span class="occhiello">Hubble</span><h1>' . h($titolo) . '</h1>'
         . ($messaggio !== '' ? '<p class="hc-msg hc-ok" role="status">' . h($messaggio) . '</p>' : '')
         . ($errore !== '' ? '<p class="modulo-errore hc-msg" role="alert">' . h($errore) . '</p>' : '')
         . $dentro . '</article></div>';
+}
+
+/** La barra della console e la striscia della scadenza, per chi è entrato ('' per gli altri). 2.48.0: separata da hc_riquadro per la presentazione. */
+function hc_barra(): string {
+    $a = hc_corrente();
+    if (!$a) return '';
+    // 2.45.0: la versione sempre in vista nell'area personale (tecnico e cliente), anche al telefono: la barra va a capo, la versione resta.
+    $barra = '<nav class="hc-barra" aria-label="Console Hubble"><span class="hc-barra-testa"><a href="/hubble/" class="hc-marchio">Hubble</a>'
+        . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">Hubble su plumeCMS ' . h(cms_versione()) . '</span></span>'
+        . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a>'
+        . ($a['ruolo'] === 'tecnico' ? '<a href="/hubble/marchio/">Il tuo marchio</a><a href="/hubble/piu-siti/">Più siti</a>' : '') . '<a href="/hubble/account/">Account</a>'
+        . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
+    return $barra . hc_striscia_scadenza($a);
 }
 
 /**
@@ -1010,19 +1012,31 @@ function hc_pagina_rapporto(string $sitoId, array $q, bool $post): never {
 /**
  * Una schermata vera della console, da assets/ dell'addon (servita come file statico: il .htaccess del CMS blocca solo il PHP e le
  * cartelle includes, sql e docs degli addon). Larghezza e altezza lette dal file, così la pagina non salta mentre carica. '' se manca.
+ * 2.48.0: $classe in più sulla figura (hcp-vetro: la finestra di vetro; hcp-velo: in bianco e nero con il velo ciano-viola, come .finestra).
  */
-function hc_foto(string $file, string $alt, string $didascalia = '', bool $prima = false): string {
+function hc_foto(string $file, string $alt, string $didascalia = '', bool $prima = false, string $classe = ''): string {
     $f = dirname(__DIR__) . '/assets/' . $file;
     if (!preg_match('/^[a-z0-9-]+\.webp$/', $file) || !is_file($f)) return '';
     $d = @getimagesize($f);
     $wh = $d ? ' width="' . (int)$d[0] . '" height="' . (int)$d[1] . '"' : '';
-    return '<figure class="hc-foto"><img src="' . h(cms_modulo_url('hubble') . '/assets/' . $file . '?v=' . (int)@filemtime($f)) . '" alt="' . h($alt) . '"' . $wh
-        . ($prima ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">' . ($didascalia !== '' ? '<figcaption>' . h($didascalia) . '</figcaption>' : '') . '</figure>';
+    return '<figure class="hc-foto' . ($classe !== '' ? ' ' . h($classe) : '') . '"><span class="hcp-cornice"><img src="' . h(cms_modulo_url('hubble') . '/assets/' . $file . '?v=' . (int)@filemtime($f)) . '" alt="' . h($alt) . '"' . $wh
+        . ($prima ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async"></span>' . ($didascalia !== '' ? '<figcaption>' . h($didascalia) . '</figcaption>' : '') . '</figure>';
+}
+
+/** 2.48.0: il titolo di una sezione della presentazione nella lingua delle aperture: occhiello ciano, titolo con la parte *in evidenza* sfumata. */
+function hcp_titolo(string $id, string $occhiello, string $titolo, string $sotto = ''): string {
+    $t = preg_replace('/\*(.+?)\*/', '<em>$1</em>', h($titolo));
+    return '<header class="hcp-testa"><span class="occhiello">' . h($occhiello) . '</span><h2 id="' . h($id) . '">' . $t . '</h2>'
+        . ($sotto !== '' ? '<p class="hcp-sotto-titolo">' . h($sotto) . '</p>' : '') . '</header>';
 }
 
 /**
  * /hubble/ per chi non è entrato e /hubble/cos-e/ per tutti: cosa fa Hubble, come si collega un sito, quanto costa (gratis fino a 3
- * siti, oltre si chiede: niente prezzi), domande frequenti. Chi è già entrato vede in cima "Vai ai tuoi siti".
+ * siti, oltre si chiede: niente prezzi), domande frequenti. Chi è già entrato vede in cima la barra e "Vai ai tuoi siti".
+ * 2.48.0 (Danilo: "lavoriamo anche all'home page di hubble"): rifatta nella lingua del sito di plumeCMS e delle aperture (tema Cosmo):
+ * fondo blu notte con aloni, occhiello ciano, titoli Space Grotesk maiuscoli con la parte sfumata, la schermata dell'apertura in una
+ * finestra di vetro in bianco e nero con il velo, numeri in evidenza, schermate grandi, meno testo. I colori sono fissati dentro .hcp
+ * (hubble.css), così la pagina resta la stessa con qualunque tema del sito della console. Niente JavaScript.
  */
 function hc_pagina_presentazione(array $q): never {
     $a = hc_corrente();
@@ -1030,22 +1044,23 @@ function hc_pagina_presentazione(array $q): never {
     $pulsanti = $a
         ? '<p class="hc-azioni hc-cta"><a class="btn btn-viola" href="/hubble/">Vai ai tuoi siti</a></p>'
         : '<p class="hc-azioni hc-cta"><a class="btn btn-viola" href="/hubble/registrati/">Crea un account gratuito</a><a class="btn btn-filo" href="/hubble/accedi/">Accedi alla tua area</a></p>';
+    // Cosa fa: dodici voci brevi, un titolo e una riga.
     $cose = [
-        ['Aggiornamenti', 'Vedi che versione ha ogni sito e se ce n\'è una più nuova. L\'aggiornamento automatico della notte installa da solo le versioni nuove, con la copia di sicurezza prima e il ritorno indietro se qualcosa non va.'],
-        ['Sicurezza', 'File del CMS cambiati rispetto a quelli ufficiali, accessi sbagliati al pannello, indirizzi bloccati, amministratori senza il secondo fattore, la cartella di installazione dimenticata sul server.'],
-        ['Sito online', 'Ogni ' . HC_MINUTI_ONLINE . ' minuti la console apre la home di ogni sito. Se resta giù più di ' . HC_MINUTI_GIU . ' minuti ti arriva un\'email, e un\'altra quando torna su.'],
-        ['Certificato HTTPS', 'Una volta al giorno si legge la scadenza del certificato: ti avvisiamo 30 giorni prima e di nuovo 7 giorni prima, prima che i browser mostrino l\'avviso ai visitatori.'],
-        ['Statistiche', 'Le visite di oggi, della settimana e del mese, le pagine più viste e da dove arrivano, se sul sito sono accese le statistiche. Solo numeri sommati.'],
-        ['Motori di ricerca', 'Se il sito è nascosto ai motori di ricerca, se la sitemap risponde, le pagine senza descrizione, i titoli doppi, le immagini senza testo alternativo, gli indirizzi non trovati.'],
-        ['Email quando serve', 'Non devi guardare la console ogni giorno: ti scriviamo quando un aggiornamento non riesce, quando cambiano file del CMS, quando il sito va giù o il certificato sta per scadere.'],
-        ['Il rapporto del mese', 'Un riassunto del mese per il tuo cliente, con il tuo nome e il tuo logo in cima: disponibilità, aggiornamenti, sicurezza, visite. Si stampa, si salva in PDF o parte da solo ogni giorno 1.'],
-        ['Il cliente vede, non tocca', 'Inviti il cliente a vedere il suo sito: vede semafori e numeri, in sola lettura, con il suo account e il secondo fattore.'],
-        ['Solo due comandi', 'Dalla console si può chiedere a un sito solo "Aggiorna ora" e "Chiedi il rapporto". Niente altro arriva al sito: la console non cambia pagine, contenuti o impostazioni.'],
-        ['Pacchetti firmati', 'Il sito installa solo versioni ufficiali con la firma di plumeCMS: un pacchetto con la firma sbagliata o un file cambiato si rifiuta prima di toccare il sito.'],
-        ['Nessun dato dei visitatori', 'Il sito manda solo dati tecnici e numeri. Mai nomi, email, indirizzi IP o messaggi di visitatori, iscritti o clienti.'],
+        ['Aggiornamenti', 'La versione di ogni sito e quella nuova. Di notte si aggiornano da soli, con la copia prima e il ritorno indietro.'],
+        ['Sicurezza', 'File del CMS cambiati, accessi sbagliati, indirizzi bloccati, amministratori senza secondo fattore.'],
+        ['Ogni ' . HC_MINUTI_ONLINE . ' minuti', 'La console apre la home di ogni sito. Giù da più di ' . HC_MINUTI_GIU . ' minuti? Ti scriviamo, e di nuovo quando torna.'],
+        ['Certificato HTTPS', 'La scadenza letta ogni giorno: un avviso 30 giorni prima e uno 7 giorni prima.'],
+        ['Statistiche', 'Visite di oggi, della settimana e del mese, pagine più viste. Solo numeri sommati.'],
+        ['Motori di ricerca', 'Sito nascosto per sbaglio, sitemap, pagine senza descrizione, immagini senza testo alternativo.'],
+        ['Email quando serve', 'Un messaggio per ogni evento, non per ogni controllo: non devi guardare la console ogni giorno.'],
+        ['Il rapporto del mese', 'Con il tuo logo, per il cliente: si stampa, si salva in PDF o parte da solo il giorno 1.'],
+        ['Il cliente vede, non tocca', 'Inviti il cliente: semafori e numeri del suo sito, in sola lettura.'],
+        ['Solo due comandi', 'Dalla console arrivano al sito solo "Aggiorna ora" e "Chiedi il rapporto". Niente altro.'],
+        ['Pacchetti firmati', 'Il sito installa solo versioni ufficiali con la firma di plumeCMS.'],
+        ['Nessun dato dei visitatori', 'Solo dati tecnici e numeri: mai nomi, email, indirizzi IP o messaggi.'],
     ];
     $griglia = '<ul class="hc-cosa">';
-    foreach ($cose as [$t, $d]) $griglia .= '<li><h3>' . h($t) . '</h3><p>' . h($d) . '</p></li>';
+    foreach ($cose as $i => [$t, $d]) $griglia .= '<li><span class="hcp-num" aria-hidden="true">' . sprintf('%02d', $i + 1) . '</span><h3>' . h($t) . '</h3><p>' . h($d) . '</p></li>';
     $griglia .= '</ul>';
     $faq = [
         ['Quanto costa?', 'Fino a ' . $g . ' siti è gratis. Se ti servono più siti, dopo l\'accesso li chiedi dalla console con "Chiedi più siti": ci scrivi quanti ne servono e ti rispondiamo per email.'],
@@ -1058,36 +1073,81 @@ function hc_pagina_presentazione(array $q): never {
     ];
     $domande = '';
     foreach ($faq as [$d, $r]) $domande .= '<details class="hc-faq"><summary>' . h($d) . '</summary><p>' . h($r) . '</p></details>';
+    $numeri = [
+        [(string)HC_MINUTI_ONLINE, 'minuti', 'fra un controllo e l\'altro: sai subito se un sito è giù'],
+        ['6', 'semafori', 'per ogni sito, con un segno e una parola, non solo un colore'],
+        [(string)$g, 'siti gratis', 'per ogni account da tecnico; oltre li chiedi dalla console'],
+        ['1', 'rapporto al mese', 'per ogni cliente, con il tuo logo in cima'],
+    ];
+    $num = '<ul class="hcp-numeri">';
+    foreach ($numeri as [$n, $u, $t]) $num .= '<li><span class="hcp-n"><b>' . h($n) . '</b> ' . h($u) . '</span><span class="hcp-n-testo">' . h($t) . '</span></li>';
+    $num .= '</ul>';
+    $msg = hc_messaggio($q);
 
-    $html = ($a ? '<p class="hc-gia-dentro" role="note">Sei già entrato come <b>' . h((string)$a['nome']) . '</b>. <a class="btn btn-viola" href="/hubble/">Vai ai tuoi siti</a></p>' : '')
-        . '<p class="hc-intro">La console gratuita per chi segue più siti fatti con plumeCMS, anche su hosting diversi. In una pagina vedi aggiornamenti, sicurezza, visite e motori di ricerca di ogni sito, sai subito se un sito è giù o se il certificato sta per scadere, e ti arriva un\'email quando qualcosa non va.</p>'
+    $html = '<div class="hcp">'
+        . ($a ? '<div class="wrap hc-pagina hcp-dentro">' . hc_barra() . '<p class="hc-gia-dentro" role="note">Sei già entrato come <b>' . h((string)$a['nome']) . '</b>. <a class="btn btn-viola" href="/hubble/">Vai ai tuoi siti</a></p></div>' : '')
+        // L'apertura: testo a sinistra, la schermata nella finestra di vetro a destra, con due riquadri di vetro sopra.
+        . '<section class="hcp-hero" aria-labelledby="hcp-titolo"><div class="wrap hcp-hero-griglia"><div class="hcp-hero-testo">'
+        . ($msg !== '' ? '<p class="hc-msg hc-ok" role="status">' . h($msg) . '</p>' : '')
+        . '<span class="occhiello">Hubble &middot; la console dei tuoi siti</span>'
+        . '<h1 id="hcp-titolo">Tutti i tuoi siti, <em>in un solo posto.</em></h1>'
+        . '<p class="hc-intro">La console gratuita per chi segue più siti fatti con plumeCMS, anche su hosting diversi. Aggiornamenti, sicurezza, visite e motori di ricerca di ogni sito in una pagina, e un\'email quando qualcosa non va.</p>'
         . (!$a ? $pulsanti . '<p class="hc-sotto">Gratis fino a ' . $g . ' siti. Ti servono più siti? Li chiedi dalla console, dopo l\'accesso.</p>' : '')
-        . hc_foto('hubble-elenco.webp', 'La console Hubble con tre siti: per ognuno sei semafori (aggiornamenti, sicurezza, online, certificato, motori di ricerca, ultimo rapporto) con un segno e una parola, e sotto il nome le cose da sistemare.', 'I tuoi siti in una pagina: un semaforo con un segno e una parola per ogni cosa da controllare.', true)
-        . '<section class="hc-sez" aria-labelledby="hc-p-cosa"><h2 id="hc-p-cosa">Cosa fa Hubble</h2>' . $griglia . '</section>'
-        . '<section class="hc-sez" aria-labelledby="hc-p-rosso"><h2 id="hc-p-rosso">Quando un sito ha il bordo rosso</h2>'
-        . '<p>Un sito con qualcosa da sistemare ha il bordo rosso (o giallo, se è solo da migliorare) e l\'etichetta "Da sistemare". Sotto il nome trovi le cose più gravi, e nel dettaglio l\'elenco completo: per ognuna la categoria, la gravità e cosa fare, in parole semplici.</p>'
-        . hc_foto('hubble-problemi.webp', 'Il dettaglio di un sito con tre cose da sistemare: due file del CMS cambiati, un aggiornamento non riuscito, un amministratore senza secondo fattore, ognuna con la frase "Cosa fare".', 'Il dettaglio di un sito: ogni problema con cosa fare.')
-        . '</section>'
-        . '<section class="hc-sez hc-storia" aria-labelledby="hc-p-storia"><h2 id="hc-p-storia">Un lunedì di Marco, tecnico con tre siti</h2>'
-        . '<p>Marco cura i siti di una pizzeria, di uno studio dentistico e di una ferramenta. Il lunedì mattina apre Hubble con il caffè: la pizzeria e la ferramenta sono verdi, aggiornate durante la notte. Lo studio dentistico ha il bordo rosso.</p>'
-        . '<p>Sotto il nome legge: "L\'aggiornamento alla versione nuova non è riuscito" e "un amministratore entra senza secondo fattore". Il sito è tornato com\'era da solo, quindi funziona. Marco preme "Aggiorna ora", e scrive alla segretaria dello studio come attivare il secondo fattore.</p>'
-        . '<p>Il giorno 1 del mese il rapporto con il logo di Marco parte da solo verso i tre clienti. Nessuno lo ha chiamato per dire che il sito non andava.</p></section>'
-        . '<section class="hc-sez" aria-labelledby="hc-p-passi"><h2 id="hc-p-passi">Collega un sito in 3 passi</h2><ol class="hc-tre">'
-        . '<li><b>Crea il tuo account</b> e attiva il secondo fattore con un\'app di autenticazione sul telefono.</li>'
-        . '<li><b>Premi "Aggiungi un sito"</b>: la console ti dà un codice che comincia con HUBBLE1-.</li>'
-        . '<li><b>Incolla il codice nel pannello del sito</b>, in Impostazioni, Hubble, e premi "Collega a Hubble". Fra pochi minuti arriva il primo rapporto.</li></ol>'
-        . '<p class="hc-aiuto">Incollare il codice è il consenso di chi gestisce il sito: senza quel passo la console non vede niente.</p></section>'
-        . '<section class="hc-sez" aria-labelledby="hc-p-rap"><h2 id="hc-p-rap">Il rapporto del mese per il tuo cliente</h2>'
-        . '<p>Con il tuo nome e il tuo logo, senza parole tecniche: il cliente vede che il sito è stato seguito, mese per mese.</p>'
-        . hc_foto('hubble-rapporto.webp', 'Il rapporto del mese di un sito con il logo dello studio del tecnico in cima: disponibilità del sito, aggiornamenti, sicurezza e visite.', 'Il rapporto del mese, con il logo del tecnico.')
-        . hc_foto('hubble-sito.webp', 'Il dettaglio di un sito nella console: semafori, i pulsanti Aggiorna ora e Chiedi il rapporto adesso, e i numeri di aggiornamenti e sicurezza.', 'Il dettaglio di un sito, con i soli due comandi della console.')
-        . '</section>'
-        . '<section class="hc-sez" aria-labelledby="hc-p-costo"><h2 id="hc-p-costo">Gratis fino a ' . $g . ' siti</h2>'
-        . '<p>Ogni account da tecnico collega fino a ' . $g . ' siti senza costi. Ti servono più siti? Dopo l\'accesso apri "Più siti" nella console, scrivi quanti ne servono e per che lavoro: ti rispondiamo per email.</p></section>'
-        . '<section class="hc-sez" aria-labelledby="hc-p-faq"><h2 id="hc-p-faq">Domande frequenti</h2>' . $domande . '</section>'
+        . '</div><div class="hcp-scena">'
+        . hc_foto('hubble-elenco.webp', 'La console Hubble con tre siti: per ognuno sei semafori (aggiornamenti, sicurezza, online, certificato, motori di ricerca, ultimo rapporto) con un segno e una parola, e sotto il nome le cose da sistemare.', '', true, 'hcp-vetro hcp-velo')
+        . '<p class="hcp-chip hcp-chip-online" aria-hidden="true"><span class="hcp-punto"></span>Online &middot; ogni ' . HC_MINUTI_ONLINE . ' minuti</p>'
+        . '<p class="hcp-chip hcp-chip-rosso" aria-hidden="true"><span class="hcp-bordino"></span>1 sito da sistemare</p>'
+        . '</div></div></section>'
+        // I numeri in evidenza.
+        . '<section class="hcp-fascia hcp-fascia-numeri" aria-label="Hubble in quattro numeri"><div class="wrap">' . $num . '</div></section>'
+        // Cosa fa.
+        . '<section class="hcp-fascia hc-sez" aria-labelledby="hc-p-cosa"><div class="wrap">' . hcp_titolo('hc-p-cosa', 'La console', 'Cosa fa *Hubble*', 'Dodici cose che non controlli più a mano, sito per sito.') . $griglia . '</div></section>'
+        // Il bordo rosso.
+        . '<section class="hcp-fascia hcp-tinta hc-sez" aria-labelledby="hc-p-rosso"><div class="wrap hcp-due">'
+        . '<div class="hcp-due-testo">' . hcp_titolo('hc-p-rosso', 'Il bordo rosso', 'Quando un sito *ha bisogno di te*')
+        . '<p>Un sito con qualcosa da sistemare ha il bordo rosso, o giallo se è solo da migliorare, e l\'etichetta "Da sistemare". Sotto il nome leggi le cose più gravi; nel dettaglio, tutte.</p>'
+        . '<ul class="hcp-pillole"><li><b>Categoria</b> cosa riguarda</li><li><b>Gravità</b> quanto è urgente</li><li><b>Cosa fare</b> in parole semplici</li></ul></div>'
+        . hc_foto('hubble-problemi.webp', 'Il dettaglio di un sito con tre cose da sistemare: due file del CMS cambiati, un aggiornamento non riuscito, un amministratore senza secondo fattore, ognuna con la frase "Cosa fare".', 'Il dettaglio di un sito: ogni problema con cosa fare.', false, 'hcp-vetro')
+        . '</div></section>'
+        // Un lunedì di Marco: tre momenti su una linea.
+        . '<section class="hcp-fascia hc-sez hc-storia" aria-labelledby="hc-p-storia"><div class="wrap">'
+        . hcp_titolo('hc-p-storia', 'Un esempio', 'Un lunedì di Marco, *tecnico con tre siti*', 'Una pizzeria, uno studio dentistico, una ferramenta.')
+        . '<ol class="hcp-linea">'
+        . '<li><span class="hcp-ora">8:30</span><h3>Il caffè e la console</h3><p>Pizzeria e ferramenta sono verdi, aggiornate durante la notte. Lo studio dentistico ha il bordo rosso.</p></li>'
+        . '<li><span class="hcp-ora">8:32</span><h3>Due righe e un clic</h3><p>"L\'aggiornamento non è riuscito" e "un amministratore entra senza secondo fattore". Il sito è tornato com\'era da solo. Marco preme "Aggiorna ora" e scrive allo studio come attivare il secondo fattore.</p></li>'
+        . '<li><span class="hcp-ora">Giorno 1</span><h3>Il rapporto parte da solo</h3><p>Il rapporto con il logo di Marco arriva ai tre clienti. Nessuno lo ha chiamato per dire che il sito non andava.</p></li>'
+        . '</ol></div></section>'
+        // Tre passi.
+        . '<section class="hcp-fascia hcp-tinta hc-sez" aria-labelledby="hc-p-passi"><div class="wrap">'
+        . hcp_titolo('hc-p-passi', 'Collegare un sito', 'Collega un sito *in 3 passi*')
+        . '<ol class="hc-tre">'
+        . '<li><h3>Crea il tuo account</h3><p>E attiva il secondo fattore con un\'app di autenticazione sul telefono.</p></li>'
+        . '<li><h3>Premi "Aggiungi un sito"</h3><p>La console ti dà un codice che comincia con HUBBLE1-.</p></li>'
+        . '<li><h3>Incollalo nel pannello del sito</h3><p>In Impostazioni, Hubble, e premi "Collega a Hubble". Fra pochi minuti arriva il primo rapporto.</p></li></ol>'
+        . '<p class="hc-aiuto hcp-nota">Incollare il codice è il consenso di chi gestisce il sito: senza quel passo la console non vede niente.</p></div></section>'
+        // Il rapporto del mese: due schermate grandi.
+        . '<section class="hcp-fascia hc-sez" aria-labelledby="hc-p-rap"><div class="wrap">'
+        . hcp_titolo('hc-p-rap', 'Per il tuo cliente', 'Il rapporto del mese, *con il tuo logo*', 'Senza parole tecniche: il cliente vede che il sito è stato seguito, mese per mese.')
+        . '<div class="hcp-foto-due">'
+        . hc_foto('hubble-rapporto.webp', 'Il rapporto del mese di un sito con il logo dello studio del tecnico in cima: disponibilità del sito, aggiornamenti, sicurezza e visite.', 'Il rapporto del mese, con il logo del tecnico.', false, 'hcp-vetro')
+        . hc_foto('hubble-sito.webp', 'Il dettaglio di un sito nella console: semafori, i pulsanti Aggiorna ora e Chiedi il rapporto adesso, e i numeri di aggiornamenti e sicurezza.', 'Il dettaglio di un sito, con i soli due comandi della console.', false, 'hcp-vetro')
+        . '</div></div></section>'
+        // Gratis fino a 3 siti.
+        . '<section class="hcp-fascia hcp-tinta hc-sez" aria-labelledby="hc-p-costo"><div class="wrap"><div class="hcp-gratis">'
+        . '<p class="hcp-gratis-n" aria-hidden="true">' . h((string)$g) . '</p><div>'
+        . hcp_titolo('hc-p-costo', 'Quanto costa', 'Gratis fino a ' . $g . ' siti')
+        . '<p>Ogni account da tecnico collega fino a ' . $g . ' siti senza costi. Ti servono più siti? Dopo l\'accesso apri "Più siti" nella console, scrivi quanti ne servono e per che lavoro: ti rispondiamo per email.</p>'
+        . '</div></div></div></section>'
+        // Domande.
+        . '<section class="hcp-fascia hc-sez" aria-labelledby="hc-p-faq"><div class="wrap hcp-stretta">' . hcp_titolo('hc-p-faq', 'Domande', 'Domande frequenti') . $domande . '</div></section>'
+        // Chiusura.
+        . '<section class="hcp-fascia hcp-fine" aria-labelledby="hc-p-fine"><div class="wrap hcp-stretta">'
+        . hcp_titolo('hc-p-fine', 'Si comincia da qui', 'Il primo sito si collega *in due minuti.*')
         . $pulsanti
-        . '<p class="hc-sotto"><a href="/hubble/informativa/">Informativa sui dati</a> &middot; <a href="/hubble/condizioni/">Condizioni d\'uso</a></p>';
-    hc_html('La console dei tuoi siti', hc_riquadro('Hubble, la console dei tuoi siti', $html, hc_messaggio($q), '', true));
+        . '<p class="hc-sotto"><a href="/hubble/informativa/">Informativa sui dati</a> &middot; <a href="/hubble/condizioni/">Condizioni d\'uso</a></p>'
+        . '</div></section>'
+        . '</div>';
+    hc_html('La console dei tuoi siti', $html);
 }
 
 // ------------------------------------------------------------ Chiedi più siti (2.45.0)
