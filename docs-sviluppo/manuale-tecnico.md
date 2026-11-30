@@ -71,7 +71,7 @@ pagine, gestire il sito) c'è il manuale d'uso, `docs/manuale-uso.md`, con le sc
 58. Hubble, lato sito: collegamento alla console e firma dei pacchetti ufficiali (dalla 2.43.0)
 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0)
 60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
-61. Il CRM interno: l'addon crm, a doppia mandata con la newsletter (dalla 2.49.0)
+61. Il CRM interno: l'addon crm, a doppia mandata con la newsletter (dalla 2.49.0; email, calendario e importazione dalla 2.50.0)
 
 Appendice A. Dove i documenti vecchi non corrispondono al codice
 
@@ -4878,7 +4878,7 @@ spento finché l'amministratore non lo accende da **Impostazioni > Addon**.
 | Area riservata | `membri` | `membri`, `membri_sessioni`, `membri_token` | Accesso membri |
 | Corsi online (richiede `membri`) | `corsi` | `corsi`, `corsi_moduli`, `corsi_lezioni`, avanzamento | Elenco corsi |
 | Copia del sito altrove | `copia-altrove` | `copia_altrove_registro` | (nessuno) |
-| (2.49.0) CRM | `crm` | `crm_fasi`, `crm_aziende`, `crm_persone`, `crm_trattative`, `crm_compiti`, `crm_note`, `crm_promemoria` | (nessuno; capitolo 61. Il CRM Ads Evolution della 2.41.0 è stato tolto nella 2.49.0) |
+| (2.49.0) CRM | `crm` | `crm_fasi`, `crm_aziende`, `crm_persone`, `crm_trattative`, `crm_compiti`, `crm_note`, `crm_promemoria`; dalla 2.50.0 `crm_email`, `crm_calendari`, `crm_importazioni`, `crm_import_voci` | (nessuno; capitolo 61. Il CRM Ads Evolution della 2.41.0 è stato tolto nella 2.49.0) |
 
 Scelte comuni:
 - doppie prenotazioni e posti degli eventi: transazione con `SELECT ... FOR UPDATE` più un indice UNIQUE;
@@ -8709,14 +8709,156 @@ automazioni che partono dal CRM non arrivano a chi non ha dato il consenso (scel
 come un tag, non partono per loro). Le azioni del CRM, invece, valgono anche per chi è dentro un'automazione con l'innesco "si
 disiscrive" (passano per `$soloAzioni`).
 
-### 61.8 Prove
+### 61.8 La 2.50.0 in breve
 
-| Prova | Risultato (2.49.0) |
+Richiesta di Danilo (30 novembre 2026): "procedi con le altre cose del CRM". Quattro parti, tutte dentro l'addon (versione del
+manifesto 1.1.0): email 1:1 con le risposte lette da una casella IMAP (61.9, 61.10), calendario degli appuntamenti (61.11),
+importazione ed esportazione dei contatti (61.12). Pagine nuove `admin-calendario.php` (anche per il commerciale,
+`pannello_ruoli`) e `admin-importa.php` (solo amministratore); la scheda del contatto ha la sezione Email, Oggi il riquadro
+"Risposte da leggere", le Impostazioni del CRM la casella. Il manifesto ha in più la chiave `cron_spesso` (`CRM`: casella,
+promemoria degli appuntamenti, importazioni in corso, ognuno nel suo `try`) e l'evento `sito_percorso` (il feed iCal).
+
+Schema (`crm_tabelle_ok()`, `crm.php:41`, impronta `crm-2`, così un sito 2.49.0 la rifà alla prima pagina del CRM):
+`crm_email`, `crm_calendari`, `crm_importazioni`, `crm_import_voci` (utf8mb4: il testo di un'email ricevuta resta com'è; si
+legano ai contatti per id, mai per email, quindi niente confronti fra collazioni diverse) e colonne nuove sulle tabelle della
+2.49.0 aggiunte con `ALTER TABLE` solo se mancano (`crm.php:206`): `crm_compiti.durata`, `luogo`, `promemoria_min`,
+`promemoria_at`; `crm_persone.non_contattare`.
+
+Nel nucleo una sola funzione nuova: `posta_message_id()` (`includes/posta.php:286`). `posta_smtp()` e
+`consegna_mime_intero()` (SES, Mailgun; `includes/consegna.php:330`, con `function_exists` per la trappola di opcache)
+tengono il Message-ID di chi chiama se è scritto bene (`<locale@dominio>`, solo caratteri ammessi), altrimenti ne fanno uno
+a caso come prima. Con `mail()` il Message-ID di chi chiama passava già. Con Brevo va nel campo `headers` dell'API: se
+Brevo lo rispetta non è provato (la risposta si ritrova comunque dal mittente).
+
+### 61.9 Email 1:1 dalla scheda
+
+`addon/crm/includes/email.php`. `crm_email_manda()` (`:75`):
+- il contatto passa da `crm_persona()` (il commerciale solo i suoi: 404 per gli altri, nelle pagine);
+- `crm_email_puo()` (`:31`): mai a chi è in lista nera (`NL_BLOCCATI`) né a chi ha `non_contattare`; a chi è `solo_crm` sì
+  (corrispondenza commerciale, non marketing). Il campo "Ha chiesto di non essere contattato" sta in Modifica i dati
+  (`crm_persona_salva()`, che scrive una nota quando cambia);
+- oggetto con `posta_nome_pulito()` (via a capo e controlli: niente intestazioni iniettate), 200 caratteri; testo senza
+  caratteri di controllo, 50.000 caratteri, **testo semplice** (Content-Type text/plain): niente pixel, niente link riscritti;
+- mittente fra `crm_email_mittenti()` (`:38`): il mittente del sito (`posta_mittente()`) e i mittenti confermati di Consegna
+  delle email; una chiave che non c'è vale il primo. Nome: il nome visualizzato dell'utente del pannello (`:51`);
+- `Reply-To` verso l'indirizzo della casella (impostazione, se diverso dal mittente); `Message-ID: <crm-CODICE.casuale@dominio>`
+  con CODICE di 24 esadecimali salvato in `crm_email.codice`; con `risposta` (id di un'email ricevuta **dello stesso
+  contatto**) anche `In-Reply-To` e `References`, e quell'email diventa letta;
+- freno: `CRM_EMAIL_ORA_MAX` (300 l'ora in tutto il sito, dal registro della posta, tipo `crm_email`);
+- la riga di `crm_email` si scrive prima dell'invio (esito `invio`), poi `ok` o `errore` con il motivo di `posta_errore()`.
+
+`crm_email_registra()` (`:124`): un'email scritta o ricevuta altrove, a mano (origine `mano`, mai nel futuro).
+`crm_email_da_leggere()` (`:167`): le ricevute non lette dei contatti di cui l'utente è il commerciale (l'amministratore anche
+quelle senza commerciale), per il riquadro di Oggi. Nella scheda (`admin-contatti.php`) le azioni `email`, `email_mano`,
+`letta`, `lette`, tutte dopo il controllo del contatto; "Rispondi" è un link `&risposta=<id>#crm-scrivi` che riempie
+l'oggetto ("Re:" una volta sola). La citazione si chiude solo nella vista (`crm_mime_citazione()`, `mime.php:166`).
+Cronologia: gruppo nuovo `email` ("Email 1:1") in `CRM_CRONOLOGIA_TIPI` e in `crm_cronologia()`.
+
+### 61.10 La casella collegata (IMAP)
+
+Impostazione `crm_imap` (JSON): server, porta, sicurezza (`ssl`, `starttls`, `nessuna`), utente, password cifrata
+(`crm_cifra()`/`crm_decifra()`, `email.php:186`: AES-256-GCM, o secretbox di sodium, chiave da `moduli_segreto()` e
+`CMS_SEGRETO` come Hubble), cartella, indirizzo per le risposte, acceso, e lo stato del giro (`uid`, `uidvalidity`,
+`ultimo_giro`, `esito`, `errore`, `trovate`). `crm_imap_salva()` (`:228`) rifiuta server non validi e password con a capo
+(un comando IMAP iniettato); una password vuota tiene quella di prima; cambiare server, utente o cartella riparte da zero.
+
+Client: `addon/crm/includes/imap.php`, classe `CrmImap` con i socket, senza l'estensione imap. `collega()` (`:27`: ssl:// con il
+controllo del certificato, o STARTTLS), `accedi()` (stringhe fra virgolette o letterali `{n}`), `apri()` con **EXAMINE**
+(sola lettura per il server; nomi accentati in UTF-7 modificato), `cerca()` (UID SEARCH, criteri solo da una lista di
+caratteri), `messaggio()` con `UID FETCH n (UID BODY.PEEK[]<0.1048576>)`. Non esistono metodi per STORE, COPY, MOVE, EXPUNGE.
+Tetti: una riga 2 MB (`CRM_IMAP_RIGA_MAX`), un letterale non più grande di quello chiesto più 64 KB, una risposta 8 MB, tempo
+di attesa 15 secondi (`CMS_CRM_IMAP_ATTESA` nel config per cambiarlo); tutto quello che non torna è una `CrmImapErrore` in
+parole.
+
+Giro: `crm_imap_giro()` (`email.php:279`), dal cron frequente e da "Leggi adesso", con `GET_LOCK` per sito. Al primo giro (o
+con un UIDVALIDITY nuovo) i messaggi degli ultimi `CRM_IMAP_PRIMI_GIORNI` (7) giorni, poi solo gli UID più alti dell'ultimo;
+al massimo `CRM_IMAP_GIRO_MAX` (40) messaggi e `CRM_IMAP_GIRO_SECONDI` (20) secondi. Alla fine riscrive solo i campi del giro
+(le impostazioni cambiate nel frattempo dal pannello restano). `crm_email_ricevuta()` (`:322`): legge il messaggio con
+`crm_mime()`, salta le risposte automatiche e i rimbalzi (`crm_mime_automatica()`, `mime.php:148`), doppioni fuori per
+l'impronta del Message-ID (indice unico), poi cerca il contatto: **1.** il codice `crm-<24 hex>.` in In-Reply-To o References →
+l'email mandata (origine `codice`); **2.** il mittente uguale all'email di un contatto che ha la riga del CRM o ha già avuto
+un'email 1:1 (origine `mittente`, "trovata dal mittente"). Altrimenti il messaggio si ignora (non si salva niente). Gli
+allegati non si salvano: si contano nel testo.
+
+Lettore MIME: `addon/crm/includes/mime.php`. Intestazioni ripiegate (al massimo 400), parole codificate RFC 2047
+(`crm_mime_testo_h()`), multipart fino a `CRM_MIME_PARTI` (60) parti e `CRM_MIME_PROF` (8) livelli, base64 e quoted-printable,
+charset verso UTF-8 (`crm_mime_utf8()`: uno sconosciuto vale Windows-1252, i byte rotti diventano "?"). Tiene la parte text/plain
+o quella HTML ridotta a testo con `posta_testo_da_html()` (via script, stili, immagini). Testo al massimo 100.000 caratteri.
+Tutto si mostra con `h()`.
+
+### 61.11 Calendario, file .ics, link personale, promemoria
+
+`addon/crm/includes/calendario.php`, pagina `admin-calendario.php`. Gli appuntamenti sono i compiti con la scadenza
+(`crm_calendario_eventi()`, `:23`, con `crm_sql_miei()`: il commerciale solo i suoi; l'amministratore filtra "Di chi"); il
+tipo Appuntamento ha il bordo pieno. Vista mese e settimana in una griglia CSS (`.crm-cal-giorni`); sotto 640 px una lista per
+giorno (intestazione e giorni vuoti nascosti, nome del giorno scritto, "+" da 44 px). Il "+" di un giorno apre
+`compiti&nuovo=1&tipo=appuntamento&giorno=AAAA-MM-GG` (promemoria di partenza un'ora prima). Il modulo del compito
+(`admin-compiti.php`) ha durata (`CRM_DURATE`), promemoria (`CRM_PROMEMORIA_SCELTE`: un valore fuori dalla lista vale 0) e
+luogo; `crm_compito_salva()` (`crm.php`) azzera `promemoria_at` quando cambiano scadenza o promemoria.
+
+File .ics: `?ics=<id>` della pagina Calendario, solo se `crm_compito()` lo dà (404 per un altro commerciale);
+`crm_ics_evento()` (`:63`) con UID `crm-compito-<id>@host`, DTSTART e DTEND in UTC, LOCATION, DESCRIPTION con il link al
+pannello e, con il promemoria, un VALARM.
+
+Link personale: `/crm-calendario/<id utente>-<codice>.ics`, servito dall'evento `sito_percorso` (`crm_calendario_feed()`,
+`:132`). Il codice è un HMAC (`crm_calendario_codice()`, `:102`: segreto del sito, `CMS_SEGRETO`, l'utente e la chiave casuale
+della sua riga in `crm_calendari`); niente in chiaro nel database, il link si ricalcola per mostrarlo. "Fai un link nuovo" cambia
+la chiave (il vecchio non vale più), "Togli il link" la svuota. Codice sbagliato, utente che non c'è o non è più amministratore
+o commerciale, link tolto: 404, sempre la stessa risposta. Solo i compiti con `commerciale_id` dell'utente, da 60 giorni fa a un
+anno avanti, al massimo 2000; `Cache-Control: no-store, private`, `X-Robots-Tag: noindex`.
+
+Promemoria: `crm_promemoria_appuntamenti()` (`:159`), dal cron frequente: i compiti aperti con il promemoria quando mancano
+quei minuti (e cominciati da meno di 30 minuti); `UPDATE ... promemoria_at = NOW() WHERE promemoria_at IS NULL` prima di
+mandare (una volta sola), di nuovo NULL se l'invio fallisce.
+
+### 61.12 Importazione ed esportazione
+
+`addon/crm/includes/importa.php`, pagina `admin-importa.php` (solo amministratore). Lettura con i lettori della newsletter
+(`newsletter_csv_righe()`, `newsletter_xlsx_righe()`: DTD rifiutata, zip bomba oltre 40 MB decompressi rifiutata prima di
+aprire, nomi interni controllati); in più 10 MB caricati (`CRM_IMP_FILE_MAX`) e 20.000 righe (`CRM_IMP_RIGHE_MAX`). Il file
+diventa righe JSON nella cartella privata dei contatti (`newsletter_dir_privata()`, nome `crmimp-<id>-<hex>.jsonl`, controllato
+da `crm_imp_file()`), cancellato alla fine dell'importazione.
+
+Passi (stato in `crm_importazioni.stato`): `bozza` → `scelte` (`crm_importa_scelte()`, `:130`: un campo per colonna, l'email
+obbligatoria, con la colonna del consenso la fonte obbligatoria) → `anteprima` (`crm_importa_anteprima()`, `:196`: senza
+scrivere, a blocchi di 500 email, conti e le prime 30 righe con il perché; salva l'impronta delle scelte) → `in_corso`
+(`crm_importa_conferma()`, `:252`: solo dallo stato anteprima e con la stessa impronta) → `finita` (`crm_importa_giro()`,
+`:267`: blocchi di `CRM_IMP_PEZZO` righe in una transazione, `GET_LOCK` per importazione; dalla pagina 8 secondi a richiesta, la
+pagina va avanti da sola con `form[data-crm-continua]` in `crm.js`, e dal cron frequente `crm_importa_giri()`) → `annullata`.
+
+Una riga (`crm_importa_riga()`, `:315`): email non valida, doppia nel file (una voce di questa importazione per lo stesso
+contatto) o in `newsletter_soppressi` → scartata. **Nuova**: `solo_crm`, oppure `attivo` con `opt_in`, `consenso_versione =
+'crm_import'`, la lista principale e una riga di `newsletter_consensi` tipo `crm_import` ("Consenso dichiarato
+nell'importazione del CRM dal file «...», da <utente>. Fonte: ... Valore nel file: ...") solo con un sì nella colonna
+(`crm_imp_si()`) **e** la fonte. Le automazioni non partono (inneschi spenti anche per i tag). **C'era già**: lo stato non si
+tocca mai; nome, cognome, telefono, ruolo, azienda, commerciale solo se vuoti (o tutti con "Sovrascrivi"). Azienda per nome (se
+non c'è si crea), commerciale per email, nome utente o nome visualizzato (`crm_imp_commerciale()`; se non c'è vale quello
+scelto per tutti, con un avviso), fase per nome (`crm_imp_fase()`; con una fase o un titolo nasce una trattativa se la persona
+non ne ha una aperta), note in `crm_note`, tag con `newsletter_tag_aggiungi(..., false)`. Ogni riga lascia una voce in
+`crm_import_voci` con lo stato e le date di aggiornamento dopo la scrittura.
+
+Annullamento (`crm_importa_annulla()`, `:424`, una volta sola): per i contatti **creati** controlla che nessuno li abbia
+toccati (stesso stato e stesse date, nessuna nota dopo la fine, nessun compito, email, evento della newsletter, trattativa
+diversa da quella nata lì o cambiata, storia diversa da importazione, tag e liste) e li toglie con `newsletter_togli_iscritti()`
+(senza l'impronta di soppressione: non sono una cancellazione dei dati chiesta dalla persona), più le loro note, trattative e la
+riga del CRM; le aziende nate lì senza persone, trattative e compiti. Chi c'era già resta com'è.
+
+Esportazione: `crm_esporta_csv()` (`:490`), dall'elenco dei contatti (`&esporta=1` con i filtri), anche per il commerciale (solo
+i suoi, `crm_persone_elenco()` con `limite`). CSV UTF-8 con BOM e punto e virgola; `crm_csv_cella()` (`:484`) mette un
+apostrofo davanti alle celle che cominciano con `=`, `+`, `-`, `@`, tab o a capo (niente formule eseguite dal foglio di calcolo).
+
+### 61.13 Prove
+
+| Prova | Risultato |
 |---|---|
-| `prove/prova-crm.js` (con `prove/crm-interno-cli.php`, `prove/smtp-finto.py`) | 115 su 115, in radice e in cartella |
-| `prove/prova-crm-ads-tolto.js` (sito 2.47.0 con CRM Ads Evolution acceso, aggiornato) | vedi il CHANGELOG |
-| attacchi, gruppo 66 (`prove/attacchi-crm.js`) | vedi il CHANGELOG |
+| `prove/prova-crm.js` (con `prove/crm-interno-cli.php`, `prove/smtp-finto.py`) | 115 su 115, in radice e in cartella (2.49.0 e 2.50.0) |
+| `prove/prova-crm-250.js` (con `prove/imap-finto.py`, `prove/smtp-finto.py`): email, casella, risposte, calendario, link, promemoria, importazione, esportazione, 390 px | 106 su 106 (vedi il CHANGELOG per radice, cartella e sito aggiornato) |
+| attacchi, gruppo 66 (`prove/attacchi-crm.js`) e gruppo 67 (`prove/attacchi-crm-250.js`, server IMAP finto su `SIC_IMAP`, di partenza 9690) | vedi il CHANGELOG |
 
-**Non fatto**: l'importazione dei contatti con i campi del CRM (telefono e azienda si scrivono dalla scheda o da un form), un
-calendario degli appuntamenti, l'email mandata dal CRM a una persona (le email passano dalle campagne e dalle automazioni, con il
-consenso), le visite delle Statistiche nel punteggio (impossibile senza identificare la persona).
+`prove/imap-finto.py <porta> <cartella>`: i messaggi in `<cartella>/INBOX/<uid>.eml`, utente `casella@crm-prova.it` e password
+`Imap-Prova-2026`, `modo.txt` per i guasti (`malformato`, `riga_enorme`, `letterale_enorme`, `lento`, `bye`, `rifiuta`),
+`comandi.log` con ogni comando (la password nascosta): le prove controllano che il CRM usi solo EXAMINE e BODY.PEEK.
+
+**Non fatto o non provato**: un server IMAP vero (provato solo quello finto, senza TLS: ssl:// e STARTTLS non sono provati),
+Brevo che rispetti il Message-ID, i programmi di calendario veri (Google, Apple, Outlook) sul link personale, posta e hosting
+veri; le visite delle Statistiche nel punteggio (impossibile senza identificare la persona).

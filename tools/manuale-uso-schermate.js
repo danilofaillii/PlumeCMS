@@ -38,6 +38,8 @@
 // 2.38.0: il capitolo 27p (Pulizia, una foto): SOLO_CAPITOLI=27p con CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota.
 // 2.39.0: il capitolo 18e (popup costruito con l'editor, due foto) dopo il 18 (che rifà 18-popup e 19-popup-scegli con le carte nuove):
 //   SOLO_CAPITOLI=18,18e su un sito col kit appena installato, TMPDIR vuota.
+// 2.50.0: il capitolo 44 (CRM: Oggi, Trattative, Email, casella, calendario, importazione), sette foto: SOLO_CAPITOLI=44 su un sito col
+//   kit appena installato, con CMS_DIR_MANUALE, POSTA_MANUALE e IMAP_MANUALE=<porta>:<cartella> (prove/imap-finto.py), TMPDIR vuota.
 const { chromium } = require('playwright');
 const pnConferme = require('../prove/conferme-pannello'); // UX 2026-11: conferme del pannello
 const fs = require('fs');
@@ -2561,6 +2563,111 @@ capitoli['27p'] = async () => {
   await vai('pulizia.php');
   await foto('27-pulizia', { clip: { x: 240, y: 56, width: 960, height: 744 }, segni: [{ sel: '#totale .pul-totale', n: 1 }, { sel: '#voce-pacchetti .pul-elenco', n: 2 }, { sel: '#voce-pacchetti .pul-spunta', n: 3 }, { sel: '.pul-fondo button[type=submit]', n: 4 }] });
   pcli('via');
+};
+
+// 2.50.0: il CRM (capitolo 44 del manuale), sette foto: Oggi, Trattative, la sezione Email con la risposta, la casella collegata,
+// il calendario, le colonne dell'importazione e l'anteprima. Su un sito col kit appena installato, con dati d'esempio di uno studio
+// grafico (mai quelli delle prove). Vuole CMS_DIR_MANUALE, POSTA_MANUALE (server di posta finto) e IMAP_MANUALE=<porta>:<cartella>
+// (prove/imap-finto.py). Da solo: SOLO_CAPITOLI=44, TMPDIR vuota. Nella foto della casella i campi mostrano un server vero
+// (mail.studiorossi.it, 993, SSL/TLS) al posto di quello finto della prova, come le pagine di prova sostituite nella foto 41-menu.
+capitoli['44'] = async () => {
+  const DIRM = process.env.CMS_DIR_MANUALE || '';
+  const [pp, pc] = (process.env.POSTA_MANUALE || '').split(':');
+  const [ip, ic] = (process.env.IMAP_MANUALE || '').split(':');
+  if (!DIRM || !pp || !ip) { console.log('44: saltato (servono CMS_DIR_MANUALE, POSTA_MANUALE e IMAP_MANUALE)'); return; }
+  const cp = require('child_process');
+  const cli = (...a) => { const o = cp.execFileSync('php', [path.join(__dirname, '..', 'prove', 'crm-interno-cli.php'), DIRM, ...a.map(String)], { encoding: 'utf8' }); try { return JSON.parse(o.trim().split('\n').pop()); } catch (e) { return o; } };
+  const uno = q => { const r = cli('sql', q); return Array.isArray(r) && r[0] ? Object.values(r[0])[0] : null; };
+  const invia = async (sel) => { await Promise.all([p.waitForNavigation(), p.click(sel)]); await dorme(300); };
+  cli('accendi'); cli('smtp', pp);
+  fs.mkdirSync(path.join(ic, 'INBOX'), { recursive: true });
+  fs.writeFileSync(path.join(ic, 'credenziali.txt'), 'info@studiorossi.it Casella-Studio-2026');
+  const marco = cli('utente', 'marco', 'commerciale', 'Commerciale-Studio-2026');
+  cli('sql', "UPDATE {p}users SET display_name = 'Marco Bianchi', email = 'marco@studiorossi.it' WHERE id = " + marco);
+  cli('sql', "UPDATE {p}users SET display_name = 'Giulia Rossi' WHERE id = 1");
+  // Le persone, le aziende, le trattative e i compiti di uno studio grafico.
+  const persone = [['anna.verdi@fioreriaverdi.it', 'Anna', 'Verdi', '333 412 7781', 'Fioreria Verdi', 'titolare'], ['luca.ferri@ferriarredi.it', 'Luca', 'Ferri', '347 220 1934', 'Ferri Arredi', 'responsabile marketing'],
+    ['sara.gallo@pasticceriagallo.it', 'Sara', 'Gallo', '328 991 0457', 'Pasticceria Gallo', 'titolare'], ['paolo.conti@studioconti.it', 'Paolo', 'Conti', '340 118 6620', 'Studio Conti', 'avvocato'],
+    ['elena.marchi@marchiviaggi.it', 'Elena', 'Marchi', '335 774 2290', 'Marchi Viaggi', 'amministratrice']];
+  const id = {};
+  for (const [email, nome, cognome, tel, az, ruolo] of persone) {
+    cli('sql', `INSERT INTO {p}crm_aziende (nome, commerciale_id, creato, aggiornato) VALUES ('${az}', ${marco}, NOW(), NOW())`);
+    const a = +uno(`SELECT MAX(id) FROM {p}crm_aziende WHERE nome = '${az}'`);
+    cli('sql', `INSERT IGNORE INTO {p}newsletter_iscritti (email, nome, cognome, stato, fonte, creato, aggiornato) VALUES ('${email}', '${nome}', '${cognome}', 'solo_crm', 'crm', NOW(), NOW())`);
+    id[nome] = +uno(`SELECT id FROM {p}newsletter_iscritti WHERE email = '${email}'`);
+    cli('sql', `INSERT INTO {p}crm_persone (contatto_id, telefono, ruolo, azienda_id, commerciale_id, creato, aggiornato) VALUES (${id[nome]}, '${tel}', '${ruolo}', ${a}, ${marco}, NOW(), NOW()) ON DUPLICATE KEY UPDATE commerciale_id = ${marco}`);
+  }
+  const fasi = cli('sql', 'SELECT id, nome FROM {p}crm_fasi ORDER BY ordine');
+  const fase = n => fasi.find(f => f.nome === n).id;
+  for (const [t, chi, f, v] of [['Sito nuovo per la fioreria', 'Anna', 'Contattato', 2400], ['Catalogo online', 'Luca', 'Proposta inviata', 5800], ['Logo e biglietti da visita', 'Sara', 'Nuovo contatto', 650], ['Sito dello studio', 'Paolo', 'Trattativa', 3200], ['Newsletter per i viaggi', 'Elena', 'Proposta inviata', 1500]])
+    cli('sql', `INSERT INTO {p}crm_trattative (titolo, contatto_id, valore, chiusura, commerciale_id, fase_id, creato, aggiornato) VALUES ('${t}', ${id[chi]}, ${v}, DATE_ADD(CURDATE(), INTERVAL 20 DAY), ${marco}, ${fase(f)}, NOW(), NOW())`);
+  for (const [t, chi, tipo, quando] of [['Chiamare per il preventivo', 'Anna', 'chiama', 'DATE_SUB(NOW(), INTERVAL 1 DAY)'], ['Mandare il catalogo di prova', 'Luca', 'scrivi', "CONCAT(CURDATE(), ' 11:00:00')"], ['Sentire Sara per il logo', 'Sara', 'chiama', "CONCAT(CURDATE(), ' 15:30:00')"]])
+    cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, creato, aggiornato) VALUES ('${tipo}', '${t}', ${id[chi]}, ${marco}, ${quando}, NOW(), NOW())`);
+  // La casella collegata.
+  await addonPag('crm', 'impostazioni');
+  await p.fill('#crm-im-host', '127.0.0.1'); await p.fill('#crm-im-porta', ip); await p.selectOption('#crm-im-sic', 'nessuna');
+  await p.fill('#crm-im-ut', 'info@studiorossi.it'); await p.fill('#crm-im-pw', 'Casella-Studio-2026'); await p.check('input[name=acceso]');
+  await invia('#crm-casella button:has-text("Salva e prova")');
+  if (!/Collegata/.test(await flash())) throw new Error('44: la casella non si collega: ' + await flash());
+  await p.evaluate(() => { document.querySelector('#crm-im-host').value = 'mail.studiorossi.it'; document.querySelector('#crm-im-porta').value = '993'; document.querySelector('#crm-im-sic').value = 'ssl'; document.querySelectorAll('.flash').forEach(x => x.remove()); });
+  const cas = await p.locator('#crm-casella').boundingBox();
+  cas.y += await p.evaluate(() => scrollY);
+  await foto('44-casella', { clip: { x: 240, y: cas.y - 8, width: 960, height: Math.min(cas.height + 16, 760) }, segni: [{ sel: '#crm-casella .crm-campi', n: 1 }, { sel: '#crm-casella form.crm-modulo button[type=submit]', n: 2 }, { sel: 'button[value=casella_prova]', n: 3 }] });
+  // Marco scrive ad Anna, Anna risponde.
+  await addonPag('crm', 'contatti&id=' + id.Anna);
+  await p.click('#crm-scrivi summary');
+  await p.fill('#crm-em-ogg', 'La proposta per il sito nuovo');
+  await p.fill('#crm-em-testo', 'Buongiorno Anna,\nle mando la proposta per il sito della fioreria, con le tre pagine di cui abbiamo parlato.\n\n--\nGiulia Rossi\nStudio Rossi');
+  await invia('#crm-scrivi button[type=submit]');
+  const mid = uno(`SELECT message_id FROM {p}crm_email WHERE contatto_id = ${id.Anna} ORDER BY id DESC LIMIT 1`);
+  fs.mkdirSync(path.join(ic, 'INBOX'), { recursive: true });
+  fs.writeFileSync(path.join(ic, 'INBOX', '1.eml'), ['From: Anna Verdi <anna.verdi@fioreriaverdi.it>', 'To: info@studiorossi.it', 'Subject: Re: La proposta per il sito nuovo', 'Date: ' + new Date().toUTCString(), 'Message-ID: <a1-' + Date.now() + '@fioreriaverdi.it>',
+    'In-Reply-To: ' + mid, 'References: ' + mid, 'Content-Type: text/plain; charset=utf-8', '', 'Buongiorno Giulia,\r\nla proposta mi piace. Possiamo sentirci giovedì mattina per i colori?\r\n\r\nGrazie,\r\nAnna\r\n\r\nIl giorno oggi, Giulia Rossi ha scritto:\r\n> le mando la proposta per il sito della fioreria'].join('\r\n'));
+  cli('imap-giro');
+  await addonPag('crm', 'contatti&id=' + id.Anna);
+  await p.locator('#crm-email').scrollIntoViewIfNeeded();
+  const em = await p.locator('#crm-email').boundingBox();
+  const sy = await p.evaluate(() => scrollY);
+  await p.evaluate(() => scrollTo(0, 0));
+  await foto('44-email', { clip: { x: 240, y: em.y + sy - 8, width: 960, height: Math.min(em.height + 16, 620) }, segni: [{ sel: '#crm-scrivi summary', n: 1 }, { sel: '#crm-email .crm-da-leggere summary', n: 2 }, { sel: '#crm-email .crm-da-leggere .crm-email-azioni', n: 3 }] });
+  // Oggi, come lo vede Marco (un'altra finestra, il suo accesso).
+  const ctxM = await p.context().browser().newContext({ viewport: { width: 1200, height: 800 }, locale: 'it-IT', timezoneId: 'Europe/Rome', deviceScaleFactor: 1 });
+  const pm = await ctxM.newPage();
+  await pm.goto(B + '/admin/login.php'); await pm.fill('#username', 'marco'); await pm.fill('#password', 'Commerciale-Studio-2026');
+  await Promise.all([pm.waitForNavigation(), pm.click('button[type=submit]')]);
+  await pm.goto(B + '/admin/addon-pagina.php?a=crm&p=oggi', { waitUntil: 'networkidle' }); await dorme(300);
+  const vero = p; p = pm;
+  await foto('44-oggi', { clip: { x: 240, y: 56, width: 960, height: 700 }, segni: [{ sel: '#crm-oggi .crm-numeri', n: 1 }, { sel: '#crm-oggi .crm-compito .crm-chiudi', n: 2 }, { sel: '#crm-risposte h3', n: 3 }] });
+  await pm.goto(B + '/admin/addon-pagina.php?a=crm&p=trattative', { waitUntil: 'networkidle' }); await dorme(300);
+  await foto('44-trattative', { clip: { x: 240, y: 56, width: 960, height: 600 }, segni: [{ sel: '.crm-colonna h3', n: 1 }, { sel: '.crm-carta', n: 2 }] });
+  p = vero; await ctxM.close();
+  // Il calendario: un sopralluogo giovedì alle 10:30, creato dal "+" del giorno.
+  const d = new Date(); const giov = new Date(d.getFullYear(), d.getMonth(), d.getDate() + ((4 - d.getDay() + 7) % 7 || 7));
+  const g = giov.getFullYear() + '-' + String(giov.getMonth() + 1).padStart(2, '0') + '-' + String(giov.getDate()).padStart(2, '0');
+  await addonPag('crm', 'calendario&vista=settimana&data=' + g);
+  await invia(`.crm-giorno[data-giorno="${g}"] .crm-aggiungi`);
+  await p.fill('#crm-kti', 'Sopralluogo in negozio'); await p.selectOption('#crm-kp', String(id.Anna)); await p.fill('#crm-ko', '10:30');
+  await p.selectOption('#crm-kdu', '90'); await p.fill('#crm-klu', 'Via Roma 12, Bologna'); await p.selectOption('#crm-kpr', '15'); await p.selectOption('#crm-kcomm', String(marco));
+  await invia('#crm-nuovo-compito button[type=submit]');
+  cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, durata, luogo, creato, aggiornato) VALUES ('appuntamento', 'Presentazione del catalogo', ${id.Luca}, ${marco}, DATE_ADD('${g} 15:00:00', INTERVAL -1 DAY), 60, 'In videochiamata', NOW(), NOW()), ('chiama', 'Richiamare Paolo', ${id.Paolo}, ${marco}, DATE_ADD('${g} 09:30:00', INTERVAL 1 DAY), 30, '', NOW(), NOW())`);
+  await addonPag('crm', 'calendario&vista=settimana&data=' + g);
+  await foto('44-calendario', { clip: { x: 240, y: 56, width: 960, height: 560 }, segni: [{ sel: '.crm-cal-vai', n: 1 }, { sel: `.crm-giorno[data-giorno="${g}"] .crm-aggiungi`, n: 2, lato: 'destra' }, { sel: `.crm-giorno[data-giorno="${g}"] .crm-ev-appuntamento`, n: 3 }] });
+  // L'importazione: i contatti della fiera.
+  const csv = path.join(require('os').tmpdir(), 'contatti-fiera.csv');
+  fs.writeFileSync(csv, 'Email;Nome;Cognome;Telefono;Azienda;Ruolo;Commerciale;Consenso;Note\r\n'
+    + 'marta.riva@rivacalzature.it;Marta;Riva;331 220 4410;Riva Calzature;titolare;marco;sì;Vuole rifare il sito in primavera\r\n'
+    + 'giorgio.sala@salaottica.it;Giorgio;Sala;348 771 2093;Sala Ottica;titolare;marco;no;Interessato ai volantini\r\n'
+    + 'anna.verdi@fioreriaverdi.it;Anna;Verdi;333 412 7781;Fioreria Verdi;titolare;marco;sì;\r\n'
+    + 'chiara.neri@neriyoga.it;Chiara;Neri;;Neri Yoga;insegnante;;sì;Corsi online\r\n'
+    + 'indirizzo-sbagliato;Mario;;;;;;;\r\n');
+  await addonPag('crm', 'importa');
+  await p.setInputFiles('#crm-imp-file', csv);
+  await invia('#crm-imp-carica button[type=submit]');
+  await p.fill('#crm-imp-fonte', 'modulo di carta firmato alla fiera di ottobre');
+  await p.selectOption('#crm-imp-comm', String(marco));
+  await foto('44-importa', { clip: { x: 240, y: 56, width: 960, height: 744 }, segni: [{ sel: '#crm-imp-colonne table', n: 1 }, { sel: '#crm-imp-colonne fieldset', n: 2 }] });
+  await invia('#crm-imp-colonne button[type=submit]');
+  await foto('44-anteprima', { clip: { x: 240, y: 56, width: 960, height: 744 }, segni: [{ sel: '#crm-imp-anteprima .crm-numeri', n: 1 }, { sel: '#crm-imp-righe', n: 2 }, { sel: '#crm-imp-anteprima button[value=conferma]', n: 3 }] });
 };
 
 module.exports = { capitoli };

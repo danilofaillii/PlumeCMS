@@ -6864,7 +6864,8 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 **A cosa serve.** Seguire le persone che possono diventare clienti: chi sono, a che punto è la trattativa, chi deve
 richiamarle e quando. Il CRM lavora con la newsletter: **le persone sono le stesse** (un contatto del CRM è un contatto
 della newsletter, con gli stessi dati, tag e cronologia), le campagne fanno nascere compiti e trattative, e le trattative
-fanno partire le automazioni.
+fanno partire le automazioni. Dalla 2.50.0 scrivi ai contatti dalla loro scheda e leggi lì le risposte, segui gli appuntamenti
+in un calendario e porti nel CRM i contatti di un file.
 
 **La regola del consenso.** Una persona che crei nel CRM **non riceve nessuna newsletter** finché non dà il consenso: lo
 dà iscrivendosi da un form del sito (con la conferma dall'email, se il form la chiede), oppure lo registri tu, a mano, se
@@ -6872,7 +6873,7 @@ te l'ha dato a voce o per iscritto, scrivendo **come** l'ha dato. Nella scheda c
 newsletter o no. Chi si è disiscritto non si riscrive dal CRM: può farlo solo lui, dal modulo del sito.
 
 Accendi l'addon in **Impostazioni > Addon** (capitolo 31): nel menu compare **CRM**, con Oggi, Contatti, Aziende,
-Trattative, Compiti e Impostazioni del CRM.
+Trattative, Compiti, Calendario, Importa contatti e Impostazioni del CRM.
 
 **Il commerciale.** In **Utenti** puoi creare un accesso con il ruolo **Commerciale**: entra direttamente nel CRM e vede
 solo i suoi contatti, le sue aziende, le sue trattative e i suoi compiti. Non vede la newsletter, le pagine, gli utenti e le
@@ -6894,6 +6895,12 @@ Marco lavora per uno studio grafico. Alle 8 gli arriva l'email **I tuoi compiti 
    **Proposta inviata** (trascinandola, oppure con **Sposta in** e **Sposta**).
 6. Crea il compito per venerdì: nella scheda, **Compiti aperti > Nuovo compito**, tipo **Chiamata**, "Sentire Anna per la
    proposta", il giorno e l'ora, **Crea il compito**.
+
+![CRM > Oggi: i compiti di oggi, lo scaduto bordato di rosso, le risposte da leggere](immagini/manuale-uso/44-oggi.jpg)
+
+1. **I miei compiti di oggi** con i numeri: di oggi, scaduti, trattative aperte, euro in trattativa.
+2. Ogni compito con l'esito e **Fatto**.
+3. **Risposte da leggere**: le email arrivate dai tuoi contatti (dalla 2.50.0).
 
 Il compito di venerdì comparirà nell'email di venerdì mattina. Marco usa il CRM anche dal telefono: scheda, compiti e
 pulsante **Fatto** sono pensati per il dito.
@@ -6931,6 +6938,11 @@ Trattativa, Vinta, Persa**. Ogni scheda dice titolo, persona, azienda, valore e 
   tastiera).
 - Quando la porti in **Persa** il CRM chiede **perché**: senza il motivo non si sposta. Il motivo resta nella cronologia.
 - Vinte e perse restano nelle colonne per 90 giorni.
+
+![Le trattative a colonne](immagini/manuale-uso/44-trattative.jpg)
+
+1. Una colonna per fase, con quante trattative e il loro valore.
+2. Una trattativa: trascinala, oppure usa **Sposta in** e **Sposta**.
 - Le fasi si cambiano in **Impostazioni del CRM > Le fasi delle trattative**: nome, ordine (Su, Giù), tipo (In corso, Vinta,
   Persa). Una fase con delle trattative non si toglie.
 
@@ -6974,6 +6986,131 @@ chiude con un esito**.
 trattativa aperta, valore delle trattative aperte. Per esempio "iscritti con una trattativa in Proposta inviata", per
 mandare solo a loro una campagna.
 
+### Scrivere un'email a un contatto e leggere la risposta
+
+Dalla 2.50.0 scrivi a una persona direttamente dalla sua scheda, e la sua risposta torna nella scheda. È un'email solo per
+lei, con il tuo nome: **non è una newsletter**, quindi parte anche a chi non è iscritto (è corrispondenza di lavoro). Non parte
+mai a chi è in lista nera (si è disiscritto, il suo indirizzo rimbalza, ha segnalato spam) né a chi ha chiesto di non essere
+contattato: in quel caso la scheda lo dice e il modulo non c'è. L'email parte in testo semplice, senza immagini e senza link
+che contano i clic.
+
+**Esempio: Marco manda la proposta ad Anna e legge la sua risposta.**
+
+1. Apre la scheda di Anna e, nella sezione **Email**, tocca **Scrivi un'email**.
+2. In **Da** c'è il suo nome con l'indirizzo del sito (o un altro indirizzo confermato in Consegna delle email). Scrive
+   l'**Oggetto** "La proposta per il sito nuovo" e il **Testo**: il saluto e la firma ci sono già.
+3. Preme **Manda l'email**. L'email compare sotto, con la scritta "Mandata dal CRM", e nella cronologia.
+4. Anna risponde dal suo programma di posta. Al giro dopo (pochi minuti, se la casella è collegata: vedi sotto) a Marco
+   compare in **CRM > Oggi** il riquadro **Risposte da leggere**; nella scheda la risposta ha la scritta **da leggere**.
+5. Marco tocca la risposta: legge il testo nuovo; il messaggio citato sotto si apre con **Mostra il messaggio citato**.
+6. Tocca **Rispondi**: il modulo si apre con "Re:" nell'oggetto. Scrive e preme **Manda l'email**: la risposta parte collegata
+   alla sua (il programma di posta di Anna la mette nella stessa conversazione) e la sua email diventa letta.
+
+![La sezione Email della scheda: la risposta da leggere, Rispondi e Segna come letta](immagini/manuale-uso/44-email.jpg)
+
+1. **Scrivi un'email** e **Registra un'email a mano**.
+2. Una risposta **da leggere**, con il bordo colorato.
+3. **Rispondi** e **Segna come letta**.
+
+**Registra un'email a mano.** Se la casella non è collegata, o hai scritto da un altro programma, apri **Registra un'email a
+mano**, scegli se è **Ricevuta** o **Mandata**, il giorno, l'ora, l'oggetto, incolla il testo e premi **Registra l'email**.
+
+**Non vuole essere contattato.** In **Modifica i dati** spunta **Ha chiesto di non essere contattato**: dal CRM non partono più
+email verso quella persona, e la cronologia lo ricorda.
+
+### Collegare la casella di posta (solo l'amministratore)
+
+Perché le risposte arrivino da sole nel CRM, collega la casella dove arrivano (di solito quella dell'indirizzo del sito).
+
+1. **CRM > Impostazioni del CRM**, riquadro **La casella di posta per le risposte**.
+2. Scrivi **Server della posta in arrivo** (per esempio mail.tuosito.it), **Porta** 993, **Sicurezza** SSL/TLS, **Utente**
+   (di solito l'indirizzo intero) e **Password**. Su cPanel li trovi in Account email, Connetti dispositivi.
+3. Se le risposte arrivano a un indirizzo diverso dal mittente, scrivilo in **Indirizzo per le risposte**: finisce nel "Rispondi
+   a" delle email del CRM.
+4. Spunta **Leggi le risposte da questa casella** e premi **Salva e prova la casella**. In alto deve comparire **Collegata: la
+   cartella «INBOX» ha ... messaggi**. Se c'è un errore, il messaggio dice cosa controllare.
+5. Da qui il CRM legge la casella da solo a ogni giro del cron (ogni pochi minuti); **Leggi adesso** la legge subito.
+
+![La casella di posta collegata nelle impostazioni del CRM](immagini/manuale-uso/44-casella.jpg)
+
+1. I dati della casella (la password si salva cifrata e non si rilegge).
+2. **Leggi le risposte da questa casella** e **Salva e prova la casella**.
+3. **Prova la connessione**, **Leggi adesso**, **Scollega la casella**.
+
+Da sapere:
+- Il CRM legge la casella **in sola lettura**: non cancella, non sposta e non segna come letto niente. Le email restano dove sono.
+- Al primo collegamento legge i messaggi degli ultimi 7 giorni, poi solo quelli nuovi.
+- Entrano nel CRM solo le risposte alle sue email e le email che arrivano da un contatto del CRM ("trovata dal mittente"). Le
+  risposte automatiche ("fuori sede") e le email non consegnate si saltano; gli allegati restano nella casella.
+
+### Il calendario degli appuntamenti
+
+**CRM > Calendario** mostra i tuoi appuntamenti e i compiti con l'ora, in un mese o in una settimana. Il commerciale vede solo
+i suoi; l'amministratore sceglie **Di chi**. Al telefono il calendario diventa una lista giorno per giorno.
+
+**Esempio: un sopralluogo giovedì alle 10:30.**
+
+1. **CRM > Calendario**: tocca **+** sul giorno giovedì (o **+ Nuovo appuntamento**).
+2. Si apre **Nuovo appuntamento** con il giorno già scelto. Scrivi **Che cosa** "Sopralluogo in negozio", scegli la **Persona**,
+   l'**Ora** 10:30, la **Durata** (per esempio Un'ora e mezza), **Dove** "Via Roma 12, Bologna" e il **Promemoria per email**
+   (per esempio 15 minuti prima).
+3. Premi **Crea l'appuntamento**. Nella sua scheda c'è **Scarica per il calendario (.ics)**: aprendo il file, il telefono o il
+   computer lo mette nel suo calendario.
+4. Nel calendario l'appuntamento sta nel suo giorno con l'ora; toccandolo si apre la sua scheda. 15 minuti prima arriva
+   l'email di promemoria.
+
+![Il calendario del CRM, vista settimana](immagini/manuale-uso/44-calendario.jpg)
+
+1. **Mese** e **Settimana**; **Settimana prima**, **Oggi**, **Settimana dopo**.
+2. **+** su un giorno: un appuntamento nuovo quel giorno.
+3. L'appuntamento, con l'ora, la persona e il luogo.
+
+**Il tuo calendario su Google, Apple o Outlook.** In fondo alla pagina, **Crea il mio link del calendario**, poi **Copia il
+link** e aggiungilo nel programma del calendario (i passi per Google Calendar, iPhone e Outlook sono in **Come lo aggiungo al
+mio calendario**). Il programma rilegge il link da solo, di solito ogni qualche ora, e mostra solo i tuoi appuntamenti. Il link
+è segreto: se pensi che l'abbia qualcun altro, **Fai un link nuovo** (quello vecchio smette di valere) o **Togli il link**.
+
+### Importare i contatti da un file (solo l'amministratore)
+
+**CRM > Importa** porta nel CRM i contatti di un file CSV (anche esportato da un altro programma) o Excel (.xlsx): una riga con i
+nomi delle colonne e un contatto per riga, fino a 20.000 righe.
+
+**Esempio: i contatti raccolti alla fiera.**
+
+1. **CRM > Importa**, scegli il file e premi **Carica e scegli le colonne**.
+2. Per ogni colonna del file controlla il campo del CRM: Email (obbligatoria), Nome, Cognome, Telefono, Azienda, Ruolo,
+   Commerciale (la sua email o il nome utente), Fase della trattativa, Titolo della trattativa, Note, Tag, Consenso. I nomi più
+   comuni sono già abbinati.
+3. In **Le scelte**: cosa fare con chi è già nel CRM (**Completa solo i campi vuoti** o **Sovrascrivi**), il **Commerciale** per
+   le righe che non lo dicono e, se hai la colonna del consenso, **Come hanno dato il consenso** (per esempio "modulo di carta
+   firmato alla fiera di ottobre").
+4. Premi **Avanti: guarda l'anteprima**. **Non è stato scritto ancora niente**: vedi quanti contatti sono nuovi, quanti da
+   aggiornare, quanti scartati e perché (email non valida, doppia nel file, persona che ha chiesto la cancellazione dei suoi
+   dati), e gli avvisi (un commerciale o una fase che non ci sono).
+5. Se va bene, **Conferma e importa**. La pagina va avanti da sola e alla fine mostra il **resoconto**.
+
+![Le colonne del file e le scelte](immagini/manuale-uso/44-importa.jpg)
+
+1. La colonna del file, gli esempi, il campo del CRM.
+2. Le scelte: doppioni, commerciale, fonte del consenso.
+
+![L'anteprima: ancora non è stato scritto niente](immagini/manuale-uso/44-anteprima.jpg)
+
+1. I numeri: nuovi, da aggiornare, scartati, iscritti.
+2. Riga per riga cosa succede e perché.
+3. **Conferma e importa**.
+
+La regola del consenso vale anche qui: chi entra dal file è **solo nel CRM**, a meno che il file dica "sì" nella colonna del
+consenso **e** tu scriva come l'ha dato (resta nel registro dei consensi). Chi era già fra i contatti **non cambia mai** il suo
+stato: chi si è disiscritto resta disiscritto. Le automazioni "Si iscrive" non partono per un'importazione.
+
+**Annullare.** Nel resoconto c'è **Annulla l'importazione**: toglie i contatti nuovi di quell'importazione che nessuno ha toccato
+dopo (nessuna nota, compito, email o trattativa spostata), con le aziende e le trattative nate lì. I contatti che c'erano già
+restano come sono. Si annulla una volta sola.
+
+**Esportare.** In **CRM > Contatti**, sotto i filtri, **Esporta in CSV** scarica i contatti che vedi (con i filtri scelti) in un
+file che si apre con Excel o LibreOffice. Il commerciale esporta solo i suoi.
+
 ### Checklist
 
 - [ ] L'addon CRM è acceso e nel menu c'è **CRM**.
@@ -6982,6 +7119,9 @@ mandare solo a loro una campagna.
 - [ ] Le fasi delle trattative sono quelle del tuo lavoro.
 - [ ] Il cron del sito gira (Log cron): serve per l'email del mattino e per le automazioni.
 - [ ] Nel registro di un'automazione che parte dal CRM entrano solo persone iscritte.
+- [ ] Se usi le email dal CRM, la casella di posta è collegata e **Prova la connessione** dice "Collegata".
+- [ ] Ogni commerciale ha aggiunto il suo link del calendario al telefono, se gli serve.
+- [ ] Prima di ogni importazione hai guardato l'anteprima; il consenso è abbinato solo se il file lo dice davvero, con la fonte.
 
 Il capitolo 42 non c'è più: era l'addon CRM Ads Evolution, tolto nella 2.49.0. Sui siti che lo avevano l'aggiornamento lo
 spegne e toglie i suoi dati; i form ora possono finire in questo CRM.
