@@ -23,8 +23,8 @@ Una parola sui nomi. **Il pannello** è la parte riservata, dove lavori tu. **Il
 **Pubblicare** vuol dire rendere visibile sul sito quello che hai preparato nel pannello.
 
 Il manuale ha due parti. La **prima** (capitoli 1-30) è il CMS di sempre: c'è su ogni sito. La **seconda**
-(capitoli 31-42) racconta gli **addon**, le funzioni in più che accendi solo se ti servono: prenotazioni, eventi,
-recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari. Tutte e due stanno nello stesso PDF,
+(capitoli 31-44; il 42 non c'è più) racconta gli **addon**, le funzioni in più che accendi solo se ti servono: prenotazioni, eventi,
+recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, il CRM. Tutte e due stanno nello stesso PDF,
 `manuale-uso.pdf`.
 
 Questo manuale racconta come si usa plumeCMS. Per costruire un tema c'è il manuale dei temi. Per installarlo c'è il file
@@ -4468,8 +4468,10 @@ gli serve, e il pannello resta semplice.
 | 39 | Copia del sito altrove | tutti |
 | 40 | Test e questionari | coach, studi, scuole, chi vuole far conoscere un servizio con un test |
 | 41 | AI collegate | chi usa un'AI e vuole che legga il sito, faccia l'audit SEO e prepari bozze |
-| 42 | CRM Ads Evolution | chi usa il CRM Ads Evolution e vuole i contatti dei form del sito già lì |
 | 43 | Hubble, la console dei siti | chi segue più siti: si usa su hubble.plumecms.it, non si accende sul proprio sito |
+| 44 | CRM | chi segue clienti e trattative, da solo o con dei commerciali, insieme alla newsletter |
+
+Il capitolo 42 (CRM Ads Evolution) è stato tolto con la 2.49.0: il numero resta vuoto, così i rimandi agli altri capitoli non cambiano.
 
 **È una beta.** La 2.0.0 è la prima versione con gli addon: sono provati (nel browser, contro gli attacchi,
 nell'installazione e nell'aggiornamento), ma non ancora su tanti siti veri. Ogni capitolo dice anche **cosa non c'è
@@ -6462,129 +6464,6 @@ ChatGPT veri su un sito vero: se un passo non va come scritto qui, segnalalo.
 
 ---
 
-## 42. CRM Ads Evolution
-
-**A cosa serve.** Se usi il CRM **Ads Evolution**, con questo addon ogni form compilato sul sito arriva anche lì, da solo.
-Il CRM crea il contatto (o lo ritrova, se c'è già una persona con la stessa email), mette i campi del form nei suoi campi e
-segna un'attività: "Ha compilato «Prenota una degustazione» su Cucina Creativa". Non devi più copiare a mano le richieste
-dalle email al CRM.
-
-Arrivano tutti i form del sito che chiedono dati a un visitatore:
-- i form che crei in **Newsletter e form > Form** (contatti, preventivi, candidature...);
-- la **richiesta di prenotazione** (il widget per il tavolo o la camera);
-- l'**iscrizione alla newsletter**;
-- i **download** che chiedono nome ed email (il file dato dopo l'iscrizione);
-- i **test** (quando la persona chiede il risultato per email);
-- le **iscrizioni agli eventi** e le **prenotazioni** (se usi quegli addon).
-
-**Solo chi ha spuntato la privacy.** Tutti questi form hanno la casella della privacy: senza la spunta il form non parte
-(lo controlla anche il sito, non solo il browser) e al CRM non arriva niente. Insieme ai dati arrivano il testo della
-casella e l'ora in cui è stata spuntata, così nel CRM sai quando e su cosa la persona ha dato il consenso.
-
-Cosa ti serve: un utente **amministratore** nel CRM Ads Evolution (per vedere la pagina Integrazioni) e uno nel sito.
-
-**Esempio.** Cucina Creativa usa il CRM per seguire chi chiede una degustazione. Vuole che ogni richiesta del sito
-diventi un contatto nel CRM, assegnato a lei.
-
-### Collegare il sito al CRM
-
-1. Accendi l'addon (capitolo 31): **Impostazioni > Addon**, carta **CRM Ads Evolution**, **Accendi**. Nel menu, dentro
-   **Newsletter e form**, sotto Invii dei form, compare **CRM Ads Evolution**.
-2. In un'altra scheda del browser entra nel **CRM Ads Evolution** e apri **Integrazioni**, poi **plumeCMS**.
-3. Nel CRM premi **Copia** accanto all'**indirizzo** (comincia con `https://` e finisce con `?token=` e una fila di lettere
-   e numeri).
-4. Torna al sito, apri **Newsletter e form > CRM Ads Evolution** e incolla l'indirizzo nel campo **Indirizzo del CRM**.
-5. Nel CRM premi **Copia** accanto al **segreto** (64 lettere e numeri) e incollalo nel campo **Segreto** del sito.
-6. Spunta **Manda i form al CRM** e premi **Salva il collegamento**.
-
-![Il collegamento con il CRM, salvato](immagini/manuale-uso/42-crm-collegamento.jpg)
-
-Compare il messaggio verde "Salvato. Ogni form del sito adesso va anche al CRM" e, in cima al riquadro, "Acceso: i form del
-sito vanno al CRM". L'indirizzo e il segreto restano salvati ma **non si mostrano più** interi: del segreto vedi solo le
-ultime quattro lettere, dell'indirizzo la parte senza il token. Per cambiarli incolla quelli nuovi; se lasci i campi vuoti e
-salvi, restano quelli di prima.
-
-Se il messaggio è rosso, dice cosa non va. I più comuni:
-- "serve un indirizzo https": l'indirizzo è stato copiato a metà, oppure il CRM non è in https;
-- "il segreto non sembra quello del CRM": c'è uno spazio in più o manca un pezzo, ricopialo con il pulsante Copia;
-- "porta a una rete interna": l'indirizzo non è quello del CRM su internet.
-
-### Provare il collegamento
-
-7. Nel riquadro **Prova il collegamento** premi **Manda un contatto di prova**.
-8. Deve comparire "Collegamento riuscito: il CRM ha ricevuto il contatto di prova". Il CRM controlla indirizzo e segreto e
-   risponde, ma il contatto di prova **non** lo salva fra i contatti.
-
-Se compare "Il collegamento non funziona", la frase dice perché. "Il CRM non riconosce l'indirizzo o il segreto" vuol dire
-che uno dei due è sbagliato, oppure che nel CRM qualcuno ha premuto **Rigenera**: ricopiali tutti e due e salva di nuovo.
-"L'integrazione con plumeCMS è spenta nel CRM": accendila nella pagina Integrazioni > plumeCMS del CRM.
-
-### Cosa arriva nel CRM
-
-Facciamo che Maria compila "Prenota una degustazione" con nome, cognome, email, telefono, "Quanti coperti?" 4, "Data
-preferita" 12 dicembre, "Allergie o intolleranze" Lattosio e un messaggio. Nel CRM:
-- **Maria Rossi** con email e telefono, nelle colonne di sempre del CRM (anche l'azienda, se il form la chiede);
-- i campi che il CRM non ha diventano **campi personalizzati con il nome che vede il visitatore**: "Quanti coperti?",
-  "Data preferita", "Allergie o intolleranze". Se domani un altro form (anche di un altro sito) ha "Quanti coperti?", il
-  valore va nello stesso campo;
-- il messaggio va nelle note, con la data e il nome del form;
-- un'attività "Ha compilato «Prenota una degustazione» su Cucina Creativa", con tutti i campi;
-- la fonte: il nome del sito e del form (e la pubblicità da cui arriva, se l'indirizzo della pagina aveva i parametri `utm`).
-
-Se Maria c'era già nel CRM (stessa email), non nasce un doppione: il CRM riempie solo i campi vuoti, aggiunge la nota e
-l'attività.
-
-**Più siti, un solo CRM.** Puoi collegare allo stesso CRM più siti fatti con plumeCMS, con lo stesso indirizzo e lo stesso
-segreto: ogni invio porta il nome e l'indirizzo del sito da cui arriva.
-
-### Il registro degli invii
-
-![Il registro degli invii](immagini/manuale-uso/42-crm-registro.jpg)
-
-In fondo alla pagina c'è il **Registro degli invii**: una riga per ogni form mandato al CRM, con quando, quale form,
-l'email, l'**esito**, quanti tentativi e la risposta del CRM. Le etichette in alto contano gli invii per esito e, se fai
-clic, mostrano solo quelli.
-
-| Esito | Cosa vuol dire | Cosa fare |
-|---|---|---|
-| ✓ Consegnato | il CRM l'ha ricevuto ("contatto creato", "contatto aggiornato" o "già ricevuto prima") | niente |
-| ↻ In coda | il CRM non ha risposto: il sito riprova da solo | niente: la riga dice l'ora del prossimo tentativo |
-| ✗ Rifiutato dal CRM | il CRM ha detto di no: indirizzo o segreto sbagliati, oppure dati che non accetta | leggi la risposta, correggi e premi **Riprova adesso** |
-| ! Integrazione spenta nel CRM | nel CRM l'integrazione con plumeCMS è spenta | accendila nel CRM, poi **Riprova adesso** |
-| ✗ Non consegnato | il sito ha riprovato per più di un giorno senza risposta | controlla che il CRM funzioni, poi **Riprova adesso** |
-
-**Se il CRM non risponde** (è fermo, è lento, ha un guasto), il visitatore non se ne accorge: vede il suo grazie e il sito riprova più tardi. Solo su alcuni server, se il CRM è lento, il grazie può arrivare fino a 5 secondi dopo.
-Il sito riprova da solo dopo 1, 5, 15 e 60 minuti, poi dopo 6 e dopo 24 ore. Per questi nuovi tentativi serve il cron del
-sito (capitolo 26). Quando un invio resta **non consegnato**, o il CRM lo **rifiuta**, compare anche un avviso giallo nella
-**dashboard**, con il link al registro; dopo che hai aperto il registro l'avviso sparisce.
-
-**Riprova adesso** rimanda lo stesso invio: se il CRM l'aveva già ricevuto risponde "già ricevuto prima" e non crea un
-doppione.
-
-Il registro tiene sei mesi. Dei form consegnati da più di 30 giorni restano solo data, form, email ed esito: i dati
-compilati si tolgono dal sito (sono nel CRM).
-
-### Spegnere
-
-Per fermare gli invii togli la spunta **Manda i form al CRM** e premi **Salva il collegamento**: i form del sito
-continuano a funzionare come prima, solo non vanno più al CRM. Spegnendo l'addon da Impostazioni > Addon sparisce anche la
-voce del menu; indirizzo, segreto e registro restano per quando lo riaccendi. Con l'addon spento i form del sito sono
-identici a prima.
-
-**Cosa non c'è ancora.** Il collegamento è provato contro un CRM finto che segue le stesse regole del CRM vero; con il
-CRM vero va provato la prima volta con **Manda un contatto di prova**. Non arrivano al CRM le recensioni, gli ordini
-della Vetrina e chi entra nell'Area riservata, e nemmeno i form per cambiare il proprio profilo o per disiscriversi.
-
-**Checklist**
-
-- [ ] Indirizzo e segreto copiati dal CRM con i pulsanti **Copia** e salvati; in cima "Acceso".
-- [ ] **Manda un contatto di prova** dice "Collegamento riuscito".
-- [ ] Ho compilato io un form del sito e nel registro c'è la riga "Consegnato"; nel CRM c'è il contatto con l'attività.
-- [ ] Il cron del sito gira (Log cron), per i nuovi tentativi.
-- [ ] Nella pagina Integrazioni > plumeCMS del CRM ho scelto a chi assegnare i contatti nuovi.
-
----
-
 ## 43. Hubble, la console dei siti
 
 **A cosa serve.** Hubble è la console per chi segue più siti fatti con plumeCMS, anche su hosting diversi: in una pagina
@@ -6977,6 +6856,135 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 
 ---
 
+## 44. CRM: contatti, trattative e compiti
+
+**A cosa serve.** Seguire le persone che possono diventare clienti: chi sono, a che punto è la trattativa, chi deve
+richiamarle e quando. Il CRM lavora con la newsletter: **le persone sono le stesse** (un contatto del CRM è un contatto
+della newsletter, con gli stessi dati, tag e cronologia), le campagne fanno nascere compiti e trattative, e le trattative
+fanno partire le automazioni.
+
+**La regola del consenso.** Una persona che crei nel CRM **non riceve nessuna newsletter** finché non dà il consenso: lo
+dà iscrivendosi da un form del sito (con la conferma dall'email, se il form la chiede), oppure lo registri tu, a mano, se
+te l'ha dato a voce o per iscritto, scrivendo **come** l'ha dato. Nella scheda c'è sempre scritto in chiaro se riceve le
+newsletter o no. Chi si è disiscritto non si riscrive dal CRM: può farlo solo lui, dal modulo del sito.
+
+Accendi l'addon in **Impostazioni > Addon** (capitolo 31): nel menu compare **CRM**, con Oggi, Contatti, Aziende,
+Trattative, Compiti e Impostazioni del CRM.
+
+**Il commerciale.** In **Utenti** puoi creare un accesso con il ruolo **Commerciale**: entra direttamente nel CRM e vede
+solo i suoi contatti, le sue aziende, le sue trattative e i suoi compiti. Non vede la newsletter, le pagine, gli utenti e le
+impostazioni. Se l'amministratore lo permette (Impostazioni del CRM, **Chi vede cosa**), vede anche quello che non è di
+nessuno e può prenderlo in carico.
+
+### Esempio: Marco, commerciale, inizia la giornata
+
+Marco lavora per uno studio grafico. Alle 8 gli arriva l'email **I tuoi compiti di oggi: 4 (1 scaduti)**.
+
+1. Apre il link dell'email ed entra con nome e password: arriva su **CRM > Oggi**. In cima **I miei compiti di oggi**, con
+   lo scaduto bordato di rosso.
+2. Il primo compito è "Chiamare Anna Verdi per il preventivo". Tocca il nome di Anna: si apre la sua scheda. Tocca il
+   numero di telefono: dal telefono parte la chiamata.
+3. Finita la telefonata, in **Cronologia** scrive in **Chiamata: com'è andata** "Vuole la proposta entro venerdì", i
+   minuti e l'esito **Interessato**, e preme **Registra la chiamata**.
+4. Torna su **Oggi**: accanto al compito sceglie l'esito **Interessato**, scrive una nota se serve e preme **Fatto**.
+5. Nella scheda di Anna, in **Trattative**, la trattativa "Sito nuovo" è in **Contattato**: in **Trattative** la sposta in
+   **Proposta inviata** (trascinandola, oppure con **Sposta in** e **Sposta**).
+6. Crea il compito per venerdì: nella scheda, **Compiti aperti > Nuovo compito**, tipo **Chiamata**, "Sentire Anna per la
+   proposta", il giorno e l'ora, **Crea il compito**.
+
+Il compito di venerdì comparirà nell'email di venerdì mattina. Marco usa il CRM anche dal telefono: scheda, compiti e
+pulsante **Fatto** sono pensati per il dito.
+
+### Contatti e scheda
+
+**CRM > Contatti** mostra tutte le persone (anche quelle arrivate dalla newsletter), con la ricerca (nome, email, telefono,
+azienda) e i filtri: fase della trattativa, commerciale, tag, punteggio minimo, azienda, iscritti o no alla newsletter.
+
+**+ Nuovo contatto**:
+1. Scrivi l'email (obbligatoria), nome, cognome, telefono, ruolo; scegli l'azienda (una nuova la crei in **Aziende**).
+2. Se la persona ti ha dato il consenso alla newsletter, spunta **Ha dato il consenso** e scrivi **Come l'ha dato** (per
+   esempio "al telefono il 30 novembre"). Senza la spunta resta solo nel CRM.
+3. Premi **Crea il contatto**. Se l'email c'è già, si apre la scheda che c'è.
+
+La **scheda** ha: i dati (con **Modifica i dati**), il **punteggio di interesse**, il commerciale, i tag; **Newsletter e
+consenso** (lo stato in chiaro, **Registra il consenso**, **Aggiungi a una lista**, **Fai entrare in un'automazione**);
+**Trattative**; **Compiti aperti**; **Cronologia**: tutto quello che è successo, in ordine di tempo, con i filtri. Nella
+cronologia ci sono le email ricevute, le aperture e i clic, i form compilati, iscrizioni e uscite, i tag, le note, le
+chiamate, i compiti, i passaggi delle trattative e, se gli addon sono accesi, prenotazioni, iscrizioni agli eventi e ordini.
+
+**Il punteggio di interesse** dice quanto la persona si sta interessando: si sommano i punti di aperture, clic, form, test
+e attività sul sito degli ultimi mesi; le cose più recenti valgono di più. Le regole si cambiano in **Impostazioni del CRM >
+Il punteggio di interesse** (solo l'amministratore). Le visite contate dalle Statistiche non entrano: sono anonime.
+
+**Un form del sito** compilato con la privacy spuntata fa entrare la persona nel CRM da sola (se non c'era), con telefono e
+azienda se il form li chiede. Compilare un form non vuol dire iscriversi alla newsletter: la persona resta senza consenso,
+salvo che il form sia proprio quello della newsletter.
+
+### Trattative a colonne
+
+**CRM > Trattative** ha una colonna per ogni fase: di partenza **Nuovo contatto, Contattato, Proposta inviata,
+Trattativa, Vinta, Persa**. Ogni scheda dice titolo, persona, azienda, valore e data prevista di chiusura.
+- Per spostarla: trascinala in un'altra colonna, oppure scegli la fase in **Sposta in** e premi **Sposta** (va anche da
+  tastiera).
+- Quando la porti in **Persa** il CRM chiede **perché**: senza il motivo non si sposta. Il motivo resta nella cronologia.
+- Vinte e perse restano nelle colonne per 90 giorni.
+- Le fasi si cambiano in **Impostazioni del CRM > Le fasi delle trattative**: nome, ordine (Su, Giù), tipo (In corso, Vinta,
+  Persa). Una fase con delle trattative non si toglie.
+
+### Compiti e promemoria del mattino
+
+Un compito è una cosa da fare: **Chiamata**, **Scrivere**, **Appuntamento** o **Altro**, con il giorno, l'ora e il
+commerciale. Si chiude con **Fatto** e un esito: Fatto, Interessato, Non risponde, Da richiamare, Non interessato.
+**CRM > Compiti** ha le viste Oggi e scaduti, Tutti gli aperti, Fatti. La dashboard ha il riquadro **I miei compiti di
+oggi**. Ogni mattina, con il cron del sito, chi ha compiti di oggi o scaduti riceve un'email, una sola volta al giorno
+(si spegne in **Impostazioni del CRM > Chi vede cosa**).
+
+### Esempio: una campagna che fa nascere i compiti
+
+Lo studio manda la campagna "Offerta di dicembre". Il giorno dopo vuole richiamare chi ha cliccato.
+
+1. **Newsletter e form > Campagne email**, apri il **report** della campagna.
+2. Premi **Crea compiti nel CRM per chi ha cliccato**.
+3. Scegli **Chi ha cliccato** (o chi ha aperto), il tipo **Chiamata**, "Chiamare per l'offerta di dicembre", la scadenza
+   fra 1 giorno e **A chi**: **Il commerciale di ogni persona**.
+4. Premi **Crea i compiti**. Ogni commerciale li trova in **Oggi** e nell'email del mattino. Chi non ha un commerciale
+   finisce in **Oggi > Compiti senza commerciale** dell'amministratore. Se ripeti, chi ha già il compito aperto non ne
+   riceve un altro.
+
+Lo stesso, da solo e per sempre, con un'automazione: innesco **Fa clic in una campagna**, poi l'azione **CRM: crea un
+compito**. Nelle automazioni trovi anche l'azione **CRM: crea o sposta una trattativa** e l'innesco **CRM: supera un
+punteggio di interesse** (per esempio "quando arriva a 30 punti, sposta la trattativa in Contattato").
+
+### Esempio: una trattativa vinta che fa partire il benvenuto clienti
+
+1. **Newsletter e form > Automazioni > Crea un'automazione**, da zero. Nome "Benvenuto clienti".
+2. Nella scheda **Inneschi** scegli **CRM: la trattativa entra in una fase** e, in **Quale**, **Vinta**.
+3. Aggiungi un'**Email** "Benvenuto fra i nostri clienti" (anche da un modello) e collegala all'innesco. Metti lo stato
+   **Attiva** e salva.
+4. Quando un commerciale sposta una trattativa in **Vinta**, la persona riceve il benvenuto, al primo giro del cron.
+
+Attenzione: le automazioni mandano email di marketing, quindi partono **solo per chi è iscritto** alla newsletter. Se la
+persona della trattativa non ha dato il consenso, l'automazione non parte. Lo stesso per l'innesco **CRM: un compito si
+chiude con un esito**.
+
+**Nei segmenti** c'è il gruppo **CRM**: fase di una trattativa aperta, commerciale, azienda, punteggio di interesse, ha una
+trattativa aperta, valore delle trattative aperte. Per esempio "iscritti con una trattativa in Proposta inviata", per
+mandare solo a loro una campagna.
+
+### Checklist
+
+- [ ] L'addon CRM è acceso e nel menu c'è **CRM**.
+- [ ] I commerciali hanno un accesso con il ruolo **Commerciale** e vedono solo il loro.
+- [ ] Ogni contatto creato a mano ha il consenso solo se la persona l'ha dato, con la fonte scritta.
+- [ ] Le fasi delle trattative sono quelle del tuo lavoro.
+- [ ] Il cron del sito gira (Log cron): serve per l'email del mattino e per le automazioni.
+- [ ] Nel registro di un'automazione che parte dal CRM entrano solo persone iscritte.
+
+Il capitolo 42 non c'è più: era l'addon CRM Ads Evolution, tolto nella 2.49.0. Sui siti che lo avevano l'aggiornamento lo
+spegne e toglie i suoi dati; i form ora possono finire in questo CRM.
+
+---
+
 ## Problemi frequenti degli addon
 
 | Problema | Cosa fare |
@@ -6991,12 +6999,12 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 | Non riesco a pubblicare un test | Il riquadro **Pubblica** del passo 5 dice cosa manca, di solito un buco fra le fasce (capitolo 40) |
 | L'AI collegata riceve sempre "non autorizzato" | Su un sito aggiornato manca una riga nel `.htaccess`, oppure il collegamento è stato revocato: ricollegala (capitolo 41) |
 | Approvando un menu proposto dall'AI esce "è cambiato dopo la proposta" | Il menu è stato cambiato dopo la proposta: scartala e chiedi all'AI una proposta nuova (capitolo 41) |
-| Nel registro del CRM c'è "Rifiutato dal CRM" con "non riconosce l'indirizzo o il segreto" | Ricopia indirizzo e segreto dal CRM (Integrazioni > plumeCMS), salva, poi **Riprova adesso** (capitolo 42) |
+| Il commerciale dice di non vedere un contatto | Il contatto è di un altro commerciale o di nessuno: assegnalo dalla scheda (**Modifica i dati**, Commerciale), oppure accendi **Chi vede cosa** nelle Impostazioni del CRM (capitolo 44) |
+| Una persona creata nel CRM non riceve la newsletter | È voluto: non ha dato il consenso. Registralo nella scheda, **Newsletter e consenso**, solo se te l'ha dato davvero (capitolo 44) |
 | Nella console Hubble un sito ha il bordo rosso e non so perché | Leggi sotto il nome le cose da sistemare, oppure apri il dettaglio: ogni voce dice **Cosa fare** (capitolo 43) |
 | Nella console Hubble mi servono più di 3 siti | Barra della console, **Più siti**: manda la richiesta e aspetta l'email (capitolo 43) |
 | Nella console Hubble un tecnico ha perso il telefono e i codici di recupero | Nel pannello, **Hubble**, **Azzera il secondo fattore** sulla sua riga: gli arriva un link da confermare (capitolo 43) |
 | Il rapporto del mese dice "Disponibilità: non misurata" | Per quel mese la console non aveva ancora i controlli online (si contano dalla 2.44.0), oppure il cron di ogni 5 minuti non gira (capitolo 43) |
-| I form non arrivano nel CRM e il registro è vuoto | La spunta **Manda i form al CRM** è tolta, oppure l'addon è spento (capitolo 42) |
 | Ho chiesto all'AI di pubblicare ma la pagina è ancora in bozza | È la regola: l'AI scrive solo bozze. Apri la bozza e premi **Pubblica** tu (capitolo 41) |
 
 ---
