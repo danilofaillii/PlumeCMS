@@ -8714,7 +8714,7 @@ Le azioni delle automazioni e il form lavorano per il sito (`$GLOBALS['crm_siste
 `crm_punteggio_ricalcola($soli)` (`crm.php:813`): ogni evento dell'ultimo anno vale i suoi punti (`CRM_PUNTEGGIO_PARTENZA`: apertura
 1, clic 3, form 10, test 5, sito 5), moltiplicati per `0.5 ^ (ore / (24 * dimezza))` (di partenza 30 giorni); fonti
 `newsletter_eventi` (apertura, clic), `moduli_invii` per email, `newsletter_storia` tipo `test`, e prenotazioni, iscrizioni agli eventi e
-ordini se le tabelle ci sono. Le visite delle Statistiche no: sono anonime per scelta (niente cookie, niente IP) e non si legano a una
+ordini se le tabelle ci sono. Le visite anonime delle Statistiche no (dalla 2.52.0 sì le pagine importanti dei contatti riconosciuti, regola `pagina`, 61.18): sono anonime per scelta e non si legano a una
 persona. Si ricalcola dal cron di ogni giorno (chiave `cron`), aprendo una scheda (se è più vecchio di un'ora), da "Ricalcola adesso",
 dopo un form. Chi supera una soglia usata da un'automazione attiva (`crm_soglie_attive()`, `CRM_SOGLIE`) fa partire `crm_punteggio`.
 

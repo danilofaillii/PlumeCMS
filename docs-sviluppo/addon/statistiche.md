@@ -121,3 +121,14 @@ Con PHP-FPM la scrittura avviene dopo `fastcgi_finish_request()`, quindi il visi
 - `prove/prova-addon-statistiche.js` (32 controlli; in radice e con il CMS in `/test`): uso `node prove/prova-addon-statistiche.js
   <base> <utente> <password> <cartella del CMS installato>`; legge le tabelle con `prove/statistiche-cli.php` (dump, azzera).
 - `prove/attacchi-addon-c.js`, parte 12: referrer e utm con HTML o lunghissimi, 404 con HTML nel percorso, SQL nel periodo.
+
+## Dalla 2.52.0: i contatti riconosciuti dal CRM
+
+Un altro addon può dire chi è il visitatore con il filtro `statistiche_visitatore` (chiamato da `st_conta()`, `includes/statistiche.php:191`,
+solo per le visite che si contano). Oggi lo fa il CRM ("Chi è sul sito adesso", manuale tecnico 61.18), solo per i contatti della newsletter
+iscritti, con il consenso al tracciamento, che hanno cliccato un link tracciato. Quelle visite vanno anche in `stat_persone` (contatto,
+quando, pagina, provenienza; `st_registra_persona()`, `:230`) e fanno partire l'evento `contatto_visita_pagina`. Si leggono con i filtri
+`visite_persona` e `visite_adesso` del manifesto (`st_visite_persona()`, `st_visite_adesso()`). `stat_persone` si pulisce con lo stesso
+periodo delle altre righe (`st_pulizia()`) e con l'evento `newsletter_contatti_tolti`. Senza un addon che riconosce, la tabella resta vuota
+e tutto è come prima. Il filtro `statistiche_privacy_extra` aggiunge paragrafi al testo per l'informativa e alla nota "C'è
+un'eccezione" della pagina Impostazioni e privacy.

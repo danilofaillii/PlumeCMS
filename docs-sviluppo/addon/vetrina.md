@@ -129,3 +129,10 @@ Nessun altro file del nucleo è cambiato. Usati senza modifiche: `moduli.php` (c
   <utente> <password> <porta smtp> <cartella posta> <cartella del CMS installato>`, con `prove/smtp-finto.py` acceso.
   Crea la pagina di prova dei widget con `prove/pagina-vetrina.php` e la toglie prima del confronto finale.
 - `prove/attacchi-addon-c.js` (94 controlli, anche per le Statistiche): da lanciare su un sito senza ordini nell'ultima ora.
+
+## Dalla 2.52.0: prodotti e dati del negozio per i preventivi del CRM
+
+Due filtri nel manifesto, senza che il CRM legga le tabelle della Vetrina: `catalogo_prodotti($voci, $cerca, $quanti)` (`vt_catalogo()`,
+`includes/vetrina.php:364`: i prodotti pubblicati con il prezzo che si paga senza IVA, calcolato in centesimi interi, e l'aliquota in decimi)
+e `dati_attivita($d)` (nome, indirizzo, partita IVA, email e telefono delle Impostazioni del negozio, solo se il nome dell'attività c'è).
+Manuale tecnico 61.19.
