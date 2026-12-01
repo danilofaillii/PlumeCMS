@@ -98,7 +98,7 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
   </ul>
   <?php if (!$stAccese): ?>
   <p class="crm-avviso" role="status">Le visite le registra l'addon <b>Statistiche delle visite</b>, che adesso è spento: senza, questa funzione non c'è.</p>
-  <form method="post" class="crm-in-linea"><?= csrf_field() ?><button class="btn btn-primary btn-sm" name="azione" value="statistiche_accendi">Accendi le Statistiche</button></form>
+  <form method="post" class="crm-in-linea"><?= csrf_field() ?><button class="btn btn-secondary btn-sm" name="azione" value="statistiche_accendi">Accendi le Statistiche</button></form>
   <?php else: ?><p class="crm-stato-consenso crm-si" role="status"><span aria-hidden="true">&#10003;</span> Le Statistiche delle visite sono accese.</p><?php endif; ?>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="sito">
     <label class="crm-spunta"><input type="checkbox" name="riconosci" value="1"<?= $cfg['riconosci'] ? ' checked' : '' ?>> Riconosci sul sito i contatti che cliccano le email della newsletter</label>

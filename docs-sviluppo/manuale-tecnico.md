@@ -9152,9 +9152,20 @@ riquadro "Righe dai prodotti" lo dice e le righe si scrivono a mano.
 
 | Prova | Risultato |
 |---|---|
-| `prove/prova-crm-252.js` (con `prove/smtp-finto.py`; un browser "visitatore" con uno user agent normale, perché le Statistiche non contano i browser senza testa): Statistiche spente, riconoscimento dopo il clic, cookie, pagine importanti con l'attività una volta, innesco, Oggi per amministratore e commerciali che si aggiorna da solo, scheda e cronologia, niente riconoscimento senza consenso, da solo nel CRM, con la firma sbagliata, dopo aver tolto il consenso, dopo la disiscrizione, con "Rifiuta", con le Statistiche spente; preventivo dalla trattativa, errori nelle righe, conti, Vetrina spenta e accesa, bozza cancellata senza buchi, Commerciale che non vede gli altrui, invio, modifica dopo l'invio, pagina del cliente (noindex, aperture, telefono), accetta, rifiuta, scaduto, rinnovo, revisione, chi emette dalla Vetrina e dalle impostazioni, CRM spento | 115 su 115 |
+| `prove/prova-crm-252.js` (con `prove/smtp-finto.py`; un browser "visitatore" con uno user agent normale, perché le Statistiche non contano i browser senza testa): Statistiche spente, riconoscimento dopo il clic, cookie, pagine importanti con l'attività una volta, innesco, Oggi per amministratore e commerciali che si aggiorna da solo, scheda e cronologia, niente riconoscimento senza consenso, da solo nel CRM, con la firma sbagliata, dopo aver tolto il consenso, dopo la disiscrizione, con "Rifiuta", con le Statistiche spente; preventivo dalla trattativa, errori nelle righe, conti, Vetrina spenta e accesa, bozza cancellata senza buchi, Commerciale che non vede gli altrui, invio, modifica dopo l'invio, pagina del cliente (noindex, aperture, telefono), accetta, rifiuta, scaduto, rinnovo, revisione, chi emette dalla Vetrina e dalle impostazioni, CRM spento | 115 su 115 in radice, in cartella e su un sito 2.51.0 con il CRM e i dati della prova della 2.51.0, aggiornato dal pannello (13 su 13, poi 10 su 10 i controlli dopo: tabelle nuove, dati tutti, "Chi è sul sito adesso" spento) |
+| attacchi, gruppo 69 (`prove/attacchi-crm-252.js`) | 939 su 939 con CRM, Statistiche, Vetrina e Prenotazioni accesi (67 del gruppo 69) |
+| `prove/prova-crm.js`, `prova-crm-250.js`, `prova-crm-251.js` (le prove vecchie del CRM) | 115, 80, 105 su un sito nuovo in radice e in cartella; con Statistiche, Vetrina e Prenotazioni accesi `prova-crm.js` 115 su 115 e `prova-crm-251.js` 104 su 105 (il KO: la prova parte con Prenotazioni spento, e qui è acceso) |
+| `prove/prova-ux-pannello.js` sulle pagine del CRM e delle Statistiche, nei quattro aspetti | 395 su 395 |
+| newsletter con il CRM acceso: contatti (con la semina), segmenti, campagne, automazioni | 94, 179, 100, 96 |
+| installazione da zero, sito di plumeCMS | 38 su 38 in radice e in cartella; 192 su 192 |
 
 `prove/crm-interno-cli.php` ha in più `addon <nome> accendi|spegni`, `riconosci si|no [pagine]`, `link` (il link tracciato con le
 firme), `cookie` (un cookie valido, per gli attacchi), `prodotto`, `negozio`, `preventivo` (una trattativa con un preventivo, anche
 mandato senza email), `segna-inviato`, `scadenze`, `visita`.
 
+
+**Schermate e PDF.** `tools/manuale-uso-schermate.js` (capitolo 44) fa tre foto nuove: `44-adesso.jpg`, `44-preventivo.jpg`,
+`44-preventivo-cliente.jpg`, e rifà le otto di prima (nel menu del CRM c'è la scheda Preventivi, in Oggi il riquadro Sul sito adesso).
+Nel manuale d'uso entra solo `44-preventivo-cliente.jpg`: il PDF pesa 14318 KB sul tetto di 14336 (`MAX_KB`). Con anche le altre due
+peserebbe circa 14388 KB (misurati: senza foto nuove 14276 KB, con `44-adesso` 14302, con `44-adesso` e `44-preventivo` 14346): restano pronte nella cartella delle immagini, senza richiamo,
+finché Danilo non decide se alzare il tetto.
