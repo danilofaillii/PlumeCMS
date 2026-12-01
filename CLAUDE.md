@@ -116,7 +116,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.51.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.52.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -176,6 +176,21 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.52.0 (1 dicembre, 00:09-02:12): **chi è sul sito adesso e preventivi accettati online** (approvati da Danilo il 30 novembre).
+Agente nella worktree agent-a98dc6f26a8cb0fde, ramo `crm-252` (00:13-01:54), unito da me. Visite: evento `newsletter_clic_sito` da `api/nl.php` dopo
+un clic di campagna o automazione col consenso al tracciamento, cookie `plume_contatto` firmato (90 giorni, niente email dentro, ricontrollato a ogni
+pagina: disiscritti, consenso tolto e `plume_rifiuta` del banner ignorati), visite registrate dalle Statistiche (filtro `statistiche_visitatore`, tabella
+`stat_persone`, `visite_persona`, `visite_adesso`, `statistiche_privacy_extra`), interruttore spento di partenza, pagine importanti (attività una volta
+per 24 ore, 5 punti, innesco `crm_visita`), riquadro "Sul sito adesso" in Oggi (45 s). Preventivi: `crm_preventivi`, `crm_numeri` (numero all'invio
+con FOR UPDATE, revisioni 2026-0001/2 e stato "sostituito"), importi in centesimi interi, pagina `/preventivo/<48 hex>/` noindex e stampabile, accetta
+con UPDATE condizionato e impronta sha256 del testo, trattativa vinta con l'imponibile, eventi `preventivo_accettato|rifiutato`, righe dalla Vetrina
+(`catalogo_prodotti`, `dati_attivita`). Tecnico 61.18-61.20, manuale d'uso 44 con la sola `44-preventivo-cliente.jpg` (pronte e non richiamate
+`44-adesso.jpg`, `44-preventivo.jpg`: con loro il PDF supera il tetto; `$S/c252/py/img.py <repo> adesso,preventivo,cliente` le rimette),
+`prove/prova-crm-252.js` 115, gruppo 69 (67). Prove dell'agente: install 38/38, crm 252 115/115 radice e cartella, vecchie 115/80/105, aggiornamento da
+2.51.0 13/13, attacchi 939/939, ux 395/395, newsletter 94/179/100/96, sito 192/192. Mie (`$S/v45/b.sh`, 01:56-02:10): install 38/38, crm 115/115, 251
+105/105, 252 115/115, tela 5/5, hubble sito 70/70, pacchetto unico su 2.51.0 194/194, attacchi 939/939, zero fatali. **PDF 14318 KB su 14336: decisione
+sul tetto chiesta a Danilo.** **Non provato**: banner dei cookie vero, posta e hosting veri, Safe Links, stampa su carta, Safari e Firefox.
 
 Fatto: plumeCMS 2.51.0 (30 novembre-1 dicembre, 22:12-00:25): **niente doppioni nel CRM** (regola di Danilo, 30 novembre: "Non voglio roba
 ridondata. Ogni addon deve interfacciarsi con quello che già è in essere. Il CRM lavorerà con la base contatti dei form e delle newsletter").
