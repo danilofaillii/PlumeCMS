@@ -1,5 +1,5 @@
 // Le schermate della console Hubble, a 2x, ridotte a 1440 px in WebP (2.44.0; 2.45.0: cosa c'è da sistemare, il rapporto del mese,
-// le foto della presentazione della console).
+// le foto della presentazione della console; 2.53.0: l'elenco dei siti è in /hubble/siti/, il Riepilogo lo fotografa tools/manuale-uso-schermate-hubble.js).
 // Si fanno su un plumeCMS di prova (non sulla console vera): addon hubble acceso, un tecnico con il secondo fattore già attivo
 // e tre siti finti (prove/hubble-sito-finto.php) che mandano i loro rapporti. Niente nomi di persone vere né domini di terzi:
 // i siti diventano *.demo.plumecms.it e la sorgente "Google" delle statistiche diventa "Motori di ricerca".
@@ -49,7 +49,7 @@ async function entra(p) {
   await entra(p);
   if (parseInt(cli('uno', 'SELECT COUNT(*) FROM {p}hc_siti'), 10) === 0) {
     for (const [k, [nome]] of SITI.entries()) {
-      await p.goto(B + '/hubble/', { waitUntil: 'networkidle' });
+      await p.goto(B + '/hubble/siti/', { waitUntil: 'networkidle' });
       await Promise.all([p.waitForNavigation(), p.click('form[action$="/hubble/aggiungi/"] button[type=submit]')]);
       const codice = (await p.locator('#hc-nuovo').innerText()).trim();
       fs.mkdirSync(path.join(LAVORO, 'sito' + (k + 1)), { recursive: true });
@@ -88,7 +88,7 @@ async function entra(p) {
     await p.screenshot({ path: `${OUT}/${file}.png`, fullPage: true, clip: { x: 0, y: r.top, width: 1280, height: r.bot - r.top } });
     scatti.push(file); console.log(file);
   };
-  await p.goto(B + '/hubble/', { waitUntil: 'networkidle' }); await sleep(600);
+  await p.goto(B + '/hubble/siti/', { waitUntil: 'networkidle' }); await sleep(600);
   await taglio('console-elenco', 'testata', '.hc-siti');
   const link = await p.locator('.hc-sito h3 a').evaluateAll(as => as.map(a => [a.textContent.trim(), a.getAttribute('href')]));
   for (const [nome, href] of link) {

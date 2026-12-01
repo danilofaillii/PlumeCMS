@@ -1174,6 +1174,16 @@ installa solo pacchetti firmati.
    il gruppo 64 (`prove/attacchi-hubble-246.js`, 42; 43 con il redattore).
 7. Le schermate della console (sito di plumeCMS e presentazione) le rifà `sito-plumecms/schermate-hubble.js`: istruzioni in testa al file.
 
+8. (2.53.0) `node prove/prova-hubble-253.js <base> <cartella CMS>`: il Riepilogo con i grafici, la sezione Siti con i filtri e
+   l'aggiornamento in blocco. Vuole quattro indirizzi in `CMS_HUBBLE_LOCALE` e `CMS_HUBBLE_HTTP` (come le altre); accende da sé tre siti
+   finti sui primi tre indirizzi (il quarto resta spento: non raggiungibile) e li spegne alla fine. I quattordici siti del riepilogo li
+   scrive nel database `hubble-console-cli.php semina-riepilogo <email>` (indirizzi *.demo.plumecms.it, niente server); la coda con la
+   pagina chiusa si fa andare avanti con `hubble-console-cli.php lanci` (come il cron frequente). I siti finti leggono `versione.txt`,
+   `disponibile.txt` ed `esito.json` nella loro cartella (versione, versione disponibile, esito del comando "aggiorna"). Non vuole la
+   posta. `FOTO=<cartella>` salva le schermate. Atteso 126 su 126, in radice e in cartella. Gli attacchi sono il gruppo 70
+   (`prove/attacchi-hubble-253.js`). Le schermate del capitolo 43 del manuale d'uso e `console-riepilogo.webp` del sito le fa
+   `tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>` sulla stessa console di prova.
+
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 
 1. Gli zip: `python3 tools/cms-pacchetto.py --aggiornamento` (scrive anche i due zip della console in `releases/hubble/`).
