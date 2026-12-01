@@ -53,7 +53,7 @@ async function postaForm(p, u, campi) {
 const ht = p => p.locator('input[name=_ht]').first().inputValue().catch(() => '');
 const testo = async (p, sel) => (await p.locator(sel).first().innerText().catch(() => '')).replace(/\s+/g, ' ');
 async function nuovoCodice(p) {
-  await vai(p, '/hubble/');
+  await vai(p, '/hubble/siti/');
   await invia(p, 'form[action$="/hubble/aggiungi/"] button[type=submit]');
   return (await p.locator('#hc-nuovo').innerText().catch(() => '')).trim();
 }
@@ -195,7 +195,7 @@ async function coerenza(p) {
   const tutti = `WHERE sito_id IN ('${ids.join("','")}')`;
   cli('esegui', `UPDATE {p}hc_siti SET online = 1, online_codice = 200, online_ms = 150, giu_dal = NULL, online_controllato = NOW(), cert_scade = DATE_ADD(NOW(), INTERVAL 90 DAY), cert_valido = 1, cert_controllato = NOW(), cert_motivo = '' ${tutti}`);
 
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   const sc1 = p1.locator('.hc-sito', { hasText: nomi[0] }), sc2 = p1.locator('.hc-sito', { hasText: nomi[1] }), sc3 = p1.locator('.hc-sito', { hasText: nomi[2] });
   ok('elenco: il sito con i motivi ha il bordo rosso (hc-sito-errore) e l\'etichetta "Da sistemare" con segno', /hc-sito-errore/.test(await sc1.getAttribute('class')) && /Da sistemare/.test(await sc1.locator('.hc-stato').innerText()) && await sc1.locator('.hc-stato .hc-segno').count() === 1);
   ok('elenco: sotto il nome le prime 3 voci, le più gravi', await sc1.locator('.hc-problemi-breve .hc-pb').count() === 3 && await sc1.locator('.hc-problemi-breve .hc-pb-errore').count() === 3);
@@ -253,14 +253,14 @@ async function coerenza(p) {
   // Al telefono
   const t390 = await pagina(br, err, 390, 800);
   await entra(t390, T1);
-  ok('telefono: l\'elenco dei siti a 390 px non scorre di lato', (await vai(t390, '/hubble/'), await largo(t390)) <= 0, await largo(t390));
+  ok('telefono: l\'elenco dei siti a 390 px non scorre di lato', (await vai(t390, '/hubble/siti/'), await largo(t390)) <= 0, await largo(t390));
   ok('telefono: il dettaglio con i motivi a 390 px non scorre di lato', (await vai(t390, `/hubble/sito/${ids[0]}/`), await largo(t390)) <= 0, await largo(t390));
 
   // Il cliente in sola lettura
   cli('esegui', `INSERT IGNORE INTO {p}hc_accessi (account_id, sito, creato) SELECT a.id, s.id, NOW() FROM {p}hc_account a, {p}hc_siti s WHERE a.email = '${CL}' AND s.sito_id = '${ids[0]}'`);
   const pc = await pagina(br, err);
   await entra(pc, CL);
-  await vai(pc, '/hubble/');
+  await vai(pc, '/hubble/siti/');
   const scc = pc.locator('.hc-sito', { hasText: nomi[0] });
   ok('cliente: nell\'elenco il bordo rosso, "Da sistemare" e le prime 3 voci', /hc-sito-errore/.test(await scc.getAttribute('class').catch(() => '')) && await scc.locator('.hc-problemi-breve .hc-pb').count() === 3);
   await vai(pc, `/hubble/sito/${ids[0]}/`);
@@ -268,8 +268,8 @@ async function coerenza(p) {
   ok('cliente: nessun pulsante di comando', await pc.locator('form input[name=azione]').count() === 0);
 
   // === 3. La versione in ogni pagina dell'area personale
-  const pagT = ['/hubble/', '/hubble/account/', '/hubble/marchio/', '/hubble/piu-siti/', '/hubble/cos-e/', `/hubble/sito/${ids[0]}/`, `/hubble/sito/${ids[0]}/rapporto/`];
-  const pagC = ['/hubble/', '/hubble/account/', `/hubble/sito/${ids[0]}/`, `/hubble/sito/${ids[0]}/rapporto/`];
+  const pagT = ['/hubble/', '/hubble/siti/', '/hubble/account/', '/hubble/marchio/', '/hubble/piu-siti/', '/hubble/cos-e/', `/hubble/sito/${ids[0]}/`, `/hubble/sito/${ids[0]}/rapporto/`];
+  const pagC = ['/hubble/', '/hubble/siti/', '/hubble/account/', `/hubble/sito/${ids[0]}/`, `/hubble/sito/${ids[0]}/rapporto/`];
   for (const [chi, pp, pagine] of [['tecnico', p1, pagT], ['cliente', pc, pagC]]) {
     for (const w of [1280, 390]) {
       await pp.setViewportSize({ width: w, height: 800 });
@@ -285,11 +285,11 @@ async function coerenza(p) {
     await pp.setViewportSize({ width: 1280, height: 900 });
   }
   const an2 = await pagina(br, err);
-  await vai(an2, '/hubble/');
+  await vai(an2, '/hubble/siti/');
   ok('la versione non compare a chi non è entrato', await an2.locator('#hc-versione').count() === 0);
 
   // === 4. Chiedi più siti
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('al limite: "Hai raggiunto i 3 siti gratuiti" e il pulsante "Chiedi più siti"', /Hai raggiunto i 3 siti gratuiti/.test(await testo(p1, '.hc-aggiungi')) && await p1.locator('.hc-aggiungi a[href$="/hubble/piu-siti/"]', { hasText: 'Chiedi più siti' }).count() === 1);
   ok('nella barra del tecnico la voce "Più siti"', await p1.locator('.hc-barra a[href$="/hubble/piu-siti/"]').count() === 1);
   ok('il cliente non ha la voce "Più siti"', (await vai(pc, '/hubble/'), await pc.locator('.hc-barra a[href$="/hubble/piu-siti/"]').count()) === 0);
@@ -328,7 +328,7 @@ async function coerenza(p) {
   const r2 = await postaForm(p1, '/hubble/piu-siti/', { _ht: await ht(p1), quanti: '20', tipo: 'freelance' });
   ok('una seconda richiesta mandata a mano è rifiutata (409) con la data della prima', r2.status === 409 && /è arrivata il/.test(r2.body), r2.status);
   ok('sempre una sola richiesta aperta', cli('uno', `SELECT COUNT(*) FROM {p}hc_richieste r JOIN {p}hc_account a ON a.id = r.account_id WHERE a.email = '${T1}'`) == 1);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('nella pagina dei siti: "La tua richiesta di più siti è arrivata il ..." al posto del pulsante', /richiesta di più siti è arrivata il/.test(await testo(p1, '.hc-aggiungi')) && await p1.locator('.hc-aggiungi a', { hasText: 'Chiedi più siti' }).count() === 0);
   const rc = await postaForm(pc, '/hubble/piu-siti/', { _ht: await ht(pc), quanti: '10', tipo: 'agenzia' });
   ok('il cliente che manda la richiesta riceve 403', rc.status === 403, rc.status);
@@ -353,15 +353,15 @@ async function coerenza(p) {
   ok('pannello: nel riquadro la richiesta è Accolta (5 siti)', /Accolta \(5 siti\)/.test(await adm.locator('#hc-tab-richieste tr', { hasText: T1 }).innerText()));
   const mL = await aspettaEmail(POSTA, T1, daM2, x => /Ora puoi collegare fino a 5 siti/.test(x.oggetto));
   ok('email al tecnico "Ora puoi collegare fino a 5 siti"', !!mL);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('la pagina dei siti dice "3 su 5 consentiti" e ha di nuovo "Aggiungi un sito"', /3 su 5 consentiti/.test(await testo(p1, '.hc-aggiungi')) && await p1.locator('form[action$="/hubble/aggiungi/"]').count() === 1);
   const c4 = await nuovoCodice(p1);
   const r4 = finto(4, 'registra', c4, INDIRIZZI[3], 'Quarta Bottega');
   ok('il quarto sito si collega davvero fino alla registrazione via api', r4.codice === 200 && cli('uno', `SELECT COUNT(*) FROM {p}hc_siti s JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email = '${T1}'`) == 4, r4);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('nell\'elenco 4 siti, "4 su 5 consentiti"', await p1.locator('.hc-sito').count() === 4 && /4 su 5 consentiti/.test(await testo(p1, '.hc-aggiungi')));
   cli('esegui', `UPDATE {p}hc_account SET limite_siti = 4 WHERE email = '${T1}'`);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('con il limite a 4: "Hai raggiunto i 4 siti consentiti al tuo account"', /Hai raggiunto i 4 siti consentiti al tuo account/.test(await testo(p1, '.hc-aggiungi')));
 
   // Chiudi senza alzare

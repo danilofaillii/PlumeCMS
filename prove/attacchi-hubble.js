@@ -62,7 +62,7 @@ module.exports = async function gruppo61({ browser, BASE, API = BASE, DIR, ok })
   const a = await entra(A);
   ok('2.43.0 Hubble: il tecnico A entra con password e codice', a.p.url().endsWith('/hubble/'), a.p.url());
   // Codice e registrazione di un sito di A.
-  await a.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await a.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   await Promise.all([a.p.waitForNavigation({ waitUntil: 'networkidle' }), a.p.click('form[action$="/hubble/aggiungi/"] button[type=submit]')]);
   const cod = (await a.p.locator('#hc-nuovo').innerText().catch(() => '')).trim();
   for (const [u, nome] of [['https://127.0.0.1', '127.0.0.1 su https'], ['https://[::1]', 'IPv6 locale'], ['https://2130706433', 'IP scritto come numero'], ['https://0x7f000001', 'IP in esadecimale'],
@@ -114,13 +114,13 @@ module.exports = async function gruppo61({ browser, BASE, API = BASE, DIR, ok })
   await a.p.goto(BASE + '/hubble/sito/' + SID + '/', { waitUntil: 'networkidle' });
   ok('2.43.0 Hubble: XSS nel rapporto, niente eseguito nel dettaglio', await a.p.evaluate(() => window.__hcxss || 0) === 0 && await a.p.locator('script:not([src])').evaluateAll(l => l.some(s => s.textContent.includes('__hcxss'))) === false);
   ok('2.43.0 Hubble: XSS nel rapporto, niente link javascript:', await a.p.locator('a[href^="javascript:"]').count() === 0);
-  await a.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await a.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   ok('2.43.0 Hubble: XSS nel rapporto, niente eseguito nell\'elenco', await a.p.evaluate(() => window.__hcxss || 0) === 0);
   finto(1, 'rapporto');
 
   // IDOR fra tecnici.
   ok('2.43.0 Hubble: B non apre il sito di A (404)', (await b.p.goto(BASE + '/hubble/sito/' + SID + '/')).status() === 404);
-  await b.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await b.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   const tB = await ht(b.p);
   for (const az of ['aggiorna', 'rapporto', 'scollega', 'invita', 'togli']) {
     const r = await post(b.p, '/hubble/sito/' + SID + '/', { _ht: tB, azione: az, sicuro: '1', email: 'ladro@hubble-attacco.it', account: '1' });
@@ -142,7 +142,7 @@ module.exports = async function gruppo61({ browser, BASE, API = BASE, DIR, ok })
     ok('2.43.0 Hubble: il cliente manda "' + az + '": 403', r.status === 403, r.status);
   }
   ok('2.43.0 Hubble: il cliente non apre il sito di B (404)', (await c.p.goto(BASE + '/hubble/sito/' + SIDB + '/')).status() === 404);
-  await c.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await c.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   ok('2.43.0 Hubble: il cliente non crea codici (403)', (await post(c.p, '/hubble/aggiungi/', { _ht: await ht(c.p) })).status === 403);
   // CSRF.
   await a.p.goto(BASE + '/hubble/sito/' + SID + '/', { waitUntil: 'networkidle' });

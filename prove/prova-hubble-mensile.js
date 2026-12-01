@@ -75,7 +75,7 @@ async function postaForm(p, u, campi) {
   }, { u: B + u, campi });
 }
 async function nuovoCodice(p) {
-  await vai(p, '/hubble/');
+  await vai(p, '/hubble/siti/');
   await invia(p, 'form[action$="/hubble/aggiungi/"] button[type=submit]');
   return (await p.locator('#hc-nuovo').innerText().catch(() => '')).trim();
 }
@@ -192,7 +192,7 @@ function fileLogo(email) {
   cli('esegui', "DELETE FROM {p}hc_token WHERE scopo = 'azzera2fa'");
 
   // === 3. Il tuo marchio
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('barra della console: "Il tuo marchio" per il tecnico', await p1.locator('.hc-barra a:has-text("Il tuo marchio")').count() === 1);
   await vai(p1, '/hubble/marchio/');
   await p1.fill('#hc-marchio_nome', 'Studio Prova Mensile'); await p1.fill('#hc-marchio_email', 'risposte@hubble-mensile.it');
@@ -343,7 +343,7 @@ function fileLogo(email) {
   await entra(p2, T2);
   ok('il secondo tecnico non apre il rapporto del primo (404)', await vai(p2, '/hubble/sito/' + SID + '/rapporto/') === 404);
   ok('il secondo tecnico non vede il logo del primo (404)', (await p2.context().request.get(new URL(srcLogo.replace(/\?v=.*/, ''), B + '/').href)).status() === 404);
-  await vai(p2, '/hubble/');
+  await vai(p2, '/hubble/siti/');
   const r2 = await postaForm(p2, '/hubble/sito/' + SID + '/rapporto/', { _ht: await ht(p2), azione: 'manda', mese: MESE, email: 'ladro@esempio.it' });
   ok('il secondo tecnico: POST "manda" sul rapporto del primo rifiutato (404)', r2.status === 404, r2.status);
 

@@ -81,7 +81,7 @@ module.exports = async function gruppo63({ browser, BASE, DIR, ok, adminPage, AD
   const rAn = await anon.request.post(BASE + '/hubble/piu-siti/', { form: { quanti: '10', tipo: 'agenzia' }, maxRedirects: 0 });
   ok('2.45.0 Hubble: più siti senza accesso: nessuna richiesta', [303, 403].includes(rAn.status()) && parseInt(cli('uno', "SELECT COUNT(*) FROM {p}hc_richieste WHERE creata > DATE_SUB(NOW(), INTERVAL 1 MINUTE)"), 10) === 0, rAn.status());
   // --- Il cliente
-  await c.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await c.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   ok('2.45.0 Hubble: il cliente che manda la richiesta riceve 403 e niente salvato', (await post(c.p, '/hubble/piu-siti/', { _ht: await ht(c.p), quanti: '10', tipo: 'agenzia' })).status === 403 && richieste(C) === 0);
   // --- Numero fuori intervallo e campi strani
   for (const [q, n] of [['3', 'tre (sotto il minimo)'], ['501', 'sopra 500'], ['-10', 'negativo'], ['10.5', 'con la virgola'], ['99999999999999999999', 'enorme'], ['0x10', 'esadecimale'], ['10 OR 1=1', 'con SQL']]) {
@@ -134,7 +134,7 @@ module.exports = async function gruppo63({ browser, BASE, DIR, ok, adminPage, AD
   }
 
   // --- XSS nei motivi del dettaglio (dal rapporto del sito)
-  await a.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await a.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   await Promise.all([a.p.waitForNavigation({ waitUntil: 'networkidle' }), a.p.click('form[action$="/hubble/aggiungi/"] button[type=submit]')]);
   const reg = finto(1, 'registra', (await a.p.locator('#hc-nuovo').innerText().catch(() => '')).trim(), SITO, 'Sito di A');
   ok('2.45.0 Hubble: il sito di prova si collega', reg.codice === 200, reg);
@@ -143,7 +143,7 @@ module.exports = async function gruppo63({ browser, BASE, DIR, ok, adminPage, AD
   const SA = String(cli('uno', `SELECT sito_id FROM {p}hc_siti s JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email = '${A}'`));
   cli('esegui', `INSERT IGNORE INTO {p}hc_accessi (account_id, sito, creato) SELECT ${idDi(C)}, id, NOW() FROM {p}hc_siti WHERE sito_id = '${SA}'`);
   for (const [chi, pg] of [['tecnico', a.p], ['cliente', c.p]]) {
-    await pg.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+    await pg.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
     const elenco = await pg.locator('.hc-problemi-breve').first().innerText().catch(() => '');
     ok('2.45.0 Hubble: XSS nei motivi, elenco dei siti (' + chi + '): niente eseguito e il testo scritto com\'è', await pg.evaluate(() => window.__hcxss || 0) === 0 && elenco.includes('<script>'), elenco.slice(0, 120));
     await pg.goto(BASE + '/hubble/sito/' + SA + '/', { waitUntil: 'networkidle' });

@@ -8,7 +8,8 @@
  *                                       tipi ammessi aggiorna e rapporto (altrimenti 400); risponde 202 e lo scrive in comandi.json
  * Da riga di comando:  php prove/hubble-sito-finto.php <cartella> <azione> [argomenti]
  *   registra <codice HUBBLE1-...> <sito_url> [nome]   si registra alla console; salva sito_id e segreto in stato.json
- *   rapporto [variante]   manda un rapporto firmato. Varianti: normale, fallito, file, noindex, xss, enorme, grande, firma, tempo, rossi, gialli e dentista (2.45.0),
+ *   rapporto [variante]   (2.53.0: versione.txt, disponibile.txt ed esito.json nella cartella cambiano versione, disponibile ed esito di "aggiorna")
+ *                         manda un rapporto firmato. Varianti: normale, fallito, file, noindex, xss, enorme, grande, firma, tempo, rossi, gialli e dentista (2.45.0),
  *                         replay (due volte lo stesso), senza-stat, eseguiti (con i comandi ricevuti dal server segnati eseguiti)
  *   scollega              scollega dal lato sito
  *   grezzo <azione> <json> [firma]   una chiamata firmata qualsiasi (firma: "giusta", "sbagliata", "altro-sito:<id>")
@@ -125,9 +126,19 @@ function finto_rapporto(array $st, string $variante, string $dir): array {
         $r['seo']['errori_404_top'] = [['percorso' => $x, 'volte' => 2]];
     }
     if ($variante === 'grande') { $r['sicurezza']['file_cms']['cambiati'] = array_map(fn($i) => 'cartella/file-' . $i . '-' . str_repeat('x', 900) . '.php', range(1, 200)); }
+    // 2.53.0: versione e versione disponibile scelte dalla prova (file versione.txt e disponibile.txt nella cartella del sito finto).
+    if (is_file("$dir/versione.txt")) { $r['versione'] = trim((string)file_get_contents("$dir/versione.txt")); $r['aggiornamenti']['ultimo']['versione'] = $r['versione']; }
+    if (is_file("$dir/disponibile.txt")) $r['aggiornamenti']['disponibile'] = trim((string)file_get_contents("$dir/disponibile.txt")) ?: null;
     if ($variante === 'eseguiti') {
+        // 2.53.0: esito.json ({"esito","testo","versione"}) decide com'è andato "aggiorna"; con esito ok e una versione, il sito ora è lì.
+        $es = json_decode((string)@file_get_contents("$dir/esito.json"), true);
         $c = json_decode((string)@file_get_contents("$dir/comandi.json"), true) ?: [];
-        foreach ($c as $x) $r['comandi_eseguiti'][] = ['id' => $x['id'], 'esito' => 'ok', 'testo' => $x['tipo'] === 'aggiorna' ? 'già all\'ultima versione' : 'rapporto mandato'];
+        foreach ($c as $x) {
+            if ($x['tipo'] === 'aggiorna' && is_array($es)) {
+                $r['comandi_eseguiti'][] = ['id' => $x['id'], 'esito' => $es['esito'], 'testo' => $es['testo']];
+                if ($es['esito'] === 'ok' && !empty($es['versione'])) { $r['versione'] = $es['versione']; $r['aggiornamenti']['disponibile'] = null; file_put_contents("$dir/versione.txt", $es['versione']); @unlink("$dir/disponibile.txt"); }
+            } else $r['comandi_eseguiti'][] = ['id' => $x['id'], 'esito' => 'ok', 'testo' => $x['tipo'] === 'aggiorna' ? 'già all\'ultima versione' : 'rapporto mandato'];
+        }
     }
     $corpo = json_encode($r, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     if ($variante === 'enorme') $corpo = json_encode($r + ['riempi' => str_repeat('a', 300000)]);

@@ -66,7 +66,7 @@ async function postaForm(p, u, campi) {
 const ht = p => p.locator('input[name=_ht]').first().inputValue().catch(() => '');
 const testo = async (p, sel) => (await p.locator(sel).first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
 async function nuovoCodice(p) {
-  await vai(p, '/hubble/');
+  await vai(p, '/hubble/siti/');
   await invia(p, 'form[action$="/hubble/aggiungi/"] button[type=submit]');
   return (await p.locator('#hc-nuovo').innerText().catch(() => '')).trim();
 }
@@ -174,11 +174,11 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   if (FOTO) await adm.screenshot({ path: path.join(FOTO, 'pannello-scadenza.png'), fullPage: true });
 
   // === 2. La striscia nel portale
-  const pagT = ['/hubble/', '/hubble/piu-siti/', '/hubble/account/', '/hubble/marchio/', '/hubble/cos-e/'];
+  const pagT = ['/hubble/', '/hubble/siti/', '/hubble/piu-siti/', '/hubble/account/', '/hubble/marchio/', '/hubble/cos-e/'];
   let tutte = true;
   for (const u of pagT) { await vai(p1, u); if (await p1.locator('#hc-scadenza').count() !== 1) { tutte = false; break; } }
   ok('striscia in cima a tutte le pagine dell\'area del tecnico', tutte);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   let t = await testo(p1, '#hc-scadenza');
   ok('striscia: "Mancano 45 giorni alla scadenza dell\'ampliamento dei siti (fino a 10 siti, scade il gg/mm/aaaa)"', t.includes(`Mancano 45 giorni alla scadenza dell'ampliamento dei siti (fino a 10 siti, scade il ${it(s45)})`), t);
   ok('striscia: oltre i 30 giorni colore normale, parola "Ampliamento attivo"', /hc-scad-normale/.test(await p1.locator('#hc-scadenza').getAttribute('class')) && t.includes('Ampliamento attivo:'));
@@ -201,7 +201,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   ];
   for (const [g, liv, parola, frase] of fasce) {
     metti(T1, 10, piu(g));
-    await vai(p1, '/hubble/');
+    await vai(p1, '/hubble/siti/');
     const cl = await p1.locator('#hc-scadenza').getAttribute('class').catch(() => '');
     t = await testo(p1, '#hc-scadenza');
     ok(`striscia a ${g} giorni: fascia ${liv}, "${parola}" e "${frase}"`, String(cl).includes('hc-scad-' + liv) && t.includes(parola + ':') && t.includes(frase) && t.includes(`scade il ${it(piu(g))}`), t);
@@ -220,7 +220,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   for (const w of [1280, 768, 390]) {
     const pw = await pagina(br, err, w, 900);
     await pw.context().addCookies(await p1.context().cookies());
-    await vai(pw, '/hubble/');
+    await vai(pw, '/hubble/siti/');
     const box = await pw.locator('#hc-scadenza').boundingBox();
     ok(`a ${w} px la striscia sta nella pagina e la pagina non scorre di lato`, (await largo(pw)) <= 0 && box && box.x >= 0 && box.x + box.width <= w + 1, [await largo(pw), box]);
     ok(`a ${w} px "Chiedi il rinnovo" si vede ed è alto almeno 44 px`, await pw.locator('#hc-rinnova').isVisible() && ((await pw.locator('#hc-rinnova').boundingBox()) || { height: 0 }).height >= 44);
@@ -242,7 +242,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   let r = await postaForm(p1, '/hubble/piu-siti/', { _ht: await ht(p1), quanti: '10', tipo: 'agenzia' });
   ok('oltre i 30 giorni: chiedere 10 siti quando se ne hanno 10 si rifiuta', /collega già 10 siti/.test(r.body), r.status);
   metti(T1, 10, piu(20));
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('nei 30 giorni la striscia ha "Chiedi il rinnovo" verso il modulo con il numero di adesso', String(await p1.locator('#hc-rinnova').getAttribute('href')).endsWith('/hubble/piu-siti/?quanti=10'));
   await invia(p1, '#hc-rinnova');
   ok('il modulo si apre precompilato con 10', p1.url().includes('/hubble/piu-siti/') && await p1.locator('#hc-quanti').inputValue() === '10');
@@ -256,7 +256,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   ok('database: richiesta aperta segnata come rinnovo, 10 siti', String(q(`SELECT CONCAT(r.stato, '|', rinnovo, '|', quanti) FROM {p}hc_richieste r JOIN {p}hc_account a ON a.id = r.account_id WHERE a.email = '${T1}' ORDER BY r.id DESC LIMIT 1`)) === 'aperta|1|10');
   const mR = await aspettaEmail(POSTA, AVVISI, daM, x => /chiede il rinnovo, 10 siti/.test(x.oggetto));
   ok('email all\'amministratore: "chiede il rinnovo, 10 siti" con la scadenza di oggi', !!mR && (mR.html + mR.testo).includes(it(piu(20))), mR && mR.oggetto);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('dopo la richiesta la striscia dice che il rinnovo è arrivato, senza il pulsante', /richiesta di rinnovo è arrivata/.test(await testo(p1, '#hc-scadenza')) && await p1.locator('#hc-rinnova').count() === 0);
   await vai(adm, '/admin/addon-pagina.php?a=hubble&p=console');
   ok('pannello: la richiesta è segnata "Rinnovo"', await adm.locator('#hc-tab-richieste tr', { hasText: T1 }).first().locator('.hc-rinnovo', { hasText: 'Rinnovo' }).count() === 1);
@@ -299,7 +299,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   await sleep(1100);
   metti(T1, 10, piu(-2), '7');
   daM = posta(POSTA).length;
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('la pagina applica la scadenza al volo', scadeDi(T1) === '3|-|', scadeDi(T1));
   ok('i quattro siti restano collegati', String(q(`SELECT COUNT(*) FROM {p}hc_siti s JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email = '${T1}'`)) === '4');
   const mS2 = await aspettaEmail(POSTA, T1, daM, x => /È scaduto l'ampliamento/.test(x.oggetto));
@@ -309,7 +309,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   ok('portale: niente più striscia della scadenza, i 4 siti in elenco', await p1.locator('#hc-scadenza').count() === 0 && await p1.locator('.hc-sito').count() === 4);
   ok('portale: "Aggiungi un sito" non c\'è e il POST si rifiuta (403)', await p1.locator('form[action$="/hubble/aggiungi/"]').count() === 0 && (await postaForm(p1, '/hubble/aggiungi/', { _ht: await ht(p1) })).status === 403);
   ok('portale: l\'avviso c\'è anche nelle altre pagine dell\'area', (await vai(p1, '/hubble/account/'), await p1.locator('#hc-oltre').count()) === 1);
-  if (FOTO) { await vai(p1, '/hubble/'); await p1.screenshot({ path: path.join(FOTO, 'oltre-limite.png'), fullPage: true }); }
+  if (FOTO) { await vai(p1, '/hubble/siti/'); await p1.screenshot({ path: path.join(FOTO, 'oltre-limite.png'), fullPage: true }); }
   await vai(p1, '/hubble/marchio/'); await vai(p1, '/hubble/');
   await sleep(1500);
   ok('ricaricare le pagine non manda altre email di scadenza (due scadenze, due email)', quante(POSTA, T1, /È scaduto l'ampliamento/) === 2 && quante(POSTA, AVVISI, /èscadutol'ampliamentodiMarco/) === 2);
@@ -353,7 +353,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   ok('POST "Manda al cliente" del rapporto di un sito ridotto: rifiutato (403)', (await postaForm(p1, `/hubble/sito/${idQ}/rapporto/`, { _ht: await ht(p1), azione: 'manda', email: 'cliente@hubble-246.it' })).status === 403);
   // Il cliente del sito ridotto
   cli('esegui', `INSERT IGNORE INTO {p}hc_accessi (account_id, sito, creato) VALUES (${idDi(CL)}, ${nQ}, NOW())`);
-  await vai(pc, '/hubble/');
+  await vai(pc, '/hubble/siti/');
   const schC = pc.locator('.hc-sito', { hasText: 'Quattro Scade' });
   ok('il cliente del sito ridotto vede solo nome e indirizzo, senza pulsante', await schC.locator('.hc-sem').count() === 0 && await schC.locator('a.btn').count() === 0 && (await testo(pc, '.hc-sito-ridotto')).includes('i dati tornano quando il tecnico rinnova'));
   await vai(pc, `/hubble/sito/${idQ}/`);
@@ -364,13 +364,13 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   ok('limite rialzato: il dettaglio torna completo con i dati del rapporto salvato', await p1.locator('.hc-sem').count() === 6 && /spazio sul server finito/.test(await p1.content()));
   // Di nuovo a 3, poi il tecnico scollega uno dei completi: il primo dei ridotti torna completo
   metti(T1, 3, null, '');
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('di nuovo a 3: Quattro torna ridotto', /hc-sito-ridotto/.test(await p1.locator('.hc-sito', { hasText: 'Quattro Scade' }).getAttribute('class')));
   const idU = String(q(`SELECT sito_id FROM {p}hc_siti WHERE nome = 'Uno Scade' AND tecnico_id = ${idDi(T1)}`));
   await vai(p1, `/hubble/sito/${idU}/`);
   await p1.check('input[name=sicuro]');
   await invia(p1, 'form:has(input[value=scollega]) button[type=submit]');
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('scollegato uno dei completi: Quattro torna completo, niente più avviso', await p1.locator('.hc-sito-ridotto').count() === 0 && await p1.locator('.hc-sito', { hasText: 'Quattro Scade' }).locator('.hc-sem').count() === 6 && await p1.locator('#hc-oltre').count() === 0);
 
   // === 5. La scadenza dal cron, e i promemoria una volta sola

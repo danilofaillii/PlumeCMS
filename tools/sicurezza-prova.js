@@ -4125,6 +4125,14 @@ echo json_encode($o);
     await require('../prove/attacchi-crm-252.js')({ browser, BASE, ADMIN, DIR, ok, adminPage: admin.p });
   } else console.log('--  2.52.0, CRM con chi è sul sito e i preventivi: saltato (serve CMS_DIR con il CRM della 2.52.0)');
 
+  // === 70. (2.53.0) La console Hubble, il Riepilogo e l'aggiornamento in blocco: CSRF e altra origine sul lancio, il cliente in sola
+  //          lettura che lancia, legge lo stato o riprova, siti di un altro tecnico e oltre il limite nella selezione, inondazione di
+  //          lanci, modo e selezioni storte, stato e Riprova del lancio di un altro, XSS nei nomi e nelle versioni (Riepilogo, grafici,
+  //          elenco, finestra di conferma), filtri malformati. Le prove stanno in prove/attacchi-hubble-253.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'lanci.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-253.js'))) {
+    await require('../prove/attacchi-hubble-253.js')({ browser, BASE, DIR, ok });
+  } else console.log('--  2.53.0, Hubble con il riepilogo e l\'aggiornamento in blocco: saltato (serve CMS_DIR con la console 2.53.0)');
+
 
   // === pulizia: elimina il redattore di prova
   {

@@ -124,7 +124,7 @@ module.exports = async function gruppo64({ browser, BASE, DIR, ok, adminPage, AD
     // Le email partono con la configurazione del sito: il contenuto si controlla sul testo costruito, non serve leggerle.
     const corpo = String(cli('uno', "SELECT dettagli FROM {p}sicurezza_log WHERE dettagli LIKE 'hubble: promemoria della scadenza%' ORDER BY id DESC LIMIT 1"));
     ok('2.46.0 Hubble: il registro del promemoria non contiene il nome (solo l\'id)', !corpo.includes('<img'), corpo);
-    await a.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+    await a.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
     ok('2.46.0 Hubble: striscia nel portale con il nome cattivo: niente eseguito', await a.p.evaluate(() => window.__hc64 || 0) === 0 && await a.p.locator('#hc-scadenza').count() === 1);
     ok('2.46.0 Hubble: il cliente non vede la striscia del tecnico', (await c.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' }), await c.p.locator('#hc-scadenza').count()) === 0);
   }

@@ -127,10 +127,10 @@ module.exports = async function gruppo62({ browser, BASE, DIR, ok, adminPage, AD
   }
 
   // --- Rapporto del mese e logo: IDOR
-  await a2.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await a2.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   await Promise.all([a2.p.waitForNavigation({ waitUntil: 'networkidle' }), a2.p.click('form[action$="/hubble/aggiungi/"] button[type=submit]')]);
   const regA = finto(1, 'registra', (await a2.p.locator('#hc-nuovo').innerText().catch(() => '')).trim(), SITO, 'Sito di A');
-  await b.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await b.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   await Promise.all([b.p.waitForNavigation({ waitUntil: 'networkidle' }), b.p.click('form[action$="/hubble/aggiungi/"] button[type=submit]')]);
   const regB = finto(2, 'registra', (await b.p.locator('#hc-nuovo').innerText().catch(() => '')).trim(), SITO, 'Sito di B');
   const SA = regA.risposta && regA.risposta.sito_id, SB = regB.risposta && regB.risposta.sito_id;
@@ -160,7 +160,7 @@ module.exports = async function gruppo62({ browser, BASE, DIR, ok, adminPage, AD
   ok('2.44.0 Hubble: B non apre il rapporto del mese di A (404)', await st(b.ctx, '/hubble/sito/' + SA + '/rapporto/') === 404);
   ok('2.44.0 Hubble: il cliente di A non apre il rapporto di B (404)', await st(c.ctx, '/hubble/sito/' + SB + '/rapporto/') === 404);
   ok('2.44.0 Hubble: senza accesso il rapporto porta all\'accesso', [302, 303].includes(await st(anon, '/hubble/sito/' + SA + '/rapporto/')));
-  await b.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await b.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   for (const az of ['manda', 'auto']) {
     const r = await post(b.p, '/hubble/sito/' + SA + '/rapporto/', { _ht: await ht(b.p), azione: az, email: 'ladro@esempio.it', acceso: '1', email_auto: 'ladro@esempio.it' });
     ok('2.44.0 Hubble: B manda "' + az + '" sul rapporto di A: 404', r.status === 404, r.status);

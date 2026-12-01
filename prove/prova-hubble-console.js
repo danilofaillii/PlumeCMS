@@ -100,7 +100,7 @@ async function postaForm(p, u, campi) {
 }
 
 async function nuovoCodice(p) {
-  await vai(p, '/hubble/');
+  await vai(p, '/hubble/siti/');
   await invia(p, 'form[action$="/hubble/aggiungi/"] button[type=submit]');
   return (await p.locator('#hc-nuovo').innerText().catch(() => '')).trim();
 }
@@ -182,7 +182,7 @@ async function nuovoCodice(p) {
   const cod1 = await nuovoCodice(p1);
   let dec = {}; try { dec = JSON.parse(Buffer.from(cod1.slice(8).replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()); } catch (e) {}
   ok('codice HUBBLE1- con u = indirizzo della console e t di 32 esadecimali', /^HUBBLE1-[A-Za-z0-9_-]+$/.test(cod1) && dec.u === B && /^[a-f0-9]{32}$/.test(dec.t || ''), dec);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('il codice resta nella pagina dei siti finché non si usa', (await p1.locator('.hc-codici').innerText().catch(() => '')).includes(cod1));
   for (const [u, nome] of [['http://10.0.0.5', 'rete privata'], ['http://127.0.0.1:9799', 'porta non ammessa'], ['https://localhost', 'localhost'], ['https://169.254.169.254', 'metadati del cloud'], ['javascript:alert(1)', 'schema strano']]) {
     const r = finto(1, 'registra', cod1, u);
@@ -206,7 +206,7 @@ async function nuovoCodice(p) {
   ok('i siti B e C si registrano', rB.codice === 200 && rC.codice === 200, [rB.codice, rC.codice]);
 
   // === 4. Il limite dei 3 siti gratuiti
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('con 3 siti: "Hai raggiunto i 3 siti gratuiti" e niente pulsante', /Hai raggiunto i 3 siti gratuiti/.test(await p1.locator('.hc-aggiungi').innerText()) && await p1.locator('form[action$="/hubble/aggiungi/"]').count() === 0);
   const pAgg = await postaForm(p1, '/hubble/aggiungi/', { _ht: await ht(p1) });
   ok('con 3 siti anche il POST a mano su Aggiungi è rifiutato', pAgg.status === 403 && /3 siti gratuiti/.test(pAgg.body), pAgg.status);
@@ -222,7 +222,7 @@ async function nuovoCodice(p) {
   ok('dettaglio: i quattro fronti (Aggiornamenti, Sicurezza, Statistiche, Motori di ricerca) e Online e certificato', ['Aggiornamenti', 'Sicurezza', 'Statistiche', 'Motori di ricerca', 'Online e certificato'].every(x => det.includes(x)));
   ok('dettaglio: i numeri del rapporto (2.43.0, 1210 visite in 30 giorni, /contatti/, 24 pagine, /vecchia-pagina/)', ['2.43.0', '1210', '/contatti/', '24', '/vecchia-pagina/', 'Google'].every(x => det.includes(x)));
   ok('dettaglio: pulsanti "Aggiorna ora" e "Chiedi il rapporto adesso" per il proprietario', await p1.locator('button:has-text("Aggiorna ora")').count() === 1 && await p1.locator('button:has-text("Chiedi il rapporto adesso")').count() === 1);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('elenco: i semafori del sito A con testo e segno (Aggiornato, Nessun problema)', /Aggiornato \(2\.43\.0\)/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).innerText()) && await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-segno.hc-ok').count() >= 2);
   ok('lo storico tiene il rapporto', parseInt(cli('uno', 'SELECT COUNT(*) FROM {p}hc_rapporti'), 10) >= 1);
 
@@ -270,7 +270,7 @@ async function nuovoCodice(p) {
   da = posta(POSTA).length;
   finto(1, 'rapporto', 'fallito'); await sleep(800);
   ok('lo stesso fallimento nel rapporto dopo: nessuna email nuova', posta(POSTA).slice(da).filter(x => /non riuscito/.test(x.oggetto)).length === 0);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('semaforo rosso con il segno x: "Aggiornamento a 2.43.0 non riuscito"', /non riuscito/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-sem-errore').first().innerText().catch(() => '')));
   da = posta(POSTA).length;
   finto(1, 'rapporto', 'file');
@@ -293,7 +293,7 @@ async function nuovoCodice(p) {
   ok('XSS nel rapporto: niente script eseguito nel dettaglio', xs[0] === 0 && !xs[1], xs);
   ok('XSS nel rapporto: il testo si vede scritto, non eseguito', (await p1.locator('article').innerText()).includes('<script>window.__hcxss=1</script>'));
   ok('XSS nel rapporto: nessun link javascript: nella pagina', await p1.locator('a[href^="javascript:"]').count() === 0);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('XSS nel rapporto: niente script eseguito nell\'elenco', await p1.evaluate(() => window.__hcxss || 0) === 0);
   finto(2, 'rapporto');
 
@@ -309,7 +309,7 @@ async function nuovoCodice(p) {
   ok('giù da 11 minuti: email "Sito giù" al tecnico', !!(await aspettaEmail(POSTA, T1, da, x => /Sito giù/.test(x.oggetto) && x.oggetto.includes('Bottega Gamma'))));
   da = posta(POSTA).length; cli('online'); await sleep(600);
   ok('ancora giù: nessuna email in più', posta(POSTA).slice(da).filter(x => /Sito giù/.test(x.oggetto)).length === 0);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('elenco: semaforo "Giù dalle ..." per il sito C', /Giù dalle/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Gamma' }).innerText()));
   fs.unlinkSync(path.join(fintoDir(3), 'giu'));
   da = posta(POSTA).length; cli('online');
@@ -355,7 +355,7 @@ async function nuovoCodice(p) {
   ok('il cliente non apre il sito B (404)', await vai(pc, '/hubble/sito/' + SID[2] + '/') === 404);
   const pcAgg = await postaForm(pc, '/hubble/aggiungi/', { _ht: tok });
   ok('il cliente non crea codici (403)', pcAgg.status === 403);
-  await vai(pc, '/hubble/');
+  await vai(pc, '/hubble/siti/');
 
   // === 13. Un altro tecnico non vede i siti del primo
   const p2 = await pagina(br, err);
@@ -363,7 +363,7 @@ async function nuovoCodice(p) {
   await entra(p2, T2);
   ok('il secondo tecnico non vede siti', await p2.locator('.hc-sito').count() === 0 && /Ancora nessun sito/.test(await p2.locator('.hc-vuoto').innerText()));
   ok('il secondo tecnico non apre il sito del primo (404)', await vai(p2, '/hubble/sito/' + SID[1] + '/') === 404);
-  await vai(p2, '/hubble/');
+  await vai(p2, '/hubble/siti/');
   const r2 = await postaForm(p2, '/hubble/sito/' + SID[1] + '/', { _ht: await ht(p2), azione: 'scollega', sicuro: '1' });
   ok('il secondo tecnico: POST scollega sul sito del primo rifiutato (404) e il sito resta', r2.status === 404 && cli('uno', `SELECT COUNT(*) FROM {p}hc_siti WHERE sito_id = '${SID[1]}'`) == 1, r2.status);
   const r2c = await postaForm(p2, '/hubble/codice-annulla/', { _ht: await ht(p2), id: '0'.repeat(16) });
@@ -386,13 +386,13 @@ async function nuovoCodice(p) {
   ok('il sito C alla prossima chiamata riceve 410 e cancella il collegamento', r410.codice === 410 && !fs.existsSync(path.join(fintoDir(3), 'stato.json')), r410.codice);
   const sB = finto(2, 'scollega');
   ok('scollega dal sito B: 200', sB.codice === 200, sB);
-  await vai(p1, '/hubble/');
+  await vai(p1, '/hubble/siti/');
   ok('il sito B non c\'è più nella console, né i suoi rapporti', await p1.locator('.hc-sito', { hasText: 'Bottega Beta' }).count() === 0 && cli('uno', `SELECT COUNT(*) FROM {p}hc_rapporti r LEFT JOIN {p}hc_siti s ON s.id = r.sito WHERE s.id IS NULL`) == 0);
   ok('con due siti si torna a poter aggiungere', await p1.locator('form[action$="/hubble/aggiungi/"]').count() === 1);
 
   // === 16. Pagine a 1280, 768 e 390 px senza scorrimento di lato
   for (const w of [1280, 768, 390]) {
-    for (const [pp, u, chi] of [[p1, '/hubble/', 'tecnico'], [p1, '/hubble/sito/' + SID[1] + '/', 'tecnico'], [p1, '/hubble/account/', 'tecnico'], [pc, '/hubble/sito/' + SID[1] + '/', 'cliente']]) {
+    for (const [pp, u, chi] of [[p1, '/hubble/', 'tecnico'], [p1, '/hubble/siti/', 'tecnico'], [p1, '/hubble/sito/' + SID[1] + '/', 'tecnico'], [p1, '/hubble/account/', 'tecnico'], [pc, '/hubble/sito/' + SID[1] + '/', 'cliente']]) {
       await pp.setViewportSize({ width: w, height: 900 }); await vai(pp, u);
       ok(`${w} px: ${u} (${chi}) senza scorrimento di lato`, await largo(pp) <= 1, await largo(pp));
     }
