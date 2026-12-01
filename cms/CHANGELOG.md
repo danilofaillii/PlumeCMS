@@ -2,6 +2,40 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.52.0 (1 dicembre 2026) - Chi è sul sito adesso e preventivi accettati online
+
+Due cose nuove nel CRM, sempre con quello che c'è già nel sito (regola di Danilo: "niente roba ridondata"): le visite le conta
+l'addon Statistiche, le email sono quelle della newsletter e del CRM, i prodotti e i dati del negozio vengono dalla Vetrina.
+
+- **Chi è sul sito adesso.** Quando un contatto clicca un link di una campagna o di un'automazione della newsletter, il sito può
+  riconoscerlo sulle pagine che legge dopo. In **CRM > Oggi** c'è il riquadro **Sul sito adesso**: chi dei tuoi contatti è sul
+  sito negli ultimi 5 minuti, con la pagina che guarda e da quanto; si aggiorna da solo, senza ricaricare. Nella scheda del
+  contatto c'è **Pagine visitate**, giorno per giorno, e nella cronologia una riga per ogni visita.
+- **Pagine importanti**: in **Impostazioni del CRM** scrivi gli indirizzi che contano (per esempio la pagina dei prezzi). Quando un
+  contatto riconosciuto ne visita una nasce un'attività per il suo commerciale (una sola per contatto e pagina in 24 ore), il
+  punteggio di interesse cresce e parte l'innesco delle automazioni **CRM: visita una pagina importante del sito**.
+- **La privacy prima di tutto**: la funzione è **spenta** finché non la accendi; si riconosce solo chi è iscritto alla newsletter
+  e ha il consenso al tracciamento; chi si disiscrive, toglie il consenso o rifiuta dal banner dei cookie del sito smette subito
+  di essere riconosciuto. Il browser tiene solo un codice firmato (mai l'email), nessun dato va a terzi. Le visite le registrano le
+  Statistiche: se sono spente la funzione non c'è, e il CRM ha il pulsante per accenderle. Il paragrafo per l'informativa privacy è
+  pronto in Statistiche, Impostazioni e privacy. Le email scritte dalla scheda di un contatto non riconoscono nessuno.
+- **Preventivi che il cliente accetta online.** Dalla trattativa: **Crea un preventivo**, con le righe (descrizione, quantità,
+  prezzo, IVA e sconto per riga), lo sconto sul totale, le note, le condizioni e la data di validità. Con la Vetrina accesa le
+  righe si prendono dai prodotti del negozio, e i dati di chi emette (nome, partita IVA, indirizzo) sono quelli del negozio;
+  senza, si scrivono nelle Impostazioni del CRM.
+- **Si manda con l'email del CRM**, con un link alla pagina del preventivo: la grafica del sito, si stampa, non va sui motori di
+  ricerca, e il CRM sa quando e quante volte il cliente l'ha aperta (le tue aperture non contano). Il cliente scrive nome e cognome,
+  spunta "Accetto il preventivo e le condizioni" e preme **Accetto il preventivo**: il CRM registra data, ora, indirizzo e il testo
+  esatto accettato, la trattativa diventa vinta con il valore del preventivo, nasce un'attività per il commerciale, al cliente e al
+  commerciale arriva un'email di conferma, e parte l'innesco **CRM: un preventivo viene accettato o rifiutato** (per esempio il
+  benvenuto clienti). Se lo rifiuta, con un motivo se vuole, la trattativa diventa persa.
+- **Numeri e revisioni**: i preventivi sono numerati per anno (2026-0001, 2026-0002...), il numero si dà solo quando il preventivo
+  parte, quindi una bozza cancellata non lascia buchi. Dopo l'invio un preventivo non si modifica più: si fa una **revisione**
+  (2026-0001/2), e quella di prima non si accetta più. Un preventivo scaduto non si accetta: il cliente può chiedere il rinnovo e al
+  commerciale arriva l'avviso.
+- **Il commerciale** vede e crea solo i preventivi delle sue trattative; l'amministratore tutti. Nuova voce **Preventivi** nel
+  menu del CRM.
+
 ## 2.51.0 (30 novembre 2026) - Il CRM senza doppioni
 
 Regola di Danilo: "Non voglio roba ridondata. Ogni addon deve interfacciarsi con quello che già è in essere. Il CRM lavorerà con

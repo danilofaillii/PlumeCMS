@@ -2689,6 +2689,54 @@ capitoli['44'] = async () => {
   await p.goto(B + '/admin/newsletter-flussi.php?id=' + fl, { waitUntil: 'networkidle' }); await dorme(300);
   await p.locator('.fl-nodo[data-id="1"]').click(); await dorme(300);
   await foto('44-personale', { clip: { x: 240, y: 56, width: 960, height: 700 }, segni: [{ sel: '#fp-personale', n: 1, lato: 'destra' }, { sel: '.fl-nodo[data-id="1"]', n: 2 }] });
+  // 2.52.0: "Sul sito adesso" in Oggi (le visite di Anna e Luca scritte come le scrivono le Statistiche, con le pagine importanti),
+  // il preventivo in bozza e la pagina del cliente con "Accetto il preventivo". Tre foto pronte: entrano nel manuale solo se il PDF
+  // resta sotto il tetto (MAX_KB di tools/manuali-pdf.js).
+  cli('addon', 'statistiche', 'accendi'); cli('addon', 'prenotazioni', 'spegni');
+  cli('riconosci', 'si', '/prezzi/|/contatti/');
+  cli('sql', `INSERT INTO {p}stat_persone (contatto_id, quando, pagina, fonte) VALUES (${id.Anna}, DATE_SUB(NOW(), INTERVAL 4 MINUTE), '/servizi/', ''), (${id.Anna}, DATE_SUB(NOW(), INTERVAL 2 MINUTE), '/lavori/', ''), (${id.Anna}, DATE_SUB(NOW(), INTERVAL 40 SECOND), '/prezzi/', ''), (${id.Luca}, DATE_SUB(NOW(), INTERVAL 3 MINUTE), '/blog/come-scegliere-i-colori/', '')`);
+  cli('sql', `INSERT INTO {p}crm_note (tipo, contatto_id, testo, utente_id, creato) VALUES ('visita', ${id.Anna}, 'Ha visitato la pagina importante /prezzi/', 0, DATE_SUB(NOW(), INTERVAL 40 SECOND))`);
+  cli('sql', `UPDATE {p}newsletter_iscritti SET stato = 'attivo', consenso_at = NOW() WHERE id IN (${id.Anna}, ${id.Luca})`);
+  const ctxM2 = await p.context().browser().newContext({ viewport: { width: 1200, height: 800 }, locale: 'it-IT', timezoneId: 'Europe/Rome', deviceScaleFactor: 1 });
+  const pm2 = await ctxM2.newPage();
+  await pm2.goto(B + '/admin/login.php'); await pm2.fill('#username', 'marco'); await pm2.fill('#password', 'Commerciale-Studio-2026');
+  await Promise.all([pm2.waitForNavigation(), pm2.click('button[type=submit]')]);
+  await pm2.goto(B + '/admin/addon-pagina.php?a=crm&p=oggi', { waitUntil: 'networkidle' }); await dorme(300);
+  const vero2 = p; p = pm2;
+  const ad = await p.locator('#crm-adesso').boundingBox();
+  ad.y += await p.evaluate(() => scrollY);
+  await foto('44-adesso', { clip: { x: 240, y: ad.y - 8, width: 960, height: Math.min(ad.height + 16, 420) }, segni: [{ sel: '#crm-adesso .crm-adesso-lista li', n: 1 }, { sel: '#crm-adesso .crm-adesso-lista .crm-nuova', n: 2, lato: 'destra' }, { sel: '#crm-adesso h4', n: 3 }] });
+  p = vero2; await ctxM2.close();
+  // Il preventivo per Anna, con i dati dello studio.
+  await addonPag('crm', 'impostazioni');
+  await p.fill('#crm-em-nome', 'Studio Rossi srl'); await p.fill('#crm-em-piva', '03456780371'); await p.fill('#crm-em-ind', 'Via Indipendenza 24, 40121 Bologna');
+  await p.fill('#crm-em-email', 'info@studiorossi.it'); await p.fill('#crm-em-tel', '051 642 1180');
+  await invia('#crm-preventivi button[type=submit]');
+  const tA = +uno(`SELECT id FROM {p}crm_trattative WHERE contatto_id = ${id.Anna} ORDER BY id LIMIT 1`);
+  await addonPag('crm', 'trattative&id=' + tA);
+  await invia('#crm-tpreventivi button:has-text("Crea un preventivo")');
+  await p.fill('#crm-pv-titolo', 'Sito nuovo per la fioreria');
+  await p.fill('#crm-pv-d1', 'Sito di cinque pagine, adatto al telefono'); await p.fill('#crm-pv-p1', '2.400,00');
+  await p.fill('#crm-pv-d2', 'Servizio fotografico in negozio'); await p.fill('#crm-pv-q2', '1'); await p.fill('#crm-pv-p2', '450,00');
+  await p.fill('#crm-pv-d3', 'Hosting e assistenza, un anno'); await p.fill('#crm-pv-q3', '1'); await p.fill('#crm-pv-p3', '240,00'); await p.fill('#crm-pv-s3', '10');
+  await p.fill('#crm-pv-sc', '5'); await p.fill('#crm-pv-note', 'I testi delle pagine li scriviamo insieme in un incontro di due ore.');
+  await invia('#crm-pv-righe button[type=submit]');
+  const pr = await p.locator('#crm-pv-righe').boundingBox();
+  pr.y += await p.evaluate(() => scrollY);
+  await foto('44-preventivo', { clip: { x: 240, y: pr.y - 8, width: 960, height: Math.min(pr.height + 16, 700) }, segni: [{ sel: '#crm-pv-d1', n: 1 }, { sel: '#crm-pv-sc', n: 2 }, { sel: '#crm-pv-totali', n: 3, lato: 'destra' }] });
+  const pid = +uno(`SELECT MAX(id) FROM {p}crm_preventivi WHERE trattativa_id = ${tA}`);
+  cli('segna-inviato', pid);
+  const cod = uno(`SELECT codice FROM {p}crm_preventivi WHERE id = ${pid}`);
+  const ctxC = await p.context().browser().newContext({ viewport: { width: 1200, height: 800 }, locale: 'it-IT', timezoneId: 'Europe/Rome', deviceScaleFactor: 1 });
+  const pc2 = await ctxC.newPage();
+  await pc2.goto(B + '/preventivo/' + cod + '/', { waitUntil: 'networkidle' }); await dorme(300);
+  const vero3 = p; p = pc2;
+  await p.fill('#pv-nome', 'Anna Verdi'); await p.check('#pv-accetto');
+  const az = await p.locator('#pv-az-t').boundingBox();
+  const tot = await p.locator('.pv-totali').boundingBox();
+  const y0 = Math.max(0, tot.y - 20 + await p.evaluate(() => scrollY));
+  await foto('44-preventivo-cliente', { clip: { x: 120, y: y0, width: 960, height: Math.min(az.y - tot.y + 300, 760) }, segni: [{ sel: '.pv-totali .pv-totale', n: 1 }, { sel: '#pv-nome', n: 2 }, { sel: '#pv-accetta button[type=submit]', n: 3, lato: 'destra' }] });
+  p = vero3; await ctxC.close();
 };
 
 

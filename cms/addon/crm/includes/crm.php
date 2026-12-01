@@ -25,7 +25,7 @@ const CRM_FASI_TIPI = ['aperta' => 'In corso', 'vinta' => 'Vinta (chiude la trat
 const CRM_PER_PAGINA = 50;
 const CRM_FASI_MAX = 20;
 /** Le regole di partenza del punteggio: punti per ogni apertura, clic, form, test, attività sul sito; e in quanti giorni un punto vale la metà. */
-const CRM_PUNTEGGIO_PARTENZA = ['apertura' => 1, 'clic' => 3, 'form' => 10, 'test' => 5, 'sito' => 5, 'dimezza' => 30];
+const CRM_PUNTEGGIO_PARTENZA = ['apertura' => 1, 'clic' => 3, 'form' => 10, 'test' => 5, 'sito' => 5, 'pagina' => 5, 'dimezza' => 30];
 /** Le soglie del punteggio che si possono scegliere per l'innesco "Supera un punteggio". */
 const CRM_SOGLIE = [10, 20, 30, 50, 75, 100];
 
@@ -156,6 +156,54 @@ function crm_tabelle_ok(bool $forza = false): void {
             `creato` DATETIME NOT NULL,
             PRIMARY KEY (`id`), UNIQUE KEY `impronta` (`impronta`), KEY `contatto` (`contatto_id`, `quando`), KEY `codice` (`codice`), KEY `daleggere` (`direzione`, `letta_at`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        // 2.52.0: i preventivi (preventivi.php). Righe, dati di chi emette e del cliente in JSON (una copia: un prodotto cambiato
+        // dopo non cambia il preventivo); importi in DECIMAL, calcoli in centesimi interi. Il numero si dà all'invio (crm_numeri).
+        'crm_preventivi' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_preventivi') . " (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `trattativa_id` INT(11) NOT NULL DEFAULT 0,
+            `contatto_id` INT(11) NOT NULL DEFAULT 0,
+            `commerciale_id` INT(11) NOT NULL DEFAULT 0,
+            `base_id` INT(11) NOT NULL DEFAULT 0,
+            `revisione` INT(11) NOT NULL DEFAULT 1,
+            `numero` VARCHAR(20) NOT NULL DEFAULT '',
+            `stato` VARCHAR(12) NOT NULL DEFAULT 'bozza',
+            `titolo` VARCHAR(190) NOT NULL DEFAULT '',
+            `righe` MEDIUMTEXT,
+            `sconto_bp` INT(11) NOT NULL DEFAULT 0,
+            `note` TEXT,
+            `condizioni` TEXT,
+            `validita` DATE DEFAULT NULL,
+            `imponibile` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            `iva` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            `totale` DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            `emittente` TEXT,
+            `cliente` TEXT,
+            `codice` CHAR(48) DEFAULT NULL,
+            `impronta` CHAR(64) NOT NULL DEFAULT '',
+            `inviato_at` DATETIME DEFAULT NULL,
+            `visto_at` DATETIME DEFAULT NULL,
+            `ultima_vista` DATETIME DEFAULT NULL,
+            `viste` INT(11) NOT NULL DEFAULT 0,
+            `deciso_at` DATETIME DEFAULT NULL,
+            `deciso_nome` VARCHAR(190) NOT NULL DEFAULT '',
+            `deciso_ip` VARCHAR(45) NOT NULL DEFAULT '',
+            `deciso_ua` VARCHAR(255) NOT NULL DEFAULT '',
+            `deciso_impronta` CHAR(64) NOT NULL DEFAULT '',
+            `deciso_testo` MEDIUMTEXT,
+            `motivo` VARCHAR(500) NOT NULL DEFAULT '',
+            `rinnovo_at` DATETIME DEFAULT NULL,
+            `creato_da` INT(11) NOT NULL DEFAULT 0,
+            `creato` DATETIME NOT NULL,
+            `aggiornato` DATETIME NOT NULL,
+            PRIMARY KEY (`id`), UNIQUE KEY `codice` (`codice`), KEY `trattativa` (`trattativa_id`), KEY `base` (`base_id`), KEY `stato` (`stato`, `validita`), KEY `commerciale` (`commerciale_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        // 2.52.0: il contatore dei numeri dei preventivi, uno per anno (si legge e si scrive in una transazione: niente buchi né doppioni).
+        'crm_numeri' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_numeri') . " (
+            `serie` VARCHAR(20) NOT NULL,
+            `anno` INT(11) NOT NULL,
+            `ultimo` INT(11) NOT NULL DEFAULT 0,
+            PRIMARY KEY (`serie`, `anno`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         // 2.50.0: il link del calendario personale (feed iCal): una riga per utente, con la parte variabile del codice segreto.
         'crm_calendari' => 'CREATE TABLE IF NOT EXISTS ' . tbl('crm_calendari') . " (
             `utente_id` INT(11) NOT NULL,
@@ -165,7 +213,7 @@ function crm_tabelle_ok(bool $forza = false): void {
             PRIMARY KEY (`utente_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
-    $impronta = md5(serialize($tabelle) . DB_NAME . 'crm-3');
+    $impronta = md5(serialize($tabelle) . DB_NAME . 'crm-4');
     if (!$forza && get_setting('crm_impronta', '') === $impronta) return;
     foreach ($tabelle as $sql) db()->exec($sql);
     crm_pulizia_importa_250();
@@ -220,14 +268,31 @@ function crm_imp(): array {
     $p = is_array($c['punteggio'] ?? null) ? $c['punteggio'] : [];
     $punti = [];
     foreach (CRM_PUNTEGGIO_PARTENZA as $k => $v) $punti[$k] = max($k === 'dimezza' ? 1 : 0, min($k === 'dimezza' ? 3650 : 1000, (int)($p[$k] ?? $v)));
-    return ['non_assegnati' => !empty($c['non_assegnati']), 'promemoria' => !array_key_exists('promemoria', $c) || !empty($c['promemoria']), 'punteggio' => $punti];
+    // 2.52.0: "Chi è sul sito adesso" (spento di partenza: si accende dopo aver aggiornato l'informativa), le pagine importanti
+    // ([id, url], al massimo CRM_PAGINE_MAX), i dati di chi emette i preventivi (se la Vetrina non li ha), condizioni e giorni di validità.
+    $pagine = [];
+    foreach ((array)($c['pagine'] ?? []) as $x) if (is_array($x) && (int)($x['id'] ?? 0) > 0 && is_string($x['url'] ?? null) && $x['url'] !== '') $pagine[] = ['id' => (int)$x['id'], 'url' => (string)$x['url']];
+    $em = is_array($c['emittente'] ?? null) ? $c['emittente'] : [];
+    $emittente = [];
+    foreach (['nome', 'indirizzo', 'piva', 'email', 'telefono', 'logo'] as $k) $emittente[$k] = is_string($em[$k] ?? null) ? $em[$k] : '';
+    return ['non_assegnati' => !empty($c['non_assegnati']), 'promemoria' => !array_key_exists('promemoria', $c) || !empty($c['promemoria']), 'punteggio' => $punti,
+        'riconosci' => !empty($c['riconosci']), 'pagine' => array_slice($pagine, 0, 30), 'pagine_ultimo' => max(0, (int)($c['pagine_ultimo'] ?? 0)),
+        'emittente' => $emittente, 'condizioni' => is_string($c['condizioni'] ?? null) ? $c['condizioni'] : CRM_PREVENTIVO_CONDIZIONI,
+        'validita' => max(1, min(365, (int)($c['validita'] ?? 30)))];
 }
+
+/** Le condizioni di partenza dei preventivi (si cambiano in Impostazioni del CRM). */
+const CRM_PREVENTIVO_CONDIZIONI = "Prezzi in euro, IVA esclusa salvo dove indicato.\nIl preventivo vale fino alla data di validità scritta sopra.\nPagamento: 50% all'accettazione, il resto alla consegna.";
 
 function crm_imp_salva(array $nuovo): void {
     $c = crm_imp();
-    foreach (['non_assegnati', 'promemoria'] as $k) if (array_key_exists($k, $nuovo)) $c[$k] = (bool)$nuovo[$k];
+    foreach (['non_assegnati', 'promemoria', 'riconosci'] as $k) if (array_key_exists($k, $nuovo)) $c[$k] = (bool)$nuovo[$k];
+    foreach (['pagine', 'emittente'] as $k) if (isset($nuovo[$k]) && is_array($nuovo[$k])) $c[$k] = $nuovo[$k];
+    if (isset($nuovo['pagine_ultimo'])) $c['pagine_ultimo'] = max(0, (int)$nuovo['pagine_ultimo']);
+    if (isset($nuovo['condizioni']) && is_string($nuovo['condizioni'])) $c['condizioni'] = $nuovo['condizioni'];
+    if (isset($nuovo['validita'])) $c['validita'] = max(1, min(365, (int)$nuovo['validita']));
     if (isset($nuovo['punteggio']) && is_array($nuovo['punteggio'])) foreach (CRM_PUNTEGGIO_PARTENZA as $k => $v) if (isset($nuovo['punteggio'][$k])) $c['punteggio'][$k] = max($k === 'dimezza' ? 1 : 0, min($k === 'dimezza' ? 3650 : 1000, (int)$nuovo['punteggio'][$k]));
-    save_setting('crm_imp', json_encode($c));
+    save_setting('crm_imp', json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 }
 
 /** L'id dell'utente collegato (0 da riga di comando). */
@@ -823,7 +888,7 @@ function crm_tabella_esiste(string $nome): bool {
  * liste, tag, lista nera: newsletter_contatto_cronologia() del nucleo), il CRM (note, chiamate, compiti, fasi, consenso) e,
  * se ci sono le loro tabelle, prenotazioni, iscrizioni agli eventi e ordini della Vetrina (in sola lettura). $tipo: un filtro.
  */
-const CRM_CRONOLOGIA_TIPI = ['newsletter' => 'Newsletter e form', 'email' => 'Email 1:1', 'crm' => 'Note, chiamate e attività', 'trattative' => 'Trattative', 'sito' => 'Prenotazioni, eventi, ordini'];
+const CRM_CRONOLOGIA_TIPI = ['newsletter' => 'Newsletter e form', 'email' => 'Email 1:1', 'crm' => 'Note, chiamate e attività', 'trattative' => 'Trattative e preventivi', 'sito' => 'Sito: visite, prenotazioni, eventi, ordini'];
 
 function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
     $c = crm_persona($id);
@@ -834,9 +899,10 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
         foreach (newsletter_contatto_cronologia($id, [], $quante) as $v) $voci[] = ['quando' => $v['quando'], 'gruppo' => 'newsletter', 'tipo' => $v['tipo'], 'testo' => $v['testo']];
     }
     if ($vuole('crm') || $vuole('trattative')) {
-        $nomi = ['nota' => 'Nota', 'chiamata' => 'Chiamata', 'compito' => 'Attività', 'fase' => 'Trattativa', 'consenso' => 'Consenso'];
+        $nomi = ['nota' => 'Nota', 'chiamata' => 'Chiamata', 'compito' => 'Attività', 'fase' => 'Trattativa', 'consenso' => 'Consenso', 'preventivo' => 'Preventivo', 'visita' => 'Pagina importante'];
         foreach (crm_note_di('contatto_id', $id) as $n) {
-            $g = $n['tipo'] === 'fase' ? 'trattative' : 'crm';
+            if ($n['tipo'] === 'visita') continue; // 2.52.0: le pagine importanti stanno nella voce della visita (gruppo sito)
+            $g = in_array($n['tipo'], ['fase', 'preventivo'], true) ? 'trattative' : 'crm';
             if (!$vuole($g)) continue;
             $chi = $n['display_name'] ?: $n['username'];
             $testo = ($nomi[$n['tipo']] ?? 'Nota') . ($n['tipo'] === 'chiamata' && (int)$n['durata'] ? ' (' . (int)$n['durata'] . ' min)' : '') . ($n['tipo'] === 'chiamata' && $n['esito'] !== '' ? ', ' . crm_esito_testo((string)$n['esito']) : '') . ': ' . crm_vedi($n['testo']) . ($chi ? ' (' . $chi . ')' : '');
@@ -858,6 +924,10 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
         }
     }
     if ($vuole('sito')) {
+        // 2.52.0: le visite al sito dei contatti riconosciuti (Statistiche accese): una voce per visita, non una per pagina.
+        if (function_exists('crm_visite_raggruppa')) foreach (crm_visite_raggruppa(crm_visite_di($id, 365, 2000)) as $v) {
+            $voci[] = ['quando' => $v['inizio'], 'gruppo' => 'sito', 'tipo' => 'visita', 'testo' => crm_visita_testo($v)];
+        }
         $email = (string)$c['email'];
         try {
             if (crm_tabella_esiste('pren_prenotazioni')) {
@@ -888,8 +958,8 @@ function crm_cronologia(int $id, string $tipo = '', int $quante = 300): array {
 /**
  * Ricalcola il punteggio. Ogni apertura, clic, form, test e attività sul sito (prenotazioni, iscrizioni agli eventi, ordini)
  * dell'ultimo anno vale i suoi punti, dimezzati ogni "dimezza" giorni (un clic di oggi vale 3, di un mese fa 1,5 con 30
- * giorni). Le visite contate dalle Statistiche non entrano: sono anonime per scelta (niente cookie né IP), non si legano a
- * una persona. $soli: gli id da ricalcolare (vuoto = tutti). Fa partire l'innesco "Supera un punteggio" per chi supera
+ * giorni). Le visite anonime delle Statistiche non entrano; dalla 2.52.0 entrano le visite alle pagine importanti dei
+ * contatti riconosciuti (crm_note tipo 'visita', una per contatto e pagina ogni 24 ore: sito.php). $soli: gli id da ricalcolare (vuoto = tutti). Fa partire l'innesco "Supera un punteggio" per chi supera
  * una soglia usata da un'automazione attiva. Ritorna quanti sono cambiati.
  */
 function crm_punteggio_ricalcola(array $soli = []): int {
@@ -915,6 +985,8 @@ function crm_punteggio_ricalcola(array $soli = []): int {
             try { $aggiungi('SELECT i.id, SUM(' . (int)$r['sito'] . ' * ' . $peso('x.creato') . ') FROM ' . tbl($t) . ' x JOIN ' . tbl('newsletter_iscritti') . " i ON i.email = x.email WHERE x.creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'i.id') . ' GROUP BY i.id'); } catch (Throwable $e) {}
         }
     }
+    // 2.52.0: le visite alle pagine importanti (una nota "visita" per contatto e pagina ogni 24 ore, sito.php).
+    if ($r['pagina']) $aggiungi('SELECT contatto_id, SUM(' . (int)$r['pagina'] . ' * ' . $peso('creato') . ') FROM ' . tbl('crm_note') . " WHERE tipo = 'visita' AND contatto_id > 0 AND creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'contatto_id') . ' GROUP BY contatto_id');
     // Il punteggio di prima, per sapere chi supera una soglia.
     $prima = [];
     $q = 'SELECT contatto_id, punteggio FROM ' . tbl('crm_persone') . ($soli ? ' WHERE contatto_id IN (' . implode(',', $soli) . ')' : '');
@@ -1052,3 +1124,6 @@ function crm_numeri(): array {
         'valore' => (int)round((float)db()->query('SELECT COALESCE(SUM(valore), 0) FROM ' . tbl('crm_trattative') . ' t WHERE t.chiusa_at IS NULL AND ' . crm_sql_miei('t.commerciale_id'))->fetchColumn()),
     ];
 }
+
+// 2.52.0: "Chi è sul sito adesso" (le visite dei contatti riconosciuti, lette dalle Statistiche), usato anche dalla cronologia.
+require_once __DIR__ . '/sito.php';

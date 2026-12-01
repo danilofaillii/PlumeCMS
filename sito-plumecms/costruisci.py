@@ -333,7 +333,8 @@ def funzionalita():
           '<li><strong>Test e questionari</strong>: a punteggio, ad aree o "che tipo sei", la risposta breve sullo schermo e quella completa per email. Le domande si dividono in pagine trascinandole, e un telefono accanto mostra il test come lo vedrà chi lo fa.</li>'
           '<li><strong>AI collegate</strong>: la tua AI lavora sul sito e non pubblica mai. Cosa sa fare lo trovi <a href="#ai">in cima a questa pagina</a>.</li>'
           '<li><strong>CRM</strong>: contatti, aziende, trattative a colonne e attività con il promemoria del mattino, anche per i tuoi commerciali, ognuno con i suoi clienti.</li>'
-          '<li>Dal CRM scrivi ai contatti e leggi le loro risposte nella scheda, segui gli appuntamenti in un calendario che va anche sul telefono (con le prenotazioni accese, nella stessa agenda) e importi i contatti dalla newsletter, con le colonne del CRM.</li></ul>',
+          '<li>Dal CRM scrivi ai contatti e leggi le loro risposte nella scheda, segui gli appuntamenti in un calendario che va anche sul telefono (con le prenotazioni accese, nella stessa agenda) e importi i contatti dalla newsletter, con le colonne del CRM.</li>'
+          '<li>Il CRM ti dice chi dei tuoi contatti è sul sito adesso e manda preventivi che il cliente accetta online, con un clic.</li></ul>',
           'E il download manager: manuali, ebook e listini con il loro indirizzo, anche riservati in cambio dell\'iscrizione.']),
         ('sicurezza', 'sicurezza.webp', 'Al sicuro, senza doverci pensare ogni giorno',
          ['Accesso a due fattori, blocchi contro chi prova a indovinare le password, protezioni del browser, registro degli eventi. Prima di uscire plumeCMS è stato messo alla prova con più di 500 attacchi, addon compresi: tutti respinti.',
@@ -921,6 +922,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.52.0', 'Chi è sul sito e preventivi accettati online', ['Il CRM ti dice quali contatti sono sul sito dopo aver cliccato un\'email, e quando guardano le pagine che contano; i preventivi partono dalla trattativa e il cliente li accetta online con un clic, sempre con il consenso rispettato.']),
     ('2.51.0', 'Il CRM senza doppioni', ['Il CRM lavora con i contatti, l\'importazione e l\'esportazione della newsletter; con le prenotazioni accese le attività stanno nella stessa agenda; le automazioni mandano email personali del commerciale e si fermano quando la persona risponde.']),
     ('2.50.0', 'Il CRM scrive, ha il calendario e importa', ['Dalla scheda di un contatto scrivi un\'email e la risposta torna nella sua cronologia; il calendario degli appuntamenti si vede anche dal telefono; i contatti entrano da un foglio di calcolo, con l\'anteprima e il consenso rispettato.']),
     ('2.49.0', 'Il CRM dentro il sito', ['Contatti, aziende, trattative a colonne e attività con il promemoria del mattino, anche per i commerciali. Le persone sono le stesse della newsletter: le campagne fanno nascere le attività e le trattative fanno partire le automazioni, sempre con il consenso.']),

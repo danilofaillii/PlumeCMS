@@ -36,7 +36,7 @@ function crm_id_da(string $k): int {
 
 /** Le schede in alto in ogni pagina del CRM, e il foglio dell'addon. */
 function crm_testa(string $qui): void {
-    $voci = ['oggi' => 'Oggi', 'contatti' => 'Contatti', 'aziende' => 'Aziende', 'trattative' => 'Trattative', 'attivita' => 'Attività', 'calendario' => 'Calendario'];
+    $voci = ['oggi' => 'Oggi', 'contatti' => 'Contatti', 'aziende' => 'Aziende', 'trattative' => 'Trattative', 'preventivi' => 'Preventivi', 'attivita' => 'Attività', 'calendario' => 'Calendario'];
     if (crm_admin()) $voci['impostazioni'] = 'Impostazioni'; // 2.51.0: l'importazione sta in Newsletter e form (con le colonne del CRM)
     $css = dirname(__DIR__) . '/assets/crm.css';
     echo '<link rel="stylesheet" href="' . h(cms_modulo_url('crm') . '/assets/crm.css?v=' . (int)@filemtime($css)) . '">';

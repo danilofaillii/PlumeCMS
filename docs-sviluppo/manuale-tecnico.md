@@ -4884,6 +4884,10 @@ spento finché l'amministratore non lo accende da **Impostazioni > Addon**.
 | filtro `contenuto_riservato(null, $c)` | `includes/sito-dati.php:164`, in testa a `sito_html_contenuto()` | Area riservata: il testo riservato non esce in llms-full.txt né nei widget |
 | evento `sito_pagina_servita($codice, $percorso)` | `sito/index.php:39`, risposte HTML | Statistiche |
 | filtro `sitemap_voci($voci)` | `includes/seo.php:912` | Vetrina: negozio, prodotti e (dalla 2.40.0) condizioni nella sitemap (e quindi nella coda IndexNow); dalla 2.40.0 anche Eventi (`evi_sitemap_voci()`) e Test (capitolo 54.4) |
+| (2.52.0) evento `newsletter_clic_sito($iscritto, $campagna, $flusso)` | `api/nl.php:48`, un clic con la firma giusta e il consenso al tracciamento verso il sito stesso, prima del rimando | CRM: il cookie del riconoscimento (capitolo 61.18) |
+| (2.52.0) evento `newsletter_contatti_tolti($ids)` | `includes/newsletter.php:747`, in fondo a `newsletter_togli_iscritti()` | Statistiche: via le visite riconosciute |
+| (2.52.0) filtro `statistiche_visitatore(0, $pagina)`, evento `contatto_visita_pagina($id, $pagina, $quando)`, filtri `visite_persona` e `visite_adesso`, `statistiche_privacy_extra` | `addon/statistiche/includes/statistiche.php:191`, `:230`, `addon/statistiche/modulo.php:47` | CRM: chi è il visitatore, le pagine importanti, Oggi e la scheda (61.18) |
+| (2.52.0) filtri `catalogo_prodotti($voci, $cerca, $quanti)` e `dati_attivita($d)` | `addon/vetrina/modulo.php:57`, `:63` | CRM: righe dei preventivi dai prodotti, dati di chi emette (61.19) |
 | (2.1) filtro `contenuti_elenco($tutti, $dove)` | `includes/sito-dati.php:155` (`sito_contenuti_elenco()`) | Area riservata: i riservati fuori da ricerca, feed, sitemap, llms (capitolo 36) |
 | (2.1) filtro `scheda_riquadri` ed evento `scheda_salvata` | `admin/contenuto.php:285` e `:62` | Area riservata: "Solo per i membri" dalla scheda (capitolo 36) |
 | (2.1) chiave `oauth_ritorno` del manifesto | `admin/oauth-ritorno.php` (file nuovo) | Copia altrove: il ritorno da Google e da Dropbox (capitolo 35) |
@@ -4903,7 +4907,7 @@ spento finché l'amministratore non lo accende da **Impostazioni > Addon**.
 | Eventi con iscrizione | `eventi-iscrizione` | `evi_eventi`, `evi_iscrizioni` | Iscrizione all'evento, elenco eventi |
 | Raccolta recensioni | `recensioni` | `rec_inviti`, `rec_recensioni`, `rec_esclusi` | Recensioni dal sito |
 | Vetrina prodotti con ordini | `vetrina` | `vetrina_prodotti`, `vetrina_varianti`, `vetrina_categorie`, `vetrina_prodotti_categorie`, ordini | Prodotti, Carrello |
-| Statistiche delle visite | `statistiche` | `stat_visite`, `stat_impronte` | (riquadro della dashboard) |
+| Statistiche delle visite | `statistiche` | `stat_visite`, `stat_impronte`, dalla 2.52.0 `stat_persone` (solo con il CRM che riconosce) | (riquadro della dashboard) |
 | Area riservata | `membri` | `membri`, `membri_sessioni`, `membri_token` | Accesso membri |
 | Corsi online (richiede `membri`) | `corsi` | `corsi`, `corsi_moduli`, `corsi_lezioni`, avanzamento | Elenco corsi |
 | Copia del sito altrove | `copia-altrove` | `copia_altrove_registro` | (nessuno) |
@@ -8710,7 +8714,7 @@ Le azioni delle automazioni e il form lavorano per il sito (`$GLOBALS['crm_siste
 `crm_punteggio_ricalcola($soli)` (`crm.php:813`): ogni evento dell'ultimo anno vale i suoi punti (`CRM_PUNTEGGIO_PARTENZA`: apertura
 1, clic 3, form 10, test 5, sito 5), moltiplicati per `0.5 ^ (ore / (24 * dimezza))` (di partenza 30 giorni); fonti
 `newsletter_eventi` (apertura, clic), `moduli_invii` per email, `newsletter_storia` tipo `test`, e prenotazioni, iscrizioni agli eventi e
-ordini se le tabelle ci sono. Le visite delle Statistiche no: sono anonime per scelta (niente cookie, niente IP) e non si legano a una
+ordini se le tabelle ci sono. Le visite anonime delle Statistiche no (dalla 2.52.0 sì le pagine importanti dei contatti riconosciuti, regola `pagina`, 61.18): sono anonime per scelta e non si legano a una
 persona. Si ricalcola dal cron di ogni giorno (chiave `cron`), aprendo una scheda (se è più vecchio di un'ora), da "Ricalcola adesso",
 dopo un form. Chi supera una soglia usata da un'automazione attiva (`crm_soglie_attive()`, `CRM_SOGLIE`) fa partire `crm_punteggio`.
 
@@ -9017,3 +9021,151 @@ un link che non arriva; corretta la prova (un `waitForURL` fallito non chiude la
 
 `prove/crm-interno-cli.php` ha in più `prenotazioni accendi|spegni`, `esporta` (il CSV dell'esportazione della newsletter con tutte
 le colonne) e `corsi <id>` (i cammini del contatto nelle automazioni con l'ultima riga del registro).
+
+### 61.18 La 2.52.0: "Chi è sul sito adesso"
+
+Richiesta di Danilo, con la sua regola: "Non voglio roba ridondata. Ogni addon deve interfacciarsi con quello che già è in essere."
+Niente motore di visite nel CRM: le registra l'addon Statistiche; il CRM dice solo chi è il visitatore e legge le visite con i filtri
+delle Statistiche (le sue tabelle non le tocca). Manifesto dell'addon CRM a 1.3.0; file nuovo `addon/crm/includes/sito.php`, caricato
+da `crm.php` in fondo (la cronologia lo usa).
+
+**Il riconoscimento.**
+1. `api/nl.php:44-49`: un clic con la firma giusta (`newsletter_evento()` torna vero), verso il sito stesso, di una campagna o di
+   un'automazione (`c` o `f` sopra zero), con `newsletter_traccia_consentita()` vera: evento `newsletter_clic_sito`, prima del
+   rimando (si può ancora mandare un'intestazione). Le email 1:1 del CRM e quelle personali delle automazioni non hanno link
+   tracciati: non arrivano mai qui. Nessuno lo ascolta: nulla cambia.
+2. `crm_clic_sito()` (`sito.php:132`): solo con `crm_riconosci_attivo()` (Statistiche accese, file degli addon accesi, e
+   l'interruttore `riconosci` di `crm_imp`, **spento di partenza**), senza il cookie `plume_rifiuta` del banner, e con
+   `crm_contatto_riconoscibile()` (`:121`: `stato = 'attivo'` e `tracciamento = 1` in `newsletter_iscritti`, una query). Cookie
+   `CRM_COOKIE` = `plume_contatto`, valore `crm_cookie_valore()` (`:91`): `v1.<id>.<scadenza>.<firma>`, firma
+   `crm_cookie_firma()` (`:86`) = i primi 32 esadecimali di HMAC-SHA256 di `crm-contatto|id|scadenza` con `moduli_segreto()` e
+   `CMS_SEGRETO`. Opzioni `crm_cookie_opzioni()` (`:103`): HttpOnly, SameSite=Lax, Secure su https, percorso della cartella del
+   sito, 90 giorni (`CRM_COOKIE_GIORNI`). Dentro solo il numero del contatto, mai l'email.
+3. A ogni pagina che le Statistiche contano (`st_conta()`, dopo robot, Do Not Track, anteprima e pannello) il filtro
+   `statistiche_visitatore` (`addon/statistiche/includes/statistiche.php:191`). Nel manifesto del CRM la funzione guarda prima
+   `$_COOKIE['plume_contatto']`: senza cookie nessun file caricato e nessuna query. Con il cookie `crm_visitatore()` (`sito.php:143`):
+   `crm_cookie_id()` (`:96`: formato, firma con `hash_equals`, scadenza non passata e non oltre 91 giorni), poi di nuovo
+   `crm_contatto_riconoscibile()`. **Scelta**: si ricontrolla al server a ogni pagina, così chi si disiscrive, toglie il consenso,
+   è cancellato o ha "Rifiuta" nel banner smette subito di essere riconosciuto; il cookie non valido si toglie
+   (`crm_cookie_togli()`, `:109`, se le intestazioni non sono partite: l'evento delle Statistiche arriva prima della pagina).
+4. `st_registra()` (`statistiche.php:217`) dopo la riga anonima di sempre chiama `st_registra_persona()` (`:230`): una riga in
+   `stat_persone` (contatto, quando, pagina, provenienza; utf8mb4), non due per la stessa pagina entro 30 secondi; poi l'evento
+   `contatto_visita_pagina`. Le visite anonime restano anonime: `stat_visite` e `stat_impronte` non cambiano. `stat_persone` si
+   pulisce con `st_pulizia()` per lo stesso periodo delle altre righe e con l'evento `newsletter_contatti_tolti` (diritto alla
+   cancellazione). Letture: `st_visite_persona()` (`:243`) e `st_visite_adesso()` (`:251`), esposte dai filtri `visite_persona` e
+   `visite_adesso` del manifesto (`addon/statistiche/modulo.php:47`, `:51`); con le Statistiche spente il valore resta `null`.
+
+**Il banner dei cookie** (`includes/seo.php:717-721`): "Rifiuta" scrive anche il cookie `plume_rifiuta=1` (un anno), che il server
+legge (`crm_ha_rifiutato()`, `sito.php:116`); "Accetta" lo toglie; un "no" di prima in `localStorage` lo riscrive alla pagina dopo. Il
+banner esce solo con tag di terzi configurati in SEO (capitolo 16): senza banner vale il consenso al tracciamento della newsletter.
+
+**L'informativa.** Filtro `statistiche_privacy_extra` (`st_privacy_extra()`, `statistiche.php:376`): con la funzione accesa il CRM
+(`crm_privacy_extra()`, `sito.php:307`) aggiunge il paragrafo "Riconoscimento dei contatti della newsletter" al testo per
+l'informativa e alla nota "C'è un'eccezione" di Statistiche > Impostazioni e privacy. Spenta: il testo è quello di prima, al byte.
+
+**Le pagine importanti** (`crm_imp()['pagine']`, `[id, url]`, al massimo `CRM_PAGINE_MAX` = 30, con `pagine_ultimo`: una pagina che
+resta tiene il suo id, che le automazioni usano). `crm_pagina_norma()` (`:159`): solo percorsi del sito (un indirizzo intero di un
+altro host, `..`, `<`, apici, `javascript:` si scartano), con le barre e senza query. `crm_pagine_salva()` (`:185`) ritorna salvate e
+scartate (il messaggio le nomina). L'evento `contatto_visita_pagina` (`crm_visita_pagina()`, `:210`): su una pagina importante, sotto
+`GET_LOCK` per contatto, se nelle ultime 24 ore non c'è la nota `visita` con lo stesso testo, scrive la nota, un'attività "Ha visitato
+/prezzi/: sentilo adesso" di tipo Chiamata per il commerciale (origine "pagina importante /prezzi/"), ricalcola il punteggio, e poi
+l'innesco `crm_visita` con l'id della pagina (fra gli `automazioni_inneschi_con_id`; nomi e scelte in `agganci.php`). Punteggio:
+regola nuova `pagina` (5 di partenza) in `CRM_PUNTEGGIO_PARTENZA`, sommata in `crm_punteggio_ricalcola()` dalle note `visita`
+(dati del CRM: il punteggio non legge le tabelle delle Statistiche).
+
+**Le pagine.** Oggi (`admin-oggi.php`): riquadro `#crm-adesso` da `crm_riquadro_adesso()` (`sito.php:271`): con le Statistiche
+spente lo dice (all'amministratore con il rimando alle impostazioni, al Commerciale "chiedi all'amministratore"); spento lo dice;
+acceso, `crm_sul_sito_adesso()` (`:249`: `visite_adesso` degli ultimi 5 minuti, poi i contatti con `crm_sql_miei()`) e le note
+`visita` delle ultime 24 ore (`crm_avvisi_pagine()`, `:237`, stesso filtro). `?adesso=1` risponde JSON `{html}` con `no-store`;
+`crm.js` lo chiede ogni 45 secondi solo con la scheda in vista (`visibilitychange`: in un'altra scheda si ferma, al ritorno aggiorna
+subito se sono passati 45 secondi). Scheda del contatto: sezione `#crm-visite` (`crm_visite_raggruppa()`, `:58`: pagine a meno di 30
+minuti l'una dall'altra sono una visita), giorno per giorno con "importante"; nella cronologia una voce per visita
+(`crm_visita_testo()`, `:72`) nel gruppo `sito`, che ora si chiama "Sito: visite, prenotazioni, eventi, ordini". Impostazioni del CRM:
+riquadro `#crm-sito` con "Accendi le Statistiche" (azione `statistiche_accendi`, `addon_attiva()`), l'interruttore e le pagine
+(`textarea` con `data-link-sito="riga"`, "Scegli dal sito").
+
+### 61.19 La 2.52.0: preventivi che il cliente accetta online
+
+File nuovi `addon/crm/includes/preventivi.php` (motore), `admin-preventivi.php` (pagina `preventivi`, anche del Commerciale),
+`preventivo-sito.php` (pagina pubblica), `assets/preventivo.css` e `preventivo.js`. Tabelle (in `crm_tabelle_ok()`, impronta
+`crm-4`, utf8mb4): `crm_preventivi` (`crm.php:161`) e `crm_numeri` (`:201`, chiave serie e anno).
+
+**Soldi senza float.** Le righe in JSON con interi: `qta` in millesimi, `prezzo` in centesimi (IVA esclusa), `iva` in decimi di punto
+(220 = 22%), `sconto` in centesimi di punto (bp). `crm_numero_intero()` (`preventivi.php:48`) legge "1.250,50" e "1250.5" con al
+massimo N decimali e rifiuta negativi, esponenti, esadecimali e decimali in più; `crm_div()` (`:42`) arrotonda la divisione fra
+interi. `crm_prev_calcola()` (`:116`): lordo = prezzo x quantità / 1000, sconto della riga, netto; per ogni aliquota imponibile,
+sconto sul totale in proporzione, IVA. Tetti: riga 1.000.000,00 euro (`CRM_PREV_PREZZO_MAX`), quantità 100.000, 100 righe, totale
+99.999.999,99 (sta nel valore della trattativa, DECIMAL(12,2)). Totali in DECIMAL(14,2) scritti da `crm_cent_dec()` (`:64`) come testo;
+letti con `crm_dec_cent()` (`:67`). Esempio della prova: 1.500 + 2 x 120 con il 10% + 100 = 1.816; -5% = 1.725,20; IVA 22% = 379,54;
+totale 2.104,74.
+
+**Permessi.** `crm_preventivo()` (`:142`) passa dalla trattativa: `JOIN crm_trattative` con `crm_sql_miei('t.commerciale_id')`. Il
+Commerciale vede e crea solo i preventivi delle sue trattative; un id di un altro dà 404 (`crm_non_trovato()`), anche nei POST.
+Creare è sempre un POST (`azione=crea` dalla scheda della trattativa): aprire una pagina non crea niente.
+
+**Stati e numeri.** `CRM_PREV_STATI`: bozza, inviato, visto, accettato, rifiutato, scaduto, sostituito. Solo la bozza si modifica
+(`crm_preventivo_salva()`, `:240`; `crm_preventivo_prodotto()`, `:259`) e si cancella (`:278`): l'UPDATE ha sempre `AND stato =
+'bozza'`. **Scelta sulla numerazione**: il numero si dà all'invio, non alla creazione, in `crm_prev_segna_inviato()` (`:358`) dentro una
+transazione con `SELECT ... FOR UPDATE` sulla riga di `crm_numeri` dell'anno: le bozze cancellate non lasciano buchi e due invii
+insieme non prendono lo stesso numero. Formato `AAAA-NNNN`; una revisione (`crm_preventivo_revisione()`, `:286`: una bozza copia, con
+`base_id` e `revisione` + 1; se una revisione in bozza c'è già si riapre quella) prende il numero della prima con `/N` e, mandata,
+porta le versioni di prima ancora aperte a `sostituito`. Scaduto: `crm_prev_completa()` (`:152`) lo calcola al volo da `validita`, e
+il cron di ogni giorno lo scrive (`crm_preventivi_scadenze()`, `:584`, con la nota).
+
+**Invio** (`crm_preventivo_invia()`, `:336`): prima l'email 1:1 (`crm_email_manda()`, quindi lista nera, "non contattare", freno di
+300 l'ora e mittenti come 61.9) con il link `crm_prev_link()` (`:308`): `/preventivo/<codice>/`, codice di 48 esadecimali
+(`random_bytes(24)`), nato con la bozza (colonna UNIQUE). Se il testo scritto dal commerciale non ha il link, si aggiunge in fondo.
+Solo se l'email parte: numero, stato `inviato`, copia dei dati di chi emette (`crm_emittente()`, `:192`: il filtro `dati_attivita`,
+cioè la Vetrina se ha il nome dell'attività, altrimenti `crm_imp()['emittente']`; il logo dalle impostazioni o quello del sito, solo
+`/` o `http(s)://`) e del cliente (nome, email, azienda), e l'impronta `crm_prev_impronta()` (`:399`: sha256 di un JSON in ordine fisso
+con numero, revisione, titolo, righe, sconto, note, condizioni, validità, totali, chi emette, cliente). L'email non parte: resta in
+bozza senza numero.
+
+**La pagina pubblica** (`preventivo-sito.php`, evento `sito_percorso` nel manifesto: solo `~^/preventivo/[a-f0-9]{48}/?$~`, quindi una
+pagina del sito che si chiama "preventivo" resta com'è). `crm_prev_da_codice()` (`preventivi.php:428`) mai per una bozza. Intestazioni
+`Cache-Control: no-store, private` e `X-Robots-Tag: noindex, nofollow`, meta robots `noindex, nofollow`; alle Statistiche e al registro
+dei 404 arriva `/preventivo/`, mai il codice (`$GLOBALS['sito_percorso_404']`). Grafica del sito (`sito_html()`), foglio di stampa
+(`@media print`: niente testata, piede, moduli). Aperture (`crm_prev_vista()`, `:438`): non chi ha la sessione del pannello
+(`crm_prev_pannello()`, `preventivo-sito.php:18`, la sessione si legge solo se il cookie c'è) né i robot e i controlli dei link
+(Safe Links, Proofpoint...); la prima apertura scrive la nota e lo stato `visto`. I moduli Accetto, Rifiuto e Chiedi il rinnovo vanno
+senza JavaScript: POST alla stessa pagina con `sicurezza_origine_ok()` e un gettone `crm_prev_gettone()` (`preventivo-sito.php:13`,
+HMAC del codice: il modulo di un altro preventivo non vale); a buon fine 303 verso `?m=`, altrimenti la pagina con l'errore e 422.
+
+**Accetta** (`crm_prev_accetta()`, `:464`): nome e cognome (almeno 3 caratteri con una lettera, tag tolti) e la spunta; un solo
+`UPDATE ... WHERE stato IN ('inviato', 'visto') AND validita >= CURDATE()`: due clic insieme, ne vince uno (gli altri 422). Si
+scrivono `deciso_at`, `deciso_nome`, `deciso_ip` (`moduli_ip()`), `deciso_ua`, `deciso_impronta` (ricalcolata sul contenuto, uguale
+a `impronta` perché dopo l'invio non cambia niente) e `deciso_testo` (`crm_prev_testo()`, `:407`: il preventivo in testo semplice
+con "Accetto il preventivo e le condizioni" in testa). Poi `crm_prev_dopo()` (`:527`, con `crm_sistema`): valore della trattativa =
+imponibile (IVA esclusa), fase la prima `vinta` (con la nota e l'innesco `crm_fase`, quindi anche il "benvenuto clienti" della
+2.49.0), attività "Preventivo N accettato: avvia il lavoro" per il commerciale, email al commerciale (o all'indirizzo degli avvisi) e
+la conferma al cliente, evento `preventivo_accettato` e innesco `crm_preventivo` con id 1. **Rifiuta** (`:484`): motivo facoltativo
+(500 caratteri), fase `persa` con `motivo_persa` "Preventivo rifiutato online: ...", attività "senti il cliente", email al commerciale,
+evento `preventivo_rifiutato`, innesco con id 2. **Rinnovo** (`:498`): solo da scaduto, una volta al giorno (`rinnovo_at`), attività ed
+email al commerciale.
+
+**Prodotti della Vetrina.** Filtro `catalogo_prodotti` (`vt_catalogo()`, `addon/vetrina/includes/vetrina.php:364`): i prodotti
+pubblicati, prezzo che si paga (scontato se c'è) diviso per (1 + aliquota) in centesimi interi, aliquota in decimi. Nel CRM
+`crm_catalogo()` (`preventivi.php:210`) ricontrolla ogni voce (id `vetrina:N`, prezzi dentro i tetti). Con la Vetrina spenta il
+riquadro "Righe dai prodotti" lo dice e le righe si scrivono a mano.
+
+### 61.20 Prove della 2.52.0
+
+| Prova | Risultato |
+|---|---|
+| `prove/prova-crm-252.js` (con `prove/smtp-finto.py`; un browser "visitatore" con uno user agent normale, perché le Statistiche non contano i browser senza testa): Statistiche spente, riconoscimento dopo il clic, cookie, pagine importanti con l'attività una volta, innesco, Oggi per amministratore e commerciali che si aggiorna da solo, scheda e cronologia, niente riconoscimento senza consenso, da solo nel CRM, con la firma sbagliata, dopo aver tolto il consenso, dopo la disiscrizione, con "Rifiuta", con le Statistiche spente; preventivo dalla trattativa, errori nelle righe, conti, Vetrina spenta e accesa, bozza cancellata senza buchi, Commerciale che non vede gli altrui, invio, modifica dopo l'invio, pagina del cliente (noindex, aperture, telefono), accetta, rifiuta, scaduto, rinnovo, revisione, chi emette dalla Vetrina e dalle impostazioni, CRM spento | 115 su 115 in radice, in cartella e su un sito 2.51.0 con il CRM e i dati della prova della 2.51.0, aggiornato dal pannello (13 su 13, poi 10 su 10 i controlli dopo: tabelle nuove, dati tutti, "Chi è sul sito adesso" spento) |
+| attacchi, gruppo 69 (`prove/attacchi-crm-252.js`) | 939 su 939 con CRM, Statistiche, Vetrina e Prenotazioni accesi (67 del gruppo 69) |
+| `prove/prova-crm.js`, `prova-crm-250.js`, `prova-crm-251.js` (le prove vecchie del CRM) | 115, 80, 105 su un sito nuovo in radice e in cartella; con Statistiche, Vetrina e Prenotazioni accesi `prova-crm.js` 115 su 115 e `prova-crm-251.js` 104 su 105 (il KO: la prova parte con Prenotazioni spento, e qui è acceso) |
+| `prove/prova-ux-pannello.js` sulle pagine del CRM e delle Statistiche, nei quattro aspetti | 395 su 395 |
+| newsletter con il CRM acceso: contatti (con la semina), segmenti, campagne, automazioni | 94, 179, 100, 96 |
+| installazione da zero, sito di plumeCMS | 38 su 38 in radice e in cartella; 192 su 192 |
+
+`prove/crm-interno-cli.php` ha in più `addon <nome> accendi|spegni`, `riconosci si|no [pagine]`, `link` (il link tracciato con le
+firme), `cookie` (un cookie valido, per gli attacchi), `prodotto`, `negozio`, `preventivo` (una trattativa con un preventivo, anche
+mandato senza email), `segna-inviato`, `scadenze`, `visita`.
+
+
+**Schermate e PDF.** `tools/manuale-uso-schermate.js` (capitolo 44) fa tre foto nuove: `44-adesso.jpg`, `44-preventivo.jpg`,
+`44-preventivo-cliente.jpg`, e rifà le otto di prima (nel menu del CRM c'è la scheda Preventivi, in Oggi il riquadro Sul sito adesso).
+Nel manuale d'uso entra solo `44-preventivo-cliente.jpg`: il PDF pesa 14318 KB sul tetto di 14336 (`MAX_KB`). Con anche le altre due
+peserebbe circa 14388 KB (misurati: senza foto nuove 14276 KB, con `44-adesso` 14302, con `44-adesso` e `44-preventivo` 14346): restano pronte nella cartella delle immagini, senza richiamo,
+finché Danilo non decide se alzare il tetto.

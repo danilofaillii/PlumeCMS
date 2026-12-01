@@ -5184,6 +5184,11 @@ stato**.
 Annullare un ordine **rimette in magazzino** i pezzi. Sotto, nella **Storia**, ogni cambio con data e ora; **Rimanda il
 riepilogo al cliente** rimanda la prima email.
 
+**Preventivi del CRM (dalla 2.52.0).** Con il CRM acceso, nei preventivi (capitolo 44) le righe si prendono dai prodotti
+pubblicati del negozio (nome, prezzo senza IVA, aliquota) e i dati di chi emette sono quelli scritti in **Le impostazioni del
+negozio** (nome dell'attività, indirizzo, partita IVA, email, telefono). Un prodotto cambiato dopo non cambia i preventivi già
+fatti.
+
 ### I widget nell'editor
 
 Gruppo **Negozio**: **Prodotti** (una griglia: in evidenza, di una categoria, gli ultimi arrivati o in offerta, quanti e
@@ -5282,6 +5287,13 @@ servite dalla cache non si contano.
 **Come fa a contare le persone senza cookie?** Per ogni visita il sito calcola un codice anonimo dall'indirizzo di rete
 e dal browser, mescolati con un valore casuale che cambia ogni giorno e poi si cancella. Il codice serve solo a non
 contare due volte la stessa persona nello stesso giorno: non si può risalire a chi è, e il giorno dopo è un altro.
+
+**Con il CRM (dalla 2.52.0).** Se nel CRM accendi **Chi è sul sito adesso** (capitolo 44), le Statistiche registrano anche le
+visite dei contatti della newsletter che hanno cliccato un link di una campagna o di un'automazione, sono iscritti e hanno dato il
+consenso al tracciamento: per loro il sito usa un cookie con un codice firmato. In **Impostazioni e privacy** compare la nota
+**C'è un'eccezione** e nel testo per l'informativa il paragrafo "Riconoscimento dei contatti della newsletter": copialo nella
+pagina Privacy prima di accendere la funzione. Tutte le altre visite restano anonime, come prima. Se spegni le Statistiche, il
+CRM non riconosce più nessuno.
 
 **Checklist**
 
@@ -6877,7 +6889,8 @@ richiamarle e quando. Il CRM lavora con quello che c'è già nel sito, senza dop
 newsletter e dei form (un contatto del CRM è un contatto della newsletter, con gli stessi dati, tag e cronologia), si importano
 ed esportano dalla newsletter, le campagne fanno nascere attività e trattative, le trattative fanno partire le automazioni e le
 automazioni possono mandare email personali del commerciale. Dalla 2.50.0 scrivi ai contatti dalla loro scheda e leggi lì le
-risposte, e segui gli appuntamenti in un calendario (con l'addon Prenotazioni acceso, è la sua Agenda).
+risposte, e segui gli appuntamenti in un calendario (con l'addon Prenotazioni acceso, è la sua Agenda). Dalla 2.52.0 vedi chi dei
+tuoi contatti è sul sito adesso e mandi preventivi che il cliente accetta online.
 
 **La regola del consenso.** Una persona che crei nel CRM **non riceve nessuna newsletter** finché non dà il consenso: lo
 dà iscrivendosi da un form del sito (con la conferma dall'email, se il form la chiede), oppure lo registri tu, a mano, se
@@ -6885,7 +6898,7 @@ te l'ha dato a voce o per iscritto, scrivendo **come** l'ha dato. Nella scheda c
 newsletter o no. Chi si è disiscritto non si riscrive dal CRM: può farlo solo lui, dal modulo del sito.
 
 Accendi l'addon in **Impostazioni > Addon** (capitolo 31): nel menu compare **CRM**, con Oggi, Contatti, Aziende,
-Trattative, Attività, Calendario e Impostazioni del CRM. Fino alla 2.50.0 le attività si chiamavano "compiti": è la stessa
+Trattative, Preventivi, Attività, Calendario e Impostazioni del CRM. Fino alla 2.50.0 le attività si chiamavano "compiti": è la stessa
 cosa, con lo stesso indirizzo di prima che porta alla pagina nuova.
 
 **Il commerciale.** In **Utenti** puoi creare un accesso con il ruolo **Commerciale**: entra direttamente nel CRM e vede
@@ -6937,7 +6950,8 @@ chiamate, le attività, i passaggi delle trattative e, se gli addon sono accesi,
 
 **Il punteggio di interesse** dice quanto la persona si sta interessando: si sommano i punti di aperture, clic, form, test
 e attività sul sito degli ultimi mesi; le cose più recenti valgono di più. Le regole si cambiano in **Impostazioni del CRM >
-Il punteggio di interesse** (solo l'amministratore). Le visite contate dalle Statistiche non entrano: sono anonime.
+Il punteggio di interesse** (solo l'amministratore). Le visite anonime delle Statistiche non entrano; dalla 2.52.0 entrano le
+visite alle pagine importanti dei contatti riconosciuti (vedi **Chi è sul sito adesso**).
 
 **Un form del sito** compilato con la privacy spuntata fa entrare la persona nel CRM da sola (se non c'era), con telefono e
 azienda se il form li chiede. Compilare un form non vuol dire iscriversi alla newsletter: la persona resta senza consenso,
@@ -7161,6 +7175,108 @@ colonne quelle del CRM (telefono, azienda, ruolo, commerciale, fase della tratta
 parte, crea un segmento con i campi del CRM (per esempio "commerciale è Marco") ed esporta il segmento. In **CRM > Contatti**,
 **Esporta in CSV** porta lì.
 
+### Chi è sul sito adesso
+
+Dalla 2.52.0, quando un contatto clicca un link di una **campagna** o di un'**automazione** della newsletter, il sito può
+riconoscerlo sulle pagine che legge dopo. In **CRM > Oggi** il riquadro **Sul sito adesso** mostra chi dei tuoi contatti è sul
+sito negli ultimi 5 minuti, con la pagina che sta guardando e da quanto: si aggiorna da solo, senza ricaricare la pagina. Nella
+scheda del contatto la sezione **Pagine visitate** mostra le sue visite giorno per giorno, e la **Cronologia** ha una riga per ogni
+visita ("Visita al sito: 3 pagine in 6 minuti...").
+
+**La privacy.** La funzione è **spenta** finché l'amministratore non la accende, e vale solo per chi:
+- è **iscritto alla newsletter** (chi è solo nel CRM non si riconosce);
+- ha il **consenso al tracciamento** (l'attributo "Consenso al tracciamento" della sua scheda in Newsletter e form, di partenza sì:
+  lo toglie lui dal centro preferenze);
+- non ha premuto **Rifiuta** nel banner dei cookie del sito, se il sito ce l'ha.
+
+Chi si disiscrive o toglie il consenso smette subito di essere riconosciuto, anche se ha già il cookie nel browser. Il browser
+tiene solo un codice firmato, mai l'email; nessun dato va a servizi esterni. Le email che scrivi dalla scheda di un contatto non
+riconoscono nessuno: non hanno link che contano i clic.
+
+**Accenderla (solo l'amministratore).**
+
+1. Le visite le registra l'addon **Statistiche delle visite** (capitolo 36). Se è spento, in **CRM > Impostazioni del CRM**, riquadro
+   **Chi è sul sito adesso**, premi **Accendi le Statistiche**.
+2. Aggiorna l'informativa privacy del sito: il paragrafo pronto è in **Statistiche > Impostazioni e privacy**, nel riquadro **Testo
+   per l'informativa privacy** (il paragrafo "Riconoscimento dei contatti della newsletter" compare quando la funzione è accesa:
+   accendila, copia il testo, e se non sei pronto spegnila di nuovo).
+3. Torna in **Impostazioni del CRM > Chi è sul sito adesso**, spunta **Riconosci sul sito i contatti che cliccano le email della
+   newsletter** e premi **Salva**. In alto deve comparire "Salvato: "Chi è sul sito adesso" acceso".
+
+**Le pagine importanti.** Nello stesso riquadro, in **Pagine importanti**, scrivi un indirizzo per riga (per esempio
+`/prezzi/`), oppure usa **Scegli dal sito** accanto al campo. Quando un contatto riconosciuto visita una di quelle pagine:
+- nasce un'attività per il suo commerciale, "Ha visitato /prezzi/: sentilo adesso", da fare subito (una sola per contatto e pagina
+  in 24 ore, anche se ci torna dieci volte);
+- in **Oggi** compare sotto **Pagine importanti, ultime 24 ore**;
+- il punteggio di interesse cresce (5 punti di partenza: regola **Ogni visita a una pagina importante**);
+- parte l'innesco delle automazioni **CRM: visita una pagina importante del sito** (solo per chi è iscritto, come sempre).
+
+**Esempio: Marco vede Anna sulla pagina dei prezzi.**
+
+1. Lo studio manda la campagna "Offerta di dicembre" con un link alla pagina dei servizi.
+2. Anna, iscritta, clicca il link e dal sito apre anche **/prezzi/**, che l'amministratore ha messo fra le pagine importanti.
+3. Marco ha **CRM > Oggi** aperto: nel riquadro **Sul sito adesso**, senza ricaricare, compare "**Anna Verdi** sta guardando
+   /prezzi/ **pagina importante** adesso".
+4. In **Le mie attività di oggi** c'è "Ha visitato /prezzi/: sentilo adesso". Marco tocca il nome di Anna, guarda **Pagine
+   visitate** (servizi, prezzi, tre minuti fa) e la chiama.
+
+**Le Statistiche spente.** Il riquadro di Oggi e la scheda lo dicono ("serve l'addon Statistiche delle visite"); per il
+commerciale "Chiedi all'amministratore di accenderlo". Le visite anonime contate dalle Statistiche restano anonime come prima.
+
+### Preventivi che il cliente accetta online
+
+Dalla 2.52.0 il preventivo nasce dalla trattativa, parte con l'email del CRM e il cliente lo accetta da una pagina del sito, con
+un clic. **CRM > Preventivi** ha l'elenco, con gli stati: Bozza, Inviato, Visto dal cliente, Accettato, Rifiutato, Scaduto,
+Sostituito da una revisione. Il commerciale vede e crea solo i preventivi delle sue trattative.
+
+**Prima volta (solo l'amministratore): chi emette.** In **Impostazioni del CRM > I preventivi** scrivi ragione sociale, partita
+IVA, indirizzo, email, telefono e, se vuoi, il logo (da **Scegli dai Media**; vuoto: il logo del sito), i giorni di validità e le
+condizioni di partenza, poi **Salva i dati dei preventivi**. Con l'addon **Vetrina** acceso e il nome dell'attività scritto nelle sue
+**Impostazioni del negozio**, valgono i dati del negozio (il riquadro lo dice).
+
+**Esempio: Marco manda il preventivo per il sito nuovo di Anna.**
+
+1. Apre la trattativa "Sito nuovo per lo studio" (in **Trattative**) e, nel riquadro **Preventivi**, preme **Crea un
+   preventivo**. Si apre la bozza, già con una riga del valore della trattativa.
+2. In **Le righe** scrive descrizione, quantità, prezzo (in euro, IVA esclusa), IVA e, se serve, lo sconto della riga: "Sito di
+   cinque pagine", 1, 1.500,00, 22; "Hosting annuale", 2, 120,00, 22, sconto 10. **+ Aggiungi una riga** ne aggiunge altre.
+3. Con la Vetrina accesa, in **Righe dai prodotti** sceglie un prodotto (per esempio "Logo professionale"), la quantità e preme
+   **Aggiungi la riga**: entra con il nome, il prezzo senza IVA e l'aliquota del negozio.
+4. Sotto mette lo **Sconto sul totale** (per esempio 5), la data **Valido fino al**, le **Note per il cliente** e controlla le
+   **Condizioni**. Preme **Salva la bozza**: imponibile, IVA e totale si ricalcolano.
+5. In **Manda al cliente** controlla oggetto e testo dell'email (il link al preventivo c'è già: se lo togli, lo rimettiamo in
+   fondo) e preme **Manda il preventivo**, poi conferma. Il preventivo prende il numero (2026-0001) e lo stato **Inviato**.
+6. Quando Anna apre la pagina, lo stato diventa **Visto dal cliente** e nel preventivo c'è quante volte e quando l'ha aperta (le
+   aperture di chi è entrato nel pannello non contano).
+7. Anna scrive il suo nome e cognome, spunta **Accetto il preventivo e le condizioni** e preme **Accetto il preventivo**. La
+   trattativa passa a **Vinta** con il valore del preventivo (IVA esclusa), a Marco arriva un'email e un'attività "Preventivo
+   2026-0001 accettato: avvia il lavoro", ad Anna un'email di conferma. Nel preventivo, **La prova dell'accettazione** mostra
+   nome, data, ora, indirizzo, programma e il testo esatto che ha accettato.
+
+![La pagina del preventivo come la vede il cliente](immagini/manuale-uso/44-preventivo-cliente.jpg)
+
+1. Il totale, con l'IVA per aliquota e lo sconto sul totale.
+2. **Nome e cognome di chi accetta** e la spunta **Accetto il preventivo e le condizioni**.
+3. **Accetto il preventivo**.
+
+**Se il cliente rifiuta.** Nella pagina apre **Non mi interessa**, scrive il motivo se vuole e preme **Rifiuto il preventivo**: la
+trattativa passa a **Persa** con quel motivo, e a Marco arrivano l'email e l'attività "senti il cliente".
+
+**Cambiare un preventivo già mandato.** Non si può: il cliente deve accettare esattamente quello che ha letto. Nel preventivo premi
+**Fai una revisione**: nasce una bozza con gli stessi dati; quando la mandi prende il numero con la barra (2026-0001/2) e la
+versione di prima non si accetta più (il suo link dice "sostituito da una versione più recente").
+
+**Scaduto.** Dopo la data di validità il cliente non può più accettare: la pagina lo dice e offre **Chiedi il rinnovo del
+preventivo**. Al commerciale arriva l'avviso con un'attività: fa una revisione con la data nuova e la manda.
+
+**Da sapere.**
+- Il numero si dà solo quando il preventivo parte: una bozza cancellata (**Cancella la bozza**) non lascia buchi. Un preventivo
+  mandato non si cancella.
+- Se l'email non parte, il preventivo resta in bozza, senza numero, e il messaggio dice cosa controllare.
+- La pagina del cliente non si trova sui motori di ricerca e il link è segreto: chi ce l'ha può leggerlo e accettarlo, quindi
+  mandalo solo alla persona giusta.
+- **Stampa il preventivo** nella pagina del cliente stampa solo il preventivo (anche in PDF, scegliendo "Salva come PDF").
+
 ### Checklist
 
 - [ ] L'addon CRM è acceso e nel menu c'è **CRM**.
@@ -7172,6 +7288,8 @@ parte, crea un segmento con i campi del CRM (per esempio "commerciale è Marco")
 - [ ] Se usi le email dal CRM o "Esce se risponde", la casella di posta è collegata e **Prova la connessione** dice "Collegata".
 - [ ] Ogni commerciale ha aggiunto il suo link del calendario al telefono, se gli serve.
 - [ ] In ogni importazione hai risposto bene alla domanda sul consenso: **Sì** solo se le persone l'hanno dato davvero, con la fonte.
+- [ ] Se usi **Chi è sul sito adesso**, le Statistiche sono accese e l'informativa privacy ha il paragrafo "Riconoscimento dei contatti della newsletter".
+- [ ] I dati di chi emette i preventivi sono giusti (Impostazioni del CRM o Impostazioni del negozio della Vetrina), con la partita IVA.
 
 Il capitolo 42 non c'è più: era l'addon CRM Ads Evolution, tolto nella 2.49.0. Sui siti che lo avevano l'aggiornamento lo
 spegne e toglie i suoi dati; i form ora possono finire in questo CRM.

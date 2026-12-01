@@ -52,6 +52,20 @@ return [
             require_once __DIR__ . '/includes/vetrina.php';
             try { return array_merge($voci, vt_sitemap_voci()); } catch (Throwable $e) { error_log('vetrina sitemap: ' . $e->getMessage()); return $voci; }
         },
+        // 2.52.0: i prodotti per chi li vuole in un documento (le righe dei preventivi del CRM), senza leggere le tabelle della
+        // Vetrina: [id, nome, codice, prezzo_cent (IVA esclusa), aliquota10 (in decimi: 220 = 22%)]. $cerca: una parola del nome.
+        'catalogo_prodotti' => function (array $voci, string $cerca = '', int $quanti = 200) {
+            require_once __DIR__ . '/includes/vetrina.php';
+            try { return array_merge($voci, vt_catalogo($cerca, $quanti)); } catch (Throwable $e) { error_log('vetrina catalogo: ' . $e->getMessage()); return $voci; }
+        },
+        // 2.52.0: i dati dell'attività scritti in Impostazioni del negozio (nome, indirizzo, partita IVA, email, telefono), se ci
+        // sono: li usa chi emette un documento (i preventivi del CRM) senza chiederli di nuovo.
+        'dati_attivita' => function (array $d) {
+            require_once __DIR__ . '/includes/vetrina.php';
+            $s = vt_impostazioni();
+            if (trim((string)$s['attivita_nome']) === '' || !empty($d['nome'])) return $d;
+            return ['nome' => (string)$s['attivita_nome'], 'indirizzo' => (string)$s['attivita_indirizzo'], 'piva' => (string)$s['attivita_piva'], 'email' => (string)$s['attivita_email'], 'telefono' => (string)$s['attivita_telefono'], 'fonte' => 'vetrina'] + $d;
+        },
         'dashboard_numeri' => function (array $n) {
             require_once __DIR__ . '/includes/vetrina.php';
             try {

@@ -16,6 +16,8 @@ function crm_inneschi_nomi(array $n): array {
     $n['crm_fase'] = 'CRM: la trattativa entra in una fase';
     $n['crm_esito'] = 'CRM: un\'attività si chiude con un esito';
     $n['crm_punteggio'] = 'CRM: supera un punteggio di interesse';
+    $n['crm_visita'] = 'CRM: visita una pagina importante del sito';
+    $n['crm_preventivo'] = 'CRM: un preventivo viene accettato o rifiutato';
     return $n;
 }
 
@@ -24,6 +26,8 @@ function crm_inneschi_cosa(array $cosa): array {
         foreach (crm_fasi() as $id => $f) $cosa['crm_fase'][(string)$id] = crm_vedi($f['nome']);
         foreach (CRM_ESITI as $k => $e) $cosa['crm_esito'][(string)$k] = $e[1];
         foreach (CRM_SOGLIE as $s) $cosa['crm_punteggio'][(string)$s] = $s . ' punti';
+        foreach (crm_imp()['pagine'] as $x) $cosa['crm_visita'][(string)$x['id']] = $x['url'];
+        $cosa['crm_preventivo'] = ['1' => 'Accettato', '2' => 'Rifiutato'];
     } catch (Throwable $e) { error_log('crm, scelte degli inneschi: ' . $e->getMessage()); }
     return $cosa;
 }

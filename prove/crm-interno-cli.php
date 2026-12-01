@@ -27,6 +27,14 @@
  *   prenotazioni accendi|spegni   l'addon Prenotazioni (per il calendario unico con l'Agenda)
  *   esporta                    l'esportazione dei contatti della newsletter con tutte le colonne (anche quelle del CRM): il CSV
  *   corsi <id contatto>        i cammini del contatto nelle automazioni (flusso, stato, passo) con l'ultima riga del registro
+ * 2.52.0:
+ *   addon <nome> accendi|spegni      un addon qualunque (statistiche, vetrina)
+ *   riconosci si|no [pagine con |]   "Chi è sul sito adesso" e le pagine importanti
+ *   link <contatto> <campagna> <url> [flusso]   il link tracciato di un'email della newsletter
+ *   cookie <contatto> [scadenza]     il valore del cookie del CRM (per gli attacchi)
+ *   prodotto <nome> <prezzo> <iva> [pubblicato]   un prodotto della Vetrina; negozio <nome> <piva> [indirizzo]
+ *   scadenze                         crm_preventivi_scadenze(); visita <contatto> <pagina>   l'evento contatto_visita_pagina
+ *   preventivo <contatto> <commerciale> bozza|inviato [titolo]   un preventivo di prova (inviato senza email)
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
@@ -190,6 +198,71 @@ switch ($cmd) {
         $st = db()->prepare('SELECT c.flusso_id, c.stato, c.passo, (SELECT r.dettaglio FROM ' . tbl('newsletter_flussi_registro') . ' r WHERE r.corso_id = c.id ORDER BY r.id DESC LIMIT 1) AS ultimo FROM ' . tbl('newsletter_corsi') . ' c WHERE c.iscritto_id = ? ORDER BY c.id');
         $st->execute([(int)$arg[0]]);
         $out = $st->fetchAll(PDO::FETCH_ASSOC);
+        break;
+    // ---------- 2.52.0 ----------
+    case 'addon':
+        // addon <nome> accendi|spegni (statistiche, vetrina, ...)
+        $out = addon_attiva((string)$arg[0], ($arg[1] ?? '') === 'accendi');
+        break;
+    case 'riconosci':
+        // riconosci si|no [pagine separate da |]: "Chi è sul sito adesso" e le pagine importanti
+        $crm();
+        crm_imp_salva(['riconosci' => ($arg[0] ?? '') === 'si']);
+        if (isset($arg[1])) crm_pagine_salva(explode('|', (string)$arg[1]));
+        $out = crm_imp()['riconosci'] ? crm_imp()['pagine'] : false;
+        break;
+    case 'link':
+        // link <contatto> <campagna> <url> [flusso]: il link tracciato di un'email della newsletter (api/nl.php, con le firme)
+        $out = nl_url_evento('c', ['c' => (int)$arg[1], 'f' => (int)($arg[3] ?? 0), 'p' => (int)($arg[3] ?? 0) ? 1 : 0], (int)$arg[0], (string)$arg[2]);
+        break;
+    case 'cookie':
+        // cookie <contatto> [scadenza]: il valore del cookie del CRM per quel contatto (per gli attacchi: un cookie valido di chi
+        // non ha il consenso deve essere ignorato al server)
+        $crm();
+        $out = crm_cookie_valore((int)$arg[0], isset($arg[1]) ? (int)$arg[1] : time() + 86400);
+        break;
+    case 'prodotto':
+        // prodotto <nome> <prezzo IVA compresa, es. 122,00> <aliquota> [pubblicato 1|0]: un prodotto della Vetrina; l'id
+        require_once $dir . '/addon/vetrina/includes/vetrina.php';
+        vt_schema();
+        $out = vt_prodotto_salva(0, ['nome' => $arg[0], 'prezzo' => $arg[1], 'aliquota' => $arg[2], 'pubblicato' => ($arg[3] ?? '1') === '1' ? 1 : 0, 'breve' => '', 'descrizione' => '']);
+        if (is_int($out) && ($arg[3] ?? '1') !== '1') db()->prepare('UPDATE ' . tbl('vetrina_prodotti') . ' SET pubblicato = 0 WHERE id = ?')->execute([$out]);
+        break;
+    case 'negozio':
+        // negozio <nome> <piva>: i dati dell'attività nelle Impostazioni della Vetrina ("" per toglierli)
+        require_once $dir . '/addon/vetrina/includes/vetrina.php';
+        vt_impostazioni_salva(['attivita_nome' => (string)$arg[0], 'attivita_piva' => (string)($arg[1] ?? ''), 'attivita_indirizzo' => (string)($arg[2] ?? '')] + vt_impostazioni());
+        $out = true;
+        break;
+    case 'preventivo':
+        // preventivo <contatto> <commerciale> bozza|inviato [titolo]: una trattativa e un preventivo con due righe (1.000 + 2 x 50, IVA
+        // 22); "inviato" lo segna mandato senza email (numero, impronta). Ritorna {id, trattativa, codice, numero}.
+        $crm(); require_once $dir . '/addon/crm/includes/preventivi.php';
+        $GLOBALS['crm_sistema'] = true;
+        $fase = crm_fase_prima_aperta();
+        db()->prepare('INSERT INTO ' . tbl('crm_trattative') . ' (titolo, contatto_id, azienda_id, commerciale_id, fase_id, creato, aggiornato) VALUES (?, ?, 0, ?, ?, NOW(), NOW())')->execute([($arg[3] ?? 'Trattativa di prova'), (int)$arg[0], (int)$arg[1], $fase]);
+        $t = (int)db()->lastInsertId();
+        $pid = crm_preventivo_crea($t);
+        crm_preventivo_salva($pid, ['titolo' => $arg[3] ?? 'Preventivo di prova', 'desc' => ['Lavoro principale', 'Accessorio'], 'qta' => ['1', '2'], 'prezzo' => ['1000', '50'], 'iva' => ['22', '22'], 'sconto' => ['', ''], 'validita' => date('Y-m-d', strtotime('+10 day'))]);
+        if (($arg[2] ?? '') === 'inviato') crm_prev_segna_inviato($pid);
+        $st = db()->prepare('SELECT id, trattativa_id AS trattativa, codice, numero, stato FROM ' . tbl('crm_preventivi') . ' WHERE id = ?'); $st->execute([$pid]);
+        $out = $st->fetch(PDO::FETCH_ASSOC);
+        break;
+    case 'segna-inviato':
+        // segna-inviato <id>: la bozza diventa "inviato" (numero, impronta) senza email
+        $crm(); require_once $dir . '/addon/crm/includes/preventivi.php';
+        crm_prev_segna_inviato((int)$arg[0]);
+        $out = db()->query('SELECT stato FROM ' . tbl('crm_preventivi') . ' WHERE id = ' . (int)$arg[0])->fetchColumn();
+        break;
+    case 'scadenze':
+        $crm(); require_once $dir . '/addon/crm/includes/preventivi.php';
+        $out = crm_preventivi_scadenze();
+        break;
+    case 'visita':
+        // visita <contatto> <pagina>: l'evento contatto_visita_pagina come lo manda Statistiche (senza browser)
+        $crm();
+        cms_evento('contatto_visita_pagina', (int)$arg[0], (string)$arg[1], date('Y-m-d H:i:s'));
+        $out = db()->query("SELECT COUNT(*) FROM " . tbl('crm_note') . " WHERE tipo = 'visita' AND contatto_id = " . (int)$arg[0])->fetchColumn();
         break;
     default:
         fwrite(STDERR, "comando sconosciuto\n"); exit(2);
