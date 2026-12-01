@@ -4133,6 +4133,13 @@ echo json_encode($o);
     await require('../prove/attacchi-hubble-253.js')({ browser, BASE, DIR, ok });
   } else console.log('--  2.53.0, Hubble con il riepilogo e l\'aggiornamento in blocco: saltato (serve CMS_DIR con la console 2.53.0)');
 
+  // === 71. (2.53.1) "Aggiorna comunque" nella console Hubble: CSRF e altra origine, il cliente che forza, un altro tecnico, siti oltre il
+  //          limite, "forza" aggiunto ad "Aggiorna ora", campi in più che non arrivano ai siti, la firma di "forza" nella risposta al
+  //          rapporto. Le prove stanno in prove/attacchi-hubble-2531.js; il lato sito in prove/prova-hubble-forza.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'lanci.php')) && fs.readFileSync(path.join(DIR, 'addon', 'hubble', 'includes', 'lanci.php'), 'utf8').includes('HC_FORZA_DA') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-2531.js'))) {
+    await require('../prove/attacchi-hubble-2531.js')({ browser, BASE, DIR, ok });
+  } else console.log('--  2.53.1, Hubble con "Aggiorna comunque": saltato (serve CMS_DIR con la console 2.53.1)');
+
 
   // === pulizia: elimina il redattore di prova
   {

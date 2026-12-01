@@ -8,7 +8,8 @@
  *                                       tipi ammessi aggiorna e rapporto (altrimenti 400); risponde 202 e lo scrive in comandi.json
  * Da riga di comando:  php prove/hubble-sito-finto.php <cartella> <azione> [argomenti]
  *   registra <codice HUBBLE1-...> <sito_url> [nome]   si registra alla console; salva sito_id e segreto in stato.json
- *   rapporto [variante]   (2.53.0: versione.txt, disponibile.txt ed esito.json nella cartella cambiano versione, disponibile ed esito di "aggiorna")
+ *   rapporto [variante]   (2.53.0: versione.txt, disponibile.txt ed esito.json nella cartella cambiano versione, disponibile ed esito di "aggiorna";
+ *                         2.53.1: esito-forza.json l'esito di un "aggiorna" con forza, che comandi.json segna)
  *                         manda un rapporto firmato. Varianti: normale, fallito, file, noindex, xss, enorme, grande, firma, tempo, rossi, gialli e dentista (2.45.0),
  *                         replay (due volte lo stesso), senza-stat, eseguiti (con i comandi ricevuti dal server segnati eseguiti)
  *   scollega              scollega dal lato sito
@@ -38,7 +39,7 @@ if (PHP_SAPI === 'cli-server') {
         $j = json_decode($corpo, true);
         if (!is_array($j) || !in_array($j['tipo'] ?? '', ['aggiorna', 'rapporto'], true) || !preg_match('/^[a-f0-9]{16}$/', (string)($j['id'] ?? ''))) $no(400, 'tipo');
         $c = json_decode((string)@file_get_contents("$dir/comandi.json"), true) ?: [];
-        $c[] = ['id' => $j['id'], 'tipo' => $j['tipo'], 'via' => 'diretto', 'quando' => time()];
+        $c[] = ['id' => $j['id'], 'tipo' => $j['tipo'], 'via' => 'diretto', 'quando' => time(), 'forza' => ($j['forza'] ?? false) === true];
         file_put_contents("$dir/comandi.json", json_encode($c));
         http_response_code(202); echo '{"ok":true}'; exit;
     }
@@ -131,9 +132,12 @@ function finto_rapporto(array $st, string $variante, string $dir): array {
     if (is_file("$dir/disponibile.txt")) $r['aggiornamenti']['disponibile'] = trim((string)file_get_contents("$dir/disponibile.txt")) ?: null;
     if ($variante === 'eseguiti') {
         // 2.53.0: esito.json ({"esito","testo","versione"}) decide com'è andato "aggiorna"; con esito ok e una versione, il sito ora è lì.
-        $es = json_decode((string)@file_get_contents("$dir/esito.json"), true);
+        $es0 = json_decode((string)@file_get_contents("$dir/esito.json"), true);
+        // 2.53.1: esito-forza.json decide l'esito di un "aggiorna" forzato (se manca, vale esito.json).
+        $esF = json_decode((string)@file_get_contents("$dir/esito-forza.json"), true);
         $c = json_decode((string)@file_get_contents("$dir/comandi.json"), true) ?: [];
         foreach ($c as $x) {
+            $es = !empty($x['forza']) && is_array($esF) ? $esF : $es0;
             if ($x['tipo'] === 'aggiorna' && is_array($es)) {
                 $r['comandi_eseguiti'][] = ['id' => $x['id'], 'esito' => $es['esito'], 'testo' => $es['testo']];
                 if ($es['esito'] === 'ok' && !empty($es['versione'])) { $r['versione'] = $es['versione']; $r['aggiornamenti']['disponibile'] = null; file_put_contents("$dir/versione.txt", $es['versione']); @unlink("$dir/disponibile.txt"); }
@@ -165,7 +169,9 @@ switch ($azione) {
         if ($c === 410) @unlink($stFile);
         if ($c === 200 && is_array($r)) {
             $cmd = json_decode((string)@file_get_contents("$dir/comandi.json"), true) ?: [];
-            foreach ((array)($r['comandi'] ?? []) as $x) $cmd[] = ['id' => $x['id'], 'tipo' => $x['tipo'], 'via' => 'rapporto', 'quando' => time()];
+            // 2.53.1: "forza" nella risposta vale solo con la sua firma (HMAC di "forza.<id>.<tipo>" con il segreto), come sul sito vero.
+            foreach ((array)($r['comandi'] ?? []) as $x) $cmd[] = ['id' => $x['id'], 'tipo' => $x['tipo'], 'via' => 'rapporto', 'quando' => time(),
+                'forza' => ($x['forza'] ?? false) === true && hash_equals('sha256=' . hash_hmac('sha256', 'forza.' . $x['id'] . '.' . $x['tipo'], (string)$st['segreto']), (string)($x['firma'] ?? ''))];
             file_put_contents("$dir/comandi.json", json_encode($cmd));
         }
         $esci($c, $r);

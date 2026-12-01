@@ -24,6 +24,7 @@
  *                               fattore, sitemap, certificato fra 20 giorni), 5 verdi, 1 senza rapporto, più 2 siti collegati per ultimi;
  *                               versioni 2.51.0-2.53.0 con la 2.53.0 disponibile; 30 giorni di controlli online. Limite del tecnico a 12:
  *                               gli ultimi 2 sono oltre il limite. Stampa [{sito_id, nome, atteso}]
+ *   codice-console <php>        (2.53.1) esegue codice PHP con la console caricata e stampa il risultato
  *   lanci [account]             (2.53.0) un giro della coda dell'aggiornamento in blocco (hc_lancio_giro), come il cron frequente
  * Stampa una riga JSON.
  */
@@ -69,6 +70,8 @@ switch ($azione) {
     case 'spegni': $fuori(['ok' => true]); break;
     case 'uno': $r = db()->query($q($a1))->fetch(PDO::FETCH_NUM); $fuori($r ? $r[0] : ''); break;
     case 'esegui': $fuori(db()->exec($q($a1))); break;
+    // 2.53.1: codice PHP con la console caricata (attacchi-hubble-2531.js), stampa il risultato
+    case 'codice-console': $fuori((function () use ($a1) { return eval($a1); })()); break;
     case 'totp':
         $a = hc_account_per_email($a1);
         $fuori($a ? sicurezza_totp_codice(hc_totp_segreto($a), intdiv(time(), 30) + (int)$a2) : '');
