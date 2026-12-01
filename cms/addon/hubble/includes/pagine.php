@@ -2,7 +2,9 @@
 /**
  * Hubble, la console: le pagine pubbliche (evento sito_percorso, sotto /hubble/), con il vestito del sito.
  *
- *   /hubble/                       senza accesso: la presentazione (2.45.0); con l'accesso: i siti con i semafori, cosa c'è da sistemare e "Aggiungi un sito"
+ *   /hubble/                       senza accesso: la presentazione (2.45.0); con l'accesso (2.53.0) il Riepilogo con i grafici (includes/riepilogo.php)
+ *   /hubble/siti/                  (2.53.0) i siti con i semafori, i filtri, l'aggiornamento in blocco, "Collega un sito" (fino alla 2.52.0 nella home)
+ *   /hubble/siti/aggiorna/, /hubble/siti/lancio/<n>/, /hubble/siti/lancio/<n>/riprova/   (2.53.0) l'aggiornamento in blocco
  *   /hubble/cos-e/                 (2.45.0) la presentazione anche per chi è entrato, con "Vai ai tuoi siti" in cima
  *   /hubble/piu-siti/              (2.45.0) "Chiedi più siti" del tecnico: quanti, tipo di lavoro, messaggio, telefono; una richiesta aperta per account
  *                                  (2.46.0) ?quanti=N precompila il numero; nei 30 giorni prima della scadenza dell'ampliamento è una richiesta di rinnovo
@@ -29,6 +31,7 @@
 require_once __DIR__ . '/console.php';
 require_once __DIR__ . '/testi.php';
 require_once __DIR__ . '/mensile.php';
+require_once __DIR__ . '/riepilogo.php'; // 2.53.0: il Riepilogo e la sezione Siti
 
 const HC_MESSAGGI = [
     'uscito' => 'Sei uscito. A presto.',
@@ -77,10 +80,20 @@ function hc_barra(): string {
     // 2.45.0: la versione sempre in vista nell'area personale (tecnico e cliente), anche al telefono: la barra va a capo, la versione resta.
     $barra = '<nav class="hc-barra" aria-label="Console Hubble"><span class="hc-barra-testa"><a href="/hubble/" class="hc-marchio">Hubble</a>'
         . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">Hubble su plumeCMS ' . h(cms_versione()) . '</span></span>'
-        . '<span class="hc-barra-voci"><a href="/hubble/">' . ($a['ruolo'] === 'cliente' ? 'I siti' : 'I miei siti') . '</a>'
-        . ($a['ruolo'] === 'tecnico' ? '<a href="/hubble/marchio/">Il tuo marchio</a><a href="/hubble/piu-siti/">Più siti</a>' : '') . '<a href="/hubble/account/">Account</a>'
+        // 2.53.0: Riepilogo (la prima pagina dopo l'accesso) e Siti (l'elenco con i filtri). aria-current sulla voce della pagina aperta.
+        . '<span class="hc-barra-voci">' . hc_voce('/hubble/', 'Riepilogo') . hc_voce('/hubble/siti/', 'Siti')
+        . ($a['ruolo'] === 'tecnico' ? hc_voce('/hubble/marchio/', 'Il tuo marchio') . hc_voce('/hubble/piu-siti/', 'Più siti') : '') . hc_voce('/hubble/account/', 'Account')
         . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
     return $barra . hc_striscia_scadenza($a);
+}
+
+/** 2.53.0: una voce della barra, con aria-current="page" se è la pagina aperta (la sezione Siti anche nelle sue pagine). */
+function hc_voce(string $u, string $nome): string {
+    $qui = rtrim((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/') . '/';
+    $b = cms_sito_base();
+    if ($b !== '' && str_starts_with($qui, $b . '/')) $qui = substr($qui, strlen($b));
+    $attivo = $u === '/hubble/' ? $qui === '/hubble/' : str_starts_with($qui, $u);
+    return '<a href="' . h($u) . '"' . ($attivo ? ' aria-current="page"' : '') . '>' . h($nome) . '</a>';
 }
 
 /**
@@ -170,6 +183,10 @@ function hc_pagina(string $percorso, array $q): void {
     switch (true) {
         case $percorso === '/hubble/': hc_pagina_home($q);
         case $percorso === '/hubble/cos-e/': hc_pagina_presentazione($q); // 2.45.0: la presentazione anche per chi è entrato
+        case $percorso === '/hubble/siti/': hc_pagina_siti($q); // 2.53.0: l'elenco dei siti con i filtri
+        case $percorso === '/hubble/siti/aggiorna/': hc_pagina_lancia($post); // 2.53.0: l'aggiornamento in blocco
+        case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/$~', $percorso, $m): hc_pagina_lancio_stato((int)$m[1]);
+        case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/riprova/$~', $percorso, $m): hc_pagina_lancio_riprova((int)$m[1], $post);
         case $percorso === '/hubble/piu-siti/': hc_pagina_piu_siti($q, $post); // 2.45.0: "Chiedi più siti"
         case $percorso === '/hubble/registrati/': hc_pagina_registrati($q, $post);
         case $percorso === '/hubble/conferma/': hc_pagina_conferma($q, $post);
@@ -185,7 +202,7 @@ function hc_pagina(string $percorso, array $q): void {
         case $percorso === '/hubble/codice-annulla/':
             $a = hc_richiedi('/hubble/');
             if ($post) hc_codice_annulla((int)$a['id'], hc_post('id', 20));
-            sito_vai('/hubble/?m=annullato', 303);
+            sito_vai('/hubble/siti/?m=annullato', 303);
         case (bool)preg_match('~^/hubble/sito/([a-f0-9]{32})/$~', $percorso, $m): hc_pagina_sito($m[1], $q, $post);
         case (bool)preg_match('~^/hubble/sito/([a-f0-9]{32})/rapporto/$~', $percorso, $m): hc_pagina_rapporto($m[1], $q, $post);
         case $percorso === '/hubble/azzera-2fa/': hc_pagina_azzera($q, $post);
@@ -208,45 +225,10 @@ function hc_pagina_home(array $q): never {
         if ($s && $s['fase'] === 'mezza') hc_richiedi('/hubble/');
         hc_pagina_presentazione($q);
     }
-    $siti = hc_siti_di($a);
-    $tecnico = $a['ruolo'] === 'tecnico';
-    $html = '';
-    if ($tecnico) {
-        $miei = count(array_filter($siti, fn($s) => $s['ruolo_qui'] === 'proprietario'));
-        $lim = hc_limite($a);
-        $html .= '<section class="hc-aggiungi" aria-labelledby="hc-agg-t"><h2 id="hc-agg-t">Collega un sito</h2><p>Siti collegati: <b>' . $miei . ' su ' . $lim . '</b>' . ($lim <= HC_SITI_GRATIS ? ' gratuiti' : ' consentiti') . '.</p>';
-        // 2.45.0: al limite, il rimando a "Chiedi più siti" (o la richiesta già mandata).
-        $ap = hc_richiesta_aperta((int)$a['id']);
-        $piu = $ap ? '<p class="hc-aiuto">La tua richiesta di più siti è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p>'
-            : '<p class="hc-azioni hc-piu-azioni"><a class="btn btn-filo" href="/hubble/piu-siti/">Chiedi più siti</a></p>';
-        // 2.46.0: con più siti del limite (ampliamento scaduto) l'avviso sta in cima, nella striscia: qui solo che non se ne aggiungono altri.
-        if ($miei > $lim) $html .= '<p class="hc-avviso"><span class="hc-segno" aria-hidden="true">!</span> Per ora non puoi aggiungere altri siti: i ' . $miei . ' siti collegati restano collegati.</p>';
-        elseif ($miei >= $lim) $html .= '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> ' . h(hc_messaggio_limite($a)) . '</p>' . $piu;
-        else $html .= '<form method="post" action="/hubble/aggiungi/">' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Aggiungi un sito</button></form><p class="hc-aiuto">Ti diamo un codice da incollare nel pannello del sito, in Impostazioni, Hubble. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta. <a href="/hubble/piu-siti/">Ti servono più di ' . $lim . ' siti?</a></p>';
-        $aperti = hc_codici_aperti((int)$a['id']);
-        if ($aperti) {
-            $html .= '<h3>Codici da usare</h3><ul class="hc-codici">';
-            foreach ($aperti as $c) {
-                $html .= '<li><code class="hc-codice" id="hc-c-' . h($c['id']) . '">' . h($c['codice']) . '</code><span class="hc-codice-azioni"><button type="button" class="btn btn-filo hc-copia" data-hc-copia="hc-c-' . h($c['id']) . '">Copia il codice</button>'
-                    . '<form method="post" action="/hubble/codice-annulla/">' . hc_csrf_campo() . '<input type="hidden" name="id" value="' . h($c['id']) . '"><button type="submit" class="hc-link">Annulla</button></form></span>'
-                    . '<small>Scade il ' . h(hc_data($c['scade'])) . '</small></li>';
-            }
-            $html .= '</ul>';
-        }
-        $html .= '</section>';
-    }
-    $html .= '<section aria-labelledby="hc-siti-t"><h2 id="hc-siti-t">' . ($tecnico ? 'I tuoi siti' : 'I siti che puoi vedere') . '</h2>';
-    if (!$siti) {
-        $html .= $tecnico
-            ? '<p class="hc-vuoto">Ancora nessun sito collegato: premi "Aggiungi un sito" qui sopra e incolla il codice nel pannello del sito, in Impostazioni, Hubble.</p>'
-            : '<p class="hc-vuoto">Ancora nessun sito da vedere: chiedi al tuo tecnico di invitarti dal suo sito nella console.</p>';
-    } else {
-        $html .= '<ul class="hc-siti">';
-        foreach ($siti as $s) $html .= hc_scheda_sito($s);
-        $html .= '</ul>';
-    }
-    $html .= '</section>';
-    hc_html('I miei siti', hc_riquadro($tecnico ? 'I tuoi siti' : 'I siti che segui', $html, hc_messaggio($q), '', true));
+    // 2.53.0: per chi è entrato la prima pagina è il Riepilogo (includes/riepilogo.php); l'elenco dei siti sta in /hubble/siti/.
+    // I messaggi che riguardano l'elenco (sito scollegato, codice annullato) vanno lì.
+    if (in_array((string)($q['m'] ?? ''), ['scollegato', 'annullato'], true)) sito_vai('/hubble/siti/?m=' . $q['m'], 303);
+    hc_pagina_riepilogo($a, $q);
 }
 
 /**
@@ -324,10 +306,11 @@ function hc_riga_ridotto(array $s): string {
             : '<p class="hc-azioni"><a class="btn btn-viola hc-rinnova-sito" href="/hubble/piu-siti/?quanti=' . max(HC_RICHIESTA_MIN, $n) . '">Chiedi il rinnovo</a></p>');
 }
 
-function hc_scheda_sito(array $s): string {
+/** La scheda di un sito nell'elenco. $sel (2.53.0): la casella per l'aggiornamento in blocco, in testa (solo per il tecnico proprietario). */
+function hc_scheda_sito(array $s, string $sel = '', string $dopo = ''): string {
     // 2.46.0: un sito oltre i siti consentiti mostra solo nome e indirizzo.
     if (hc_sito_ridotto($s)) {
-        return '<li class="hc-sito hc-sito-ridotto"><div class="hc-sito-testa"><h3><a href="/hubble/sito/' . h($s['sito_id']) . '/">' . h((string)$s['nome']) . '</a></h3>'
+        return '<li class="hc-sito hc-sito-ridotto"><div class="hc-sito-testa">' . $sel . '<h3><a href="/hubble/sito/' . h($s['sito_id']) . '/">' . h((string)$s['nome']) . '</a></h3>'
             . '<a class="hc-url" href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
             . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . '<span class="hc-etichetta">Solo nome e indirizzo</span></div>' . hc_riga_ridotto($s) . '</li>';
     }
@@ -342,22 +325,22 @@ function hc_scheda_sito(array $s): string {
         foreach (array_slice($pb, 0, 3) as $p) $voci .= hc_voce_problema($p, false);
         $voci .= '</ul>' . (count($pb) > 3 ? '<p class="hc-altri"><a href="' . $dett . '#problemi">+' . (count($pb) - 3) . (count($pb) - 3 === 1 ? ' altro' : ' altri') . ': il dettaglio di ' . h((string)$s['nome']) . '</a></p>' : '');
     }
-    return '<li class="hc-sito hc-sito-' . $liv . '"><div class="hc-sito-testa"><h3><a href="' . $dett . '">' . h((string)$s['nome']) . '</a></h3>'
-        . '<span class="hc-url">' . h((string)$s['sito_url']) . '</span>' . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . ($pb ? hc_stato_sito($liv, count($pb)) : '') . '</div>'
+    return '<li class="hc-sito hc-sito-' . $liv . '"><div class="hc-sito-testa">' . $sel . '<h3><a href="' . $dett . '">' . h((string)$s['nome']) . '</a></h3>'
+        . '<span class="hc-url">' . h((string)$s['sito_url']) . '</span>' . $dopo . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . ($pb ? hc_stato_sito($liv, count($pb)) : '') . '</div>'
         . $voci . '<ul class="hc-semafori">' . $sem . '</ul></li>';
 }
 
 // ------------------------------------------------------------ Aggiungi un sito
 
 function hc_pagina_aggiungi(bool $post): never {
-    $a = hc_richiedi('/hubble/');
-    if (!$post) sito_vai('/hubble/', 303);
+    $a = hc_richiedi('/hubble/siti/');
+    if (!$post) sito_vai('/hubble/siti/', 303);
     try {
         $codice = hc_codice_crea($a);
     } catch (RuntimeException $e) {
-        hc_html('Aggiungi un sito', hc_riquadro('Aggiungi un sito', '<p><a href="/hubble/">&larr; Torna ai tuoi siti</a></p>', '', $e->getMessage()), 403);
+        hc_html('Aggiungi un sito', hc_riquadro('Aggiungi un sito', '<p><a href="/hubble/siti/">&larr; Torna ai tuoi siti</a></p>', '', $e->getMessage()), 403);
     }
-    $html = '<p>Ecco il codice per collegare un sito. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta sola. Lo ritrovi anche nella pagina dei tuoi siti finché non lo usi.</p>'
+    $html = '<p>Ecco il codice per collegare un sito. Vale ' . HC_ORE_CODICE . ' ore e si usa una volta sola. Lo ritrovi anche in Siti, Collega un sito, finché non lo usi.</p>'
         . '<div class="hc-codice-box"><code class="hc-codice" id="hc-nuovo">' . h($codice) . '</code><button type="button" class="btn btn-viola hc-copia" data-hc-copia="hc-nuovo">Copia il codice</button></div>'
         . '<h2>Cosa fa chi gestisce il sito</h2><ol class="hc-passi">'
         . '<li>Entra nel pannello del sito (l\'indirizzo del sito con /admin/ in fondo).</li>'
@@ -365,7 +348,7 @@ function hc_pagina_aggiungi(bool $post): never {
         . '<li>Incolla il codice nel campo "Codice di collegamento" e preme "Collega a Hubble".</li>'
         . '<li>Deve comparire "Collegato a Hubble". Da quel momento il sito manda un rapporto al giorno.</li></ol>'
         . '<p class="hc-aiuto">Incollare il codice è il consenso di chi gestisce il sito: senza quel passo la console non vede niente. Il sito serve aggiornato almeno alla 2.43.0.</p>'
-        . '<p><a class="btn btn-filo" href="/hubble/">Torna ai tuoi siti</a></p>';
+        . '<p><a class="btn btn-filo" href="/hubble/siti/">Torna ai tuoi siti</a></p>';
     hc_html('Aggiungi un sito', hc_riquadro('Il codice per il tuo sito', $html));
 }
 
@@ -388,7 +371,7 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
                 case 'aggiorna':
                 case 'rapporto':
                     $r = hc_comando($s, $azione, (int)$a['id']);
-                    if ($r['motivo'] === 'scollegato') sito_vai('/hubble/?m=scollegato', 303);
+                    if ($r['motivo'] === 'scollegato') sito_vai('/hubble/siti/?m=scollegato', 303);
                     $msg = $r['diretto']
                         ? ($azione === 'aggiorna' ? 'Il sito ha ricevuto il comando: controlla la versione ufficiale e la installa se è più nuova. L\'esito arriva con il prossimo rapporto.' : 'Il sito ha ricevuto la richiesta: il rapporto arriva fra pochi secondi. Ricarica la pagina.')
                         : 'Il sito non ha risposto alla chiamata diretta (' . $r['motivo'] . '): riceve il comando con il prossimo rapporto, al più tardi domani.';
@@ -408,7 +391,7 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
                 case 'scollega':
                     if (empty($_POST['sicuro'])) throw new RuntimeException('Per scollegare il sito spunta la casella di conferma.');
                     hc_sito_togli((int)$s['id']);
-                    sito_vai('/hubble/?m=scollegato', 303);
+                    sito_vai('/hubble/siti/?m=scollegato', 303);
                 default:
                     throw new RuntimeException('Richiesta non valida.');
             }
@@ -421,7 +404,7 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
 /** 2.46.0: il dettaglio di un sito oltre i siti consentiti: nome, indirizzo, la riga del rinnovo e (per il tecnico) Scollega. Nessun dato. */
 function hc_dettaglio_ridotto(array $s, bool $proprietario): string {
     $id = h($s['sito_id']);
-    $h = '<p class="hc-sotto"><a href="/hubble/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
+    $h = '<p class="hc-sotto"><a href="/hubble/siti/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
         . ($proprietario ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>';
     $h .= '<section class="hc-ridotto" id="hc-ridotto">' . hc_riga_ridotto($s + ['ruolo_qui' => $proprietario ? 'proprietario' : 'lettura']) . '</section>';
     if ($proprietario) {
@@ -447,7 +430,7 @@ function hc_sino(bool $v): string { return $v ? 'sì' : 'no'; }
 function hc_dettaglio(array $s, bool $proprietario): string {
     $r = hc_rapporto($s);
     $id = h($s['sito_id']);
-    $h = '<p class="hc-sotto"><a href="/hubble/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
+    $h = '<p class="hc-sotto"><a href="/hubble/siti/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
         . ($proprietario ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>';
     // 2.45.0: in cima, ogni motivo dei semafori rossi e gialli, con la categoria, la gravità e cosa fare.
     $pb = hc_problemi($s);

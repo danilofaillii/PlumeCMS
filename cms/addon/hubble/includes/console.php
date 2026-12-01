@@ -15,6 +15,7 @@
  *   hc_accessi    i clienti invitati a vedere un sito, in sola lettura
  *   hc_online_giorni  (2.44.0) i controlli online di ogni giorno, per sito: quanti e quanti con il sito su (disponibilità del mese)
  *   hc_richieste  (2.45.0) le richieste di più siti dei tecnici: quanti, tipo di lavoro, messaggio, telefono, stato (aperta, accolta, chiusa)
+ *   hc_lanci, hc_lancio_siti  (2.53.0) l'aggiornamento in blocco dalla sezione Siti: il lancio e una riga per sito (includes/lanci.php)
  *
  * Colonne aggiunte nella 2.44.0 (hc_colonne(), aggiunte da hc_installa() se mancano, anche su una console 2.43.0 già accesa):
  *   hc_account   marchio_nome, marchio_email, marchio_logo ("Il tuo marchio" del tecnico, per il rapporto mensile)
@@ -192,6 +193,32 @@ function hc_tabelle(): array {
             `limite_dato` INT DEFAULT NULL,
             `chi` VARCHAR(120) NOT NULL DEFAULT '',
             PRIMARY KEY (`id`), KEY `account` (`account_id`, `stato`), KEY `stato` (`stato`, `creata`)
+        ) $c",
+        // 2.53.0: l'aggiornamento in blocco (includes/lanci.php). Un lancio del tecnico e una riga per sito.
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_lanci') . " (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `account_id` INT NOT NULL,
+            `creato` DATETIME NOT NULL,
+            `modo` VARCHAR(12) NOT NULL DEFAULT '',
+            `quanti` INT NOT NULL DEFAULT 0,
+            `esclusi` TEXT NULL,
+            PRIMARY KEY (`id`), KEY `account` (`account_id`, `creato`)
+        ) $c",
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_lancio_siti') . " (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `lancio` INT NOT NULL,
+            `sito` INT NOT NULL,
+            `nome` VARCHAR(190) NOT NULL DEFAULT '',
+            `stato` VARCHAR(12) NOT NULL DEFAULT 'coda',
+            `comando` CHAR(16) NOT NULL DEFAULT '',
+            `versione_prima` VARCHAR(20) NOT NULL DEFAULT '',
+            `versione_arrivo` VARCHAR(20) NOT NULL DEFAULT '',
+            `versione_dopo` VARCHAR(20) NOT NULL DEFAULT '',
+            `motivo` VARCHAR(255) NOT NULL DEFAULT '',
+            `tentativi` INT NOT NULL DEFAULT 0,
+            `inviato` DATETIME DEFAULT NULL,
+            `aggiornato` DATETIME NOT NULL,
+            PRIMARY KEY (`id`), KEY `lancio` (`lancio`), KEY `stato` (`stato`, `id`), KEY `sito` (`sito`, `stato`)
         ) $c",
     ];
 }
@@ -421,6 +448,8 @@ function hc_account_elimina(int $id): void {
     foreach (['hc_sessioni', 'hc_token', 'hc_accessi'] as $t) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE account_id = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_codici') . ' WHERE tecnico_id = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_richieste') . ' WHERE account_id = ?')->execute([$id]); // 2.45.0
+    require_once __DIR__ . '/lanci.php'; // 2.53.0: i suoi aggiornamenti in blocco
+    hc_lanci_togli_account($id);
     // 2.44.0: il logo del marchio (includes/mensile.php) se ne va con l'account.
     require_once __DIR__ . '/mensile.php';
     hc_logo_togli($id);
@@ -1128,7 +1157,7 @@ function hc_limite_imposta(int $id, int $n, string $chi = '', string $scade = ''
         $quando = $scade !== null ? ', fino al <b>' . h(hc_data_it($scade)) . '</b> compreso. Qualche giorno prima della scadenza ti scriviamo per ricordartelo, e dalla console puoi chiedere il rinnovo' : ', senza scadenza';
         $email = hc_manda((string)$a['email'], 'Ora puoi collegare fino a ' . $n . ' siti a Hubble' . ($scade !== null ? ', fino al ' . hc_data_it($scade) : ''), 'Più siti per te',
             '<p>Ciao ' . h((string)$a['nome']) . ', il tuo account Hubble ora può collegare fino a <b>' . $n . ' siti</b>' . $quando . '. Per collegarne uno nuovo apri la console e premi "Aggiungi un sito".</p>',
-            'Collega un sito', hc_url('/hubble/'));
+            'Collega un sito', hc_url('/hubble/siti/'));
     }
     sicurezza_log('impostazioni', $chi !== '' ? $chi : 'hubble', 0, 'hubble: siti consentiti dell\'account ' . $id . ' da ' . $prima . ' a ' . $n
         . ($cambiata ? ($scade !== null ? ', scadenza ' . $scade : ', senza scadenza') : '') . ($accolta ? ' (richiesta accolta)' : ''));
