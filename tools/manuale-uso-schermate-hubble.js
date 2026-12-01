@@ -54,6 +54,8 @@ const segna = (p, voci) => p.evaluate(voci => {
 const togli = p => p.evaluate(() => document.querySelectorAll('.mu-segno').forEach(e => e.remove()));
 // Una foto fra il bordo alto di un elemento e il bordo basso di un altro.
 async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
+  // La testata del sito resta in cima (non appiccicata a metà della foto lunga).
+  await p.evaluate(() => { scrollTo(0, 0); if (!document.getElementById('mu-ferma')) { const st = document.createElement('style'); st.id = 'mu-ferma'; st.textContent = '.top,header{position:static!important}'; document.head.appendChild(st); } });
   if (segni.length) await segna(p, segni);
   const r = await p.evaluate(([a, b]) => {
     const y = (s, lato) => { const e = document.querySelector(s); if (!e) throw new Error('manca ' + s); const q = e.getBoundingClientRect(); return (lato === 'b' ? q.bottom : q.top) + scrollY; };
@@ -97,7 +99,7 @@ async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
   await foto(p, '43-grafici', '#hc-gr-t', '#hc-g-cert', [{ sel: '#hc-g-stato', n: 1 }, { sel: '#hc-g-versioni', n: 2 }, { sel: '#hc-g-online .hc-g-grande', n: 3 }, { sel: '#hc-g-online details summary', n: 4 }]);
   await p.goto(B + '/hubble/siti/?f=aggiornare', { waitUntil: 'networkidle' }); await sleep(300);
   for (const n of ['Agriturismo Le Querce', 'B&B Il Glicine', 'Studio Dentistico Bianchi']) await p.check(`.hc-sel input[value="${sid(n)}"]`);
-  await foto(p, '43-siti', '.hc-art h1', '.hc-siti > li:nth-child(3)', [{ sel: '.hc-filtri', n: 1 }, { sel: '.hc-cerca', n: 2 }, { sel: '.hc-sel-tutti', n: 3 }, { sel: '.hc-siti > li:nth-child(1) .hc-sel', n: 4 }, { sel: '#hc-agg-sel', n: 5 }, { sel: '#hc-agg-tutti', n: 6 }]);
+  await foto(p, '43-siti', '.hc-art h1', '.hc-siti > li:nth-child(2)', [{ sel: '.hc-filtri', n: 1 }, { sel: '.hc-cerca', n: 2 }, { sel: '.hc-sel-tutti', n: 3 }, { sel: '.hc-siti > li:nth-child(1) .hc-sel', n: 4 }, { sel: '#hc-agg-sel', n: 5 }, { sel: '#hc-agg-tutti', n: 6 }]);
   await p.click('#hc-agg-sel'); await p.waitForSelector('#hc-dialogo[open]'); await sleep(300);
   const d = await p.locator('#hc-dialogo').boundingBox();
   await segna(p, [{ sel: '#hc-dialogo .hc-dialogo-siti', n: 1 }, { sel: '#hc-dialogo [data-hc-ok]', n: 2 }]);

@@ -341,6 +341,7 @@ async function nuovoCodice(p) {
   ok('il cliente crea l\'account dall\'invito', pc.url().includes('m=attivo'));
   await entra(pc, CL);
   ok('anche il cliente attiva il secondo fattore al primo accesso e poi entra', pc.url().endsWith('/hubble/'));
+  await vai(pc, '/hubble/siti/');
   const lista = await pc.locator('.hc-sito h3').allInnerTexts();
   ok('il cliente vede solo il sito A', lista.length === 1 && lista[0] === 'Bottega Alfa', lista);
   ok('il cliente non vede "Aggiungi un sito"', await pc.locator('form[action$="/hubble/aggiungi/"]').count() === 0 && await pc.locator('.hc-aggiungi').count() === 0);

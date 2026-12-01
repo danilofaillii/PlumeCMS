@@ -234,7 +234,7 @@ function hc_pagina_siti(array $q): never {
             ? '<p class="hc-vuoto">Ancora nessun sito collegato: premi "Aggiungi un sito" qui sotto e incolla il codice nel pannello del sito, in Impostazioni, Hubble.</p>'
             : '<p class="hc-vuoto">Ancora nessun sito da vedere: chiedi al tuo tecnico di invitarti dal suo sito nella console.</p>';
     } else {
-        $html .= '<p class="hc-mostrati" id="hc-mostrati" role="status">' . count($mostrati) . ($tot === 1 ? ' sito' : ' siti') . ' su ' . $tot . ($f !== 'tutti' ? ': ' . h(mb_strtolower(HC_FILTRI[$f])) : '') . ($cerca !== '' ? ', con «' . h($cerca) . '»' : '') . '.</p>';
+        $html .= '<p class="hc-mostrati" id="hc-mostrati">' . count($mostrati) . ($tot === 1 ? ' sito' : ' siti') . ' su ' . $tot . ($f !== 'tutti' ? ': ' . h(mb_strtolower(HC_FILTRI[$f])) : '') . ($cerca !== '' ? ', con «' . h($cerca) . '»' : '') . '.</p>';
         $inForm = $tecnico;
         if ($inForm) {
             $html .= '<form method="post" action="/hubble/siti/aggiorna/" id="hc-lancia" data-hc-lancia>' . hc_csrf_campo()
