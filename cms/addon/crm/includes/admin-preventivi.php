@@ -86,8 +86,7 @@ if ($id) {
 </section>
 
 <?php if ($bozza): ?>
-<form method="post" class="form-card crm-modulo" id="crm-pv-righe"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="salva">
-  <h3>Le righe</h3>
+<form method="post" class="form-card crm-modulo" id="crm-pv-righe"><h3>Le righe</h3><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="azione" value="salva">
   <div class="crm-campi">
     <div class="form-group crm-largo"><label for="crm-pv-titolo">Titolo</label><input type="text" id="crm-pv-titolo" name="titolo" required maxlength="190" value="<?= h(crm_vedi($p['titolo'])) ?>" placeholder="per esempio: Sito nuovo per lo studio"></div>
   </div>

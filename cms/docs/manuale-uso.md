@@ -7253,6 +7253,12 @@ condizioni di partenza, poi **Salva i dati dei preventivi**. Con l'addon **Vetri
    2026-0001 accettato: avvia il lavoro", ad Anna un'email di conferma. Nel preventivo, **La prova dell'accettazione** mostra
    nome, data, ora, indirizzo, programma e il testo esatto che ha accettato.
 
+![La pagina del preventivo come la vede il cliente](immagini/manuale-uso/44-preventivo-cliente.jpg)
+
+1. Il totale, con l'IVA per aliquota e lo sconto sul totale.
+2. **Nome e cognome di chi accetta** e la spunta **Accetto il preventivo e le condizioni**.
+3. **Accetto il preventivo**.
+
 **Se il cliente rifiuta.** Nella pagina apre **Non mi interessa**, scrive il motivo se vuole e preme **Rifiuto il preventivo**: la
 trattativa passa a **Persa** con quel motivo, e a Marco arrivano l'email e l'attività "senti il cliente".
 

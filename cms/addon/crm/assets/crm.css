@@ -165,8 +165,9 @@
 .crm-visite .crm-visite-giorno{border-bottom:0;padding-top:.8rem}
 .crm-visite time{font-variant-numeric:tabular-nums;color:var(--text-muted);margin-right:.3rem}
 .crm-pv-tabella textarea{width:100%;min-width:14rem;box-sizing:border-box}
-.crm-pv-tabella input[type=text]{width:100%;min-width:4.5rem;box-sizing:border-box}
-.crm-pv-tabella td{vertical-align:top}
+.crm-pv-tabella input[type=text]{width:100%;min-width:4.5rem;box-sizing:border-box;padding:.45rem .55rem;min-height:2.5rem;border:1px solid var(--bordo-campo);border-radius:var(--radius);background:var(--campo);color:var(--text)}
+.admin-content .crm-modulo .crm-pv-tabella textarea{height:3.6rem;min-height:2.6rem}
+.crm-pv-tabella td{vertical-align:top;position:relative} /* le etichette .sr-solo restano dentro la tabella che scorre */
 .crm-pv-importo{white-space:nowrap;font-variant-numeric:tabular-nums}
 .crm-pv-totali{display:grid;grid-template-columns:auto auto;justify-content:end;gap:.25rem 1.5rem;margin:1rem 0}
 .crm-pv-totali dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}

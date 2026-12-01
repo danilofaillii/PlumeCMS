@@ -54,7 +54,11 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   // 2.50.0: calendario, l'appuntamento nuovo (con i dati di prova-crm-250.js). 2.51.0: Attività (era Compiti; l'importazione è quella
   // della newsletter) e, con Prenotazioni acceso, l'Agenda con le attività del CRM (il calendario del CRM allora rimanda lì).
   'addon-pagina.php?a=crm&p=calendario', 'addon-pagina.php?a=crm&p=calendario&vista=settimana', 'addon-pagina.php?a=crm&p=attivita', 'addon-pagina.php?a=crm&p=attivita&vista=aperti',
-  'addon-pagina.php?a=crm&p=attivita&nuovo=1&tipo=appuntamento', 'addon-pagina.php?a=prenotazioni&p=agenda', 'addon-pagina.php?a=prenotazioni&p=agenda&vista=giorno'];
+  'addon-pagina.php?a=crm&p=attivita&nuovo=1&tipo=appuntamento', 'addon-pagina.php?a=prenotazioni&p=agenda', 'addon-pagina.php?a=prenotazioni&p=agenda&vista=giorno',
+  // 2.52.0: Impostazioni del CRM (chi è sul sito, i preventivi), i preventivi (elenco, uno accettato e una bozza: i preventivi 1 e 7,
+  // con i dati di prova-crm-252.js), le Impostazioni delle Statistiche con la nota del riconoscimento.
+  'addon-pagina.php?a=crm&p=impostazioni', 'addon-pagina.php?a=crm&p=preventivi', 'addon-pagina.php?a=crm&p=preventivi&id=1', 'addon-pagina.php?a=crm&p=preventivi&id=7',
+  'addon-pagina.php?a=crm&p=trattative&id=1', 'addon-pagina.php?a=statistiche&p=impostazioni'];
 
 // La misura dentro la pagina: tutto quello che serve sta qui, la pagina non carica niente.
 function misura() {
