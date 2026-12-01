@@ -117,7 +117,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.53.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.53.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -177,6 +177,26 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.53.1 (1 dicembre, 21:43-22:52): **versione giusta in Hubble e "Aggiorna comunque"** (Danilo, con due schermate: la console
+diceva "Da aggiornare a 2.52.0" con plumecms.it alla 2.53.0; poi "VOGLIO CHE MI PERMETTI COMUNQUE DI FORZARE L'AGGIORNAMENTO" dopo 3 rifiuti su 5).
+Causa della prima: la console mostrava la `disponibile` dei rapporti, presa dalla memoria del controllo quotidiano di ogni sito; il comando installava
+già l'ultima (`versione_controlla(true)`). Agente nella worktree agent-a2c9a4c448d4e235d, ramo `v2531` (21:44-22:33), unito da me con un fast-forward.
+`hc_ultima_ufficiale()` (serie del prodotto via `versione_chiedi($serie, $conteggio)`, memoria 15 minuti in `hc_ultima_ufficiale`, rifatta alla conferma se
+più vecchia di 60 s), `hc_versione_arrivo()` (massimo fra ufficiale e rapporto; senza risposta il massimo dei rapporti dello stesso tecnico), riga "Ultima
+versione ufficiale" in Siti e Riepilogo. Forza: "Aggiorna comunque", "Forza i rifiutati", spunta nella conferma, seconda conferma con i motivi, colonne
+`hc_comandi.forza`, `hc_lanci.forzato`, `hc_lancio_siti.forza`; `forza` nel corpo firmato o, nella risposta al rapporto, con `firma` HMAC di
+`forza.<id>.<tipo>`; lato sito `agg_auto_giro($da, $forza)` salta solo da Hubble moduli, pacchetto in attesa e "una volta per versione", restano firma,
+copia, controllo e ritorno indietro; `agg_auto_tocca_moduli()` rifiuta un pacchetto che toccherebbe `moduli/` (il pacchetto del prodotto non la tocca);
+siti sotto la 2.53.1 esclusi dal forzato ("troppo vecchio: aggiornalo dal pannello"). Tecnico 58.4, 59.21-59.23, protocollo, manuale d'uso 43 senza
+schermate nuove, `prove/prova-hubble-2531.js` 58, `prove/prova-hubble-forza.js` 24, gruppo 71; `prove/hubble-console-cli.php` ha `codice-console` (eval, solo
+prove). **Le prove della console ora vedono la versione vera di plumecms.it** (la rete del contenitore la raggiunge): quando esce una versione nuova i
+conteggi possono cambiare; per prove indipendenti `CMS_AGGIORNAMENTI_URL` verso una porta chiusa. Prove dell'agente: console da zero 38/38, 2531 58/58,
+253 126/126 radice e cartella, console 146, mensile 117, 245 112, 246 131, aggiornamento console 2.53.0 13/13 con dati identici, gruppi 70+71 64/64,
+attacchi sito 939/939, install 38/38 radice e cartella, hubble sito 70/70, forza 24/24, sito 2.53.0 ignora forza 4/4, sito di plumeCMS 194/194. Mie
+(`$S/v47/b.sh` e `con.sh`, 22:34-22:50): install 38/38, crm 115/105/115, tela 5/5, hubble sito 70/70, pacchetto unico su 2.53.0 196/196, attacchi 939/939,
+console 38/38, 253 126/126, console 146/146, 2531 58/58, zero fatali. PDF 14800 KB. **Non provato**: la console vera su hubble.plumecms.it, un modulo vero
+che usa parti del CMS cambiate, cron vero, Safari e Firefox.
 
 Fatto: plumeCMS 2.53.0 (1 dicembre, 15:16-16:40): **Riepilogo di Hubble, aggiornamento in blocco, manuale a 16 MB** (Danilo: "Procedi
 tranquillamente con il manuale"; "una dashboard riepilogativa, con grafici, non l'elenco dei siti"; "filtrarli per aggiornamenti o problemi e poi
