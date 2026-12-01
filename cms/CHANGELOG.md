@@ -34,6 +34,8 @@ Tre richieste di Danilo.
   tornano le due schermate che nella 2.52.0 erano rimaste fuori (Sul sito adesso e il preventivo in bozza), e il capitolo di Hubble
   ha le schermate nuove del Riepilogo e della sezione Siti.
 - La console si aggiorna con il suo pacchetto (**hubble.plumecms-2.53.0-aggiornamento.zip**); i siti collegati non devono fare niente.
+- **Sito collegato a Hubble**: il controllo dell'indirizzo della console scriveva un avviso nel registro degli errori a ogni collegamento
+  ("Unknown modifier"); corretto, nessun cambio per chi usa il sito.
 
 ## 2.52.0 (1 dicembre 2026) - Chi è sul sito adesso e preventivi accettati online
 

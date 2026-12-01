@@ -178,6 +178,22 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 
 ## Stato al 31 ottobre 2026
 
+Fatto: plumeCMS 2.53.0 (1 dicembre, 15:16-16:40): **Riepilogo di Hubble, aggiornamento in blocco, manuale a 16 MB** (Danilo: "Procedi
+tranquillamente con il manuale"; "una dashboard riepilogativa, con grafici, non l'elenco dei siti"; "filtrarli per aggiornamenti o problemi e poi
+selezionarli per lanciare l'aggiornamento ai selezionati o a tutti"). Agente nella worktree agent-a0dc80019c1f77086, ramo `v253` (15:17-16:21), unito
+da me con un fast-forward. Tetto del PDF 16 MB (`MAX_KB`, `prova-consegna-unica.js`), tornate `44-adesso.jpg` e `44-preventivo.jpg`. Console:
+`/hubble/` è il Riepilogo (`addon/hubble/includes/riepilogo.php`: sette numeri che portano ai filtri, cinque grafici SVG/CSS con testo, "Da fare
+adesso", siti oltre il limite fuori dai conti), elenco in `/hubble/siti/` con sei filtri nell'indirizzo, caselle, "Aggiorna i selezionati" e "tutti
+quelli da aggiornare" sul comando `hc_comando` di sempre (`includes/lanci.php`, tabelle `hc_lanci`, `hc_lancio_siti`, 10 comandi al minuto e 20 lanci
+all'ora per account, coda dal giro frequente, Riprova i falliti, registro degli ultimi 20), addon 1.5.0. Corretto da me il delimitatore della regex
+del percorso in `includes/hubble.php:183` (`~` dentro la classe: "Unknown modifier" nel log). Tecnico 59.18-59.21 e 60.6, manuale d'uso 43 con 5
+schermate (`tools/manuale-uso-schermate-hubble.js`), sito con `console-riepilogo.webp`, `prove/prova-hubble-253.js` 126, gruppo 70 (47). Prove
+dell'agente: install 38/38, console da zero 38/38, 253 126/126 radice e cartella, console 146, mensile 117, 245 112, 246 131, 247 49, attacchi sito
+939/939 e console 1178/1180 (2 KO della preparazione del gruppo 70, poi 47/47 da solo), aggiornamento console 2.52.0 13/13 con dati intatti, sito
+193/193. Mie (`$S/v46/b.sh` e `con.sh`, 16:23-16:38): install 38/38, crm 115/105/115, tela 5/5, hubble sito 70/70, pacchetto unico su 2.52.0 195/195,
+attacchi 939/939, console 38/38, 253 126/126, console 146/146, zero fatali, zero "Unknown modifier". PDF 14794 KB su 16384. **Non provato**: siti veri
+aggiornati da un lancio, cron vero con la pagina chiusa, lanci da centinaia di siti, Safari e Firefox, lettore di schermo sui grafici.
+
 Fatto: plumeCMS 2.52.0 (1 dicembre, 00:09-02:12): **chi è sul sito adesso e preventivi accettati online** (approvati da Danilo il 30 novembre).
 Agente nella worktree agent-a98dc6f26a8cb0fde, ramo `crm-252` (00:13-01:54), unito da me. Visite: evento `newsletter_clic_sito` da `api/nl.php` dopo
 un clic di campagna o automazione col consenso al tracciamento, cookie `plume_contatto` firmato (90 giorni, niente email dentro, ricontrollato a ogni

@@ -180,7 +180,7 @@ function hubble_codice_leggi(string $codice): array {
     $p = parse_url($u);
     if (!is_array($p) || empty($p['host']) || !in_array(strtolower((string)($p['scheme'] ?? '')), ['http', 'https'], true)
         || isset($p['user']) || isset($p['pass']) || isset($p['query']) || isset($p['fragment']) || strlen($u) > 300
-        || (isset($p['path']) && !preg_match('~^(/[A-Za-z0-9._~-]+)*$~D', $p['path'])) || str_contains($u, '..'))
+        || (isset($p['path']) && !preg_match('#^(/[A-Za-z0-9._~-]+)*$#D', $p['path'])) || str_contains($u, '..'))
         throw new RuntimeException('L\'indirizzo della console nel codice non è valido.' . $rifai);
     // 2.47.0: solo la console ufficiale di plumeCMS (HUBBLE_UFFICIALI).
     if (!hubble_ufficiale($u)) throw new RuntimeException('Questo codice non viene dalla console ufficiale di plumeCMS (' . hubble_ufficiale_nome() . '): il sito si collega solo lì. Chiedi al tuo tecnico un codice fatto su ' . hubble_ufficiale_nome() . '.');
