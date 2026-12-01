@@ -190,6 +190,9 @@ async function coerenza(p) {
     ids.push(String(cli('uno', `SELECT sito_id FROM {p}hc_siti WHERE nome = '${nomi[k]}' AND tecnico_id = (SELECT id FROM {p}hc_account WHERE email = '${T1}')`)));
   }
   ok('rapporto con tutti i motivi (variante rossi)', finto(1, 'rapporto', 'rossi').codice === 200);
+  // 2.53.1: la console confronta la versione con l'ultima ufficiale (o con la più nuova dei rapporti): il sito pulito dice una versione
+  // più nuova di tutte, così resta pulito anche quando la console sa l'ultima versione vera.
+  fs.writeFileSync(path.join(LAVORO, 's2', 'versione.txt'), '2.99.0');
   ok('rapporto pulito (variante normale)', finto(2, 'rapporto', 'normale').codice === 200);
   ok('rapporto solo da migliorare (variante gialli)', finto(3, 'rapporto', 'gialli').codice === 200);
   const tutti = `WHERE sito_id IN ('${ids.join("','")}')`;

@@ -146,7 +146,7 @@ const pulisciComandi = n => fs.writeFileSync(path.join(fdir(n), 'comandi.json'),
     await vai(p, '/hubble/sito/' + sid(2) + '/');
     const dett = await testo(p, 'main');
     ok('dettaglio del sito alla 2.50.0: semaforo "Da aggiornare a 2.53.0"', /Da aggiornare a 2\.53\.0/i.test(dett), (dett.match(/.{0,60}aggiornare.{0,60}/gi) || []));
-    ok('dettaglio del sito alla 2.50.0: "Versione disponibile 2.53.0", niente 2.52.0', /Versione disponibile\s*2\.53\.0/i.test(dett) && !/2\.52\.0/.test(dett), (dett.match(/.{0,60}(disponibile|2\.52\.0).{0,60}/gi) || []));
+    ok('dettaglio del sito alla 2.50.0: "Versione disponibile 2.53.0", niente 2.52.0', /Versione disponibile\s*(! da guardare:\s*)?2\.53\.0/i.test(dett) && !/2\.52\.0/.test(dett), (dett.match(/.{0,60}(disponibile|2\.52\.0).{0,60}/gi) || []));
     await vai(p, '/hubble/sito/' + sid(4) + '/');
     ok('dettaglio del sito alla 2.53.0: Aggiornato (2.53.0), nessuna più nuova', /Aggiornato \(2\.53\.0\)/.test(await testo(p, 'main')) && /nessuna più nuova/.test(await testo(p, 'main')));
     // Conferma senza JavaScript, con il controllo fresco
