@@ -162,6 +162,14 @@ const pulisciStato = () => cli('scrivi', 'aggiornamento_auto_stato', JSON.string
     s.ok('modulo del sito, con forza nel corpo firmato: il sito passa alla ' + piu(2), x.codice === 202 && e && e.esito === 'ok' && versione() === piu(2), [x.codice, e, versione()]);
     s.ok('modulo del sito: modulo.php, i suoi file e addon-attivi.json identici', sha(path.join(MOD, 'modulo.php')) + sha(path.join(MOD, 'dati.txt')) + sha(ATTIVI) === shaMod);
     s.ok('il pacchetto caricato a mano è ancora in attesa', attesaOk());
+    let tab = '';
+    for (let i = 0; i < 6 && !/Forzato da Hubble/.test(tab || ''); i++) {
+      if (i) await attesa(2000);
+      await p.goto(B + '/admin/aggiornamenti.php', { waitUntil: 'networkidle' });
+      if (/login\.php/.test(p.url())) await entraPannello(p, B, UT, PW);
+      tab = await p.locator('details:has(summary:has-text("Registro degli aggiornamenti automatici"))').textContent().catch(() => '');
+    }
+    s.ok('pannello Aggiornamenti: nel registro "Forzato da Hubble"', /Forzato da Hubble/.test(tab || ''), (tab || '').slice(0, 300));
 
     // ------------------------------------------------ controllo dopo che non passa: torna indietro
     await accendiFinto(P(3));
@@ -187,26 +195,23 @@ const pulisciStato = () => cli('scrivi', 'aggiornamento_auto_stato', JSON.string
     await accendiFinto(P(5));
     pulisciStato();
     const sid = cfgH().sito_id;
-    const manda = () => codice(`require_once '${CMS}/includes/hubble.php'; return hubble_manda_rapporto('prova forza', 0, true)['ok'];`);
+    // Un secondo fra un rapporto e l'altro: due rapporti uguali nello stesso secondo la console li rifiuta come ripetuti (409).
+    const manda = async () => { await attesa(1500); return codice(`require_once '${CMS}/includes/hubble.php'; return hubble_manda_rapporto('prova forza', 0, true)['ok'];`); };
     const idR1 = id16(), idR2 = id16(), idR3 = id16();
     fs.writeFileSync(path.join(FD, `comandi-${sid}.json`), JSON.stringify([{ id: idR1, tipo: 'aggiorna', forza: true }]));
-    manda();
+    await manda();
     e = await esito(idR1, 120000);
     s.ok('risposta al rapporto: "forza" senza la sua firma non vale (rifiuta per i moduli)', e && e.esito === 'saltato' && /moduli suoi/.test(e.testo) && versione() === piu(2), e);
     fs.writeFileSync(path.join(FD, `comandi-${sid}.json`), JSON.stringify([{ id: idR2, tipo: 'aggiorna', forza: true, firma: firmaForza(idR1) }]));
-    manda();
+    await manda();
     e = await esito(idR2, 120000);
     s.ok('risposta al rapporto: "forza" con la firma di un altro comando non vale', e && e.esito === 'saltato' && versione() === piu(2), e);
     fs.writeFileSync(path.join(FD, `comandi-${sid}.json`), JSON.stringify([{ id: idR3, tipo: 'aggiorna', forza: true, firma: firmaForza(idR3) }]));
-    manda();
+    await manda();
     e = await esito(idR3);
     s.ok('risposta al rapporto: "forza" con la sua firma vale, il sito passa alla ' + piu(5), e && e.esito === 'ok' && versione() === piu(5), [e, versione()]);
     s.ok('dopo tutto: modulo identico, pacchetto caricato a mano ancora in attesa', sha(path.join(MOD, 'modulo.php')) + sha(path.join(MOD, 'dati.txt')) + sha(ATTIVI) === shaMod && attesaOk());
 
-    // ------------------------------------------------ il pannello del sito
-    await p.goto(B + '/admin/aggiornamenti.php', { waitUntil: 'networkidle' });
-    const tab = await p.locator('details:has(summary:has-text("Registro degli aggiornamenti automatici"))').innerText().catch(() => '');
-    s.ok('pannello Aggiornamenti: nel registro "Forzato da Hubble"', /Forzato da Hubble/.test(tab), tab.slice(0, 300));
   } catch (ex) {
     s.ok('nessuna eccezione nella prova', false, ex.stack || String(ex));
   } finally {
@@ -217,7 +222,9 @@ const pulisciStato = () => cli('scrivi', 'aggiornamento_auto_stato', JSON.string
     fs.rmSync(MOD, { recursive: true, force: true });
     await scriviCfg(BASE_CFG);
     const log = fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').slice(logPrima) : '';
-    s.ok('nessun errore fatale nel log del sito', !/Fatal|Eccezione non gestita/.test(log), (log.match(/.*(Fatal|Eccezione non gestita).*/g) || []).slice(0, 3));
+    // Il pacchetto "guasto" della prova ferma apposta le pagine con "guasto finto della prova": quella riga è attesa.
+    const fatali = (log.match(/.*(Fatal|Eccezione non gestita).*/g) || []).filter(x => !/guasto finto della prova/.test(x));
+    s.ok('nessun errore fatale nel log del sito (a parte il guasto voluto)', fatali.length === 0, fatali.slice(0, 3));
     s.fine(err);
   }
 })();

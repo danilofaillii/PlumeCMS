@@ -223,7 +223,8 @@ async function nuovoCodice(p) {
   ok('dettaglio: i numeri del rapporto (2.43.0, 1210 visite in 30 giorni, /contatti/, 24 pagine, /vecchia-pagina/)', ['2.43.0', '1210', '/contatti/', '24', '/vecchia-pagina/', 'Google'].every(x => det.includes(x)));
   ok('dettaglio: pulsanti "Aggiorna ora" e "Chiedi il rapporto adesso" per il proprietario', await p1.locator('button:has-text("Aggiorna ora")').count() === 1 && await p1.locator('button:has-text("Chiedi il rapporto adesso")').count() === 1);
   await vai(p1, '/hubble/siti/');
-  ok('elenco: i semafori del sito A con testo e segno (Aggiornato, Nessun problema)', /Aggiornato \(2\.43\.0\)/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).innerText()) && await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-segno.hc-ok').count() >= 2);
+  // 2.53.1: la console sa l'ultima versione ufficiale (se plumecms.it risponde): il sito finto alla 2.43.0 è allora "Da aggiornare a".
+  ok('elenco: i semafori del sito A con testo e segno (Aggiornato o Da aggiornare, Nessun problema)', /Aggiornato \(2\.43\.0\)|Da aggiornare a \d+\.\d+\.\d+/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).innerText()) && await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-segno.hc-ok').count() >= 2);
   ok('lo storico tiene il rapporto', parseInt(cli('uno', 'SELECT COUNT(*) FROM {p}hc_rapporti'), 10) >= 1);
 
   // === 6. Firma, tempo, replay, corpo enorme, sito sconosciuto

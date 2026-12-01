@@ -132,9 +132,10 @@ const pulisciComandi = n => fs.writeFileSync(path.join(fdir(n), 'comandi.json'),
     ok('Siti: il sito alla 2.53.0 senza etichetta', !/Da aggiornare/.test(await testo(p, `.hc-sito:has-text("${NOMI[3]}")`)));
     ok('filtro "Con un aggiornamento": 3', await contaF(p, 'aggiornare') === 3, await contaF(p, 'aggiornare'));
     ok('"Aggiorna tutti quelli da aggiornare (3)"', /\(3\)/.test(await p.locator('#hc-agg-tutti').innerText()));
-    ok('la console ha chiesto al sito ufficiale la serie del prodotto, senza il conteggio anonimo', richieste().length === r0 + 1 && /serie=plumecms-ultima-aggiornamento(&|$)/.test(richieste().slice(-1)[0].uri) && !/[?&]i=/.test(richieste().slice(-1)[0].uri), richieste().slice(-1)[0]);
-    for (const u of ['/hubble/', '/hubble/siti/?f=aggiornare', '/hubble/sito/' + sid(2) + '/']) await vai(p, u);
-    ok('nei 15 minuti nessuna domanda in più (memoria breve)', richieste().length === r0 + 1, richieste().length - r0);
+    ok('la console ha chiesto al sito ufficiale la serie del prodotto, senza il conteggio anonimo', richieste().length >= 1 && richieste().every(x => /serie=plumecms-ultima-aggiornamento(&|$)/.test(x.uri) && !/[?&](i|cms|php)=/.test(x.uri)), richieste().slice(-1)[0]);
+    const r0b = richieste().length;
+    for (const u of ['/hubble/', '/hubble/siti/?f=aggiornare', '/hubble/sito/' + sid(2) + '/', '/hubble/siti/']) await vai(p, u);
+    ok('nei 15 minuti nessuna domanda in più (memoria breve): in tutta la prova finora una sola', richieste().length === r0b && r0b === 1, [r0, r0b, richieste().length]);
     // Riepilogo
     await vai(p, '/hubble/');
     ok('Riepilogo: la riga dell\'ultima versione', /^Ultima versione ufficiale: 2\.53\.0/.test(await testo(p, '#hc-ultima')));
@@ -144,7 +145,8 @@ const pulisciComandi = n => fs.writeFileSync(path.join(fdir(n), 'comandi.json'),
     // Dettaglio e semaforo
     await vai(p, '/hubble/sito/' + sid(2) + '/');
     const dett = await testo(p, 'main');
-    ok('dettaglio del sito alla 2.50.0: semaforo "Da aggiornare a 2.53.0" e "Versione disponibile 2.53.0"', /Da aggiornare a 2\.53\.0/.test(dett) && /Versione disponibile\s*2\.53\.0/.test(dett) && !/2\.52\.0/.test(dett), dett.slice(0, 400));
+    ok('dettaglio del sito alla 2.50.0: semaforo "Da aggiornare a 2.53.0"', /Da aggiornare a 2\.53\.0/i.test(dett), (dett.match(/.{0,60}aggiornare.{0,60}/gi) || []));
+    ok('dettaglio del sito alla 2.50.0: "Versione disponibile 2.53.0", niente 2.52.0', /Versione disponibile\s*2\.53\.0/i.test(dett) && !/2\.52\.0/.test(dett), (dett.match(/.{0,60}(disponibile|2\.52\.0).{0,60}/gi) || []));
     await vai(p, '/hubble/sito/' + sid(4) + '/');
     ok('dettaglio del sito alla 2.53.0: Aggiornato (2.53.0), nessuna più nuova', /Aggiornato \(2\.53\.0\)/.test(await testo(p, 'main')) && /nessuna più nuova/.test(await testo(p, 'main')));
     // Conferma senza JavaScript, con il controllo fresco
