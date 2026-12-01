@@ -670,11 +670,11 @@ def hubble():
     p.sezione([[w('hero', disposizione='prospettiva',
                   occhiello='Hubble · la console dei tuoi siti',
                   titolo='Tutti i tuoi siti, *in un colpo d\'occhio.*',
-                  testo='Segui i siti dei tuoi clienti, anche su hosting diversi, da una pagina sola: aggiornamenti, sicurezza, visite, '
-                        'motori di ricerca e certificato. Se qualcosa non va, ti arriva un\'email. Gratis fino a 3 siti.',
+                  testo='Segui i siti dei tuoi clienti, anche su hosting diversi, da una pagina sola: appena entri, un riepilogo con i numeri e i grafici '
+                        'di aggiornamenti, sicurezza, online e certificati. Se qualcosa non va, ti arriva un\'email. Gratis fino a 3 siti.',
                   pulsanti=[{'testo': 'Crea un account gratuito', 'link': HUBBLE_REGISTRATI, 'stile': 'viola'},
                             {'testo': 'Entra', 'link': HUBBLE_URL, 'stile': 'filo'}],
-                  immagine=U + 'console-elenco.webp', etichetta_onda='Ogni 5 minuti', barre=[])]], **spazi(64, 48))
+                  immagine=U + 'console-riepilogo.webp', etichetta_onda='Ogni 5 minuti', barre=[])]], **spazi(64, 48))
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["console-hubble"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     # Il problema in cui si riconosce chi segue più siti.
     p.sezione([(45, [titolo('Segui più siti? *Smetti di aprire un pannello alla volta.*', 'Per chi lavora sui siti degli altri',
@@ -697,7 +697,7 @@ def hubble():
             ('cerca', 'Motori di ricerca', 'Sito nascosto per sbaglio, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati.')]
     riq = lambda v: w('riquadro_icona', icona=v[0], titolo=v[1], testo=v[2], livello='h3', vista='impilata', allineamento={'d': 'left'})
     p.sezione([[titolo('Cosa vedi, *per ogni sito.*', 'La console',
-                       'Ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio.', centro=True)]],
+                       'Appena entri, il riepilogo ti dice quanti siti sono da sistemare, da aggiornare o giù, con i grafici e i siti da guardare per primi. Poi, nella sezione Siti, ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio.', centro=True)]],
               ancora='cosa-vedi', **spazi(80, 8))
     p.sezione([[riq(vede[0])], [riq(vede[1])], [riq(vede[2])]], **spazi(24, 0))
     p.sezione([[riq(vede[3])], [riq(vede[4])], [riq(vede[5])]], **spazi(24, 48))
@@ -713,7 +713,7 @@ def hubble():
     # Come si collega un sito.
     p.sezione([[titolo('Un sito si collega *in tre passi.*', 'Collegare un sito', centro=True),
                 w('passi', voci=[
-                    {'titolo': 'Crei il codice nella console', 'testo': 'Nella pagina dei tuoi siti premi Aggiungi un sito: compare un codice che comincia con HUBBLE1-. Vale 48 ore e una volta sola.'},
+                    {'titolo': 'Crei il codice nella console', 'testo': 'Nella sezione Siti premi Aggiungi un sito: compare un codice che comincia con HUBBLE1-. Vale 48 ore e una volta sola.'},
                     {'titolo': 'Lo incolli nel pannello del sito', 'testo': 'Nel pannello del sito, in Impostazioni > Hubble, incolli il codice e premi Collega. Lo fai tu o chi gestisce il sito: è il suo consenso.'},
                     {'titolo': 'Il sito compare nella console', 'testo': 'Dopo pochi minuti arriva il primo rapporto. Da lì il sito manda i suoi numeri una volta al giorno, e subito dopo un problema grave.'}]),
                 ricco('<p style="text-align:center">Il sito deve avere plumeCMS 2.43.0 o più nuovo. Si scollega quando si vuole, dalla console o dal pannello del sito.</p>')]],
@@ -723,7 +723,9 @@ def hubble():
                             'Dalla console chiedi al sito solo due cose: niente altro può arrivargli da lì.'),
                      ricco('<ul><li><strong>Aggiorna ora</strong>: il sito scarica da solo l\'ultima versione ufficiale da plumecms.it, controlla la firma, '
                            'fa la copia di sicurezza, controlla dopo e, se qualcosa non va, torna com\'era.</li>'
-                           '<li><strong>Chiedi il rapporto</strong>: il sito manda subito i numeri aggiornati.</li></ul>',
+                           '<li><strong>Chiedi il rapporto</strong>: il sito manda subito i numeri aggiornati.</li>'
+                           '<li><strong>Più siti insieme</strong>: nella sezione Siti filtri quelli da aggiornare, li selezioni e premi <strong>Aggiorna i selezionati</strong>; '
+                           'la console li aggiorna pochi alla volta e ti mostra com\'è andata, sito per sito.</li></ul>',
                            'La console non cambia pagine, contenuti o impostazioni, e non manda file al sito. Ogni versione di plumeCMS è '
                            'firmata: da solo il sito installa soltanto i pacchetti con la firma giusta.')]),
                (55, [immagine('console-sito.webp', 'Hubble: il dettaglio di un sito con i pulsanti Aggiorna ora e Chiedi il rapporto adesso')])],
@@ -874,7 +876,7 @@ def editor_json():
 # ------------------------------------------------------------------ file
 # 2.44.0: le tre schermate della console Hubble (pagina /console-hubble/) non vengono da schermate.js: le fa sito-plumecms/schermate-hubble.js
 # su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
-USATE = ['console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
+USATE = ['console-riepilogo', 'console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
          'tema-cosmo', 'tema-aria', 'tema-bottega',
          'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu']
 
@@ -922,6 +924,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.53.0', 'Hubble: il riepilogo e più siti aggiornati insieme', ['Appena entri nella console Hubble un riepilogo con i numeri e i grafici di tutti i tuoi siti; nella sezione Siti li filtri, li selezioni e li aggiorni insieme, senza entrare in ognuno.']),
     ('2.52.0', 'Chi è sul sito e preventivi accettati online', ['Il CRM ti dice quali contatti sono sul sito dopo aver cliccato un\'email, e quando guardano le pagine che contano; i preventivi partono dalla trattativa e il cliente li accetta online con un clic, sempre con il consenso rispettato.']),
     ('2.51.0', 'Il CRM senza doppioni', ['Il CRM lavora con i contatti, l\'importazione e l\'esportazione della newsletter; con le prenotazioni accese le attività stanno nella stessa agenda; le automazioni mandano email personali del commerciale e si fermano quando la persona risponde.']),
     ('2.50.0', 'Il CRM scrive, ha il calendario e importa', ['Dalla scheda di un contatto scrivi un\'email e la risposta torna nella sua cronologia; il calendario degli appuntamenti si vede anche dal telefono; i contatti entrano da un foglio di calcolo, con l\'anteprima e il consenso rispettato.']),

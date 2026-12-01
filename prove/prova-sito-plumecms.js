@@ -211,6 +211,11 @@ async function contrastoParole(pg) {
     ok('2.47.0: lo zip della console si scarica dal suo indirizzo (noindex)', rz247.status() === 200 && (rz247.headers()['x-robots-tag'] || '').includes('noindex'), [rz247.status(), rz247.headers()['x-robots-tag']]);
     await v.goto(B + '/console-hubble/', { waitUntil: 'networkidle' });
     ok('2.47.0: la pagina di Hubble dice che la console vive solo su hubble.plumecms.it', /vive solo su hubble\.plumecms\.it/.test(await v.locator('body').textContent()));
+    // 2.53.0: la pagina della console racconta il riepilogo (con la sua schermata in apertura) e l'aggiornamento di più siti insieme.
+    if ((([a, b]) => a > 2 || (a === 2 && b >= 53))(V.split('.').map(Number))) {
+      const testo253 = await v.locator('body').textContent();
+      ok('2.53.0: la pagina di Hubble parla del riepilogo con i grafici e di "Aggiorna i selezionati"', /un riepilogo con i numeri e i grafici/.test(testo253) && /Aggiorna i selezionati/.test(testo253) && /Nella sezione Siti premi Aggiungi un sito/.test(testo253));
+    }
   }
   // 1.6.4: il manuale tecnico non c'è più, nemmeno su un sito che lo aveva (la parte 1 lo toglie).
   const rTec = await v.request.get(B + '/scarica/manuale-tecnico/');
@@ -240,7 +245,9 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
-    if ((([a, b]) => a === 2 && b >= 48 && b < 54)(V.split('.').map(Number))) ok('Scarica (2.48.0): fra le novità Hubble che si presenta meglio', r && r.voci.some(x => /^2\.48\.0: Hubble si presenta meglio/.test(x)), r && r.voci);
+    // 2.53.0: con sei novità mostrate la 2.48.0 esce dall'elenco dalla 2.53.0.
+    if ((([a, b]) => a === 2 && b >= 53 && b < 59)(V.split('.').map(Number))) ok('Scarica (2.53.0): fra le novità il riepilogo di Hubble e più siti aggiornati insieme', r && r.voci.some(x => /^2\.53\.0: Hubble: il riepilogo e più siti aggiornati insieme/.test(x)), r && r.voci);
+    if ((([a, b]) => a === 2 && b >= 48 && b < 53)(V.split('.').map(Number))) ok('Scarica (2.48.0): fra le novità Hubble che si presenta meglio', r && r.voci.some(x => /^2\.48\.0: Hubble si presenta meglio/.test(x)), r && r.voci);
     // 2.52.0: con sei novità mostrate la 2.47.0 esce dall'elenco dalla 2.52.0.
     if ((([a, b]) => a === 2 && b >= 47 && b < 52)(V.split('.').map(Number))) ok('Scarica (2.47.0): fra le novità Hubble solo su hubble.plumecms.it', r && r.voci.some(x => /^2\.47\.0: Hubble solo su hubble\.plumecms\.it/.test(x)), r && r.voci);
     // 2.39.2: con sei novità mostrate la 2.36.0 esce dall'elenco dalla 2.39.2 in poi.
@@ -409,7 +416,9 @@ async function contrastoParole(pg) {
     await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } });
     await v.waitForLoadState('networkidle'); await v.waitForTimeout(500);
     const th = await v.locator('.ed-pagina').innerText();
-    ok('2.44.0 Hubble: l\'apertura è una di quelle del sito (Prospettiva), con la schermata della console', await v.locator('.ed-hero.ed-hero-prospettiva img[src*="console-elenco.webp"]').count() === 1);
+    // 2.53.0: in apertura la schermata del Riepilogo, la prima pagina della console dopo l'accesso (prima era l'elenco dei siti).
+    const APH = (([a, b]) => a > 2 || (a === 2 && b >= 53))(V.split('.').map(Number)) ? 'console-riepilogo' : 'console-elenco';
+    ok('2.44.0 Hubble: l\'apertura è una di quelle del sito (Prospettiva), con la schermata della console (' + APH + ')', await v.locator(`.ed-hero.ed-hero-prospettiva img[src*="${APH}.webp"]`).count() === 1);
     ok('2.44.0 Hubble: pulsante principale "Crea un account gratuito" verso la registrazione della console', await v.locator('.ed-hero a.btn-viola[href="https://hubble.plumecms.it/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() === 1);
     ok('2.44.0 Hubble: pulsante secondario "Entra" verso la console', await v.locator('.ed-hero a.btn-filo[href="https://hubble.plumecms.it/hubble/"]', { hasText: /^\s*Entra\s*$/ }).count() === 1);
     ok('2.44.0 Hubble: "In breve" sotto l\'apertura', /In breve\.\s*Hubble è la console gratuita/.test(th));
@@ -423,10 +432,10 @@ async function contrastoParole(pg) {
     ok('2.44.0 Hubble: gratis fino a 3 siti, nessun prezzo', /fino a 3 siti/.test(th) && !/€|\beuro\b|al mese|\/mese|all'anno|a pagamento|abbonamento|\bpiano\b|\bpiani\b|prezzo/i.test(th));
     ok('2.44.0 Hubble: nessun nome di aziende terze nella pagina', !/google|microsoft|authenticator|aegis|apple|amazon|cloudflare|brevo|wordpress/i.test(th), (th.match(/google|microsoft|authenticator|aegis|apple|amazon|cloudflare|brevo|wordpress/gi) || []));
     ok('2.44.0 Hubble: niente trattini lunghi e niente caratteri a 4 byte nel testo', !/[—–]/.test(th) && !/[\u{10000}-\u{10FFFF}]/u.test(th));
-    const imgH = await v.evaluate(() => ['console-elenco', 'console-sito', 'console-numeri'].map(n => { const i = [...document.images].find(x => (x.currentSrc || x.src).includes(n + '.webp')); return i ? i.naturalWidth : 0; }));
+    const imgH = await v.evaluate((APH) => [APH, 'console-sito', 'console-numeri'].map(n => { const i = [...document.images].find(x => (x.currentSrc || x.src).includes(n + '.webp')); return i ? i.naturalWidth : 0; }), APH);
     ok('2.44.0 Hubble: le tre schermate della console caricate', imgH.every(x => x >= 1000), imgH);
     const pesiH = [];
-    for (const n of ['console-elenco', 'console-sito', 'console-numeri']) pesiH.push(Math.round((await (await v.request.get(B + `/uploads/plumecms/${n}.webp`)).body()).length / 1024));
+    for (const n of [APH, 'console-sito', 'console-numeri']) pesiH.push(Math.round((await (await v.request.get(B + `/uploads/plumecms/${n}.webp`)).body()).length / 1024));
     ok('2.44.0 Hubble: ogni schermata sotto 150 KB', pesiH.every(x => x < 150), pesiH.map(x => x + ' KB'));
     // 2.45.0: la figura del rapporto del mese, sei semafori con cosa c'è da sistemare, più di 3 siti chiesti dalla console.
     const imgR = await v.evaluate(async () => { const i = [...document.images].find(x => (x.getAttribute('src') || '').includes('console-rapporto.webp')); if (!i) return 0; i.scrollIntoView(); await new Promise(r => setTimeout(r, 400)); if (!i.complete) await new Promise(r => { i.onload = r; setTimeout(r, 4000); }); return i.naturalWidth; });

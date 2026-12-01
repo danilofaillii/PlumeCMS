@@ -2,6 +2,39 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.53.0 (1 dicembre 2026) - Hubble: il riepilogo con i grafici e l'aggiornamento di più siti insieme
+
+Tre richieste di Danilo.
+
+- **Hubble, il Riepilogo.** Quando il tecnico entra nella console non vede più l'elenco dei siti ma un **Riepilogo** che si legge
+  a colpo d'occhio: quanti siti sono collegati, quanti hanno qualcosa da sistemare (rosso), da migliorare o sono tutti a posto,
+  quanti hanno un aggiornamento da installare, quanti non rispondono adesso e quanti certificati scadono entro 30 giorni. Ogni
+  numero porta ai siti di quel tipo.
+- **I grafici**, fatti dentro la console senza programmi di altri: lo stato dei siti (una ciambella con la legenda in parole), le
+  versioni di plumeCMS installate, quanto i siti sono stati online negli ultimi 30 giorni (con i numeri giorno per giorno), i
+  problemi per categoria e le scadenze dei certificati. Ogni grafico ha anche i numeri scritti: chi non distingue i colori o usa
+  un lettore di schermo non perde niente.
+- **Da fare adesso**: i siti da guardare per primi (giù, con qualcosa da sistemare, con il certificato in scadenza), ognuno con il
+  link al suo dettaglio e, se c'è una versione nuova, il pulsante per aggiornarlo.
+- I siti **oltre i siti consentiti** non entrano nei numeri: una riga dice quanti sono e porta a "Chiedi più siti" o al rinnovo.
+  Il cliente in sola lettura vede il riepilogo dei soli siti a cui è invitato, senza pulsanti.
+- **La sezione Siti** (nella barra in alto, accanto a Riepilogo) è l'elenco dei siti di sempre, con i **filtri**: tutti, con un
+  aggiornamento, con problemi, da sistemare, da migliorare, non raggiungibili, ognuno con il numero dei siti; e la ricerca per nome.
+  Il filtro resta nell'indirizzo: la pagina si ricarica o si manda a un collega così com'è. "Collega un sito" ora sta qui.
+- **Aggiornare più siti insieme.** Una casella accanto a ogni sito, "Seleziona tutti quelli mostrati", e due pulsanti:
+  **Aggiorna i selezionati** e **Aggiorna tutti quelli da aggiornare**. Prima di partire una finestra elenca i siti con la versione di
+  arrivo. La console li aggiorna pochi alla volta con il comando "Aggiorna ora" di sempre (niente di nuovo arriva ai siti): la pagina
+  mostra per ogni sito "In coda", "In corso", "Fatto" con la versione nuova, "Fallito" o "Rifiutato" con il motivo in parole, e si
+  aggiorna da sola. Se chiudi la pagina la console continua da sola; lo stato lo ritrovi riaprendola. **Riprova i falliti** rimette
+  in coda quelli andati male. In fondo alla pagina c'è il registro degli aggiornamenti lanciati: quando, chi, quali siti, com'è andata.
+- **Sicurezza**: aggiorna solo il tecnico che segue i siti (il cliente no), solo i suoi siti collegati e dentro il limite; niente
+  doppioni in coda, al massimo 10 comandi al minuto e 20 aggiornamenti lanciati all'ora per tecnico. Il sito decide sempre lui: se
+  ha moduli suoi o è già aggiornato, la riga lo dice.
+- **Il manuale d'uso** può pesare fino a 16 MB (decisione di Danilo: "Procedi tranquillamente con il manuale"): nel capitolo del CRM
+  tornano le due schermate che nella 2.52.0 erano rimaste fuori (Sul sito adesso e il preventivo in bozza), e il capitolo di Hubble
+  ha le schermate nuove del Riepilogo e della sezione Siti.
+- La console si aggiorna con il suo pacchetto (**hubble.plumecms-2.53.0-aggiornamento.zip**); i siti collegati non devono fare niente.
+
 ## 2.52.0 (1 dicembre 2026) - Chi è sul sito adesso e preventivi accettati online
 
 Due cose nuove nel CRM, sempre con quello che c'è già nel sito (regola di Danilo: "niente roba ridondata"): le visite le conta

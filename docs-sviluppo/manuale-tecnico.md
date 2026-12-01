@@ -8055,7 +8055,7 @@ rifiutati, nessuna chiamata verso altri indirizzi, un collegamento vecchio a un'
 | `prove/prova-hubble-sito.js` (con `prove/hubble-finta.php`, la console finta; `prove/finto-ufficiale.php`; `prove/smtp-finto.py`; `prove/hubble-cli.php`, che dalla 2.43.0 rifirma i pacchetti finti con `PLUME_FIRMA_CHIAVE`) | firma valida, firma di un'altra chiave, voce cambiata, voce aggiunta, senza firma (manuale con l'avviso; automatico, Installa ora e comando fermi con il motivo nel registro e nell'email); codici sbagliati, scaduti, verso indirizzi non ammessi (senza chiamate); collegamento, segreto cifrato, rapporto con le voci giuste e senza email o IP; statistiche con l'addon acceso; api/hubble.php con firma, orario, sito, tipo, id, corpo, metodo sbagliati e la ripetizione; comandi diretti e nella risposta al rapporto; aggiorna senza firma, con firma (anche con gli automatici spenti), già all'ultima; eventi gravi (PHP in più, noindex); rapporto dal cron; 410; Scollega; telefono |
 | gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |
 
-## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta)
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco)
 
 **Aggancio con `api/hubble.php` del nucleo** (all'unione dei due rami, 29 novembre 2026): il file del nucleo gestisce `azione=comando`
 (lato sito, capitolo 58) e per ogni altra azione chiama `cms_evento('hubble_api', $azione)`; l'addon registra l'evento `hubble_api` in
@@ -8072,8 +8072,9 @@ cliente in sola lettura, controllo online e certificato, niente comandi a distan
 
 File: `addon/hubble/modulo.php` (manifesto, nessuna query), `includes/console.php` (motore), `includes/api.php` (le chiamate dei
 siti), `includes/controlli.php` (avvisi, online, certificato, giri), `includes/pagine.php` (pagine pubbliche), `includes/testi.php`
-(bozze legali), `includes/mensile.php` (2.44.0: marchio e rapporto del mese), `includes/admin-console.php` (pannello),
-`assets/hubble.css`, `assets/hubble.js` (il pulsante Copia e, dalla 2.44.0, Stampa).
+(bozze legali), `includes/mensile.php` (2.44.0: marchio e rapporto del mese), `includes/lanci.php` e `includes/riepilogo.php` (2.53.0:
+Riepilogo, filtri, aggiornamento in blocco, 59.18-59.20), `includes/admin-console.php` (pannello),
+`assets/hubble.css`, `assets/hubble.js` (il pulsante Copia e, dalla 2.44.0, Stampa; dalla 2.53.0 la selezione, la finestra di conferma e lo stato del lancio).
 Le funzioni si chiamano `hc_*` (il lato sito del nucleo usa `hubble_*`); l'unica `hubble_` è `hubble_console_api()`.
 
 ### 59.1 Interfaccia con il nucleo: `api/hubble.php`
@@ -8116,6 +8117,8 @@ Create da `hc_installa()` (`console.php:226`) all'accensione; `hc_schema()` (`:2
 | `hc_accessi` | (account, sito): i clienti invitati, sola lettura |
 | `hc_online_giorni` | (2.44.0) (sito, giorno): `controlli` e `su` del giorno, per la disponibilità del rapporto mensile; 130 giorni |
 | `hc_richieste` | (2.45.0, `console.php:182`) le richieste di più siti: account, `quanti`, `tipo` (agenzia, freelance, azienda, altro), `messaggio`, `telefono`, `stato` (aperta, accolta, chiusa), `creata`, `chiusa`, `limite_dato`, `chi` (l'amministratore); dalla 2.46.0 `rinnovo` e `scade_dato`. Cancellate con l'account |
+| `hc_lanci` | (2.53.0, `console.php:198`) un aggiornamento in blocco: account, `creato`, `modo` (selezionati, tutti), `quanti`, `esclusi` (JSON di [nome, motivo]); 90 giorni (59.20) |
+| `hc_lancio_siti` | (2.53.0, `console.php:207`) una riga per sito del lancio: `lancio`, `sito`, `nome`, `stato` (coda, inviato, attesa, fatto, fallito, rifiutato), `comando` (id di `hc_comandi`), `versione_prima`, `versione_arrivo`, `versione_dopo`, `motivo`, `tentativi`, `inviato`, `aggiornato` |
 
 Colonne aggiunte nella 2.44.0 (`hc_colonne()`, `console.php:200`, aggiunte da `hc_installa()` se mancano): `hc_account.marchio_nome`,
 `marchio_email`, `marchio_logo`; `hc_siti.mensile_auto`, `mensile_email`, `mensile_ultimo`. Nella 2.46.0: `hc_account.limite_scade`
@@ -8497,7 +8500,101 @@ sospesi non ricevono le email al tecnico; l'amministratore sì. **Scelta**: la d
 promemoria degli account con la scadenza entro 30 giorni; il riassunto va nel registro del cron ("N ampliamenti scaduti, N
 promemoria"). Per le prove `hubble-console-cli.php scadenze` (il solo giro delle scadenze) e `oggi` (la data del sito).
 
-### 59.18 Prove
+### 59.18 Il Riepilogo (2.53.0)
+
+Richiesta di Danilo (1 dicembre 2026): "Su hubble, una volta che il tecnico è entrato, voglio che ci sia una dashboard riepilogativa,
+con grafici, non l'elenco dei siti." Dalla 2.53.0 `/hubble/` per chi è entrato è il **Riepilogo** (`hc_pagina_home()`,
+`pagine.php:221`, chiama `hc_pagina_riepilogo()`, `riepilogo.php:101`); l'elenco dei siti è la sezione **Siti** (59.19). I messaggi che
+riguardano l'elenco (`?m=scollegato`, `?m=annullato`) rimandano a `/hubble/siti/`. La barra della console ha le voci Riepilogo e Siti
+con `aria-current="page"` sulla pagina aperta (`hc_voce()`, `pagine.php:91`).
+
+**I numeri** (`hc_riepilogo()`, `lanci.php:99`) leggono solo quello che la console ha già: le righe di `hc_siti` dei siti che l'account
+vede (`hc_siti_di()`: i suoi e quelli in sola lettura; il cliente quindi vede solo i suoi), `hc_problemi()` (59.14, l'unica fonte dei
+semafori) e `hc_online_giorni`. Per ogni sito `hc_breve()` (`lanci.php:52`) dà il livello (`errore`, `attenzione`, `ok`, e `attesa`
+per un sito senza rapporto e senza problemi: non conta fra i verdi ed è detto in una riga a parte), la versione da installare
+(`hc_da_aggiornare()`, `lanci.php:40`: `disponibile` del rapporto più nuova della versione installata), giù (`online = 0`) e i giorni del
+certificato. Sette tessere, ognuna un link al filtro corrispondente di Siti: siti collegati, da sistemare, da migliorare, tutto a posto,
+da aggiornare, non raggiungibili ora, certificati entro 30 giorni (scaduti compresi, link al grafico). I siti oltre il limite
+(`hc_sito_ridotto()`, 59.17) **non entrano** in numeri e grafici: una riga (`#hc-riep-oltre`) dice quanti sono e rimanda a "Chiedi più
+siti" o "Chiedi il rinnovo" (il cliente legge che tornano quando il tecnico rinnova); la striscia della scadenza e l'avviso dei siti
+oltre il limite restano in cima (`hc_barra()`).
+
+**Da fare adesso**: i siti giù, poi quelli da sistemare (prima chi ha più voci rosse), poi i certificati entro 30 giorni; i primi 6,
+ognuno con il link al dettaglio, il motivo (la prima voce rossa di `hc_problemi()`, con "(+N)") e, per il tecnico proprietario, se c'è
+un aggiornamento, "Aggiorna a x.y.z", che è un modulo dell'aggiornamento in blocco con un sito solo (59.20). Vuoto: "Niente di urgente".
+
+**I grafici**, fatti in casa (`riepilogo.php:23-99`), niente librerie: la ciambella dello stato (`hc_ciambella()`: SVG con un arco per
+stato, `pathLength="100"`, `stroke-dasharray`; `role="img"` con il `<title>` che dice i numeri; la legenda in parole con segno, numero e
+percentuale), le versioni di plumeCMS (`hc_barre_n()`: barre in CSS con il numero scritto accanto, `aria-label` sull'elenco), online
+negli ultimi 30 giorni (`hc_grafico_online()` su `hc_online_30()`, `lanci.php:147`: la somma dei controlli di tutti i siti, la media in
+grande, una barra SVG al giorno con il `<title>`, colori con la chiave in parole e la tabella giorno per giorno in un `<details>`), i
+problemi per categoria (`hc_grafico_categorie()`: ogni sito conta una volta per categoria con la voce più grave, barra divisa e la frase
+"2 da sistemare, 1 da migliorare") e le scadenze dei certificati (sei fasce). Colori degli stati come nel resto della console (`--errore`,
+`--primario-chiaro` per "da migliorare", `--successo`, `--testo-2`), sempre con segno e parola. Nomi e versioni dei siti passano da
+`h()` anche dentro i `<title>` dei grafici.
+
+### 59.19 La sezione Siti: filtri e ricerca (2.53.0)
+
+`/hubble/siti/` (`hc_pagina_siti()`, `riepilogo.php:184`): le schede dei siti di sempre (`hc_scheda_sito()`, `pagine.php:310`, con due
+parametri nuovi per la casella e l'etichetta "Da aggiornare a x.y.z"), i filtri, la ricerca, il lancio in corso in cima (59.20), "Collega
+un sito" (`hc_sezione_aggiungi()`, `riepilogo.php:263`, fino alla 2.52.0 nella home) e il registro dei lanci in fondo.
+
+Filtri (`HC_FILTRI`, `lanci.php:35`): `tutti`, `aggiornare`, `problemi` (rossi e gialli), `rossi`, `gialli`, `giu`, nell'indirizzo
+(`?f=`), con il conto accanto a ciascuno, calcolato sui siti che passano la ricerca. Un valore che non è fra questi (anche un elenco) vale
+`tutti` (`hc_filtro()`). Ricerca `?q=` sul nome e sull'indirizzo, minuscole, al massimo 80 caratteri puliti da `hc_testo()`
+(`hc_cerca()`, `hc_cerca_passa()`). I siti oltre il limite compaiono solo con `tutti` (e con la ricerca), senza casella. Messaggi
+diversi per la ricerca senza risultati e per il filtro vuoto. Il cliente vede i suoi siti senza caselle, pulsanti, "Collega un sito" né
+registro.
+
+### 59.20 L'aggiornamento in blocco (2.53.0, `includes/lanci.php`)
+
+Richiesta di Danilo: "filtrare per aggiornamenti o problemi e poi selezionarli per lanciare l'aggiornamento ai selezionati o a tutti,
+senza dover entrare in ognuno." Usa il comando `aggiorna` che c'è già (`hc_comando()`, 59.4; protocollo punto 5): **nessun canale
+nuovo** verso i siti e nessuna voce nuova nel protocollo. Il sito resta lui a decidere (moduli suoi, nessuna versione nuova, firma).
+
+**Tabelle** (in `hc_tabelle()`, `console.php:198` e `:207`; nascono da sole con l'impronta dello schema, anche su una console 2.52.0):
+`hc_lanci` (account, quando, modo `selezionati` o `tutti`, quanti siti, gli esclusi con il motivo in JSON) e `hc_lancio_siti` (una riga
+per sito: nome fotografato, stato, id del comando, versione prima, di arrivo e dopo, motivo in parole, tentativi, quando è stato mandato).
+
+**Lanciare** (`hc_pagina_lancia()`, `riepilogo.php:333`; POST `/hubble/siti/aggiorna/`, token `_ht` e origine come ogni POST della
+console): solo il tecnico (`hc_solo_tecnico()`: al cliente 403). `hc_lancio_prepara()` (`lanci.php:187`) tiene solo i siti di cui
+l'account è proprietario: un `sito_id` storto o di un altro tecnico diventa un'esclusione "non fra i siti che segui" (senza dire di chi
+è), un sito oltre il limite un'esclusione col motivo, un sito già in coda o in corso in un altro lancio "è già in un aggiornamento in
+corso"; al massimo 500 siti. `modo=tutti` prende i siti del tecnico con un aggiornamento. Senza `conferma` la risposta è la pagina di
+conferma (i siti, da quale versione a quale, gli esclusi): così funziona anche senza JavaScript. Con JavaScript `hubble.js` apre prima una
+finestra `<dialog>` (elenco dei siti con `data-hc-nome`, `data-hc-da`, `data-hc-a`, per "tutti" dall'elenco nascosto `#hc-tutti-da-agg`;
+fuoco sul pulsante, Esc chiude) e poi manda il modulo con `conferma=1`. `hc_lancio_crea()` (`lanci.php:221`) scrive lancio e righe in una
+transazione; al massimo 20 lanci all'ora per account (`sicurezza_limite('hubble-lancio:<id>')`); poi 303 a `/hubble/siti/?lancio=N`.
+
+**I giri** (`hc_lancio_giro()`, `lanci.php:265`): un `GET_LOCK` per account (o per tutti) evita due giri insieme; prima legge gli esiti
+(`hc_lancio_esiti()`, `lanci.php:327`), poi prende le righe in coda dalla più vecchia, al massimo `HC_COMANDI_MINUTO` (10) comandi al
+minuto per account, al massimo `$max` comandi e `$secondi` secondi. Ogni riga si prende con un `UPDATE ... WHERE stato = 'coda'` (mai
+due volte) e `hc_lancio_manda()` (`lanci.php:295`) ricontrolla sito, proprietario e limite, poi chiama `hc_comando()`: chiamata diretta
+riuscita = `inviato`; il sito non risponde = `attesa` (il comando resta in attesa e arriva con il prossimo rapporto, come sempre);
+`hc_comando()` che rifiuta (comando già in attesa o arrivato da meno di un'ora, 12 l'ora per sito) = `rifiutato` con le sue parole; 410
+= `fallito` (il sito è stato tolto). Chi fa i giri: la pagina aperta (la richiesta dello stato, 3 siti e 12 secondi per volta; anche
+l'apertura di `?lancio=N`) e il **giro frequente della console** (`cron_spesso` "Hubble, aggiornamenti in blocco", `modulo.php:60`, 20
+siti e 40 secondi): la coda va avanti anche con la pagina chiusa.
+
+**Gli esiti** arrivano con il rapporto che il sito manda dopo il comando (`comandi_eseguiti`, che la console scrive in `hc_comandi`):
+`hc_lancio_esiti()` chiude le righe `inviato` e `attesa`: `ok` = `fatto` con la versione di adesso del sito, `errore` = `fallito`, ogni
+altro esito (per esempio `saltato`: nessuna versione nuova, moduli del sito) = `rifiutato`, con il testo del sito; un comando che non c'è
+più (pulizia) = `fallito`; un comando arrivato senza esito dopo 24 ore = `fallito`, così il sito si può rimettere in un altro lancio.
+
+**Lo stato nella pagina** (`hc_lancio_html()`, `riepilogo.php:287`): titolo, una riga di riepilogo (`hc_lancio_frase()`: "2 fatti, 1 in
+corso, 1 fallito") con `role="status"` e `aria-live`, una riga per sito con versione e stato in segno e parola (`HC_STATI_LANCIO`) e il
+motivo. `hubble.js` chiede `GET /hubble/siti/lancio/<n>/` (`hc_pagina_lancio_stato()`, `riepilogo.php:370`: JSON, `no-store`; senza
+accesso 401, cliente 403, lancio di un altro 404; 120 richieste al minuto per account fanno un giro, oltre leggono soltanto) ogni 4
+secondi finché resta qualcosa in coda o in corso, al massimo 30 minuti. **Riprova i falliti** (POST `/hubble/siti/lancio/<n>/riprova/`,
+`hc_lancio_riprova()`, `lanci.php:242`): le righe `fallito` e `attesa` tornano in coda (il comando ancora in attesa si toglie, così
+`hc_comando()` non lo rifiuta come doppione), al massimo 5 volte per riga; le righe `rifiutato` restano (ha deciso il sito).
+
+**Il registro** (`hc_registro_html()`, `riepilogo.php:314`, `hc_lanci_recenti()`): gli ultimi 20 lanci del tecnico, con data, nome di chi
+ha lanciato, quanti siti, "tutti quelli da aggiornare" e la frase dei conti; il link riapre il lancio. Pulizia: lanci più vecchi di 90
+giorni dal giro quotidiano (`hc_lanci_pulisci()`, `controlli.php:191`); cancellando un account se ne vanno anche i suoi lanci
+(`hc_lanci_togli_account()`, `console.php:452`).
+
+### 59.21 Prove
 
 | Prova | Cosa |
 |---|---|
@@ -8510,6 +8607,8 @@ promemoria"). Per le prove `hubble-console-cli.php scadenze` (il solo giro delle
 | gruppo 64 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-246.js`, 2.46.0) | 42 attacchi (43 con il redattore): scadenza senza accesso, dal tecnico della console al pannello, dal redattore, dall'amministratore senza CSRF; il tecnico per sé con campi in più in "Chiedi più siti" (limite, scade, rinnovo, account_id) e in Account; rinnovo a 90 giorni con lo stesso numero; XSS nel numero precompilato; tredici date cattive anche dall'amministratore (giorno inesistente, all'italiana, mese 13, anno a 5 cifre, senza zeri, con SQL, tutta a zero, ieri, fra 11 anni, 9999, lunghissima, con script, con l'ora), data come elenco, scadenza a un cliente e a un account inesistente, XSS nel nome del tecnico nel pannello e nella striscia, registro senza il nome; sito ridotto aperto da un altro tecnico (dettaglio e rapporto) e da un cliente senza accesso (404), dati del rapporto non nell'HTML, aggiorna, rapporto, invita e togli 403, Manda al cliente 403, scollega senza token e da un altro tecnico rifiutati |
 | `sito-plumecms/schermate-hubble.js` (2.45.0) | le schermate della console sul sito di prova con tre siti finti (Pizzeria La Pala, Studio dentistico Sorriso con la variante `dentista`, Ferramenta del Borgo con `gialli`), il logo dello studio disegnato con GD e lo storico del mese scorso: scrive le WebP del sito di plumeCMS (`console-*.webp`) e della presentazione (`addon/hubble/assets/hubble-*.webp`). `PORTE_FINTI` sposta le porte dei siti finti |
 | gruppo 62 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-mensile.js`, 2.44.0) | 65 attacchi: token di azzeramento indovinati, malformati, come elenco, di un altro scopo, scaduti, riusati, POST senza CSRF o con Origin esterno, richiesto senza pannello o senza CSRF; IDOR del rapporto (GET e POST) e del logo fra tecnici e clienti, firma del logo inventata o di un altro account, percorsi strani, cartella dei loghi dal web; cliente che manda o cambia; email del cliente, dell'invio automatico e del marchio con CR/LF; XSS nel nome dello studio; logo PHP, PNG con PHP o script in coda, SVG, GIF+PHP, .php, HTML, `logo[]`, `logo.php.png`; intestazioni del logo; la home solo verso /hubble/ dello stesso sito |
+| `prove/prova-hubble-253.js` (2.53.0, con `hubble-console-cli.php semina-riepilogo` e `lanci`, `hubble-sito-finto.php` con `versione.txt`, `disponibile.txt`, `esito.json`) | 126 controlli: tabelle nuove su una console con l'impronta vecchia (utf8mb4, idempotenti); Riepilogo dopo l'accesso con i sette numeri giusti su quattordici siti seminati (un nome con codice), il sito senza rapporto a parte, i due oltre il limite fuori da numeri e grafici con la riga e il rimando, ciambella con il testo alternativo e la legenda, versioni, online con 30 barre e la tabella, categorie, certificati, "Da fare adesso" con il link e "Aggiorna a" solo dove serve, contrasti 4,5 e 3; Siti con i sei filtri e i conti, filtro nell'indirizzo e dopo il ricaricamento, ricerca con e senza filtro e senza risultati, sei indirizzi storti, XSS nella ricerca; cliente con i soli suoi siti, senza pulsanti, POST 403; aggiornamento in blocco su quattro siti finti: "Seleziona tutti quelli mostrati", finestra di conferma con le versioni, Esc, lancio, comandi mandati dalla pagina, esiti misti (fatto, rifiutato, fallito, non raggiungibile) che cambiano nella pagina senza ricaricare, Riprova i falliti, coda che va avanti dal giro con la pagina chiusa, stato ritrovato riaprendo, registro; conferma senza JavaScript, doppione, sito di un altro tecnico escluso, sito oltre il limite escluso e senza casella, CSRF, 10 comandi al minuto, stato e Riprova del lancio di un altro 404, cliente 403; 390/768/1280/1440 px senza scorrimento di lato, bersagli di 44 px, Spazio sulla casella |
+| gruppo 70 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-253.js`, 2.53.0) | attacchi al Riepilogo e all'aggiornamento in blocco: lancio senza token, con il token sbagliato, da un'altra origine, senza accesso; cliente che lancia (un sito e tutti), legge lo stato, riprova; siti di un altro tecnico nella selezione (niente righe, niente nomi nella conferma); siti oltre il limite forzati; modo inventato o come elenco, selezioni annidate, con SQL, troppo lunghe, 700 voci; 24 lanci di fila (dopo 20 respinti, nessun comando senza il giro); stato e Riprova del lancio di un altro (404), senza accesso (401), id storti; XSS nel nome e nella versione nel Riepilogo, nei grafici, nell'elenco, nel lancio e nella finestra di conferma, per tecnico e cliente; otto filtri malformati |
 
 **Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
 (le prove usano il sito finto; la prima prova insieme si fa dopo l'unione dei due rami), Apache, PHP 8.4.27, il cron di un hosting
@@ -8519,6 +8618,10 @@ resta com'è dopo i controlli, non ridisegnato: ramo non provato). Per la 2.45.0
 letto dal server finto), un lettore di schermo vero sul dettaglio dei problemi, Safari e Firefox sulla presentazione. Per la 2.46.0:
 il passare dei giorni vero (simulato spostando `limite_scade` nel database), il cron vero di un hosting, la posta vera dei promemoria,
 il campo data di Safari e Firefox (provato in Chromium, che in inglese mostra mm/dd/yyyy), un lettore di schermo sulla striscia.
+Per la 2.53.0: siti veri che si aggiornano davvero da un comando del lancio (provato con i siti finti, che rispondono con l'esito scritto
+dalla prova; il comando "aggiorna" sul sito vero è quello di sempre, capitolo 58), il cron vero di un hosting per la coda con la pagina
+chiusa (provato chiamando il giro da riga di comando), centinaia di siti in un lancio (provati 4, più 12 righe per il limite al minuto),
+la finestra `<dialog>` in Safari e Firefox, un lettore di schermo sui grafici.
 
 ## 60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
 
@@ -8604,7 +8707,7 @@ la console, non nasconderla.
 |---|---|
 | `prove/prova-hubble-247.js` | 49 controlli: gli zip (addon assente dai due di plumeCMS e dal manifest, presente nei due della console, firmati, impronte), lato sito su un 2.47.0 (codice di un'altra console e di indirizzi simili rifiutati senza chiamare, codice della console della prova accettato, collegamento vecchio tolto dalla dashboard con avviso e riga nel registro, comando in arrivo 410, rapporto che non parte, carta assente anche con la cartella messa a mano, che sparisce), aggiornamento di un 2.46.0 con addon spento (cartella tolta, niente avviso), acceso dal pannello (spento, tolto, avviso, /hubble/ 404, tabelle rimaste), su un sito con `sito_url` hubble.plumecms.it (addon intatto e acceso, /hubble/ 200, nessun file in più), la serie chiesta (console e sito normale, con un sito ufficiale finto), la carta con `CMS_HUBBLE_CONSOLE_PROVA` |
 | `prove/prova-sito-plumecms.js` | dalla 2.47.0: i due zip della console nel Download, nessuna pagina li mostra, la serie della console risponde, lo zip si scarica con noindex, la domanda "Posso installare Hubble sul mio server?" |
-| `prove/hubble-console-cli.php accendi` | scrive anche `CMS_HUBBLE_CONSOLE_PROVA` nel config: le prove della console (59.18) si fanno con lo zip della console |
+| `prove/hubble-console-cli.php accendi` | scrive anche `CMS_HUBBLE_CONSOLE_PROVA` nel config: le prove della console (59.21) si fanno con lo zip della console |
 | gruppo 60 di `tools/sicurezza-prova.js` | `CMS_HUBBLE_LOCALE` con `hubble.esempio.invalid:443`, che per la prova vale come console ufficiale; i codici cattivi ora possono essere rifiutati anche con "non viene dalla console ufficiale" |
 | gruppo 65 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-247.js`) | 9 attacchi su un sito normale (sulla console di prova si salta): 16 codici che somigliano alla console ufficiale (sottodominio, credenziali, cartella, porta, http, punto finale, lettere simili, IP), comandi firmati con il segreto di un'altra console (410, niente in coda, non torna collegata), `hubble_post` verso un'altra console, la console accesa da Impostazioni > Addon con un CSRF valido, la cartella messa a mano e accesa (/hubble/ e la registrazione 404, cartella cancellata, carta assente), un collegamento simbolico al posto della cartella (niente cancellato fuori dal sito) |
 
@@ -8624,6 +8727,17 @@ finale dopo ("Il tuo sito può essere online stasera") la perde, perché le fasc
 la prima sezione (l'apertura) resta quella del sito (`tieni_apertura`). Prova: `prove/prova-sito-plumecms.js`, controlli "2.48.0 home"
 (fascia unica, occhiello e titolo, i quattro punti, niente prezzi, i due pulsanti con i loro indirizzi, la schermata che si carica, la
 riga vecchia sparita, 768 e 390 px senza scorrimento di lato).
+
+### 60.6 Il Riepilogo e l'aggiornamento in blocco arrivano con il pacchetto della console (2.53.0)
+
+I file nuovi della 2.53.0 (`addon/hubble/includes/lanci.php`, `includes/riepilogo.php`, le parti nuove di `pagine.php`, `console.php`,
+`controlli.php`, `modulo.php` 1.5.0, `assets/hubble.css` e `hubble.js`, 59.18-59.20) stanno solo negli zip della console
+(`releases/hubble/hubble.plumecms-2.53.0.zip` e `-aggiornamento.zip`): il pacchetto normale non li porta. Una console 2.52.0 si aggiorna
+con `hubble.plumecms-2.53.0-aggiornamento.zip` (Impostazioni > Aggiornamenti, o da sola dalla serie `hubble.plumecms-ultima-aggiornamento`);
+alla prima pagina `hc_schema()` vede l'impronta nuova e crea `hc_lanci` e `hc_lancio_siti`; account, siti, rapporti, comandi e controlli
+online restano com'erano. Nessuna voce nuova nel protocollo: i siti collegati non vanno aggiornati per il Riepilogo né per l'aggiornamento
+in blocco (rispondono al comando "aggiorna" dalla 2.43.0). Prova: aggiornamento di una console 2.52.0 con siti collegati e dati dentro
+(dati contati prima e dopo, Riepilogo e lancio dopo l'aggiornamento).
 
 ## 61. Il CRM interno: l'addon `crm`, a doppia mandata con la newsletter (dalla 2.49.0)
 
@@ -9166,6 +9280,6 @@ mandato senza email), `segna-inviato`, `scadenze`, `visita`.
 
 **Schermate e PDF.** `tools/manuale-uso-schermate.js` (capitolo 44) fa tre foto nuove: `44-adesso.jpg`, `44-preventivo.jpg`,
 `44-preventivo-cliente.jpg`, e rifà le otto di prima (nel menu del CRM c'è la scheda Preventivi, in Oggi il riquadro Sul sito adesso).
-Nel manuale d'uso entra solo `44-preventivo-cliente.jpg`: il PDF pesa 14318 KB sul tetto di 14336 (`MAX_KB`). Con anche le altre due
-peserebbe circa 14388 KB (misurati: senza foto nuove 14276 KB, con `44-adesso` 14302, con `44-adesso` e `44-preventivo` 14346): restano pronte nella cartella delle immagini, senza richiamo,
-finché Danilo non decide se alzare il tetto.
+Nella 2.52.0 nel manuale d'uso entrava solo `44-preventivo-cliente.jpg` (il PDF pesava 14318 KB sul tetto di 14336). Dalla 2.53.0
+il tetto è 16 MB (`MAX_KB` in `tools/manuali-pdf.js`, decisione di Danilo del 1 dicembre 2026: "Procedi tranquillamente con il
+manuale") e nel capitolo 44 ci sono anche `44-adesso.jpg` e `44-preventivo.jpg`.

@@ -6489,8 +6489,8 @@ ChatGPT veri su un sito vero: se un passo non va come scritto qui, segnalalo.
 
 ## 43. Hubble, la console dei siti
 
-**A cosa serve.** Hubble è la console per chi segue più siti fatti con plumeCMS, anche su hosting diversi: in una pagina
-sola vedi per ogni sito se è aggiornato, se ci sono problemi di sicurezza, quante visite ha, come sta con i motori di
+**A cosa serve.** Hubble è la console per chi segue più siti fatti con plumeCMS, anche su hosting diversi: appena entri, il
+**Riepilogo** ti dice con numeri e grafici come stanno tutti i tuoi siti; nella sezione **Siti** vedi per ogni sito se è aggiornato, se ci sono problemi di sicurezza, quante visite ha, come sta con i motori di
 ricerca, se è online e quando scade il suo certificato HTTPS. Ti arriva un'email quando qualcosa non va.
 
 **Hubble vive solo su hubble.plumecms.it** (dalla 2.47.0): è un servizio di plumeCMS, non un addon da accendere sul proprio
@@ -6562,12 +6562,13 @@ Da adesso per entrare servono la password e il codice dell'app. Dopo cinque codi
 
 ### Collegare un sito
 
-1. Nella pagina dei tuoi siti premi **Aggiungi un sito**.
+1. Nella barra in alto apri **Siti** e, in fondo alla pagina, in **Collega un sito**, premi **Aggiungi un sito** (con nessun sito
+   collegato lo trovi anche nel Riepilogo).
 2. Compare il **codice di collegamento** (comincia con `HUBBLE1-`): premi **Copia il codice**. Vale 48 ore e si usa una
-   volta sola; finché non lo usi lo ritrovi nella pagina dei tuoi siti, sotto "Codici da usare".
+   volta sola; finché non lo usi lo ritrovi in **Siti**, sotto "Codici da usare".
 3. Entra nel pannello del sito da collegare (o chiedi a chi lo gestisce) e apri **Impostazioni > Hubble**.
 4. Incolla il codice e premi **Collega a Hubble**. Nel pannello del sito deve comparire "Collegato a Hubble".
-5. Torna alla console e ricarica la pagina: il sito c'è, e dopo pochi minuti arriva il primo rapporto.
+5. Torna alla console e apri **Siti**: il sito c'è, e dopo pochi minuti arriva il primo rapporto.
 
 Incollare il codice nel pannello del sito è il **consenso** di chi gestisce il sito: senza quel passo la console non vede
 niente. Il sito deve essere aggiornato almeno alla 2.43.0.
@@ -6631,9 +6632,95 @@ l'ampliamento dei tuoi siti in Hubble". I siti che hai già collegati **restano 
 I siti ridotti continuano a mandare i loro rapporti: appena il rinnovo è accolto tornano completi da soli, con i dati aggiornati. Se
 scolleghi uno dei siti completi, il primo dei siti ridotti torna completo. Il cliente in sola lettura non vede la striscia.
 
+### Il Riepilogo: la prima pagina quando entri
+
+Dalla 2.53.0, quando entri nella console arrivi al **Riepilogo**: tutti i tuoi siti in una pagina, con i numeri e i grafici. L'elenco
+dei siti, uno per uno, sta nella sezione **Siti** (nella barra in alto, accanto a **Riepilogo**).
+
+**Esempio.** Marco segue quattordici siti. Lunedì mattina apre la console e legge: 12 siti collegati, 4 da sistemare, 5 da aggiornare,
+1 non raggiungibile. In **Da fare adesso** il primo è il ristorante, giù da 25 minuti.
+
+![Hubble, il Riepilogo: i numeri in evidenza, la riga dei siti oltre il limite e Da fare adesso](immagini/manuale-uso/43-riepilogo.jpg)
+
+1. **Siti collegati**: i siti che vedi, senza quelli oltre il limite. Ogni riquadro è un link: porta alla sezione Siti con il filtro
+   giusto (per esempio **Da sistemare** apre i siti con un semaforo rosso).
+2. **Da sistemare**, **Da migliorare**, **Tutto a posto**: quanti siti hanno almeno un semaforo rosso, almeno uno giallo, o niente da
+   sistemare. Un sito che non ha ancora mandato il primo rapporto è detto a parte, sotto i numeri.
+3. **Da aggiornare**: i siti con una versione di plumeCMS più nuova da installare. Accanto: **Non raggiungibili ora** e **Certificati
+   entro 30 giorni** (anche quelli già scaduti).
+4. I siti **oltre i siti consentiti** al tuo account non entrano nei numeri né nei grafici: questa riga dice quanti sono e porta a
+   **Chiedi più siti** (o **Chiedi il rinnovo** se il tuo ampliamento è scaduto).
+5. **Da fare adesso**: i siti da guardare per primi (giù, poi quelli da sistemare, poi i certificati in scadenza), con il motivo. Il
+   nome porta al dettaglio del sito.
+6. **Aggiorna a ...**: c'è solo se il sito ha una versione nuova; chiede conferma e lo aggiorna come "Aggiorna più siti insieme"
+   (qui sotto).
+
+Più giù ci sono i grafici:
+
+![Hubble, i grafici del Riepilogo: stato dei siti, versioni, online negli ultimi 30 giorni, problemi per categoria e certificati](immagini/manuale-uso/43-grafici.jpg)
+
+1. **Lo stato dei siti**: la ciambella con i quattro stati; accanto, la legenda con segno, parola, numero e percentuale.
+2. **Le versioni di plumeCMS**: quanti siti per versione, la più nuova in cima; il link porta ai siti da aggiornare.
+3. **Online negli ultimi 30 giorni**: la media dei controlli con i siti online e una barra al giorno (piena = sempre online; i colori
+   hanno la chiave in parole sotto).
+4. **I numeri giorno per giorno**: si apre e mostra la tabella dei 30 giorni.
+
+Sotto ci sono anche **I problemi per categoria** (per ogni categoria quanti siti hanno qualcosa da sistemare e quanti da migliorare)
+e **Le scadenze dei certificati** (scaduti, entro 7 giorni, da 8 a 30, da 31 a 90, oltre, non ancora letti). Il cliente in sola
+lettura vede lo stesso Riepilogo, con i soli siti a cui è invitato e senza pulsanti.
+
+### Trovare i siti: i filtri della sezione Siti
+
+1. Nella barra in alto premi **Siti**.
+2. In cima scegli un filtro: **Tutti**, **Con un aggiornamento**, **Con problemi** (rossi e gialli), **Da sistemare**, **Da
+   migliorare**, **Non raggiungibili**. Accanto a ogni filtro c'è quanti siti ci sono.
+3. Per cercare un sito scrivi una parte del nome o dell'indirizzo in **Cerca per nome o indirizzo** e premi **Cerca**. **Togli la
+   ricerca** torna a tutti.
+4. Il filtro resta nell'indirizzo della pagina: ricaricando non lo perdi, e puoi mandare il link a un collega.
+
+Se un filtro è vuoto la pagina lo dice ("Nessun sito non raggiungibile in questo momento: bene così"); una ricerca senza risultati
+ti suggerisce una parola più corta.
+
+### Aggiornare più siti insieme
+
+**Esempio.** È uscita la 2.53.0 e cinque siti di Marco sono ancora alla 2.51.0 o alla 2.52.0. Invece di entrare in ognuno, li
+aggiorna da **Siti** in tre clic.
+
+![Hubble, Siti con il filtro Con un aggiornamento: tre siti selezionati e i due pulsanti](immagini/manuale-uso/43-siti.jpg)
+
+1. Premi il filtro **Con un aggiornamento**: restano i siti con una versione nuova, ognuno con l'etichetta **Da aggiornare a ...**.
+2. (Se serve) cerca un sito per nome.
+3. **Seleziona tutti quelli mostrati** spunta tutte le caselle della pagina.
+4. Oppure spunta solo i siti che vuoi, con la casella accanto al nome.
+5. Premi **Aggiorna i selezionati (N)**: il numero dice quanti ne hai scelti.
+6. **Aggiorna tutti quelli da aggiornare (N)** prende tutti i tuoi siti con una versione nuova, anche quelli che il filtro non mostra.
+
+Prima di partire si apre una finestra:
+
+![La conferma: i siti con la versione da cui partono e quella a cui arrivano](immagini/manuale-uso/43-conferma.jpg)
+
+1. L'elenco dei siti, con la versione di adesso e quella di arrivo.
+2. **Sì, aggiorna N siti** fa partire l'aggiornamento; **Annulla** (o il tasto Esc) chiude senza fare niente.
+
+Dopo la conferma, in cima alla pagina compare l'aggiornamento in corso:
+
+![L'aggiornamento in corso: un sito per riga con lo stato e il motivo](immagini/manuale-uso/43-lancio.jpg)
+
+1. La riga di riepilogo: quanti sono fatti, in corso, in coda, falliti o rifiutati. Si aggiorna da sola, senza ricaricare.
+2. Lo stato di ogni sito, sempre con un segno e una parola: **In coda**, **In corso** (il sito ha ricevuto il comando), **Fatto** con
+   la versione nuova, **Fallito**, **Rifiutato** (il sito ha detto di no, per esempio perché ha moduli suoi) o **Non raggiungibile
+   adesso** (il comando arriva con il suo prossimo rapporto). Sotto, il motivo in parole.
+3. **Riprova i falliti** rimette in coda i siti falliti o non raggiungibili (i rifiutati no: ha deciso il sito).
+
+La console manda i comandi pochi alla volta (al massimo 10 al minuto), con lo stesso "Aggiorna ora" del dettaglio di un sito: ogni sito
+scarica da solo la versione ufficiale, controlla la firma, fa la copia di sicurezza e torna indietro se qualcosa non va. **Puoi chiudere
+la pagina**: la console continua da sola, e lo stato lo ritrovi riaprendo **Siti**. In fondo alla pagina, **Aggiornamenti lanciati**
+elenca gli ultimi 20: quando, chi, quanti siti e com'è andata; un clic riapre lo stato. Un sito già in un aggiornamento in corso non
+entra in un altro; i siti oltre il limite non hanno la casella. Il cliente in sola lettura non ha caselle né pulsanti.
+
 ### Leggere i semafori
 
-Nella pagina dei tuoi siti ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:
+In **Siti** ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:
 
 | Segno | Vuol dire |
 |---|---|
@@ -6661,7 +6748,7 @@ certificato**.
 Un sito con qualcosa da sistemare ha il **bordo rosso** e l'etichetta **Da sistemare: N cose**; se è solo da migliorare, il bordo
 è **giallo** (viola nel tema scuro) con **Da migliorare**. Il colore non è mai da solo: c'è sempre il segno (✕ o !) e la parola.
 
-1. Nella pagina dei tuoi siti, sotto il nome di un sito con il bordo colorato, leggi le **tre cose più gravi**, ognuna con la sua
+1. In **Siti** (il filtro **Con problemi** li mette in fila), sotto il nome di un sito con il bordo colorato, leggi le **tre cose più gravi**, ognuna con la sua
    categoria, per esempio "Sicurezza: 2 file del CMS sono diversi da quelli ufficiali (2 cambiati): includes/functions.php,
    sito/viste.php".
 2. Se ce ne sono altre, premi **+N altri**: si apre il dettaglio del sito, sull'elenco completo.
@@ -6876,6 +6963,10 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
   indirizzo) per vedere com'è.
 - [ ] Per i clienti che lo vogliono ho acceso l'**invio automatico** del giorno 1.
 - [ ] Vedo la versione "Hubble su plumeCMS ..." nella barra della console.
+- [ ] Entrando arrivo al **Riepilogo** e i numeri tornano con quello che vedo in **Siti** (per esempio **Da sistemare** apre lo
+  stesso numero di siti).
+- [ ] In **Siti** il filtro **Con un aggiornamento** mostra i siti da aggiornare; li ho aggiornati con **Aggiorna i selezionati** e
+  ho visto "Fatto" con la versione nuova (o il motivo, per quelli che non si sono aggiornati).
 - [ ] Per ogni sito con il bordo rosso ho letto **Cosa fare** nel dettaglio e, dopo averlo fatto, ho chiesto il rapporto.
 - [ ] (Chi gestisce la console) L'email delle richieste di più siti arriva, e alzando i **Siti consentiti** il tecnico riceve la
   sua email.
@@ -7220,6 +7311,12 @@ riconoscono nessuno: non hanno link che contano i clic.
 4. In **Le mie attività di oggi** c'è "Ha visitato /prezzi/: sentilo adesso". Marco tocca il nome di Anna, guarda **Pagine
    visitate** (servizi, prezzi, tre minuti fa) e la chiama.
 
+![CRM > Oggi: Sul sito adesso, con le pagine importanti delle ultime 24 ore](immagini/manuale-uso/44-adesso.jpg)
+
+1. Chi è sul sito, la pagina che guarda e da quanto.
+2. **Pagina importante**: la pagina è fra quelle scritte nelle impostazioni.
+3. **Pagine importanti, ultime 24 ore**: le visite che hanno fatto nascere un'attività.
+
 **Le Statistiche spente.** Il riquadro di Oggi e la scheda lo dicono ("serve l'addon Statistiche delle visite"); per il
 commerciale "Chiedi all'amministratore di accenderlo". Le visite anonime contate dalle Statistiche restano anonime come prima.
 
@@ -7244,6 +7341,10 @@ condizioni di partenza, poi **Salva i dati dei preventivi**. Con l'addon **Vetri
    **Aggiungi la riga**: entra con il nome, il prezzo senza IVA e l'aliquota del negozio.
 4. Sotto mette lo **Sconto sul totale** (per esempio 5), la data **Valido fino al**, le **Note per il cliente** e controlla le
    **Condizioni**. Preme **Salva la bozza**: imponibile, IVA e totale si ricalcolano.
+
+![Il preventivo in bozza: le righe con quantità, prezzo, IVA e sconto](immagini/manuale-uso/44-preventivo.jpg)
+
+1. Una riga: descrizione, quantità, prezzo senza IVA, IVA e sconto; l'importo a destra si ricalcola quando salvi.
 5. In **Manda al cliente** controlla oggetto e testo dell'email (il link al preventivo c'è già: se lo togli, lo rimettiamo in
    fondo) e preme **Manda il preventivo**, poi conferma. Il preventivo prende il numero (2026-0001) e lo stato **Inviato**.
 6. Quando Anna apre la pagina, lo stato diventa **Visto dal cliente** e nel preventivo c'è quante volte e quando l'ha aperta (le

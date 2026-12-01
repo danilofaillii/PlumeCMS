@@ -106,7 +106,7 @@ function hc_pagina_riepilogo(array $a, array $q): never {
     $h = '';
     if (!$r['siti'] && !$r['ridotti']) {
         $h .= $tecnico
-            ? '<p class="hc-vuoto" id="hc-riep-vuoto">Ancora nessun sito collegato: qui vedrai i numeri e i grafici di tutti i tuoi siti. Comincia da <a href="/hubble/siti/#hc-agg-t">Siti, Collega un sito</a>.</p><p class="hc-azioni"><a class="btn btn-viola" href="/hubble/siti/#hc-agg-t">Collega il primo sito</a></p>'
+            ? '<p class="hc-vuoto" id="hc-riep-vuoto">Ancora nessun sito collegato: qui vedrai i numeri e i grafici di tutti i tuoi siti. Collega il primo qui sotto (lo trovi sempre anche in Siti).</p>' . hc_sezione_aggiungi($a)
             : '<p class="hc-vuoto" id="hc-riep-vuoto">Ancora nessun sito da vedere: chiedi al tuo tecnico di invitarti dal suo sito nella console.</p>';
         hc_html('Riepilogo', hc_riquadro($titolo, $h, hc_messaggio($q), '', true));
     }
@@ -249,7 +249,7 @@ function hc_pagina_siti(array $q): never {
         }
         if ($mostrati) $html .= '<ul class="hc-siti">' . $lista . '</ul>';
         elseif ($cerca !== '') $html .= '<p class="hc-vuoto" id="hc-nessuno">Nessun sito con «' . h($cerca) . '»' . ($f !== 'tutti' ? ' fra quelli ' . h(mb_strtolower(HC_FILTRI[$f])) : '') . '. Prova una parola più corta, oppure <a href="/hubble/siti/">mostra tutti i siti</a>.</p>';
-        else $html .= '<p class="hc-vuoto" id="hc-nessuno">Nessun sito ' . h(mb_strtolower(HC_FILTRI[$f])) . ' in questo momento: bene così. <a href="/hubble/siti/">Mostra tutti i siti</a>.</p>';
+        else $html .= '<p class="hc-vuoto" id="hc-nessuno">' . h(['aggiornare' => 'Nessun sito con un aggiornamento da installare', 'problemi' => 'Nessun sito con problemi', 'rossi' => 'Nessun sito da sistemare', 'gialli' => 'Nessun sito da migliorare', 'giu' => 'Nessun sito non raggiungibile'][$f] ?? 'Nessun sito') . ' in questo momento: bene così. <a href="/hubble/siti/">Mostra tutti i siti</a>.</p>';
         if ($inForm) $html .= '</form>';
     }
     if ($tecnico) {

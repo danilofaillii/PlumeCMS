@@ -314,7 +314,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   await sleep(1500);
   ok('ricaricare le pagine non manda altre email di scadenza (due scadenze, due email)', quante(POSTA, T1, /È scaduto l'ampliamento/) === 2 && quante(POSTA, AVVISI, /èscadutol'ampliamentodiMarco/) === 2);
   // Rinnovo dopo la scadenza: una richiesta normale (sopra 3)
-  ok('dopo la scadenza il pulsante dell\'avviso porta al modulo con 4', String(await (await vai(p1, '/hubble/'), p1.locator('#hc-oltre a.btn')).getAttribute('href')).endsWith('/hubble/piu-siti/?quanti=4'));
+  ok('dopo la scadenza il pulsante dell\'avviso porta al modulo con 4', String(await (await vai(p1, '/hubble/siti/'), p1.locator('#hc-oltre a.btn')).getAttribute('href')).endsWith('/hubble/piu-siti/?quanti=4'));
 
 
   // === 4b. I siti oltre il limite: solo nome e indirizzo (Danilo: "i siti in più vengono solo visualizzati come link e nome, senza

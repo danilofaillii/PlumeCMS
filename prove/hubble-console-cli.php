@@ -141,7 +141,7 @@ switch ($azione) {
         $og = db()->prepare('REPLACE INTO ' . tbl('hc_online_giorni') . ' (sito, giorno, controlli, su) VALUES (?, ?, 288, ?)');
         foreach ($elenco as $i => [$nome, $dom, $ver, $var, $on, $cert, $atteso]) {
             $nome = ($pre !== '' ? $pre . ' ' : '') . $nome;
-            $url = 'https://www.' . $dom;
+            $url = 'https://' . preg_replace('/\.it$/', '', $dom) . '.demo.plumecms.it'; // niente domini di terzi
             $r = null;
             if ($var !== 'nessuno') {
                 $j = ['quando' => time() - 3600, 'sito_url' => $url, 'nome' => $nome, 'versione' => $ver, 'php' => '8.4.27',
