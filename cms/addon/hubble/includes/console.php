@@ -1381,6 +1381,106 @@ function hc_file_breve(array $file, int $n = 3): string {
     return count($file) > $n ? $out . ' e altri ' . (count($file) - $n) : $out;
 }
 
+// ------------------------------------------------------------
+// La versione di arrivo (2.53.1). Segnalazione di Danilo del 1 dicembre 2026: con plumecms.it alla 2.53.0 la console diceva "Da
+// aggiornare a 2.52.0" e "nessuna versione più nuova nota", perché leggeva la versione "disponibile" del rapporto di ogni sito, presa
+// dalla memoria del controllo quotidiano del sito (versione_cache(), anche di un giorno prima). Il comando "aggiorna" installa invece
+// l'ultima davvero (hubble_aggiorna() fa versione_controlla(true)): erano sbagliate le etichette, non l'azione. Ora la console chiede da
+// sé a plumecms.it l'ultima versione del prodotto (serie VERSIONE_SERIE, la stessa dei siti normali, non quella della console), con la
+// stessa funzione dei siti (versione_chiedi()) e una memoria di 15 minuti; la versione di arrivo di un sito è la più alta fra questa e
+// quella del suo rapporto. Se plumecms.it non risponde: la più alta fra le versioni "disponibili" dei rapporti dei siti del tecnico
+// ("ultima nota", come prima).
+// ------------------------------------------------------------
+
+const HC_ULTIMA_MEMORIA = 900;     // secondi: per 15 minuti la console usa quello che ha saputo (anche un errore) senza richiamare
+const HC_ULTIMA_FRESCA = 60;       // la conferma di un lancio vuole un controllo fresco: richiama se quello che sa ha più di un minuto
+
+/** Una versione a tre numeri, come quelle dei rapporti (VARCHAR(20) nelle tabelle dei lanci). */
+function hc_versione_valida(mixed $v): bool {
+    return is_string($v) && preg_match('/^\d{1,3}\.\d{1,3}\.\d{1,3}$/D', $v) === 1;
+}
+
+/**
+ * L'ultima versione ufficiale di plumeCMS: ['versione' => '2.53.0' o '' se non si sa, 'quando' => quando si è chiesto (timestamp),
+ * 'errore' => il motivo se plumecms.it non ha risposto]. Una domanda ogni HC_ULTIMA_MEMORIA secondi al massimo (impostazione
+ * hc_ultima_ufficiale), una lettura per richiesta. $fresca: la conferma di un lancio, richiama se la memoria ha più di HC_ULTIMA_FRESCA
+ * secondi. Non lancia mai eccezioni.
+ */
+function hc_ultima_ufficiale(bool $fresca = false): array {
+    if (!$fresca && isset($GLOBALS['hc_ultima'])) return $GLOBALS['hc_ultima'];
+    require_once cms_radice() . '/includes/versione-nuova.php';
+    $c = json_decode((string)get_setting('hc_ultima_ufficiale', ''), true);
+    $valida = is_array($c) && isset($c['quando']) && (string)($c['sito'] ?? '') === versione_sito();
+    $eta = $valida ? time() - (int)$c['quando'] : -1;
+    if (!$valida || $eta < 0 || $eta >= HC_ULTIMA_MEMORIA || ($fresca && $eta >= HC_ULTIMA_FRESCA)) {
+        try {
+            $d = versione_chiedi(VERSIONE_SERIE, false);
+            $c = hc_versione_valida($d['versione']) ? ['versione' => $d['versione'], 'errore' => ''] : ['versione' => '', 'errore' => 'il sito ufficiale ha dato una versione non valida'];
+        } catch (Throwable $e) {
+            $c = ['versione' => '', 'errore' => $e->getMessage()];
+        }
+        $c += ['quando' => time(), 'sito' => versione_sito()];
+        try { save_setting('hc_ultima_ufficiale', json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); }
+        catch (Throwable $e) { error_log('hubble: ultima versione: ' . $e->getMessage()); }
+    }
+    return $GLOBALS['hc_ultima'] = ['versione' => hc_versione_valida($c['versione'] ?? '') ? (string)$c['versione'] : '', 'quando' => (int)$c['quando'], 'errore' => (string)($c['errore'] ?? '')];
+}
+
+/** La versione "disponibile" scritta nel rapporto del sito ('' se manca o non è valida). */
+function hc_disponibile_rapporto(array $s): string {
+    $r = hc_rapporto($s);
+    $d = $r['aggiornamenti']['disponibile'] ?? '';
+    return hc_versione_valida($d) ? (string)$d : '';
+}
+
+/** L'ultima versione nota dai rapporti dei siti di un tecnico, quando plumecms.it non risponde. Una lettura per tecnico per richiesta. */
+function hc_ultima_nota(int $tecnico): string {
+    if (isset($GLOBALS['hc_ultima_nota'][$tecnico])) return $GLOBALS['hc_ultima_nota'][$tecnico];
+    $max = '';
+    if ($tecnico > 0) {
+        $st = db()->prepare('SELECT rapporto FROM ' . tbl('hc_siti') . ' WHERE tecnico_id = ? AND rapporto IS NOT NULL');
+        $st->execute([$tecnico]);
+        while (($j = $st->fetchColumn()) !== false) {
+            $d = hc_disponibile_rapporto(['rapporto' => $j]);
+            if ($d !== '' && ($max === '' || version_compare($d, $max, '>'))) $max = $d;
+        }
+    }
+    return $GLOBALS['hc_ultima_nota'][$tecnico] = $max;
+}
+
+/** La versione a cui arriva un sito: la più alta fra l'ultima ufficiale (o, se non si sa, l'ultima nota) e quella del suo rapporto. */
+function hc_versione_arrivo(array $s): string {
+    $u = hc_ultima_ufficiale()['versione'];
+    if ($u === '') $u = hc_ultima_nota((int)($s['tecnico_id'] ?? 0));
+    $d = hc_disponibile_rapporto($s);
+    return $d !== '' && ($u === '' || version_compare($d, $u, '>')) ? $d : $u;
+}
+
+/**
+ * La versione da installare, se è più nuova di quella installata ('' se il sito è aggiornato o non ha ancora mandato un rapporto).
+ * 2.53.0 in lanci.php con la sola versione del rapporto; dalla 2.53.1 qui, con hc_versione_arrivo(): la usano hc_problemi(), i filtri,
+ * il riepilogo e i lanci.
+ */
+function hc_da_aggiornare(array $s): string {
+    $r = hc_rapporto($s);
+    if (!$r) return '';
+    $v = (string)($r['versione'] ?? '') !== '' ? (string)$r['versione'] : (string)($s['versione'] ?? '');
+    if (!hc_versione_valida($v)) { $d = hc_disponibile_rapporto($s); return $v === '' ? $d : ''; } // versione non nota: come prima
+    $a = hc_versione_arrivo($s);
+    return $a !== '' && version_compare($a, $v, '>') ? $a : '';
+}
+
+/** La riga "Ultima versione ufficiale" della sezione Siti e del Riepilogo. $ultimaNota: la più alta dei rapporti, per quando non si sa. */
+function hc_riga_ultima(string $ultimaNota = ''): string {
+    $u = hc_ultima_ufficiale();
+    if ($u['versione'] !== '') {
+        $ora = date('Y-m-d', $u['quando']) === date('Y-m-d') ? 'alle ' . date('H:i', $u['quando']) : 'il ' . date('d/m/Y', $u['quando']) . ' alle ' . date('H:i', $u['quando']);
+        return '<p class="hc-aiuto hc-ultima" id="hc-ultima">Ultima versione ufficiale: <b>' . h($u['versione']) . '</b> (controllata ' . $ora . ').</p>';
+    }
+    return '<p class="hc-aiuto hc-ultima" id="hc-ultima">Adesso plumecms.it non risponde: si usa l\'ultima versione nota dai rapporti dei siti'
+        . ($ultimaNota !== '' ? ' (<b>' . h($ultimaNota) . '</b>)' : ', e per ora nessun sito ne ha indicata una') . '. Riprovo fra qualche minuto.</p>';
+}
+
 /**
  * Tutti i motivi per cui un sito non è verde. Ogni voce: cat (chiave di HC_CATEGORIE), liv ('errore' o 'attenzione'), breve (il testo
  * del semaforo), titolo (la frase intera), cosa (cosa fare, in parole semplici), file (elenco di file, solo per i file del CMS).
@@ -1399,13 +1499,13 @@ function hc_problemi(array $s, ?int $adesso = null): array {
     if ($r) {
         // Aggiornamenti
         $u = $r['aggiornamenti']['ultimo'] ?? null;
-        $disp = (string)($r['aggiornamenti']['disponibile'] ?? '');
+        $disp = hc_da_aggiornare($s); // 2.53.1: la versione di arrivo vera, non solo quella che il sito ricordava
         $ver = (string)$r['versione'];
         if (is_array($u) && $u['esito'] !== '' && $u['esito'] !== 'ok' && $u['versione'] !== '' && version_compare($u['versione'], $ver, '>')) {
             $add('aggiornamenti', 'errore', 'Aggiornamento a ' . $u['versione'] . ' non riuscito',
                 'L\'aggiornamento alla ' . $u['versione'] . ' non è riuscito' . ($u['quando'] ? ' il ' . $quando($u['quando']) : '') . ($u['motivo'] !== '' ? ' (' . $u['motivo'] . ')' : '') . '.',
                 'Il sito è tornato com\'era, quindi funziona. Riprova con "Aggiorna ora"; se non riesce di nuovo, nel pannello del sito apri Impostazioni, Aggiornamenti e guarda il registro.');
-        } elseif ($disp !== '' && version_compare($disp, $ver, '>')) {
+        } elseif ($disp !== '') {
             $add('aggiornamenti', 'attenzione', 'Da aggiornare a ' . $disp, 'Versione ' . ($ver !== '' ? $ver : 'non nota') . ': c\'è la ' . $disp . '.',
                 'Premi "Aggiorna ora", oppure aspetta l\'aggiornamento automatico della notte se è acceso.');
         }

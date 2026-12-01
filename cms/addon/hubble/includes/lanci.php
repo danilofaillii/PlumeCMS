@@ -36,14 +36,7 @@ const HC_FILTRI = ['tutti' => 'Tutti', 'aggiornare' => 'Con un aggiornamento', '
 
 // ------------------------------------------------------------ Lo stato di un sito, in breve
 
-/** La versione disponibile più nuova di quella installata, dal rapporto ('' se non ce n'è). */
-function hc_da_aggiornare(array $s): string {
-    $r = hc_rapporto($s);
-    if (!$r) return '';
-    $d = (string)($r['aggiornamenti']['disponibile'] ?? '');
-    $v = (string)($r['versione'] ?? '') !== '' ? (string)$r['versione'] : (string)$s['versione'];
-    return $d !== '' && preg_match('/^\d{1,3}\.\d{1,3}\.\d{1,3}$/', $d) && version_compare($d, $v, '>') ? $d : '';
-}
+// hc_da_aggiornare() (la versione da installare) sta in console.php dalla 2.53.1, accanto a hc_problemi().
 
 /**
  * Il sito in breve, per il riepilogo e per i filtri: livello ('errore', 'attenzione', 'ok', 'attesa' = ancora nessun rapporto e nessun

@@ -210,11 +210,16 @@ function versione_conteggio(): array {
     return ['i' => installazione_id(), 'cms' => preg_match('/^\d+(\.\d+){1,3}$/', $v) ? $v : '', 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION];
 }
 
-/** Chiede al sito ufficiale l'ultima versione. Ritorna i dati controllati: versione, nome, sha256, dimensione, url. */
-function versione_chiedi(): array {
+/**
+ * Chiede al sito ufficiale l'ultima versione. Ritorna i dati controllati: versione, nome, sha256, dimensione, url.
+ * 2.53.1: $serie e $conteggio per la console Hubble, che chiede anche l'ultima versione del prodotto (VERSIONE_SERIE) per sapere a
+ * quale versione arrivano i siti che segue (hc_ultima_ufficiale(), addon/hubble/includes/console.php): stessa strada, stesse
+ * protezioni, ma senza il conteggio anonimo (la console si conta già con la sua serie). Senza parametri, come prima.
+ */
+function versione_chiedi(?string $serie = null, bool $conteggio = true): array {
     // 2.42.0: il conteggio anonimo delle installazioni (decisione di Danilo): solo un numero casuale del sito, la versione di
     // plumeCMS e quella di PHP (maggiore e minore). Niente indirizzo, nome o email. Il sito ufficiale non salva l'IP.
-    $u = versione_sito() . '/api/versione.php?' . http_build_query(['serie' => versione_serie()] + versione_conteggio(), '', '&', PHP_QUERY_RFC3986);
+    $u = versione_sito() . '/api/versione.php?' . http_build_query(['serie' => $serie ?? versione_serie()] + ($conteggio ? versione_conteggio() : []), '', '&', PHP_QUERY_RFC3986);
     $j = json_decode(versione_http($u, 16384, VERSIONE_TIMEOUT), true);
     if (!is_array($j)) throw new RuntimeException('Il sito ufficiale non ha dato una risposta leggibile.');
     $v = (string)($j['versione'] ?? ''); $nome = (string)($j['nome'] ?? ''); $sha = strtolower((string)($j['sha256'] ?? ''));
