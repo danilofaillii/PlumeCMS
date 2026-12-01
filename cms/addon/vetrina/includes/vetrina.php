@@ -364,7 +364,7 @@ function vt_prodotti(array $f = []): array {
 function vt_catalogo(string $cerca = '', int $quanti = 200): array {
     $out = [];
     foreach (vt_prodotti(['cerca' => mb_substr(trim($cerca), 0, 100), 'limite' => max(1, min(500, $quanti))]) as $p) {
-        $al = (int)round((float)$p['aliquota'] * 10); // 22.0 -> 220
+        $al = preg_match('/^(\d{1,3})(?:\.(\d))?/', (string)$p['aliquota'], $m) ? (int)$m[1] * 10 + (int)($m[2] ?? 0) : 220; // "22.0" (DECIMAL) -> 220, senza float
         $al = max(0, min(500, $al));
         $lordo = vt_prezzo($p);
         $netto = intdiv(2 * $lordo * 1000 + (1000 + $al), 2 * (1000 + $al)); // arrotondato al centesimo, senza float
