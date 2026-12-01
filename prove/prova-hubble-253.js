@@ -138,7 +138,8 @@ async function aspetta(f, sec = 60) { for (let i = 0; i < sec * 2; i++) { if (aw
   ok('ciambella: un arco per stato', await p1.locator('#hc-g-stato .hc-c-arco').count() === 4);
   ok('ciambella: la legenda in parole con segno e numero', /Da sistemare\s*4/.test(await testo(p1, '#hc-g-stato .hc-legenda')) && await p1.locator('#hc-g-stato .hc-legenda .hc-segno').count() === 4);
   const ver = await testo(p1, '#hc-g-versioni');
-  ok('versioni: 2.53.0 6 (la più nuova), 2.52.0 3, 2.51.0 2, non nota 1', /plumeCMS 2\.53\.0 \(la più nuova\) 6/.test(ver) && /2\.52\.0 3/.test(ver) && /2\.51\.0 2/.test(ver) && /non nota 1/.test(ver), ver);
+  // 2.53.1: "(l'ultima)" se la console sa l'ultima versione ufficiale (plumecms.it raggiungibile), altrimenti "(la più nuova)" fra i siti.
+  ok('versioni: 2.53.0 6 (la più nuova o l\'ultima), 2.52.0 3, 2.51.0 2, non nota 1', /plumeCMS 2\.53\.0 \((la più nuova|l'ultima)\) 6/.test(ver) && /2\.52\.0 3/.test(ver) && /2\.51\.0 2/.test(ver) && /non nota 1/.test(ver), ver);
   ok('versioni: le barre hanno un nome per i lettori di schermo', await p1.locator('#hc-g-versioni ul[aria-label]').count() === 1);
   const onl = await testo(p1, '#hc-g-online');
   ok('online: la media dei 30 giorni scritta in numeri', /99,[0-9]%\s*dei controlli/.test(onl), onl.slice(0, 80));
