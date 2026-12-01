@@ -74,7 +74,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage }) {
   ok('2.52.0: cookie storti (iniezioni, versione sbagliata, enormi, caratteri nulli): nessun errore del server, nessuna visita', tutti && visiteDi(buono) === 1);
   const anon = await browser.newContext();
   let x = await anon.request.get(ADMIN + '/addon-pagina.php?a=crm&p=oggi&adesso=1', { headers: { Accept: 'application/json' }, maxRedirects: 0 });
-  ok('2.52.0: il riquadro "Sul sito adesso" senza accesso: al login', [302, 303].includes(x.status()), x.status());
+  ok('2.52.0: il riquadro "Sul sito adesso" senza accesso: al login (o 401 per una richiesta JSON)', [302, 303, 401].includes(x.status()) && !/Sic/.test(await x.text()), x.status());
 
   // ---------- I preventivi: link pubblico ----------
   const pvA = cli('preventivo', buono, c1, 'inviato', 'Sic 252 A'), pvB = cli('preventivo', altro, c2, 'inviato', 'Sic 252 B'), pvBozza = cli('preventivo', buono, c1, 'bozza', 'Sic 252 bozza');
@@ -84,8 +84,8 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, adminPage }) {
     x = await anon.request.get(U(c), { maxRedirects: 0 });
     ok('2.52.0: link del preventivo indovinato, corto, lungo, maiuscolo o di una bozza: 404 (' + c.slice(0, 8) + '...)', x.status() === 404, x.status());
   }
-  x = await anon.request.get(BASE + '/preventivo/' + pvA.codice + '/../' + pvB.codice + '/', { maxRedirects: 0 });
-  ok('2.52.0: il link con un percorso storto (../): niente preventivo', x.status() !== 200 || !/Sic 252/.test(await x.text()), x.status());
+  x = await anon.request.get(BASE + '/preventivo/' + pvA.codice + '%2F..%2F' + pvB.codice + '/', { maxRedirects: 0 });
+  ok('2.52.0: il link con un percorso storto (%2F..%2F): 404, niente preventivo', x.status() === 404 || !/Sic 252/.test(await x.text()), x.status());
   const pg = await vis.newPage();
   let alert = false; pg.on('dialog', d => { alert = true; d.dismiss().catch(() => {}); });
   await pg.goto(U(pvA.codice));
