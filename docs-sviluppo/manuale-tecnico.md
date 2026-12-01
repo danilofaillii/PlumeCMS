@@ -8048,6 +8048,30 @@ rifiutati, nessuna chiamata verso altri indirizzi, un collegamento vecchio a un'
   **Manda il rapporto adesso**, **Scollega da Hubble** (conferma del pannello, pulsante rosso) e "Il rapporto com'è adesso".
   Voce del menu in `admin/includes/admin-header.php:85`.
 
+### 58.4 "Aggiorna comunque": il comando con `forza` (2.53.1)
+
+Richiesta di Danilo (1 dicembre 2026, dopo un lancio di prova con 3 siti su 5 rifiutati): "voglio che mi permetti comunque di forzare
+l'aggiornamento". Protocollo, punto 5 (`docs-sviluppo/hubble-protocollo.md`).
+
+- **Arrivo.** Chiamata diretta: `api/hubble.php:57` passa `forza` solo se nel corpo (già controllato con la firma da
+  `hubble_controlla_arrivo()`) vale il booleano `true`; nell'indirizzo o in un'intestazione non si legge mai. Risposta al rapporto:
+  `hubble_accoda()` (`includes/hubble.php:492`) accetta `forza` solo con il campo `firma` uguale a `hubble_firma_forza()`
+  (`hubble.php:483`, HMAC-SHA256 di `forza.<id>.<tipo>` con il segreto del sito), e solo per `aggiorna`. Il comando in attesa porta
+  `'forza' => true`; `hubble_esegui_attesa()` chiama `hubble_aggiorna(true)` (`hubble.php:520`, `:546`).
+- **Cosa salta.** `agg_auto_giro($da, $forza)` (`includes/giro.php:209`; `$forza` vale solo con `$da === 'hubble'`, riga 216) salta tre
+  controlli: i moduli del sito (`versione_installabile_qui()`), un pacchetto caricato e non applicato (resta lì: non si applica e non si
+  cancella, `agg_applica()` lavora solo sul pacchetto scaricato) e "una volta per versione" (`fallita`). Restano: firma di plumeCMS
+  obbligatoria (`versione_scarica_e_prepara(true)`), copia, controllo dopo e ritorno indietro (`agg_auto_installa()`, `giro.php:243`).
+- **Moduli.** Verificato sul motore e sul costruttore: il pacchetto del prodotto scrive in `moduli/` solo `.gitkeep`, esclude
+  `moduli/addon-attivi.json` (`tools/cms-pacchetto.py`, `ESCLUDI_PREFISSI`) e `elimina` contiene solo i file di `TOLTI` (nessuno sotto
+  `moduli/`); il motore non cancella file che non sono nel manifest. In più, forzando, `agg_auto_tocca_moduli()` (`giro.php:316`, chiamata a
+  `:256`) legge il manifest del pacchetto in coda e lo rifiuta (e lo toglie dalla coda) se scriverebbe o toglierebbe un file di `moduli/`
+  diverso da `.gitkeep`.
+- **Registro.** La voce di `aggiornamento_auto_stato` ha `'forzato' => true`; il pannello Aggiornamenti scrive "Forzato da Hubble."
+  (`admin/aggiornamenti.php:267`); l'esito rimandato alla console comincia con `forzato:`.
+- **Siti prima della 2.53.1**: ignorano `forza` (lo tolgono in `hubble_accoda()`) e rifiutano come prima.
+- **Prova**: `prove/prova-hubble-forza.js` (vedi 59.21).
+
 ### 58.3 Prove
 
 | Prova | Cosa |
@@ -8055,7 +8079,7 @@ rifiutati, nessuna chiamata verso altri indirizzi, un collegamento vecchio a un'
 | `prove/prova-hubble-sito.js` (con `prove/hubble-finta.php`, la console finta; `prove/finto-ufficiale.php`; `prove/smtp-finto.py`; `prove/hubble-cli.php`, che dalla 2.43.0 rifirma i pacchetti finti con `PLUME_FIRMA_CHIAVE`) | firma valida, firma di un'altra chiave, voce cambiata, voce aggiunta, senza firma (manuale con l'avviso; automatico, Installa ora e comando fermi con il motivo nel registro e nell'email); codici sbagliati, scaduti, verso indirizzi non ammessi (senza chiamate); collegamento, segreto cifrato, rapporto con le voci giuste e senza email o IP; statistiche con l'addon acceso; api/hubble.php con firma, orario, sito, tipo, id, corpo, metodo sbagliati e la ripetizione; comandi diretti e nella risposta al rapporto; aggiorna senza firma, con firma (anche con gli automatici spenti), già all'ultima; eventi gravi (PHP in più, noindex); rapporto dal cron; 410; Scollega; telefono |
 | gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |
 
-## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco)
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco; 2.53.1: versione di arrivo vera, Aggiorna comunque)
 
 **Aggancio con `api/hubble.php` del nucleo** (all'unione dei due rami, 29 novembre 2026): il file del nucleo gestisce `azione=comando`
 (lato sito, capitolo 58) e per ogni altra azione chiama `cms_evento('hubble_api', $azione)`; l'addon registra l'evento `hubble_api` in
@@ -8594,6 +8618,51 @@ ha lanciato, quanti siti, "tutti quelli da aggiornare" e la frase dei conti; il 
 giorni dal giro quotidiano (`hc_lanci_pulisci()`, `controlli.php:191`); cancellando un account se ne vanno anche i suoi lanci
 (`hc_lanci_togli_account()`, `console.php:452`).
 
+### 59.22 La versione di arrivo vera (2.53.1)
+
+Segnalazione di Danilo (1 dicembre 2026, con una schermata): con plumecms.it e la console alla 2.53.0, la sezione Siti mostrava "Da aggiornare
+a 2.52.0" per un sito alla 2.50.0, "2.48.1 -> 2.50.0" nella conferma, e "nessuna versione più nuova nota, il sito controlla da solo" per siti
+alla 2.50.0 o 2.52.0. Causa: la console usava `aggiornamenti.disponibile` del rapporto, che il sito prende da `versione_cache()` (il suo
+controllo di una volta al giorno, `includes/hubble.php` nel rapporto); il comando invece fa `versione_controlla(true)` e installa l'ultima.
+
+- **L'ultima versione ufficiale**: `hc_ultima_ufficiale()` (`console.php:1427`) chiede a `versione_sito()` la serie del prodotto
+  `VERSIONE_SERIE` (`plumecms-ultima-aggiornamento`, quella dei siti normali; la console per sé usa `VERSIONE_SERIE_CONSOLE`) con
+  `versione_chiedi(VERSIONE_SERIE, false)` (`includes/versione-nuova.php:219`: stessa strada e stessi controlli, senza il conteggio anonimo).
+  Memoria nell'impostazione `hc_ultima_ufficiale` (versione, quando, errore, sito) per `HC_ULTIMA_MEMORIA` (900 s, `console.php:1413`),
+  anche per un errore; una lettura per richiesta. `$fresca` (la conferma di un lancio, `hc_pagina_lancia()`) richiama se la memoria ha più
+  di 60 s. Nelle prove `CMS_AGGIORNAMENTI_URL` e `CMS_AGGIORNAMENTI_HTTP_PROVA` come per i siti.
+- **La versione di arrivo** di un sito: `hc_versione_arrivo()` (`console.php:1470`) = la più alta fra l'ultima ufficiale (o, se plumecms.it
+  non risponde, `hc_ultima_nota()`: la più alta fra le `disponibile` dei rapporti dei siti dello stesso tecnico, `:1455`) e la `disponibile`
+  del rapporto del sito. `hc_da_aggiornare()` (`:1482`, spostata qui da `lanci.php`) la confronta con la versione installata; senza rapporto,
+  come prima, niente.
+- **Chi la usa**: `hc_problemi()` (`console.php:1520`, unica fonte dei semafori), quindi `hc_breve()`, i filtri e i conti, il Riepilogo con
+  "Da fare adesso"; il grafico delle versioni segna "(l'ultima)" e verde solo i siti che hanno l'ultima ufficiale (`riepilogo.php`, se
+  l'ultima non si sa resta "(la più nuova)"); `hc_lancio_prepara()` (`lanci.php:181`) esclude i siti selezionati che ce l'hanno già
+  ("già aggiornato alla x.y.z") e, a versione non nota, usa l'ultima come arrivo; la conferma non dice più "nessuna versione più nuova nota"
+  quando l'ultima si sa (la finestra di `hubble.js` legge `data-hc-ultima`); il dettaglio del sito ("Versione disponibile",
+  `pagine.php:465`). Il rapporto mensile non la usa (mostra le versioni installate).
+- **La riga** "Ultima versione ufficiale: x.y.z (controllata alle HH:MM)" o "Adesso plumecms.it non risponde: si usa l'ultima versione nota
+  dai rapporti dei siti (x.y.z)": `hc_riga_ultima()` (`console.php:1492`), in cima a Siti (`riepilogo.php:204`) e al Riepilogo (`:123`).
+
+### 59.23 "Aggiorna comunque" (2.53.1)
+
+- **Dove**: sulla riga rifiutata dal sito di un lancio (`hc_lancio_riga_html()`, `riepilogo.php:315`; `hc_riga_forzabile()`, `lanci.php:398`:
+  stato `rifiutato` con un motivo detto dal sito, non "nessuna versione nuova", non i rifiuti della console), "Forza i rifiutati" sul lancio
+  (`riepilogo.php:310`), la spunta "Forza anche i siti che rifiutano" (spenta) nella conferma del server e nella finestra di `hubble.js`.
+  Lo stato JSON del lancio porta `forzabile` per riga e `forzabili`: la pagina mostra e nasconde i pulsanti mentre gli esiti arrivano.
+- **La seconda conferma**: POST `/hubble/siti/lancio/<n>/forza/` (`pagine.php:191`, `hc_pagina_lancio_forza()`, `riepilogo.php:413`; `riga`
+  facoltativa) mostra il rischio (`hc_forza_rischio()`, `:402`) e per ogni sito "Ha rifiutato: ..." e "Forzando: ..."
+  (`hc_forza_spiega()`, `lanci.php:259`: moduli, pacchetto in attesa, tentativo fallito, altro); con `conferma=1` un lancio nuovo forzato.
+  Dalla conferma normale: `forza=1` con `conferma=1` mostra la seconda conferma, che manda anche `conferma_forza=1`
+  (`hc_pagina_lancia()`, `riepilogo.php:347`).
+- **Controlli**: `hc_solo_tecnico()` (cliente 403), `hc_lancio()` (lancio di un altro 404), `hc_lancio_prepara(..., true)` rifà proprietario,
+  limite e doppioni ed esclude i siti sotto `HC_FORZA_DA` (`lanci.php:35`) con `hc_troppo_vecchio()` ("aggiornalo dal pannello");
+  `hc_lancio_esiti()` lo dice anche se un sito vecchio rifiuta un comando forzato.
+- **Il comando**: colonne `hc_comandi.forza`, `hc_lanci.forzato`, `hc_lancio_siti.forza` (`hc_colonne()`, `console.php:244`);
+  `hc_comando(..., $forza)` (`:910`), nel corpo firmato della chiamata diretta (`hc_comando_diretto()`, `:935`) e, nella risposta al rapporto,
+  con `firma` (`hc_comandi_da_consegnare()`, `:951`). "Aggiorna ora" del singolo sito non forza mai.
+- **Registro**: "Aggiornamento forzato" nel titolo del lancio, "forzato" sulle righe e nel registro dei lanci.
+
 ### 59.21 Prove
 
 | Prova | Cosa |
@@ -8609,6 +8678,10 @@ giorni dal giro quotidiano (`hc_lanci_pulisci()`, `controlli.php:191`); cancella
 | gruppo 62 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-mensile.js`, 2.44.0) | 65 attacchi: token di azzeramento indovinati, malformati, come elenco, di un altro scopo, scaduti, riusati, POST senza CSRF o con Origin esterno, richiesto senza pannello o senza CSRF; IDOR del rapporto (GET e POST) e del logo fra tecnici e clienti, firma del logo inventata o di un altro account, percorsi strani, cartella dei loghi dal web; cliente che manda o cambia; email del cliente, dell'invio automatico e del marchio con CR/LF; XSS nel nome dello studio; logo PHP, PNG con PHP o script in coda, SVG, GIF+PHP, .php, HTML, `logo[]`, `logo.php.png`; intestazioni del logo; la home solo verso /hubble/ dello stesso sito |
 | `prove/prova-hubble-253.js` (2.53.0, con `hubble-console-cli.php semina-riepilogo` e `lanci`, `hubble-sito-finto.php` con `versione.txt`, `disponibile.txt`, `esito.json`) | 126 controlli: tabelle nuove su una console con l'impronta vecchia (utf8mb4, idempotenti); Riepilogo dopo l'accesso con i sette numeri giusti su quattordici siti seminati (un nome con codice), il sito senza rapporto a parte, i due oltre il limite fuori da numeri e grafici con la riga e il rimando, ciambella con il testo alternativo e la legenda, versioni, online con 30 barre e la tabella, categorie, certificati, "Da fare adesso" con il link e "Aggiorna a" solo dove serve, contrasti 4,5 e 3; Siti con i sei filtri e i conti, filtro nell'indirizzo e dopo il ricaricamento, ricerca con e senza filtro e senza risultati, sei indirizzi storti, XSS nella ricerca; cliente con i soli suoi siti, senza pulsanti, POST 403; aggiornamento in blocco su quattro siti finti: "Seleziona tutti quelli mostrati", finestra di conferma con le versioni, Esc, lancio, comandi mandati dalla pagina, esiti misti (fatto, rifiutato, fallito, non raggiungibile) che cambiano nella pagina senza ricaricare, Riprova i falliti, coda che va avanti dal giro con la pagina chiusa, stato ritrovato riaprendo, registro; conferma senza JavaScript, doppione, sito di un altro tecnico escluso, sito oltre il limite escluso e senza casella, CSRF, 10 comandi al minuto, stato e Riprova del lancio di un altro 404, cliente 403; 390/768/1280/1440 px senza scorrimento di lato, bersagli di 44 px, Spazio sulla casella |
 | gruppo 70 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-253.js`, 2.53.0) | attacchi al Riepilogo e all'aggiornamento in blocco: lancio senza token, con il token sbagliato, da un'altra origine, senza accesso; cliente che lancia (un sito e tutti), legge lo stato, riprova; siti di un altro tecnico nella selezione (niente righe, niente nomi nella conferma); siti oltre il limite forzati; modo inventato o come elenco, selezioni annidate, con SQL, troppo lunghe, 700 voci; 24 lanci di fila (dopo 20 respinti, nessun comando senza il giro); stato e Riprova del lancio di un altro (404), senza accesso (401), id storti; XSS nel nome e nella versione nel Riepilogo, nei grafici, nell'elenco, nel lancio e nella finestra di conferma, per tecnico e cliente; otto filtri malformati |
+
+| `prove/prova-hubble-2531.js` (2.53.1, con `prove/finto-ufficiale.php` e `hubble-sito-finto.php` con `esito-forza.json`) | il caso della schermata (ufficiale 2.53.0, siti 2.48.1/2.50.0/2.52.0/2.53.0 con disponibile 2.50.0/2.52.0/vuoto/vuoto): riga dell'ultima versione con l'ora, etichette, filtro e conti, Riepilogo e grafico, dettaglio e semaforo, conferma senza JavaScript e finestra con "già aggiornato", una sola domanda al sito ufficiale in 15 minuti con la serie del prodotto e senza conteggio, una fresca alla conferma, ufficiale spento con l'ultima nota e il testo di prima; "Aggiorna comunque" su una riga, "Forza i rifiutati", la spunta, la seconda conferma con rischio e motivi, il comando con forza diretto e nella risposta al rapporto, il sito troppo vecchio escluso e detto, il registro "forzato"; CSRF, cliente 403, altro tecnico 404, oltre il limite |
+| `prove/prova-hubble-forza.js` (2.53.1, lato sito vero con `hubble-finta.php` e `finto-ufficiale.php`; `VECCHIO=1` su un sito 2.53.0) | pacchetto in attesa (rifiuta, poi forzato: aggiornato e pacchetto intatto), modulo del sito (rifiuta; forza nell'indirizzo, in un'intestazione o come testo non vale; firma sbagliata 401; forzato: aggiornato, modulo e addon-attivi.json identici), controllo dopo che non passa (torna indietro), pacchetto senza firma (mai), forza nella risposta al rapporto (senza firma, con la firma di un altro comando, con la sua), registro e pannello "Forzato da Hubble"; sito 2.53.0: forza ignorato |
+| gruppo 71 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-2531.js`, 2.53.1) | attacchi ad "Aggiorna comunque": senza token, token sbagliato, altra origine, senza accesso; cliente (riga, lancio forzato, pulsanti non visibili); altro tecnico (lancio e siti); oltre il limite; forza aggiunto ad "Aggiorna ora"; campi in più (pacchetto, indirizzo, tipo) che non entrano nel comando; firma di forza nella risposta legata a comando e segreto |
 
 **Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
 (le prove usano il sito finto; la prima prova insieme si fa dopo l'unione dei due rami), Apache, PHP 8.4.27, il cron di un hosting

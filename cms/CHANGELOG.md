@@ -2,6 +2,35 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.53.1 (1 dicembre 2026) - Hubble: la versione giusta da installare e "Aggiorna comunque"
+
+Due segnalazioni di Danilo dello stesso giorno.
+
+- **La versione da installare è quella vera.** Con plumecms.it e la console alla 2.53.0, la sezione Siti di Hubble diceva "Da aggiornare
+  a 2.52.0" per un sito alla 2.50.0, "2.48.1 -> 2.50.0" per un altro, e per altri ancora "nessuna versione più nuova nota, il sito
+  controlla da solo". Il motivo: la console mostrava la versione che ogni sito aveva scritto nel suo ultimo rapporto, presa dal controllo
+  che il sito fa una volta al giorno (quindi anche di un giorno prima). L'aggiornamento invece installava già l'ultima: erano sbagliate le
+  scritte, non quello che succedeva. Ora la console chiede lei a plumecms.it qual è l'ultima versione ufficiale (al massimo una volta ogni
+  15 minuti, e di nuovo quando apri la conferma di un aggiornamento) e la usa dappertutto: l'etichetta "Da aggiornare a", il filtro "Con un
+  aggiornamento" e i suoi numeri, il Riepilogo con il grafico delle versioni e "Da fare adesso", la conferma dell'aggiornamento, il
+  semaforo Aggiornamenti e il dettaglio del sito. Un sito che ha già l'ultima versione risulta "già aggiornato" e non entra in "Aggiorna
+  tutti quelli da aggiornare".
+- In cima a Siti e al Riepilogo una riga dice **"Ultima versione ufficiale: 2.53.0 (controllata alle 21:50)"**. Se plumecms.it non risponde,
+  la console usa come prima la versione più nuova che i siti hanno indicato nei rapporti, e lo dice.
+- **"Aggiorna comunque".** Un sito può rifiutare l'aggiornamento da Hubble: perché ha moduli suoi, perché nel suo pannello c'è un pacchetto
+  caricato a mano e non ancora applicato, o perché l'ultimo tentativo con quella versione non è riuscito. Ora sulla riga di un sito che ha
+  rifiutato c'è il pulsante **Aggiorna comunque**, sull'ultimo aggiornamento lanciato c'è **Forza i rifiutati**, e nella finestra di conferma
+  la spunta **Forza anche i siti che rifiutano** (spenta di partenza). Ogni volta la console chiede una seconda conferma, che spiega il
+  rischio in parole semplici e, sito per sito, perché aveva rifiutato e cosa vuol dire forzare.
+- Forzare non salta nessuna sicurezza: il sito installa solo il pacchetto ufficiale con la firma di plumeCMS (un pacchetto senza firma non si
+  installa mai, neanche forzando), fa la copia prima, controlla le sue pagine dopo e torna com'era da solo se il controllo non passa. La
+  cartella dei moduli del sito non si tocca; il pacchetto caricato a mano resta lì, non applicato e non cancellato. Nel registro degli
+  aggiornamenti del sito resta scritto "Forzato da Hubble", e nel registro della console l'aggiornamento è segnato "forzato".
+- Forza solo il tecnico che segue i siti (il cliente no), solo sui siti suoi e dentro i siti consentiti. Un sito con una versione prima della
+  2.53.1 non conosce l'aggiornamento forzato: la console lo dice ("aggiornalo dal pannello") e non glielo manda.
+- Per i tecnici: l'informazione "forza" viaggia dentro la parte firmata del comando (protocollo Hubble, punto 5), anche quando il comando
+  arriva con la risposta al rapporto.
+
 ## 2.53.0 (1 dicembre 2026) - Hubble: il riepilogo con i grafici e l'aggiornamento di più siti insieme
 
 Tre richieste di Danilo.

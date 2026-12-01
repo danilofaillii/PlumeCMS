@@ -924,6 +924,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.53.1', 'Hubble: la versione giusta e Aggiorna comunque', ['La console dei siti mostra sempre l\'ultima versione ufficiale da installare, e un sito che rifiuta l\'aggiornamento si può forzare, con una seconda conferma che spiega il rischio e la copia di sicurezza di sempre.']),
     ('2.53.0', 'Hubble: il riepilogo e più siti aggiornati insieme', ['Appena entri nella console Hubble un riepilogo con i numeri e i grafici di tutti i tuoi siti; nella sezione Siti li filtri, li selezioni e li aggiorni insieme, senza entrare in ognuno.']),
     ('2.52.0', 'Chi è sul sito e preventivi accettati online', ['Il CRM ti dice quali contatti sono sul sito dopo aver cliccato un\'email, e quando guardano le pagine che contano; i preventivi partono dalla trattativa e il cliente li accetta online con un clic, sempre con il consenso rispettato.']),
     ('2.51.0', 'Il CRM senza doppioni', ['Il CRM lavora con i contatti, l\'importazione e l\'esportazione della newsletter; con le prenotazioni accese le attività stanno nella stessa agenda; le automazioni mandano email personali del commerciale e si fermano quando la persona risponde.']),

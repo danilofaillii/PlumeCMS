@@ -1184,6 +1184,16 @@ installa solo pacchetti firmati.
    (`prove/attacchi-hubble-253.js`). Le schermate del capitolo 43 del manuale d'uso e `console-riepilogo.webp` del sito le fa
    `tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>` sulla stessa console di prova.
 
+9. (2.53.1) `node prove/prova-hubble-2531.js <base> <cartella CMS> <porta del sito ufficiale finto>`: la versione di arrivo vera (il caso
+   della schermata di Danilo) e "Aggiorna comunque". Stessa console di prova-hubble-253.js; scrive da sé `CMS_AGGIORNAMENTI_URL` e
+   `CMS_AGGIORNAMENTI_HTTP_PROVA` nel config (e li toglie alla fine), accende il sito ufficiale finto (`finto-ufficiale.php` con uno zip
+   finto che dà la versione) e quattro siti finti; `esito-forza.json` nella cartella di un sito finto è l'esito di un "aggiorna" forzato.
+   Gli attacchi sono il gruppo 71 (`prove/attacchi-hubble-2531.js`).
+10. (2.53.1, lato sito) `PLUME_FIRMA_CHIAVE=<chiave di prova> node prove/prova-hubble-forza.js <base> <cartella CMS> <porta console finta>
+   <porta ufficiale finto> <porta smtp> <cartella di lavoro>`: come prova-hubble-sito.js (sito appena installato, server a più processi,
+   `releases/cms/plumecms-<V>-aggiornamento.zip` della versione del sito); pacchetto in attesa, modulo del sito, forza fuori dalla firma,
+   ritorno indietro, pacchetto senza firma, forza nella risposta al rapporto. Con `VECCHIO=1` su un sito 2.53.0: forza ignorato.
+
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 
 1. Gli zip: `python3 tools/cms-pacchetto.py --aggiornamento` (scrive anche i due zip della console in `releases/hubble/`).

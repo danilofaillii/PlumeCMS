@@ -38,6 +38,9 @@ chiede. Contiene solo numeri e dati tecnici, **mai dati di visitatori, iscritti 
   "comandi_eseguiti": [{"id","esito","testo"}] }
 ```
 La console risponde `{"ok":true, "comandi":[{"id":"<16 esadecimali>","tipo":"aggiorna"|"rapporto"}]}` (i comandi in attesa per quel sito).
+Dalla 2.53.1 un comando `aggiorna` forzato porta anche `"forza":true` e `"firma":"sha256=<hex>"`, HMAC-SHA256 con il segreto del sito di
+`forza.<id>.<tipo>`: la risposta non è firmata come le chiamate, quindi il campo che allarga quello che il sito fa porta la sua firma, legata a
+quel comando. Senza la firma giusta il sito ignora `forza` (e il comando vale come un `aggiorna` normale).
 `410` = il sito è stato scollegato dalla console: il sito cancella il collegamento.
 
 ## 5. Comando diretto (console -> sito)
@@ -46,6 +49,14 @@ La console risponde `{"ok":true, "comandi":[{"id":"<16 esadecimali>","tipo":"agg
 `aggiorna` (installa l'ultima versione ufficiale con lo stesso percorso dell'aggiornamento automatico: copia, controllo dopo, ritorno
 indietro; rispetta "una volta per versione" e i siti con moduli suoi, che non si aggiornano) e `rapporto`. Qualsiasi altro tipo: 400.
 Se la chiamata diretta non arriva (firewall), il comando arriva comunque nella risposta al rapporto (punto 4).
+
+**`forza` (2.53.1, "Aggiorna comunque").** Il corpo può avere `"forza":true` (solo con `tipo` `aggiorna`, solo il valore booleano true;
+dentro il corpo, quindi dentro la firma HMAC del punto 3: mai in un'intestazione o nell'indirizzo, dove il sito non lo legge). Con `forza` il
+sito installa anche se ha moduli suoi, se c'è un pacchetto caricato e non applicato (che resta lì, non applicato e non cancellato) e se
+l'ultimo tentativo con quella versione non è riuscito. Non cambia nient'altro: solo l'ultima versione ufficiale, solo con la firma di plumeCMS
+(punto 7), con la copia prima, il controllo dopo e il ritorno indietro; un pacchetto che toccherebbe la cartella `moduli/` (a parte
+`moduli/.gitkeep`) non si installa. Nel registro degli aggiornamenti del sito la voce ha `"forzato":true` e il testo dell'esito comincia
+con `forzato:`. Un sito prima della 2.53.1 ignora il campo e rifiuta come prima; la console non manda `forza` ai siti che sa più vecchi.
 
 ## 6. Scollegare
 Dal sito: `POST {u}/api/hubble.php?azione=scollega` firmato, poi il sito cancella i suoi dati. Dalla console: il sito viene tolto e alla

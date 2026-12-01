@@ -6689,6 +6689,10 @@ aggiorna da **Siti** in tre clic.
 ![Hubble, Siti con il filtro Con un aggiornamento: tre siti selezionati e i due pulsanti](immagini/manuale-uso/43-siti.jpg)
 
 1. Premi il filtro **Con un aggiornamento**: restano i siti con una versione nuova, ognuno con l'etichetta **Da aggiornare a ...**.
+   La versione è sempre l'ultima ufficiale: in cima alla pagina (e al Riepilogo) una riga dice "Ultima versione ufficiale: 2.53.0
+   (controllata alle 21:50)". La console la chiede a plumecms.it ogni 15 minuti e di nuovo quando apri la conferma; se plumecms.it non
+   risponde, la riga lo dice e la console usa la versione più nuova che i siti hanno indicato. Un sito che ha già l'ultima versione non
+   ha l'etichetta e, se lo selezioni, resta fuori ("già aggiornato").
 2. (Se serve) cerca un sito per nome.
 3. **Seleziona tutti quelli mostrati** spunta tutte le caselle della pagina.
 4. Oppure spunta solo i siti che vuoi, con la casella accanto al nome.
@@ -6710,13 +6714,41 @@ Dopo la conferma, in cima alla pagina compare l'aggiornamento in corso:
 2. Lo stato di ogni sito, sempre con un segno e una parola: **In coda**, **In corso** (il sito ha ricevuto il comando), **Fatto** con
    la versione nuova, **Fallito**, **Rifiutato** (il sito ha detto di no, per esempio perché ha moduli suoi) o **Non raggiungibile
    adesso** (il comando arriva con il suo prossimo rapporto). Sotto, il motivo in parole.
-3. **Riprova i falliti** rimette in coda i siti falliti o non raggiungibili (i rifiutati no: ha deciso il sito).
+3. **Riprova i falliti** rimette in coda i siti falliti o non raggiungibili (i rifiutati no: per quelli c'è **Aggiorna comunque**, qui
+   sotto).
 
 La console manda i comandi pochi alla volta (al massimo 10 al minuto), con lo stesso "Aggiorna ora" del dettaglio di un sito: ogni sito
 scarica da solo la versione ufficiale, controlla la firma, fa la copia di sicurezza e torna indietro se qualcosa non va. **Puoi chiudere
 la pagina**: la console continua da sola, e lo stato lo ritrovi riaprendo **Siti**. In fondo alla pagina, **Aggiornamenti lanciati**
 elenca gli ultimi 20: quando, chi, quanti siti e com'è andata; un clic riapre lo stato. Un sito già in un aggiornamento in corso non
 entra in un altro; i siti oltre il limite non hanno la casella. Il cliente in sola lettura non ha caselle né pulsanti.
+
+### Aggiornare anche chi rifiuta: Aggiorna comunque
+
+Un sito può rifiutare l'aggiornamento: perché ha **moduli suoi**, perché nel suo pannello c'è **un pacchetto caricato a mano e non
+ancora applicato**, o perché l'ultimo tentativo con quella versione non è riuscito. Se sai cosa fai, puoi forzarlo.
+
+**Esempio.** Marco lancia l'aggiornamento di cinque siti e tre rispondono "Rifiutato". Lo studio legale ha un modulo fatto apposta, ma
+Marco sa che il modulo non usa le parti del CMS che cambiano: lo forza.
+
+1. Nell'aggiornamento in corso (o riaprendolo da **Aggiornamenti lanciati**), sulla riga del sito rifiutato premi **Aggiorna comunque**.
+   Per tutti i rifiutati insieme c'è **Forza i rifiutati**, sotto l'elenco.
+2. Si apre una pagina di conferma: spiega il rischio e, per ogni sito, perché aveva rifiutato e cosa vuol dire forzare (per esempio: "il
+   sito ha moduli suoi che l'aggiornamento non contiene: se un modulo usa parti del CMS che cambiano, alcune pagine possono smettere di
+   funzionare").
+3. Leggi e premi **Sì, forza N siti**; **Annulla** torna indietro senza fare niente.
+4. Parte un aggiornamento nuovo, segnato **Aggiornamento forzato**; ogni riga ha l'etichetta "forzato". Nel registro **Aggiornamenti
+   lanciati** resta scritto "forzato".
+5. Dopo, apri il sito e guarda le pagine importanti.
+
+Puoi anche forzare fin dall'inizio: nella finestra di conferma spunta **Forza anche i siti che rifiutano** (è spenta di partenza); la
+console ti chiede una seconda conferma con il rischio prima di partire.
+
+Forzare non salta nessuna sicurezza: il sito installa solo il pacchetto ufficiale con la firma di plumeCMS, fa la copia prima, controlla
+le sue pagine dopo e torna com'era da solo se il controllo non passa. La cartella dei moduli non si tocca; il pacchetto caricato a mano
+resta lì, non applicato e non cancellato. Nel registro degli aggiornamenti del sito (Impostazioni > Aggiornamenti) resta scritto
+"Forzato da Hubble". Forza solo il tecnico che segue il sito. Un sito con una versione prima della 2.53.1 non conosce l'aggiornamento
+forzato: la console lo dice ("aggiornalo dal pannello") e non glielo manda.
 
 ### Leggere i semafori
 

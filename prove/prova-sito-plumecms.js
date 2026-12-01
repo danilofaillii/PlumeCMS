@@ -245,6 +245,8 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
+    // 2.53.1: la riga di Hubble con la versione giusta e "Aggiorna comunque"; con sei novità mostrate la 2.48.1 esce dall'elenco.
+    if ((([a, b, c]) => a === 2 && ((b === 53 && c >= 1) || (b > 53 && b < 59)))(V.split('.').map(Number))) ok('Scarica (2.53.1): fra le novità la versione giusta in Hubble e Aggiorna comunque', r && r.voci.some(x => /^2\.53\.1: Hubble: la versione giusta e Aggiorna comunque/.test(x)), r && r.voci);
     // 2.53.0: con sei novità mostrate la 2.48.0 esce dall'elenco dalla 2.53.0.
     if ((([a, b]) => a === 2 && b >= 53 && b < 59)(V.split('.').map(Number))) ok('Scarica (2.53.0): fra le novità il riepilogo di Hubble e più siti aggiornati insieme', r && r.voci.some(x => /^2\.53\.0: Hubble: il riepilogo e più siti aggiornati insieme/.test(x)), r && r.voci);
     if ((([a, b]) => a === 2 && b >= 48 && b < 53)(V.split('.').map(Number))) ok('Scarica (2.48.0): fra le novità Hubble che si presenta meglio', r && r.voci.some(x => /^2\.48\.0: Hubble si presenta meglio/.test(x)), r && r.voci);
