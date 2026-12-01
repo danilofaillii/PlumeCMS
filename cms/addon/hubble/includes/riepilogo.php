@@ -120,6 +120,7 @@ function hc_pagina_riepilogo(array $a, array $q): never {
         ['giu', 'Non raggiungibili ora', $n['giu'], $n['giu'] ? 'errore' : 'ok', '/hubble/siti/?f=giu', 'la home non risponde'],
         ['cert', 'Certificati entro 30 giorni', $n['cert30'], $n['cert30'] ? 'attenzione' : 'ok', '#hc-g-cert', 'scaduti o in scadenza'],
     ];
+    $h .= hc_riga_ultima(hc_ultima_nota((int)$a['id'])); // 2.53.1
     $h .= '<section class="hc-riep-numeri" aria-labelledby="hc-rn-t"><h2 id="hc-rn-t" class="sr-solo">I numeri in evidenza</h2><ul class="hc-tessere">';
     foreach ($tessere as [$k, $nome, $val, $liv, $link, $spiega]) {
         $h .= '<li class="hc-tessera' . ($liv !== '' ? ' hc-t-' . $liv : '') . '" id="hc-n-' . $k . '"><a href="' . h($link) . '"><span class="hc-t-nome">' . ($liv !== '' ? hc_segno($liv) : '') . h($nome) . '</span>'
@@ -164,8 +165,13 @@ function hc_pagina_riepilogo(array $a, array $q): never {
     // I grafici
     $statoVoci = [['errore', 'Da sistemare', $n['errore']], ['attenzione', 'Da migliorare', $n['attenzione']], ['ok', 'Tutto a posto', $n['ok']]];
     if ($n['attesa']) $statoVoci[] = ['attesa', 'In attesa del primo rapporto', $n['attesa']];
-    $ver = []; $prima = true;
-    foreach ($r['versioni'] as $v => $quanti) { $ver[] = [$v === 'non nota' ? 'versione non nota' : 'plumeCMS ' . $v . ($prima ? ' (la più nuova)' : ''), $quanti, $prima ? 'ok' : 'base']; $prima = false; }
+    // 2.53.1: con l'ultima versione ufficiale nota, "l'ultima" è quella (e verdi solo i siti che ce l'hanno); senza, come prima la più nuova fra i siti.
+    $ver = []; $prima = true; $uff = hc_ultima_ufficiale()['versione'];
+    foreach ($r['versioni'] as $v => $quanti) {
+        $ultima = $uff !== '' ? $v !== 'non nota' && version_compare($v, $uff, '>=') : $prima;
+        $ver[] = [$v === 'non nota' ? 'versione non nota' : 'plumeCMS ' . $v . ($ultima ? ($uff !== '' ? ' (l\'ultima)' : ' (la più nuova)') : ''), $quanti, $ultima ? 'ok' : 'base'];
+        $prima = false;
+    }
     $c = $r['certificati'];
     $cert = [['Scaduti o non validi', $c['scaduti'] + $c['male'], 'errore'], ['Entro 7 giorni', $c['g7'], 'errore'], ['Da 8 a 30 giorni', $c['g30'], 'attenzione'],
         ['Da 31 a 90 giorni', $c['g90'], 'ok'], ['Oltre 90 giorni', $c['oltre'], 'ok'], ['Non ancora letti', $c['ignoto'], 'base']];
@@ -195,7 +201,7 @@ function hc_pagina_siti(array $q): never {
         foreach (array_keys(HC_FILTRI) as $k) if (hc_filtro_passa($k, $s, $b)) $conti[$k]++;
     }
     foreach ($siti as $i => $s) if ($s['ruolo_qui'] === 'proprietario' && $brevi[$i] && $brevi[$i]['agg'] !== '') $daAgg[] = $s + ['arrivo' => $brevi[$i]['agg']];
-    $html = '';
+    $html = hc_riga_ultima(hc_ultima_nota((int)$a['id'])); // 2.53.1
     // Il lancio in corso (o quello chiesto dall'indirizzo), in cima.
     $lid = isset($q['lancio']) && is_string($q['lancio']) && preg_match('/^[1-9][0-9]{0,9}$/', $q['lancio']) ? (int)$q['lancio'] : 0;
     if ($tecnico && $lid && ($l = hc_lancio($a, $lid))) {
@@ -237,7 +243,8 @@ function hc_pagina_siti(array $q): never {
         $html .= '<p class="hc-mostrati" id="hc-mostrati">' . count($mostrati) . ($tot === 1 ? ' sito' : ' siti') . ' su ' . $tot . ($f !== 'tutti' ? ': ' . h(mb_strtolower(HC_FILTRI[$f])) : '') . ($cerca !== '' ? ', con «' . h($cerca) . '»' : '') . '.</p>';
         $inForm = $tecnico;
         if ($inForm) {
-            $html .= '<form method="post" action="/hubble/siti/aggiorna/" id="hc-lancia" data-hc-lancia>' . hc_csrf_campo()
+            $uff = hc_ultima_ufficiale()['versione'];
+            $html .= '<form method="post" action="/hubble/siti/aggiorna/" id="hc-lancia" data-hc-lancia' . ($uff !== '' ? ' data-hc-ultima="' . h($uff) . '"' : '') . '>' . hc_csrf_campo()
                 . '<div class="hc-lancia-barra">'
                 . ($selezionabili ? '<label class="hc-sel-tutti" hidden><input type="checkbox" id="hc-sel-tutti"> <span>Seleziona tutti quelli mostrati</span></label>' : '')
                 . '<button class="btn btn-viola" type="submit" name="modo" value="selezionati" id="hc-agg-sel"' . ($selezionabili ? '' : ' disabled') . '>Aggiorna i selezionati <span data-hc-n-sel>(0)</span></button>'
@@ -287,10 +294,10 @@ function hc_sezione_aggiungi(array $a): string {
 function hc_lancio_html(array $l, array $st): string {
     $id = (int)$l['id'];
     $h = '<section class="hc-lancio" id="hc-lancio" aria-labelledby="hc-lancio-t" data-src="/hubble/siti/lancio/' . $id . '/" data-finito="' . ($st['finito'] ? '1' : '0') . '">'
-        . '<h2 id="hc-lancio-t">Aggiornamento del ' . h(hc_data($l['creato'])) . ': ' . (int)$l['quanti'] . ((int)$l['quanti'] === 1 ? ' sito' : ' siti') . '</h2>'
+        . '<h2 id="hc-lancio-t">' . (!empty($l['forzato']) ? 'Aggiornamento forzato' : 'Aggiornamento') . ' del ' . h(hc_data($l['creato'])) . ': ' . (int)$l['quanti'] . ((int)$l['quanti'] === 1 ? ' sito' : ' siti') . '</h2>'
         . '<p class="hc-lancio-frase" id="hc-lancio-frase" role="status" aria-live="polite">' . h(ucfirst(hc_lancio_frase($st['conti']))) . '.</p>'
         . '<p class="hc-aiuto" id="hc-lancio-nota">' . ($st['finito'] ? 'Finito.' : 'La pagina si aggiorna da sola. Se la chiudi la console continua: lo stato lo ritrovi qui, o nell\'elenco in fondo.') . '</p><ul class="hc-lancio-righe">';
-    foreach ($st['righe'] as $r) $h .= hc_lancio_riga_html($r);
+    foreach ($st['righe'] as $r) $h .= hc_lancio_riga_html($r, $id);
     $h .= '</ul>';
     $esclusi = json_decode((string)$l['esclusi'], true);
     if (is_array($esclusi) && $esclusi) {
@@ -299,15 +306,22 @@ function hc_lancio_html(array $l, array $st): string {
         $h .= '</ul></details>';
     }
     $h .= '<form method="post" action="/hubble/siti/lancio/' . $id . '/riprova/" id="hc-riprova"' . ($st['riprovabili'] ? '' : ' hidden') . '>' . hc_csrf_campo() . '<button class="btn btn-viola" type="submit">Riprova i falliti</button></form>';
+    // 2.53.1: "Forza i rifiutati": la conferma (una pagina del server) spiega il rischio sito per sito.
+    $h .= '<form method="post" action="/hubble/siti/lancio/' . $id . '/forza/" id="hc-forza-tutti"' . ($st['forzabili'] ? '' : ' hidden') . '>' . hc_csrf_campo()
+        . '<button class="btn btn-filo" type="submit">Forza i rifiutati</button> <span class="hc-aiuto">Prima ti spieghiamo cosa vuol dire per ogni sito e ti chiediamo di confermare.</span></form>';
     return $h . '</section>';
 }
 
-function hc_lancio_riga_html(array $r): string {
+function hc_lancio_riga_html(array $r, int $lancio = 0): string {
     [$parola, $liv] = HC_STATI_LANCIO[$r['stato']] ?? ['?', 'neutro'];
     $ver = (string)$r['versione_prima'] !== '' ? (string)$r['versione_prima'] : '?';
     $ver .= ' &rarr; ' . ((string)$r['versione_dopo'] !== '' && $r['stato'] === 'fatto' ? h((string)$r['versione_dopo']) : ((string)$r['versione_arrivo'] !== '' ? h((string)$r['versione_arrivo']) : 'ultima ufficiale'));
     return '<li class="hc-lr hc-lr-' . h($r['stato']) . '" data-riga="' . (int)$r['id'] . '"><span class="hc-lr-nome">' . h((string)$r['nome']) . '</span><span class="hc-lr-ver">' . $ver . '</span>'
-        . '<span class="hc-lr-stato">' . hc_segno($liv) . '<span class="hc-lr-parola">' . h($parola) . '</span></span><span class="hc-lr-motivo">' . h((string)$r['motivo']) . '</span></li>';
+        . '<span class="hc-lr-stato">' . hc_segno($liv) . '<span class="hc-lr-parola">' . h($parola) . '</span>' . (!empty($r['forza']) ? ' <span class="hc-etichetta hc-et-forzato">forzato</span>' : '') . '</span><span class="hc-lr-motivo">' . h((string)$r['motivo']) . '</span>'
+        // 2.53.1: "Aggiorna comunque" su una riga rifiutata dal sito (la pagina lo mostra o lo nasconde mentre lo stato cambia).
+        . ($lancio ? '<form method="post" action="/hubble/siti/lancio/' . $lancio . '/forza/" class="hc-lr-forza"' . (hc_riga_forzabile($r) ? '' : ' hidden') . '>' . hc_csrf_campo()
+            . '<input type="hidden" name="riga" value="' . (int)$r['id'] . '"><button class="btn btn-filo" type="submit">Aggiorna comunque<span class="sr-solo"> ' . h((string)$r['nome']) . '</span></button></form>' : '')
+        . '</li>';
 }
 
 /** Il registro dei lanci: chi, quando, quanti siti, com'è andata. */
@@ -318,7 +332,7 @@ function hc_registro_html(array $a): string {
     $h .= '<ul class="hc-elenco">';
     foreach ($lanci as $l) {
         $h .= '<li><a href="/hubble/siti/?lancio=' . (int)$l['id'] . '#hc-lancio">' . h(hc_data($l['creato'])) . '</a>: ' . h((string)($l['chi'] ?? '')) . ', ' . (int)$l['quanti'] . ((int)$l['quanti'] === 1 ? ' sito' : ' siti')
-            . ($l['modo'] === 'tutti' ? ' (tutti quelli da aggiornare)' : '') . '. ' . h(ucfirst(hc_lancio_frase($l['stato']['conti']))) . '.</li>';
+            . ($l['modo'] === 'tutti' ? ' (tutti quelli da aggiornare)' : '') . (!empty($l['forzato']) ? ', <b class="hc-forzato">forzato</b>' : '') . '. ' . h(ucfirst(hc_lancio_frase($l['stato']['conti']))) . '.</li>';
     }
     return $h . '</ul><p class="hc-aiuto">Gli ultimi 20 negli ultimi ' . HC_GIORNI_STORICO . ' giorni.</p></section>';
 }
@@ -336,34 +350,104 @@ function hc_pagina_lancia(bool $post): never {
     hc_solo_tecnico($a);
     $modo = hc_post('modo', 12);
     $scelti = isset($_POST['sito']) && is_array($_POST['sito']) ? array_values($_POST['sito']) : [];
+    $forza = hc_post('forza', 1) === '1'; // 2.53.1: "Forza anche i siti che rifiutano", spenta di partenza
+    hc_ultima_ufficiale(true); // 2.53.1: la conferma con l'ultima versione di adesso
     try {
-        $prep = hc_lancio_prepara($a, $modo, $scelti);
-        if (!empty($_POST['conferma'])) {
-            $id = hc_lancio_crea($a, $modo, $prep);
+        $prep = hc_lancio_prepara($a, $modo, $scelti, $forza);
+        // Forzare chiede una seconda conferma (conferma_forza), dopo la pagina che spiega il rischio.
+        if (!empty($_POST['conferma']) && (!$forza || hc_post('conferma_forza', 1) === '1')) {
+            $id = hc_lancio_crea($a, $modo, $prep, $forza);
             sito_vai('/hubble/siti/?lancio=' . $id . '#hc-lancio', 303);
         }
     } catch (RuntimeException $e) {
         hc_html('Aggiorna i siti', hc_riquadro('Aggiorna i siti', '<p><a href="/hubble/siti/">&larr; Torna ai siti</a></p>', '', $e->getMessage()), 400);
     }
-    // La conferma (anche senza JavaScript): i siti, da quale versione a quale, e quelli esclusi.
     if (!$prep['siti']) hc_html('Aggiorna i siti', hc_riquadro('Aggiorna i siti', '<p><a href="/hubble/siti/">&larr; Torna ai siti</a></p>', '', 'Nessun sito da aggiornare' . ($prep['esclusi'] ? ': ' . hc_esclusi_testo($prep['esclusi']) : ': seleziona almeno un sito.')), 400);
     $n = count($prep['siti']);
+    $campi = '';
+    foreach ($prep['siti'] as $s) $campi .= '<input type="hidden" name="sito[]" value="' . h($s['sito_id']) . '">';
+    $esclusi = '';
+    if ($prep['esclusi']) {
+        $esclusi = '<p class="hc-aiuto">Esclusi:</p><ul class="hc-elenco" id="hc-conferma-esclusi">';
+        foreach ($prep['esclusi'] as $e) $esclusi .= '<li><b>' . h($e[0]) . '</b>: ' . h($e[1]) . '</li>';
+        $esclusi .= '</ul>';
+    }
+    $uff = hc_ultima_ufficiale()['versione'];
+    $arrivo = fn(array $s) => $s['arrivo'] !== '' ? h($s['arrivo']) : ($uff !== '' ? h($uff) : 'nessuna versione più nuova nota, il sito controlla da solo');
+    // La seconda conferma dell'aggiornamento forzato.
+    if ($forza && !empty($_POST['conferma'])) {
+        $h = hc_forza_rischio()
+            . '<p>Se un sito rifiuta, lo fa per uno di questi motivi, e forzando succede questo:</p><ul class="hc-elenco">'
+            . '<li>' . h(ucfirst(hc_forza_spiega('moduli suoi'))) . '</li><li>' . h(ucfirst(hc_forza_spiega('pacchetto caricato'))) . '</li></ul>'
+            . '<ul class="hc-elenco" id="hc-conferma-siti">';
+        foreach ($prep['siti'] as $s) $h .= '<li><b>' . h((string)$s['nome']) . '</b>: ' . h((string)$s['versione'] ?: '?') . ' &rarr; ' . $arrivo($s) . '</li>';
+        $h .= '</ul>' . $esclusi
+            . '<form method="post" action="/hubble/siti/aggiorna/">' . hc_csrf_campo() . '<input type="hidden" name="modo" value="' . h($modo) . '">' . ($modo === 'selezionati' ? $campi : '')
+            . '<input type="hidden" name="conferma" value="1"><input type="hidden" name="forza" value="1"><input type="hidden" name="conferma_forza" value="1">'
+            . '<p class="hc-azioni"><button class="btn btn-viola" type="submit" id="hc-forza-ok">Sì, forza ' . ($n === 1 ? '1 sito' : $n . ' siti') . '</button><a href="/hubble/siti/">Annulla</a></p></form>';
+        hc_html('Aggiornamento forzato', hc_riquadro('Forzare l\'aggiornamento di ' . ($n === 1 ? '1 sito' : $n . ' siti') . '?', $h));
+    }
+    // La conferma (anche senza JavaScript): i siti, da quale versione a quale, e quelli esclusi.
     $h = '<p>Stai per chiedere a ' . ($n === 1 ? 'questo sito' : 'questi ' . $n . ' siti') . ' di installare l\'ultima versione ufficiale di plumeCMS. Ogni sito la scarica da plumecms.it, controlla la firma, fa la copia di sicurezza e torna indietro da solo se qualcosa non va.</p>'
         . '<ul class="hc-elenco" id="hc-conferma-siti">';
-    $campi = '';
+    foreach ($prep['siti'] as $s) $h .= '<li><b>' . h((string)$s['nome']) . '</b>: ' . h((string)$s['versione'] ?: '?') . ' &rarr; ' . $arrivo($s) . '</li>';
+    $h .= '</ul>' . $esclusi;
+    $h .= '<form method="post" action="/hubble/siti/aggiorna/">' . hc_csrf_campo() . '<input type="hidden" name="modo" value="' . h($modo) . '">' . ($modo === 'selezionati' ? $campi : '') . '<input type="hidden" name="conferma" value="1">'
+        . '<p class="hc-forza-scelta"><label><input type="checkbox" name="forza" value="1" id="hc-forza"> Forza anche i siti che rifiutano</label> <small class="hc-aiuto">Per esempio un sito con moduli suoi o con un pacchetto caricato e non applicato. Prima ti chiediamo di confermare di nuovo.</small></p>'
+        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit" id="hc-conferma-ok">Sì, aggiorna ' . ($n === 1 ? '1 sito' : $n . ' siti') . '</button><a href="/hubble/siti/">Annulla</a></p></form>';
+    hc_html('Aggiorna i siti', hc_riquadro('Aggiorna ' . ($n === 1 ? '1 sito' : $n . ' siti') . '?', $h));
+}
+
+/** 2.53.1: il rischio dell'aggiornamento forzato, in parole semplici. */
+function hc_forza_rischio(): string {
+    return '<div class="hc-avviso hc-forza-rischio" role="note"><span class="hc-segno" aria-hidden="true">!</span><p><b>Forzare vuol dire installare anche quando il sito direbbe di no.</b> '
+        . 'Il sito fa comunque tutto quello che fa sempre: installa solo il pacchetto ufficiale con la firma di plumeCMS, fa la copia di sicurezza prima, controlla le sue pagine dopo e, se il controllo non passa, torna com\'era da solo. '
+        . 'Il rischio è un guasto che il controllo non vede, per esempio in una pagina interna: dopo, apri il sito e guarda le pagine importanti. Nel registro del sito resta scritto "forzato da Hubble".</p></div>';
+}
+
+/**
+ * 2.53.1: "Aggiorna comunque" su una riga rifiutata ($_POST['riga']) o "Forza i rifiutati" su tutto il lancio. Prima la conferma, con il
+ * motivo del rifiuto e cosa vuol dire forzare sito per sito; poi (conferma=1) un lancio nuovo, forzato, con quei siti. Solo il tecnico
+ * proprietario (hc_solo_tecnico, hc_lancio, hc_lancio_prepara rifanno i controlli sui siti suoi e dentro il limite).
+ */
+function hc_pagina_lancio_forza(int $id, bool $post): never {
+    $a = hc_richiedi('/hubble/siti/');
+    if (!$post) sito_vai('/hubble/siti/?lancio=' . $id . '#hc-lancio', 303);
+    hc_solo_tecnico($a);
+    $l = hc_lancio($a, $id);
+    if (!$l) sito_non_trovato();
+    $riga = hc_post('riga', 12);
+    $righe = array_values(array_filter(hc_lancio_righe($id), fn($r) => hc_riga_forzabile($r) && ($riga === '' || (string)$r['id'] === $riga)));
+    $torna = '<p><a href="/hubble/siti/?lancio=' . $id . '#hc-lancio">&larr; Torna all\'aggiornamento</a></p>';
+    if (!$righe) hc_html('Aggiorna comunque', hc_riquadro('Aggiorna comunque', $torna, '', 'Nessun sito da forzare in questo aggiornamento: si forzano solo i siti che hanno rifiutato.'), 400);
+    $perSito = []; $motivi = [];
+    foreach ($righe as $r) { $x = hc_sito((int)$r['sito']); if ($x) { $perSito[] = (string)$x['sito_id']; $motivi[(string)$x['sito_id']] = (string)$r['motivo']; } }
+    try {
+        $prep = hc_lancio_prepara($a, 'selezionati', $perSito, true);
+        if (!empty($_POST['conferma']) && $prep['siti']) {
+            $nuovo = hc_lancio_crea($a, 'selezionati', $prep, true);
+            sito_vai('/hubble/siti/?lancio=' . $nuovo . '#hc-lancio', 303);
+        }
+    } catch (RuntimeException $e) {
+        hc_html('Aggiorna comunque', hc_riquadro('Aggiorna comunque', $torna, '', $e->getMessage()), 400);
+    }
+    $n = count($prep['siti']);
+    $h = hc_forza_rischio() . '<ul class="hc-elenco hc-forza-siti" id="hc-forza-siti">';
     foreach ($prep['siti'] as $s) {
-        $h .= '<li><b>' . h((string)$s['nome']) . '</b>: ' . h((string)$s['versione'] ?: '?') . ' &rarr; ' . ($s['arrivo'] !== '' ? h($s['arrivo']) : 'nessuna versione più nuova nota, il sito controlla da solo') . '</li>';
-        $campi .= '<input type="hidden" name="sito[]" value="' . h($s['sito_id']) . '">';
+        $m = $motivi[(string)$s['sito_id']] ?? '';
+        $h .= '<li><b>' . h((string)$s['nome']) . '</b> (' . h((string)$s['versione'] ?: '?') . ' &rarr; ' . h($s['arrivo'] !== '' ? $s['arrivo'] : 'l\'ultima ufficiale') . ')'
+            . '<br><span class="hc-forza-motivo">Ha rifiutato: ' . h(preg_replace('/^il sito dice: /', '', $m)) . '</span><br><span class="hc-forza-cosa">Forzando: ' . h(hc_forza_spiega($m)) . '</span></li>';
     }
     $h .= '</ul>';
     if ($prep['esclusi']) {
-        $h .= '<p class="hc-aiuto">Esclusi:</p><ul class="hc-elenco">';
+        $h .= '<p class="hc-aiuto">Non si possono forzare:</p><ul class="hc-elenco" id="hc-forza-esclusi">';
         foreach ($prep['esclusi'] as $e) $h .= '<li><b>' . h($e[0]) . '</b>: ' . h($e[1]) . '</li>';
         $h .= '</ul>';
     }
-    $h .= '<form method="post" action="/hubble/siti/aggiorna/">' . hc_csrf_campo() . '<input type="hidden" name="modo" value="' . h($modo) . '">' . ($modo === 'selezionati' ? $campi : '') . '<input type="hidden" name="conferma" value="1">'
-        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit" id="hc-conferma-ok">Sì, aggiorna ' . ($n === 1 ? '1 sito' : $n . ' siti') . '</button><a href="/hubble/siti/">Annulla</a></p></form>';
-    hc_html('Aggiorna i siti', hc_riquadro('Aggiorna ' . ($n === 1 ? '1 sito' : $n . ' siti') . '?', $h));
+    if (!$n) hc_html('Aggiorna comunque', hc_riquadro('Aggiorna comunque', $h . $torna, '', 'Nessuno di questi siti si può forzare.'), 400);
+    $h .= '<form method="post" action="/hubble/siti/lancio/' . $id . '/forza/">' . hc_csrf_campo() . ($riga !== '' ? '<input type="hidden" name="riga" value="' . h($riga) . '">' : '') . '<input type="hidden" name="conferma" value="1">'
+        . '<p class="hc-azioni"><button class="btn btn-viola" type="submit" id="hc-forza-ok">Sì, forza ' . ($n === 1 ? '1 sito' : $n . ' siti') . '</button><a href="/hubble/siti/?lancio=' . $id . '#hc-lancio">Annulla</a></p></form>';
+    hc_html('Aggiorna comunque', hc_riquadro('Forzare l\'aggiornamento di ' . ($n === 1 ? '1 sito' : $n . ' siti') . '?', $h));
 }
 
 /** Lo stato di un lancio in JSON, per la pagina aperta. Fa anche un giro della coda di questo account (pochi siti, pochi secondi). */
@@ -383,9 +467,9 @@ function hc_pagina_lancio_stato(int $id): never {
     foreach ($st['righe'] as $r) {
         [$parola, $liv] = HC_STATI_LANCIO[$r['stato']] ?? ['?', 'neutro'];
         $righe[] = ['id' => (int)$r['id'], 'stato' => (string)$r['stato'], 'parola' => $parola, 'liv' => $liv, 'motivo' => (string)$r['motivo'],
-            'dopo' => $r['stato'] === 'fatto' ? (string)$r['versione_dopo'] : ''];
+            'dopo' => $r['stato'] === 'fatto' ? (string)$r['versione_dopo'] : '', 'forzabile' => hc_riga_forzabile($r)];
     }
-    echo json_encode(['ok' => true, 'frase' => ucfirst(hc_lancio_frase($st['conti'])) . '.', 'finito' => $st['finito'], 'riprovabili' => $st['riprovabili'], 'righe' => $righe], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(['ok' => true, 'frase' => ucfirst(hc_lancio_frase($st['conti'])) . '.', 'finito' => $st['finito'], 'riprovabili' => $st['riprovabili'], 'forzabili' => $st['forzabili'], 'righe' => $righe], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 

@@ -238,6 +238,10 @@ function hc_colonne(): array {
             'rinnovo' => 'TINYINT NOT NULL DEFAULT 0',
             'scade_dato' => 'DATE DEFAULT NULL',
         ],
+        // 2.53.1: "Aggiorna comunque" (il comando con forza, il lancio forzato e le sue righe).
+        'hc_comandi' => ['forza' => 'TINYINT NOT NULL DEFAULT 0'],
+        'hc_lanci' => ['forzato' => 'TINYINT NOT NULL DEFAULT 0'],
+        'hc_lancio_siti' => ['forza' => 'TINYINT NOT NULL DEFAULT 0'],
         'hc_siti' => [
             'mensile_auto' => 'TINYINT NOT NULL DEFAULT 0',
             'mensile_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
@@ -903,8 +907,9 @@ function hc_replay_segna(string $sitoId, int $tempo, string $corpo): bool {
  * Un comando nuovo per un sito, chiesto dal proprietario: prova subito la chiamata diretta firmata; se il sito non risponde con 2xx
  * il comando resta in attesa e parte nella risposta al prossimo rapporto. Ritorna ['id', 'diretto' => bool, 'motivo'].
  */
-function hc_comando(array $s, string $tipo, int $chi): array {
+function hc_comando(array $s, string $tipo, int $chi, bool $forza = false): array {
     if (!isset(HC_TIPI_COMANDO[$tipo])) throw new RuntimeException('Comando non ammesso.');
+    $forza = $forza && $tipo === 'aggiorna'; // 2.53.1: "Aggiorna comunque", solo per l'aggiornamento
     hc_schema();
     // Lo stesso comando già in attesa (o consegnato da meno di un'ora e non ancora eseguito): non se ne fa un altro.
     $st = db()->prepare('SELECT id, stato FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND tipo = ? AND (stato = \'in_attesa\' OR (stato = \'consegnato\' AND consegnato > DATE_SUB(NOW(), INTERVAL 1 HOUR))) LIMIT 1');
@@ -912,8 +917,8 @@ function hc_comando(array $s, string $tipo, int $chi): array {
     if ($c = $st->fetch()) throw new RuntimeException($c['stato'] === 'in_attesa' ? 'Questo comando è già in attesa: il sito lo riceve con il prossimo rapporto.' : 'Il sito ha già ricevuto questo comando da poco: aspetta il suo rapporto.');
     if (!sicurezza_limite('hubble-comando:' . (int)$s['id'], 12, 3600)) throw new RuntimeException('Troppi comandi per questo sito nell\'ultima ora. Riprova più tardi.');
     $id = bin2hex(random_bytes(8));
-    db()->prepare('INSERT INTO ' . tbl('hc_comandi') . ' (id, sito, tipo, stato, chi, creato) VALUES (?, ?, ?, \'in_attesa\', ?, NOW())')->execute([$id, (int)$s['id'], $tipo, $chi]);
-    $r = hc_comando_diretto($s, $id, $tipo);
+    db()->prepare('INSERT INTO ' . tbl('hc_comandi') . ' (id, sito, tipo, stato, chi, creato, forza) VALUES (?, ?, ?, \'in_attesa\', ?, NOW(), ?)')->execute([$id, (int)$s['id'], $tipo, $chi, $forza ? 1 : 0]);
+    $r = hc_comando_diretto($s, $id, $tipo, $forza);
     if ($r['codice'] >= 200 && $r['codice'] < 300) {
         db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'consegnato\', consegnato = NOW(), via = \'diretto\' WHERE id = ? AND stato = \'in_attesa\'')->execute([$id]);
         return ['id' => $id, 'diretto' => true, 'motivo' => ''];
@@ -927,25 +932,38 @@ function hc_comando(array $s, string $tipo, int $chi): array {
 }
 
 /** La chiamata diretta firmata console -> sito (punto 5). */
-function hc_comando_diretto(array $s, string $id, string $tipo): array {
+function hc_comando_diretto(array $s, string $id, string $tipo, bool $forza = false): array {
     $segreto = hc_decifra((string)$s['segreto']);
     if ($segreto === '') return ['codice' => 0, 'corpo' => '', 'ms' => 0, 'errore' => 'il segreto del sito non si legge (console spostata?)'];
-    $corpo = json_encode(['id' => $id, 'tipo' => $tipo], JSON_UNESCAPED_SLASHES);
+    // 2.53.1: "forza" dentro il corpo, quindi dentro la firma HMAC (mai in un'intestazione o nell'indirizzo).
+    $corpo = json_encode(['id' => $id, 'tipo' => $tipo] + ($forza ? ['forza' => true] : []), JSON_UNESCAPED_SLASHES);
     $tempo = (string)time();
     return hc_http('POST', rtrim((string)$s['sito_url'], '/') . '/api/hubble.php?azione=comando', $corpo, [
         'Content-Type: application/json; charset=utf-8', 'X-Hubble-Sito: ' . $s['sito_id'], 'X-Hubble-Tempo: ' . $tempo, 'X-Hubble-Firma: ' . hc_firma($segreto, $tempo, $corpo),
     ], 6, 4096);
 }
 
-/** I comandi in attesa per un sito, segnati consegnati "nel rapporto". */
+/**
+ * I comandi in attesa per un sito, segnati consegnati "nel rapporto".
+ * 2.53.1: un comando forzato porta "forza": true e la sua firma con il segreto del sito (HMAC-SHA256 di "forza.<id>.<tipo>",
+ * protocollo HUBBLE1 punto 5): la risposta al rapporto non è firmata come le chiamate, e il sito accetta "forza" solo con questa firma.
+ */
 function hc_comandi_da_consegnare(int $sito): array {
-    $st = db()->prepare('SELECT id, tipo FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND stato = \'in_attesa\' ORDER BY creato LIMIT 10');
+    hc_schema();
+    $st = db()->prepare('SELECT id, tipo, forza FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND stato = \'in_attesa\' ORDER BY creato LIMIT 10');
     $st->execute([$sito]);
     $out = [];
+    $segreto = null;
     $up = db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'consegnato\', consegnato = NOW(), via = \'rapporto\' WHERE id = ? AND stato = \'in_attesa\'');
     foreach ($st->fetchAll() as $c) {
         $up->execute([$c['id']]);
-        if ($up->rowCount() === 1) $out[] = ['id' => (string)$c['id'], 'tipo' => (string)$c['tipo']];
+        if ($up->rowCount() !== 1) continue;
+        $cmd = ['id' => (string)$c['id'], 'tipo' => (string)$c['tipo']];
+        if ((int)$c['forza'] && $c['tipo'] === 'aggiorna') {
+            if ($segreto === null) { $x = hc_sito($sito); $segreto = $x ? hc_decifra((string)$x['segreto']) : ''; }
+            if ($segreto !== '') $cmd += ['forza' => true, 'firma' => 'sha256=' . hash_hmac('sha256', 'forza.' . $cmd['id'] . '.' . $cmd['tipo'], $segreto)];
+        }
+        $out[] = $cmd;
     }
     return $out;
 }

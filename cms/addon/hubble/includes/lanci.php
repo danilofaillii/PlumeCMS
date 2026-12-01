@@ -32,6 +32,7 @@ const HC_STATI_LANCIO = [
     'coda' => ['In coda', 'neutro'], 'inviato' => ['In corso', 'neutro'], 'attesa' => ['Non raggiungibile adesso', 'attenzione'],
     'fatto' => ['Fatto', 'ok'], 'fallito' => ['Fallito', 'errore'], 'rifiutato' => ['Rifiutato', 'attenzione'],
 ];
+const HC_FORZA_DA = '2.53.1';      // 2.53.1: i siti che conoscono "forza" (Aggiorna comunque); quelli prima rifiutano come sempre
 const HC_FILTRI = ['tutti' => 'Tutti', 'aggiornare' => 'Con un aggiornamento', 'problemi' => 'Con problemi', 'rossi' => 'Da sistemare', 'gialli' => 'Da migliorare', 'giu' => 'Non raggiungibili'];
 
 // ------------------------------------------------------------ Lo stato di un sito, in breve
@@ -177,7 +178,7 @@ function hc_lancio_righe(int $lancio): array {
  * sito_id) o 'tutti' (i siti del tecnico con un aggiornamento). Solo i siti di cui il tecnico è proprietario e dentro il limite.
  * Ritorna ['siti' => [[riga hc_siti + 'arrivo']], 'esclusi' => [[nome, motivo]]].
  */
-function hc_lancio_prepara(array $a, string $modo, array $scelti): array {
+function hc_lancio_prepara(array $a, string $modo, array $scelti, bool $forza = false): array {
     if (($a['ruolo'] ?? '') !== 'tecnico') throw new RuntimeException('Solo il tecnico che segue i siti li aggiorna: chi li vede in sola lettura non ha questo pulsante.');
     $miei = [];
     foreach (hc_siti_di($a) as $s) if ($s['ruolo_qui'] === 'proprietario') $miei[(string)$s['sito_id']] = $s;
@@ -191,6 +192,10 @@ function hc_lancio_prepara(array $a, string $modo, array $scelti): array {
             if (!preg_match('/^[a-f0-9]{32}$/', $id) || !isset($miei[$id])) { $ignoti++; continue; }
             $s = $miei[$id];
             if (hc_sito_ridotto($s)) { $esclusi[] = [(string)$s['nome'], 'oltre i siti consentiti al tuo account: chiedi il rinnovo per aggiornarlo da qui']; continue; }
+            // 2.53.1: con l'ultima versione ufficiale nota, un sito che ce l'ha già non si aggiorna (il sito rifiuterebbe).
+            $u = hc_ultima_ufficiale()['versione'];
+            $v = hc_versione_sito($s);
+            if ($u !== '' && hc_rapporto($s) && hc_versione_valida($v) && hc_da_aggiornare($s) === '') { $esclusi[] = [(string)$s['nome'], 'già aggiornato alla ' . $v]; continue; }
             $vai[$id] = $s;
         }
         if ($ignoti) $esclusi[] = [$ignoti === 1 ? '1 sito' : $ignoti . ' siti', 'non fra i siti che segui (scollegati nel frattempo, oppure non tuoi)'];
@@ -204,27 +209,59 @@ function hc_lancio_prepara(array $a, string $modo, array $scelti): array {
         $gia = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
         foreach ($vai as $k => $s) if (in_array((int)$s['id'], $gia, true)) { $esclusi[] = [(string)$s['nome'], 'è già in un aggiornamento in corso']; unset($vai[$k]); }
     }
+    // 2.53.1: forzare chiede un sito che conosce "forza": quelli prima della 2.53.1 rifiuterebbero come prima.
+    if ($forza) foreach ($vai as $k => $s) {
+        $v = hc_versione_sito($s);
+        if (hc_versione_valida($v) && version_compare($v, HC_FORZA_DA, '<')) { $esclusi[] = [(string)$s['nome'], hc_troppo_vecchio($v)]; unset($vai[$k]); }
+    }
     $out = [];
-    foreach ($vai as $s) { $s['arrivo'] = hc_da_aggiornare($s); $out[] = $s; }
+    $u = hc_ultima_ufficiale()['versione'];
+    foreach ($vai as $s) {
+        $s['arrivo'] = hc_da_aggiornare($s);
+        if ($s['arrivo'] === '' && $u !== '' && !hc_versione_valida(hc_versione_sito($s))) $s['arrivo'] = $u; // versione non nota: arriva all'ultima
+        $out[] = $s;
+    }
     usort($out, fn($x, $y) => strcasecmp((string)$x['nome'], (string)$y['nome']));
     return ['siti' => $out, 'esclusi' => $esclusi];
 }
 
 /** Scrive il lancio preparato e ne ritorna l'id. Limite di lanci all'ora per account. */
-function hc_lancio_crea(array $a, string $modo, array $prep): int {
+function hc_lancio_crea(array $a, string $modo, array $prep, bool $forza = false): int {
     if (!$prep['siti']) throw new RuntimeException('Nessun sito da aggiornare' . ($prep['esclusi'] ? ': ' . hc_esclusi_testo($prep['esclusi']) : '.'));
     if (!sicurezza_limite('hubble-lancio:' . (int)$a['id'], HC_LANCI_ORA, 3600)) throw new RuntimeException('Troppi aggiornamenti lanciati nell\'ultima ora. Aspetta che finiscano quelli in corso e riprova più tardi.');
     $db = db();
     $db->beginTransaction();
     try {
-        $db->prepare('INSERT INTO ' . tbl('hc_lanci') . ' (account_id, creato, modo, quanti, esclusi) VALUES (?, NOW(), ?, ?, ?)')
-            ->execute([(int)$a['id'], $modo, count($prep['siti']), json_encode(array_slice($prep['esclusi'], 0, 100), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+        $db->prepare('INSERT INTO ' . tbl('hc_lanci') . ' (account_id, creato, modo, quanti, esclusi, forzato) VALUES (?, NOW(), ?, ?, ?, ?)')
+            ->execute([(int)$a['id'], $modo, count($prep['siti']), json_encode(array_slice($prep['esclusi'], 0, 100), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $forza ? 1 : 0]);
         $id = (int)$db->lastInsertId();
-        $ins = $db->prepare('INSERT INTO ' . tbl('hc_lancio_siti') . ' (lancio, sito, nome, stato, versione_prima, versione_arrivo, aggiornato) VALUES (?, ?, ?, \'coda\', ?, ?, NOW())');
-        foreach ($prep['siti'] as $s) $ins->execute([$id, (int)$s['id'], hc_testo((string)$s['nome'], 190), (string)$s['versione'], (string)$s['arrivo']]);
+        $ins = $db->prepare('INSERT INTO ' . tbl('hc_lancio_siti') . ' (lancio, sito, nome, stato, versione_prima, versione_arrivo, aggiornato, forza) VALUES (?, ?, ?, \'coda\', ?, ?, NOW(), ?)');
+        foreach ($prep['siti'] as $s) $ins->execute([$id, (int)$s['id'], hc_testo((string)$s['nome'], 190), (string)$s['versione'], (string)$s['arrivo'], $forza ? 1 : 0]);
         $db->commit();
     } catch (Throwable $e) { $db->rollBack(); throw $e; }
     return $id;
+}
+
+/** 2.53.1: la versione installata di un sito, dal rapporto o dalla riga della console ('' se non nota). */
+function hc_versione_sito(array $s): string {
+    $r = hc_rapporto($s);
+    return (string)($r['versione'] ?? '') !== '' ? (string)$r['versione'] : (string)($s['versione'] ?? '');
+}
+
+function hc_troppo_vecchio(string $v): string {
+    return 'il sito è troppo vecchio per l\'aggiornamento forzato (ha la ' . $v . ', serve almeno la ' . HC_FORZA_DA . '): aggiornalo dal pannello';
+}
+
+/**
+ * 2.53.1: il motivo di un rifiuto, spiegato per la conferma di "Aggiorna comunque": cosa vuol dire forzare in quel caso. Il motivo è
+ * quello scritto nella riga del lancio (le parole del sito).
+ */
+function hc_forza_spiega(string $motivo): string {
+    if (str_contains($motivo, 'moduli suoi')) return 'il sito ha moduli suoi che l\'aggiornamento non contiene: se un modulo usa parti del CMS che cambiano, alcune pagine possono smettere di funzionare. La cartella dei moduli non si tocca; il sito fa la copia prima e torna indietro da solo se il controllo dopo l\'aggiornamento non passa.';
+    if (str_contains($motivo, 'pacchetto caricato')) return 'nel sito c\'è un pacchetto caricato a mano e non ancora applicato: resta lì com\'è, non applicato e non cancellato. Si installa solo l\'ultima versione ufficiale; chi ha caricato quel pacchetto deve poi decidere se applicarlo ancora.';
+    if (str_contains($motivo, 'non si è installata l\'ultima volta')) return 'l\'ultimo tentativo con questa versione non è riuscito: si riprova. Se non riesce di nuovo, il sito torna com\'era.';
+    if (str_contains($motivo, 'troppo vecchio')) return $motivo . '.';
+    return 'il sito ha detto di no' . ($motivo !== '' ? ' (' . $motivo . ')' : '') . '. Forzare salta solo i controlli del sito sui moduli, sui pacchetti in attesa e sui tentativi già falliti: se il motivo è un altro, il sito rifiuta di nuovo.';
 }
 
 function hc_esclusi_testo(array $esclusi): string {
@@ -298,7 +335,7 @@ function hc_lancio_manda(array $r): void {
     if ((int)$s['tecnico_id'] !== (int)$r['account_id']) { $scrivi('rifiutato', 'il sito non è più fra i tuoi'); return; }
     if (hc_sito_ridotto($s)) { $scrivi('rifiutato', 'oltre i siti consentiti al tuo account: chiedi il rinnovo per aggiornarlo da qui'); return; }
     try {
-        $e = hc_comando($s, 'aggiorna', (int)$r['account_id']);
+        $e = hc_comando($s, 'aggiorna', (int)$r['account_id'], !empty($r['forza']));
     } catch (RuntimeException $x) {
         $scrivi('rifiutato', 'la console non l\'ha mandato: ' . lcfirst($x->getMessage()));
         return;
@@ -318,7 +355,7 @@ function hc_lancio_manda(array $r): void {
  * Ritorna quante righe ha chiuso.
  */
 function hc_lancio_esiti(?int $account = null): int {
-    $sql = 'SELECT r.id, r.sito, r.comando, r.inviato, c.stato AS c_stato, c.esito, c.testo, s.versione FROM ' . tbl('hc_lancio_siti') . ' r JOIN ' . tbl('hc_lanci') . ' l ON l.id = r.lancio
+    $sql = 'SELECT r.id, r.sito, r.comando, r.inviato, r.forza, c.stato AS c_stato, c.esito, c.testo, s.versione FROM ' . tbl('hc_lancio_siti') . ' r JOIN ' . tbl('hc_lanci') . ' l ON l.id = r.lancio
         LEFT JOIN ' . tbl('hc_comandi') . ' c ON c.id = r.comando AND c.sito = r.sito LEFT JOIN ' . tbl('hc_siti') . ' s ON s.id = r.sito
         WHERE r.stato IN (\'inviato\', \'attesa\') AND r.comando <> \'\'' . ($account !== null ? ' AND l.account_id = ' . (int)$account : '') . ' LIMIT 500';
     $n = 0;
@@ -337,6 +374,9 @@ function hc_lancio_esiti(?int $account = null): int {
             'errore' => ['fallito', $testo !== '' ? 'il sito dice: ' . $testo : 'il sito non è riuscito ad aggiornarsi'],
             default => ['rifiutato', $testo !== '' ? 'il sito dice: ' . $testo : 'il sito non si è aggiornato'],
         };
+        // 2.53.1: un sito prima della 2.53.1 non conosce "forza" e rifiuta come sempre: lo si dice.
+        if ($stato === 'rifiutato' && (int)$r['forza'] && hc_versione_valida((string)$r['versione']) && version_compare((string)$r['versione'], HC_FORZA_DA, '<'))
+            $motivo = hc_troppo_vecchio((string)$r['versione']) . '. ' . ucfirst($motivo);
         $up->execute([$stato, $motivo, (string)$r['versione'], (int)$r['id']]);
         $n += $up->rowCount();
     }
@@ -350,7 +390,14 @@ function hc_lancio_stato(int $lancio): array {
     $righe = hc_lancio_righe($lancio);
     $conti = array_fill_keys(array_keys(HC_STATI_LANCIO), 0);
     foreach ($righe as $r) if (isset($conti[$r['stato']])) $conti[$r['stato']]++;
-    return ['righe' => $righe, 'conti' => $conti, 'finito' => $conti['coda'] + $conti['inviato'] === 0, 'riprovabili' => count(array_filter($righe, fn($r) => in_array($r['stato'], ['fallito', 'attesa'], true) && (int)$r['tentativi'] < HC_TENTATIVI_LANCIO))];
+    return ['righe' => $righe, 'conti' => $conti, 'finito' => $conti['coda'] + $conti['inviato'] === 0, 'riprovabili' => count(array_filter($righe, fn($r) => in_array($r['stato'], ['fallito', 'attesa'], true) && (int)$r['tentativi'] < HC_TENTATIVI_LANCIO)),
+        'forzabili' => count(array_filter($righe, 'hc_riga_forzabile'))];
+}
+
+/** 2.53.1: una riga rifiutata dal sito si può forzare ("Aggiorna comunque"); non quelle rifiutate dalla console, né "nessuna versione nuova". */
+function hc_riga_forzabile(array $r): bool {
+    $m = (string)$r['motivo'];
+    return $r['stato'] === 'rifiutato' && str_starts_with($m, 'il sito dice:') && !str_contains($m, 'nessuna versione nuova');
 }
 
 /** La riga di riepilogo di un lancio in parole: "2 fatti, 1 in corso, 1 fallito". */

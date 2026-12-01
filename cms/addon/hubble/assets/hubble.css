@@ -461,6 +461,18 @@
 .hc-esclusi{margin:10px 0 0}
 .hc-esclusi summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 #hc-riprova{margin:12px 0 0}
+/* 2.53.1: l'ultima versione ufficiale, l'aggiornamento forzato */
+.hc-ultima{margin:0 0 14px}
+.hc-lr-forza{grid-column:1/-1;margin:2px 0 0}
+.hc-et-forzato{font-weight:600}
+#hc-forza-tutti{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.hc-forza-scelta{margin:12px 0}
+.hc-forza-scelta label{display:inline-flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+.hc-forza-scelta input{width:22px;height:22px;margin:0;accent-color:var(--ciano)}
+.hc-forza-rischio{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px}
+.hc-forza-rischio p{margin:0}
+.hc-forza-siti li{margin:0 0 10px}
+.hc-forza-motivo,.hc-forza-cosa{color:var(--testo-2);font-size:15px}
 .hc-registro{margin:30px 0 0}
 /* La finestra di conferma */
 .hc-dialogo{max-width:min(560px,calc(100vw - 32px));width:100%;border:1px solid var(--bordo);border-radius:16px;padding:20px 22px;background:var(--bg-2,var(--bg));color:var(--testo)}

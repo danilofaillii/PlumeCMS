@@ -48,6 +48,8 @@
     dialogo.className = 'hc-dialogo'; dialogo.id = 'hc-dialogo';
     dialogo.setAttribute('aria-labelledby', 'hc-dialogo-t');
     dialogo.innerHTML = '<h2 id="hc-dialogo-t"></h2><p class="hc-dialogo-spiega"></p><ul class="hc-elenco hc-dialogo-siti"></ul>'
+      // 2.53.1: "Forza anche i siti che rifiutano", spenta di partenza; accesa, il server chiede una seconda conferma con il rischio.
+      + '<p class="hc-forza-scelta"><label><input type="checkbox" id="hc-dialogo-forza"> Forza anche i siti che rifiutano</label> <small class="hc-aiuto">Per esempio un sito con moduli suoi o con un pacchetto caricato e non applicato. Prima ti chiediamo di confermare di nuovo.</small></p>'
       + '<p class="hc-azioni"><button type="button" class="btn btn-viola" data-hc-ok></button><button type="button" class="btn btn-filo" data-hc-annulla>Annulla</button></p>';
     (document.querySelector('.hc-pagina') || document.body).appendChild(dialogo);
     dialogo.querySelector('[data-hc-annulla]').addEventListener('click', function () { dialogo.close(); });
@@ -56,6 +58,7 @@
       var aggiungi = function (n, v) { var i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; modulo.appendChild(i); };
       if (!modulo.querySelector('input[type=hidden][name=modo]')) aggiungi('modo', modo);
       aggiungi('conferma', '1');
+      if (dialogo.querySelector('#hc-dialogo-forza').checked) aggiungi('forza', '1');
       dialogo.querySelector('[data-hc-ok]').disabled = true;
       modulo.submit();
     });
@@ -73,13 +76,17 @@
     if (modo === 'tutti') voci = Array.prototype.slice.call(document.querySelectorAll('#hc-tutti-da-agg li'));
     else voci = Array.prototype.slice.call(f.querySelectorAll('input[name="sito[]"]')).filter(function (c) { return c.type === 'hidden' || c.checked; });
     var d = crea(), ul = d.querySelector('.hc-dialogo-siti'), ok = d.querySelector('[data-hc-ok]');
+    var lista = document.getElementById('hc-lancia'), ultima = lista ? lista.getAttribute('data-hc-ultima') || '' : '';
+    d.querySelector('#hc-dialogo-forza').checked = false;
     ul.textContent = '';
     voci.forEach(function (v) {
       var li = document.createElement('li'), b = document.createElement('b');
       b.textContent = v.getAttribute('data-hc-nome') || '';
       li.appendChild(b);
       var a = v.getAttribute('data-hc-a') || '';
-      li.appendChild(document.createTextNode(': ' + (v.getAttribute('data-hc-da') || '?') + ' → ' + (a || 'nessuna versione più nuova nota, il sito controlla da solo')));
+      // 2.53.1: con l'ultima versione ufficiale nota, un sito senza versione di arrivo ce l'ha già (il server lo esclude).
+      var da = v.getAttribute('data-hc-da') || '?';
+      li.appendChild(document.createTextNode(': ' + (a ? da + ' → ' + a : (ultima ? da + ', già aggiornato: resta fuori' : da + ' → nessuna versione più nuova nota, il sito controlla da solo'))));
       ul.appendChild(li);
     });
     var n = voci.length;
@@ -109,8 +116,10 @@
         li.querySelector('.hc-lr-parola').textContent = r.parola;
         li.querySelector('.hc-lr-motivo').textContent = r.motivo;
         if (r.dopo) { var v = li.querySelector('.hc-lr-ver'); if (v) v.textContent = v.textContent.split('→')[0] + '→ ' + r.dopo; }
+        var fz = li.querySelector('.hc-lr-forza'); if (fz) fz.hidden = !r.forzabile;
       });
       var rip = document.getElementById('hc-riprova'); if (rip) rip.hidden = !j.riprovabili;
+      var ft = document.getElementById('hc-forza-tutti'); if (ft) ft.hidden = !j.forzabili;
       if (j.finito) { sez.setAttribute('data-finito', '1'); document.getElementById('hc-lancio-nota').textContent = 'Finito.'; return; }
       if (Date.now() - inizio < 30 * 60 * 1000) setTimeout(giro, 4000);
       else document.getElementById('hc-lancio-nota').textContent = 'Gli esiti che mancano arrivano con i prossimi rapporti dei siti: ricarica la pagina più tardi.';

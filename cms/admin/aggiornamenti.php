@@ -264,7 +264,7 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
     <?php foreach ($autoStato['registro'] as $r): ?>
     <tr><td style="white-space:nowrap"><?= h(date('d/m/Y H:i', (int)($r['quando'] ?? 0))) ?></td><td><?= h(($r['da'] ?? '') . ' → ' . ($r['a'] ?? '')) ?></td>
       <td><span class="agg-stato <?= ($r['esito'] ?? '') === 'ok' ? 'applicato' : 'fallito' ?>"><?= ($r['esito'] ?? '') === 'ok' ? 'installata' : 'non installata' ?></span></td>
-      <td><?= h(($r['esito'] ?? '') === 'ok' ? (string)($r['controllo'] ?? '') : ($r['motivo'] ?? '') . (!empty($r['tornato']) ? '. Il sito è rimasto com\'era.' : '')) ?></td></tr>
+      <td><?= !empty($r['forzato']) ? '<b>Forzato da Hubble.</b> ' : '' ?><?= h(($r['esito'] ?? '') === 'ok' ? (string)($r['controllo'] ?? '') : ($r['motivo'] ?? '') . (!empty($r['tornato']) ? '. Il sito è rimasto com\'era.' : '')) ?></td></tr>
     <?php endforeach; ?>
     </tbody>
   </table>

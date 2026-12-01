@@ -3,7 +3,8 @@
  * 2.43.0: Hubble (docs-sviluppo/hubble-protocollo.md, manuale tecnico capitolo 58).
  *
  * Lato sito, una sola azione: POST /api/hubble.php?azione=comando, firmata dalla console con il segreto di questo sito
- * (X-Hubble-Sito, X-Hubble-Tempo, X-Hubble-Firma), corpo {"id": 16 esadecimali, "tipo": "aggiorna" | "rapporto"}.
+ * (X-Hubble-Sito, X-Hubble-Tempo, X-Hubble-Firma), corpo {"id": 16 esadecimali, "tipo": "aggiorna" | "rapporto"}; dalla 2.53.1
+ * "forza": true facoltativo per "aggiorna" ("Aggiorna comunque", dentro il corpo firmato).
  * Risposte: 202 {"ok":true} (il lavoro si fa dopo la risposta, se il server lo sa fare, altrimenti al giro quotidiano);
  * 400 corpo o tipo non ammesso; 401 firma o orario; 403 sito sconosciuto o http; 405 non POST; 409 chiamata ripetuta;
  * 410 sito non collegato; 413 corpo oltre 256 KB. Ogni altro tipo di comando: 400. La console non manda mai codice.
@@ -52,7 +53,8 @@ try {
     if (!in_array($j['tipo'] ?? null, HUBBLE_TIPI, true)) $rispondi(400, ['ok' => false, 'errore' => 'tipo di comando non ammesso']);
     if (!is_string($j['id'] ?? null) || !preg_match('/^[0-9a-f]{16}$/D', $j['id'])) $rispondi(400, ['ok' => false, 'errore' => 'id del comando non valido']);
     $c = hubble_cfg();
-    if (hubble_accoda($c, ['id' => $j['id'], 'tipo' => $j['tipo']], 'console')) hubble_salva($c);
+    // 2.53.1: "forza" solo dentro il corpo firmato (controllato sopra da hubble_controlla_arrivo()), solo true.
+    if (hubble_accoda($c, ['id' => $j['id'], 'tipo' => $j['tipo'], 'forza' => ($j['forza'] ?? false) === true], 'console')) hubble_salva($c);
 } catch (Throwable $e) {
     error_log('api/hubble.php: ' . $e->getMessage());
     $rispondi(500, ['ok' => false, 'errore' => 'errore del sito']);

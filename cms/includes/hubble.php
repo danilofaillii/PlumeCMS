@@ -475,13 +475,31 @@ function hubble_manda_rapporto(string $perche, int $giro = 0, bool $puoiAggiorna
     return ['ok' => $ok, 'testo' => $testo];
 }
 
-/** Mette un comando in coda (in $c, da salvare). Falso se non valido, già visto o già in coda. */
+/**
+ * 2.53.1: la firma del campo "forza" di un comando che arriva nella risposta al rapporto (protocollo HUBBLE1, punto 5): la risposta
+ * della console non è firmata come le chiamate, quindi il solo campo che allarga quello che il sito fa porta la sua firma con il
+ * segreto del sito. HMAC-SHA256 di "forza.<id>.<tipo>". Nella chiamata diretta (azione=comando) il campo sta nel corpo, già firmato.
+ */
+function hubble_firma_forza(string $segreto, string $id, string $tipo): string {
+    return 'sha256=' . hash_hmac('sha256', 'forza.' . $id . '.' . $tipo, $segreto);
+}
+
+/**
+ * Mette un comando in coda (in $c, da salvare). Falso se non valido, già visto o già in coda.
+ * 2.53.1: "forza" (solo per "aggiorna") vale se è true e: dalla chiamata diretta ($da 'console', corpo già controllato con la firma da
+ * hubble_controlla_arrivo()), oppure con la sua firma (hubble_firma_forza()) nella risposta al rapporto. Altrimenti si ignora.
+ */
 function hubble_accoda(array &$c, array $cmd, string $da): bool {
     $id = (string)($cmd['id'] ?? ''); $tipo = (string)($cmd['tipo'] ?? '');
     if (!preg_match('/^[0-9a-f]{16}$/D', $id) || !in_array($tipo, HUBBLE_TIPI, true)) return false;
     if (in_array($id, (array)($c['visti'] ?? []), true)) return false;
     foreach ((array)($c['attesa'] ?? []) as $x) if (($x['id'] ?? '') === $id) return false;
-    $c['attesa'][] = ['id' => $id, 'tipo' => $tipo, 'quando' => time(), 'da' => $da];
+    $forza = $tipo === 'aggiorna' && ($cmd['forza'] ?? false) === true;
+    if ($forza && $da !== 'console') {
+        $seg = hubble_segreto($c);
+        $forza = $seg !== '' && is_string($cmd['firma'] ?? null) && hash_equals(hubble_firma_forza($seg, $id, $tipo), $cmd['firma']);
+    }
+    $c['attesa'][] = ['id' => $id, 'tipo' => $tipo, 'quando' => time(), 'da' => $da] + ($forza ? ['forza' => true] : []);
     $c['attesa'] = array_slice($c['attesa'], -20);
     return true;
 }
@@ -499,7 +517,7 @@ function hubble_esegui_attesa(bool $puoiAggiornare): string {
         foreach ((array)(hubble_cfg()['attesa'] ?? []) as $cmd) {
             if (!hubble_collegato()) break;
             if ($cmd['tipo'] === 'aggiorna' && !$puoiAggiornare) { $righe[] = 'aggiorna in attesa del giro'; continue; }
-            [$esito, $testo] = $cmd['tipo'] === 'aggiorna' ? hubble_aggiorna() : ['ok', 'rapporto mandato'];
+            [$esito, $testo] = $cmd['tipo'] === 'aggiorna' ? hubble_aggiorna(!empty($cmd['forza'])) : ['ok', 'rapporto mandato'];
             // Lo stato si rilegge dopo il lavoro: un aggiornamento tornato indietro rimette anche le impostazioni dello snapshot.
             $c = hubble_cfg();
             if (!hubble_collegato($c)) break;
@@ -520,18 +538,22 @@ function hubble_esegui_attesa(bool $puoiAggiornare): string {
     return implode('; ', $righe);
 }
 
-/** Il comando "aggiorna": l'ultima versione ufficiale con il percorso dell'aggiornamento automatico. [esito, testo]. */
-function hubble_aggiorna(): array {
+/**
+ * Il comando "aggiorna": l'ultima versione ufficiale con il percorso dell'aggiornamento automatico. [esito, testo].
+ * 2.53.1: $forza ("Aggiorna comunque" nella console): anche con moduli del sito, con un pacchetto caricato e non applicato e dopo un
+ * tentativo non riuscito (agg_auto_giro()); firma di plumeCMS, copia, controllo dopo e ritorno indietro restano.
+ */
+function hubble_aggiorna(bool $forza = false): array {
     require_once __DIR__ . '/versione-nuova.php';
     require_once __DIR__ . '/giro.php';
     $prima = cms_versione();
     $inizio = time();
     $c = versione_controlla(true);
     if ($c['errore'] !== '') return ['errore', 'non so qual è l\'ultima versione: ' . $c['errore']];
-    $riga = agg_auto_giro('hubble');
+    $riga = agg_auto_giro('hubble', $forza);
     $u = agg_auto_stato()['registro'][0] ?? null;
     if (is_array($u) && (int)($u['quando'] ?? 0) >= $inizio && ($u['origine'] ?? '') === 'hubble') {
-        return [$u['esito'] === 'ok' ? 'ok' : 'errore', ($u['esito'] === 'ok' ? 'aggiornato da ' . $prima . ' alla ' . $u['a'] : 'non aggiornato: ' . $u['motivo']) . '.'];
+        return [$u['esito'] === 'ok' ? 'ok' : 'errore', ($forza ? 'forzato: ' : '') . ($u['esito'] === 'ok' ? 'aggiornato da ' . $prima . ' alla ' . $u['a'] : 'non aggiornato: ' . $u['motivo']) . '.'];
     }
     return ['saltato', rtrim($riga, '.') . '.'];
 }

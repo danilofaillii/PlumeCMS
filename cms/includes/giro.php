@@ -206,27 +206,33 @@ function agg_auto_in_attesa(): bool {
 }
 
 /** Il pezzo del giro: decide se installare adesso. Ritorna una riga che dice cosa ha fatto. */
-function agg_auto_giro(string $da): string {
+function agg_auto_giro(string $da, bool $forza = false): string {
     require_once __DIR__ . '/versione-nuova.php';
+    // 2.53.1: "Aggiorna comunque" di Hubble (richiesta di Danilo, 1 dicembre 2026: "voglio che mi permetti comunque di forzare
+    // l'aggiornamento"). Solo con il comando firmato della console ($da 'hubble' e campo forza nel corpo firmato, hubble_accoda()):
+    // si installa anche con i moduli del sito, con un pacchetto caricato e non applicato (che resta lì, non applicato e non cancellato)
+    // e dopo un tentativo non riuscito della stessa versione. Restano tutti i controlli dell'installazione: firma di plumeCMS
+    // obbligatoria, copia prima, controllo dopo, ritorno indietro da solo (agg_auto_installa()).
+    $forza = $forza && $da === 'hubble';
     // 2.43.0: il comando "aggiorna" di Hubble ('hubble') segue lo stesso percorso, anche con gli automatici spenti e senza guardare
     // l'ora (lo chiede il tecnico a cui il proprietario ha dato il consenso collegando il sito); valgono sito con moduli suoi e
     // "una volta per versione".
     if (!agg_auto_attivo() && $da !== 'hubble') return 'spento.';
-    if (!versione_installabile_qui()) return 'questo sito ha moduli suoi: le versioni nuove si installano dal pannello.';
+    if (!$forza && !versione_installabile_qui()) return 'questo sito ha moduli suoi: le versioni nuove si installano dal pannello.';
     $d = versione_cache()['dati'] ?? null;
     if (!is_array($d) || !version_compare((string)$d['versione'], cms_versione(), '>')) return 'nessuna versione nuova.';
-    if ((string)agg_auto_stato()['fallita'] === (string)$d['versione'] && $da !== 'riprova')
+    if (!$forza && (string)agg_auto_stato()['fallita'] === (string)$d['versione'] && $da !== 'riprova')
         return 'la versione ' . $d['versione'] . ' non si è installata l\'ultima volta: non riprovo da solo (c\'è Riprova in Impostazioni > Aggiornamenti).';
     if ($da !== 'cron' && $da !== 'riprova' && $da !== 'hubble' && (int)date('G') < agg_auto_ora())
         return 'la versione ' . $d['versione'] . ' è disponibile: la installo dalle ore ' . agg_auto_ora() . '.';
-    foreach (agg_lista_pacchetti() as $p) {
+    foreach ($forza ? [] : agg_lista_pacchetti() as $p) {
         if (($p['stato'] ?? '') === 'in_attesa' && ($p['file_zip'] ?? '') !== $d['nome'])
             return 'c\'è un pacchetto caricato e non ancora applicato (' . ($p['nome'] ?? $p['id']) . '): finché resta lì non installo niente da solo.';
     }
     $blocco = @fopen(giro_dir() . '/.auto.lock', 'c');
     if (!$blocco || !flock($blocco, LOCK_EX | LOCK_NB)) { if ($blocco) fclose($blocco); return 'un aggiornamento è già in corso.'; }
     try {
-        return agg_auto_installa($da);
+        return agg_auto_installa($da, $forza);
     } finally {
         flock($blocco, LOCK_UN);
         fclose($blocco);
@@ -234,16 +240,23 @@ function agg_auto_giro(string $da): string {
 }
 
 /** Scarica, applica, controlla dopo; torna indietro se il sito è guasto. Scrive registro ed email. */
-function agg_auto_installa(string $da): string {
+function agg_auto_installa(string $da, bool $forza = false): string {
     $prima = cms_versione();
     $nuova = (string)(versione_cache()['dati']['versione'] ?? '');
     $voce = ['quando' => time(), 'da' => $prima, 'a' => $nuova, 'esito' => 'fallito', 'motivo' => '', 'controllo' => '', 'origine' => $da];
+    if ($forza) $voce['forzato'] = true; // 2.53.1: nel registro del sito resta "Forzato da Hubble" (admin/aggiornamenti.php)
     $tornato = true; // finché il pacchetto non è applicato il sito non cambia
     try {
         $primaDelControllo = agg_auto_controllo_dopo(); // come rispondeva il sito prima: un errore che c'era già non è colpa dell'aggiornamento
         $id = versione_scarica_e_prepara(true); // controlla di nuovo la versione, dimensione e sha256; 2.43.0: solo con la firma di plumeCMS
         $nuova = (string)(versione_cache()['dati']['versione'] ?? $nuova);
         $voce['a'] = $nuova;
+        // 2.53.1: forzando su un sito con moduli suoi, il pacchetto non deve toccare la cartella dei moduli. Quello ufficiale non la
+        // tocca (scrive solo moduli/.gitkeep e mai addon-attivi.json, tools/cms-pacchetto.py), ma lo si controlla qui, prima della copia.
+        if ($forza && ($tocca = agg_auto_tocca_moduli($id)) !== '') {
+            agg_elimina_pacchetto($id);
+            throw new RuntimeException('il pacchetto cambierebbe la cartella dei moduli del sito (' . $tocca . '): non lo installo, neanche forzando');
+        }
         $livello = ob_get_level();
         ob_start();
         $res = agg_applica($id);
@@ -297,6 +310,14 @@ function agg_auto_installa(string $da): string {
     return $voce['esito'] === 'ok'
         ? 'installata la versione ' . $voce['a'] . ' (prima ' . $voce['da'] . '). ' . $voce['controllo'] . '.'
         : 'versione ' . $voce['a'] . ' non installata: ' . $voce['motivo'] . '. ' . (!empty($voce['tornato']) ? 'Il sito è com\'era.' : 'Controlla il registro in Impostazioni > Aggiornamenti.');
+}
+
+/** 2.53.1: il primo file della cartella dei moduli che il pacchetto in coda scriverebbe o toglierebbe ('' se nessuno). */
+function agg_auto_tocca_moduli(string $id): string {
+    $m = agg_leggi_manifest(agg_dir('pacchetti') . '/' . basename($id) . '.zip');
+    $voci = array_merge(array_map(fn($f) => (string)$f['a'], (array)$m['file']), array_map('strval', (array)$m['elimina']));
+    foreach ($voci as $a) if (str_starts_with($a, 'new/moduli/') && $a !== 'new/moduli/.gitkeep') return substr($a, 4);
+    return '';
 }
 
 /**

@@ -5,6 +5,7 @@
  *   /hubble/                       senza accesso: la presentazione (2.45.0); con l'accesso (2.53.0) il Riepilogo con i grafici (includes/riepilogo.php)
  *   /hubble/siti/                  (2.53.0) i siti con i semafori, i filtri, l'aggiornamento in blocco, "Collega un sito" (fino alla 2.52.0 nella home)
  *   /hubble/siti/aggiorna/, /hubble/siti/lancio/<n>/, /hubble/siti/lancio/<n>/riprova/   (2.53.0) l'aggiornamento in blocco
+ *   /hubble/siti/lancio/<n>/forza/   (2.53.1) "Aggiorna comunque" e "Forza i rifiutati", con la seconda conferma
  *   /hubble/cos-e/                 (2.45.0) la presentazione anche per chi è entrato, con "Vai ai tuoi siti" in cima
  *   /hubble/piu-siti/              (2.45.0) "Chiedi più siti" del tecnico: quanti, tipo di lavoro, messaggio, telefono; una richiesta aperta per account
  *                                  (2.46.0) ?quanti=N precompila il numero; nei 30 giorni prima della scadenza dell'ampliamento è una richiesta di rinnovo
@@ -187,6 +188,7 @@ function hc_pagina(string $percorso, array $q): void {
         case $percorso === '/hubble/siti/aggiorna/': hc_pagina_lancia($post); // 2.53.0: l'aggiornamento in blocco
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/$~', $percorso, $m): hc_pagina_lancio_stato((int)$m[1]);
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/riprova/$~', $percorso, $m): hc_pagina_lancio_riprova((int)$m[1], $post);
+        case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/forza/$~', $percorso, $m): hc_pagina_lancio_forza((int)$m[1], $post); // 2.53.1
         case $percorso === '/hubble/piu-siti/': hc_pagina_piu_siti($q, $post); // 2.45.0: "Chiedi più siti"
         case $percorso === '/hubble/registrati/': hc_pagina_registrati($q, $post);
         case $percorso === '/hubble/conferma/': hc_pagina_conferma($q, $post);
@@ -459,7 +461,9 @@ function hc_dettaglio(array $s, bool $proprietario): string {
         $h .= '<p class="hc-sotto">Rapporto del ' . h(hc_data($s['ultimo_rapporto'])) . ' &middot; plumeCMS ' . h($r['versione'] ?: '?') . ' &middot; PHP ' . h($r['php'] ?: '?') . '</p>';
         // Aggiornamenti
         $agg = $r['aggiornamenti']; $u = $agg['ultimo'];
-        $righe = [['Versione installata', $r['versione'] ?: '?'], ['Versione disponibile', $agg['disponibile'] ?: 'nessuna più nuova', $agg['disponibile'] && version_compare($agg['disponibile'], (string)$r['versione'], '>') ? 'attenzione' : ''],
+        // 2.53.1: la versione di arrivo vera (hc_da_aggiornare()), non solo quella che il sito ricordava dal suo controllo quotidiano.
+        $daAgg = hc_da_aggiornare($s);
+        $righe = [['Versione installata', $r['versione'] ?: '?'], ['Versione disponibile', $daAgg !== '' ? $daAgg : 'nessuna più nuova', $daAgg !== '' ? 'attenzione' : ''],
             ['Aggiornamenti automatici', $agg['automatici'] ? 'accesi, dalle ' . $agg['ora'] : 'spenti', $agg['automatici'] ? '' : 'attenzione']];
         if (is_array($u)) $righe[] = ['Ultimo tentativo', ($u['versione'] ?: '?') . ', ' . ($u['esito'] === 'ok' ? 'riuscito' : 'non riuscito') . ($u['quando'] ? ' il ' . date('d/m/Y H:i', $u['quando']) : ''), $u['esito'] === 'ok' ? 'ok' : 'errore'];
         $h .= '<section class="hc-fronte" aria-labelledby="hc-f1"><h2 id="hc-f1">Aggiornamenti</h2>' . hc_numeri($righe) . (is_array($u) && $u['esito'] !== 'ok' && $u['motivo'] !== '' ? '<p class="hc-aiuto">Motivo: ' . h($u['motivo']) . '</p>' : '') . '</section>';
