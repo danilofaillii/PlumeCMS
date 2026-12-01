@@ -33,9 +33,11 @@ module.exports = async function gruppo70({ browser, BASE, DIR, ok }) {
   const semiA = cli('semina-riepilogo', A, 'A'), semiB = cli('semina-riepilogo', B2, 'B');
   const sidA = (semiA || []).map ? semiA.map(x => x.sito_id) : [], sidB = (semiB || []).map ? semiB.map(x => x.sito_id) : [];
   cli('esegui', `UPDATE {p}hc_siti s JOIN {p}hc_account a ON a.id = s.tecnico_id SET s.sito_url = 'http://127.0.0.1:9' WHERE a.email LIKE '%${DOM}'`);
-  // XSS: nome e versione con codice (scritti a mano nel database: dal rapporto la versione non passerebbe), su un sito da sistemare e da aggiornare.
+  // XSS: nome e versione con codice (scritti a mano nel database: dal rapporto la versione non passerebbe; la colonna tiene 20 caratteri),
+  // su un sito da sistemare e da aggiornare.
   const X = '<img src=x onerror="window.__hc70=1"><script>window.__hc70=2</script>';
-  cli('esegui', `UPDATE {p}hc_siti SET nome = 'Studio ${X.replace(/'/g, "''")}', versione = '2.51.0"><svg onload=window.__hc70=3>' WHERE sito_id = '${sidA[0]}'`);
+  cli('esegui', `UPDATE {p}hc_siti SET nome = 'Studio ${X.replace(/'/g, "''")}', versione = '"><svg/onload=1>' WHERE sito_id = '${sidA[0]}'`);
+  ok('2.53.0 Hubble: (preparazione) il nome e la versione con codice sono nel database', /onerror/.test(String(cli('uno', `SELECT CONCAT(nome, versione) FROM {p}hc_siti WHERE sito_id = '${sidA[0]}'`))));
   cli('esegui', `INSERT INTO {p}hc_accessi (account_id, sito, creato) SELECT a.id, s.id, NOW() FROM {p}hc_account a JOIN {p}hc_siti s WHERE a.email = '${C}' AND s.sito_id IN ('${sidA[0]}', '${sidA[2]}')`);
   const lanciDi = e => parseInt(String(cli('uno', `SELECT COUNT(*) FROM {p}hc_lanci WHERE account_id = ${idDi(e)}`)), 10);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -142,7 +144,7 @@ module.exports = async function gruppo70({ browser, BASE, DIR, ok }) {
   }
   await a.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
   const gv = await a.p.locator('#hc-g-versioni').innerHTML();
-  ok('2.53.0 Hubble: la versione con codice nel grafico delle versioni è testo', !/<svg[^>]*onload/i.test(gv) && /svg onload/.test(await a.p.locator('#hc-g-versioni').innerText()), gv.slice(0, 200));
+  ok('2.53.0 Hubble: la versione con codice nel grafico delle versioni è testo', !/<svg[^>]*onload/i.test(gv) && /svg\/onload/.test(await a.p.locator('#hc-g-versioni').innerText()), gv.slice(0, 200));
   await a.p.goto(BASE + '/hubble/siti/?f=rossi', { waitUntil: 'networkidle' });
   await a.p.check(`.hc-sel input[value="${sidA[0]}"]`);
   await a.p.click('#hc-agg-sel');
