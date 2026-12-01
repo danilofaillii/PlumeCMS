@@ -211,6 +211,8 @@ const pulisciStato = () => cli('scrivi', 'aggiornamento_auto_stato', JSON.string
     s.ok('nessuna eccezione nella prova', false, ex.stack || String(ex));
   } finally {
     await br.close();
+    // Scollega (la console finta è ancora accesa): così la prova si può rifare sullo stesso sito.
+    try { codice(`require_once '${CMS}/includes/hubble.php'; return hubble_scollega('prova');`); } catch (e) {}
     if (finto) finto.kill(); if (console_) console_.kill(); smtp.kill();
     fs.rmSync(MOD, { recursive: true, force: true });
     await scriviCfg(BASE_CFG);
