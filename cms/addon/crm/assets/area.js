@@ -128,6 +128,32 @@
     window.addEventListener('popstate', function () { if (/[?&](giorno|mese)=/.test(location.search) || /\/calendario\/$/.test(location.pathname)) apri(location.href, false); });
   }
 
+  // 2.56.0: la guida. La ricerca filtra le schede mentre si scrive (senza JavaScript la fa il server con il pulsante Cerca);
+  // "Stampa la scheda" apre la stampa del browser (il foglio la tiene in una pagina A4).
+  var cerca = document.querySelector('input[data-cg-cerca]');
+  if (cerca) {
+    var norma = function (t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); };
+    var conta = document.getElementById('cg-conta'), nessuna = document.querySelector('[data-cg-nessuna]');
+    var tutte = conta ? conta.getAttribute('data-cg-tutte') : '';
+    var filtra = function () {
+      var parole = norma(cerca.value).split(' ').filter(Boolean), n = 0;
+      document.querySelectorAll('[data-cg-testo]').forEach(function (li) {
+        var t = ' ' + li.getAttribute('data-cg-testo');
+        var si = parole.every(function (p) { return t.indexOf(p) !== -1; });
+        li.hidden = !si; if (si) n++;
+      });
+      document.querySelectorAll('[data-cg-gruppo]').forEach(function (g) { g.hidden = !g.querySelector('[data-cg-testo]:not([hidden])'); });
+      if (conta) conta.textContent = parole.length ? n + ' schede su ' + tutte + ' per «' + cerca.value.trim() + '»' : tutte + ' schede';
+      if (nessuna) { nessuna.hidden = n > 0; var w = nessuna.querySelector('[data-cg-parola]'); if (w) w.textContent = cerca.value.trim(); }
+    };
+    var attesa = null;
+    cerca.addEventListener('input', function () { clearTimeout(attesa); attesa = setTimeout(filtra, 120); });
+  }
+  document.querySelectorAll('[data-cg-stampa]').forEach(function (b) {
+    b.hidden = false;
+    b.addEventListener('click', function () { window.print(); });
+  });
+
   // Il service worker (solo su https o in locale: i browser lo vogliono così).
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
     window.addEventListener('load', function () { navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(function () {}); });

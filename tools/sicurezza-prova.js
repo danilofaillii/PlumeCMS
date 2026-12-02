@@ -4160,6 +4160,14 @@ echo json_encode($o);
     await require('../prove/attacchi-crm-255.js')({ browser, BASE, DIR, ok });
   } else console.log('--  2.55.0, aspetti e calendario dell\'area: saltato (serve CMS_DIR con il CRM della 2.55.0)');
 
+  // === 74. (2.56.0) La Guida dell'area dei commerciali (/crm/guida/): senza sessione, con cookie inventati o con la sessione del
+  //          pannello; nomi di scheda cattivi (percorsi, .., script, maiuscole, chiavi del file dei testi); la ricerca con HTML e testi
+  //          enormi; il "?" con un indirizzo cattivo; POST senza gettone; i file dei testi e dei punti; l'area spenta.
+  //          Le prove stanno in prove/attacchi-crm-256.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'includes', 'area-guida.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-crm-256.js'))) {
+    await require('../prove/attacchi-crm-256.js')({ browser, BASE, DIR, ok });
+  } else console.log('--  2.56.0, la guida dell\'area: saltato (serve CMS_DIR con il CRM della 2.56.0)');
+
 
   // === pulizia: elimina il redattore di prova
   {

@@ -9564,3 +9564,79 @@ invisibile, copre tutta la carta.
 
 **Non provato**: iPhone e Android veri (in particolare la tavolozza dei campi data con gli aspetti scuri), Safari e Firefox, un lettore di
 schermo vero sulla griglia del mese, i caratteri di sistema che sostituiscono quelli dei disegni su Windows e macOS (provati su Linux).
+
+### 61.25 La 2.56.0: la Guida a schede dell'area (/crm/guida/)
+
+Richiesta di Danilo (2 dicembre 2026): "Per il crm voglio che crei un manuale a parte fatto solo di infografiche super efficaci che
+facciano capire immediatamente cosa fare per fare le attività. Dovranno essere delle schede singole con tutte le info necessarie a fare
+un'attività. Produci tutte quelle necessarie per poter lavorare." Poi: solo dentro `/crm/` (non nello zip dei documenti, non nel Download,
+non nel sito di plumeCMS: con plumeCMS i documenti restano due). Manifesto dell'addon a 1.6.0. Nessuna tabella, nessuna query.
+
+**File.** `addon/crm/includes/area-guida.php` (le pagine), `addon/crm/includes/guida-dati.php` (tutti i testi: gruppi, icone, schede, la
+mappa pagina -> scheda), `addon/crm/includes/guida-punti.json` (dove sta il punto da toccare in ogni foto), `addon/crm/assets/guida/*.jpg`
+(60 schermate, circa 1,5 MB), il blocco "La guida" in fondo ad `area.css`, la ricerca e il pulsante Stampa in `area.js`. Lo script
+`tools/guida-crm-schermate.js` (mai nello zip) rifà foto e punti: quando l'area cambia basta rilanciarlo.
+
+**Instradamento.** In `crm_area_pagina()` (`area.php:450-451`), dopo `crm_area_richiedi()`: `/crm/guida/` va a `crm_guida_indice()`
+(`area-guida.php:94`), `/crm/guida/<nome>/` con `<nome>` di `[a-z0-9-]{1,40}` a `crm_guida_scheda()` (`:124`), che risponde con il 404
+dell'area se il nome non è una chiave di `schede` (`crm_guida_scheda_dati()`, `:29`: così `gruppi`, `icone`, `pagine` non sono schede).
+Senza sessione si va all'accesso come per ogni pagina dell'area; con l'area spenta l'indirizzo non risponde (404 del sito). Un POST passa
+dal controllo del gettone di sempre e mostra la pagina (la guida non ha azioni).
+
+**I testi** (`guida-dati.php`). Una scheda: `gruppo` (sei: primi, giornata, contatti, trattative, preventivi, account), `icona` (un
+disegno a linee 24 x 24 di `icone`), `titolo` (il risultato: "Segnare un'attività come fatta"), `breve` (la riga dell'indice), `dove` (il
+percorso del menu, una voce per elemento), `parole` (in più per la ricerca), `passi` (da 2 a 5: `testo` all'imperativo con `foto` e
+`punto`, oppure `disegno`), `dopo`, `problemi` (1-2 coppie causa e rimedio), `collegate`. Nei testi `*parola*` diventa grassetto e
+`{indirizzo}` l'indirizzo dell'area (`crm_guida_testo()`, `:35`: prima `h()` su tutto, poi le due sostituzioni). Trenta schede; l'elenco
+è nel CHANGELOG. **Scelte**: solo funzioni che l'area ha davvero (per esempio niente "aggiungere un'azienda": nell'area non si può); in
+più rispetto all'elenco della richiesta, "Le attività nel calendario del telefono" (il link personale), "Scrivere una nota o registrare
+una chiamata", "Registrare il consenso", "Aprire una trattativa", perché sono nell'area e servono ogni giorno; "Il mio accesso" è diviso in
+"Cambiare la password" e "Uscire da tutti gli altri dispositivi" (l'area non elenca le sessioni una per una: c'è solo "Esci da tutti").
+
+**La scheda** (`crm_guida_scheda()`): testata con l'icona, l'occhiello del gruppo e il titolo; "Dove" con le voci separate da `›`;
+`ol.cg-passi` con il numero grande (`.cg-passo-n`) e il testo, sotto la figura (`crm_guida_figura()`, `:161`): l'immagine con
+`width`/`height` (niente salti), `alt` "Schermata del CRM: <testo del passo>", e sopra un riquadro `.cg-punto` posizionato in
+percentuale (`left`, `top`, `width`, `height` in `style`: la CSP dell'area ammette gli stili in linea, non gli script) con il numero del
+passo. Il numero sta fuori dal riquadro dove c'è posto: a sinistra se il riquadro comincia oltre il 13% della foto, altrimenti a destra,
+altrimenti sopra, altrimenti dentro (classi `cg-n-sinistra|destra|sopra|dentro`), così non copre il pulsante indicato. Un passo con
+`disegno` ha un SVG in linea (`crm_guida_disegno()`, `:183`: Condividi e "Aggiungi alla schermata Home" di Safari, i tre puntini e
+"Installa app" di Chrome, l'email con il link), con `role="img"` e `aria-label`, colori dalle variabili. Poi "Cosa vedi dopo"
+(`.cg-dopo`, i colori del successo), "Se non funziona" (`.cg-problemi`, quelli dell'attenzione), le schede collegate e "Stampa la scheda"
+(nascosto senza JavaScript). Una foto che manca (file o punti) toglie solo la figura: la prova lo segnala.
+
+**L'indice** (`crm_guida_indice()`): i gruppi con il titolo in una fascia e le tessere (icona, titolo, riga breve). La ricerca: senza
+JavaScript un GET `?cerca=` filtrato dal server (`crm_guida_trova()`, `:62`: tutte le parole, minuscole e senza accenti, in titolo, riga,
+parole, gruppo, Dove e passi); con JavaScript `area.js` filtra mentre si scrive sull'attributo `data-cg-testo` (lo stesso testo
+normalizzato) e nasconde i gruppi vuoti; il conteggio è in `#cg-conta` (`role="status"`), il vuoto in `#cg-nessuna` con la parola e i
+suggerimenti.
+
+**Il "?"** (`crm_area_guida_qui()`, `:84`): in testata, prima del nome, in ogni pagina dell'area per chi è entrato (`crm_area_html()`,
+`area.php:277`), 44 x 44 px, `aria-label` "Guida: come si fa (<titolo della scheda>)". La scheda la sceglie `crm_guida_per_percorso()`
+(`:77`) con la tabella `pagine` di `guida-dati.php` sul percorso più la query (la settimana è `calendario/?d=`); sulla guida porta
+all'indice con `aria-current`. Link alla guida anche in Il mio accesso (`#ca-guida-link`), in fondo a Oggi e nel benvenuto.
+
+**Aspetti e stampa.** Il blocco della guida in `area.css` usa solo le variabili dei cinque aspetti. In `@media print` una tavolozza
+chiara per tutti (i browser non stampano i fondi scuri: un aspetto scuro uscirebbe con il testo chiaro sul bianco), testata, menu,
+briciole, collegate e pulsanti nascosti, i passi su tre colonne con le immagini alte al massimo 56 mm, `@page` A4 con 10 mm di margine:
+ogni scheda sta in un foglio (provato con il PDF di Chromium, una pagina per scheda).
+
+**Le schermate** (`tools/guida-crm-schermate.js <base> <cartella del CMS> [qualità]`): su un sito col kit e il CRM acceso semina uno
+studio d'esempio (Studio Rossi, il commerciale Marco Bianchi, cinque clienti con indirizzi `.example`, attività, trattative, una risposta
+arrivata, un contatto sul sito adesso con le Statistiche accese, un secondo commerciale con il secondo fattore per la foto del codice),
+entra come Marco al telefono (390 x 844, scala 1,5, aspetto Agenda di partenza) ed esegue i passi veri (crea davvero due preventivi e una
+revisione, il link del calendario; apre i riquadri "Altro"). Per ogni foto porta al centro il primo elemento, ritaglia una fascia larga
+390 px e alta 320-440 px intorno agli elementi indicati, salva un JPEG di qualità 60 e i riquadri (con 4 px di margine) in percentuale;
+si ferma se un elemento non si vede o resta fuori. Nelle foto l'indirizzo della prova diventa `https://www.studiorossi.example/crm/`.
+
+### 61.26 Prove della 2.56.0
+
+| Prova | Risultato |
+|---|---|
+| `prove/prova-crm-256.js`: senza accesso (indice, scheda, ricerca: all'accesso, nessun "?"), area spenta (404 anche entrati); l'indice con una tessera per scheda e i sei gruppi, la ricerca mentre si scrive (conteggio, gruppi vuoti nascosti, senza accenti, nessun risultato con i suggerimenti) e dal server senza JavaScript; ogni scheda (titolo, Dove, 2-5 passi, ogni passo con la sua figura, immagini caricate, il punto dentro l'immagine con il numero del passo, alt, Cosa vedi dopo, Se non funziona, collegate vere, niente scorrimento di lato a 390); nessuna 404; il "?" di quindici pagine verso la scheda giusta, 44 px; i cinque aspetti a 390 e 1280 px (contrasto 4,5 e 3, bersagli di 44 px); la stampa (PDF A4 di Chromium: una pagina per ognuna delle trenta schede, senza testata, menu e pulsanti); nomi di scheda cattivi e la ricerca con uno script | 44 su 44 in radice, in cartella e su un sito 2.55.0 con il CRM e i dati aggiornato dal pannello (`prova-aggiornamento.js` 13 su 13, dati uguali prima e dopo, area accesa, aspetto dell'utente tenuto, 60 foto e i punti arrivati) |
+| attacchi, gruppo 74 (`prove/attacchi-crm-256.js`) | 45 su 45; batteria intera 1093 su 1093 |
+| prove di prima | `prova-crm-255.js` 94, `prova-crm-254.js` 109 su siti nuovi; installazione 38 su 38 in radice e in cartella; sito di plumeCMS 197 su 197; PDF del manuale d'uso 15467 KB |
+
+Schermate: `tools/guida-crm-schermate.js` su un sito col kit Attività appena installato: 60 foto, 1515 KB; zip completo 4220 KB (era 3055).
+
+**Non provato**: iPhone e Android veri (in particolare i passi di Safari e Chrome, che nella guida sono disegni e non schermate), la stampa
+da Safari e Firefox e su carta, un lettore di schermo vero sulle schede.

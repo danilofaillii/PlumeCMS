@@ -186,7 +186,7 @@ function crm_area_oggi(array $u): never {
         }
         $c .= '</ul>';
     }
-    $c .= '</section><p class="ca-sotto"><a href="' . h(crm_area_url('benvenuto/')) . '">Come metterla sul telefono, come un\'app</a></p>';
+    $c .= '</section><p class="ca-sotto"><a href="' . h(crm_area_url('guida/')) . '">La guida: come si fa ogni cosa</a> &middot; <a href="' . h(crm_area_url('benvenuto/')) . '">Come metterla sul telefono, come un\'app</a></p>';
     crm_area_html('Oggi', $c, 200, 'oggi', $u);
 }
 
@@ -232,7 +232,8 @@ function crm_area_benvenuto(array $u): never {
         . '<h3 class="ca-sottotitolo">Con un telefono Android (Chrome)</h3><ol class="ca-passi"><li>Apri questo indirizzo con <b>Chrome</b>.</li><li>Tocca i <b>tre puntini</b> in alto a destra.</li><li>Tocca <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).</li><li>Conferma con <b>Installa</b>: l\'icona compare fra le app.</li></ol>'
         . '<p class="ca-aiuto">Il telefono tiene in memoria solo la grafica, mai i dati dei clienti: senza rete il CRM ti dice che manca la connessione.</p></section>'
         . '<section class="ca-riquadro"><h2>La giornata tipo</h2><ol class="ca-passi"><li>Apri <b>Oggi</b>: le attività di oggi e quelle scadute, le risposte arrivate e le trattative da seguire.</li><li>Da un\'attività tocca il nome del contatto: chiami, scrivi su WhatsApp o mandi un\'email.</li><li>Finito, tocca <b>Fatto</b> (o <b>A domani</b> se va rimandata).</li><li>In <b>Trattative</b> sposti la trattativa nella fase giusta; da lì prepari e mandi il <b>preventivo</b>.</li></ol>'
-        . '<p class="ca-azioni"><a class="ca-btn" href="' . h(crm_area_url()) . '">Vai a Oggi</a></p></section>';
+        . '<p>Per ogni cosa da fare c\'è una scheda con i passi e le schermate: la apri con il pulsante <b>?</b> in alto, in ogni pagina.</p>'
+        . '<p class="ca-azioni"><a class="ca-btn" href="' . h(crm_area_url()) . '">Vai a Oggi</a> <a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('guida/')) . '">Apri la guida</a></p></section>';
     crm_area_html('Benvenuto', $c, 200, '', $u);
 }
 
@@ -941,6 +942,7 @@ function crm_area_accesso(array $u, bool $post): never {
     }
     $c .= '</section><section class="ca-riquadro"><h2>Gli altri dispositivi</h2><p>Hai perso il telefono, o sei entrato da un computer non tuo? Chiudi tutte le altre sessioni (questa resta aperta).</p>'
         . crm_area_pulsante('esci_tutti', 'Esci da tutti gli altri dispositivi', [], 'ca-btn ca-btn-secondario', $qui, 'data-ca-conferma="Chiudere tutte le altre sessioni?"') . '</section>'
+        . '<section class="ca-riquadro" id="ca-guida-link"><h2>La guida</h2><p>Una scheda per ogni cosa da fare nel CRM, con i passi e le schermate. In ogni pagina la apri anche con il pulsante <b>?</b> in alto.</p><p><a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('guida/')) . '">Apri la guida</a></p></section>'
         . '<p class="ca-sotto"><a href="' . h(crm_area_url('benvenuto/')) . '">Come metterla sul telefono</a></p>';
     crm_area_html('Il mio accesso', $c, 200, 'accesso', $u);
 }

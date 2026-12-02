@@ -14,6 +14,8 @@
  * 2.54.0: l'area dei commerciali fuori dal pannello, /crm/ del sito (includes/area.php, includes/area-pagine.php): stesse funzioni
  * e stesse regole del CRM, accesso suo con gli utenti del CMS, pensata per il telefono e installabile come un'app. Con l'area
  * accesa il Commerciale che apre il pannello va all'area (filtro pannello_fuori del nucleo).
+ * 2.56.0: la Guida dell'area, /crm/guida/ (includes/area-guida.php, testi in includes/guida-dati.php, schermate in assets/guida/,
+ * punti in includes/guida-punti.json scritti da tools/guida-crm-schermate.js) e il pulsante "?" della testata.
  */
 $crm = __DIR__ . '/includes/crm.php';
 $ag = __DIR__ . '/includes/agganci.php';
@@ -30,8 +32,8 @@ $conAgenda = function_exists('cms_addon_attivi') && in_array('prenotazioni', cms
 $urlCal = $conAgenda ? 'addon-pagina.php?a=prenotazioni&p=agenda' : $pag('calendario');
 return [
     'etichetta' => 'CRM',
-    'versione' => '1.5.0',
-    'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia, un calendario delle attività (con Prenotazioni acceso, la sua Agenda), chi dei contatti è sul sito adesso (con le Statistiche accese) e preventivi che il cliente accetta online. I commerciali lavorano da un\'area loro, fuori dal pannello, all\'indirizzo /crm/ del sito: pensata per il telefono, si installa come un\'app. Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
+    'versione' => '1.6.0',
+    'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia, un calendario delle attività (con Prenotazioni acceso, la sua Agenda), chi dei contatti è sul sito adesso (con le Statistiche accese) e preventivi che il cliente accetta online. I commerciali lavorano da un\'area loro, fuori dal pannello, all\'indirizzo /crm/ del sito: pensata per il telefono, si installa come un\'app, con una guida a schede (i passi con le schermate) per ogni cosa da fare. Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
     'installa' => function () use ($crm) { require_once $crm; return crm_crea_tabelle(); },
     'pannello' => [
         'oggi' => __DIR__ . '/includes/admin-oggi.php',
