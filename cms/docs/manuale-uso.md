@@ -7528,6 +7528,8 @@ stanno tutte affiancate, una colonna per fase.
 2. **Da fare oggi**.
 
 **Da sapere.**
+- I commerciali hanno la loro guida dentro l'area: il pulsante **?** in alto, in ogni pagina, apre una scheda con i passi e le schermate
+  per quello che si fa lì; tutte le schede (trenta, con la ricerca) stanno all'indirizzo /crm/guida/ e si stampano su un foglio A4.
 - L'area non si trova sui motori di ricerca e non è nella mappa del sito.
 - L'amministratore usa il CRM nel pannello come sempre; può entrare anche nell'area, con lo stesso nome utente e la stessa password
   (e il secondo fattore, se è obbligatorio per gli amministratori deve averlo già attivato nel pannello).

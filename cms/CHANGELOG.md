@@ -2,6 +2,32 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.56.0 (2 dicembre 2026) - La guida a schede nell'area dei commerciali
+
+Richiesta di Danilo: "Per il crm voglio che crei un manuale a parte fatto solo di infografiche super efficaci che facciano capire
+immediatamente cosa fare per fare le attività. Dovranno essere delle schede singole con tutte le info necessarie a fare un'attività.
+Produci tutte quelle necessarie per poter lavorare." Solo dentro l'area /crm/: non è un documento in più nello zip, nel Download o nel
+sito di plumeCMS.
+
+- **La Guida, all'indirizzo /crm/guida/ dell'area.** Trenta schede, una per ogni cosa da fare, raggruppate in Primi passi (entrare,
+  uscire, il codice del telefono, la password dimenticata, il CRM sulla schermata Home di un iPhone e di un Android, la grafica), La
+  giornata (la pagina Oggi, Fatto con l'esito, rimandare, aggiungere un'attività, il calendario, la settimana, le attività nel
+  calendario del telefono), Contatti (chiamare, WhatsApp ed email, cercare, la scheda e la cronologia, il contatto nuovo, note e
+  chiamate, leggere una risposta, chi è sul sito adesso, il consenso alla newsletter), Trattative (spostare di fase, vinta o persa,
+  aprirne una), Preventivi (crearlo, mandarlo e sapere se l'ha aperto o accettato, la revisione) e Il tuo accesso (cambiare la password,
+  uscire dagli altri dispositivi). L'indice ha tessere grandi e la ricerca per parole (anche senza accenti); con una ricerca vuota dice
+  cosa provare.
+- **Ogni scheda si capisce in pochi secondi**: il risultato nel titolo, dove si trova nel menu, da due a cinque passi numerati grandi,
+  ognuno con la schermata vera dell'area ritagliata e il punto da toccare segnato da un riquadro con il numero del passo; poi "Cosa vedi
+  dopo" (il segno che è andata bene), "Se non funziona" (le cause più comuni con la soluzione) e le schede collegate. Per i passi che
+  succedono nel telefono (il pulsante Condividi di Safari, i tre puntini di Chrome, l'email con il link) c'è un disegno.
+- **Il pulsante "?" in alto, in ogni pagina dell'area**, apre la scheda di quella pagina (in Attività "Segnare un'attività come fatta",
+  in un preventivo "Mandare il preventivo...", e così via). La guida si apre anche da Il mio accesso e dal fondo di Oggi.
+- Le schede seguono l'aspetto scelto da ogni commerciale (i cinque aspetti della 2.55.0) e **si stampano su un foglio A4** con il
+  pulsante "Stampa la scheda", in chiaro anche con gli aspetti scuri.
+- La guida si apre solo a chi è entrato nell'area e solo con l'area accesa; non legge dati dei clienti e le schermate usano dati
+  d'esempio (Studio Rossi e i suoi clienti).
+
 ## 2.55.0 (2 dicembre 2026) - Cinque aspetti e il calendario nell'area dei commerciali
 
 Richiesta di Danilo: "Procedi inserendo tutte le grafiche. Per default metti l'agenda a contrasto, ma permetti a ogni utente di
