@@ -120,7 +120,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.55.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.56.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -181,6 +181,22 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 
 ## Stato al 31 ottobre 2026
 
+Fatto: plumeCMS 2.56.0 (2 dicembre, 17:14-20:10): **la Guida a schede dell'area dei commerciali** (Danilo: "un manuale a parte fatto solo di
+infografiche super efficaci... schede singole con tutte le info necessarie a fare un'attività"; poi "Solo dentro dominio.xx/crm": non è un terzo
+documento, niente zip dei documenti, Download o sito). Agente nella worktree agent-a5ad7bb3673db482d, ramo `v256` (17:14-18:05), unito da me con un merge.
+`/crm/guida/` (indice a tessere in 6 gruppi con ricerca, anche senza JavaScript con `?cerca=`) e `/crm/guida/<scheda>/` (`[a-z0-9-]{1,40}`, chiave vera):
+30 schede con 2-5 passi, schermata vera ritagliata e il punto da toccare numerato in percentuale, Cosa vedi dopo, Se non funziona, collegate, Stampa
+su A4; segue i cinque aspetti. Pulsante "?" nella testata di ogni pagina verso la scheda della pagina (mappa in `guida-dati.php`). File:
+`addon/crm/includes/area-guida.php`, `guida-dati.php` (testi), `guida-punti.json` (punti), `assets/guida/*.jpg` (60 foto, 1515 KB), script
+`tools/guida-crm-schermate.js <base> <cms> [qualità]` (esegue i passi su un sito col kit, 390 px, Agenda): **quando l'area cambia si rilancia** e si
+ricontrolla il testo della scheda. Passi nel browser del telefono (Safari, Chrome, email) disegnati in SVG. Zip 4220 KB. Tecnico 61.25-61.26, manuale d'uso
+44 una riga, `prove/prova-crm-256.js` 44, gruppo 74 (45). Prove dell'agente: 256 44/44 radice, cartella e aggiornato, aggiornamento 2.55.0 13/13, 255
+94/94, 254 109/109, install 38/38, sito 197/197, attacchi 1093/1093. Mie (`$S/v50/b.sh`, poi `r.sh`, `r2.sh`, `r3.sh`, `r4.sh`, 18:06-20:09: **il
+contenitore si è riavviato quattro volte, circa ogni 20 minuti**): install 38/38, crm 116/105/115, 254 109/109, 255 94/94, 256 44/44, tela 5/5, hubble sito
+70/70 (su un sito nuovo: sullo stesso sito del giro interrotto un dato doppio della prova), pacchetto unico su 2.55.0 199/199; **attacchi miei non
+finiti** (interrotti due volte dai riavvii): vale il giro dell'agente sullo stesso codice. PDF 15467 KB. **Non provato**: iPhone e Android veri (passi di
+Safari e Chrome), stampa da Safari e Firefox e su carta, lettore di schermo. Regola nuova di Danilo nella stessa sera: lo zip si manda sempre senza che lo chieda.
+
 Fatto: plumeCMS 2.55.0 (2 dicembre, 16:02-17:35): **cinque grafiche dell'area dei commerciali e calendario** (Danilo, dalle 5 proposte
 `https://claude.ai/artifact/MjAZ6ceaUtjcY92QDmnbTk`: "Procedi inserendo tutte le grafiche. Per default metti l'agenda a contrasto, ma permetti a ogni
 utente di impostare come default quella che preferiscono. Aggiungi un calendario"). Agente nella worktree agent-a6df5b737de59c5c7, ramo `v255`
@@ -194,7 +210,7 @@ gruppo 73 (46). Prove dell'agente: crm 255 94/94 radice, cartella e aggiornato, 
 1048/1048, aggiornamento 2.54.0 13/13, sito 196/196. Mie (`$S/v49/b.sh`, 17:13-17:31): install 38/38, crm 116/105/115, 254 109/109, 255 94/94, tela 5/5,
 hubble sito 70/70, pacchetto unico su 2.54.0 198/198, attacchi 1048/1048, zero fatali. PDF 15465 KB su 16384. **Non provato**: iPhone e Android veri,
 Safari e Firefox, lettore di schermo sul mese, caratteri di sistema su Windows e macOS. Visto e non corretto: in Agenda alcuni bordi in `#111111`
-invece che con la variabile. In corso la 2.56.0: Guida a schede dentro `/crm/guida/` (Danilo: solo dentro l'area, non nei documenti).
+invece che con la variabile.
 
 Fatto: plumeCMS 2.54.0 (2 dicembre, 13:50-15:28): **l'area dei commerciali fuori dal pannello** (Danilo: "Voglio che il crm sia raggiungibile
 anche al di fuori del backend. Deve poter essere gestito dai commerciali, che non dovranno entrare per gestire le proprie attività"). Agente nella
