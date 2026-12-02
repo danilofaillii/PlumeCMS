@@ -169,7 +169,8 @@ function crm_guida_figura(array $p, int $n): string {
     if (is_array($pt) && count($pt) === 4) {
         [$x, $y, $l, $a] = array_map(fn($v) => max(0.0, min(100.0, (float)$v)), $pt);
         $l = min($l, 100 - $x); $a = min($a, 100 - $y);
-        $cl = 'cg-punto' . ($x < 9 ? ' cg-n-destra' : '') . ($y < 12 ? ' cg-n-sotto' : '');
+        // Il numero accanto al riquadro, fuori, dove c'è posto (a sinistra, poi a destra), così non copre quello che indica.
+        $cl = 'cg-punto ' . ($x >= 13 ? 'cg-n-sinistra' : (100 - $x - $l >= 13 ? 'cg-n-destra' : ($y >= 10 ? 'cg-n-sopra' : 'cg-n-dentro')));
         $h .= '<span class="' . $cl . '" style="left:' . round($x, 2) . '%;top:' . round($y, 2) . '%;width:' . round($l, 2) . '%;height:' . round($a, 2) . '%" aria-hidden="true" data-cg-punto="' . $n . '"><span class="cg-punto-n">' . $n . '</span></span>';
     }
     return $h . '</span></figure>';
@@ -190,10 +191,10 @@ function crm_guida_disegno(string $k, int $n): string {
                 . '<circle class="cg-svg-n" cx="196" cy="146" r="13"/><text class="cg-svg-n-t" x="196" y="151" text-anchor="middle">' . $n . '</text>', 'Disegno: il pulsante Condividi di Safari, il quadrato con la freccia verso l\'alto, in basso al centro');
         case 'aggiungi-home':
             return $tel('<g class="cg-svg-linea"><rect x="30" y="30" width="260" height="34" rx="8"/><rect x="30" y="118" width="260" height="34" rx="8"/></g><text class="cg-svg-piccolo" x="46" y="52">Copia</text><text class="cg-svg-piccolo" x="46" y="140">Aggiungi ai preferiti</text>'
-                . '<g class="cg-svg-evid"><rect x="30" y="74" width="260" height="34" rx="8"/></g><text class="cg-svg-forte" x="46" y="96">Aggiungi alla schermata Home</text><g class="cg-svg-linea"><path d="M262 82v18 M253 91h18"/></g>'
+                . '<g class="cg-svg-evid"><rect x="30" y="74" width="260" height="34" rx="8"/></g><text class="cg-svg-forte" x="44" y="96">Aggiungi alla schermata Home</text><g class="cg-svg-linea"><path d="M278 84v14 M271 91h14"/></g>'
                 . '<circle class="cg-svg-n" cx="30" cy="74" r="13"/><text class="cg-svg-n-t" x="30" y="79" text-anchor="middle">' . $n . '</text>', 'Disegno: la voce Aggiungi alla schermata Home nel menu di Condividi');
         case 'aggiungi':
-            return $tel('<rect class="cg-svg-barra" x="1" y="1" width="318" height="48" rx="0"/><text class="cg-svg-piccolo" x="22" y="31">Annulla</text><text class="cg-svg-forte" x="160" y="31" text-anchor="middle">Aggiungi a Home</text>'
+            return $tel('<rect class="cg-svg-barra" x="1" y="1" width="318" height="48" rx="0"/><text class="cg-svg-piccolo" x="22" y="31">Annulla</text><text class="cg-svg-forte" x="140" y="31" text-anchor="middle">Aggiungi a Home</text>'
                 . '<g class="cg-svg-evid"><rect x="234" y="10" width="72" height="30" rx="8"/></g><text class="cg-svg-forte" x="270" y="31" text-anchor="middle">Aggiungi</text>'
                 . '<g class="cg-svg-linea"><rect x="30" y="74" width="56" height="56" rx="14"/></g><text class="cg-svg-piccolo" x="102" y="100">CRM</text><text class="cg-svg-piccolo" x="102" y="122">l\'icona del CRM</text>'
                 . '<circle class="cg-svg-n" cx="234" cy="40" r="13"/><text class="cg-svg-n-t" x="234" y="45" text-anchor="middle">' . $n . '</text>', 'Disegno: il pulsante Aggiungi in alto a destra');
