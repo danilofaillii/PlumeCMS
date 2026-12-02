@@ -103,3 +103,8 @@ function crm_ritorno_sicuro($v, string $altrimenti): string {
     $s = is_string($v) ? $v : '';
     return preg_match('~^addon-pagina\.php\?a=crm&p=[a-z]+(&[A-Za-z0-9_=&%.-]*)?$~', $s) ? $s : $altrimenti;
 }
+
+/** 2.54.0: l'indirizzo intero dell'area dei commerciali fuori dal pannello (lo stesso di crm_area_indirizzo() di area.php). */
+function crm_area_indirizzo_pannello(): string {
+    return rtrim((string)cms_url_sito(), '/') . '/crm/';
+}

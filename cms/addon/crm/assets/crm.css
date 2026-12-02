@@ -176,3 +176,8 @@
 .crm-pv-stato-rifiutato,.crm-pv-stato-scaduto,.crm-pv-stato-sostituito{border-color:var(--errore-bordo);color:var(--errore-testo)}
 [data-crm-pv-riga][hidden]{display:none}
 @media (max-width:640px){.crm-pv-tabella textarea{min-width:10rem}}
+/* 2.54.0: l'area dei commerciali fuori dal pannello */
+.crm-area-dati{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.crm-area-qr{margin:.8rem 0 0;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.crm-area-qr svg{width:160px;height:160px;background:#fff;border:1px solid var(--border);border-radius:8px;flex:none} /* fisso: il codice QR vuole il bianco */
+.crm-area-qr figcaption{flex:1;min-width:12rem}

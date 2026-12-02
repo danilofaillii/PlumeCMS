@@ -18,6 +18,7 @@ set_error_handler(function (int $n, string $msg, string $file, int $riga): bool 
 require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/sicurezza.php';
+require_once __DIR__ . '/../../includes/accesso.php'; // 2.54.0: login_esteso() e login_2fa(), anche per l'area dei commerciali del CRM
 require_once __DIR__ . '/../../includes/pannello-aspetto.php'; // 1.4.0: gli aspetti del pannello
 require_once __DIR__ . '/../../includes/errori.php';   // 2.25.1: le eccezioni non gestite, senza percorsi del server
 require_once __DIR__ . '/../../includes/soccorso.php'; // 2.25.1: la pagina di soccorso quando mancano users o settings
@@ -78,7 +79,9 @@ if (!empty($_POST)) $_POST = campi_protetti_decodifica($_POST);
 $GLOBALS['dap_embedded'] = false;
 
 function is_logged_in(): bool {
-    return !empty($_SESSION['admin_user_id']);
+    // 2.54.0: una sessione dell'area dei commerciali fuori dal pannello (addon CRM, /crm/, cookie suo) porta il segno 'area':
+    // il suo codice mandato come cookie del pannello non apre il pannello.
+    return !empty($_SESSION['admin_user_id']) && empty($_SESSION['area']);
 }
 
 /**
@@ -167,6 +170,26 @@ function require_login(): void {
     if (sicurezza_2fa_da_configurare($user) && !in_array(basename((string)$_SERVER['SCRIPT_NAME']), AUTH_PAGINE_LIBERE, true)) {
         auth_rifiuta('account.php?2fa=obbligatorio');
     }
+    // 2.54.0: un ruolo che lavora fuori dal pannello (il Commerciale, con l'area del CRM accesa: filtro 'pannello_fuori', che dà
+    // l'indirizzo dell'area) non apre il pannello. Le chiamate API ricevono 403; le pagine portano all'area con un 302 senza
+    // memoria (dipende da un'impostazione). Per non chiedergli di nuovo la password (l'ha appena scritta, con il secondo fattore
+    // se ce l'ha) l'area riceve un codice monouso di due minuti (sicurezza_token_crea), e la sessione del pannello si chiude.
+    if (!in_array($user['role'] ?? '', ['admin', 'editor'], true) && function_exists('cms_filtro')) {
+        $fuori = (string)cms_filtro('pannello_fuori', '', (string)($user['role'] ?? ''));
+        if ($fuori !== '' && str_starts_with($fuori, '/') && !str_starts_with($fuori, '//')) {
+            if (str_ends_with((string)$_SERVER['SCRIPT_NAME'], '-api.php')) {
+                http_response_code(403);
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode(['errore' => 'Il tuo ruolo lavora fuori dal pannello: ' . $fuori]);
+                exit;
+            }
+            $ponte = sicurezza_token_crea('area_ponte', (int)$user['id'], 2);
+            sicurezza_sessione_chiudi('logout');
+            header('Cache-Control: no-store');
+            header('Location: ' . $fuori . 'accedi/?ponte=' . $ponte, true, 302);
+            exit;
+        }
+    }
     // Ruoli: un redattore fuori dalle sue pagine torna alla dashboard (le chiamate API ricevono 403).
     if (($user['role'] ?? '') !== 'admin') {
         $qui = basename((string)$_SERVER['SCRIPT_NAME']);
@@ -245,76 +268,9 @@ function current_user(): ?array {
     return $user;
 }
 
-/**
- * Primo passo del login: nome (o email) e password. Ritorna lo stato:
- *   'ok'        entrato (sessione completa)
- *   '2fa'       password giusta, manca il codice del secondo fattore (login_2fa)
- *   'bloccato'  troppi tentativi: in $secondi quanto manca
- *   'no'        credenziali sbagliate
- */
-function login_esteso(string $username, string $password, int &$secondi = 0): string {
-    sicurezza_schema();
-    // Il blocco per IP ferma tutto. Quello per nome utente (20 sbagliati in 15 minuti) lascia entrare, con la password
-    // giusta, chi arriva da un IP "di casa" (sicurezza_ip_fidato): un anonimo non chiude fuori il proprietario.
-    $blocchi = sicurezza_login_blocchi($username);
-    $secondi = $blocchi['ip'];
-    if ($secondi > 0) { sicurezza_log('login_bloccato', $username); return 'bloccato'; }
-    if (!sicurezza_spento() && sicurezza_cfg()['ip_attivo'] && !sicurezza_ip_consentito(sicurezza_ip(), (string)sicurezza_cfg()['ip_elenco'])) {
-        sicurezza_log('ip_rifiutato', $username);
-        return 'no';
-    }
-    $stmt = db()->prepare('SELECT * FROM ' . tbl('users') . ' WHERE username = :u1 OR email = :u2');
-    $stmt->execute([':u1' => $username, ':u2' => $username]);
-    $user = $stmt->fetch();
-    if (!$user || !sicurezza_password_verifica($user, $password)) {
-        // Stesso tempo di risposta con utente inesistente o password sbagliata.
-        if (!$user) password_verify($password, sicurezza_hash_finto()); // stesso algoritmo e costo degli account veri
-        sicurezza_login_fallito($username);
-        if ($blocchi['utente'] > 0) { $secondi = $blocchi['utente']; return 'bloccato'; }
-        return 'no';
-    }
-    if ($blocchi['utente'] > 0) {
-        // Password giusta durante il blocco del nome utente: passa solo da un IP di casa, e resta una riga nel registro.
-        // Da un altro IP la risposta e la stessa di prima ("troppi tentativi"): la password giusta non si distingue.
-        if (!sicurezza_ip_fidato((int)$user['id'])) { $secondi = $blocchi['utente']; sicurezza_log('login_bloccato', $username, (int)$user['id'], 'password giusta da un IP non di casa durante il blocco del nome utente'); return 'bloccato'; }
-        sicurezza_log('login_durante_blocco', (string)$user['username'], (int)$user['id'], 'IP già usato per accessi riusciti, mai bloccato');
-        $GLOBALS['sic_durante_blocco'] = true;
-    }
-    if (sicurezza_2fa_richiesto($user)) {
-        session_regenerate_id(true);
-        $_SESSION['sic_pre'] = ['id' => (int)$user['id'], 'quando' => time()];
-        return '2fa';
-    }
-    sicurezza_login_completa($user);
-    return 'ok';
-}
-
 /** Compatibilita: vero se entrato. */
 function login(string $username, string $password): bool {
     return login_esteso($username, $password) === 'ok';
-}
-
-/** Secondo passo: il codice TOTP (sei cifre) oppure un codice di recupero. */
-function login_2fa(string $codice): bool {
-    $pre = $_SESSION['sic_pre'] ?? null;
-    if (!$pre || time() - (int)$pre['quando'] > 300) { unset($_SESSION['sic_pre']); return false; }
-    $st = db()->prepare('SELECT * FROM ' . tbl('users') . ' WHERE id = ?'); $st->execute([(int)$pre['id']]);
-    $user = $st->fetch();
-    if (!$user) return false;
-    $b = sicurezza_login_blocchi((string)$user['username']);
-    if ($b['ip'] > 0) return false;
-    if ($b['utente'] > 0 && !sicurezza_ip_fidato((int)$user['id'])) return false;
-    if ($b['utente'] > 0) $GLOBALS['sic_durante_blocco'] = true;
-    $passo = sicurezza_totp_verifica((string)$user['totp_segreto'], $codice, (int)$user['totp_ultimo']);
-    if ($passo > 0) {
-        db()->prepare('UPDATE ' . tbl('users') . ' SET totp_ultimo = ? WHERE id = ?')->execute([$passo, (int)$user['id']]);
-    } elseif (!sicurezza_recupero_usa($user, $codice)) {
-        sicurezza_log('login_2fa_fallito', (string)$user['username'], (int)$user['id']);
-        sicurezza_login_fallito((string)$user['username']);
-        return false;
-    }
-    sicurezza_login_completa($user);
-    return true;
 }
 
 function logout(): void {

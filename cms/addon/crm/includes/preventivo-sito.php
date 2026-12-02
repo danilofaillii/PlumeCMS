@@ -17,12 +17,19 @@ function crm_prev_gettone(string $codice): string {
 /** C'è dentro una persona del pannello? Solo se il browser ha già il cookie della sessione (ai clienti non si apre niente). */
 function crm_prev_pannello(): bool {
     if (session_status() === PHP_SESSION_ACTIVE) return !empty($_SESSION['admin_user_id']);
-    $id = (string)($_COOKIE[session_name()] ?? '');
-    if ($id === '' || !preg_match('/^[A-Za-z0-9,-]{20,128}$/', $id) || headers_sent()) return false;
-    $ok = @session_start(['read_and_close' => true, 'use_strict_mode' => 0, 'cache_limiter' => '', 'use_cookies' => 1, 'use_only_cookies' => 1]);
-    $si = $ok && !empty($_SESSION['admin_user_id']);
-    $_SESSION = [];
-    return $si;
+    // 2.54.0: anche la sessione dell'area dei commerciali fuori dal pannello (cookie plume_crm): il commerciale che apre il suo
+    // preventivo dall'area non conta come cliente.
+    $prima = session_name();
+    foreach (array_unique([$prima, 'plume_crm']) as $nome) {
+        $id = (string)($_COOKIE[$nome] ?? '');
+        if ($id === '' || !preg_match('/^[A-Za-z0-9,-]{20,128}$/', $id) || headers_sent()) continue;
+        $ok = @session_start(['name' => $nome, 'read_and_close' => true, 'use_strict_mode' => 0, 'cache_limiter' => '', 'use_cookies' => 1, 'use_only_cookies' => 1]);
+        $si = $ok && !empty($_SESSION['admin_user_id']) && ($nome === 'plume_crm' ? ($_SESSION['area'] ?? '') === 'crm' : empty($_SESSION['area']));
+        $_SESSION = [];
+        if ($si) { session_name($prima); return true; }
+    }
+    session_name($prima);
+    return false;
 }
 
 /** Risponde a /preventivo/<codice>/ (e chiude); per ogni altro percorso non fa niente. */

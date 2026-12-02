@@ -25,7 +25,10 @@ if ($uid && $_SERVER['REQUEST_METHOD'] === 'POST') {
         sicurezza_login_riuscito((string)$u['username']);
         sicurezza_log('password_reset', (string)$u['username'], $uid);
         sicurezza_avvisa('Password reimpostata via email', 'L\'utente ' . $u['username'] . ' ha reimpostato la password con il link ricevuto via email. Tutte le sue sessioni precedenti sono state chiuse.');
-        header('Location: login.php?motivo=reimpostata');
+        // 2.54.0: chi lavora fuori dal pannello (il Commerciale con l'area del CRM) entra dalla sua area.
+        $fuori = function_exists('cms_filtro') ? (string)cms_filtro('pannello_fuori', '', (string)($u['role'] ?? '')) : '';
+        header('Cache-Control: no-store');
+        header('Location: ' . ($fuori !== '' && str_starts_with($fuori, '/') && !str_starts_with($fuori, '//') ? $fuori . 'accedi/?m=reimpostata' : 'login.php?motivo=reimpostata'));
         exit;
     }
 }

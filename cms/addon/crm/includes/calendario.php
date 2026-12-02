@@ -204,6 +204,7 @@ function crm_calendario_url(array $q = []): string {
 /** Solo l'amministratore e il Commerciale lavorano nel CRM: gli altri ruoli non ricevono voci. */
 function crm_utente_del_crm(): bool {
     if (crm_admin()) return true;
+    if (isset($GLOBALS['crm_area'])) return crm_uid() > 0; // 2.54.0: l'area dei commerciali (solo amministratori e commerciali entrano)
     return function_exists('auth_ruolo') && auth_ruolo() === 'commerciale' && crm_uid() > 0;
 }
 

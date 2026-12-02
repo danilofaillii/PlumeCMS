@@ -35,6 +35,9 @@
  *   prodotto <nome> <prezzo> <iva> [pubblicato]   un prodotto della Vetrina; negozio <nome> <piva> [indirizzo]
  *   scadenze                         crm_preventivi_scadenze(); visita <contatto> <pagina>   l'evento contatto_visita_pagina
  *   preventivo <contatto> <commerciale> bozza|inviato [titolo]   un preventivo di prova (inviato senza email)
+ * 2.54.0:
+ *   area si|no                 l'area dei commerciali fuori dal pannello (/crm/); senza argomento dice com'è
+ *   totp <utente> [segreto]    il secondo fattore per un utente (segreto in base32; senza: lo spegne); codice <segreto> il codice di adesso
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
@@ -210,6 +213,20 @@ switch ($cmd) {
         crm_imp_salva(['riconosci' => ($arg[0] ?? '') === 'si']);
         if (isset($arg[1])) crm_pagine_salva(explode('|', (string)$arg[1]));
         $out = crm_imp()['riconosci'] ? crm_imp()['pagine'] : false;
+        break;
+    case 'area':
+        $crm();
+        if (isset($arg[0])) crm_imp_salva(['area' => $arg[0] === 'si']);
+        $out = crm_imp()['area'];
+        break;
+    case 'totp':
+        sicurezza_schema();
+        $seg = (string)($arg[1] ?? '');
+        db()->prepare('UPDATE ' . tbl('users') . ' SET totp_segreto = ?, totp_attivo = ?, totp_ultimo = 0 WHERE username = ?')->execute([$seg, $seg !== '' ? 1 : 0, (string)$arg[0]]);
+        $out = $seg !== '';
+        break;
+    case 'codice':
+        $out = sicurezza_totp_codice((string)$arg[0], intdiv(time(), 30));
         break;
     case 'link':
         // link <contatto> <campagna> <url> [flusso]: il link tracciato di un'email della newsletter (api/nl.php, con le firme)

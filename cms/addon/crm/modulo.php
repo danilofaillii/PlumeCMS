@@ -11,6 +11,9 @@
  * statistiche_visitatore, e legge le visite con i loro filtri) e i preventivi che il cliente accetta online
  * (includes/preventivi.php, pagina pubblica includes/preventivo-sito.php; prodotti e dati del negozio dalla Vetrina con i
  * filtri catalogo_prodotti e dati_attivita).
+ * 2.54.0: l'area dei commerciali fuori dal pannello, /crm/ del sito (includes/area.php, includes/area-pagine.php): stesse funzioni
+ * e stesse regole del CRM, accesso suo con gli utenti del CMS, pensata per il telefono e installabile come un'app. Con l'area
+ * accesa il Commerciale che apre il pannello va all'area (filtro pannello_fuori del nucleo).
  */
 $crm = __DIR__ . '/includes/crm.php';
 $ag = __DIR__ . '/includes/agganci.php';
@@ -27,8 +30,8 @@ $conAgenda = function_exists('cms_addon_attivi') && in_array('prenotazioni', cms
 $urlCal = $conAgenda ? 'addon-pagina.php?a=prenotazioni&p=agenda' : $pag('calendario');
 return [
     'etichetta' => 'CRM',
-    'versione' => '1.3.0',
-    'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia, un calendario delle attività (con Prenotazioni acceso, la sua Agenda), chi dei contatti è sul sito adesso (con le Statistiche accese) e preventivi che il cliente accetta online. Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
+    'versione' => '1.4.0',
+    'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia, un calendario delle attività (con Prenotazioni acceso, la sua Agenda), chi dei contatti è sul sito adesso (con le Statistiche accese) e preventivi che il cliente accetta online. I commerciali lavorano da un\'area loro, fuori dal pannello, all\'indirizzo /crm/ del sito: pensata per il telefono, si installa come un\'app. Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
     'installa' => function () use ($crm) { require_once $crm; return crm_crea_tabelle(); },
     'pannello' => [
         'oggi' => __DIR__ . '/includes/admin-oggi.php',
@@ -67,7 +70,9 @@ return [
         // 2.50.0: il link del calendario personale (feed iCal), /crm-calendario/<id>-<codice>.ics, senza accesso: vale il codice.
         // 2.52.0: anche la pagina pubblica del preventivo, /preventivo/<codice>/ (solo con un codice di 48 esadecimali: una pagina
         // del sito che si chiama "preventivo" resta com'è).
+        // 2.54.0: l'area dei commerciali, /crm/ (con l'area spenta il sito continua come se non ci fosse).
         'sito_percorso' => function (string $percorso, array $q) use ($cal) {
+            if ($percorso === '/crm' || str_starts_with($percorso, '/crm/')) { require_once __DIR__ . '/includes/area.php'; crm_area_pagina($percorso); return; }
             if (str_starts_with($percorso, '/preventivo/')) { require_once __DIR__ . '/includes/preventivo-sito.php'; crm_prev_sito($percorso); return; }
             if (!str_starts_with($percorso, '/crm-calendario/')) return;
             require_once $cal;
@@ -92,7 +97,12 @@ return [
         },
         'statistiche_privacy_extra' => function (array $p) use ($sito) { require_once $sito; return crm_privacy_extra($p); },
         'utenti_ruoli' => function (array $r) { $r['commerciale'] = 'Commerciale (solo il CRM)'; return $r; },
-        'utenti_ruoli_aiuto' => function (array $a) { $a[] = 'Il commerciale vede solo il CRM, con i suoi contatti, aziende, trattative e attività.'; return $a; },
+        // 2.54.0: con l'area accesa il Commerciale non apre il pannello: va all'area (admin/includes/auth.php e password-reimposta.php).
+        'pannello_fuori' => function (string $u, string $ruolo = '') use ($crm) {
+            if ($ruolo !== 'commerciale') return $u;
+            try { require_once $crm; return crm_imp()['area'] ? cms_sito_base() . '/crm/' : $u; } catch (Throwable $e) { error_log('CRM, area: ' . $e->getMessage()); return $u; }
+        },
+        'utenti_ruoli_aiuto' => function (array $a) { $a[] = 'Il commerciale vede solo il CRM, con i suoi contatti, aziende, trattative e attività. Con l\'area dei commerciali accesa (Impostazioni del CRM) lavora fuori dal pannello, all\'indirizzo /crm/ del sito.'; return $a; },
         'automazioni_inneschi' => function (array $n) use ($ag) { require_once $ag; return crm_inneschi_nomi($n); },
         'automazioni_inneschi_cosa' => function (array $c) use ($ag) { require_once $ag; return crm_inneschi_cosa($c); },
         'automazioni_inneschi_con_id' => function (array $t) { return array_merge($t, ['crm_fase', 'crm_esito', 'crm_punteggio', 'crm_visita', 'crm_preventivo']); },

@@ -61,6 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 crm_imp_salva(['emittente' => $em, 'condizioni' => crm_pulito($_POST['condizioni'] ?? '', 5000), 'validita' => $val]);
                 flash('success', 'Dati dei preventivi salvati. Valgono per i preventivi che mandi da adesso: quelli già mandati restano come sono.');
                 $ancora = 'crm-preventivi'; break;
+            // 2.54.0: l'area dei commerciali fuori dal pannello (/crm/).
+            case 'area': crm_imp_salva(['area' => !empty($_POST['area'])]); flash('success', !empty($_POST['area']) ? 'Area dei commerciali accesa: i commerciali lavorano da ' . crm_area_indirizzo_pannello() . ' e non entrano più nel pannello.' : 'Area dei commerciali spenta: i commerciali lavorano nel pannello come prima.'); $ancora = 'crm-area'; break;
             case 'accessi': crm_imp_salva(['non_assegnati' => !empty($_POST['non_assegnati']), 'promemoria' => !empty($_POST['promemoria'])]); flash('success', 'Impostazioni salvate.'); $ancora = 'crm-accessi'; break;
             default: throw new InvalidArgumentException('azione sconosciuta.');
         }
@@ -86,6 +88,23 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
     <p class="hint">L'email parte con il cron di ogni giorno (Impostazioni, Log cron), una volta sola al giorno per persona.</p>
     <button type="submit" class="btn btn-primary btn-sm">Salva</button>
   </form>
+</section>
+
+<?php $areaInd = crm_area_indirizzo_pannello(); if (!function_exists('sicurezza_qr_svg')) require_once cms_radice() . '/includes/sicurezza-qr.php'; ?>
+<section class="form-card" id="crm-area"><h3>Area dei commerciali fuori dal pannello</h3>
+  <p>I commerciali gestiscono le loro attività, i contatti, le trattative e i preventivi da un'area loro, all'indirizzo qui sotto: pensata per il telefono, si installa sulla schermata Home come un'app. Entrano con lo stesso nome utente e la stessa password del sito (e il secondo fattore, se ce l'hanno). Con l'area accesa un commerciale che apre il pannello viene portato lì.</p>
+  <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="area">
+    <label class="crm-spunta"><input type="checkbox" name="area" value="1"<?= $cfg['area'] ? ' checked' : '' ?>> Area dei commerciali fuori dal pannello</label>
+    <p class="hint">Spenta, l'indirizzo non risponde e i commerciali lavorano nel pannello come prima. L'amministratore usa il CRM nel pannello in tutti e due i casi, e può entrare anche nell'area.</p>
+    <button type="submit" class="btn btn-primary btn-sm">Salva</button>
+  </form>
+  <?php if ($cfg['area']): ?>
+  <div class="crm-area-dati">
+    <div class="form-group"><label for="crm-area-link">L'indirizzo da dare ai commerciali</label><input type="text" id="crm-area-link" readonly value="<?= h($areaInd) ?>" class="crm-link-campo"></div>
+    <p><button type="button" class="btn btn-secondary btn-sm" data-crm-copia="crm-area-link">Copia l'indirizzo</button> <a class="btn btn-secondary btn-sm" href="<?= h($areaInd) ?>" target="_blank" rel="noopener" id="crm-area-apri">Apri l'area</a></p>
+    <figure class="crm-area-qr"><?= sicurezza_qr_svg($areaInd, 4, 4) ?><figcaption class="hint">Il commerciale inquadra il codice con la fotocamera del telefono e apre l'area. Lì trova come metterla sulla schermata Home.</figcaption></figure>
+  </div>
+  <?php endif; ?>
 </section>
 
 <?php $stAccese = crm_statistiche_accese(); ?>
@@ -183,4 +202,4 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
   <form method="post" class="crm-in-linea"><?= csrf_field() ?><button class="btn btn-secondary btn-sm" name="azione" value="ricalcola">Ricalcola adesso</button></form>
   <p class="hint">Il punteggio si ricalcola da solo ogni giorno e quando apri una scheda. Nelle automazioni c'è l'innesco "CRM: supera un punteggio di interesse", e nei segmenti il campo "Punteggio di interesse".</p>
 </section>
-<?php require CMS_ADMIN . '/includes/admin-footer.php';
+<?php crm_script(); require CMS_ADMIN . '/includes/admin-footer.php';

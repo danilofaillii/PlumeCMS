@@ -64,7 +64,7 @@ function is_admin_preview(): bool {
         require_once __DIR__ . '/sicurezza.php';
         sicurezza_sessione_avvia(); // sicurezza: cookie HttpOnly, SameSite, Secure anche per l'anteprima
     }
-    return !empty($_SESSION['admin_user_id']) && !empty($_GET['preview']);
+    return !empty($_SESSION['admin_user_id']) && empty($_SESSION['area']) && !empty($_GET['preview']); // 2.54.0: mai con una sessione dell'area del CRM
 }
 
 function get_article_by_slug(string $slug): ?array {

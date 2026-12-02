@@ -278,7 +278,9 @@ function crm_imp(): array {
     return ['non_assegnati' => !empty($c['non_assegnati']), 'promemoria' => !array_key_exists('promemoria', $c) || !empty($c['promemoria']), 'punteggio' => $punti,
         'riconosci' => !empty($c['riconosci']), 'pagine' => array_slice($pagine, 0, 30), 'pagine_ultimo' => max(0, (int)($c['pagine_ultimo'] ?? 0)),
         'emittente' => $emittente, 'condizioni' => is_string($c['condizioni'] ?? null) ? $c['condizioni'] : CRM_PREVENTIVO_CONDIZIONI,
-        'validita' => max(1, min(365, (int)($c['validita'] ?? 30)))];
+        'validita' => max(1, min(365, (int)($c['validita'] ?? 30))),
+        // 2.54.0: l'area dei commerciali fuori dal pannello (/crm/), accesa di partenza (manuale tecnico 61.21).
+        'area' => !array_key_exists('area', $c) || !empty($c['area'])];
 }
 
 /** Le condizioni di partenza dei preventivi (si cambiano in Impostazioni del CRM). */
@@ -286,7 +288,7 @@ const CRM_PREVENTIVO_CONDIZIONI = "Prezzi in euro, IVA esclusa salvo dove indica
 
 function crm_imp_salva(array $nuovo): void {
     $c = crm_imp();
-    foreach (['non_assegnati', 'promemoria', 'riconosci'] as $k) if (array_key_exists($k, $nuovo)) $c[$k] = (bool)$nuovo[$k];
+    foreach (['non_assegnati', 'promemoria', 'riconosci', 'area'] as $k) if (array_key_exists($k, $nuovo)) $c[$k] = (bool)$nuovo[$k];
     foreach (['pagine', 'emittente'] as $k) if (isset($nuovo[$k]) && is_array($nuovo[$k])) $c[$k] = $nuovo[$k];
     if (isset($nuovo['pagine_ultimo'])) $c['pagine_ultimo'] = max(0, (int)$nuovo['pagine_ultimo']);
     if (isset($nuovo['condizioni']) && is_string($nuovo['condizioni'])) $c['condizioni'] = $nuovo['condizioni'];
@@ -301,6 +303,8 @@ function crm_uid(): int { return (int)($_SESSION['admin_user_id'] ?? 0); }
 /** L'utente collegato è amministratore? Da riga di comando (cron, prove) sì. */
 function crm_admin(): bool {
     if (!empty($GLOBALS['crm_sistema'])) return true; // le azioni delle automazioni: lavorano per il sito, non per chi è collegato
+    // 2.54.0: nell'area dei commerciali fuori dal pannello (includes/area.php) l'utente l'ha già controllato l'area, con la sua sessione.
+    if (isset($GLOBALS['crm_area'])) return ($GLOBALS['crm_area']['role'] ?? '') === 'admin';
     if (PHP_SAPI === 'cli' && !crm_uid()) return true;
     return function_exists('is_admin') && is_admin();
 }
