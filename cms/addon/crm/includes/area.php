@@ -23,6 +23,7 @@
  *   /crm/accedi/               nome utente (o email) e password, poi il codice del secondo fattore; ?ponte=<codice> dal pannello
  *   /crm/esci/                 POST
  *   /crm/benvenuto/            come installarla sul telefono
+ *   /crm/guida/, /crm/guida/<scheda>/   la guida a schede (2.56.0)
  *   /crm/attivita/, /crm/attivita/nuova/, /crm/attivita/<id>/, /crm/calendario/
  *   /crm/contatti/, /crm/contatti/nuovo/, /crm/contatti/<id>/
  *   /crm/trattative/, /crm/trattative/<id>/
@@ -36,6 +37,7 @@ require_once __DIR__ . '/email.php';
 require_once __DIR__ . '/calendario.php';
 require_once __DIR__ . '/preventivi.php';
 require_once __DIR__ . '/area-pagine.php';
+require_once __DIR__ . '/area-guida.php'; // 2.56.0: la Guida (/crm/guida/) e il "?" della testata
 if (!function_exists('sicurezza_login_completa')) require_once cms_radice() . '/includes/sicurezza.php';
 require_once cms_radice() . '/includes/accesso.php'; // login_esteso() e login_2fa(), gli stessi del pannello
 
@@ -271,7 +273,8 @@ function crm_area_html(string $titolo, string $corpo, int $codice = 200, string 
         }
         $menu .= '</ul></nav>';
         $nome = (string)($u['display_name'] ?: $u['username']);
-        $testa = '<a class="ca-io" href="' . h(crm_area_url('accesso/')) . '"' . ($qui === 'accesso' ? ' aria-current="page"' : '') . '><span class="ca-iniziali" aria-hidden="true">' . h(crm_area_iniziali($nome)) . '</span><span class="ca-io-nome">' . h($nome) . '</span><span class="sr-solo">: il mio accesso</span></a>'
+        // 2.56.0: il "?" porta alla scheda della guida di questa pagina.
+        $testa = crm_area_guida_qui($qui) . '<a class="ca-io" href="' . h(crm_area_url('accesso/')) . '"' . ($qui === 'accesso' ? ' aria-current="page"' : '') . '><span class="ca-iniziali" aria-hidden="true">' . h(crm_area_iniziali($nome)) . '</span><span class="ca-io-nome">' . h($nome) . '</span><span class="sr-solo">: il mio accesso</span></a>'
             . '<form method="post" action="' . h(crm_area_url('esci/')) . '" class="ca-esci">' . crm_area_campo_gettone() . '<button type="submit" class="ca-link">Esci</button></form>';
     }
     $base = crm_area_url();
@@ -444,6 +447,8 @@ function crm_area_pagina(string $percorso): void {
         case $percorso === '/crm/': crm_area_oggi($u);
         case $percorso === '/crm/adesso/': crm_area_adesso_json();
         case $percorso === '/crm/benvenuto/': crm_area_benvenuto($u);
+        case $percorso === '/crm/guida/': crm_guida_indice($u, $q);
+        case (bool)preg_match('~^/crm/guida/([a-z0-9-]{1,40})/$~', $percorso, $m): crm_guida_scheda($u, $m[1]);
         case $percorso === '/crm/accesso/': crm_area_accesso($u, $post);
         case $percorso === '/crm/attivita/': crm_area_attivita($u, $q, $post);
         case $percorso === '/crm/attivita/nuova/': crm_area_attivita_nuova($u, $q, $post);
