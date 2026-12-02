@@ -9484,3 +9484,79 @@ computer, il riquadro delle Impostazioni del CRM).
 **Non fatto o non provato**: Safari e iPhone veri (l'aggiunta alla schermata Home, il service worker su iOS), un telefono Android vero
 con l'installazione, un lettore di schermo, un hosting vero con https (il service worker è provato su 127.0.0.1, che i browser trattano
 come sicuro), Apache e PHP 8.4.27 sull'area intera.
+
+### 61.23 La 2.55.0: cinque aspetti e il calendario del mese nell'area
+
+Richiesta di Danilo (2 dicembre 2026), dopo aver visto cinque proposte di grafica: "Procedi inserendo tutte le grafiche. Per default metti
+l'agenda a contrasto, ma permetti a ogni utente di impostare come default quella che preferiscono. Aggiungi un calendario che indichi gli
+appuntamenti già passati e quelli futuri. Cliccando sulla data del calendario dovranno vedersi i dettagli di quella giornata." Manifesto
+dell'addon a 1.5.0. Nessuna tabella nuova.
+
+**Gli aspetti.** `CRM_AREA_ASPETTI` (`area.php:51`): `chiaro`, `notte`, `cosmo`, `bottega`, `agenda`, ognuno con nome, descrizione, `menu`
+(dove sta il menu al computer: `lato` barra larga a sinistra, `icone` fila di icone, `alto` nella testata), `colore` (theme-color) e `fondo`
+(manifesto). Un solo HTML: `crm_area_html()` (`:259`) scrive `<html data-crm-aspetto="..." data-crm-menu="...">` e `area.css` fa il resto
+con un blocco di variabili per aspetto (colori, caratteri, raggi, spessore dei bordi) e le regole delle disposizioni. Il menu ora sta dentro
+la testata (`<header class="ca-testa">`: nome del sito, menu, il mio accesso, Esci): al telefono è fisso in basso (sei voci con icona e
+nome; la voce scelta ha anche una barretta, non solo il colore), dai 900 px per `lato` e `icone` è fisso a sinistra (232 o 72 px, il
+corpo si sposta con `padding-left`; con `icone` i nomi restano per i lettori di schermo e nel `title`), dai 1100 px per `alto` sta nella
+testata (fra 900 e 1100 resta in basso: nella testata andrebbe a capo). `aspetti.css` del pannello non si carica più nell'area (il service
+worker tiene in memoria `space-grotesk-latin.woff2` al suo posto). Caratteri: Inter e Space Grotesk serviti dal sito (`sito/assets/font/`);
+quelli dei disegni che il CMS non ha (IBM Plex, DM Sans, Bricolage Grotesque, Archivo) diventano pile di caratteri di sistema simili, senza
+niente da fuori. Cosmo segue la lingua di plumeCMS: aloni viola e ciano sul fondo, occhiello ciano maiuscolo spaziato (`.ca-occhiello`),
+titoli in Space Grotesk maiuscolo con la parte in `<em>` sfumata ciano-viola, pulsante viola pieno e secondario a filo ciano, riquadri di
+vetro. In Oggi il titolo ha l'occhiello col giorno e la coda "oggi hai <em>N attività</em>" (`area-pagine.php`, funzione `crm_area_oggi()`).
+Le anteprime delle carte in "Il mio accesso" hanno colori fissi (commento `fisso`): mostrano gli altri aspetti.
+
+**Chi sceglie.** `crm_area_aspetto()` (`area.php:104`): l'impostazione `crm_area_aspetto_<id>` dell'utente se è nell'elenco, altrimenti
+`crm_area_aspetto_sito()` (`:95`), cioè `crm_imp()['aspetto']` (`crm.php:285`, valori in `CRM_AREA_ASPETTI_ID`), altrimenti `agenda`.
+Scelta: un'impostazione per utente (come `crm_area_benvenuto_<id>` della 2.54.0) e non una colonna di `users`: è dell'addon, non serve un
+ALTER sul nucleo, e non si mescola con `users.pannello_aspetto` (gli aspetti del pannello, un'altra cosa). Senza utente (accesso, "senza
+rete") vale quello del sito; il manifesto prende i colori di quello del sito. "Il mio accesso" ha il riquadro `#ca-aspetto`
+(`crm_area_scelta_aspetto()`, `area-pagine.php:954`): cinque `label` con un `radio` nascosto, l'anteprima e il nome, "In uso" su quello
+scelto e "(di partenza)" su Agenda. Azione `aspetto` (`:873`): `crm_area_aspetto_salva()` (`area.php:113`) scrive solo un valore
+dell'elenco e solo per chi è entrato (nessun id dal modulo); un valore fuori elenco dà "scegli uno dei cinque aspetti". Con JavaScript
+(`area.js:89`) il tocco su una carta cambia subito la radice della pagina e manda il modulo, e il pulsante "Usa l'aspetto scelto" si
+nasconde; senza JavaScript si usa il pulsante. L'amministratore sceglie quello di partenza nel riquadro `#crm-area` delle Impostazioni del
+CRM (tendina `aspetto`, azione `area` in `admin-impostazioni.php:66`, stesso controllo sull'elenco).
+
+**Il calendario del mese.** Voce nuova del menu `calendario` (`CRM_AREA_MENU`, `area.php:245`), indirizzo `/crm/calendario/` che c'era già:
+`crm_area_calendario()` (`area-pagine.php:371`) senza `?d=` e senza `?vista=settimana` va al mese (`crm_area_mese()`, `:1015`); la settimana
+della 2.54.0 resta con `?d=` (gli indirizzi e le prove di prima continuano a valere) e ha le schede Mese e Settimana
+(`crm_area_schede_calendario()`, `:971`); in Attività le schede portano a Settimana e Mese. **Scelta: una voce del menu e non una vista
+dentro Attività**: Danilo ha chiesto un calendario, al telefono è a un tocco da qualunque pagina, e Attività resta l'elenco delle cose da
+fare (sei voci stanno nel menu in basso, ognuna larga 65 px a 390). Parametri: `?mese=AAAA-MM` (anni 2000-2100) e `?giorno=AAAA-MM-GG`
+(`crm_data_valida()`: data vera, stessi anni); un valore storto non vale e si vede il mese di oggi; il giorno scelto decide il mese; senza
+giorno, nel mese di oggi è scelto oggi, negli altri nessuno ("Tocca un giorno"). Le voci: `crm_area_voci_calendario()` (`:982`) prende le
+attività da `crm_calendario_eventi()` (calendario.php, con `crm_sql_miei()`) e tiene solo quelle di chi è entrato, anche per
+l'amministratore (come la settimana); con le Prenotazioni accese aggiunge le voci che gli altri addon danno all'Agenda (filtro
+`agenda_voci`) **senza quelle del gruppo CRM**, che ci sono già: niente doppioni. Ogni voce ha uno stato: `fatta` (con `fatto_at`), `passata`
+(prima di adesso, non fatta), `futura`. La griglia è una `table` lunedì-domenica con una `caption` per i lettori di schermo; ogni giorno è un
+link vero (`?giorno=`) con `aria-label` che dice il giorno e i conteggi ("2 in programma, 1 passata non fatta"), `aria-current="date"` su
+oggi. Gli stati si distinguono per la forma, non solo per il colore (`.ca-segno-futura` pieno, `-passata` vuoto, `-fatta` una spunta),
+con la legenda a parole; oggi ha la parola "oggi" e il bordo, il giorno scelto il fondo pieno e il numero sottolineato. Al telefono il
+giorno ha il numero e i segni (fino a 4, poi "+N"); dai 900 px fino a tre righe "ora titolo" (e "e altre N"); dai 1100 px i dettagli
+stanno accanto al mese, sotto altrimenti. **I dettagli del giorno** (`crm_area_dettaglio_giorno()`, `:1074`, riquadro `#ca-giorno`): per
+ogni voce ora d'inizio e di fine, stato a parole (con l'esito per le fatte, "non segnata come fatta" per le passate), tipo, titolo (link
+alla scheda dell'attività), con chi (link al contatto), azienda, luogo, nota, e per quelle aperte **Fatto** e **A domani** (gli stessi POST
+a `/crm/attivita/` delle righe, con `ritorno` al giorno: `crm_area_ritorno()` tiene solo pagine dell'area) e **Chiama** (`tel:`, il telefono
+di `crm_persona()`, che rifà il controllo dei permessi); le voci degli altri addon senza azioni. Nei giorni da oggi in poi
+"+ Appuntamento in questo giorno". Con JavaScript (`area.js:104`) il clic su un giorno chiede la stessa pagina con `fetch`, cambia solo il
+blocco `[data-ca-calendario]` (griglia e dettagli), aggiorna l'indirizzo (`pushState`, Indietro del browser compreso) e porta il fuoco al
+titolo del giorno; se qualcosa va storto va al link come senza JavaScript. In fondo, come nella settimana, il link personale del calendario.
+
+**Preventivo al telefono.** Le righe del preventivo (`.ca-quattro`) al telefono e al tablet hanno due colonne con il prezzo su una riga
+intera (prima il segnaposto "per esempio: 1.250,00" era tagliato in mezza colonna); dai 1100 px quattro colonne con il prezzo largo il doppio.
+
+### 61.24 Prove della 2.55.0
+
+| Prova | Risultato |
+|---|---|
+| `prove/prova-crm-255.js`: il predefinito Agenda (sito e utenti), la scelta in Il mio accesso con e senza JavaScript, valida su ogni dispositivo, che non tocca gli altri, valori falsi e impostazione storta, il predefinito del sito dal pannello (anche accesso e manifesto); sedici pagine dell'area in ognuno dei cinque aspetti a 390 e 1280 px (aspetto giusto, niente scorrimento di lato, bersagli di 44 px, contrasto 4,5 e 3 per i testi grandi, il testo sfumato di Cosmo misurato sui due colori), il menu dove lo vuole l'aspetto (e a 1024 px), "Vai al contenuto" e il fuoco visibile, meno movimento, il segnaposto del prezzo intero; il calendario (oggi, segni e conteggi, forme diverse, le voci dell'altro commerciale fuori, clic senza ricaricare con il fuoco e Indietro, dettagli completi, Fatto dal giorno, mese prima e dopo, telefono e computer, senza JavaScript, la settimana di prima, Prenotazioni accese senza doppioni, valori storti nell'indirizzo) | vedi la voce 2.55.0 del CHANGELOG di sviluppo e il resoconto della consegna |
+| attacchi, gruppo 73 (`prove/attacchi-crm-255.js`): aspetto con valori cattivi, per un altro utente, senza gettone, con il gettone di un'altra sessione, da un altro sito, con un GET, senza accesso, impostazioni storte nel database; giorno e mese con valori cattivi; il giorno dell'altro commerciale (voci, nota, luogo, conteggi), Fatto su un'attività dell'altro, ritorno verso un altro sito | vedi sopra |
+
+`prove/crm-interno-cli.php` ha in più `persona`, `attivita` e `aspetto` (2.55.0). `prove/prova-crm-254.js` controlla il menu secondo
+`data-crm-menu` (con Agenda di partenza a 1280 px è in alto, a 1024 in basso). Schermate: il capitolo `44a` di
+`tools/manuale-uso-schermate.js` ha tre foto in più (il calendario al telefono, la scelta dell'aspetto, il calendario al computer con il giorno).
+
+**Non provato**: iPhone e Android veri (in particolare la tavolozza dei campi data con gli aspetti scuri), Safari e Firefox, un lettore di
+schermo vero sulla griglia del mese, i caratteri di sistema che sostituiscono quelli dei disegni su Windows e macOS (provati su Linux).

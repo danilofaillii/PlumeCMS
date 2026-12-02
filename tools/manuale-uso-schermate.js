@@ -2773,6 +2773,13 @@ capitoli['44a'] = async () => {
   for (const [t, chi, tipo, quando] of [['Chiamare per il preventivo', 'Anna', 'chiama', "CONCAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), ' 16:00:00')"], ['Mandare il catalogo di prova', 'Luca', 'scrivi', "CONCAT(CURDATE(), ' 11:00:00')"], ['Sentire Sara per il logo', 'Sara', 'chiama', "CONCAT(CURDATE(), ' 15:30:00')"]])
     cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, creato, aggiornato) VALUES ('${tipo}', '${t}', ${id[chi]}, ${marco}, ${quando}, NOW(), NOW())`);
   cli('sql', `INSERT INTO {p}crm_note (tipo, contatto_id, testo, durata, esito, utente_id, creato) VALUES ('chiamata', ${id.Anna}, 'Vuole vedere due proposte di grafica prima di decidere', 6, 'interessato', ${marco}, DATE_SUB(NOW(), INTERVAL 2 DAY))`);
+  // 2.55.0: per il calendario un appuntamento passato (fatto) e due in programma fra due giorni.
+  cli('sql', `DELETE FROM {p}crm_compiti WHERE commerciale_id = ${marco} AND titolo IN ('Presentazione delle proposte', 'Incontro in fioreria', 'Chiamare Elena per la newsletter')`);
+  cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, fatto_at, esito, note, luogo, durata, creato, aggiornato) VALUES
+    ('appuntamento', 'Presentazione delle proposte', ${id.Anna}, ${marco}, CONCAT(DATE_SUB(CURDATE(), INTERVAL 2 DAY), ' 10:00:00'), NOW(), 'interessato', 'Le piace la seconda proposta', 'In fioreria', 60, NOW(), NOW()),
+    ('appuntamento', 'Incontro in fioreria', ${id.Anna}, ${marco}, CONCAT(DATE_ADD(CURDATE(), INTERVAL 2 DAY), ' 10:30:00'), NULL, '', 'Portare le due proposte stampate', 'Via Garibaldi 8, Monza', 60, NOW(), NOW()),
+    ('chiama', 'Chiamare Elena per la newsletter', ${id.Elena}, ${marco}, CONCAT(DATE_ADD(CURDATE(), INTERVAL 2 DAY), ' 15:00:00'), NULL, '', '', '', 30, NOW(), NOW())`);
+  cli('aspetto', marco, ''); // l'aspetto di partenza (Agenda a contrasto)
   // Il riquadro delle Impostazioni del CRM (amministratore, nel pannello).
   await addonPag('crm', 'impostazioni');
   const ar = await p.locator('#crm-area').boundingBox();
@@ -2796,6 +2803,14 @@ capitoli['44a'] = async () => {
   await foto('44-area-contatto', { clip: { x: 0, y: 0, width: 390, height: 844 }, segni: [{ sel: '#ca-chiama', n: 1 }, { sel: '#ca-whatsapp', n: 2, lato: 'destra' }, { sel: '#ca-attivita-contatto .ca-att .ca-att-azioni', n: 3 }] });
   await p.goto(A('trattative/?fase=' + fase('Proposta inviata')), { waitUntil: 'networkidle' }); await dorme(300);
   await foto('44-area-trattative', { clip: { x: 0, y: 0, width: 390, height: 844 }, segni: [{ sel: '.ca-fasi', n: 1 }, { sel: '.ca-colonna.ca-scelta .ca-carta .ca-sposta', n: 2 }] });
+  // 2.55.0: il calendario del mese al telefono (passati e futuri, oggi, il giorno scelto) e la scelta dell'aspetto in "Il mio accesso".
+  const fra2 = await p.evaluate(() => { const x = new Date(Date.now() + 2 * 86400000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); });
+  await p.goto(A('calendario/?giorno=' + fra2), { waitUntil: 'networkidle' }); await dorme(300);
+  const cm = await p.locator('.ca-cal-mese').boundingBox();
+  await foto('44-area-calendario', { clip: { x: 0, y: Math.max(0, cm.y - 70), width: 390, height: Math.min(cm.height + 90, 760) }, segni: [{ sel: '.ca-cal-legenda', n: 1 }, { sel: 'td.ca-oggi-g a', n: 2, lato: 'destra' }, { sel: 'td.ca-scelto a', n: 3, lato: 'destra' }] });
+  await p.goto(A('accesso/'), { waitUntil: 'networkidle' }); await dorme(300);
+  const as = await p.locator('#ca-aspetto').boundingBox();
+  await foto('44-area-aspetto', { clip: { x: 0, y: as.y - 8, width: 390, height: Math.min(as.height + 16, 760) }, segni: [{ sel: 'label[for=ca-asp-agenda]', n: 1, lato: 'destra' }, { sel: 'label[for=ca-asp-cosmo]', n: 2, lato: 'destra' }] });
   await tel.close();
   // Al computer.
   const pc = await br.newContext({ viewport: { width: 1280, height: 800 } });
@@ -2805,6 +2820,10 @@ capitoli['44a'] = async () => {
   await Promise.all([p.waitForNavigation(), p.click('main button[type=submit]')]);
   await p.goto(A(), { waitUntil: 'networkidle' }); await dorme(300);
   await foto('44-area-computer', { clip: { x: 0, y: 0, width: 1280, height: 800 }, segni: [{ sel: '.ca-menu', n: 1 }, { sel: '#ca-oggi h2', n: 2 }] });
+  // 2.55.0: il calendario al computer con i dettagli del giorno accanto.
+  const fra2c = await p.evaluate(() => { const x = new Date(Date.now() + 2 * 86400000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); });
+  await p.goto(A('calendario/?giorno=' + fra2c), { waitUntil: 'networkidle' }); await dorme(300);
+  await foto('44-area-giorno', { clip: { x: 0, y: 0, width: 1280, height: 800 }, segni: [{ sel: 'td.ca-scelto a', n: 1, lato: 'destra' }, { sel: '#ca-giorno-titolo', n: 2 }, { sel: '#ca-giorno .ca-cal-voce .ca-btn-fatto', n: 3, lato: 'destra' }] });
   await pc.close();
   p = prima;
 };

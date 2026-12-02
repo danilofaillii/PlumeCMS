@@ -4152,6 +4152,14 @@ echo json_encode($o);
     await require('../prove/attacchi-crm-254.js')({ browser, BASE, DIR, ok });
   } else console.log('--  2.54.0, l\'area dei commerciali: saltato (serve CMS_DIR con il CRM della 2.54.0)');
 
+  // === 73. (2.55.0) L'area dei commerciali con gli aspetti e il calendario del mese: l'aspetto con valori cattivi (fuori elenco, array,
+  //          HTML, lungo), scelto per un altro utente, senza gettone o da un altro sito; giorno e mese del calendario con valori cattivi;
+  //          il giorno di un altro commerciale (niente voci sue, neanche nel riquadro del giorno o nei conteggi dei giorni).
+  //          Le prove stanno in prove/attacchi-crm-255.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'includes', 'area.php')) && fs.readFileSync(path.join(DIR, 'addon', 'crm', 'includes', 'area.php'), 'utf8').includes('CRM_AREA_ASPETTI') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-crm-255.js'))) {
+    await require('../prove/attacchi-crm-255.js')({ browser, BASE, DIR, ok });
+  } else console.log('--  2.55.0, aspetti e calendario dell\'area: saltato (serve CMS_DIR con il CRM della 2.55.0)');
+
 
   // === pulizia: elimina il redattore di prova
   {

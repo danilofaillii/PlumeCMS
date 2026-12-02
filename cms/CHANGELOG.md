@@ -2,6 +2,28 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.55.0 (2 dicembre 2026) - Cinque aspetti e il calendario nell'area dei commerciali
+
+Richiesta di Danilo: "Procedi inserendo tutte le grafiche. Per default metti l'agenda a contrasto, ma permetti a ogni utente di
+impostare come default quella che preferiscono. Aggiungi un calendario che indichi gli appuntamenti già passati e quelli futuri.
+Cliccando sulla data del calendario dovranno vedersi i dettagli di quella giornata."
+
+- **Cinque aspetti per l'area /crm/**, dalle cinque proposte di grafica: *Chiaro professionale* (bianco e blu, menu largo a sinistra),
+  *Notte* (scuro, una fila di icone a sinistra), *Cosmo* (lo stile di plumeCMS: blu notte, ciano e viola, menu in alto), *Bottega calda*
+  (carta crema e verde bosco, menu verde a sinistra) e *Agenda a contrasto* (bianco, nero e giallo, scritte grandi, menu in alto). Valgono
+  per tutte le pagine dell'area, accesso compreso. Al telefono il menu resta in basso in tutti e cinque.
+- **Di partenza Agenda a contrasto**, anche sui siti che si aggiornano. **Ogni commerciale sceglie il suo** in *Il mio accesso*: cinque
+  carte con un'anteprima, un tocco e l'aspetto cambia subito. La scelta è solo sua (gli altri non la vedono) e lo segue su ogni
+  telefono o computer da cui entra. L'amministratore può cambiare l'aspetto di partenza in **CRM, Impostazioni del CRM**, riquadro
+  "Area dei commerciali fuori dal pannello".
+- **Il calendario**, voce nuova del menu: il mese con le attività e gli appuntamenti del commerciale (solo i suoi). I passati e i
+  futuri si distinguono a colpo d'occhio anche per chi non distingue i colori: pallino pieno *in programma*, pallino vuoto *passato*,
+  spunta *fatto*, con la legenda. Oggi è segnato, con Mese prima e Mese dopo. **Toccando un giorno** si vedono i suoi dettagli: ora,
+  tipo, con chi, azienda, luogo, nota, l'esito di quelli passati, e i pulsanti **Fatto**, **A domani** e **Chiama**. Al telefono il mese
+  è compatto (i pallini sotto i giorni) e i dettagli stanno sotto; al computer i titoli stanno nei giorni e i dettagli accanto. La
+  settimana di prima resta, con le schede Mese e Settimana. Con le Prenotazioni accese le voci sono le stesse dell'Agenda, senza doppioni.
+- Corretto: al telefono il segnaposto del prezzo nelle righe del preventivo era tagliato (ora il prezzo ha una riga tutta sua).
+
 ## 2.54.0 (2 dicembre 2026) - Il CRM dei commerciali fuori dal pannello
 
 Richiesta di Danilo: "Voglio che il crm sia raggiungibile anche al di fuori del backend. Deve poter essere gestito dai commerciali, che non

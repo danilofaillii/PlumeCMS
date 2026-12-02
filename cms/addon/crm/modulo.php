@@ -30,7 +30,7 @@ $conAgenda = function_exists('cms_addon_attivi') && in_array('prenotazioni', cms
 $urlCal = $conAgenda ? 'addon-pagina.php?a=prenotazioni&p=agenda' : $pag('calendario');
 return [
     'etichetta' => 'CRM',
-    'versione' => '1.4.0',
+    'versione' => '1.5.0',
     'descrizione' => 'Contatti, aziende, trattative a colonne, attività con il promemoria del mattino, note e chiamate, punteggio di interesse e il ruolo Commerciale. Email ai contatti con le risposte nella cronologia, un calendario delle attività (con Prenotazioni acceso, la sua Agenda), chi dei contatti è sul sito adesso (con le Statistiche accese) e preventivi che il cliente accetta online. I commerciali lavorano da un\'area loro, fuori dal pannello, all\'indirizzo /crm/ del sito: pensata per il telefono, si installa come un\'app. Lavora con la newsletter: stessa base di contatti, stessa importazione ed esportazione con le colonne del CRM, le campagne fanno nascere attività e trattative, le automazioni mandano email personali del commerciale ed escono quando il contatto risponde. Chi entra dal CRM senza consenso non riceve newsletter.',
     'installa' => function () use ($crm) { require_once $crm; return crm_crea_tabelle(); },
     'pannello' => [

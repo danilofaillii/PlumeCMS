@@ -241,7 +241,10 @@ async function prova(br) {
     }
     ok(`${largo} px: ${sezioni.length} sezioni a 200, niente scorrimento di lato, bersagli di 44 px, contrasto 4,5`, brutti.length === 0, brutti);
     const menu = await px.locator('.ca-menu').boundingBox();
-    ok(`${largo} px: il menu ${largo < 900 ? 'in basso' : 'a sinistra'}`, largo < 900 ? menu.y > 700 : menu.x < 10 && menu.height > 500, menu);
+    // 2.55.0: dove sta il menu al computer lo dice l'aspetto (data-crm-menu: lato, icone, alto); di partenza Agenda, in alto dai 1100 px.
+    const disp = await px.evaluate(() => document.documentElement.getAttribute('data-crm-menu') || 'lato');
+    const inAlto = disp === 'alto' && largo >= 1100;
+    ok(`${largo} px: il menu ${largo < 900 || (disp === 'alto' && !inAlto) ? 'in basso' : inAlto ? 'in alto' : 'a sinistra'}`, largo < 900 || (disp === 'alto' && !inAlto) ? menu.y > 700 : inAlto ? menu.y < 70 && menu.height < 80 : menu.x < 10 && menu.height > 500, menu);
     await cx.close();
   }
 
