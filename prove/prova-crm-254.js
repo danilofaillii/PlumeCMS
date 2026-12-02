@@ -101,7 +101,8 @@ async function prova(br) {
   const a = await C.pagina(br, err);
   await C.entra(a, B);
   ok('CRM acceso', /acces|CRM/i.test(await C.addon(a, B, 'crm', true)));
-  cli('addon', 'prenotazioni', 'spegni'); cli('addon', 'statistiche', 'spegni');
+  // ADDON_ACCESI=1: Prenotazioni, Statistiche e Vetrina restano come sono (accese da chi lancia la prova).
+  if (!process.env.ADDON_ACCESI) { cli('addon', 'prenotazioni', 'spegni'); cli('addon', 'statistiche', 'spegni'); }
   cli('smtp', SMTP);
   svuotaTentativi();
   ok('area dei commerciali accesa di partenza', cli('area') === true);
@@ -372,7 +373,7 @@ async function prova(br) {
   await m.goto(A('calendario/?d=' + giorno(5)), { waitUntil: 'networkidle' });
   ok('con le Prenotazioni accese la settimana viene dall\'Agenda (filtro agenda_voci), con l\'attività', /Agenda delle Prenotazioni/.test(await m.locator('main').innerText()) && /Mandare il listino ad Anna/.test(await m.locator('.ca-settimana').innerText()));
   ok('la voce porta alla scheda nell\'area, non al pannello', await m.locator(`.ca-settimana a[href*="/crm/contatti/${anna}/"]`).count() >= 1 && await m.locator('.ca-settimana a[href*="addon-pagina"]').count() === 0);
-  cli('addon', 'prenotazioni', 'spegni');
+  if (!process.env.ADDON_ACCESI) cli('addon', 'prenotazioni', 'spegni');
 
   // =============== G. Il service worker: solo grafica, mai dati ===============
   await m.goto(A(), { waitUntil: 'networkidle' });
