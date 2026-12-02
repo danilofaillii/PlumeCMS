@@ -9627,3 +9627,16 @@ entra come Marco al telefono (390 x 844, scala 1,5, aspetto Agenda di partenza) 
 revisione, il link del calendario; apre i riquadri "Altro"). Per ogni foto porta al centro il primo elemento, ritaglia una fascia larga
 390 px e alta 320-440 px intorno agli elementi indicati, salva un JPEG di qualità 60 e i riquadri (con 4 px di margine) in percentuale;
 si ferma se un elemento non si vede o resta fuori. Nelle foto l'indirizzo della prova diventa `https://www.studiorossi.example/crm/`.
+
+### 61.26 Prove della 2.56.0
+
+| Prova | Risultato |
+|---|---|
+| `prove/prova-crm-256.js`: senza accesso (indice, scheda, ricerca: all'accesso, nessun "?"), area spenta (404 anche entrati); l'indice con una tessera per scheda e i sei gruppi, la ricerca mentre si scrive (conteggio, gruppi vuoti nascosti, senza accenti, nessun risultato con i suggerimenti) e dal server senza JavaScript; ogni scheda (titolo, Dove, 2-5 passi, ogni passo con la sua figura, immagini caricate, il punto dentro l'immagine con il numero del passo, alt, Cosa vedi dopo, Se non funziona, collegate vere, niente scorrimento di lato a 390); nessuna 404; il "?" di quindici pagine verso la scheda giusta, 44 px; i cinque aspetti a 390 e 1280 px (contrasto 4,5 e 3, bersagli di 44 px); la stampa (PDF A4 di Chromium: una pagina per ognuna delle trenta schede, senza testata, menu e pulsanti); nomi di scheda cattivi e la ricerca con uno script | 44 su 44 in radice, in cartella e su un sito 2.55.0 con il CRM e i dati aggiornato dal pannello (`prova-aggiornamento.js` 13 su 13, dati uguali prima e dopo, area accesa, aspetto dell'utente tenuto, 60 foto e i punti arrivati) |
+| attacchi, gruppo 74 (`prove/attacchi-crm-256.js`) | 45 su 45; batteria intera 1093 su 1093 |
+| prove di prima | `prova-crm-255.js` 94, `prova-crm-254.js` 109 su siti nuovi; installazione 38 su 38 in radice e in cartella; sito di plumeCMS 197 su 197; PDF del manuale d'uso 15467 KB |
+
+Schermate: `tools/guida-crm-schermate.js` su un sito col kit Attività appena installato: 60 foto, 1515 KB; zip completo 4220 KB (era 3055).
+
+**Non provato**: iPhone e Android veri (in particolare i passi di Safari e Chrome, che nella guida sono disegni e non schermate), la stampa
+da Safari e Firefox e su carta, un lettore di schermo vero sulle schede.
