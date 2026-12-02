@@ -335,7 +335,8 @@ def funzionalita():
           '<li><strong>CRM</strong>: contatti, aziende, trattative a colonne e attività con il promemoria del mattino, anche per i tuoi commerciali, ognuno con i suoi clienti.</li>'
           '<li>Dal CRM scrivi ai contatti e leggi le loro risposte nella scheda, segui gli appuntamenti in un calendario che va anche sul telefono (con le prenotazioni accese, nella stessa agenda) e importi i contatti dalla newsletter, con le colonne del CRM.</li>'
           '<li>Il CRM ti dice chi dei tuoi contatti è sul sito adesso e manda preventivi che il cliente accetta online, con un clic.</li>'
-          '<li>I commerciali lavorano dal telefono, in un\'area loro fuori dal pannello che si installa come un\'app.</li></ul>',
+          '<li>I commerciali lavorano dal telefono, in un\'area loro fuori dal pannello che si installa come un\'app.</li>'
+          '<li>Nell\'area dei commerciali un calendario del mese con gli appuntamenti passati e futuri (un tocco su un giorno e ne vedi i dettagli) e cinque aspetti fra cui ognuno sceglie il suo.</li></ul>',
           'E il download manager: manuali, ebook e listini con il loro indirizzo, anche riservati in cambio dell\'iscrizione.']),
         ('sicurezza', 'sicurezza.webp', 'Al sicuro, senza doverci pensare ogni giorno',
          ['Accesso a due fattori, blocchi contro chi prova a indovinare le password, protezioni del browser, registro degli eventi. Prima di uscire plumeCMS è stato messo alla prova con più di 500 attacchi, addon compresi: tutti respinti.',
@@ -925,6 +926,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.55.0', 'Il calendario e cinque aspetti per i commerciali', ['Nell\'area dei commerciali un calendario del mese che distingue gli appuntamenti passati da quelli futuri, con i dettagli del giorno a un tocco, e cinque aspetti grafici: ognuno sceglie il suo, di partenza quello a contrasto.']),
     ('2.54.0', 'Il CRM dei commerciali sul telefono', ['I commerciali gestiscono attività, contatti, trattative e preventivi da un\'area loro fuori dal pannello, pensata per il telefono e da mettere sulla schermata Home come un\'app, con gli stessi dati e le stesse regole del CRM.']),
     ('2.53.1', 'Hubble: la versione giusta e Aggiorna comunque', ['La console dei siti mostra sempre l\'ultima versione ufficiale da installare, e un sito che rifiuta l\'aggiornamento si può forzare, con una seconda conferma che spiega il rischio e la copia di sicurezza di sempre.']),
     ('2.53.0', 'Hubble: il riepilogo e più siti aggiornati insieme', ['Appena entri nella console Hubble un riepilogo con i numeri e i grafici di tutti i tuoi siti; nella sezione Siti li filtri, li selezioni e li aggiorni insieme, senza entrare in ognuno.']),

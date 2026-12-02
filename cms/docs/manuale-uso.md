@@ -7460,7 +7460,7 @@ L'icona è quella del sito. Il telefono tiene in memoria solo la grafica, mai i 
 1. Apre l'app del CRM: è su **Oggi**. In cima i numeri: le attività di oggi, le scadute, le trattative aperte, gli euro in trattativa.
 2. In **Da fare oggi** la prima attività è scaduta (bordata di rosso). Fatto il lavoro tocca **Fatto**; se va rimandata, **A domani**.
    In **Altro** sceglie un esito diverso (Interessato, Non risponde...) con una nota, oppure un giorno e un'ora precisi.
-3. Il menu in basso porta alle cinque parti: **Oggi, Attività, Contatti, Trattative, Preventivi**.
+3. Il menu in basso porta alle sei parti: **Oggi, Attività, Calendario, Contatti, Trattative, Preventivi**.
 
 ![Al telefono: Oggi, con i numeri, Fatto sulla prima attività e il menu in basso](immagini/manuale-uso/44-area-oggi.jpg)
 
@@ -7480,15 +7480,51 @@ L'icona è quella del sito. Il telefono tiene in memoria solo la grafica, mai i 
 
 9. Il preventivo si scrive riga per riga (descrizione, quantità, prezzo, IVA, sconto), si salva e si manda con **Manda il preventivo**;
    in **Preventivi** si vede quando il cliente lo apre, lo accetta o lo rifiuta, e si fa la revisione.
-10. In **Attività** c'è anche **Settimana**: i giorni della settimana con le attività (con le Prenotazioni accese, le stesse dell'Agenda) e,
-    in fondo, **Il tuo calendario sul telefono**: **Crea il mio link del calendario**, poi **Apri nel calendario** (o **Copia il link**)
-    per vedere le attività nel calendario del telefono.
+10. In fondo al **Calendario** (e alla **Settimana**) c'è **Il tuo calendario sul telefono**: **Crea il mio link del calendario**, poi
+    **Apri nel calendario** (o **Copia il link**) per vedere le attività nel calendario del telefono.
 
-**Al computer** il menu sta a sinistra e le trattative stanno tutte affiancate, una colonna per fase.
+**Il calendario.** Nel menu, **Calendario** mostra il mese con le attività e gli appuntamenti del commerciale (solo i suoi). Esempio: Marco
+vuole vedere com'è andato l'incontro di lunedì e cosa ha giovedì.
 
-![Al computer: Oggi, con il menu a sinistra](immagini/manuale-uso/44-area-computer.jpg)
+1. La legenda dice i tre segni: pallino pieno **in programma**, pallino vuoto **passato** (e non segnato come fatto), spunta **fatto**. Si
+   distinguono dalla forma, non solo dal colore.
+2. Oggi ha il bordo e la parola "oggi".
+3. Il giorno toccato è pieno di colore: sotto (al computer accanto) compaiono i suoi dettagli. **Mese prima** e **Mese dopo** cambiano
+   mese; **Torna a oggi** riporta al mese di oggi.
 
-1. Il menu delle cinque parti.
+![Al telefono: il calendario del mese, con la legenda, oggi e il giorno scelto](immagini/manuale-uso/44-area-calendario.jpg)
+
+Nei dettagli del giorno ogni voce ha l'ora, lo stato a parole (**In programma**, **Passato, non segnata come fatta**, oppure **Fatto** con
+l'esito), il tipo, il titolo, con chi, l'azienda, il luogo e la nota. Su quelle aperte ci sono **Fatto**, **A domani** e, se il contatto ha
+il telefono, **Chiama**. Nei giorni da oggi in poi c'è **+ Appuntamento in questo giorno**. Le schede **Mese** e **Settimana** in alto
+passano alla vista dei sette giorni.
+
+![Al computer: il calendario del mese con i dettagli del giorno accanto](immagini/manuale-uso/44-area-giorno.jpg)
+
+1. Il giorno scelto.
+2. I suoi dettagli, con il giorno scritto per intero.
+3. **Fatto** chiude l'attività e si resta sullo stesso giorno.
+
+**L'aspetto dell'area.** L'area ha cinque aspetti: **Chiaro professionale**, **Notte**, **Cosmo**, **Bottega calda** e **Agenda a
+contrasto** (bianco, nero e giallo, scritte grandi: quello di partenza). Cambiano colori, caratteri e il posto del menu al computer (a
+sinistra, a icone o in alto); al telefono il menu resta in basso in tutti.
+
+1. Ogni commerciale sceglie il suo in **Il mio accesso** (si apre toccando il proprio nome in alto), riquadro **L'aspetto dell'area**:
+   quello in uso ha la scritta **In uso**.
+2. Basta toccare un'altra carta: l'area cambia subito. La scelta vale solo per lui (gli altri commerciali non la vedono) e lo segue su
+   ogni telefono o computer da cui entra.
+
+![Al telefono: Il mio accesso, le cinque carte degli aspetti con Agenda a contrasto in uso](immagini/manuale-uso/44-area-aspetto.jpg)
+
+L'amministratore sceglie l'aspetto di partenza (per chi non ne ha scelto uno) in **CRM > Impostazioni del CRM**, riquadro **Area dei
+commerciali fuori dal pannello**, tendina **L'aspetto di partenza dell'area**, poi **Salva**.
+
+**Al computer** il menu sta dove lo vuole l'aspetto (in alto con Agenda a contrasto e Cosmo, a sinistra con gli altri) e le trattative
+stanno tutte affiancate, una colonna per fase.
+
+![Al computer: Oggi con Agenda a contrasto, il menu in alto](immagini/manuale-uso/44-area-computer.jpg)
+
+1. Il menu delle sei parti.
 2. **Da fare oggi**.
 
 **Da sapere.**
@@ -7502,6 +7538,7 @@ L'icona è quella del sito. Il telefono tiene in memoria solo la grafica, mai i 
 
 - [ ] L'addon CRM è acceso e nel menu c'è **CRM**.
 - [ ] I commerciali hanno l'indirizzo dell'area (/crm/) e l'hanno messa sulla schermata Home del telefono.
+- [ ] Ogni commerciale ha scelto in **Il mio accesso** l'aspetto con cui legge meglio (di partenza Agenda a contrasto).
 - [ ] I commerciali hanno un accesso con il ruolo **Commerciale** e vedono solo il loro.
 - [ ] Ogni contatto creato a mano ha il consenso solo se la persona l'ha dato, con la fonte scritta.
 - [ ] Le fasi delle trattative sono quelle del tuo lavoro.
