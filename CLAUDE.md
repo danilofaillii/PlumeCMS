@@ -117,7 +117,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.53.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.54.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -177,6 +177,23 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.54.0 (2 dicembre, 13:50-15:28): **l'area dei commerciali fuori dal pannello** (Danilo: "Voglio che il crm sia raggiungibile
+anche al di fuori del backend. Deve poter essere gestito dai commerciali, che non dovranno entrare per gestire le proprie attività"). Agente nella
+worktree agent-a47ff37393a13e621, ramo `v254` (13:51-15:08), unito da me con un fast-forward. `/crm/` dall'evento `sito_percorso` del CRM
+(`addon/crm/includes/area.php`, `area-pagine.php`, `assets/area.css|js`, `area-sw.js`): Oggi, Attività (Settimana o Agenda con `agenda_voci`), Contatti,
+Trattative (linguette al telefono), Preventivi, Il mio accesso; solo funzioni del CRM esistenti, permessi `crm_sql_miei`. Accesso `/crm/accedi/`:
+`login_esteso()` e `login_2fa()` spostati in `includes/accesso.php` (stessi 2FA, forza bruta, IP, registro); cookie `plume_crm` con `area=crm`, il pannello
+rifiuta la sessione dell'area e viceversa. Filtro nuovo del nucleo `pannello_fuori` in `require_login()`: il Commerciale che apre `/admin/` va a
+`/crm/accedi/` con un codice monouso di 2 minuti (302 no-store), API 403. Manifest e icona del sito (GD), service worker solo grafica e pagina "senza
+rete". Area accesa di partenza anche sui siti aggiornati (spunta in CRM > Impostazioni `#crm-area` con indirizzo, Copia e QR). Le prove vecchie del CRM
+e i gruppi 66-69 spengono l'area all'inizio. Restano solo nel pannello: Aziende, Campagna, importazione, Impostazioni del CRM. Tecnico 61.21-61.22,
+manuale d'uso 44 "Per i commerciali" con 6 schermate (capitolo `44a` di `manuale-uso-schermate.js`), `prove/prova-crm-254.js` 109, gruppo 72 (63).
+Prove dell'agente: install 38/38, crm 254 109/109 radice, cartella, addon accesi e sito 2.53.1 aggiornato, vecchie 116/80/105/115, attacchi 1002/1002,
+aggiornamento 2.53.1 13/13, sito 195/195. Mie (`$S/v48/b.sh`, 15:10-15:26): install 38/38, crm 116/105/115, crm 254 109/109, tela 5/5, hubble sito 70/70,
+pacchetto unico su 2.53.1 197/197, attacchi 1002/1002, zero fatali. PDF 15204 KB su 16384. **Non provato**: iPhone e Android veri (schermata Home,
+service worker su iOS), https vero, Apache e PHP 8.4.27, Firefox, lettore di schermo. Visto e non corretto: al telefono il segnaposto del prezzo nelle
+righe del preventivo è tagliato (estetica).
 
 Fatto: plumeCMS 2.53.1 (1 dicembre, 21:43-22:52): **versione giusta in Hubble e "Aggiorna comunque"** (Danilo, con due schermate: la console
 diceva "Da aggiornare a 2.52.0" con plumecms.it alla 2.53.0; poi "VOGLIO CHE MI PERMETTI COMUNQUE DI FORZARE L'AGGIORNAMENTO" dopo 3 rifiuti su 5).
