@@ -100,6 +100,9 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   `python3 sito-plumecms/costruisci.py`, `python3 tools/consegna.py` (con `--uno` se il motore dei pacchetti è cambiato senza voci
   nuove del manifest). A Danilo si consegna il pacchetto unico `releases/consegna/plumecms-<versione>-pacchetto-unico.zip` (regola
   del 31 ottobre, sotto), più lo zip completo del CMS e il PDF del manuale da conservare.
+- **Regola di Danilo (2 dicembre 2026): lo zip si dà sempre, senza che lo chieda.** "Devi sempre darmi lo zip, non devo chiedertelo."
+  A ogni versione finita si manda a Danilo `releases/consegna/plumecms-<versione>-consegna.zip` con lo strumento per inviare i file
+  (SendUserFile), nello stesso messaggio della consegna; se le prove mie non sono ancora finite, si manda lo stesso e si dice che sono in corso.
 - **Regola di Danilo (31 ottobre 2026): niente più file spezzettati. "Dai prossimi aggiornamenti non serve più che spezzetti i file.
   Me ne dai uno solo che contiene tutte le modifiche."** Ha alzato il limite di caricamento del suo hosting (php.ini). Quindi:
   le modifiche di una versione (codice del CMS ed eventuali pagine del sito di plumeCMS) arrivano in **un solo pacchetto** da caricare
