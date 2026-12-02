@@ -472,7 +472,7 @@ function crm_area_accedi(bool $post): never {
         . ($errore !== '' ? '<p class="ca-msg ca-msg-error" role="alert" id="ca-errore">' . h($errore) . '</p>' : '')
         . '<form method="post" action="' . h(crm_area_url('accedi/')) . '" class="ca-modulo">' . crm_area_campo_gettone() . '<input type="hidden" name="torna" value="' . h($torna) . '">';
     if ($passo2) {
-        $c .= crm_area_campo('codice', 'Codice a sei cifre (o codice di recupero)', 'text', '', 'one-time-code', 'required autofocus inputmode="numeric" pattern="[0-9a-zA-Z-]{6,11}" maxlength="11"' . ($errore ? ' aria-invalid="true" aria-describedby="ca-errore"' : ''))
+        $c .= crm_area_campo('codice', 'Codice a sei cifre (o codice di recupero)', 'text', '', 'one-time-code', 'required autofocus inputmode="numeric" pattern="[0-9A-Za-z\-]{6,11}" maxlength="11"' . ($errore ? ' aria-invalid="true" aria-describedby="ca-errore"' : ''))
             . '<button type="submit" class="ca-btn ca-btn-largo">Conferma</button></form><p class="ca-sotto"><a href="' . h(crm_area_url('accedi/?annulla=1')) . '">Torna a nome utente e password</a></p>';
     } else {
         $c .= crm_area_campo('username', 'Nome utente o email', 'text', '', 'username', 'required autofocus maxlength="190" autocapitalize="none" spellcheck="false"' . ($errore ? ' aria-invalid="true" aria-describedby="ca-errore"' : ''))

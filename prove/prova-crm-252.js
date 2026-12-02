@@ -56,6 +56,9 @@ async function prova(br) {
   await C.entra(a, B);
   ok('CRM acceso', /acces|CRM/i.test(await C.addon(a, B, 'crm', true)));
   cli('addon', 'statistiche', 'spegni'); cli('addon', 'vetrina', 'spegni');
+  // 2.54.0: con l'area dei commerciali accesa (di partenza) il Commerciale non apre il pannello: va a /crm/ (prova-crm-254.js).
+  // Qui si provano le pagine del CRM nel pannello, che restano per il Commerciale quando l'area è spenta: la si spegne.
+  cli('area', 'no');
   cli('smtp', SMTP);
   svuotaPosta();
   const marco = cli('utente', 'marco252', 'commerciale', PW), luca = cli('utente', 'luca252', 'commerciale', PW);

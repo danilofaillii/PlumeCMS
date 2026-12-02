@@ -2,6 +2,36 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.54.0 (2 dicembre 2026) - Il CRM dei commerciali fuori dal pannello
+
+Richiesta di Danilo: "Voglio che il crm sia raggiungibile anche al di fuori del backend. Deve poter essere gestito dai commerciali, che non
+dovranno entrare per gestire le proprie attività."
+
+- **Un'area tutta per i commerciali, all'indirizzo /crm/ del sito** (per esempio https://www.studiorossi.it/crm/, anche con il sito in una
+  cartella). È lo stesso CRM di sempre, con gli stessi dati e le stesse regole: cambia solo la porta d'ingresso e l'aspetto. Ogni
+  commerciale vede e tocca solo i suoi contatti, le sue attività, le sue trattative e i suoi preventivi (e quelli di nessuno, se in
+  Impostazioni del CRM lo permetti).
+- **Si entra con lo stesso nome utente e la stessa password del sito**, con il secondo fattore per chi ce l'ha. Il blocco dopo troppi
+  tentativi sbagliati è lo stesso del pannello. "Password dimenticata?" usa il link per email che c'è già.
+- **Pensata per il telefono**: menu in basso con Oggi, Attività, Contatti, Trattative e Preventivi (al computer il menu sta a sinistra).
+  - *Oggi*: le attività di oggi e quelle scadute, le risposte arrivate da leggere, chi dei suoi contatti è sul sito adesso (se è acceso),
+    le trattative da seguire.
+  - *Attività*: per giorno, **Fatto** con un tocco, **A domani**, oppure un giorno e un'ora scelti; la settimana (con le Prenotazioni
+    accese è la stessa Agenda) e il link per vedere le attività nel calendario del telefono.
+  - *Contatti*: la ricerca e la scheda con **Chiama**, **WhatsApp**, l'email del CRM, le note, le chiamate, la cronologia e il consenso
+    registrato a voce; il contatto nuovo.
+  - *Trattative*: al telefono una fase alla volta con le linguette, "Sposta in", **Segna vinta** e **Segna persa** con il motivo.
+  - *Preventivi*: si creano dalla trattativa, si scrivono, si mandano, si vede quando il cliente li apre e li accetta, e si fa la revisione.
+- **Si installa sul telefono come un'app**: la pagina di benvenuto spiega come metterla sulla schermata Home, con iPhone e con Android. Il
+  telefono tiene in memoria solo la grafica, **mai i dati dei clienti**: senza rete l'area lo dice.
+- **Il commerciale non entra più nel pannello**: se apre il pannello viene portato nella sua area (già dentro, senza riscrivere la
+  password). L'amministratore usa il CRM nel pannello come prima e può entrare anche nell'area.
+- In **CRM, Impostazioni del CRM** c'è il riquadro "Area dei commerciali fuori dal pannello": l'interruttore (acceso di partenza),
+  l'indirizzo da dare ai commerciali con **Copia l'indirizzo** e il codice QR da inquadrare con il telefono. Spenta, l'indirizzo non
+  risponde e i commerciali lavorano nel pannello come prima.
+- Sicurezza: ogni azione ha il controllo che venga dalla pagina giusta, nessun indirizzo da solo cambia qualcosa, le pagine dell'area non
+  finiscono sui motori di ricerca, né nella sitemap né in llms.txt. La sessione dell'area è separata da quella del pannello.
+
 ## 2.53.1 (1 dicembre 2026) - Hubble: la versione giusta da installare e "Aggiorna comunque"
 
 Due segnalazioni di Danilo dello stesso giorno.

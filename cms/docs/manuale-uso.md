@@ -7029,6 +7029,11 @@ solo i suoi contatti, le sue aziende, le sue trattative e le sue attività. Non 
 impostazioni. Se l'amministratore lo permette (Impostazioni del CRM, **Chi vede cosa**), vede anche quello che non è di
 nessuno e può prenderlo in carico.
 
+**Dalla 2.54.0 il commerciale lavora fuori dal pannello**, nell'area dei commerciali all'indirizzo **/crm/** del sito (per esempio
+https://www.studiorossi.it/crm/): la spiega la sezione **Per i commerciali: il CRM sul telefono**, più avanti in questo capitolo. Se apre
+il pannello viene portato lì. Gli esempi qui sotto mostrano le pagine del CRM nel pannello, che l'amministratore usa sempre (e il
+commerciale solo se l'area è spenta): nell'area le stesse cose si fanno con gli stessi nomi.
+
 ### Esempio: Marco, commerciale, inizia la giornata
 
 Marco lavora per uno studio grafico. Alle 8 gli arriva l'email **Le tue attività di oggi: 4 (1 scadute)**.
@@ -7410,9 +7415,93 @@ preventivo**. Al commerciale arriva l'avviso con un'attività: fa una revisione 
   mandalo solo alla persona giusta.
 - **Stampa il preventivo** nella pagina del cliente stampa solo il preventivo (anche in PDF, scegliendo "Salva come PDF").
 
+### Per i commerciali: il CRM sul telefono
+
+**A cosa serve.** I commerciali gestiscono le loro attività, i contatti, le trattative e i preventivi senza entrare nel pannello del
+sito: da un'area loro, pensata per il telefono (si usa per strada, fra un cliente e l'altro) e comoda anche al computer. È lo stesso CRM,
+con gli stessi dati e le stesse regole: ogni commerciale vede e tocca solo il suo (e quello di nessuno, se in **Chi vede cosa**
+l'amministratore lo permette).
+
+**Prima volta (l'amministratore).** In **CRM > Impostazioni del CRM**, riquadro **Area dei commerciali fuori dal pannello**:
+
+1. Controlla che la spunta **Area dei commerciali fuori dal pannello** sia accesa (lo è di partenza). Spenta, l'indirizzo non risponde e
+   i commerciali lavorano nel pannello come prima.
+2. **L'indirizzo da dare ai commerciali**: quello del sito con /crm/ in fondo.
+3. **Copia l'indirizzo** e mandalo ai commerciali (per email o in chat).
+4. Oppure fai inquadrare il **codice QR** con la fotocamera del telefono: si apre l'area.
+
+![Impostazioni del CRM: l'area dei commerciali, con l'interruttore, l'indirizzo, Copia e il codice QR](immagini/manuale-uso/44-area-impostazioni.jpg)
+
+**Come entra il commerciale.** Con lo stesso nome utente (o email) e la stessa password che ha per il sito.
+
+1. Apre l'indirizzo, per esempio https://www.studiorossi.it/crm/: compare **Entra nel CRM**. Scrive il nome utente o l'email...
+2. ...e la password.
+3. Tocca **Entra**. Se ha attivato il secondo fattore, scrive anche il codice a sei cifre dell'app. La prima volta arriva alla pagina di
+   **Benvenuto**, che spiega come mettere l'area sul telefono; le volte dopo arriva a **Oggi**.
+
+![Al telefono: Entra nel CRM, con nome utente, password ed Entra](immagini/manuale-uso/44-area-accedi.jpg)
+
+Se sbaglia la password troppe volte l'accesso si ferma per qualche minuto, come nel pannello. **Password dimenticata?** manda il link per
+sceglierne una nuova, poi si torna qui. Se un commerciale apre per abitudine il pannello del sito, viene portato nella sua area, già
+dentro. **Esci** sta in alto a destra; toccando il proprio nome si apre **Il mio accesso**: cambiare la password, attivare il secondo
+fattore (con l'app di autenticazione del telefono) e **Esci da tutti gli altri dispositivi** se ha perso il telefono.
+
+**Metterla sulla schermata Home, come un'app.**
+
+- **iPhone (Safari)**: apri l'indirizzo con Safari, tocca **Condividi** (il quadrato con la freccia), poi **Aggiungi alla schermata
+  Home** e **Aggiungi**.
+- **Android (Chrome)**: apri l'indirizzo con Chrome, tocca i tre puntini in alto a destra, poi **Installa app** (o **Aggiungi a schermata
+  Home**) e conferma. Su Chrome la pagina di benvenuto ha anche il pulsante **Installa sul telefono**.
+
+L'icona è quella del sito. Il telefono tiene in memoria solo la grafica, mai i dati dei clienti: senza rete l'area dice "Sei senza rete".
+
+**La giornata tipo: Marco, al telefono.**
+
+1. Apre l'app del CRM: è su **Oggi**. In cima i numeri: le attività di oggi, le scadute, le trattative aperte, gli euro in trattativa.
+2. In **Da fare oggi** la prima attività è scaduta (bordata di rosso). Fatto il lavoro tocca **Fatto**; se va rimandata, **A domani**.
+   In **Altro** sceglie un esito diverso (Interessato, Non risponde...) con una nota, oppure un giorno e un'ora precisi.
+3. Il menu in basso porta alle cinque parti: **Oggi, Attività, Contatti, Trattative, Preventivi**.
+
+![Al telefono: Oggi, con i numeri, Fatto sulla prima attività e il menu in basso](immagini/manuale-uso/44-area-oggi.jpg)
+
+4. Tocca il nome di Anna Verdi: si apre la sua scheda. **Chiama** fa partire la telefonata...
+5. ...**WhatsApp** apre la chat con il suo numero (il prefisso dell'Italia lo aggiunge il CRM se manca); **Email** porta al modulo
+   dell'email del CRM, che parte dal suo nome.
+6. Le sue attività hanno gli stessi pulsanti. Sotto ci sono le trattative, il consenso alla newsletter (con **Registra il consenso dato
+   a voce o per iscritto**), le email, **Scrivi una nota**, **Registra una chiamata** e la cronologia.
+
+![Al telefono: la scheda di Anna Verdi, con Chiama, WhatsApp e le sue attività](immagini/manuale-uso/44-area-contatto.jpg)
+
+7. In **Trattative**, al telefono, si vede una fase alla volta: le linguette in alto scelgono la fase...
+8. ...e su ogni trattativa **Sposta in** porta alla fase dopo. Nella scheda della trattativa ci sono **Segna vinta**, **Segna persa** (con
+   il motivo), il valore e la chiusura prevista, e **Crea un preventivo**.
+
+![Al telefono: Trattative, una fase alla volta con le linguette, e Sposta in](immagini/manuale-uso/44-area-trattative.jpg)
+
+9. Il preventivo si scrive riga per riga (descrizione, quantità, prezzo, IVA, sconto), si salva e si manda con **Manda il preventivo**;
+   in **Preventivi** si vede quando il cliente lo apre, lo accetta o lo rifiuta, e si fa la revisione.
+10. In **Attività** c'è anche **Settimana**: i giorni della settimana con le attività (con le Prenotazioni accese, le stesse dell'Agenda) e,
+    in fondo, **Il tuo calendario sul telefono**: **Crea il mio link del calendario**, poi **Apri nel calendario** (o **Copia il link**)
+    per vedere le attività nel calendario del telefono.
+
+**Al computer** il menu sta a sinistra e le trattative stanno tutte affiancate, una colonna per fase.
+
+![Al computer: Oggi, con il menu a sinistra](immagini/manuale-uso/44-area-computer.jpg)
+
+1. Il menu delle cinque parti.
+2. **Da fare oggi**.
+
+**Da sapere.**
+- L'area non si trova sui motori di ricerca e non è nella mappa del sito.
+- L'amministratore usa il CRM nel pannello come sempre; può entrare anche nell'area, con lo stesso nome utente e la stessa password
+  (e il secondo fattore, se è obbligatorio per gli amministratori deve averlo già attivato nel pannello).
+- Aziende, campagne, importazione e Impostazioni del CRM restano nel pannello, per l'amministratore. Un'azienda nuova la crea lui.
+- La sessione dell'area è separata da quella del pannello: uscire dall'una non fa uscire dall'altra.
+
 ### Checklist
 
 - [ ] L'addon CRM è acceso e nel menu c'è **CRM**.
+- [ ] I commerciali hanno l'indirizzo dell'area (/crm/) e l'hanno messa sulla schermata Home del telefono.
 - [ ] I commerciali hanno un accesso con il ruolo **Commerciale** e vedono solo il loro.
 - [ ] Ogni contatto creato a mano ha il consenso solo se la persona l'ha dato, con la fonte scritta.
 - [ ] Le fasi delle trattative sono quelle del tuo lavoro.

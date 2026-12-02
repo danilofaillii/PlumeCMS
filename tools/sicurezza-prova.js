@@ -4093,6 +4093,10 @@ echo json_encode($o);
     await require('../prove/attacchi-hubble-247.js')({ browser, BASE, API: BASE + PAN, DIR, ok, adminPage: admin.p, ADMIN, tokenDi, post });
   } else console.log('--  2.47.0, Hubble solo su hubble.plumecms.it: saltato (serve CMS_DIR con plumeCMS 2.47.0)');
 
+  // 2.54.0: i gruppi 66-69 provano il Commerciale nel pannello; con l'area dei commerciali accesa (di partenza) andrebbe a /crm/.
+  // La si spegne qui; il gruppo 72 la riaccende (e prova l'area).
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'includes', 'area.php'))) { try { require('child_process').execFileSync('php', [path.join(__dirname, '..', 'prove', 'crm-interno-cli.php'), DIR, 'area', 'no'], { encoding: 'utf8' }); } catch (e) {} }
+
   // === 66. (2.49.0) Il CRM interno (addon crm): IDOR fra commerciali, CSRF, XSS nelle note e nei nomi, il commerciale verso le
   //          pagine dell'amministratore, il consenso forzato con un POST, numeri e date storti. Le prove stanno in prove/attacchi-crm.js.
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'modulo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-crm.js'))) {
@@ -4139,6 +4143,14 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'lanci.php')) && fs.readFileSync(path.join(DIR, 'addon', 'hubble', 'includes', 'lanci.php'), 'utf8').includes('HC_FORZA_DA') && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-2531.js'))) {
     await require('../prove/attacchi-hubble-2531.js')({ browser, BASE, DIR, ok });
   } else console.log('--  2.53.1, Hubble con "Aggiorna comunque": saltato (serve CMS_DIR con la console 2.53.1)');
+
+  // === 72. (2.54.0) L'area dei commerciali fuori dal pannello (/crm/): IDOR fra commerciali in GET e POST, CSRF, le sessioni dell'area e
+  //          del pannello scambiate, la sessione fissata, la forza bruta sull'accesso nuovo, il ponte inventato, "torna" verso un altro
+  //          sito, redattore fuori, XSS nei campi mostrati, id storti, intestazioni, service worker e manifesto senza dati.
+  //          Le prove stanno in prove/attacchi-crm-254.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'crm', 'includes', 'area.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-crm-254.js'))) {
+    await require('../prove/attacchi-crm-254.js')({ browser, BASE, DIR, ok });
+  } else console.log('--  2.54.0, l\'area dei commerciali: saltato (serve CMS_DIR con il CRM della 2.54.0)');
 
 
   // === pulizia: elimina il redattore di prova

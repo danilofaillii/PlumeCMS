@@ -40,6 +40,9 @@ async function prova(br) {
   const a = await C.pagina(br, err);
   await C.entra(a, B);
   await C.addon(a, B, 'crm', true);
+  // 2.54.0: con l'area dei commerciali accesa (di partenza) il Commerciale non apre il pannello: va a /crm/ (prova-crm-254.js).
+  // Qui si provano le pagine del CRM nel pannello, che restano per il Commerciale quando l'area è spenta: la si spegne.
+  cli('area', 'no');
   cli('smtp', SMTP);
   const marco = cli('utente', 'marco', 'commerciale', PW), luca = cli('utente', 'luca', 'commerciale', PW);
   cli('sql', "UPDATE {p}users SET display_name = 'Marco Bianchi' WHERE username = 'marco'");

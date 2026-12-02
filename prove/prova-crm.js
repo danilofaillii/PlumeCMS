@@ -38,6 +38,9 @@ async function prova(br) {
   ok('spento: la pagina del CRM dà 404', (await a.goto(P('oggi'))).status() === 404);
   const msg = await C.addon(a, B, 'crm', true);
   ok('acceso da Impostazioni > Addon', /acces|CRM/i.test(msg), msg);
+  // 2.54.0: con l'area dei commerciali accesa (di partenza) il Commerciale non apre il pannello: va a /crm/ (prova-crm-254.js).
+  // Qui si provano le pagine del CRM nel pannello, che restano per il Commerciale quando l'area è spenta: la si spegne.
+  cli('area', 'no');
   cli('smtp', SMTP);
   svuotaPosta();
   await a.goto(B + '/admin/index.php', { waitUntil: 'networkidle' });
@@ -241,6 +244,13 @@ async function prova(br) {
     const r = await m.goto(B + '/admin/' + u);
     ok('commerciale su ' + u + ': ' + (u === 'index.php' ? 'va al CRM' : '403/404'), u === 'index.php' ? /p=oggi/.test(m.url()) : [403, 404].includes(r.status()), r.status());
   }
+  // 2.54.0: con l'area accesa, lo stesso commerciale che apre il pannello va all'area dei commerciali (/crm/), già dentro.
+  cli('area', 'si');
+  const mArea = await C.pagina(br, err);
+  await C.entra(mArea, B, 'marco', PW);
+  ok('2.54.0, area accesa: il commerciale che entra nel pannello va a /crm/', mArea.url().startsWith(B + '/crm/') && !/accedi/.test(mArea.url()), mArea.url());
+  await mArea.context().close();
+  cli('area', 'no');
   const kLuca = +uno("SELECT id FROM {p}crm_compiti WHERE titolo = 'Compito di Luca'");
   cli('sql', `INSERT INTO {p}crm_persone (contatto_id, commerciale_id, creato, aggiornato) VALUES (${paolo}, ${luca}, NOW(), NOW()) ON DUPLICATE KEY UPDATE commerciale_id = ${luca}`);
   cli('sql', `INSERT INTO {p}crm_trattative (titolo, contatto_id, commerciale_id, fase_id, creato, aggiornato) VALUES ('Trattativa di Luca', ${paolo}, ${luca}, ${fase('Contattato')}, NOW(), NOW())`);

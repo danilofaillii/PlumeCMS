@@ -2739,6 +2739,75 @@ capitoli['44'] = async () => {
   p = vero3; await ctxC.close();
 };
 
+// 2.54.0: l'area dei commerciali fuori dal pannello (/crm/), capitolo 44, sezione "Per i commerciali": quattro foto al telefono (l'accesso,
+// Oggi, la scheda di un contatto, le trattative una fase alla volta), una al computer (Oggi) e il riquadro delle Impostazioni del CRM con
+// l'indirizzo e il codice QR. Su un sito col kit appena installato, con i dati d'esempio di uno studio grafico (mai quelli delle prove):
+// se il capitolo 44 è già passato usa i suoi, altrimenti li semina. Vuole CMS_DIR_MANUALE. Da solo: SOLO_CAPITOLI=44a, TMPDIR vuota.
+capitoli['44a'] = async () => {
+  const DIRM = process.env.CMS_DIR_MANUALE || '';
+  if (!DIRM) { console.log('44a: saltato (serve CMS_DIR_MANUALE)'); return; }
+  const cp = require('child_process');
+  const cli = (...a) => { const o = cp.execFileSync('php', [path.join(__dirname, '..', 'prove', 'crm-interno-cli.php'), DIRM, ...a.map(String)], { encoding: 'utf8' }); try { return JSON.parse(o.trim().split('\n').pop()); } catch (e) { return o; } };
+  const uno = q => { const r = cli('sql', q); return Array.isArray(r) && r[0] ? Object.values(r[0])[0] : null; };
+  cli('accendi'); cli('area', 'si');
+  const PWM = 'Commerciale-Studio-2026';
+  const marco = cli('utente', 'marco', 'commerciale', PWM);
+  cli('sql', "UPDATE {p}users SET display_name = 'Marco Bianchi', email = 'marco@studiorossi.it' WHERE id = " + marco);
+  const persone = [['anna.verdi@fioreriaverdi.it', 'Anna', 'Verdi', '333 412 7781', 'Fioreria Verdi', 'titolare'], ['luca.ferri@ferriarredi.it', 'Luca', 'Ferri', '347 220 1934', 'Ferri Arredi', 'responsabile marketing'],
+    ['sara.gallo@pasticceriagallo.it', 'Sara', 'Gallo', '328 991 0457', 'Pasticceria Gallo', 'titolare'], ['paolo.conti@studioconti.it', 'Paolo', 'Conti', '340 118 6620', 'Studio Conti', 'avvocato'],
+    ['elena.marchi@marchiviaggi.it', 'Elena', 'Marchi', '335 774 2290', 'Marchi Viaggi', 'amministratrice']];
+  const id = {};
+  const gia = +uno("SELECT COUNT(*) FROM {p}newsletter_iscritti WHERE email = 'anna.verdi@fioreriaverdi.it'") > 0;
+  for (const [email, nome, cognome, tel, az, ruolo] of persone) {
+    if (!gia) cli('sql', `INSERT INTO {p}crm_aziende (nome, commerciale_id, creato, aggiornato) VALUES ('${az}', ${marco}, NOW(), NOW())`);
+    const a = +uno(`SELECT MAX(id) FROM {p}crm_aziende WHERE nome = '${az}'`);
+    cli('sql', `INSERT IGNORE INTO {p}newsletter_iscritti (email, nome, cognome, stato, fonte, creato, aggiornato) VALUES ('${email}', '${nome}', '${cognome}', 'solo_crm', 'crm', NOW(), NOW())`);
+    id[nome] = +uno(`SELECT id FROM {p}newsletter_iscritti WHERE email = '${email}'`);
+    cli('sql', `INSERT INTO {p}crm_persone (contatto_id, telefono, ruolo, azienda_id, commerciale_id, creato, aggiornato) VALUES (${id[nome]}, '${tel}', '${ruolo}', ${a}, ${marco}, NOW(), NOW()) ON DUPLICATE KEY UPDATE commerciale_id = ${marco}`);
+  }
+  const fasi = cli('sql', 'SELECT id, nome FROM {p}crm_fasi ORDER BY ordine');
+  const fase = n => fasi.find(f => f.nome === n).id;
+  if (!gia) for (const [t, chi, f, v] of [['Sito nuovo per la fioreria', 'Anna', 'Contattato', 2400], ['Catalogo online', 'Luca', 'Proposta inviata', 5800], ['Logo e biglietti da visita', 'Sara', 'Nuovo contatto', 650], ['Sito dello studio', 'Paolo', 'Contattato', 3200], ['Newsletter per i viaggi', 'Elena', 'Proposta inviata', 1500]])
+    cli('sql', `INSERT INTO {p}crm_trattative (titolo, contatto_id, valore, chiusura, commerciale_id, fase_id, creato, aggiornato) VALUES ('${t}', ${id[chi]}, ${v}, DATE_ADD(CURDATE(), INTERVAL 12 DAY), ${marco}, ${fase(f)}, NOW(), NOW())`);
+  cli('sql', `DELETE FROM {p}crm_compiti WHERE commerciale_id = ${marco} AND fatto_at IS NULL AND scadenza < DATE_ADD(CURDATE(), INTERVAL 1 DAY)`);
+  for (const [t, chi, tipo, quando] of [['Chiamare per il preventivo', 'Anna', 'chiama', "CONCAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), ' 16:00:00')"], ['Mandare il catalogo di prova', 'Luca', 'scrivi', "CONCAT(CURDATE(), ' 11:00:00')"], ['Sentire Sara per il logo', 'Sara', 'chiama', "CONCAT(CURDATE(), ' 15:30:00')"]])
+    cli('sql', `INSERT INTO {p}crm_compiti (tipo, titolo, contatto_id, commerciale_id, scadenza, creato, aggiornato) VALUES ('${tipo}', '${t}', ${id[chi]}, ${marco}, ${quando}, NOW(), NOW())`);
+  cli('sql', `INSERT INTO {p}crm_note (tipo, contatto_id, testo, durata, esito, utente_id, creato) VALUES ('chiamata', ${id.Anna}, 'Vuole vedere due proposte di grafica prima di decidere', 6, 'interessato', ${marco}, DATE_SUB(NOW(), INTERVAL 2 DAY))`);
+  // Il riquadro delle Impostazioni del CRM (amministratore, nel pannello).
+  await addonPag('crm', 'impostazioni');
+  const ar = await p.locator('#crm-area').boundingBox();
+  await p.evaluate(() => document.querySelector('#crm-area').scrollIntoView());
+  await foto('44-area-impostazioni', { clip: { x: 240, y: ar.y - 8, width: 960, height: Math.min(ar.height + 16, 760) }, segni: [{ sel: '#crm-area input[name=area]', n: 1, lato: 'destra' }, { sel: '#crm-area-link', n: 2 }, { sel: '#crm-area [data-crm-copia]', n: 3 }, { sel: '#crm-area svg', n: 4, lato: 'destra' }] });
+  // Al telefono, come Marco.
+  const prima = p;
+  const br = p.context().browser();
+  const tel = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  p = await tel.newPage();
+  const A = (s = '') => B + '/crm/' + s;
+  await p.goto(A('accedi/'), { waitUntil: 'networkidle' });
+  await p.fill('#ca-username', 'marco');
+  await foto('44-area-accedi', { clip: { x: 0, y: 0, width: 390, height: 700 }, segni: [{ sel: '#ca-username', n: 1 }, { sel: '#ca-password', n: 2 }, { sel: 'main button[type=submit]', n: 3 }] });
+  await p.fill('#ca-password', PWM);
+  await Promise.all([p.waitForNavigation(), p.click('main button[type=submit]')]);
+  await p.goto(A(), { waitUntil: 'networkidle' }); await dorme(300);
+  await foto('44-area-oggi', { clip: { x: 0, y: 0, width: 390, height: 844 }, segni: [{ sel: '.ca-numeri', n: 1 }, { sel: '#ca-oggi .ca-att .ca-btn-fatto', n: 2 }, { sel: '.ca-menu', n: 3 }] });
+  await p.goto(A('contatti/' + id.Anna + '/'), { waitUntil: 'networkidle' }); await dorme(300);
+  await foto('44-area-contatto', { clip: { x: 0, y: 0, width: 390, height: 844 }, segni: [{ sel: '#ca-chiama', n: 1 }, { sel: '#ca-whatsapp', n: 2, lato: 'destra' }, { sel: '#ca-attivita-contatto .ca-att .ca-att-azioni', n: 3 }] });
+  await p.goto(A('trattative/?fase=' + fase('Proposta inviata')), { waitUntil: 'networkidle' }); await dorme(300);
+  await foto('44-area-trattative', { clip: { x: 0, y: 0, width: 390, height: 844 }, segni: [{ sel: '.ca-fasi', n: 1 }, { sel: '.ca-colonna.ca-scelta .ca-carta .ca-sposta', n: 2 }] });
+  await tel.close();
+  // Al computer.
+  const pc = await br.newContext({ viewport: { width: 1280, height: 800 } });
+  p = await pc.newPage();
+  await p.goto(A('accedi/'), { waitUntil: 'networkidle' });
+  await p.fill('#ca-username', 'marco'); await p.fill('#ca-password', PWM);
+  await Promise.all([p.waitForNavigation(), p.click('main button[type=submit]')]);
+  await p.goto(A(), { waitUntil: 'networkidle' }); await dorme(300);
+  await foto('44-area-computer', { clip: { x: 0, y: 0, width: 1280, height: 800 }, segni: [{ sel: '.ca-menu', n: 1 }, { sel: '#ca-oggi h2', n: 2 }] });
+  await pc.close();
+  p = prima;
+};
+
 
 module.exports = { capitoli };
 
