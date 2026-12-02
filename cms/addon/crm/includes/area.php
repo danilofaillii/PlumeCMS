@@ -40,6 +40,22 @@ if (!function_exists('sicurezza_login_completa')) require_once cms_radice() . '/
 require_once cms_radice() . '/includes/accesso.php'; // login_esteso() e login_2fa(), gli stessi del pannello
 
 const CRM_AREA_COOKIE = 'plume_crm';
+/**
+ * 2.55.0: i cinque aspetti dell'area (richiesta di Danilo, 2 dicembre 2026: "Procedi inserendo tutte le grafiche. Per default
+ * metti l'agenda a contrasto, ma permetti a ogni utente di impostare come default quella che preferiscono"). Un solo HTML: la
+ * radice della pagina porta data-crm-aspetto e area.css ha le variabili e le disposizioni di ognuno. L'ordine è quello della
+ * scelta in "Il mio accesso". 'menu', dove sta il menu al computer: lato (barra larga a sinistra), icone (fila di icone a
+ * sinistra), alto (nella testata); al telefono sempre in basso. 'colore': la barra del telefono (theme-color); 'fondo': il
+ * fondo della pagina (manifesto).
+ */
+const CRM_AREA_ASPETTI = [
+    'chiaro' => ['nome' => 'Chiaro professionale', 'descrizione' => 'Bianco e blu, menu largo a sinistra.', 'menu' => 'lato', 'colore' => '#ffffff', 'fondo' => '#f8fafc'],
+    'notte' => ['nome' => 'Notte', 'descrizione' => 'Scuro, blu e viola, una fila di icone a sinistra.', 'menu' => 'icone', 'colore' => '#0b1020', 'fondo' => '#0b1020'],
+    'cosmo' => ['nome' => 'Cosmo', 'descrizione' => 'Lo stile di plumeCMS: blu notte, ciano e viola, menu in alto.', 'menu' => 'alto', 'colore' => '#060a17', 'fondo' => '#060a17'],
+    'bottega' => ['nome' => 'Bottega calda', 'descrizione' => 'Carta crema e verde bosco, menu largo a sinistra.', 'menu' => 'lato', 'colore' => '#1f5c46', 'fondo' => '#fbf8f3'],
+    'agenda' => ['nome' => 'Agenda a contrasto', 'descrizione' => 'Bianco, nero e giallo, scritte grandi, menu in alto.', 'menu' => 'alto', 'colore' => '#111111', 'fondo' => '#ffffff'],
+];
+const CRM_AREA_ASPETTO_PREDEFINITO = 'agenda';
 const CRM_AREA_MESSAGGI = [
     'uscito' => 'Sei uscito. A presto.',
     'entra' => 'Per vedere questa pagina entra con il tuo nome utente (o la tua email) e la tua password.',
@@ -71,6 +87,33 @@ function crm_area_accesa(): bool {
 /** L'indirizzo di un file grafico dell'addon con la sua data (la memoria del browser non tiene quello vecchio). */
 function crm_area_asset(string $f): string {
     return cms_modulo_url('crm') . '/assets/' . $f . '?v=' . (int)@filemtime(dirname(__DIR__) . '/assets/' . $f);
+}
+
+// ------------------------------------------------------------ Aspetto (2.55.0)
+
+/** L'aspetto di partenza del sito: quello scelto dall'amministratore in CRM > Impostazioni, altrimenti Agenda a contrasto. */
+function crm_area_aspetto_sito(): string {
+    $a = (string)(crm_imp()['aspetto'] ?? '');
+    return isset(CRM_AREA_ASPETTI[$a]) ? $a : CRM_AREA_ASPETTO_PREDEFINITO;
+}
+
+/**
+ * L'aspetto di un utente: il suo (impostazione crm_area_aspetto_<id>, scritta da "Il mio accesso") se è uno dei cinque,
+ * altrimenti quello del sito. Senza utente (accesso, "senza rete") quello del sito. Un valore fuori elenco non vale.
+ */
+function crm_area_aspetto(?array $u = null): string {
+    if ($u && (int)($u['id'] ?? 0) > 0) {
+        $a = (string)get_setting('crm_area_aspetto_' . (int)$u['id'], '');
+        if (isset(CRM_AREA_ASPETTI[$a])) return $a;
+    }
+    return crm_area_aspetto_sito();
+}
+
+/** Salva l'aspetto scelto da un utente per sé. false (e niente scritto) se il valore non è uno dei cinque. */
+function crm_area_aspetto_salva(int $uid, $aspetto): bool {
+    if ($uid <= 0 || !is_string($aspetto) || !isset(CRM_AREA_ASPETTI[$aspetto])) return false;
+    save_setting('crm_area_aspetto_' . $uid, $aspetto);
+    return true;
 }
 
 // ------------------------------------------------------------ Sessione e accesso
@@ -198,45 +241,61 @@ function crm_area_intestazioni(): void {
     header('Referrer-Policy: same-origin');
 }
 
+/** Le voci del menu: [chiave => [percorso, nome, disegno dell'icona]]. 2.55.0: la voce Calendario. */
+const CRM_AREA_MENU = [
+    'oggi' => ['', 'Oggi', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
+    'attivita' => ['attivita/', 'Attività', 'M9 11l3 3 8-8 M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9'],
+    'calendario' => ['calendario/', 'Calendario', 'M4 5h16v15H4z M4 9h16 M9 3v4 M15 3v4 M8 13h2 M14 13h2 M8 16.5h2'],
+    'contatti' => ['contatti/', 'Contatti', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6'],
+    'trattative' => ['trattative/', 'Trattative', 'M4 4h4v16H4z M10 4h4v11h-4z M16 4h4v7h-4z'],
+    'preventivi' => ['preventivi/', 'Preventivi', 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6'],
+];
+
 /**
- * La pagina: testata con il nome del sito, il menu (in basso al telefono, a sinistra al computer), i messaggi, il contenuto.
- * $qui: la voce del menu da segnare. Senza utente (accesso, benvenuto senza accesso, "senza rete") niente menu.
+ * La pagina: testata con il nome del sito e il menu, i messaggi, il contenuto. Il menu sta nella testata e il foglio lo mette
+ * dove vuole l'aspetto (2.55.0): in basso al telefono, a sinistra (largo o a icone) o in alto al computer. $qui: la voce del
+ * menu da segnare. Senza utente (accesso, benvenuto senza accesso, "senza rete") niente menu, e l'aspetto è quello del sito.
  */
 function crm_area_html(string $titolo, string $corpo, int $codice = 200, string $qui = '', ?array $u = null): never {
     http_response_code($codice);
     header('Content-Type: text/html; charset=UTF-8');
     crm_area_intestazioni();
     $sito = (string)cms_impostazione('sito_nome', CMS_NOME);
+    $aspetto = crm_area_aspetto($u);
     $menu = '';
     $testa = '';
     if ($u) {
-        $voci = ['oggi' => ['', 'Oggi', 'M4 5h16v15H4z M4 9h16 M9 3v4 M15 3v4'], 'attivita' => ['attivita/', 'Attività', 'M5 6h14 M5 12h14 M5 18h9 M3 6h.01 M3 12h.01 M3 18h.01'],
-            'contatti' => ['contatti/', 'Contatti', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 4-6 8-6s8 2 8 6'], 'trattative' => ['trattative/', 'Trattative', 'M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v6h-4z'],
-            'preventivi' => ['preventivi/', 'Preventivi', 'M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6']];
         $menu = '<nav class="ca-menu" aria-label="Le parti del CRM"><ul>';
-        foreach ($voci as $k => [$p, $n, $d]) {
-            $menu .= '<li><a href="' . h(crm_area_url($p)) . '"' . ($k === $qui ? ' aria-current="page"' : '') . '><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' . $d . '"/></svg><span>' . h($n) . '</span></a></li>';
+        foreach (CRM_AREA_MENU as $k => [$p, $n, $d]) {
+            $menu .= '<li><a href="' . h(crm_area_url($p)) . '" title="' . h($n) . '"' . ($k === $qui ? ' aria-current="page"' : '') . '><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' . $d . '"/></svg><span class="ca-menu-nome">' . h($n) . '</span></a></li>';
         }
         $menu .= '</ul></nav>';
         $nome = (string)($u['display_name'] ?: $u['username']);
-        $testa = '<a class="ca-io" href="' . h(crm_area_url('accesso/')) . '"' . ($qui === 'accesso' ? ' aria-current="page"' : '') . '><span class="ca-io-nome">' . h($nome) . '</span><span class="sr-solo">: il mio accesso</span></a>'
+        $testa = '<a class="ca-io" href="' . h(crm_area_url('accesso/')) . '"' . ($qui === 'accesso' ? ' aria-current="page"' : '') . '><span class="ca-iniziali" aria-hidden="true">' . h(crm_area_iniziali($nome)) . '</span><span class="ca-io-nome">' . h($nome) . '</span><span class="sr-solo">: il mio accesso</span></a>'
             . '<form method="post" action="' . h(crm_area_url('esci/')) . '" class="ca-esci">' . crm_area_campo_gettone() . '<button type="submit" class="ca-link">Esci</button></form>';
     }
     $base = crm_area_url();
-    echo '<!DOCTYPE html><html lang="it" data-pannello="aria" data-crm-base="' . h($base) . '"><head><meta charset="UTF-8">'
+    $iniziale = mb_strtoupper(mb_substr(trim($sito) !== '' ? trim($sito) : 'C', 0, 1));
+    echo '<!DOCTYPE html><html lang="it" data-crm-aspetto="' . h($aspetto) . '" data-crm-menu="' . h(CRM_AREA_ASPETTI[$aspetto]['menu']) . '" data-crm-base="' . h($base) . '"><head><meta charset="UTF-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow">'
         . '<title>' . h($titolo . ' - CRM di ' . $sito) . '</title>'
-        . '<meta name="theme-color" content="#2563eb"><link rel="manifest" href="' . h($base . 'manifest.webmanifest') . '">'
+        . '<meta name="theme-color" content="' . h(CRM_AREA_ASPETTI[$aspetto]['colore']) . '"><link rel="manifest" href="' . h($base . 'manifest.webmanifest') . '">'
         . '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="' . h(crm_area_nome_corto()) . '">'
         . '<link rel="apple-touch-icon" href="' . h($base . 'icona-180.png') . '"><link rel="icon" href="' . h($base . 'icona-192.png') . '" type="image/png">'
-        . '<link rel="stylesheet" href="' . h(cms_base() . '/admin/assets/css/aspetti.css?v=' . (int)@filemtime(cms_radice() . '/admin/assets/css/aspetti.css')) . '">'
         . '<link rel="stylesheet" href="' . h(crm_area_asset('area.css')) . '">'
         . '<script src="' . h(crm_area_asset('area.js')) . '" defer></script></head>'
         . '<body class="ca' . ($u ? ' ca-dentro' : ' ca-fuori') . '"><a class="ca-salta" href="#ca-contenuto">Vai al contenuto</a>'
-        . '<header class="ca-testa"><a class="ca-marchio" href="' . h($base) . '"><span class="ca-marchio-sito">' . h($sito) . '</span> <span class="ca-marchio-crm">CRM</span></a>' . $testa . '</header>'
-        . '<div class="ca-corpo">' . $menu . '<main id="ca-contenuto" class="ca-main" tabindex="-1">' . ($u ? '' : '') . crm_area_flash_html() . $corpo . '</main></div>'
+        . '<header class="ca-testa"><a class="ca-marchio" href="' . h($base) . '"><span class="ca-marchio-segno" aria-hidden="true">' . h($iniziale) . '</span><span class="ca-marchio-sito">' . h($sito) . '</span> <span class="ca-marchio-crm">CRM</span></a>' . $menu . $testa . '</header>'
+        . '<main id="ca-contenuto" class="ca-main" tabindex="-1">' . crm_area_flash_html() . $corpo . '</main>'
         . '</body></html>';
     exit;
+}
+
+/** Le iniziali di un nome (al massimo due lettere): "Marco Rossi" -> "MR". */
+function crm_area_iniziali(string $nome): string {
+    $p = preg_split('/[\s._-]+/u', trim($nome), -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
+    $i = mb_substr($p[0], 0, 1) . (count($p) > 1 ? mb_substr($p[count($p) - 1], 0, 1) : '');
+    return mb_strtoupper($i);
 }
 
 /** Il nome corto per la schermata Home (al massimo 12 caratteri, come vogliono i telefoni). */
@@ -251,7 +310,8 @@ function crm_area_manifesto(): never {
     $sito = (string)cms_impostazione('sito_nome', CMS_NOME);
     $b = crm_area_url();
     $m = ['name' => 'CRM di ' . $sito, 'short_name' => crm_area_nome_corto(), 'description' => 'Le tue attività, i tuoi contatti, le tue trattative e i tuoi preventivi.',
-        'lang' => 'it', 'start_url' => $b, 'scope' => $b, 'id' => $b, 'display' => 'standalone', 'background_color' => '#f6f7f9', 'theme_color' => '#2563eb',
+        'lang' => 'it', 'start_url' => $b, 'scope' => $b, 'id' => $b, 'display' => 'standalone',
+        'background_color' => CRM_AREA_ASPETTI[crm_area_aspetto_sito()]['fondo'], 'theme_color' => CRM_AREA_ASPETTI[crm_area_aspetto_sito()]['colore'],
         'icons' => [['src' => $b . 'icona-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'], ['src' => $b . 'icona-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
             ['src' => $b . 'icona-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable']]];
     header('Content-Type: application/manifest+json; charset=UTF-8');
@@ -270,8 +330,7 @@ function crm_area_manifesto(): never {
 function crm_area_sw(): never {
     $b = crm_area_url();
     $file = [$b . 'senza-rete/', crm_area_asset('area.css'), crm_area_asset('area.js'), $b . 'icona-192.png', $b . 'icona-512.png', $b . 'icona-180.png',
-        cms_base() . '/admin/assets/css/aspetti.css?v=' . (int)@filemtime(cms_radice() . '/admin/assets/css/aspetti.css'),
-        cms_base() . '/sito/assets/font/inter-latin.woff2'];
+        cms_base() . '/sito/assets/font/inter-latin.woff2', cms_base() . '/sito/assets/font/space-grotesk-latin.woff2'];
     $versione = 'plume-crm-' . substr(hash('sha256', implode('|', $file) . '|' . (int)@filemtime(dirname(__DIR__) . '/assets/area-sw.js') . '|' . crm_area_icona_impronta()), 0, 16);
     $js = (string)@file_get_contents(dirname(__DIR__) . '/assets/area-sw.js');
     $js = str_replace(['__VERSIONE__', '__FILE__', '__SENZA_RETE__', '__AMBITO__'], [json_encode($versione), json_encode($file, JSON_UNESCAPED_SLASHES), json_encode($b . 'senza-rete/'), json_encode($b)], $js);

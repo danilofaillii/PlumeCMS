@@ -38,6 +38,10 @@
  * 2.54.0:
  *   area si|no                 l'area dei commerciali fuori dal pannello (/crm/); senza argomento dice com'è
  *   totp <utente> [segreto]    il secondo fattore per un utente (segreto in base32; senza: lo spegne); codice <segreto> il codice di adesso
+ * 2.55.0:
+ *   persona <email> <nome> <cognome> <telefono> <commerciale> [azienda]   un contatto del CRM; l'id
+ *   attivita <commerciale> <contatto> <tipo> <titolo> <giorno> <ora> [esito] [nota] [luogo]   un'attività (fatta se c'è l'esito)
+ *   aspetto <id utente>|sito [valore]   l'aspetto dell'area di un utente (impostazione) o quello di partenza del sito
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
@@ -280,6 +284,36 @@ switch ($cmd) {
         $crm();
         cms_evento('contatto_visita_pagina', (int)$arg[0], (string)$arg[1], date('Y-m-d H:i:s'));
         $out = db()->query("SELECT COUNT(*) FROM " . tbl('crm_note') . " WHERE tipo = 'visita' AND contatto_id = " . (int)$arg[0])->fetchColumn();
+        break;
+    case 'persona':
+        // 2.55.0: persona <email> <nome> <cognome> <telefono> <id commerciale> [azienda]: un contatto del CRM (solo_crm); l'id
+        $crm();
+        $ora = date('Y-m-d H:i:s');
+        db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'prova', ?, ?)")->execute([(string)$arg[0], (string)$arg[1], (string)$arg[2], $ora, $ora]);
+        $id = newsletter_id_da_email((string)$arg[0]);
+        $az = 0;
+        if (($arg[5] ?? '') !== '') { db()->prepare('INSERT INTO ' . tbl('crm_aziende') . ' (nome, commerciale_id, creato, aggiornato) VALUES (?, ?, ?, ?)')->execute([(string)$arg[5], (int)$arg[4], $ora, $ora]); $az = (int)db()->lastInsertId(); }
+        db()->prepare('INSERT INTO ' . tbl('crm_persone') . ' (contatto_id, telefono, ruolo, azienda_id, commerciale_id, creato, aggiornato) VALUES (?, ?, \'\', ?, ?, ?, ?) ON DUPLICATE KEY UPDATE telefono = VALUES(telefono), commerciale_id = VALUES(commerciale_id), azienda_id = VALUES(azienda_id)')
+            ->execute([$id, (string)$arg[3], $az, (int)$arg[4], $ora, $ora]);
+        $out = $id;
+        break;
+    case 'attivita':
+        // 2.55.0: attivita <commerciale> <contatto> <tipo> <titolo> <AAAA-MM-GG> <HH:MM> [esito se fatta] [nota] [luogo]: un'attività; l'id
+        $crm();
+        $ora = date('Y-m-d H:i:s');
+        $fatta = ($arg[6] ?? '') !== '';
+        $az = (int)db()->query('SELECT COALESCE(MAX(azienda_id), 0) FROM ' . tbl('crm_persone') . ' WHERE contatto_id = ' . (int)$arg[1])->fetchColumn();
+        db()->prepare('INSERT INTO ' . tbl('crm_compiti') . ' (tipo, titolo, contatto_id, azienda_id, commerciale_id, scadenza, fatto_at, esito, note, luogo, durata, creato, aggiornato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 60, ?, ?)')
+            ->execute([(string)$arg[2], (string)$arg[3], (int)$arg[1], $az, (int)$arg[0], $arg[4] . ' ' . $arg[5] . ':00', $fatta ? $ora : null, $fatta ? (string)$arg[6] : '', (string)($arg[7] ?? ''), (string)($arg[8] ?? ''), $ora, $ora]);
+        $out = (int)db()->lastInsertId();
+        break;
+    case 'aspetto':
+        // 2.55.0: aspetto <id utente> [valore]: l'aspetto dell'area scelto da quell'utente (impostazione crm_area_aspetto_<id>);
+        // aspetto sito [valore]: quello di partenza del sito (crm_imp)
+        $crm();
+        if (($arg[0] ?? '') === 'sito') { if (isset($arg[1])) crm_imp_salva(['aspetto' => (string)$arg[1]]); $out = crm_imp()['aspetto']; break; }
+        if (isset($arg[1])) save_setting('crm_area_aspetto_' . (int)$arg[0], (string)$arg[1]);
+        $out = get_setting('crm_area_aspetto_' . (int)$arg[0], '');
         break;
     default:
         fwrite(STDERR, "comando sconosciuto\n"); exit(2);

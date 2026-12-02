@@ -280,8 +280,14 @@ function crm_imp(): array {
         'emittente' => $emittente, 'condizioni' => is_string($c['condizioni'] ?? null) ? $c['condizioni'] : CRM_PREVENTIVO_CONDIZIONI,
         'validita' => max(1, min(365, (int)($c['validita'] ?? 30))),
         // 2.54.0: l'area dei commerciali fuori dal pannello (/crm/), accesa di partenza (manuale tecnico 61.21).
-        'area' => !array_key_exists('area', $c) || !empty($c['area'])];
+        'area' => !array_key_exists('area', $c) || !empty($c['area']),
+        // 2.55.0: l'aspetto di partenza dell'area (ogni utente sceglie il suo in "Il mio accesso"); Agenda a contrasto se manca.
+        'aspetto' => in_array($c['aspetto'] ?? '', CRM_AREA_ASPETTI_ID, true) ? (string)$c['aspetto'] : 'agenda'];
 }
+
+/** 2.55.0: gli aspetti dell'area dei commerciali (descrizioni e colori in includes/area.php, CRM_AREA_ASPETTI). */
+const CRM_AREA_ASPETTI_ID = ['chiaro', 'notte', 'cosmo', 'bottega', 'agenda'];
+const CRM_AREA_ASPETTI_NOMI = ['chiaro' => 'Chiaro professionale', 'notte' => 'Notte', 'cosmo' => 'Cosmo', 'bottega' => 'Bottega calda', 'agenda' => 'Agenda a contrasto'];
 
 /** Le condizioni di partenza dei preventivi (si cambiano in Impostazioni del CRM). */
 const CRM_PREVENTIVO_CONDIZIONI = "Prezzi in euro, IVA esclusa salvo dove indicato.\nIl preventivo vale fino alla data di validità scritta sopra.\nPagamento: 50% all'accettazione, il resto alla consegna.";
@@ -293,6 +299,7 @@ function crm_imp_salva(array $nuovo): void {
     if (isset($nuovo['pagine_ultimo'])) $c['pagine_ultimo'] = max(0, (int)$nuovo['pagine_ultimo']);
     if (isset($nuovo['condizioni']) && is_string($nuovo['condizioni'])) $c['condizioni'] = $nuovo['condizioni'];
     if (isset($nuovo['validita'])) $c['validita'] = max(1, min(365, (int)$nuovo['validita']));
+    if (isset($nuovo['aspetto']) && in_array($nuovo['aspetto'], CRM_AREA_ASPETTI_ID, true)) $c['aspetto'] = (string)$nuovo['aspetto'];
     if (isset($nuovo['punteggio']) && is_array($nuovo['punteggio'])) foreach (CRM_PUNTEGGIO_PARTENZA as $k => $v) if (isset($nuovo['punteggio'][$k])) $c['punteggio'][$k] = max($k === 'dimezza' ? 1 : 0, min($k === 'dimezza' ? 3650 : 1000, (int)$nuovo['punteggio'][$k]));
     save_setting('crm_imp', json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 }

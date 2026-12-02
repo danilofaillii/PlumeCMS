@@ -62,7 +62,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', 'Dati dei preventivi salvati. Valgono per i preventivi che mandi da adesso: quelli già mandati restano come sono.');
                 $ancora = 'crm-preventivi'; break;
             // 2.54.0: l'area dei commerciali fuori dal pannello (/crm/).
-            case 'area': crm_imp_salva(['area' => !empty($_POST['area'])]); flash('success', !empty($_POST['area']) ? 'Area dei commerciali accesa: i commerciali lavorano da ' . crm_area_indirizzo_pannello() . ' e non entrano più nel pannello.' : 'Area dei commerciali spenta: i commerciali lavorano nel pannello come prima.'); $ancora = 'crm-area'; break;
+            case 'area':
+                // 2.55.0: l'aspetto di partenza dell'area, per chi non ne ha scelto uno suo in "Il mio accesso".
+                if (isset($_POST['aspetto']) && !in_array($_POST['aspetto'], CRM_AREA_ASPETTI_ID, true)) throw new InvalidArgumentException('scegli uno dei cinque aspetti.');
+                crm_imp_salva(['area' => !empty($_POST['area'])] + (isset($_POST['aspetto']) ? ['aspetto' => (string)$_POST['aspetto']] : []));
+                flash('success', !empty($_POST['area']) ? 'Area dei commerciali accesa: i commerciali lavorano da ' . crm_area_indirizzo_pannello() . ' e non entrano più nel pannello.' : 'Area dei commerciali spenta: i commerciali lavorano nel pannello come prima.'); $ancora = 'crm-area'; break;
             case 'accessi': crm_imp_salva(['non_assegnati' => !empty($_POST['non_assegnati']), 'promemoria' => !empty($_POST['promemoria'])]); flash('success', 'Impostazioni salvate.'); $ancora = 'crm-accessi'; break;
             default: throw new InvalidArgumentException('azione sconosciuta.');
         }
@@ -96,6 +100,9 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="area">
     <label class="crm-spunta"><input type="checkbox" name="area" value="1"<?= $cfg['area'] ? ' checked' : '' ?>> Area dei commerciali fuori dal pannello</label>
     <p class="hint">Spenta, l'indirizzo non risponde e i commerciali lavorano nel pannello come prima. L'amministratore usa il CRM nel pannello in tutti e due i casi, e può entrare anche nell'area.</p>
+    <div class="form-group"><label for="crm-area-aspetto">L'aspetto di partenza dell'area</label>
+      <select id="crm-area-aspetto" name="aspetto" aria-describedby="crm-area-aspetto-aiuto"><?php foreach (CRM_AREA_ASPETTI_NOMI as $k => $n): ?><option value="<?= h($k) ?>"<?= $cfg['aspetto'] === $k ? ' selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
+      <p class="hint" id="crm-area-aspetto-aiuto">Lo vede chi non ne ha scelto uno suo: ogni commerciale cambia il suo nell'area, in "Il mio accesso". Di partenza è Agenda a contrasto.</p></div>
     <button type="submit" class="btn btn-primary btn-sm">Salva</button>
   </form>
   <?php if ($cfg['area']): ?>

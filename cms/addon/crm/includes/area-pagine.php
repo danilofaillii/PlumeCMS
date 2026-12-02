@@ -159,8 +159,11 @@ function crm_area_oggi(array $u): never {
     $tratt = $st->fetchAll();
     $nome = trim((string)($u['display_name'] ?: $u['username']));
     $ora = (int)date('G');
-    $c = '<h1 class="ca-titolo">' . h(($ora < 13 ? 'Buongiorno' : ($ora < 18 ? 'Buon pomeriggio' : 'Buonasera')) . ', ' . $nome) . '</h1>'
-        . '<p class="ca-data">' . h(ucfirst(crm_giorno_testo(date('Y-m-d')))) . '</p>'
+    // 2.55.0: il giorno in alto (l'occhiello) e la parte in evidenza del titolo in <em> (in Cosmo sfumata, come le aperture).
+    $quante = (int)$n['oggi'];
+    $c = '<div class="ca-oggi-testa"><p class="ca-occhiello">' . h(ucfirst(crm_giorno_testo(date('Y-m-d')))) . '</p>'
+        . '<h1 class="ca-titolo ca-titolo-grande">' . h(($ora < 13 ? 'Buongiorno' : ($ora < 18 ? 'Buon pomeriggio' : 'Buonasera')) . ', ' . $nome)
+        . '<span class="ca-titolo-coda">, oggi ' . ($quante ? 'hai <em>' . $quante . ' attività</em>' : '<em>niente in agenda</em>') . '</span></h1></div>'
         . '<ul class="ca-numeri" aria-label="I tuoi numeri"><li><b>' . (int)$n['oggi'] . '</b> di oggi</li><li class="' . ($n['scaduti'] ? 'ca-rosso' : '') . '"><b>' . (int)$n['scaduti'] . '</b> scadute</li><li><b>' . (int)$n['aperte'] . '</b> trattative aperte</li><li><b>' . h(number_format($n['valore'], 0, ',', '.')) . '</b> euro in trattativa</li></ul>';
     $c .= '<section class="ca-riquadro" id="ca-oggi"><h2>Da fare oggi</h2>';
     $c .= $att ? '<ul class="ca-lista-att">' . implode('', array_map(fn($x) => crm_area_riga_attivita($x, crm_area_url()), $att)) . '</ul>'
@@ -253,7 +256,7 @@ function crm_area_attivita(array $u, array $q, bool $post): never {
     $c = '<div class="ca-testa-pagina"><h1 class="ca-titolo">Attività</h1><a class="ca-btn" href="' . h(crm_area_url('attivita/nuova/')) . '">+ Nuova</a></div>'
         . '<nav class="ca-schede" aria-label="Quali attività">';
     foreach (['oggi' => 'Oggi e scadute', 'prossime' => 'Prossimi giorni', 'fatte' => 'Fatte'] as $k => $v) $c .= '<a href="' . h(crm_area_url('attivita/' . ($k !== 'oggi' ? '?vista=' . $k : ''))) . '"' . ($vista === $k ? ' aria-current="page"' : '') . '>' . h($v) . '</a>';
-    $c .= '<a href="' . h(crm_area_url('calendario/')) . '">Settimana</a></nav>';
+    $c .= '<a href="' . h(crm_area_url('calendario/?vista=settimana')) . '">Settimana</a><a href="' . h(crm_area_url('calendario/')) . '">Mese</a></nav>';
     if ($vista === 'oggi') $el = crm_compiti(['vista' => 'oggi', 'miei' => true, 'quanti' => 300]);
     elseif ($vista === 'fatte') $el = crm_compiti(['vista' => 'fatti', 'miei' => true, 'quanti' => 100]);
     else $el = array_values(array_filter(crm_compiti(['vista' => 'aperti', 'miei' => true, 'quanti' => 500]), fn($x) => !$x['scadenza'] || substr((string)$x['scadenza'], 0, 10) > date('Y-m-d')));
@@ -372,6 +375,8 @@ function crm_area_calendario(array $u, array $q, bool $post): never {
         elseif ($az === 'revoca') { crm_calendario_revoca(crm_uid()); crm_area_flash('success', 'Link tolto: nessun programma vede più i tuoi appuntamenti.'); }
         crm_area_vai(crm_area_url('calendario/') . '#ca-link');
     }
+    // 2.55.0: senza ?d= (la settimana della 2.54.0, link e prove di prima) e senza ?vista=settimana, il mese con il giorno.
+    if (!isset($q['d']) && ($q['vista'] ?? '') !== 'settimana') crm_area_mese($u, $q);
     $d = crm_data_valida($q['d'] ?? '') ?? date('Y-m-d');
     $lun = date('Y-m-d', strtotime($d . ' 12:00:00 -' . ((int)date('N', strtotime($d . ' 12:00:00')) - 1) . ' day'));
     $dom = date('Y-m-d', strtotime($lun . ' 12:00:00 +6 day'));
@@ -396,6 +401,7 @@ function crm_area_calendario(array $u, array $q, bool $post): never {
     }
     $prima = date('Y-m-d', strtotime($lun . ' 12:00:00 -7 day')); $dopo = date('Y-m-d', strtotime($lun . ' 12:00:00 +7 day'));
     $c = '<div class="ca-testa-pagina"><h1 class="ca-titolo">La settimana</h1><a class="ca-btn" href="' . h(crm_area_url('attivita/nuova/?tipo=appuntamento')) . '">+ Appuntamento</a></div>'
+        . crm_area_schede_calendario('settimana', $d)
         . '<nav class="ca-settimana-nav" aria-label="Settimane"><a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('calendario/?d=' . $prima)) . '">Settimana prima</a>'
         . '<span class="ca-settimana-date">' . h((int)date('j', strtotime($lun)) . ' ' . CRM_MESI[(int)date('n', strtotime($lun))] . ' - ' . (int)date('j', strtotime($dom)) . ' ' . CRM_MESI[(int)date('n', strtotime($dom))]) . '</span>'
         . '<a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('calendario/?d=' . $dopo)) . '">Settimana dopo</a></nav>'
@@ -413,7 +419,7 @@ function crm_area_calendario(array $u, array $q, bool $post): never {
         $c .= '<p class="ca-sotto-giorno"><a href="' . h(crm_area_url('attivita/nuova/?tipo=appuntamento&giorno=' . $g)) . '" aria-label="Nuovo appuntamento ' . h(crm_giorno_testo($g, false)) . '">+ Appuntamento</a></p></section>';
     }
     $c .= '</div>' . crm_area_link_calendario();
-    crm_area_html('Settimana', $c, 200, 'attivita', $u);
+    crm_area_html('Settimana', $c, 200, 'calendario', $u);
 }
 
 /** Il link personale del calendario (feed .ics): crearlo, copiarlo, rifarlo, toglierlo. */
@@ -861,8 +867,15 @@ function crm_area_accesso(array $u, bool $post): never {
     if ($post) {
         $azione = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : '';
         $pw = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+        $ancora = '';
         try {
             switch ($azione) {
+                case 'aspetto': // 2.55.0: l'aspetto dell'area, per sé (impostazione crm_area_aspetto_<id>)
+                    $ancora = '#ca-aspetto';
+                    $scelto = $_POST['aspetto'] ?? null;
+                    if (!crm_area_aspetto_salva((int)$u['id'], $scelto)) throw new InvalidArgumentException('scegli uno dei cinque aspetti.');
+                    crm_area_flash('success', 'Aspetto cambiato: ' . CRM_AREA_ASPETTI[$scelto]['nome'] . '. Vale solo per te, su ogni dispositivo da cui entri.');
+                    break;
                 case 'password':
                     if (!sicurezza_password_verifica($u, $pw)) throw new InvalidArgumentException('la password di adesso è sbagliata.');
                     $p1 = is_string($_POST['nuova'] ?? null) ? $_POST['nuova'] : ''; $p2 = is_string($_POST['nuova2'] ?? null) ? $_POST['nuova2'] : '';
@@ -898,7 +911,7 @@ function crm_area_accesso(array $u, bool $post): never {
                 default: throw new InvalidArgumentException('azione sconosciuta.');
             }
         } catch (InvalidArgumentException $e) { crm_area_flash('error', 'Non fatto: ' . $e->getMessage()); }
-        crm_area_vai($qui);
+        crm_area_vai($qui . $ancora);
     }
     $codici = $_SESSION['recupero_mostra'] ?? null;
     unset($_SESSION['recupero_mostra']);
@@ -906,6 +919,7 @@ function crm_area_accesso(array $u, bool $post): never {
     $c = '<h1 class="ca-titolo">Il mio accesso</h1>';
     if (is_array($codici) && $codici) $c .= '<section class="ca-riquadro ca-attenzione"><h2>Codici di recupero: salvali adesso</h2><p>Ognuno vale una volta sola e ti fa entrare se perdi il telefono. Questa è l\'unica volta che li vedi.</p><ul class="ca-codici">' . implode('', array_map(fn($x) => '<li>' . h((string)$x) . '</li>', $codici)) . '</ul></section>';
     $c .= '<section class="ca-riquadro"><h2>Chi sei</h2><p><b>' . h((string)($u['display_name'] ?: $u['username'])) . '</b> &middot; ' . h($u['role'] === 'admin' ? 'amministratore' : 'commerciale') . '<br><span class="ca-muto">Nome utente ' . h((string)$u['username']) . ' &middot; ' . h((string)$u['email']) . '</span></p></section>';
+    $c .= crm_area_scelta_aspetto($u, $qui);
     $c .= '<form method="post" action="' . h($qui) . '" class="ca-riquadro ca-modulo" id="ca-password"><h2>Cambia la password</h2>' . crm_area_campo_gettone() . '<input type="hidden" name="azione" value="password">'
         . crm_area_campo('password', 'La password di adesso', 'password', '', 'current-password', 'required maxlength="300"', '', 'ca-pw-ora')
         . crm_area_campo('nuova', 'La password nuova', 'password', '', 'new-password', 'required maxlength="200" minlength="12"', 'Almeno 12 caratteri, non fra le più comuni.', 'ca-pw-nuova')
@@ -929,4 +943,181 @@ function crm_area_accesso(array $u, bool $post): never {
         . crm_area_pulsante('esci_tutti', 'Esci da tutti gli altri dispositivi', [], 'ca-btn ca-btn-secondario', $qui, 'data-ca-conferma="Chiudere tutte le altre sessioni?"') . '</section>'
         . '<p class="ca-sotto"><a href="' . h(crm_area_url('benvenuto/')) . '">Come metterla sul telefono</a></p>';
     crm_area_html('Il mio accesso', $c, 200, 'accesso', $u);
+}
+
+// ------------------------------------------------------------ L'aspetto (2.55.0)
+
+/**
+ * La scelta dell'aspetto in "Il mio accesso": cinque carte con l'anteprima disegnata (colori fissi di ogni aspetto, senza testo)
+ * e il nome. Con JavaScript la scelta si salva al tocco (area.js, data-ca-aspetti); senza, con il pulsante.
+ */
+function crm_area_scelta_aspetto(array $u, string $qui): string {
+    $mio = crm_area_aspetto($u);
+    $h = '<form method="post" action="' . h($qui) . '" class="ca-riquadro ca-modulo" id="ca-aspetto" data-ca-aspetti><h2>L\'aspetto dell\'area</h2>' . crm_area_campo_gettone() . '<input type="hidden" name="azione" value="aspetto">'
+        . '<p class="ca-aiuto" id="ca-aspetto-aiuto">Scegli i colori e la disposizione che preferisci: valgono solo per te, su ogni dispositivo da cui entri. Gli altri commerciali non vedono la tua scelta.</p>'
+        . '<fieldset class="ca-aspetti" aria-describedby="ca-aspetto-aiuto"><legend class="sr-solo">Scegli l\'aspetto</legend>';
+    foreach (CRM_AREA_ASPETTI as $k => $a) {
+        $h .= '<label class="ca-aspetto-carta' . ($k === $mio ? ' ca-in-uso' : '') . '" for="ca-asp-' . $k . '"><input type="radio" id="ca-asp-' . $k . '" name="aspetto" value="' . $k . '"' . ($k === $mio ? ' checked' : '') . '>'
+            . '<span class="ca-anteprima ca-anteprima-' . $k . '" aria-hidden="true"><span class="ca-ap-menu"></span><span class="ca-ap-titolo"></span><span class="ca-ap-riga"></span><span class="ca-ap-riga ca-ap-corta"></span><span class="ca-ap-btn"></span></span>'
+            . '<span class="ca-aspetto-testo"><b class="ca-aspetto-nome">' . h($a['nome']) . '</b>' . ($k === $mio ? ' <span class="ca-etichetta">In uso</span>' : '') . ($k === CRM_AREA_ASPETTO_PREDEFINITO ? ' <span class="ca-muto">(di partenza)</span>' : '')
+            . '<span class="ca-aspetto-desc">' . h($a['descrizione']) . '</span></span></label>';
+    }
+    return $h . '</fieldset><button type="submit" class="ca-btn" data-ca-aspetto-salva>Usa l\'aspetto scelto</button></form>';
+}
+
+// ------------------------------------------------------------ Il calendario del mese (2.55.0)
+
+/** Le schede del calendario: Mese e Settimana. */
+function crm_area_schede_calendario(string $vista, string $giorno): string {
+    return '<nav class="ca-schede" aria-label="Vista del calendario"><a href="' . h(crm_area_url('calendario/?giorno=' . $giorno)) . '"' . ($vista === 'mese' ? ' aria-current="page"' : '') . '>Mese</a>'
+        . '<a href="' . h(crm_area_url('calendario/?d=' . $giorno)) . '"' . ($vista === 'settimana' ? ' aria-current="page"' : '') . '>Settimana</a></nav>';
+}
+
+/**
+ * Le voci del calendario fra due giorni (AAAA-MM-GG compresi), per giorno e in ordine di ora. Niente doppioni: le attività del
+ * CRM sono quelle di crm_calendario_eventi() (solo le proprie: anche l'amministratore, dall'area, vede le sue, come nella
+ * settimana); con l'addon Prenotazioni acceso si aggiungono le voci che gli altri addon danno all'Agenda (filtro agenda_voci),
+ * senza quelle del CRM, che ci sono già. Ogni voce: ts, fine, ora, titolo, stato (futura, passata, fatta) e, per il CRM, la riga.
+ */
+function crm_area_voci_calendario(string $da, string $a): array {
+    $out = [];
+    $adesso = time();
+    foreach (crm_calendario_eventi($da, $a) as $g => $l) foreach ($l as $x) {
+        if (crm_admin() && (int)$x['commerciale_id'] !== crm_uid()) continue;
+        $ts = (int)strtotime((string)$x['scadenza']);
+        $out[$g][] = ['ts' => $ts, 'fine' => $ts + 60 * max(5, (int)$x['durata']), 'ora' => date('H:i', $ts), 'titolo' => crm_vedi($x['titolo']), 'tipo' => CRM_TIPI_COMPITO[$x['tipo']] ?? 'Attività',
+            'stato' => $x['fatto_at'] ? 'fatta' : ($ts < $adesso ? 'passata' : 'futura'), 'dettaglio' => '', 'riga' => $x];
+    }
+    if (crm_prenotazioni_accese()) {
+        $voci = [];
+        try { $voci = (array)cms_filtro('agenda_voci', [], strtotime($da . ' 00:00:00'), strtotime($a . ' 00:00:00 +1 day')); } catch (Throwable $e) { error_log('area CRM, agenda_voci: ' . $e->getMessage()); }
+        foreach ($voci as $v) {
+            if (!is_array($v) || !isset($v['inizio']) || ($v['gruppo'] ?? '') === 'CRM') continue;
+            $ts = (int)$v['inizio'];
+            $out[date('Y-m-d', $ts)][] = ['ts' => $ts, 'fine' => (int)($v['fine'] ?? $ts), 'ora' => date('H:i', $ts), 'titolo' => (string)($v['titolo'] ?? ''), 'tipo' => (string)($v['gruppo'] ?? 'Agenda'),
+                'stato' => !empty($v['fatto']) ? 'fatta' : ($ts < $adesso ? 'passata' : 'futura'), 'dettaglio' => (string)($v['dettaglio'] ?? ''), 'riga' => null];
+        }
+    }
+    foreach ($out as &$l) usort($l, fn($x, $y) => $x['ts'] <=> $y['ts']);
+    unset($l);
+    return $out;
+}
+
+/** Lo stato di una voce in parole (anche per chi non distingue i colori: c'è sempre il segno e la parola). */
+const CRM_AREA_STATI = ['futura' => 'In programma', 'passata' => 'Passato', 'fatta' => 'Fatto'];
+
+/**
+ * Il calendario del mese: la griglia (lunedì-domenica) con le voci di ogni giorno, i passati e i futuri distinti dal segno
+ * (pieno in programma, vuoto passato, spunta fatto) oltre che dal colore, oggi segnato; sotto (al telefono) o accanto (al
+ * computer) i dettagli del giorno scelto (?giorno=AAAA-MM-GG), oggi se il mese è quello di oggi. Ogni giorno è un link vero:
+ * senza JavaScript la pagina si ricarica, con JavaScript (area.js) cambia solo il riquadro del giorno.
+ */
+function crm_area_mese(array $u, array $q): never {
+    $oggi = date('Y-m-d');
+    $scelto = crm_data_valida($q['giorno'] ?? null);
+    $mese = is_string($q['mese'] ?? null) && preg_match('~^(\d{4})-(0[1-9]|1[0-2])$~', $q['mese'], $mm) && (int)$mm[1] >= 2000 && (int)$mm[1] <= 2100 ? $q['mese'] : '';
+    if ($scelto) $mese = substr($scelto, 0, 7);
+    if ($mese === '') $mese = substr($oggi, 0, 7);
+    if (!$scelto && $mese === substr($oggi, 0, 7)) $scelto = $oggi;
+    $primo = $mese . '-01';
+    $tsPrimo = strtotime($primo . ' 12:00:00');
+    $ultimo = date('Y-m-t', $tsPrimo);
+    $inizio = date('Y-m-d', strtotime($primo . ' 12:00:00 -' . ((int)date('N', $tsPrimo) - 1) . ' day'));
+    $fine = date('Y-m-d', strtotime($ultimo . ' 12:00:00 +' . (7 - (int)date('N', strtotime($ultimo . ' 12:00:00'))) . ' day'));
+    $voci = crm_area_voci_calendario($inizio, $fine);
+    $prima = date('Y-m', strtotime($primo . ' 12:00:00 -1 month'));
+    $dopo = date('Y-m', strtotime($primo . ' 12:00:00 +1 month'));
+    $nomeMese = CRM_MESI[(int)date('n', $tsPrimo)] . ' ' . date('Y', $tsPrimo);
+    $link = fn(string $g) => crm_area_url('calendario/?giorno=' . $g);
+
+    $c = '<div class="ca-testa-pagina"><h1 class="ca-titolo">Calendario</h1><a class="ca-btn" href="' . h(crm_area_url('attivita/nuova/?tipo=appuntamento&giorno=' . ($scelto && $scelto >= $oggi ? $scelto : $oggi))) . '">+ Appuntamento</a></div>'
+        . crm_area_schede_calendario('mese', $scelto ?: $primo)
+        . '<div class="ca-cal-disposizione" data-ca-calendario>'
+        . '<section class="ca-cal-mese" aria-labelledby="ca-mese-titolo"><div class="ca-cal-nav">'
+        . '<a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('calendario/?mese=' . $prima)) . '"><span aria-hidden="true">&larr;</span> Mese prima</a>'
+        . '<h2 id="ca-mese-titolo" class="ca-cal-mese-nome">' . h(ucfirst($nomeMese)) . '</h2>'
+        . '<a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('calendario/?mese=' . $dopo)) . '">Mese dopo <span aria-hidden="true">&rarr;</span></a></div>'
+        . '<p class="ca-cal-legenda"><span><span class="ca-segno ca-segno-futura" aria-hidden="true"></span> in programma</span> <span><span class="ca-segno ca-segno-passata" aria-hidden="true"></span> passato</span> <span><span class="ca-segno ca-segno-fatta" aria-hidden="true"></span> fatto</span>'
+        . ($mese !== substr($oggi, 0, 7) ? ' <a class="ca-cal-oggi-link" href="' . h($link($oggi)) . '">Torna a oggi</a>' : '') . '</p>'
+        . '<table class="ca-cal"><caption class="sr-solo">' . h(ucfirst($nomeMese)) . ': tocca un giorno per vederne i dettagli</caption><thead><tr>';
+    foreach (CRM_GIORNI as $gn) $c .= '<th scope="col"><abbr title="' . h($gn) . '">' . h(ucfirst(mb_substr($gn, 0, 3))) . '</abbr></th>';
+    $c .= '</tr></thead><tbody>';
+    for ($t = strtotime($inizio . ' 12:00:00'), $i = 0; date('Y-m-d', $t) <= $fine; $t = strtotime('+1 day', $t), $i++) {
+        $g = date('Y-m-d', $t);
+        if ($i % 7 === 0) $c .= '<tr>';
+        $l = $voci[$g] ?? [];
+        $conta = ['futura' => 0, 'passata' => 0, 'fatta' => 0];
+        foreach ($l as $v) $conta[$v['stato']]++;
+        $parole = [];
+        if ($conta['futura']) $parole[] = $conta['futura'] . ' in programma';
+        if ($conta['passata']) $parole[] = $conta['passata'] . ($conta['passata'] === 1 ? ' passata non fatta' : ' passate non fatte');
+        if ($conta['fatta']) $parole[] = $conta['fatta'] . ($conta['fatta'] === 1 ? ' fatta' : ' fatte');
+        $etichetta = crm_giorno_testo($g, substr($g, 0, 4) !== date('Y')) . ($g === $oggi ? ', oggi' : '') . ': ' . ($parole ? implode(', ', $parole) : 'niente') . ($g === $scelto ? ' (giorno scelto)' : '');
+        $cl = 'ca-cal-g' . (substr($g, 0, 7) !== $mese ? ' ca-fuori-mese' : '') . ($g === $oggi ? ' ca-oggi-g' : '') . ($g === $scelto ? ' ca-scelto' : '') . ($g < $oggi ? ' ca-giorno-passato' : '') . ($l ? ' ca-con-voci' : '');
+        $c .= '<td class="' . $cl . '"><a href="' . h($link($g)) . '" data-ca-giorno="' . $g . '" aria-label="' . h($etichetta) . '"' . ($g === $oggi ? ' aria-current="date"' : '') . '>'
+            . '<span class="ca-cal-num">' . (int)date('j', $t) . '</span>';
+        if ($l) {
+            $c .= '<span class="ca-cal-segni" aria-hidden="true">';
+            foreach (array_slice($l, 0, 4) as $v) $c .= '<span class="ca-segno ca-segno-' . $v['stato'] . '"></span>';
+            $c .= (count($l) > 4 ? '<span class="ca-cal-piu">+' . (count($l) - 4) . '</span>' : '') . '</span><span class="ca-cal-titoli" aria-hidden="true">';
+            foreach (array_slice($l, 0, 3) as $v) $c .= '<span class="ca-cal-mini ca-mini-' . $v['stato'] . '"><span class="ca-segno ca-segno-' . $v['stato'] . '"></span><span class="ca-cal-mini-t">' . h($v['ora'] . ' ' . $v['titolo']) . '</span></span>';
+            $c .= (count($l) > 3 ? '<span class="ca-cal-altre">e altre ' . (count($l) - 3) . '</span>' : '') . '</span>';
+        }
+        $c .= '</a></td>';
+        if ($i % 7 === 6) $c .= '</tr>';
+    }
+    $c .= '</tbody></table></section>' . crm_area_dettaglio_giorno($scelto, $scelto ? ($voci[$scelto] ?? []) : null) . '</div>' . crm_area_link_calendario();
+    crm_area_html('Calendario', $c, 200, 'calendario', $u);
+}
+
+/** I dettagli di un giorno: ogni voce con ora, stato, tipo, chi, azienda, luogo, nota, esito e le azioni (Fatto, A domani, Chiama). */
+function crm_area_dettaglio_giorno(?string $g, ?array $l): string {
+    $h = '<section class="ca-riquadro ca-cal-dettaglio" id="ca-giorno" aria-labelledby="ca-giorno-titolo">';
+    if ($g === null) return $h . '<h2 id="ca-giorno-titolo" tabindex="-1">I dettagli del giorno</h2>' . crm_area_vuoto('Tocca un giorno del calendario per vedere i suoi appuntamenti e le sue attività.') . '</section>';
+    $oggi = date('Y-m-d');
+    $h .= '<h2 id="ca-giorno-titolo" tabindex="-1">' . h(ucfirst(crm_giorno_testo($g, substr($g, 0, 4) !== date('Y')))) . ($g === $oggi ? ' <span class="ca-etichetta">oggi</span>' : '') . '</h2>';
+    $ritorno = crm_area_url('calendario/?giorno=' . $g) . '#ca-giorno';
+    if (!$l) {
+        $h .= crm_area_vuoto($g < $oggi ? 'In questo giorno non c\'era niente in programma.' : 'Niente in programma in questo giorno. Un appuntamento nuovo lo crei con il pulsante qui sotto.');
+    } else {
+        $persone = [];
+        $h .= '<ol class="ca-cal-voci">';
+        foreach ($l as $v) {
+            $x = $v['riga'];
+            $h .= '<li class="ca-cal-voce ca-voce-' . $v['stato'] . '"' . ($x ? ' id="ca-cal-att-' . (int)$x['id'] . '"' : '') . '>'
+                . '<p class="ca-cal-ora"><b>' . h($v['ora']) . '</b><span class="ca-muto"> - ' . h(date('H:i', $v['fine'])) . '</span></p><div class="ca-cal-corpo">'
+                . '<p class="ca-cal-stato"><span class="ca-segno ca-segno-' . $v['stato'] . '" aria-hidden="true"></span> ' . h(CRM_AREA_STATI[$v['stato']])
+                . ($x && $v['stato'] === 'fatta' ? ': ' . h(crm_esito_testo((string)$x['esito'])) : '') . ($v['stato'] === 'passata' && $x ? ', non segnata come fatta' : '') . '</p>';
+            if (!$x) {
+                $h .= '<p class="ca-cal-cosa"><span class="ca-tipo">' . h($v['tipo']) . '</span> <b>' . h($v['titolo']) . '</b></p>' . ($v['dettaglio'] !== '' ? '<p class="ca-att-dati">' . h($v['dettaglio']) . '</p>' : '') . '</div></li>';
+                continue;
+            }
+            $id = (int)$x['id'];
+            $chi = crm_area_nome($x);
+            $h .= '<p class="ca-cal-cosa"><span class="ca-tipo ca-tipo-' . h((string)$x['tipo']) . '">' . h($v['tipo']) . '</span> <a href="' . h(crm_area_url('attivita/' . $id . '/')) . '">' . h($v['titolo']) . '</a></p>';
+            $dati = [];
+            if ($chi !== '' && (int)$x['contatto_id']) $dati[] = 'con <a href="' . h(crm_area_url('contatti/' . (int)$x['contatto_id'] . '/')) . '">' . h($chi) . '</a>';
+            if (!empty($x['azienda'])) $dati[] = h(crm_vedi($x['azienda']));
+            if (trim((string)$x['luogo']) !== '') $dati[] = h(crm_vedi($x['luogo']));
+            if ($dati) $h .= '<p class="ca-att-dati">' . implode(' &middot; ', $dati) . '</p>';
+            if (trim((string)$x['note']) !== '') $h .= '<p class="ca-cal-nota">' . nl2br(h(crm_vedi($x['note']))) . '</p>';
+            $azioni = '';
+            if (!$x['fatto_at']) {
+                $base = ['id' => $id, 'ritorno' => $ritorno];
+                $azioni .= crm_area_pulsante('fatto', 'Fatto', $base + ['esito' => 1], 'ca-btn ca-btn-fatto', crm_area_url('attivita/'), 'aria-label="Fatto: ' . h($v['titolo']) . '"')
+                    . crm_area_pulsante('domani', 'A domani', $base, 'ca-btn ca-btn-secondario', crm_area_url('attivita/'), 'aria-label="Sposta a domani: ' . h($v['titolo']) . '"');
+            }
+            if ((int)$x['contatto_id']) {
+                $cid = (int)$x['contatto_id'];
+                if (!array_key_exists($cid, $persone)) $persone[$cid] = crm_persona($cid);
+                $tel = $persone[$cid] ? crm_area_tel(crm_vedi((string)$persone[$cid]['telefono'])) : '';
+                if ($tel !== '') $azioni .= '<a class="ca-btn ca-btn-secondario" href="tel:' . h($tel) . '" aria-label="Chiama ' . h($chi) . '">Chiama</a>';
+            }
+            if ($azioni !== '') $h .= '<div class="ca-att-azioni">' . $azioni . '</div>';
+            $h .= '</div></li>';
+        }
+        $h .= '</ol>';
+    }
+    if ($g >= $oggi) $h .= '<p class="ca-azioni"><a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('attivita/nuova/?tipo=appuntamento&giorno=' . $g)) . '">+ Appuntamento in questo giorno</a></p>';
+    return $h . '</section>';
 }

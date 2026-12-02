@@ -85,6 +85,49 @@
     giro();
   }
 
+  // 2.55.0: l'aspetto in "Il mio accesso" si salva al tocco (il pulsante resta per chi non ha JavaScript). Si vede subito.
+  var formAsp = document.querySelector('form[data-ca-aspetti]');
+  if (formAsp) {
+    var salva = formAsp.querySelector('[data-ca-aspetto-salva]');
+    if (salva) salva.hidden = true;
+    formAsp.addEventListener('change', function (e) {
+      var r = e.target;
+      if (!r || r.name !== 'aspetto' || !r.checked) return;
+      document.documentElement.setAttribute('data-crm-aspetto', r.value);
+      if (formAsp.requestSubmit) formAsp.requestSubmit(); else formAsp.submit();
+    });
+  }
+
+  // 2.55.0: il calendario del mese. Un giorno è un link vero (?giorno=AAAA-MM-GG): qui, invece di ricaricare tutta la pagina,
+  // si chiede la stessa pagina e si cambiano solo la griglia (il giorno scelto) e il riquadro del giorno. Se qualcosa va
+  // storto si va al link come senza JavaScript.
+  var cal = document.querySelector('[data-ca-calendario]');
+  if (cal && window.fetch && window.DOMParser && window.history && history.pushState) {
+    var apri = function (url, spingi) {
+      cal.setAttribute('aria-busy', 'true');
+      fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'text/html' } })
+        .then(function (r) { if (!r.ok || r.redirected) throw new Error('pagina'); return r.text(); })
+        .then(function (t) {
+          var doc = new DOMParser().parseFromString(t, 'text/html');
+          var nuovo = doc.querySelector('[data-ca-calendario]');
+          if (!nuovo) throw new Error('calendario');
+          cal.innerHTML = nuovo.innerHTML;
+          cal.removeAttribute('aria-busy');
+          if (spingi) history.pushState({ caGiorno: 1 }, '', url);
+          var t2 = document.getElementById('ca-giorno-titolo');
+          if (t2) t2.focus({ preventScroll: false });
+        })
+        .catch(function () { location.href = url; });
+    };
+    cal.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-ca-giorno]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      apri(a.href, true);
+    });
+    window.addEventListener('popstate', function () { if (/[?&](giorno|mese)=/.test(location.search) || /\/calendario\/$/.test(location.pathname)) apri(location.href, false); });
+  }
+
   // Il service worker (solo su https o in locale: i browser lo vogliono così).
   if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
     window.addEventListener('load', function () { navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(function () {}); });
