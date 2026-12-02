@@ -117,7 +117,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.54.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.55.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -177,6 +177,21 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.55.0 (2 dicembre, 16:02-17:35): **cinque grafiche dell'area dei commerciali e calendario** (Danilo, dalle 5 proposte
+`https://claude.ai/artifact/MjAZ6ceaUtjcY92QDmnbTk`: "Procedi inserendo tutte le grafiche. Per default metti l'agenda a contrasto, ma permetti a ogni
+utente di impostare come default quella che preferiscono. Aggiungi un calendario"). Agente nella worktree agent-a6df5b737de59c5c7, ramo `v255`
+(16:03-17:11), unito da me con un fast-forward. Aspetti `chiaro`, `notte`, `cosmo`, `bottega`, `agenda` con `data-crm-aspetto` e `data-crm-menu` in
+`area.css` (barra larga in chiaro e bottega, icone in notte, menu in alto in cosmo e agenda dai 1100 px, in basso al telefono); caratteri dei disegni
+non serviti dal CMS sostituiti con pile di sistema; scelta per utente nell'impostazione `crm_area_aspetto_<id>` (carte in Il mio accesso), predefinito
+del sito nella tendina di `#crm-area` (Agenda). Calendario `/crm/calendario/` (`?mese=`, `?giorno=`; passati pallino pieno, futuri vuoto, fatti spunta;
+giorno senza ricaricare e anche senza JavaScript; settimana `?d=` resta), da `crm_calendario_eventi()` più `agenda_voci` con Prenotazioni. Prezzo del
+preventivo intero al telefono. Tecnico 61.23-61.24, manuale d'uso 44 con 3 schermate nuove e 6 rifatte con Agenda, `prove/prova-crm-255.js` 94,
+gruppo 73 (46). Prove dell'agente: crm 255 94/94 radice, cartella e aggiornato, 254 109, crm 116, 250 80, 251 105, 252 115, install 38/38, attacchi
+1048/1048, aggiornamento 2.54.0 13/13, sito 196/196. Mie (`$S/v49/b.sh`, 17:13-17:31): install 38/38, crm 116/105/115, 254 109/109, 255 94/94, tela 5/5,
+hubble sito 70/70, pacchetto unico su 2.54.0 198/198, attacchi 1048/1048, zero fatali. PDF 15465 KB su 16384. **Non provato**: iPhone e Android veri,
+Safari e Firefox, lettore di schermo sul mese, caratteri di sistema su Windows e macOS. Visto e non corretto: in Agenda alcuni bordi in `#111111`
+invece che con la variabile. In corso la 2.56.0: Guida a schede dentro `/crm/guida/` (Danilo: solo dentro l'area, non nei documenti).
 
 Fatto: plumeCMS 2.54.0 (2 dicembre, 13:50-15:28): **l'area dei commerciali fuori dal pannello** (Danilo: "Voglio che il crm sia raggiungibile
 anche al di fuori del backend. Deve poter essere gestito dai commerciali, che non dovranno entrare per gestire le proprie attività"). Agente nella
