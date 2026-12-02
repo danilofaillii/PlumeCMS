@@ -32,7 +32,7 @@ function crm_area_quando(?string $d): string {
 function crm_area_ritorno($v, string $altrimenti): string {
     $s = is_string($v) ? $v : '';
     $b = crm_area_url();
-    return str_starts_with($s, $b) && !str_contains($s, '//') && preg_match('~^[A-Za-z0-9/_?=&.%#-]{1,300}$~', $s) ? $s : $altrimenti;
+    return str_starts_with($s, $b) && !str_contains($s, '//') && !str_contains($s, '..') && preg_match('~^[A-Za-z0-9/_?=&.%#-]{1,300}$~', $s) ? $s : $altrimenti;
 }
 
 /** Il numero per WhatsApp (solo cifre, con il prefisso dell'Italia se manca): '' se non sembra un numero. */

@@ -2776,7 +2776,8 @@ capitoli['44a'] = async () => {
   // Il riquadro delle Impostazioni del CRM (amministratore, nel pannello).
   await addonPag('crm', 'impostazioni');
   const ar = await p.locator('#crm-area').boundingBox();
-  await p.evaluate(() => document.querySelector('#crm-area').scrollIntoView());
+  // Nella foto l'indirizzo di uno studio vero al posto di quello della prova (come i server finti nelle foto 44-casella e 41-menu).
+  await p.evaluate(() => { document.querySelector('#crm-area-link').value = 'https://www.studiorossi.it/crm/'; });
   await foto('44-area-impostazioni', { clip: { x: 240, y: ar.y - 8, width: 960, height: Math.min(ar.height + 16, 760) }, segni: [{ sel: '#crm-area input[name=area]', n: 1, lato: 'destra' }, { sel: '#crm-area-link', n: 2 }, { sel: '#crm-area [data-crm-copia]', n: 3 }, { sel: '#crm-area svg', n: 4, lato: 'destra' }] });
   // Al telefono, come Marco.
   const prima = p;

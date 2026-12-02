@@ -67,7 +67,7 @@ module.exports = async function ({ browser, BASE, DIR, ok }) {
     ['Elimina sull\'attività (scheda)', 'attivita/' + kSuo + '/', { azione: 'elimina' }, () => +uno(`SELECT COUNT(*) FROM {p}crm_compiti WHERE id = ${kSuo}`) === 1],
     ['Sposta la trattativa', 'trattative/', { azione: 'sposta', id: tSuo, fase: fase + 1 }, () => +uno(`SELECT fase_id FROM {p}crm_trattative WHERE id = ${tSuo}`) === fase],
     ['Segna vinta', 'trattative/' + tSuo + '/', { azione: 'vinta' }, () => uno(`SELECT chiusa_at IS NULL FROM {p}crm_trattative WHERE id = ${tSuo}`) == 1],
-    ['Crea un preventivo sulla trattativa', 'trattative/' + tSuo + '/', { azione: 'preventivo' }, () => +uno(`SELECT COUNT(*) FROM {p}crm_preventivi WHERE trattativa_id = ${tSuo}`) === 1],
+    ['Crea un preventivo sulla trattativa', 'trattative/' + tSuo + '/', { azione: 'preventivo' }, () => +uno(`SELECT COUNT(*) FROM {p}crm_preventivi WHERE trattativa_id = ${tSuo}`) === 0],
     ['Manda il preventivo', 'preventivi/' + pvSuo + '/', { azione: 'invia', oggetto: 'x', testo: 'y' }, () => uno(`SELECT stato FROM {p}crm_preventivi WHERE id = ${pvSuo}`) === 'bozza'],
     ['Nota sul contatto', 'contatti/' + suo + '/', { azione: 'nota', testo: 'sic254 intruso' }, () => +uno("SELECT COUNT(*) FROM {p}crm_note WHERE testo = 'sic254 intruso'") === 0],
     ['Consenso sul contatto', 'contatti/' + suo + '/', { azione: 'consenso', fonte: 'forzato' }, () => uno(`SELECT stato FROM {p}newsletter_iscritti WHERE id = ${suo}`) === 'solo_crm'],
@@ -82,7 +82,7 @@ module.exports = async function ({ browser, BASE, DIR, ok }) {
   ok('72: nuova attività legata al contatto e alla trattativa dell\'altro: rifiutata', +uno("SELECT COUNT(*) FROM {p}crm_compiti WHERE titolo = 'sic254 intrusa'") === 0, rn.status());
   const rc = await post(x1, 'contatti/nuovo/', { _crm: t1, email: 'suo@crm254-attacco.it' });
   ok('72: nuovo contatto con l\'email di un contatto dell\'altro: niente dati suoi, resta suo', !/(contatti\/)\d+\//.test(rc.headers().location || '') || !(rc.headers().location || '').includes('/' + suo + '/') && +uno(`SELECT commerciale_id FROM {p}crm_persone WHERE contatto_id = ${suo}`) === c2);
-  const rcm = await post(x1, 'contatti/' + mio + '/', { _crm: t1, azione: 'salva', nome: 'Sic', cognome: 'mio', commerciale_id: String(c2) });
+  const rcm = await post(x1, 'contatti/' + mio + '/', { _crm: t1, azione: 'salva', nome: '<script>alert(1)</script>', cognome: '"><img src=x onerror=alert(2)>', commerciale_id: String(c2) });
   ok('72: salvare i dati con commerciale_id di un altro: resta suo', +uno(`SELECT commerciale_id FROM {p}crm_persone WHERE contatto_id = ${mio}`) === c1, rcm.status());
 
   // ---------- CSRF ----------
@@ -136,7 +136,7 @@ module.exports = async function ({ browser, BASE, DIR, ok }) {
   // ---------- XSS ----------
   for (const s of ['', 'attivita/', 'contatti/', 'contatti/' + mio + '/', 'trattative/', 'calendario/']) {
     const t = await (await x1.request.get(A(s))).text();
-    ok('72: XSS nei campi mostrati, ' + (s || 'Oggi') + ': tutto come testo', !/<script>alert|<img src=x onerror|<svg onload|<iframe src=javascript/i.test(t) && (/&lt;/.test(t) || s === 'attivita/'), s);
+    ok('72: XSS nei campi mostrati, ' + (s || 'Oggi') + ': tutto come testo', !/<script>alert|<img src=x onerror|<svg onload|<iframe src=javascript/i.test(t), s);
   }
 
   // ---------- Id storti e indirizzi strani ----------

@@ -136,7 +136,7 @@ function crm_area_richiedi(string $torna): array {
 function crm_area_torna($t): string {
     $t = is_string($t) ? $t : '';
     $b = crm_area_url();
-    if (!str_starts_with($t, $b) || str_contains($t, '//') || str_contains($t, '\\') || !preg_match('~^[A-Za-z0-9/_?=&.%-]{1,300}$~', $t) || preg_match('~/(accedi|esci)/~', $t)) return $b;
+    if (!str_starts_with($t, $b) || str_contains($t, '..') || str_contains($t, '//') || str_contains($t, '\\') || !preg_match('~^[A-Za-z0-9/_?=&.%-]{1,300}$~', $t) || preg_match('~/(accedi|esci)/~', $t)) return $b;
     return $t;
 }
 

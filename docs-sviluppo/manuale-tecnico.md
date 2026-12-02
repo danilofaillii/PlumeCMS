@@ -8867,6 +8867,8 @@ redattore) e la dashboard lo manda a "Il mio accesso" con l'avviso. `admin/addon
 `require_login()` più `auth_puo()`. Il menu (`admin-header.php`) filtra con `auth_puo()` e toglie la Dashboard ai ruoli degli addon.
 `admin/utenti.php`: ruoli dal filtro `utenti_ruoli` (e l'aiuto da `utenti_ruoli_aiuto`); il ruolo di un addon spento resta all'utente
 che lo ha ed è mostrato "(la sua funzione è spenta)": un salvataggio non lo cambia in Amministratore senza volerlo.
+**Dalla 2.54.0**, con l'area dei commerciali accesa (di partenza), il Commerciale non resta nel pannello: `require_login()` lo porta
+all'area `/crm/` (filtro `pannello_fuori`, 61.21). Le regole di questo paragrafo valgono quando l'area è spenta.
 
 **Cosa vede il commerciale** (`crm_sql_miei()`, `crm.php:186`): le righe con `commerciale_id` suo, più quelle con 0 se l'interruttore
 `non_assegnati` è acceso. Ogni lettura per id passa da lì (`crm_persona()`, `crm_azienda()`, `crm_trattativa()`, `crm_compito()`):
@@ -9356,3 +9358,129 @@ mandato senza email), `segna-inviato`, `scadenze`, `visita`.
 Nella 2.52.0 nel manuale d'uso entrava solo `44-preventivo-cliente.jpg` (il PDF pesava 14318 KB sul tetto di 14336). Dalla 2.53.0
 il tetto è 16 MB (`MAX_KB` in `tools/manuali-pdf.js`, decisione di Danilo del 1 dicembre 2026: "Procedi tranquillamente con il
 manuale") e nel capitolo 44 ci sono anche `44-adesso.jpg` e `44-preventivo.jpg`.
+
+### 61.21 La 2.54.0: l'area dei commerciali fuori dal pannello (/crm/)
+
+Richiesta di Danilo (2 dicembre 2026): "Voglio che il crm sia raggiungibile anche al di fuori del backend. Deve poter essere gestito dai
+commerciali, che non dovranno entrare per gestire le proprie attività." Con la sua regola: niente doppioni. L'area non ha tabelle né
+motori suoi: usa le funzioni del CRM (crm.php, email.php, calendario.php, preventivi.php, sito.php) e cambia solo la porta d'ingresso e
+l'aspetto. Manifesto dell'addon a 1.4.0. File nuovi `addon/crm/includes/area.php` (accesso, sessione, vestito, smistamento, manifesto,
+service worker, icone), `addon/crm/includes/area-pagine.php` (le pagine), `addon/crm/assets/area.css`, `area.js`, `area-sw.js`; nel nucleo
+`includes/accesso.php`.
+
+**Instradamento.** Evento `sito_percorso` del manifesto (`modulo.php:74`): `/crm` e `/crm/...` (dalla radice del sito, anche con il sito in
+una cartella) vanno a `crm_area_pagina()` (`area.php:354`). Con l'interruttore spento (`crm_area_accesa()`, `area.php:67`) non fa niente e il
+sito continua (di solito 404); con l'addon spento l'evento non c'è (404). Alle Statistiche e al registro dei 404 arriva sempre `/crm/`
+(`$GLOBALS['sito_percorso_404']`), e la pagina non passa da `sito_rispondi()`: niente evento `sito_pagina_servita`, l'area non si conta come
+visita. Indirizzi: `/crm/` (Oggi), `accedi/`, `esci/` (POST), `benvenuto/`, `attivita/`, `attivita/nuova/`, `attivita/<id>/` (con `?ics=1`),
+`calendario/`, `contatti/`, `contatti/nuovo/`, `contatti/<id>/`, `trattative/`, `trattative/<id>/`, `preventivi/`, `preventivi/<id>/`,
+`accesso/`, `adesso/` (JSON), e senza sessione `manifest.webmanifest`, `sw.js`, `senza-rete/`, `icona-180.png`, `icona-192.png`,
+`icona-512.png`. Un id solo `[1-9][0-9]{0,9}`; tutto il resto è 404 dell'area (`crm_area_non_trovato()`, `area.php:405`), la stessa risposta
+per una scheda che non c'è o di un altro commerciale. Gli indirizzi si fanno con `crm_area_url()` (`area.php:57`, con `cms_sito_base()`);
+quello da dare ai commerciali con `crm_area_indirizzo()` (`:62`).
+
+**Accesso.** `login_esteso()` e `login_2fa()` sono passati da `admin/includes/auth.php` a `includes/accesso.php` (stesse funzioni, stesso
+codice, dentro un `if (!function_exists(...))`: un `auth.php` vecchio rimasto in opcache non si scontra), che `auth.php:21` carica.
+`crm_area_accedi()` (`area.php:411`) li chiama: blocco per IP e per nome utente, IP consentiti, stesso registro degli accessi e dei
+tentativi del pannello (`sicurezza_tentativi`, `sicurezza_log`); il secondo passo con il codice come il pannello. Entrano solo i ruoli
+`admin` e `commerciale`: un altro ruolo che scrive la password giusta vede "non è fra quelli del CRM" e la sessione si chiude. Un
+amministratore senza secondo fattore quando è obbligatorio (`sicurezza_2fa_da_configurare()`) non entra: lo attiva prima nel pannello.
+"Password dimenticata?" porta a `admin/password-dimenticata.php`; dopo il link, `admin/password-reimposta.php:29` manda chi ha un ruolo
+"fuori" (filtro `pannello_fuori`) a `/crm/accedi/?m=reimpostata`. Il primo accesso di ogni utente va alla pagina di benvenuto
+(impostazione `crm_area_benvenuto_<id>`, `crm_area_dopo_accesso()`, `area.php:488`); "torna" vale solo per pagine dell'area, senza `..`,
+`//` e barre rovesciate (`crm_area_torna()`, `:136`).
+
+**La sessione, separata da quella del pannello.** `crm_area_sessione()` (`area.php:79`): cookie `plume_crm` (`CRM_AREA_COOKIE`), HttpOnly,
+SameSite=Lax, Secure su https, percorso della cartella del sito, `use_strict_mode`. Dopo l'accesso `sicurezza_login_completa()` scrive le
+chiavi di sempre (`admin_user_id`...) e la riga di `sicurezza_sessioni`, e l'area aggiunge `'area' => 'crm'` (`crm_area_segna()`, `:120`).
+Il pannello non accetta una sessione segnata: `is_logged_in()` vuole `empty($_SESSION['area'])` (`admin/includes/auth.php:81`), come
+`is_admin_preview()` (`includes/db.php:67`, l'anteprima delle bozze). L'area accetta solo una sessione segnata (`crm_area_utente()`,
+`area.php:98`), con `sicurezza_sessione_controlla()` (scadenza, inattività, "Esci da tutti", IP consentiti) e il ruolo riletto a ogni
+pagina: un commerciale che diventa redattore perde l'area alla pagina dopo. Così il codice di una sessione mandato come cookie dell'altra
+non apre niente. `crm_uid()` legge `$_SESSION['admin_user_id']` come sempre; `crm_admin()` (`crm.php:307`) legge `$GLOBALS['crm_area']`
+(scritto da `crm_area_utente()` dopo i controlli), e `crm_utente_del_crm()` (`calendario.php:207`) lo accetta per le voci dell'Agenda.
+`crm_prev_pannello()` (`preventivo-sito.php:18`) guarda anche il cookie dell'area: il commerciale che apre dall'area la pagina del cliente
+non conta come vista.
+
+**Il commerciale fuori dal pannello.** Filtro nuovo del nucleo `pannello_fuori` (ruolo -> indirizzo): il CRM risponde con `/crm/` per il
+ruolo `commerciale` quando l'area è accesa (`modulo.php:101`). `require_login()` (`admin/includes/auth.php:173`), prima dei controlli dei
+ruoli: per un ruolo che non è admin né editor con un indirizzo "fuori", una chiamata `*-api.php` riceve 403 JSON; una pagina crea un codice
+monouso di due minuti (`sicurezza_token_crea('area_ponte', ...)`), chiude la sessione del pannello e risponde 302 con `no-store` verso
+`/crm/accedi/?ponte=<codice>`. L'area consuma il codice (`sicurezza_token_leggi(..., true)`) solo per un commerciale e apre la sua sessione
+(chi ha appena scritto password e codice nel pannello non li riscrive); un codice inventato, scaduto o usato porta a "il link per entrare è
+scaduto". Il menu del pannello per il commerciale non si vede più, perché nel pannello non resta. Con l'area spenta tutto è come nella 2.53.1.
+
+**Gettone e intestazioni.** Ogni POST passa da `crm_area_post_ok()` (`area.php:157`): il gettone `_crm` (quello della sessione,
+`csrf_token`; prima dell'accesso uno suo, `crm_pre`) con `hash_equals` e `sicurezza_origine_ok()`; altrimenti 403 "Richiesta scaduta" e una
+riga `csrf_rifiutato`. Nessun GET cambia qualcosa (anche `esci/` vuole il POST). `crm_area_intestazioni()` (`:193`): la CSP del pannello
+(`sicurezza_intestazioni('pannello')`: script solo dal sito e con il nonce, niente gestori in linea), `X-Robots-Tag: noindex, nofollow`,
+`Cache-Control: no-store, private`, `Referrer-Policy: same-origin`; in testa `meta robots noindex`. L'area non è un contenuto: non entra
+nella sitemap né in llms.txt.
+
+**Le pagine** (`area-pagine.php`), tutte con le funzioni del CRM e i loro controlli (`crm_sql_miei()`):
+- *Oggi* (`:153`): `crm_numeri()`, `crm_compiti(['vista' => 'oggi', 'miei' => true])`, `crm_email_da_leggere()`, "Sul sito adesso" solo con
+  le Statistiche e il riconoscimento accesi (`crm_area_adesso_html()`, `:191`, con `crm_sul_sito_adesso()` e `crm_avvisi_pagine()`; `area.js`
+  lo richiede a `adesso/` ogni 45 secondi con la pagina in vista), le trattative aperte per chiusura.
+- *Attività* (`:238`): oggi e scadute, prossimi giorni, fatte, raggruppate per giorno. La riga (`crm_area_riga_attivita()`, `:82`) ha
+  **Fatto** (esito 1 con un tocco), **A domani** e, in "Altro", l'esito con la nota o un giorno e un'ora: `crm_area_attivita_azione()`
+  (`:115`) con `crm_compito_chiudi()`, `crm_compito_riapri()`, `crm_compito_elimina()` e, per spostare, `crm_compito_salva()` con gli altri
+  dati come sono (`crm_area_attivita_data()`, `:136`; il promemoria si rifà come sempre). Nuova attività (`:295`) e scheda (`:322`, con il
+  file .ics di `crm_ics_calendario()`): il commerciale è sempre chi è entrato.
+- *Settimana* (`:368`): con le Prenotazioni accese le voci dell'Agenda (filtro `agenda_voci`, lo stesso aggancio; gli indirizzi del
+  pannello delle voci del CRM diventano quelli dell'area, le altre voci restano senza link), altrimenti `crm_calendario_eventi()` (solo le
+  sue, anche per l'amministratore). In fondo il link personale (`crm_calendario_link()`, `crm_calendario_rigenera()`,
+  `crm_calendario_revoca()`), con "Apri nel calendario" (`webcal://`).
+- *Contatti* (`:434`, `crm_persone_elenco()`), nuovo contatto (`:462`, `crm_persona_crea()` con il commerciale forzato a chi è entrato) e
+  scheda (`:494`): Chiama (`tel:`), WhatsApp (`https://wa.me/<numero>`, `crm_area_whatsapp()`, `:39`: il prefisso 39 se manca), Email (il
+  modulo di `crm_email_manda()`, quindi lista nera, "non contattare", mittenti e il freno di 300 l'ora), attività, trattative con "Apri una
+  trattativa" (`crm_trattativa_salva()`), consenso a mano (`crm_consenso_registra()`), email con Rispondi e Segna come letta, nota e
+  chiamata (`crm_nota_aggiungi()`), la cronologia unica (60 voci). "Prendilo in carico" come nel pannello.
+- *Trattative* (`:646`): `crm_trattative_colonne()`; al telefono una fase alla volta (linguette `?fase=`, la colonna scelta `.ca-scelta`),
+  da 1100 px tutte affiancate. "Sposta in" con il motivo per le perse (`crm_trattativa_sposta()`); scheda (`:682`) con Segna vinta, Segna
+  persa, titolo, valore e chiusura, preventivi con "Crea un preventivo" (`crm_preventivo_crea()`, sempre un POST), attività e note.
+- *Preventivi* (`:751`, `crm_preventivi_elenco()`), scheda (`:767`): bozza con le righe (lo stesso modulo `desc[]`, `qta[]`... di
+  `crm_preventivo_salva()`), Manda (`crm_preventivo_invia()`), Cancella la bozza; mandato: aperture, accettazione, rifiuto, revisione.
+- *Il mio accesso* (`:856`): password (`sicurezza_password_verifica()`, `sicurezza_password_errore()`, `sicurezza_password_imposta()` che
+  chiude le altre sessioni), secondo fattore (`sicurezza_totp_segreto()`, il QR di `sicurezza_qr_svg()`, `sicurezza_totp_verifica()`,
+  `sicurezza_recupero_genera()`, le stesse colonne di `admin/account.php`), "Esci da tutti gli altri dispositivi".
+
+Restano dell'amministratore, nel pannello: aziende, campagne, importazione ed esportazione, Impostazioni del CRM.
+
+**Telefono prima di tutto.** `area.css`: solo le variabili degli aspetti del pannello (`admin/assets/css/aspetti.css`, `data-pannello="aria"`),
+fasce per i titoli dei riquadri, bersagli di almeno 44 px, menu fisso in basso sotto 900 px (cinque voci con icona e nome) e a sinistra
+sopra, margine di 16 px, campi a tutta larghezza con il bordo `--bordo-campo`. `area.js`: la finestra di conferma (`data-ca-conferma`, un
+`<dialog>`), "Copia il link", il motivo delle perse, "Sul sito adesso", la registrazione del service worker, il pulsante "Installa sul
+telefono" (`beforeinstallprompt`). Senza JavaScript tutto funziona con moduli e link.
+
+**Si installa come un'app.** `crm_area_manifesto()` (`area.php:250`): nome "CRM di <sito>", `start_url` e `scope` `/crm/`, `standalone`, icone
+192 e 512. `crm_area_icona()` (`:317`): l'icona del sito (Stile del sito) rimpicciolita con GD se è un PNG, JPEG, WebP o GIF del sito
+(`crm_area_icona_file()`, `:293`, solo file dentro la cartella del CMS), altrimenti l'iniziale del sito su fondo blu; senza GD, l'icona di
+partenza di plumeCMS. **Service worker** (`crm_area_sw()`, `:270`, servito a `/crm/sw.js` con `Service-Worker-Allowed: /crm/`, sorgente
+`assets/area-sw.js` con i segnaposti sostituiti): mette in memoria solo l'elenco fisso (la pagina "senza rete", `area.css`, `area.js`, le
+icone, `aspetti.css`, il carattere Inter), con un nome di memoria che cambia con le date dei file. Le navigazioni vanno sempre in rete e
+senza rete rispondono con la pagina "senza rete" (`crm_area_senza_rete()`, `:288`, senza sessione e senza dati); ogni altra richiesta (dati,
+JSON) non si tocca. Le pagine dell'area sono `no-store`: nemmeno la memoria del browser le tiene. **Nessun dato dei clienti nella memoria
+del telefono.**
+
+**Impostazioni del CRM** (`admin-impostazioni.php:94`, azione `area` a `:65`): riquadro `#crm-area` con l'interruttore "Area dei commerciali
+fuori dal pannello" (`crm_imp()['area']`, `crm.php:283`), l'indirizzo (`crm_area_indirizzo_pannello()` in `admin-comune.php`), "Copia
+l'indirizzo" (`data-crm-copia` di `crm.js`), "Apri l'area" e il codice QR di `sicurezza_qr_svg()`. **Scelta: accesa di partenza**, anche
+sui siti che si aggiornano con il CRM già acceso: è quello che Danilo ha chiesto ("non dovranno entrare"), il commerciale che apre il
+pannello ci arriva da solo e già dentro, e l'amministratore non cambia niente del suo lavoro. Chi non la vuole la spegne con una spunta e
+tutto torna come nella 2.53.1. Il filtro `utenti_ruoli_aiuto` lo dice in Utenti.
+
+### 61.22 Prove della 2.54.0
+
+| Prova | Risultato |
+|---|---|
+| `prove/prova-crm-254.js` (con `prove/smtp-finto.py`): accesso (password sbagliata, redattore fuori, benvenuto, secondo fattore, forza bruta, uscita), intestazioni, gettone e origine, commerciale portato fuori dal pannello e area spenta, amministratore nei due, sessioni scambiate, dodici sezioni a 390, 768, 1024 e 1280 px (200, niente scorrimento di lato, bersagli di 44 px, contrasto 4,5), il giro completo, gli altri commerciali in GET e POST, quelli di nessuno, XSS, l'Agenda delle Prenotazioni, service worker e senza rete, manifesto e icona, sitemap e llms.txt, il riquadro delle Impostazioni, il cambio password, il CRM spento | RISULTATO_254 |
+| attacchi, gruppo 72 (`prove/attacchi-crm-254.js`) | RISULTATO_72 |
+| `prove/prova-crm.js`, `prova-crm-250.js`, `prova-crm-251.js`, `prova-crm-252.js` | ogni prova spegne l'area all'inizio (`cli('area', 'no')`): provano le pagine del CRM nel pannello, che restano per il Commerciale con l'area spenta; `prova-crm.js` ha in più il controllo "area accesa: il commerciale che entra nel pannello va a /crm/". I gruppi 66-69 degli attacchi la spengono allo stesso modo (`tools/sicurezza-prova.js`), il 72 la riaccende. RISULTATO_VECCHIE |
+
+`prove/crm-interno-cli.php` ha in più `area si|no` e `totp <utente> [segreto]`, `codice <segreto>` (il secondo fattore per le prove).
+Schermate: il capitolo `44a` di `tools/manuale-uso-schermate.js` (sei foto: accesso, Oggi, scheda e trattative al telefono, Oggi al
+computer, il riquadro delle Impostazioni del CRM).
+
+**Non fatto o non provato**: Safari e iPhone veri (l'aggiunta alla schermata Home, il service worker su iOS), un telefono Android vero
+con l'installazione, un lettore di schermo, un hosting vero con https (il service worker è provato su 127.0.0.1, che i browser trattano
+come sicuro), Apache e PHP 8.4.27 sull'area intera.
