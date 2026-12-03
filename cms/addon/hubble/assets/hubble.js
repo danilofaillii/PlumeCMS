@@ -29,6 +29,10 @@
     var n = caselle().filter(function (c) { return c.checked; }).length;
     var s = form.querySelector('[data-hc-n-sel]'); if (s) s.textContent = '(' + n + ')';
     var b = document.getElementById('hc-agg-sel'); if (b && caselle().length) b.disabled = n === 0;
+    // 2.59.0: "Pulisci i selezionati" conta i soli siti che la pulizia da qui la sanno fare (data-hc-pulibile).
+    var np = caselle().filter(function (c) { return c.checked && c.getAttribute('data-hc-pulibile') === '1'; }).length;
+    var sp = form.querySelector('[data-hc-n-pul]'); if (sp) sp.textContent = '(' + np + ')';
+    var bp = document.getElementById('hc-pul-sel'); if (bp && caselle().length) bp.disabled = np === 0;
     var t = document.getElementById('hc-sel-tutti');
     if (t) { var tot = caselle().length; t.checked = tot > 0 && n === tot; t.indeterminate = n > 0 && n < tot; }
   };
@@ -67,6 +71,7 @@
   document.addEventListener('submit', function (e) {
     var f = e.target;
     if (!f || !f.hasAttribute || !f.hasAttribute('data-hc-lancia') || f.querySelector('input[name=conferma]')) return;
+    if (e.submitter && e.submitter.hasAttribute('data-hc-server')) return; // 2.59.0: la conferma della pulizia la fa il server
     if (typeof HTMLDialogElement === 'undefined') return; // senza la finestra del browser la conferma la fa il server
     e.preventDefault();
     modulo = f;

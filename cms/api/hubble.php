@@ -3,7 +3,7 @@
  * 2.43.0: Hubble (docs-sviluppo/hubble-protocollo.md, manuale tecnico capitolo 58).
  *
  * Lato sito, una sola azione: POST /api/hubble.php?azione=comando, firmata dalla console con il segreto di questo sito
- * (X-Hubble-Sito, X-Hubble-Tempo, X-Hubble-Firma), corpo {"id": 16 esadecimali, "tipo": "aggiorna" | "rapporto"}; dalla 2.53.1
+ * (X-Hubble-Sito, X-Hubble-Tempo, X-Hubble-Firma), corpo {"id": 16 esadecimali, "tipo": "aggiorna" | "rapporto" | "pulisci" (2.59.0)}; dalla 2.53.1
  * "forza": true facoltativo per "aggiorna" ("Aggiorna comunque", dentro il corpo firmato).
  * Risposte: 202 {"ok":true} (il lavoro si fa dopo la risposta, se il server lo sa fare, altrimenti al giro quotidiano);
  * 400 corpo o tipo non ammesso; 401 firma o orario; 403 sito sconosciuto o http; 405 non POST; 409 chiamata ripetuta;

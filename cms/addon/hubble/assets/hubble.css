@@ -444,6 +444,14 @@
 #hc-lancia-aiuto{margin:8px 0 16px}
 .hc-et-agg{border-color:rgba(var(--viola-rgb),.7);color:var(--testo)}
 .hc-sito-testa{align-items:center}
+/* 2.59.0: lo spazio dei siti */
+.hc-spazio-riga{display:flex;flex-wrap:wrap;gap:2px 8px;margin:-4px 0 12px;color:var(--testo-2);font-size:15px}
+.hc-spazio-riga .hc-spazio-lib{color:var(--testo);font-weight:600}
+.hc-spazio-pulire .hc-spazio-lib{text-decoration:underline;text-decoration-color:rgba(var(--viola-rgb),.8);text-underline-offset:3px}
+.hc-t-spazio .hc-t-val{font-size:32px}
+.hc-spazio-tabelle code{overflow-wrap:anywhere}
+#hc-pul-aiuto{margin-top:12px}
+.hc-pulizia{font-weight:700}
 /* Il lancio */
 .hc-lancio{border:2px solid rgba(var(--ciano-rgb),.55);border-radius:16px;padding:14px 18px;margin:0 0 20px;background:var(--vetro)}
 .hc-lancio h2{margin:0 0 6px;font-size:20px}

@@ -423,7 +423,7 @@ function hc_lancio_esiti(?int $account = null): int {
         // 2.53.1: un sito prima della 2.53.1 non conosce "forza" e rifiuta come sempre: lo si dice.
         if ($stato === 'rifiutato' && (int)$r['forza'] && hc_versione_valida((string)$r['versione']) && version_compare((string)$r['versione'], HC_FORZA_DA, '<'))
             $motivo = hc_troppo_vecchio((string)$r['versione']) . '. ' . ucfirst($motivo);
-        $up->execute([$stato, $motivo, (string)$r['versione'], (int)$r['id']]);
+        $up->execute([$stato, $motivo, $pul ? '' : (string)$r['versione'], (int)$r['id']]);
         $n += $up->rowCount();
     }
     return $n;

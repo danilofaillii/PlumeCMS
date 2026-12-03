@@ -6,6 +6,7 @@
  *   /hubble/siti/                  (2.53.0) i siti con i semafori, i filtri, l'aggiornamento in blocco, "Collega un sito" (fino alla 2.52.0 nella home)
  *   /hubble/siti/aggiorna/, /hubble/siti/lancio/<n>/, /hubble/siti/lancio/<n>/riprova/   (2.53.0) l'aggiornamento in blocco
  *   /hubble/siti/lancio/<n>/forza/   (2.53.1) "Aggiorna comunque" e "Forza i rifiutati", con la seconda conferma
+ *   /hubble/siti/pulisci/          (2.59.0) "Pulisci i selezionati" e "Pulisci" del dettaglio: conferma del server, poi un lancio di pulizia
  *   /hubble/cos-e/                 (2.45.0) la presentazione anche per chi è entrato, con "Vai ai tuoi siti" in cima
  *   /hubble/piu-siti/              (2.45.0) "Chiedi più siti" del tecnico: quanti, tipo di lavoro, messaggio, telefono; una richiesta aperta per account
  *                                  (2.46.0) ?quanti=N precompila il numero; nei 30 giorni prima della scadenza dell'ampliamento è una richiesta di rinnovo
@@ -186,6 +187,7 @@ function hc_pagina(string $percorso, array $q): void {
         case $percorso === '/hubble/cos-e/': hc_pagina_presentazione($q); // 2.45.0: la presentazione anche per chi è entrato
         case $percorso === '/hubble/siti/': hc_pagina_siti($q); // 2.53.0: l'elenco dei siti con i filtri
         case $percorso === '/hubble/siti/aggiorna/': hc_pagina_lancia($post); // 2.53.0: l'aggiornamento in blocco
+        case $percorso === '/hubble/siti/pulisci/': hc_pagina_pulisci($post); // 2.59.0: la pulizia sicura dei siti selezionati
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/$~', $percorso, $m): hc_pagina_lancio_stato((int)$m[1]);
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/riprova/$~', $percorso, $m): hc_pagina_lancio_riprova((int)$m[1], $post);
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/forza/$~', $percorso, $m): hc_pagina_lancio_forza((int)$m[1], $post); // 2.53.1
@@ -329,7 +331,64 @@ function hc_scheda_sito(array $s, string $sel = '', string $dopo = ''): string {
     }
     return '<li class="hc-sito hc-sito-' . $liv . '"><div class="hc-sito-testa">' . $sel . '<h3><a href="' . $dett . '">' . h((string)$s['nome']) . '</a></h3>'
         . '<span class="hc-url">' . h((string)$s['sito_url']) . '</span>' . $dopo . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . ($pb ? hc_stato_sito($liv, count($pb)) : '') . '</div>'
-        . $voci . '<ul class="hc-semafori">' . $sem . '</ul></li>';
+        . hc_riga_spazio($s) . $voci . '<ul class="hc-semafori">' . $sem . '</ul></li>';
+}
+
+/** 2.59.0: la riga dello spazio nella scheda di un sito: "Database X · File Y · Si può liberare Z" (niente se il rapporto non lo dice). */
+function hc_riga_spazio(array $s): string {
+    $sp = hc_spazio($s);
+    if (!$sp) return '';
+    $lib = hc_liberabile($s);
+    return '<p class="hc-spazio-riga' . ($lib >= HC_SOGLIA_PULIRE ? ' hc-spazio-pulire' : '') . '"><span>Database ' . h(hc_peso((int)$sp['db_byte'])) . '</span> &middot; <span>File ' . h(hc_peso(array_sum(array_map('intval', (array)$sp['file'])))) . '</span>'
+        . ' &middot; <span class="hc-spazio-lib">Si può liberare ' . h(hc_peso($lib)) . '</span></p>';
+}
+
+/**
+ * 2.59.0: la sezione "Spazio" del dettaglio, per tutti (anche il cliente, senza pulsante): peso del database e delle tabelle più pesanti,
+ * peso dei file, quanto libera la pulizia sicura voce per voce, l'ultima pulizia fatta da qui. Il pulsante "Pulisci" solo al tecnico
+ * proprietario e solo se il sito la sa fare (dalla 2.59.0): porta alla conferma di /hubble/siti/pulisci/.
+ */
+function hc_sezione_spazio(array $s, bool $proprietario): string {
+    $sp = hc_spazio($s);
+    $h = '<section class="hc-fronte" id="spazio" aria-labelledby="hc-f-sp"><h2 id="hc-f-sp">Spazio</h2>';
+    if (!$sp) {
+        $no = hc_pulisci_no($s);
+        return $h . '<p class="hc-vuoto">Il sito non dice ancora quanto pesa: lo fa dalla versione ' . HC_PULISCI_DA . ' in su' . ($no !== '' && str_contains($no, 'vecchio') ? ' (aggiornalo per vederlo qui)' : '') . '.</p></section>';
+    }
+    $file = array_map('intval', (array)$sp['file']);
+    $lib = hc_liberabile($s);
+    $h .= hc_numeri([
+        ['Database', hc_peso((int)$sp['db_byte']) . ' (' . (int)$sp['db_tabelle'] . ((int)$sp['db_tabelle'] === 1 ? ' tabella)' : ' tabelle)')],
+        ['File caricati (uploads)', hc_peso($file['uploads'] ?? 0)],
+        ['Aggiornamenti, snapshot e copie', hc_peso($file['aggiornamenti'] ?? 0)],
+        ['Log', hc_peso($file['logs'] ?? 0)],
+        ['Si può liberare con la pulizia sicura', hc_peso($lib), $lib >= HC_SOGLIA_PULIRE ? 'attenzione' : 'ok'],
+    ]);
+    if (!empty($sp['tabelle_top'])) {
+        $h .= '<h3>Le tabelle più pesanti</h3><ul class="hc-elenco hc-spazio-tabelle">';
+        foreach ($sp['tabelle_top'] as $t) $h .= '<li><code>' . h((string)$t['nome']) . '</code>: ' . h(hc_peso((int)$t['byte'])) . '</li>';
+        $h .= '</ul>';
+    }
+    $voci = (array)($sp['liberabile']['voci'] ?? []);
+    if ($voci) {
+        $h .= '<h3>Cosa toglie la pulizia sicura</h3><ul class="hc-elenco hc-spazio-voci">';
+        foreach ($voci as $v) $h .= '<li>' . h((string)$v['titolo']) . ': ' . h(hc_peso((int)$v['byte'])) . (!empty($v['stima']) ? ' (stima, non entra nel totale)' : '') . '</li>';
+        $h .= '</ul>';
+    } else $h .= '<p class="hc-aiuto">Niente da togliere con la pulizia sicura: il sito è già in ordine.</p>';
+    if (($sp['liberabile']['bloccata'] ?? '') !== '') $h .= '<p class="hc-aiuto">Adesso il sito non pulirebbe: ' . h((string)$sp['liberabile']['bloccata']) . '</p>';
+    if (empty($sp['file_finito'])) $h .= '<p class="hc-aiuto">Alcune cartelle sono molto grandi: il sito le ha misurate solo in parte, i numeri veri sono un po\' più alti.</p>';
+    $u = $sp['ultima_pulizia'] ?? null;
+    if (is_array($u) && (int)($u['quando'] ?? 0) > 0) $h .= '<p class="hc-sotto" id="hc-ultima-pulizia">Ultima pulizia da qui: il ' . h(date('d/m/Y \a\l\l\e H:i', (int)$u['quando'])) . ', liberati ' . h(hc_peso((int)$u['byte'])) . '.</p>';
+    $h .= '<p class="hc-sotto">Misurato il ' . h(date('d/m/Y \a\l\l\e H:i', (int)$sp['quando'])) . ' (il sito rifà il conto una volta al giorno e dopo ogni pulizia).</p>';
+    if ($proprietario) {
+        $no = hc_pulisci_no($s);
+        if ($no === '') {
+            $h .= '<form method="post" action="/hubble/siti/pulisci/" class="hc-azioni" id="hc-pulisci-sito">' . hc_csrf_campo() . '<input type="hidden" name="modo" value="selezionati"><input type="hidden" name="sito[]" value="' . h($s['sito_id']) . '">'
+                . '<button class="btn btn-filo" type="submit">Pulisci</button></form>'
+                . '<p class="hc-aiuto">Prima ti mostriamo quanto si libera e ti chiediamo di confermare. Mai immagini, cestino, copie del sito o contenuti.</p>';
+        } else $h .= '<p class="hc-aiuto">' . h(ucfirst($no)) . '.</p>';
+    }
+    return $h . '</section>';
 }
 
 // ------------------------------------------------------------ Aggiungi un sito
@@ -510,6 +569,7 @@ function hc_dettaglio(array $s, bool $proprietario): string {
             ['Titoli doppi', $seo['titoli_doppi'], $seo['titoli_doppi'] > 0 ? 'attenzione' : 'ok'],
             ['Immagini senza testo alternativo', $seo['immagini_senza_alt'], $seo['immagini_senza_alt'] > 0 ? 'attenzione' : 'ok'],
         ]) . ($seo['errori_404_top'] ? hc_barre('Indirizzi non trovati più chiesti', $seo['errori_404_top'], 'percorso', 'volte') : '') . '</section>';
+        $h .= hc_sezione_spazio($s, $proprietario); // 2.59.0
     }
     // Online e certificato
     $righe = [];
