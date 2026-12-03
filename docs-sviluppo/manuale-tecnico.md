@@ -7355,7 +7355,8 @@ In fondo a `includes/pulizia.php` (dalla riga 1150 circa), senza un secondo moto
   (`pulizia_ultima_remota()`, `:1271`), riga `pulizia` in `sicurezza_log` con utente "Hubble" (`pulizia_sicura_registra()`, `:1277`), misure
   rifatte. Esito `errore` solo se qualche voce non è riuscita e non si è liberato niente.
 
-Chi la chiama: solo `hubble_pulisci()` (capitolo 58.5). La pagina Pulizia del pannello resta com'era (voci a scelta, immagini, cestino,
+Chi la chiama: solo `hubble_pulisci()` (capitolo 58.5). Dalla 2.60.0 `pulizia_sicura_motivo()` la usa anche `hubble_copia()` (capitolo
+58.6): una copia chiesta dalla console non parte negli stessi momenti in cui non parte la pulizia. La pagina Pulizia del pannello resta com'era (voci a scelta, immagini, cestino,
 copie, password per le voci pesanti).
 
 ## 51. I dati delle immagini (dalla 2.38.0)
@@ -8166,16 +8167,42 @@ risposta già mandata, o dal giro), altrimenti "pulisci in attesa del giro". `hu
 fra le richieste della console e lo spazio fra le cose del rapporto; `includes/sicurezza.php` dà all'evento `pulizia` il nome "Pulizia del
 sito". Protocollo, punto 4 (`spazio`) e punto 5 (`pulisci`).
 
+### 58.6 La copia a distanza e i dati nuovi del rapporto (2.60.0)
+
+`includes/hubble.php`: `HUBBLE_TIPI` (`:53`) ha anche `copia`; `HUBBLE_ACCESSI` (`:54`) 30. `hubble_rapporto_dati()` aggiunge tre parti,
+ognuna nel suo `try` (se una fallisce vale null e il resto parte lo stesso):
+- `copie` da `hubble_copie()` (`:452`): scorre `copia_dir()` con `copia_nome_valido()`, conta gli zip, prende la data dal nome
+  (`copia-AAAAMMGG-HHMMSS-...`, se no la data del file), il peso dell'ultima e la data dell'ultima che finisce in `-hubble.zip`. Solo numeri.
+- `posta` da `hubble_posta()` (`:480`): il registro della posta (`posta_registro`) degli ultimi 7 giorni, partite (`esito` ok) e non
+  partite, i 5 motivi più frequenti e i 5 tipi. Ogni motivo passa da `hubble_senza_indirizzi()` (`:467`): indirizzi email in `[indirizzo]`,
+  IPv4 e IPv6 in `[ip]`, spazi compattati, `sito_senza_4byte()`, 160 caratteri. L'HTML resta testo: è la console che lo mostra con `h()`.
+  Un rimbalzo senza testo ha la frase "il server di posta del destinatario ha rifiutato l'email".
+- `accessi` da `hubble_accessi()` (`:523`): gli eventi `login` del registro di sicurezza degli ultimi 7 giorni, al massimo
+  `HUBBLE_ACCESSI`, con il nome utente (100 caratteri, senza caratteri a 4 byte) e l'IP passato da `hubble_ip_breve()` (`:508`: i primi due
+  gruppi di un IPv4 come `93.41.*.*`, i primi due di un IPv6 come `2a01:4f8:*`, vuoto per tutto il resto). L'IP intero non esce dal sito.
+
+`hubble_copia()` (`:542`): `pulizia_sicura_motivo()` (capitolo 50.7: ripristino, cambio del database, aggiornamento, pacchetto a metà) dà
+esito `saltato`; poi lo spazio libero sul disco (`disk_free_space(copia_dir())`) deve essere almeno (database + file caricati di
+`pulizia_spazio()`) x 1,2 + 20 MB, se no `saltato` con i due pesi (`CMS_HUBBLE_DISCO_PROVA` nel config finge lo spazio libero, solo per le
+prove); poi `copia_crea('hubble')` (capitolo 19: lo stesso motore di Impostazioni > Copia del sito, che tiene le ultime `COPIA_DA_TENERE` = 6).
+Esito `ok` con "copia fatta (<peso>): resta sul sito, in Impostazioni > Copia del sito.", `errore` se il motore lancia un'eccezione (il
+messaggio passa da `hubble_senza_indirizzi()`). `hubble_copia_registra()` (`:573`) scrive l'evento `copia` in `sicurezza_log` con utente
+"Hubble". In `hubble_esegui_attesa()` (`:689`) `copia` è un lavoro lungo come `aggiorna` e `pulisci`: solo dopo la risposta già mandata o
+dal giro. `hubble_accoda()` mette in coda solo `id`, `tipo`, `quando`, `da`: i campi in più del corpo non arrivano mai alla copia.
+`api/hubble.php` elenca il tipo nel commento. Protocollo, punto 4 (`copie`, `posta`, `accessi`) e punto 5 (`copia`).
+
 ### 58.3 Prove
 
 | Prova | Cosa |
 |---|---|
 | `prove/prova-hubble-sito.js` (con `prove/hubble-finta.php`, la console finta; `prove/finto-ufficiale.php`; `prove/smtp-finto.py`; `prove/hubble-cli.php`, che dalla 2.43.0 rifirma i pacchetti finti con `PLUME_FIRMA_CHIAVE`) | firma valida, firma di un'altra chiave, voce cambiata, voce aggiunta, senza firma (manuale con l'avviso; automatico, Installa ora e comando fermi con il motivo nel registro e nell'email); codici sbagliati, scaduti, verso indirizzi non ammessi (senza chiamate); collegamento, segreto cifrato, rapporto con le voci giuste e senza email o IP; statistiche con l'addon acceso; api/hubble.php con firma, orario, sito, tipo, id, corpo, metodo sbagliati e la ripetizione; comandi diretti e nella risposta al rapporto; aggiorna senza firma, con firma (anche con gli automatici spenti), già all'ultima; eventi gravi (PHP in più, noindex); rapporto dal cron; 410; Scollega; telefono |
 | `prove/prova-hubble-259.js` (2.59.0, console vera e sito vero, semina di `prove/pulizia-cli.php`) | spazio nel rapporto (database del prefisso, tabelle, file, voci, niente immagini, cestino, copie, contatti), misure memorizzate, la console che lo mostra, pulizia lanciata dalla console che toglie davvero e lascia gli intoccabili, registro di sicurezza, rapporto nuovo, sito 2.58.0, oltre il limite, firma falsa, replay, tipo sconosciuto, ripristino in corso (vedi 59.24) |
+| `prove/prova-hubble-260.js` (2.60.0, console vera e sito vero, con `prove/rdap-finto.php`) | copie, posta e accessi nel rapporto (motivi senza indirizzi né IP, IP accorciato, HTML come testo), la copia vera dal lancio, dal dettaglio e settimanale con l'esito e la data, sito 2.59.0 rifiutato (vedi 59.25-59.29) |
+| gruppo 76 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-260.js`, parte `sito`) | "copia" con firma falsa, con un altro segreto, fuori orario, senza firma, replay, tipi che le somigliano (anche ripristina e scarica), campi in più (dove, nome, indirizzo a cui mandarla, file, forza) che non arrivano in coda; motivi delle email senza indirizzi né IP; IP accorciato |
 | gruppo 75 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-259.js`, parte `sito`) | "pulisci" con firma falsa, con un altro segreto, fuori orario, replay, tipi che gli somigliano, campi in più (voci, scelte, giorni, forza) che non entrano in coda, voci e parametri della pulizia sicura fissi |
 | gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |
 
-## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco; 2.53.1: versione di arrivo vera, Aggiorna comunque; 2.59.0: lo spazio dei siti e Pulisci i selezionati)
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco; 2.53.1: versione di arrivo vera, Aggiorna comunque; 2.59.0: lo spazio dei siti e Pulisci i selezionati; 2.60.0: copia a distanza, sito lento, scadenza del dominio, email non partite, accessi, spazio nel tempo)
 
 **Aggancio con `api/hubble.php` del nucleo** (all'unione dei due rami, 29 novembre 2026): il file del nucleo gestisce `azione=comando`
 (lato sito, capitolo 58) e per ogni altra azione chiama `cms_evento('hubble_api', $azione)`; l'addon registra l'evento `hubble_api` in
@@ -8784,6 +8811,107 @@ controllo di una volta al giorno, `includes/hubble.php` nel rapporto); il comand
   `/hubble/siti/pulisci/`) solo per il tecnico proprietario e i siti che lo sanno fare. Il dettaglio ridotto dei siti oltre il limite
   (2.46.0) non mostra lo spazio. Il cliente vede i pesi e mai i pulsanti; ogni POST suo resta 403.
 
+### 59.25 La salute dei siti: il file `includes/salute.php` (2.60.0)
+
+Richiesta di Danilo (3 dicembre 2026, "Fai tutto"): copia a distanza, sito lento, scadenza del dominio, email non partite, accessi da un
+indirizzo nuovo, spazio nel tempo. Tutto in un file nuovo, `addon/hubble/includes/salute.php`, caricato in fondo a `console.php` (`:1745`).
+Le costanti stanno in cima (`:25`-`:38`: `HC_LENTO_MS` 2000, `HC_LENTO_FILA` 6, `HC_TEMPI_N` 12, `HC_TEMPI_GIORNI` 8, `HC_NORMALE_PUNTI` 24,
+`HC_PESI_GIORNI` 400, `HC_SPAZIO_MIN` 20 MB, `HC_POSTA_ROSSO` 10, `HC_GIORNI_COPIA` 14, `HC_GIORNI_COPIA_AUTO` 7, `HC_ORE_DOMINIO` 20,
+`HC_GIORNI_INGRESSO` 7, `HC_RDAP_BOOTSTRAP`, `HC_RDAP_MEMORIA` una settimana).
+
+- **Schema** (`console.php`, `hc_tabelle()` da `:218`): `hc_tempi` (sito, ora, n, somma, massimo: una riga per ora), `hc_ingressi` (sito,
+  utente, prefisso, primo, ultimo, nuovo: chi è entrato da dove), `hc_pesi` (sito, giorno, db_byte, file_byte: una riga al giorno);
+  colonne nuove di `hc_siti`: `copia_auto`, `copia_auto_ultima`, `dominio`, `dominio_scade`, `dominio_motivo`, `dominio_controllato`,
+  `tempi` (le ultime 12 misure), `tempo_normale`, `tempo_normale_calc`, `lento`, `pesi`, `ingressi_nuovi`, `ingressi_base`. L'impronta
+  dello schema cambia: una console 2.59.0 le aggiunge alla prima pagina. `hc_sito_togli()` (`:916`) cancella anche le righe delle tre
+  tabelle; `hc_salute_pulisci()` (`salute.php:562`, dal giro quotidiano di `controlli.php`) toglie i tempi oltre 8 giorni, i pesi oltre
+  400 giorni e le coppie utente e indirizzo non viste da un anno.
+- **Le parti nuove del rapporto**: `api.php` (`:266`) passa `copie`, `posta`, `accessi` da `hc_copie_pulisci()` (`:43`), `hc_posta_pulisci()`
+  (`:51`), `hc_accessi_pulisci()` (`:71`): numeri fra 0 e un tetto, date fuori dal 2000-adesso a 0, 5 motivi da 160 caratteri
+  (`hc_testo()`), tipi `[a-z0-9_]{1,30}`, 30 accessi negli ultimi 30 giorni, un IP che non ha la forma accorciata vuoto. Dopo il salvataggio
+  del rapporto `hc_salute_rapporto()` (`:421`, chiamata in `api.php:167` anche per i siti ridotti) registra il peso del giorno e gli accessi.
+- **Le voci di "Cosa c'è da sistemare"**: `hc_problemi_salute()` (`:115`), chiamata da `hc_problemi()` (`console.php:1731`) prima
+  dell'ordinamento; niente query, solo la riga e il rapporto. Categorie nuove in `HC_CATEGORIE`: `dominio`, `posta`, `copie`, `spazio`.
+  I semafori restano sei (`HC_SEMAFORI`, `console.php:1504`): `HC_SEMAFORO_DI` (`:1506`) mette dominio nel Certificato, email e spazio in
+  Online, copie in Sicurezza; il sito lento è nella categoria Online, l'accesso da un indirizzo nuovo in Sicurezza. Il grafico dei problemi
+  per categoria del Riepilogo le mostra tutte.
+
+### 59.26 La copia a distanza (2.60.0)
+
+- `console.php`: `HC_TIPI_COMANDO` (`:56`) con `copia` ("Fai una copia adesso"), `HC_COPIA_DA` 2.60.0 (`:58`), `hc_copia_no()` (`:961`:
+  versione non nota, o prima della 2.60.0 con "troppo vecchio: aggiornalo prima"). `hc_comando()` per `copia` rifiuta i siti oltre il limite
+  e quelli di `hc_copia_no()`, e non manda mai `forza`; `hc_comandi_da_consegnare()` porta solo `id` e `tipo`.
+- `lanci.php`: `hc_lancio_prepara(..., 'copia')` (`:202`) usa `hc_pulizia_prepara($a, $modo, $scelti, 'copia')` (solo `selezionati`, siti
+  propri dentro il limite, `hc_copia_no()`, niente doppioni con un altro lancio in corso); `hc_lanci.tipo` vale `copia`; gli esiti dicono
+  "copia fatta", e un lancio di copie non cambia la versione (`:427`). Il limite di 20 lanci all'ora conta aggiornamenti, pulizie e copie.
+  Filtro `senza_copia` "Senza copia da 14 giorni" (`:38`): i siti che dicono `copie` e hanno l'ultima da 14 giorni o più, o nessuna
+  (`hc_copia_giorni()`, `salute.php:96`: null = il sito non lo dice, 99999 = nessuna copia). `hc_riepilogo()` conta `con_copie`,
+  `senza_copia`, `dom30` (`:110`).
+- `riepilogo.php`: tessere "Senza copia da 14 giorni" (`#hc-n-copie`, solo se almeno un sito dice le copie) e "Domini in scadenza"
+  (`#hc-n-dom`, solo se almeno un dominio scade entro 30 giorni); nell'elenco il pulsante "Fai una copia dei selezionati" (`#hc-cop-sel`,
+  `formaction="/hubble/siti/copia/"`, conta solo `data-hc-copiabile="1"`) con la frase `#hc-cop-aiuto`; `hc_pagina_copia()` (`:480`):
+  senza `conferma` la pagina del server "Fare la copia di N siti?" con l'ultima copia di ogni sito (`#hc-conferma-siti`), il fatto che la
+  copia resta sul sito e le 6 tenute; con `conferma` il lancio. Il lancio si chiama "Copia del ...", la riga dice "copia del sito, che
+  resta sul sito", il registro segna "copia".
+- `pagine.php`: la rotta `/hubble/siti/copia/` (`:191`); `hc_riga_copia()` (`:350`) nella scheda di ogni sito, "Ultima copia: ..." con
+  "copia settimanale accesa"; nel dettaglio l'azione `copia` (`:445`, come `aggiorna` e `rapporto`: chiamata diretta, poi la risposta al
+  rapporto) e `copia-auto` (`:454`: accende o spegne `hc_siti.copia_auto`, non si accende su un sito di `hc_copia_no()`), il pulsante
+  `#hc-copia-sito` e la sezione `hc_sezione_copie()` (`:654`, `#copie`: ultima copia, quante, ultima da Hubble, il modulo `#hc-copia-auto`
+  solo per il tecnico proprietario). Il cliente vede le date e mai i pulsanti; ogni POST suo resta 403. Il dettaglio ridotto dei siti oltre
+  il limite non mostra niente di nuovo.
+- **La copia settimanale**: `hc_giro_salute()` (`salute.php:532`, voce "Hubble, domini e copie" del giro frequente in `modulo.php:65`)
+  prende al più 10 siti con `copia_auto` acceso e senza una richiesta negli ultimi 7 giorni (`copia_auto_ultima`), salta quelli oltre il
+  limite, segna come fatta una copia del sito più recente di 7 giorni (anche fatta a mano), rimanda a domani i siti di `hc_copia_no()` e
+  quelli che `hc_comando()` rifiuta, e agli altri manda il comando
+  `copia` con `hc_comando()`. Se la copia settimanale è accesa e l'ultima copia ha 14 giorni o più (o non ce n'è nessuna), la voce gialla
+  "Nessuna copia da N giorni" (o "Nessuna copia sul sito") nella categoria Copie dice che la copia settimanale non sta riuscendo.
+
+### 59.27 Il sito lento e la scadenza del dominio (2.60.0)
+
+- **Tempi**: `controlli.php` (`:80`) dopo ogni controllo online riuscito chiama `hc_tempi_registra()` (`salute.php:191`): aggiunge il
+  tempo in `hc_tempi` (riga dell'ora, `n`, `somma`, `massimo`), tiene le ultime 12 misure in `hc_siti.tempi`, ricalcola una volta l'ora la
+  velocità normale (`tempo_normale`: la mediana, `hc_mediana()` `:177`, delle medie per ora dei 7 giorni prima, con almeno 24 ore misurate).
+  Stato `lento`: le ultime 6 misure tutte sopra 2000 ms = `molto` ("Lento: oltre 2 secondi"); tutte sopra max(2 x normale, normale + 300) =
+  `lento` ("Più lento del solito"); se no vuoto. Una email per volta (avviso `lento` in `hc_avvisi`, con `hc_avvisa()`), che riparte quando
+  il sito torna veloce. Nel dettaglio, sezione Online (`#online`, ora "Online e certificato, velocità e dominio"): righe "Velocità normale"
+  e "Adesso" e i grafici `hc_grafici_tempi()` (`:252`: 24 ore con le singole ore, 7 giorni con i giorni, SVG con `figcaption` "minimo,
+  media, massimo"; id `hc-g-24h`, `hc-g-7g`).
+- **Dominio**: `hc_dominio_di()` (`:273`) prende il nome dall'indirizzo del sito (senza `www.`; un IP o un nome senza punto non hanno
+  dominio; `CMS_HUBBLE_DOMINIO_PROVA` nel config lo finge per le prove su 127.0.0.1). `hc_rdap_servizi()` (`:326`) legge l'elenco dei servizi
+  RDAP di IANA (RFC 9224, `HC_RDAP_BOOTSTRAP`, `CMS_HUBBLE_RDAP_BOOTSTRAP` nelle prove) e lo tiene una settimana nell'impostazione `hc_rdap`
+  (se IANA non risponde tiene il vecchio e riprova fra un'ora); solo indirizzi `http(s)://`, estensioni `[a-z0-9-]`, 3 servizi per
+  estensione, https per primi. `hc_rdap_scadenza()` (`:355`) prova il nome con le ultime due parti, poi con le ultime tre (esempio.co.uk), e
+  legge l'evento `expiration`; senza risposta, senza data o con un errore: `scade` 0 e il motivo in parole. `hc_rdap_get()` (`:288`) è la
+  difesa dalle richieste verso reti interne: ogni indirizzo (anche dopo un rimando, al più 2) passa da `hc_url_controlla()` (solo https
+  sulla porta 443 verso IP pubblici, mai localhost, `.local`, `.internal`, nomi senza punto; http e la macchina solo con
+  `CMS_HUBBLE_LOCALE`), niente credenziali nell'indirizzo, IP fissato con `CURLOPT_RESOLVE`, niente proxy, solo http e https, 8 secondi,
+  256 KB (1 MB per l'elenco di IANA). `hc_controlla_dominio()` (`:385`) scrive `dominio`, `dominio_scade`, `dominio_motivo`,
+  `dominio_controllato` e manda le email a 30 e a 7 giorni (avvisi `dom30`, `dom7` con la data della scadenza: una volta per soglia e per
+  scadenza; un rinnovo cambia la data e riarma gli avvisi). La chiama solo `hc_giro_salute()`, al più 5 siti e 20 secondi per giro, ogni sito dopo
+  20 ore (mai i siti oltre il limite): mai una pagina della console. `hc_riga_dominio()` (`:411`) è la riga accanto al certificato ("scade il ... (fra N giorni)", "scadenza
+  non disponibile (motivo)", "non ancora controllato"). Voci: "Dominio: scade fra N giorni" gialla entro 30, rossa entro 7, "Dominio
+  scaduto" rossa.
+
+### 59.28 Email non partite e accessi al pannello (2.60.0)
+
+- **Email**: voce "N email non partite in 7 giorni" gialla sopra 0, rossa sopra `HC_POSTA_ROSSO` (10). Sezione `hc_sezione_posta()`
+  (`pagine.php:680`, `#posta`): partite e non partite in 7 giorni, i motivi con quante volte (testo, mai HTML), i tipi in parole ("form",
+  "newsletter"...). Un sito prima della 2.60.0: "non disponibile".
+- **Accessi**: `hc_ingressi_registra()` (`salute.php:463`): ogni coppia (utente, prefisso dell'IP) va in `hc_ingressi`. Il primo rapporto
+  con gli accessi fa da base (`ingressi_base`: niente è "nuovo"); dopo, una coppia mai vista è nuova: va in `ingressi_nuovi` (gli ultimi
+  10, tenuti 7 giorni), con una email al tecnico ("Accesso da un indirizzo nuovo", `hc_avvisa()`, una per rapporto con tutte le coppie
+  nuove). Gli accessi senza IP non contano. Voce "Accesso da un
+  indirizzo nuovo" gialla in Sicurezza per 7 giorni. Sezione `hc_sezione_accessi()` (`pagine.php:699`, `#accessi`): utente, quando, IP
+  accorciato, "nuovo" (`.hc-et-nuovo`) e la frase che la console non cerca posizioni geografiche. Nomi utente sempre come testo.
+
+### 59.29 Lo spazio nel tempo (2.60.0)
+
+`hc_pesi_registra()` (`salute.php:430`): dal rapporto con `spazio` (2.59.0) scrive una riga al giorno in `hc_pesi` (database e file
+caricati più aggiornamenti e log). Raddoppio: il peso di oggi almeno il doppio del minimo dei 92 giorni prima e almeno 20 MB in più: voce
+"Lo spazio è raddoppiato" gialla in Spazio e una email (avviso `spazio`: una sola finché il raddoppio resta; quando smette, l'avviso
+riparte). `hc_pesi_mesi()` (`:491`) prende l'ultimo giorno misurato di ogni mese degli ultimi 12; `hc_grafico_pesi()` (`:500`, id `hc-g-pesi`, barre `hc-p-db` e `hc-p-file` una sopra l'altra) è il
+grafico "Spazio nel tempo" nella sezione Spazio del dettaglio, con il riassunto in parole.
+
 ### 59.21 Prove
 
 | Prova | Cosa |
@@ -8804,6 +8932,8 @@ controllo di una volta al giorno, `includes/hubble.php` nel rapporto); il comand
 | `prove/prova-hubble-forza.js` (2.53.1, lato sito vero con `hubble-finta.php` e `finto-ufficiale.php`; `VECCHIO=1` su un sito 2.53.0) | pacchetto in attesa (rifiuta, poi forzato: aggiornato e pacchetto intatto), modulo del sito (rifiuta; forza nell'indirizzo, in un'intestazione o come testo non vale; firma sbagliata 401; forzato: aggiornato, modulo e addon-attivi.json identici), controllo dopo che non passa (torna indietro), pacchetto senza firma (mai), forza nella risposta al rapporto (senza firma, con la firma di un altro comando, con la sua), registro e pannello "Forzato da Hubble"; sito 2.53.0: forza ignorato |
 | `prove/prova-hubble-259.js` (2.59.0, `<base console> <cartella console> <base sito> <cartella sito>`) | con una console vera e un sito vero collegati sulla stessa macchina (la prova scrive `CMS_HUBBLE_LOCALE`, `CMS_HUBBLE_HTTP` e `CMS_GIRO_PROVA`), il sito seminato da `pulizia-cli.php semina`: spazio nel rapporto, riga, sezione, tessera e filtro nella console, cliente senza pulsanti e POST 403, sito 2.58.0 e oltre il limite rifiutati, firma falsa, tipo sconosciuto, replay, fuori orario, ripristino in corso, conferma con il totale, lancio fino a "fatto", cosa se ne va (pacchetti applicati, snapshot oltre 3, versioni oltre 10, log vecchi) e cosa resta (copie, cestino, immagini, file dei contatti, accessi e blocchi), registro di sicurezza, rapporto con l'ultima pulizia, niente "Forza" sulle pulizie, larghezze 390 e 1280 |
 | gruppo 75 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-259.js`, parte `console`) | "Pulisci i selezionati" senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, su un sito oltre il limite e su un sito 2.58.0, "tutti", come azione del dettaglio, con campi in più (tipo, forza, voci); il comando consegnato con il rapporto con solo id e tipo; il cliente sullo stato del lancio |
+| `prove/prova-hubble-260.js` (2.60.0, `<base console> <cartella console> <base sito> <cartella sito> <porta del registro finto>`, con `prove/rdap-finto.php`) | 115 controlli con una console vera e un sito vero: schema, rapporto (copie, posta, accessi, IP accorciato, motivi senza indirizzi), elenco con "Ultima copia" e il filtro, la copia dal lancio (conferma, lancio, esito "resta sul sito", data nell'elenco), dal dettaglio e settimanale (giro, una volta ogni 7 giorni), sito 2.59.0 ("troppo vecchio"), "non disponibile" per i siti prima, sito ridotto e cliente (niente pulsanti, POST 403), lento e molto lento con l'email una volta, dominio a 20, 5 e -3 giorni con le email, l'elenco di IANA tenuto, nessuna chiamata dalle pagine, registro che non risponde, risposta troppo grande, servizi non ammessi (rimando, reti interne), indirizzo nuovo con l'email, spazio che raddoppia, grafici, larghezze 390 e 1280 |
+| gruppo 76 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-260.js`, parte `console`) | "Fai una copia" senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, oltre il limite, sito 2.59.0, "tutti"; copia e copia settimanale dal dettaglio fatte dal cliente o da un altro tecnico; campi in più; il comando consegnato con solo id e tipo; valori assurdi nel rapporto; HTML nei motivi e nei nomi utente; RDAP verso reti interne, localhost, porte e schemi strani, credenziali, elenco di IANA che punta all'interno |
 | gruppo 71 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-2531.js`, 2.53.1) | attacchi ad "Aggiorna comunque": senza token, token sbagliato, altra origine, senza accesso; cliente (riga, lancio forzato, pulsanti non visibili); altro tecnico (lancio e siti); oltre il limite; forza aggiunto ad "Aggiorna ora"; campi in più (pacchetto, indirizzo, tipo) che non entrano nel comando; firma di forza nella risposta legata a comando e segreto |
 
 **Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
@@ -8818,6 +8948,9 @@ Per la 2.53.0: siti veri che si aggiornano davvero da un comando del lancio (pro
 dalla prova; il comando "aggiorna" sul sito vero è quello di sempre, capitolo 58), il cron vero di un hosting per la coda con la pagina
 chiusa (provato chiamando il giro da riga di comando), centinaia di siti in un lancio (provati 4, più 12 righe per il limite al minuto),
 la finestra `<dialog>` in Safari e Firefox, un lettore di schermo sui grafici.
+Per la 2.60.0: il registro dei domini vero di IANA e dei registri (provato con `prove/rdap-finto.php`: la rete della sessione non è quella
+di un hosting), domini veri con un registro che non dice la scadenza, giorni e settimane che passano davvero (simulati scrivendo date nel
+database), la copia di un sito grande su un hosting vero (provata su un sito di prova da pochi MB), il cron vero per la copia settimanale.
 
 ## 60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
 
@@ -8942,6 +9075,15 @@ sito (58.5, 50.7) sta nel prodotto e arriva con l'aggiornamento normale. Questa 
 il tipo `pulisci`): un sito prima della 2.59.0 non manda `spazio` (la console non mostra pesi e non gli manda "Pulisci", "troppo vecchio:
 aggiornalo prima") e rifiuterebbe `pulisci` con 400. Una console 2.58.0 aggiornata aggiunge `hc_lanci.tipo` e `hc_lancio_siti.byte_stima`
 alla prima pagina; i lanci di prima restano aggiornamenti.
+
+### 60.8 La copia e i dati nuovi arrivano con due pacchetti (2.60.0)
+
+Come nella 2.59.0: le parti della console (59.25-59.29) stanno solo negli zip della console (`hubble.plumecms-2.60.0.zip` e
+`-aggiornamento.zip`); la parte del sito (58.6) sta nel prodotto e arriva con l'aggiornamento normale. Un sito prima della 2.60.0 non
+manda `copie`, `posta` e `accessi` (la console scrive "non disponibile" e non gli manda "copia": "troppo vecchio: aggiornalo prima") e
+rifiuterebbe `copia` con 400. Una console 2.59.0 aggiornata crea `hc_tempi`, `hc_ingressi`, `hc_pesi` e le colonne nuove di `hc_siti` alla
+prima pagina; il primo giro frequente comincia a chiedere le scadenze dei domini (5 siti per giro); i grafici dei tempi e dello spazio
+partono vuoti e si riempiono con i controlli e i rapporti che arrivano.
 
 ## 61. Il CRM interno: l'addon `crm`, a doppia mandata con la newsletter (dalla 2.49.0)
 
