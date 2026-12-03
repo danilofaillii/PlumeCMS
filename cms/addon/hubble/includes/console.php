@@ -24,6 +24,9 @@
  *   hc_account   limite_scade (DATE: ultimo giorno dei siti consentiti sopra i gratuiti; NULL = senza scadenza), limite_promemoria
  *                (l'ultimo promemoria mandato al tecnico: '', '30', '7', '1')
  *   hc_richieste rinnovo (1 = richiesta di rinnovo nei 30 giorni prima della scadenza), scade_dato (la scadenza data accogliendola)
+ * 2.62.0 (includes/organizza.php): tabelle hc_promemoria, hc_etichette, hc_sito_etichette; colonne hc_siti.note e finestra,
+ *   hc_account.fuso e finestra_nuovi, fuori_finestra in hc_comandi, hc_lanci, hc_lancio_siti, e hc_comandi.provato. I comandi aggiorna,
+ *   pulisci e copia fuori dalla finestra di manutenzione del sito hanno lo stato 'finestra' e partono quando si apre.
  *
  * Nomi delle funzioni hc_*: il lato sito del nucleo (includes/hubble.php) usa hubble_*. L'unica funzione con il nome hubble_ è
  * hubble_console_api() (includes/api.php), chiamata da api/hubble.php del nucleo.

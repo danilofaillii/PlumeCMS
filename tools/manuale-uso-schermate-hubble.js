@@ -8,10 +8,12 @@
 // 2.59.0: anche 43-spazio.jpg (la sezione Spazio del dettaglio) e 43-pulisci.jpg (la conferma di "Pulisci i selezionati"): dopo le
 // altre foto, a tre siti seminati si scrivono nel database la versione 2.59.0 e uno spazio credibile (nessun comando parte).
 // Con SOLO_SPAZIO=1 si fanno solo queste due (le altre restano com'erano).
+// 2.62.0: anche 43-finestra.jpg (la sezione Finestra di manutenzione del dettaglio, con una finestra dalle 22:00 alle 06:00 dal lunedì
+// al venerdì scritta nel database e due etichette). Con SOLO_FINESTRA=1 si fa solo questa.
 //
 // uso: node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS della console> [cartella png]
 // Scrive cms/docs/immagini/manuale-uso/43-riepilogo.jpg, 43-grafici.jpg, 43-siti.jpg, 43-conferma.jpg, 43-lancio.jpg, 43-spazio.jpg,
-// 43-pulisci.jpg (1200 px, qualità 55 come tools/manuale-uso-schermate.js) e sito-plumecms/immagini/console-riepilogo.webp (1440 px,
+// 43-pulisci.jpg, 43-finestra.jpg (1200 px, qualità 55 come tools/manuale-uso-schermate.js) e sito-plumecms/immagini/console-riepilogo.webp (1440 px,
 // qualità 80).
 const { chromium } = require('playwright');
 const cp = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
@@ -94,11 +96,26 @@ async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
   for (const [n, st, da, dopo, motivo] of righe)
     cli('esegui', `INSERT INTO {p}hc_lancio_siti (lancio, sito, nome, stato, versione_prima, versione_arrivo, versione_dopo, motivo, inviato, aggiornato) VALUES (${lid}, ${id(n)}, '${n}', '${st}', '${da}', '2.53.0', '${dopo}', '${motivo.replace(/'/g, "''")}', NOW(), NOW())`);
 
-  const br = await chromium.launch();
-  const ctx = await br.newContext({ viewport: { width: 1200, height: 900 } });
+  const br = await chromium.launch({ args: ['--lang=it-IT'], env: { ...process.env, LANG: 'it_IT.UTF-8', LANGUAGE: 'it_IT:it' } });
+  const ctx = await br.newContext({ viewport: { width: 1200, height: 900 }, locale: 'it-IT' }); // 2.62.0: le ore a 24, come in Italia
   const p = await ctx.newPage();
   await entra(p);
   const SOLO = process.env.SOLO_SPAZIO === '1';
+  // 2.62.0: la finestra di manutenzione.
+  {
+    const s = sid('Ferramenta Colombo');
+    cli('esegui', `UPDATE {p}hc_siti SET finestra = '{"g":[1,2,3,4,5],"da":1320,"a":360}' WHERE sito_id = '${s}'`);
+    cli('esegui', `DELETE FROM {p}hc_etichette WHERE account_id = ${acc} AND nome IN ('negozi', 'clienti di Marco')`);
+    cli('esegui', `INSERT INTO {p}hc_etichette (account_id, nome, colore, creato) VALUES (${acc}, 'negozi', 'verde', NOW()), (${acc}, 'clienti di Marco', 'blu', NOW())`);
+    cli('esegui', `INSERT IGNORE INTO {p}hc_sito_etichette (sito, etichetta) SELECT ${id('Ferramenta Colombo')}, e.id FROM {p}hc_etichette e WHERE e.account_id = ${acc} AND e.nome IN ('negozi', 'clienti di Marco')`);
+    await p.goto(B + `/hubble/sito/${s}/#finestra`, { waitUntil: 'networkidle' }); await sleep(300);
+    await foto(p, '43-finestra', '#finestra', '#finestra', [{ sel: '#finestra .hc-numeri', n: 1 }, { sel: '#finestra .hc-finestra-campi > label:nth-of-type(2)', n: 2 }, { sel: '#finestra .hc-giorni', n: 3 }, { sel: '#finestra .hc-ore', n: 4 }, { sel: '#finestra .hc-fin-form button', n: 5 }]);
+  }
+  if (process.env.SOLO_FINESTRA === '1') {
+    await br.close();
+    cp.execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nw = min(1200, im.width)\nim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)\nim.save(sys.argv[2], "JPEG", quality=55, optimize=True)', path.join(OUT, '43-finestra.png'), path.join(USCITA, '43-finestra.jpg')]);
+    console.log('scritta 43-finestra.jpg'); return;
+  }
   if (!SOLO) {
   await p.goto(B + '/hubble/', { waitUntil: 'networkidle' }); await sleep(500);
   await foto(p, '43-riepilogo', '.hc-art h1', '.hc-dafare', [
@@ -138,7 +155,7 @@ async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
   await foto(p, '43-pulisci', '.hc-art h1', '#hc-pulisci-ok', [{ sel: '#hc-conferma-siti', n: 1 }, { sel: '#hc-conferma-totale', n: 2 }, { sel: '#hc-pulisci-ok', n: 3 }]);
   await br.close();
   const conv = (da, a, largo, fmt, q) => cp.execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nw = min(int(sys.argv[3]), im.width)\nim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)\nim.save(sys.argv[2], sys.argv[4], quality=int(sys.argv[5]), optimize=True)', da, a, String(largo), fmt, String(q)]);
-  for (const n of (process.env.SOLO_SPAZIO === '1' ? [] : ['43-riepilogo', '43-grafici', '43-siti', '43-conferma', '43-lancio']).concat(['43-spazio', '43-pulisci'])) conv(path.join(OUT, n + '.png'), path.join(USCITA, n + '.jpg'), 1200, 'JPEG', 55);
+  for (const n of (process.env.SOLO_SPAZIO === '1' ? [] : ['43-riepilogo', '43-grafici', '43-siti', '43-conferma', '43-lancio']).concat(['43-spazio', '43-pulisci', '43-finestra'])) conv(path.join(OUT, n + '.png'), path.join(USCITA, n + '.jpg'), 1200, 'JPEG', 55);
   if (process.env.SOLO_SPAZIO !== '1') conv(path.join(OUT, 'console-riepilogo.png'), path.join(R, 'sito-plumecms/immagini/console-riepilogo.webp'), 1440, 'WEBP', 80);
   console.log('scritte in', USCITA, 'e sito-plumecms/immagini/console-riepilogo.webp');
 })().catch(e => { console.error(e); process.exit(2); });

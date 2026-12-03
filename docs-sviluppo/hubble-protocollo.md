@@ -137,3 +137,12 @@ prima occasione, senza avvisarla: ai suoi comandi risponde 410. Solo per le prov
 vale come console ufficiale. L'addon della console non è più nel prodotto: c'è solo negli zip `hubble.plumecms-<versione>.zip` e
 `hubble.plumecms-<versione>-aggiornamento.zip`, funziona solo su hubble.plumecms.it, e la console chiede al sito ufficiale la serie
 `hubble.plumecms-ultima-aggiornamento` (manuale tecnico, capitolo 60).
+
+## 10. La finestra di manutenzione (2.62.0): niente di nuovo nel protocollo
+Il tecnico può dare a un sito una finestra di manutenzione (giorni e orari nel suo fuso). Il protocollo non cambia: i comandi del
+punto 5 hanno gli stessi campi (`id`, `tipo`, `forza` solo per `aggiorna`) e arrivano nei due modi di sempre, la chiamata diretta e la
+risposta al rapporto del punto 4. Cambia solo **quando** la console li manda: `aggiorna`, `pulisci` e `copia` fuori dalla finestra restano
+nella console con lo stato `finestra` e partono quando si apre (chiamata diretta dal giro frequente, oppure nella risposta al primo
+rapporto con la finestra aperta); `rapporto` parte sempre. "Aggiorna comunque" e "Ignora la finestra" (con la seconda conferma) li
+mandano subito. Il sito non sa niente della finestra: i suoi controlli (firma, tempo, replay, pacchetto firmato, ritorno indietro)
+restano quelli di sempre, e l'ora del suo aggiornamento automatico notturno la decide lui. Manuale tecnico 59.31.

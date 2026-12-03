@@ -8202,7 +8202,7 @@ dal giro. `hubble_accoda()` mette in coda solo `id`, `tipo`, `quando`, `da`: i c
 | gruppo 75 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-259.js`, parte `sito`) | "pulisci" con firma falsa, con un altro segreto, fuori orario, replay, tipi che gli somigliano, campi in più (voci, scelte, giorni, forza) che non entrano in coda, voci e parametri della pulizia sicura fissi |
 | gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |
 
-## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco; 2.53.1: versione di arrivo vera, Aggiorna comunque; 2.59.0: lo spazio dei siti e Pulisci i selezionati; 2.60.0: copia a distanza, sito lento, scadenza del dominio, email non partite, accessi, spazio nel tempo)
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco; 2.53.1: versione di arrivo vera, Aggiorna comunque; 2.59.0: lo spazio dei siti e Pulisci i selezionati; 2.60.0: copia a distanza, sito lento, scadenza del dominio, email non partite, accessi, spazio nel tempo; 2.62.0: note, promemoria, etichette e finestra di manutenzione)
 
 **Aggancio con `api/hubble.php` del nucleo** (all'unione dei due rami, 29 novembre 2026): il file del nucleo gestisce `azione=comando`
 (lato sito, capitolo 58) e per ogni altra azione chiama `cms_evento('hubble_api', $azione)`; l'addon registra l'evento `hubble_api` in
@@ -8912,6 +8912,87 @@ caricati più aggiornamenti e log). Raddoppio: il peso di oggi almeno il doppio 
 riparte). `hc_pesi_mesi()` (`:491`) prende l'ultimo giorno misurato di ogni mese degli ultimi 12; `hc_grafico_pesi()` (`:500`, id `hc-g-pesi`, barre `hc-p-db` e `hc-p-file` una sopra l'altra) è il
 grafico "Spazio nel tempo" nella sezione Spazio del dettaglio, con il riassunto in parole.
 
+### 59.30 Organizzare i siti: il motore (2.62.0, `includes/organizza.php`)
+
+Tabelle e colonne (in `hc_schema()` di `console.php`, idempotenti, provate con il `sql_mode` stretto di `db()`): `hc_promemoria` (`id`,
+`sito`, `account_id`, `giorno` DATE, `testo` 250, `creato`, `fatto`, `mandato`), `hc_etichette` (`id`, `account_id`, `nome` 60, `colore`
+12, `creato`, unica `account_id`+`nome`), `hc_sito_etichette` (`sito`, `etichetta`, chiave doppia); colonne `hc_siti.note` (TEXT),
+`hc_siti.finestra` (VARCHAR 255, JSON), `hc_account.fuso` (`Europe/Rome` di partenza), `hc_account.finestra_nuovi`,
+`hc_comandi.fuori_finestra` e `provato`, `hc_lanci.fuori_finestra`, `hc_lancio_siti.fuori_finestra`. `hc_sito_togli()` e la cancellazione
+dell'account tolgono anche promemoria ed etichette (`hc_organizza_togli_sito()`, `hc_organizza_togli_account()`). Costanti in testa al file:
+`HC_NOTA_MAX` 2000, `HC_PROMEMORIA_TESTO` 200, `HC_PROMEMORIA_MAX` 50 da fare per sito, `HC_PROMEMORIA_ANNI` 5, `HC_ETICHETTE_MAX` 50 per
+account, `HC_ETICHETTA_NOME` 40, `HC_FUSO`, `HC_FINESTRA_TIPI` (`aggiorna`, `pulisci`, `copia`: il rapporto non aspetta mai),
+`HC_FINESTRA_RIPROVA` 15 minuti, `HC_COLORI` (nove colori).
+
+- **Testi**: `hc_testo_righe()` (`:45`) per le note (a capo tenuti, al più due righe vuote di fila); `hc_testo()` (`console.php:373`) per
+  promemoria e nomi. Tutti e due tolgono i caratteri di controllo, quelli a 4 byte e, dalla 2.62.0, quelli che girano il verso del testo
+  (U+200E, U+200F, U+202A-U+202E, U+2066-U+2069). Si mostrano sempre con `h()`.
+- **Fuso**: `hc_fuso()` (`:61`) del tecnico (un fuso non valido vale Europe/Rome), `hc_fuso_sito()` (`:66`) = il fuso del tecnico del sito.
+- **Finestra**: JSON `{"g":[1..7],"da":minuti,"a":minuti}` (lunedì = 1, ISO); stringa vuota = nessuna finestra (i comandi partono subito).
+  `hc_finestra_leggi()` (`:96`) scarta i dati rotti (valgono "nessuna"), `hc_finestra_da_modulo()` (`:114`) accetta solo `sempre` o
+  `finestra`, giorni `^[1-7]$` in un elenco e ore `HH:MM` intere (`hc_minuti()`: la pagina non tronca più il campo prima del controllo).
+  `hc_finestra_aperta()` (`:143`): una finestra che passa la mezzanotte (`da` > `a`) appartiene al giorno in cui comincia; `da` = `a` vuol
+  dire tutto il giorno. `hc_finestra_prossima()` (`:154`) dà l'apertura che viene (fino a 8 giorni), `hc_sito_finestra_apre()` la scrive in
+  parole nel fuso del tecnico. `hc_finestra_aspetta($s, $tipo)` (`:190`) è vera solo per i tipi di `HC_FINESTRA_TIPI` con una finestra chiusa.
+- **Promemoria**: `hc_promemoria_aggiungi()` (`:251`: giorno `!Y-m-d` esatto, non prima di oggi nel fuso del tecnico, al più 5 anni,
+  50 da fare), `hc_promemoria_fatto()` e `hc_promemoria_elimina()` (sempre con `sito = ?`: un id di un altro sito non tocca niente),
+  `hc_promemoria_arrivati($a, $siti)` (`:282`: i promemoria del tecnico con il giorno arrivato, solo siti propri dentro il limite, per il
+  Riepilogo), `hc_promemoria_giro()` (`:310`): una email per promemoria arrivato e non ancora mandato (`mandato`, segnato con un UPDATE
+  condizionato prima dell'invio: due giri insieme mandano una email sola), con `hc_avvisa()` (`controlli.php`, le impostazioni di posta di
+  sempre) al tecnico del sito; il testo del promemoria passa da `h()`. Mai per i siti oltre il limite.
+- **Etichette**: `hc_etichetta_salva()` (`:353`: colore solo da `HC_COLORI`, nome unico per account, 50 al massimo, cambio solo di
+  un'etichetta propria), `hc_etichetta_elimina()`, `hc_sito_etichette_salva()` (`:382`: sostituisce tutte, prende solo id `^[1-9][0-9]{0,9}$`
+  delle etichette dell'account), `hc_etichette_mappa()` (una lettura per richiesta), `hc_siti_con_etichetta()`, `hc_etichetta_html()`
+  (`.hc-tag .hc-tag-<colore>`), `hc_etichetta_scelta($a, $e)` (`:423`: il filtro `?e=` vale solo per un'etichetta del tecnico, se no 0).
+
+### 59.31 La finestra nei comandi e nei lanci (2.62.0)
+
+- `hc_comando($s, $tipo, $chi, $forza, $ignora)` (`console.php:1046`): `$salta = $forza || $ignora`. Senza `$salta`, con
+  `hc_finestra_aspetta()` vera, il comando si scrive con lo stato `finestra`, niente chiamata diretta, e torna con `motivo` `finestra` e
+  `apre`. Un comando uguale già fermo per la finestra non si raddoppia (con `$salta` lo stesso comando passa a `in_attesa` con
+  `fuori_finestra` 1). `fuori_finestra` = 1 solo per i tipi della finestra.
+- `hc_comandi_da_consegnare()` (`:1120`): nella risposta al rapporto prende `in_attesa` e `finestra`, ma aggiorna, pulisci e copia solo con la
+  finestra aperta o `fuori_finestra`; un `in_attesa` che trova la finestra chiusa torna `finestra`. Il protocollo non cambia (punto 5: il
+  sito riceve gli stessi `id` e `tipo`); cambia solo **quando** la console li consegna.
+- `hc_finestre_giro()` (`organizza.php:213`, voce "Hubble, promemoria e finestre" del giro frequente, `modulo.php:69`, insieme a
+  `hc_promemoria_giro()`): per i comandi `finestra` di siti con la finestra aperta fa la chiamata diretta (`hc_comando_diretto()`), al
+  più 30 per giro e 40 secondi; riuscita = `consegnato`, non riuscita = `in_attesa` (lo prende il rapporto dopo), 410 = sito scollegato;
+  `provato` evita di richiamare un sito non raggiungibile prima di `HC_FINESTRA_RIPROVA` minuti.
+- Lanci (`lanci.php`): stato `finestra` "In attesa della finestra" in `HC_STATI_LANCIO` (`:31`), non conta come finito, non entra in un
+  altro lancio (doppioni), e la frase del lancio lo conta; il limite delle 24 ore di una riga mandata conta da `hc_comandi.consegnato`.
+  `hc_lancio_crea(..., $ignora)` (`:292`) scrive `fuori_finestra` sul lancio e sulle righe; `hc_lancio_manda` passa la riga a
+  `hc_comando()` con `!empty($r['fuori_finestra'])`. "Aggiorna comunque" (forza) salta la finestra come prima saltava i rifiuti.
+- Pagine (`organizza-pagine.php`): `hc_ignora_casella()` (`:108`, la casella "Ignora la finestra" nel dettaglio, solo con la finestra chiusa),
+  `hc_finestra_conferma_sito()` (`:114`, la seconda conferma del dettaglio: posta `ignora_finestra` e `conferma_finestra`), per i lanci
+  `hc_lancio_fuori()`, `hc_lancio_finestra_html()` (`#hc-conferma-finestra`, i siti fuori e la casella `#hc-ignora`),
+  `hc_lancio_finestra_seconda()` (posta `conferma_ignora`) e `hc_lancio_finestra_regola()` (`:155`). La regola: `ignora_finestra` senza la
+  seconda conferma non lancia niente; `conferma_finestra` o `conferma_ignora` senza `ignora_finestra` non saltano niente;
+  `fuori_finestra` mandato dal browser non vale mai. Nella finestra del browser (`hubble.js`, `#hc-dialogo-fin`) la casella compare solo se
+  fra i siti scelti ce n'è uno con `data-hc-fuori="1"`; spuntata, il server mostra lo stesso la sua seconda conferma.
+- L'aggiornamento automatico notturno lo decide il sito (ora in Impostazioni > Aggiornamenti): la finestra della console non lo sposta.
+  Nel dettaglio la riga `#hc-fin-sito` lo dice.
+
+### 59.32 Le pagine (2.62.0)
+
+- Dettaglio del sito: le etichette sotto il titolo, `#hc-fin-chiusa` quando la finestra è chiusa, poi `hc_sezioni_organizza()`
+  (`organizza-pagine.php:27`) prima di Comandi: Note (`#note`, `#hc-note-testo`), Promemoria (`.hc-promemoria`, `.hc-pm-arrivato` per i
+  giorni arrivati, Fatto ed Elimina, i fatti in un `details` `.hc-pm-fatti`, il modulo `.hc-pm-nuovo` con `#hc-pm-giorno` e `#hc-pm-cosa`),
+  Etichette (caselle `etichette[]`), Finestra di manutenzione (`hc_finestra_campi()`). Azioni in `pagine.php`: `note`,
+  `promemoria-aggiungi`, `promemoria-fatto` (con `torna=riepilogo` torna al Riepilogo), `promemoria-elimina`, `etichette`, `finestra`; tutte
+  dietro `hc_post_ok()`, il proprietario (il cliente ha 403 prima di ogni azione) e il limite (un sito ridotto ha 403). Nei Comandi lo stato
+  "in attesa della finestra di manutenzione" e "(fuori dalla finestra, confermato)".
+- `/hubble/etichette/` (`hc_pagina_etichette()`, `:164`, solo tecnico): crea (`#hc-et-nuova`), cambia nome e colore, elimina; ogni colore
+  con il suo nome accanto, non solo il colore.
+- Filtro per etichetta: `hc_barra_etichette()` (`:223`, `nav.hc-filtro-tag`, le etichette con quanti siti) nel Riepilogo e in Siti;
+  `hc_riepilogo($a, $e)` (`lanci.php:101`) conta solo i siti del gruppo; in Siti il riquadro `#hc-gruppo` "Il gruppo ... ha N siti" con
+  "Seleziona tutto il gruppo" (`#hc-sel-gruppo`, anche senza JavaScript con `sel=gruppo`) e "Togli il filtro"; "Aggiorna tutti quelli da
+  aggiornare del gruppo" diventa, sul server, una selezione dei siti del gruppo da aggiornare (stessi limiti del lancio).
+- Riepilogo: i promemoria arrivati in "Da fare adesso" (`#hc-df-promemoria`, con Fatto); per il cliente niente promemoria né etichette.
+- Account (`pagine.php:1034`, `hc_sezione_fuso()` `:240`, `#hc-fuso`): il fuso dall'elenco di PHP (`timezone_identifiers_list()`; un nome
+  fuori dall'elenco è rifiutato), la finestra dei siti nuovi (`finestra_nuovi`, messa da `hc_registra_sito` al collegamento) e la spunta
+  `a_tutti` per metterla anche ai siti già collegati del tecnico (mai a quelli di un altro).
+- CSS nel blocco 2.62.0 di `hubble.css` (tavolozza `.hc-tag-*` con testo bianco e un anello chiaro, campi da 44 px, regole sotto 640 px).
+
 ### 59.21 Prove
 
 | Prova | Cosa |
@@ -8934,6 +9015,8 @@ grafico "Spazio nel tempo" nella sezione Spazio del dettaglio, con il riassunto 
 | gruppo 75 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-259.js`, parte `console`) | "Pulisci i selezionati" senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, su un sito oltre il limite e su un sito 2.58.0, "tutti", come azione del dettaglio, con campi in più (tipo, forza, voci); il comando consegnato con il rapporto con solo id e tipo; il cliente sullo stato del lancio |
 | `prove/prova-hubble-260.js` (2.60.0, `<base console> <cartella console> <base sito> <cartella sito> <porta del registro finto>`, con `prove/rdap-finto.php`) | 115 controlli con una console vera e un sito vero: schema, rapporto (copie, posta, accessi, IP accorciato, motivi senza indirizzi), elenco con "Ultima copia" e il filtro, la copia dal lancio (conferma, lancio, esito "resta sul sito", data nell'elenco), dal dettaglio e settimanale (giro, una volta ogni 7 giorni), sito 2.59.0 ("troppo vecchio"), "non disponibile" per i siti prima, sito ridotto e cliente (niente pulsanti, POST 403), lento e molto lento con l'email una volta, dominio a 20, 5 e -3 giorni con le email, l'elenco di IANA tenuto, nessuna chiamata dalle pagine, registro che non risponde, risposta troppo grande, servizi non ammessi (rimando, reti interne), indirizzo nuovo con l'email, spazio che raddoppia, grafici, larghezze 390 e 1280 |
 | gruppo 76 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-260.js`, parte `console`) | "Fai una copia" senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, oltre il limite, sito 2.59.0, "tutti"; copia e copia settimanale dal dettaglio fatte dal cliente o da un altro tecnico; campi in più; il comando consegnato con solo id e tipo; valori assurdi nel rapporto; HTML nei motivi e nei nomi utente; RDAP verso reti interne, localhost, porte e schemi strani, credenziali, elenco di IANA che punta all'interno |
+| `prove/prova-hubble-262.js` (2.62.0, `<base console> <cartella console> <base sito> <cartella sito> <porta smtp> <cartella posta>`) | 116 controlli con una console vera e un sito vero (più tre siti finti su un indirizzo chiuso): schema, note (salvate, HTML come testo, lunghezza), promemoria (aggiunti, giorno passato rifiutato, arrivati nel Riepilogo e nel dettaglio, email una sola volta, Fatto dal Riepilogo e dal dettaglio, Elimina, fatti nell'elenco chiuso), etichette (crea, colore, nome doppio, cambia, elimina, più etichette per sito), filtro in Siti e Riepilogo con i numeri ricalcolati, "Seleziona tutto il gruppo", aggiornamento del gruppo, finestra (salvata, in parole, a cavallo della mezzanotte), comando fuori dalla finestra "in attesa" e partito quando si apre (chiamata diretta e rapporto), "Ignora la finestra" con la seconda conferma, "Aggiorna comunque", lanci con righe "In attesa della finestra", fuso e finestra dei siti nuovi in Account, sito ridotto e cliente (niente di nuovo, POST 403), altro tecnico 404, larghezze 390 e 1280 |
+| gruppo 78 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-262.js`) | 64 attacchi alla console: note, promemoria, etichette e finestra senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, su un sito oltre il limite; id di promemoria ed etichette di un altro account, id con SQL; date, ore, giorni, modi e fusi inventati o con SQL; colori fuori dalla tavolozza; troppi promemoria ed etichette; HTML nelle note, nei promemoria e nei nomi delle etichette (mai eseguito in dettaglio, Riepilogo, Siti, Etichette); filtro `?e=` con l'etichetta di un altro; "Ignora la finestra" senza la seconda conferma nel dettaglio e nei lanci; campi inventati (`fuori_finestra`, `conferma_ignora` da solo) |
 | gruppo 71 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-2531.js`, 2.53.1) | attacchi ad "Aggiorna comunque": senza token, token sbagliato, altra origine, senza accesso; cliente (riga, lancio forzato, pulsanti non visibili); altro tecnico (lancio e siti); oltre il limite; forza aggiunto ad "Aggiorna ora"; campi in più (pacchetto, indirizzo, tipo) che non entrano nel comando; firma di forza nella risposta legata a comando e segreto |
 
 **Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
@@ -8951,6 +9034,9 @@ la finestra `<dialog>` in Safari e Firefox, un lettore di schermo sui grafici.
 Per la 2.60.0: il registro dei domini vero di IANA e dei registri (provato con `prove/rdap-finto.php`: la rete della sessione non è quella
 di un hosting), domini veri con un registro che non dice la scadenza, giorni e settimane che passano davvero (simulati scrivendo date nel
 database), la copia di un sito grande su un hosting vero (provata su un sito di prova da pochi MB), il cron vero per la copia settimanale.
+Per la 2.62.0: giorni e ore che passano davvero (la finestra si apre e si chiude scrivendo finestre diverse nel database), un fuso diverso
+da quello del server su un hosting vero, la posta vera dei promemoria (letta dal server finto), il campo ora e data in Safari e Firefox
+(Chromium in inglese mostra le ore a 12), un lettore di schermo sulle etichette.
 
 ## 60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
 
