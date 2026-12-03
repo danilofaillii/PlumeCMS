@@ -120,7 +120,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.56.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.58.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -180,6 +180,19 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.57.0 e 2.58.0 (3 dicembre, 18:08-20:25): **dieci temi per chi insegna e dieci per le arti marziali, con i kit
+Formazione e Dojo** (Danilo, dalle tavole `https://claude.ai/artifact/XRnWYK3kqoENrM2MP9ny1B` e `https://claude.ai/artifact/BHBRzvNpUTcUhkpQfFP6y7`:
+"metti un agente a produrre i temi per la formazione", poi "procedi" per le arti marziali). Due agenti in parallelo da 0444196: v257
+(agent-aef724e03b850caaa, 18:09-19:36: Aula, Palco, Bussola, Accademia, Diploma, Quaderno, Diretta, Cantiere, Bacheca, Respiro, kit `formazione.php`
+con la pagina "Fai il test" come autovalutazione) e v258 (agent-a796de5968bae1f2d, 18:15-19:20: Tatami, Inchiostro, Rete, Ring, Cintura, Montagna,
+Cerchio, Scudo, Podio, Mosaico, kit `dojo.php`). Unite da me (conflitti in 7 file, carta `.db-k-dojo` della dashboard mancante, In breve della pagina
+Temi del sito a 65 parole accorciato a 57). 31 temi, otto carte di kit. La 2.57.0 data a Danilo da sola (consegna dal ramo dell'agente). Prove mie
+(`$S/v51/b.sh`, 19:42-20:17): install 38/38 radice e cartella, kit Formazione 44/44 e 58/58, Dojo 44/44, Attività e Portfolio 34/34, tipo di sito 39/39,
+contrasto 463/463 e 545/545, pannello temi 32/32, aggiornamento 2.57.0 13/13 con 19 foto su 20 (conto alla rovescia), pacchetto unico su 2.57.0 203/203
+(dopo la correzione del testo), attacchi 1093/1093, zero fatali. PDF 15682 KB. **Non provato**: caratteri di sistema su Windows e macOS, telefoni veri,
+Safari, Firefox, lettore di schermo. Visto e non corretto: "Colore del segno" del menu non arriva alla voce attiva (`.mn` ridefinisce `--mn-ind`,
+Cantiere lo aggira nel suo CSS); i pastelli di Mosaico si vedono poco nell'anteprima; `prova-consegna-unica.js` indietro rispetto al manifest.
 
 Fatto: plumeCMS 2.56.0 (2 dicembre, 17:14-20:10): **la Guida a schede dell'area dei commerciali** (Danilo: "un manuale a parte fatto solo di
 infografiche super efficaci... schede singole con tutte le info necessarie a fare un'attività"; poi "Solo dentro dominio.xx/crm": non è un terzo
