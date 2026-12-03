@@ -44,8 +44,9 @@ function foto_misure_avif_possibile(): bool {
 }
 
 /** Le misure di una foto, dal suo file accanto. null se non ci sono o se la foto è cambiata dopo (il file accanto è vecchio). */
-function foto_misure_leggi(string $file): ?array {
+function foto_misure_leggi(string $file, bool $dimentica = false): ?array {
     static $cache = [];
+    if ($dimentica) { unset($cache[$file]); clearstatcache(true, foto_misure_sidecar($file)); return null; }
     if (array_key_exists($file, $cache)) return $cache[$file];
     $s = foto_misure_sidecar($file);
     if (!is_file($s) || filesize($s) > 4096) return $cache[$file] = null;
@@ -66,6 +67,7 @@ function foto_misure_file(string $file): array {
 /** Toglie le misure di una foto (Elimina in Media, Pulizia, foto sostituita). */
 function foto_misure_togli(string $file): int {
     $n = 0;
+    foto_misure_leggi($file, true);
     foreach (foto_misure_file($file) as $f) if (is_file($f) && @unlink($f)) $n++;
     return $n;
 }
@@ -86,6 +88,7 @@ function foto_misure_rinomina(string $da, string $a): void {
         @unlink($s);
         if (is_array($d) && is_file($a)) { $d['t'] = (int)filemtime($a); @file_put_contents(foto_misure_sidecar($a), json_encode($d)); @chmod(foto_misure_sidecar($a), 0644); }
     }
+    foto_misure_leggi($da, true); foto_misure_leggi($a, true);
 }
 
 /** La foto si può preparare? Solo JPEG, PNG e WebP della cartella delle immagini, fuori da newsletter, segnaposto e video. */
@@ -165,6 +168,7 @@ function foto_misure_crea(string $file): array {
         return $esito;
     }
     @chmod(foto_misure_sidecar($file), 0644);
+    foto_misure_leggi($file, true);
     $esito['fatto'] = true;
     return $esito;
 }

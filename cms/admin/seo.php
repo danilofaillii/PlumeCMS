@@ -350,8 +350,9 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
     <?php foreach ($_mo['voci'] as $_v): ?>
       <tr><td><?= h((string)$_v['cosa']) ?></td><td><?= h((string)$_v['robot']) ?></td>
         <td><span class="<?= ['ok' => 'seo-ok', 'att' => 'seo-att', 'ko' => 'seo-no'][$_v['esito']] ?? 'seo-att' ?>"><?= ['ok' => 'Va', 'att' => 'Da controllare', 'ko' => 'Non va'][$_v['esito']] ?? '' ?></span>: <?= h((string)$_v['testo']) ?></td>
-        <td style="font-size:.84rem"><?= h((string)$_v['consiglio']) ?></td></tr>
+        <td style="font-size:.84rem"><?= $_v['consiglio'] === '@firewall' ? 'Protezione dai robot dell\'hosting: guarda il riquadro qui sotto.' : h((string)$_v['consiglio']) ?></td></tr>
     <?php endforeach; ?></tbody></table></div>
+    <?php if (in_array('@firewall', array_column($_mo['voci'], 'consiglio'), true)): ?><div class="flash flash-info" style="margin-top:.8rem"><b>Cosa fare nel pannello dell'hosting.</b> <?= h(seo_motori_consiglio_firewall()) ?></div><?php endif; ?>
     <?php endif; ?>
   <?php endif; ?>
 </div>
@@ -737,7 +738,7 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
     <?php if ($_x && $_x['anello']): ?><div class="seo-no">Gira in tondo: <?= implode(' &rarr; ', array_map('h', $_x['catena'])) ?></div>
     <?php elseif ($_x && count($_x['catena']) >= 3): ?><div class="seo-att">Catena di <?= count($_x['catena']) - 1 ?> passi, arriva a <?= h($_x['finale']) ?></div>
     <?php endif; ?><?php if ($_x && $_x['manca']): ?><div class="seo-att">Destinazione non trovata fra le pagine del sito</div><?php endif; ?></td>
-    <td><?= (int)$r['codice'] ?></td><td><?= (int)($r['usato'] ?? 0) ?><?= !empty($r['ultimo_uso']) ? '<div class="hint" style="margin:0">ultima ' . h(substr((string)$r['ultimo_uso'], 0, 10)) . '</div>' : '' ?></td><td><?= (int)$r['codice'] ?></td><td><?= h($r['confronto']) ?></td><td><?= h($r['origine']) ?></td><td><?= $r['attivo'] ? '<span class="seo-ok">attivo</span>' : '<span class="seo-att">spento</span>' ?></td>
+    <td><?= (int)$r['codice'] ?></td><td><?= (int)($r['usato'] ?? 0) ?><?= !empty($r['ultimo_uso']) ? '<div class="hint" style="margin:0">ultima ' . h(substr((string)$r['ultimo_uso'], 0, 10)) . '</div>' : '' ?></td><td><?= h($r['confronto']) ?></td><td><?= h($r['origine']) ?></td><td><?= $r['attivo'] ? '<span class="seo-ok">attivo</span>' : '<span class="seo-att">spento</span>' ?></td>
     <td style="white-space:nowrap"><?php if ($_x && !$_x['anello'] && count($_x['catena']) >= 3): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_accorcia"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-primary btn-sm" type="submit">Accorcia</button></form><?php endif; ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_stato"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit"><?= $r['attivo'] ? 'Spegni' : 'Accendi' ?></button></form>
     <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_elimina"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit" data-conferma="Eliminare il redirect?">Elimina</button></form></td></tr>
   <?php endforeach; ?></tbody></table></div>

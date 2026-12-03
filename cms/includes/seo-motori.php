@@ -138,7 +138,7 @@ function seo_motori_controlla(): array {
     $voci = ['browser' => ['/', SEO_MOTORI_BROWSER], 'robots' => ['/robots.txt', SEO_MOTORI_ROBOT['Googlebot'][1]], 'sitemap' => ['/sitemap.xml', SEO_MOTORI_ROBOT['Googlebot'][1]]];
     foreach (SEO_MOTORI_ROBOT as $bot => [, $ua]) $voci['home:' . $bot] = ['/', $ua];
     $ris = seo_motori_chiedi($base, $r, $voci);
-    $firewall = 'Nel pannello dell\'hosting cerca la protezione dai robot (di solito si chiama Protezione bot, Firewall, Captcha o Modalità sotto attacco) e aggiungi un\'eccezione per i motori di ricerca, oppure abbassane il livello. Se davanti al sito c\'è un servizio di protezione o di CDN, controlla le sue regole per i robot verificati. Se non trovi la voce, scrivi al supporto dell\'hosting: "i robot dei motori di ricerca ricevono una pagina di verifica invece del sito".';
+    $firewall = '@firewall'; // il consiglio lungo una volta sola sotto la tabella (seo_motori_consiglio_firewall())
     $aggiungi = function (string $cosa, string $robot, string $e, string $testo, string $consiglio = '') use (&$esito) {
         $esito['voci'][] = ['cosa' => $cosa, 'robot' => $robot, 'esito' => $e, 'testo' => $testo, 'consiglio' => $consiglio];
         if ($e === 'ko') $esito['riassunto'] = 'ko'; elseif ($e === 'att' && $esito['riassunto'] === 'ok') $esito['riassunto'] = 'att';
@@ -188,6 +188,11 @@ function seo_motori_controlla(): array {
     }
     save_setting('seo_motori_ultimo', json_encode($esito));
     return $esito;
+}
+
+/** Il consiglio per il firewall dell'hosting, scritto una volta sola sotto la tabella. */
+function seo_motori_consiglio_firewall(): string {
+    return 'Nel pannello dell\'hosting cerca la protezione dai robot (di solito si chiama Protezione bot, Firewall, Captcha o Modalità sotto attacco) e aggiungi un\'eccezione per i motori di ricerca, oppure abbassane il livello. Se davanti al sito c\'è un servizio di protezione o di CDN, controlla le sue regole per i robot verificati. Se non trovi la voce, scrivi al supporto dell\'hosting: "i robot dei motori di ricerca ricevono una pagina di verifica invece del sito".';
 }
 
 /** L'ultimo esito salvato, o null. */

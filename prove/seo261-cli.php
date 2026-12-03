@@ -122,8 +122,29 @@ switch ($cmd) {
         seo_installa();
         $esci(['righe' => (int)db()->query('SELECT COUNT(*) FROM ' . tbl('seo_404'))->fetchColumn(), 'lunga' => (int)db()->query('SELECT COALESCE(MAX(CHAR_LENGTH(percorso)), 0) FROM ' . tbl('seo_404'))->fetchColumn()]);
     case 'seo-cfg':
-        seo_salva((string)$argv[3], (array)json_decode((string)$argv[4], true));
+        seo_salva((string)$argv[3], array_replace((array)(seo_cfg()[(string)$argv[3]] ?? []), (array)json_decode((string)$argv[4], true)));
+        $esci(['ok' => true, 'ora' => seo_cfg()[(string)$argv[3]] ?? null]);
+    case 'setting':
+        save_setting((string)$argv[3], (string)$argv[4]);
         $esci(['ok' => true]);
+    case 'analisi':
+        // il controllo SEO di un contenuto finto con una descrizione lunga <n> caratteri e una parola chiave
+        $n = (int)($argv[3] ?? 100);
+        $a = seo_analisi(['title' => 'Vasi in terracotta fatti a mano', 'slug' => 'vasi-in-terracotta', 'meta_description' => substr(str_repeat('Vasi in terracotta fatti a mano per il giardino e il terrazzo. ', 6), 0, $n),
+            'keyword_target' => 'vasi in terracotta', 'content' => '<p>' . str_repeat('I vasi in terracotta sono belli. ', 20) . '</p>']);
+        $esci($a);
+    case 'sql':
+        $q = str_replace('{p}', CMS_PREFISSO, (string)$argv[3]);
+        $st = db()->query($q);
+        $esci(stripos(ltrim($q), 'select') === 0 ? $st->fetchAll() : ['ok' => true, 'righe' => $st->rowCount()]);
+    case 'figlia':
+        // una pagina figlia: /<padre>/<figlia>/ (lo slug con la barra, come le pagine per zona)
+        [$padre, $figlia] = array_slice($argv, 3, 2);
+        foreach ([$padre, "$padre/$figlia"] as $s) db()->prepare('DELETE FROM ' . tbl('pages') . ' WHERE slug = ?')->execute([$s]);
+        $a = contenuti_salva('pagine', 0, ['title' => 'Pagina madre', 'slug' => $padre, 'stato' => 'pubblicato', 'contenuto' => '<p>La madre.</p>']);
+        $b = contenuti_salva('pagine', 0, ['title' => 'Pagina figlia', 'slug' => $padre . '-' . $figlia, 'stato' => 'pubblicato', 'contenuto' => '<p>La figlia.</p>']);
+        db()->prepare('UPDATE ' . tbl('pages') . ' SET slug = ? WHERE id = ?')->execute(["$padre/$figlia", $b]);
+        $esci(['madre' => "/$padre/", 'figlia' => "/$padre/$figlia/"]);
     case 'pulisci':
         foreach (['pages', 'articles'] as $t) db()->exec('DELETE FROM ' . tbl($t) . " WHERE slug LIKE 's261-%'");
         sito_schema_aggiorna();
