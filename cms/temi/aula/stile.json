@@ -1,0 +1,84 @@
+{
+  "colori": {
+    "sistema": {
+      "primario": "#ffd84d",
+      "secondario": "#a8d5ba",
+      "testo": "#f1efe6",
+      "accento": "#e4785b",
+      "sfondo": "#1f3b2d"
+    },
+    "personalizzati": [
+      {
+        "id": "sfondo-2",
+        "nome": "Sfondo secondario",
+        "valore": "#264535"
+      },
+      {
+        "id": "testo-2",
+        "nome": "Testo attenuato",
+        "valore": "#d9d6ca"
+      },
+      {
+        "id": "testo-3",
+        "nome": "Testo discreto",
+        "valore": "#c3c0b3"
+      },
+      {
+        "id": "bordo",
+        "nome": "Bordi",
+        "valore": "rgba(241,239,230,.22)"
+      }
+    ]
+  },
+  "font": {
+    "sistema": {
+      "primario": {
+        "famiglia": "Trebuchet MS"
+      },
+      "secondario": {
+        "famiglia": "Trebuchet MS"
+      },
+      "testo": {
+        "famiglia": "Inter"
+      },
+      "accento": {
+        "famiglia": "Inter"
+      }
+    },
+    "personalizzati": []
+  },
+  "sfondo": {
+    "sfumature_sito": false
+  },
+  "tipografia": {
+    "h1": {
+      "colore": "",
+      "tipografia": {
+        "peso": "700",
+        "spaziatura_lettere": "0px"
+      }
+    },
+    "h2": {
+      "colore": "",
+      "tipografia": {
+        "peso": "700"
+      }
+    }
+  },
+  "pulsanti": {
+    "raggio": "8px",
+    "padding": "15px 24px"
+  },
+  "campi": {
+    "campo": {
+      "sfondo": "#183024",
+      "colore": "#f1efe6",
+      "bordo_colore": "rgba(241,239,230,.40)",
+      "raggio": "8px"
+    },
+    "fuoco": {
+      "bordo_colore": "#ffd84d",
+      "contorno": "#ffd84d"
+    }
+  }
+}

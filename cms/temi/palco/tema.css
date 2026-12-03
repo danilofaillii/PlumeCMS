@@ -1,0 +1,44 @@
+/* Palco: il buio della sala e un occhio di bue caldo. I colori stanno in stile.json, qui la luce e le forme. */
+:root{--r:10px;--vetro:#141312;--vetro-2:#1a1816;--velo-1:#ffb547;--velo-2:#4a3416;--velo-3:#0b0b0c;--fx-1:#ffb547;--fx-2:#ffd08a}
+body{background:radial-gradient(ellipse 760px 560px at 70% -8%,rgba(255,181,71,.22),transparent 70%),var(--bg);background-attachment:fixed}
+.top,.ed-testata{background:rgba(11,11,12,.88)}
+/* Titoli da manifesto: stretti, enormi, in maiuscolo. */
+h1,h2,.sez-titolo,.ed-titolo .ed-t,.marchio b{font-family:Impact,Haettenschweiler,"Arial Narrow Bold","Roboto Condensed",var(--f-titolo);font-weight:400;letter-spacing:.01em}
+.hero h1,h1{line-height:.95}
+.marchio b{text-transform:uppercase}
+.hero h1 em,.ed-titolo em,.frase em{background:none;color:#ffb547;-webkit-text-fill-color:#ffb547}
+.occhiello{color:#ffb547;letter-spacing:.16em;font-weight:700}
+.btn{letter-spacing:.03em;text-transform:none;font-size:16px}
+.btn-viola{background:#ffb547;box-shadow:0 0 34px rgba(255,181,71,.28)}
+.btn-ciano{box-shadow:none}
+.btn-filo{border:2px solid #f4f1ec;color:#f4f1ec;box-shadow:none}
+.card,.servizio,.ew-post{background:#141312;border-color:#3a3734;box-shadow:none}
+.card:hover,.ew-post:hover{border-color:#ffb547}
+.ed-piede{border-top:1px solid #3a3734}
+
+/* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#ffb547,#ffd08a);--primario-chiaro:#ffc266;--primario-scuro:#f0a02e;--secondario-chiaro:#f4f1ec;--secondario-scuro:#ddd8d0;--su-secondario:#0b0b0c;
+  --errore:#ff9a8a;--errore-chiaro:#ff9a8a;--errore-testo:#ff9a8a;--errore-rgb:255,154,138;--successo:#a7d98f;--successo-chiaro:#a7d98f;--successo-rgb:167,217,143}
+.btn-viola,:where(.corpo) a.btn-viola{color:#0b0b0c}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#0b0b0c)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#0b0b0c)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#2a1d0c,#0b0b0c)}
+body .ed-hero.ed-hero-copertina{background-color:#2a1d0c;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#2a1d0c,#0b0b0c)}
+body .ed-hdi-fondo{background-color:#2a1d0c;background-image:linear-gradient(120deg,#2a1d0c 0%,#2a1d0c 45%,#0b0b0c 100%)}
+body .ed-hero-diagonale .btn-viola{color:#2a1d0c}
+body .ew-cta-pulsante{color:var(--ew-pc,#0b0b0c)}
+body .ew-ev-data{color:var(--ew-c1,#0b0b0c)}
+body .ew-barra-riempi{background:var(--ew-c1,#ffb547);color:var(--ew-ic,#0b0b0c)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}

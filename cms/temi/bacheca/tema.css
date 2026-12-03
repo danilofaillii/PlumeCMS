@@ -1,0 +1,48 @@
+/* Bacheca: la parete del laboratorio, con i foglietti appuntati. I colori stanno in stile.json, qui le forme. */
+:root{--r:4px;--vetro:#fff;--vetro-2:#efece4;--velo-1:#ffe873;--velo-2:#b8400b;--velo-3:#2b2b2b;--fx-1:#e2483d;--fx-2:#1f1f1f}
+.top,.ed-testata{background:rgba(246,244,239,.94)}
+/* Il nome del sito e la parte in evidenza dei titoli scritti a pennarello. */
+.marchio b,.hero h1 em,.ed-titolo em,.frase em{font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",var(--f-titolo)}
+.hero h1 em,.ed-titolo em,.frase em{font-style:normal;background:none;color:#b8400b;-webkit-text-fill-color:#b8400b}
+h1,h2,.sez-titolo{letter-spacing:-.02em}
+.occhiello{color:#1f1f1f;letter-spacing:.12em;font-weight:700}
+.btn{letter-spacing:.02em;text-transform:none;font-size:15px}
+.btn-viola,.btn-ciano{box-shadow:none}
+.btn-filo{border:2px solid #1f1f1f;color:#1f1f1f;box-shadow:none}
+/* I riquadri come foglietti: un colore a testa, un po' storti, con la puntina rossa. */
+.card,.servizio,.ew-post{position:relative;background:#ffe873;border:0;border-radius:2px;box-shadow:0 10px 18px rgba(0,0,0,.12);transform:rotate(-1.2deg);color:#1f1f1f}
+.card:nth-child(4n+2),.servizio:nth-child(4n+2),.ew-post:nth-child(4n+2){background:#bfe3ff;transform:rotate(1deg)}
+.card:nth-child(4n+3),.servizio:nth-child(4n+3),.ew-post:nth-child(4n+3){background:#ffc2d4;transform:rotate(.8deg)}
+.card:nth-child(4n+4),.servizio:nth-child(4n+4),.ew-post:nth-child(4n+4){background:#c8f0c0;transform:rotate(-.9deg)}
+.card::before,.servizio::before,.ew-post::before{content:"";position:absolute;top:-6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#e2483d;box-shadow:0 2px 3px rgba(0,0,0,.3);z-index:2}
+.card:hover,.ew-post:hover{transform:rotate(0) translateY(-3px);box-shadow:0 16px 26px rgba(0,0,0,.16)}
+.card .card-meta,.ew-post .ew-post-meta,.card p,.ew-post p{color:#2e2e2e}
+@media (prefers-reduced-motion:reduce){.card,.servizio,.ew-post,.card:hover,.ew-post:hover{transform:none}}
+.ed-piede{border-top:2px dashed rgba(31,31,31,.35)}
+
+/* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#b8400b,#9a3412);--primario-chiaro:#2b2b2b;--primario-scuro:#141414;--secondario-chiaro:#c4470e;--secondario-scuro:#9a3412;--su-secondario:#ffffff;
+  --errore:#b42318;--errore-chiaro:#b42318;--errore-testo:#b42318;--errore-rgb:180,35,24;--successo:#15703d;--successo-chiaro:#15703d;--successo-rgb:21,112,61}
+.btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#ffffff)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#ffffff)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#2b2b2b,#5a2a12)}
+body .ed-hero.ed-hero-copertina{background-color:#2b2b2b;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#2b2b2b,#5a2a12)}
+body .ed-hdi-fondo{background-color:#2b2b2b;background-image:linear-gradient(120deg,#2b2b2b 0%,#2b2b2b 45%,#5a2a12 100%)}
+body .ed-hero-diagonale .btn-viola{color:#2b2b2b}
+body .ew-cta-pulsante{color:var(--ew-pc,#ffffff)}
+body .ew-ev-data{color:var(--ew-c1,#ffffff)}
+body .ew-barra-riempi{background:var(--ew-c1,#1f1f1f);color:var(--ew-ic,#ffffff)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}

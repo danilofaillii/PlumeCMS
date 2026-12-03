@@ -1,0 +1,41 @@
+{
+  "nome": "Aula",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "La lavagna dell'aula: verde ardesia, testo color gesso, evidenziatore giallo, riquadri tratteggiati e titoli scritti a mano. Per chi insegna in aula e vuole un sito che sa di scuola, ma di quelle belle.",
+  "infografiche": {
+    "sfondo": "#f7f5ec",
+    "bianco": "#ffffff",
+    "bordo": "#e2ddc9",
+    "riga": "#eeeadb",
+    "titolo": "#1f3b2d",
+    "testo": "#3c4a40",
+    "muto": "#56635a",
+    "situazione": "#f0ede1",
+    "su_scuro": "#e3e0d4",
+    "voci": {
+      "rosso": "#b0442c",
+      "oro": "#e0b63c",
+      "verde": "#2f6b4a",
+      "ciano": "#2f6575",
+      "viola": "#6b4f8f",
+      "scuro": "#1f3b2d"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f6ebe8",
+      "verde-chiaro": "#e9f1ec",
+      "ciano-chiaro": "#e8eff1",
+      "viola-chiaro": "#efebf4",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f6ebe8",
+      "lilla": "#efebf4"
+    }
+  }
+}

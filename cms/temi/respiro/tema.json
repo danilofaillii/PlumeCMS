@@ -1,0 +1,41 @@
+{
+  "nome": "Respiro",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Sabbia, salvia scura e angoli molto tondi, titoli con le grazie leggeri e tanto spazio intorno. Per chi insegna a rallentare: benessere, gestione dello stress, consapevolezza.",
+  "infografiche": {
+    "sfondo": "#fbfaf6",
+    "bianco": "#ffffff",
+    "bordo": "#e2ded2",
+    "riga": "#ece8de",
+    "titolo": "#2e3a30",
+    "testo": "#4a564c",
+    "muto": "#5f6b61",
+    "situazione": "#f2efe7",
+    "su_scuro": "#dfe5d6",
+    "voci": {
+      "rosso": "#a8503a",
+      "oro": "#c9a14a",
+      "verde": "#3f5843",
+      "ciano": "#3f6a6b",
+      "viola": "#6b5a7a",
+      "scuro": "#2e3a30"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f5ece9",
+      "verde-chiaro": "#ebefe8",
+      "ciano-chiaro": "#e9eff0",
+      "viola-chiaro": "#efecf1",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f5ece9",
+      "lilla": "#efecf1"
+    }
+  }
+}

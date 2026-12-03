@@ -1,0 +1,41 @@
+{
+  "nome": "Cantiere",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Cemento chiaro, nero e arancio della segnaletica, la striscia a righe sotto l'header e titoli stretti in maiuscolo. Per chi insegna sicurezza e mestieri: diretto, leggibile, in regola.",
+  "infografiche": {
+    "sfondo": "#f4f3ef",
+    "bianco": "#ffffff",
+    "bordo": "#cfcdc6",
+    "riga": "#e4e2dc",
+    "titolo": "#1c1c1c",
+    "testo": "#3a3a38",
+    "muto": "#555550",
+    "situazione": "#ecebe6",
+    "su_scuro": "#e2e1dc",
+    "voci": {
+      "rosso": "#b3361a",
+      "oro": "#e09a2a",
+      "verde": "#3d6b2f",
+      "ciano": "#2f5f6b",
+      "viola": "#5b4b7a",
+      "scuro": "#1c1c1c"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f6ebe8",
+      "verde-chiaro": "#ebf0e9",
+      "ciano-chiaro": "#e8eff0",
+      "viola-chiaro": "#eeecf1",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f6ebe8",
+      "lilla": "#eeecf1"
+    }
+  }
+}

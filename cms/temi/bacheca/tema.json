@@ -1,0 +1,41 @@
+{
+  "nome": "Bacheca",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "La parete di un laboratorio: fondo chiaro, foglietti colorati appuntati con la puntina, frecce tratteggiate e titoli scritti a mano. Per chi facilita gruppi e laboratori e vuole un sito pieno di idee.",
+  "infografiche": {
+    "sfondo": "#fffdf5",
+    "bianco": "#ffffff",
+    "bordo": "#e8e2cf",
+    "riga": "#f1ecdc",
+    "titolo": "#1f1f1f",
+    "testo": "#3d3d3d",
+    "muto": "#5a5a5a",
+    "situazione": "#f6f2e6",
+    "su_scuro": "#e6e3da",
+    "voci": {
+      "rosso": "#c2410c",
+      "oro": "#e0b23a",
+      "verde": "#3f7a3a",
+      "ciano": "#2a6a8f",
+      "viola": "#7a4b9f",
+      "scuro": "#1f1f1f"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f8ebe6",
+      "verde-chiaro": "#ebf2ea",
+      "ciano-chiaro": "#e9f0f4",
+      "viola-chiaro": "#f1ecf5",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f8ebe6",
+      "lilla": "#f1ecf5"
+    }
+  }
+}

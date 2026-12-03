@@ -1,0 +1,41 @@
+{
+  "nome": "Accademia",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Bianco, blu istituzionale e titoli con le grazie classiche, tabelle ordinate e una fascia blu in alto. Per chi fa formazione alle aziende e vuole un sito serio come un catalogo.",
+  "infografiche": {
+    "sfondo": "#f6f8fb",
+    "bianco": "#ffffff",
+    "bordo": "#dfe3ea",
+    "riga": "#e9edf3",
+    "titolo": "#1b2333",
+    "testo": "#3d4657",
+    "muto": "#57617a",
+    "situazione": "#eef1f6",
+    "su_scuro": "#dde3ee",
+    "voci": {
+      "rosso": "#a8352b",
+      "oro": "#b8862b",
+      "verde": "#2d6a4f",
+      "ciano": "#1d5a7a",
+      "viola": "#4b3f8f",
+      "scuro": "#1d3c78"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f6eae9",
+      "verde-chiaro": "#e9f0ed",
+      "ciano-chiaro": "#e7eef2",
+      "viola-chiaro": "#ecebf4",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f6eae9",
+      "lilla": "#ecebf4"
+    }
+  }
+}

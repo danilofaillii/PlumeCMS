@@ -1,0 +1,41 @@
+/* Diploma: bianco, verde petrolio, sigilli. I colori stanno in stile.json, qui le forme. */
+:root{--r:6px;--vetro:#fff;--vetro-2:#eef5f4;--velo-1:#14696f;--velo-2:#0f5257;--velo-3:#062c2f;--fx-1:#0f5257;--fx-2:#b8862b}
+.top,.ed-testata{background:#fff;border-bottom:1px solid #d5e0df}
+h1,h2,h3,.sez-titolo{letter-spacing:-.005em}
+.hero h1 em,.ed-titolo em,.frase em{font-style:normal;background:none;color:#0f5257;-webkit-text-fill-color:#0f5257;box-shadow:inset 0 -.12em 0 #cfe3e1}
+.occhiello{color:#0f5257;letter-spacing:.12em;font-weight:700}
+.btn{letter-spacing:.02em;text-transform:none;font-size:15px}
+.btn-viola,.btn-ciano{box-shadow:none}
+.btn-filo{border:2px solid #0f5257;color:#0f5257;box-shadow:none}
+.card,.servizio,.ew-post{background:#fff;border:1px solid #d5e0df;box-shadow:none}
+.card:hover,.ew-post:hover{border-color:#0f5257}
+/* I sigilli: le icone tonde dei riquadri con il doppio filo, come il timbro su un attestato. */
+.ew-ribox-icona .ew-ic-impilata,.ew-ribox-icona .ew-ic-incorniciata{border:3px double #0f5257;border-radius:50%;background:#fff;color:#0f5257}
+.ed-piede{border-top:3px double #0f5257}
+
+/* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#0f5257,#14696f);--primario-chiaro:#14696f;--primario-scuro:#0f5257;--secondario-chiaro:#14696f;--secondario-scuro:#0f5257;--su-secondario:#ffffff;
+  --errore:#b42318;--errore-chiaro:#b42318;--errore-testo:#b42318;--errore-rgb:180,35,24;--successo:#15703d;--successo-chiaro:#15703d;--successo-rgb:21,112,61}
+.btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#ffffff)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#ffffff)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#093a3e,#0f5257)}
+body .ed-hero.ed-hero-copertina{background-color:#093a3e;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#093a3e,#0f5257)}
+body .ed-hdi-fondo{background-color:#093a3e;background-image:linear-gradient(120deg,#093a3e 0%,#093a3e 45%,#0f5257 100%)}
+body .ed-hero-diagonale .btn-viola{color:#093a3e}
+body .ew-cta-pulsante{color:var(--ew-pc,#ffffff)}
+body .ew-ev-data{color:var(--ew-c1,#ffffff)}
+body .ew-barra-riempi{background:var(--ew-c1,#0f5257);color:var(--ew-ic,#ffffff)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}
