@@ -6866,6 +6866,104 @@ spazio liberato, **Fallito**, **Rifiutato**, **Non raggiungibile adesso**), **Ri
 il limite. Pulisce solo il tecnico che segue il sito; il cliente in sola lettura vede i pesi ma non ha caselle né pulsanti. Nel
 registro della sicurezza del sito resta scritto "Pulizia del sito" con quanto è stato liberato.
 
+### Fare la copia dei siti da Hubble
+
+Ogni sito dalla 2.60.0 fa una **copia del sito** quando glielo chiedi da Hubble: database, file caricati, temi e moduli in uno zip, con
+lo stesso motore di **Impostazioni > Copia del sito** (capitolo 29). La copia **resta sul sito**: non arriva a Hubble e non va da nessun
+altra parte. La trovi nel pannello del sito, in Impostazioni > Copia del sito, da dove si scarica o si rimette. Ogni sito tiene le
+ultime 6 copie: le più vecchie si cancellano da sole.
+
+**Esempio.** Marco deve cambiare il tema della Pizzeria La Pala. Prima di cominciare, da Hubble preme **Fai una copia adesso**: se
+qualcosa va storto, la copia di stamattina è nel pannello del sito.
+
+**Una copia di un sito.**
+
+1. In **Siti** fai clic sul nome del sito.
+2. Nella sezione **Copie del sito** leggi quando è stata fatta l'ultima copia e quante ce ne sono.
+3. Premi **Fai una copia adesso**.
+4. Deve comparire "Il sito ha ricevuto il comando: fa la copia e la tiene in Impostazioni, Copia del sito". L'esito arriva con il rapporto
+   che segue, di solito in pochi minuti, nel riquadro **Comandi**: "copia fatta (peso): resta sul sito".
+
+**Più siti insieme.**
+
+1. In **Siti** scegli il filtro **Senza copia da 14 giorni**: mostra i siti che non hanno una copia da 14 giorni o più, o non ne hanno
+   nessuna. Nel Riepilogo la tessera **Senza copia da 14 giorni** porta allo stesso elenco.
+2. Spunta i siti, o premi **Seleziona tutti quelli mostrati**.
+3. Premi **Fai una copia dei selezionati (N)**: il numero conta solo i siti che la sanno fare.
+4. Si apre la conferma, con l'ultima copia di ogni sito. Premi **Sì, fai la copia di N siti**, oppure **Annulla**.
+
+Poi la copia procede come un aggiornamento in blocco: stessa riga di stato, stessi stati (**In coda**, **In corso**, **Fatto**,
+**Fallito**, **Rifiutato**, **Non raggiungibile adesso**), **Riprova i falliti**, e nel registro in fondo la scritta "copia". Sotto ogni
+sito, in Siti, la riga **Ultima copia** dice la data e il peso.
+
+**La copia settimanale.** Nel dettaglio di un sito, sezione **Copie del sito**, spunta **Copia settimanale** e premi **Salva**: da quel
+momento Hubble chiede al sito una copia ogni 7 giorni. Se il sito ha già una copia di meno di 7 giorni (anche fatta a mano), aspetta.
+Se la copia settimanale è accesa e l'ultima copia ha 14 giorni o più, fra le cose da migliorare compare "Nessuna copia da N giorni".
+
+Una copia non parte se il sito sta aggiornandosi, ripristinando una copia o cambiando database, o se sul suo disco non c'è posto per
+una copia grande come il sito: il motivo si legge nei Comandi ("copia non fatta: ..."). Se manca spazio, prima **Pulisci** e poi
+riprova. I siti con una versione prima della 2.60.0 restano fuori ("troppo vecchio: aggiornalo prima") e la riga dice "non
+disponibile". Le copie le chiede solo il tecnico che segue il sito: il cliente in sola lettura vede le date, ma non ha pulsanti. Nel
+registro della sicurezza del sito resta scritto chi ha chiesto la copia (Hubble) e com'è andata.
+
+### Quanto è veloce un sito
+
+Hubble controlla la home di ogni sito ogni 5 minuti. Dalla 2.60.0 tiene i tempi di risposta e li confronta con quelli di sempre.
+
+1. Apri il dettaglio del sito e scendi alla sezione **Online e certificato, velocità e dominio**.
+2. **Velocità normale** è il tempo tipico del sito, calcolato sui 7 giorni prima (serve almeno un giorno di misure).
+3. I due grafici, **24 ore** e **7 giorni**, mostrano i tempi ora per ora e giorno per giorno; sotto ogni grafico c'è il riassunto in
+   parole (minimo, media, massimo).
+
+Se per mezz'ora di fila (6 controlli) la home risponde in più del doppio del solito, fra le cose da migliorare compare **Più lento del
+solito**; se risponde in più di 2 secondi, **Lento: oltre 2 secondi**. Ti arriva un'email, una sola finché il sito non torna veloce.
+
+### Quando scade il dominio
+
+Una volta al giorno Hubble chiede la data di scadenza del dominio di ogni sito al registro pubblico dei domini (il servizio RDAP, lo
+stesso che usano i registri per dire chi possiede un nome). La data compare nella sezione **Online e certificato, velocità e dominio**,
+accanto al certificato: "Dominio esempio.it scade il ... (fra N giorni)".
+
+- A 30 giorni dalla scadenza compare "Dominio: scade fra N giorni" fra le cose da migliorare e ti arriva un'email.
+- A 7 giorni diventa una cosa da sistemare (rossa) e arriva un'altra email.
+- Dopo la scadenza: "Dominio scaduto".
+
+Rinnova il dominio da chi l'ha registrato (spesso è lo stesso fornitore dell'hosting): dopo il rinnovo, al controllo del giorno dopo, la
+data cambia e le voci spariscono. Alcuni registri non dicono la scadenza: allora la riga dice "scadenza non disponibile" con il motivo.
+Nel Riepilogo la tessera **Domini in scadenza** compare quando almeno un dominio scade entro 30 giorni.
+
+### Le email che non partono
+
+Ogni sito dalla 2.60.0 dice quante email ha mandato negli ultimi 7 giorni e quante non sono partite, con i motivi più frequenti. Gli
+indirizzi email e gli indirizzi IP non lasciano mai il sito: nei motivi diventano "[indirizzo]" e "[ip]".
+
+1. Apri il dettaglio del sito e scendi alla sezione **Email**.
+2. Leggi **Partite in 7 giorni**, **Non partite in 7 giorni**, i motivi (con quante volte) e quali email (form, newsletter, avvisi...).
+
+Con almeno un'email non partita compare "N email non partite in 7 giorni" fra le cose da migliorare; con più di 10 diventa una cosa da
+sistemare. Di solito si risolve nel pannello del sito, in Impostazioni > Configurazione email, con "Manda un'email di prova" (capitolo 25).
+
+### Chi entra nel pannello dei siti
+
+Ogni sito dalla 2.60.0 dice chi è entrato nel suo pannello negli ultimi 7 giorni, con l'indirizzo IP **accorciato** ai primi due gruppi
+(per esempio "93.41.*.*"): l'indirizzo intero resta sul sito.
+
+1. Apri il dettaglio del sito e scendi alla sezione **Accessi al pannello**.
+2. Per ogni accesso leggi chi, quando e da quale indirizzo; un accesso da un indirizzo mai visto per quell'utente ha l'etichetta
+   **nuovo**.
+
+Hubble impara gli indirizzi dal primo rapporto con gli accessi (quelli non sono "nuovi"). Dopo, un utente che entra da un indirizzo mai
+visto fa comparire "Accesso da un indirizzo nuovo" fra le cose da migliorare per 7 giorni e ti manda un'email. Di solito è un telefono, un
+viaggio o una rete nuova: chiedi alla persona se era lei. Se non era lei, cambia subito la sua password nel pannello del sito, in Utenti.
+Hubble **non dice da dove viene un indirizzo**: non cerca posizioni geografiche e non manda gli indirizzi a nessun servizio esterno.
+
+### Lo spazio nel tempo
+
+Ogni giorno Hubble tiene il peso del sito (database e file) da quando il sito lo manda (2.59.0). Nella sezione **Spazio** del dettaglio,
+il grafico **Spazio nel tempo** mostra gli ultimi 12 mesi, un mese per barra, con il database e i file uno sopra l'altro e il riassunto
+in parole. Se in meno di 3 mesi lo spazio raddoppia (e cresce di almeno 20 MB) compare "Lo spazio è raddoppiato" fra le cose da
+migliorare e ti arriva un'email: guarda cosa è cresciuto e, se sono log o snapshot, premi **Pulisci**.
+
 ### Leggere i semafori
 
 In **Siti** ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:
@@ -6886,10 +6984,15 @@ In **Siti** ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo
   non risponde.
 - **Ultimo rapporto**: quando è arrivato; da guardare dopo un giorno e mezzo, un problema dopo tre giorni.
 
+Dalla 2.60.0 i semafori restano sei, ma contano anche le cose nuove: la scadenza del dominio sta nel **Certificato**, il sito lento, le
+email non partite e lo spazio che raddoppia in **Online**, la copia settimanale ferma e gli accessi da un indirizzo nuovo in
+**Sicurezza**. Nel dettaglio ogni voce ha la sua categoria (Dominio, Email, Copie, Spazio).
+
 Fai clic sul nome del sito per il dettaglio: **Aggiornamenti**, **Sicurezza** (con l'elenco dei file cambiati),
 **Statistiche** (visite e pagine più viste, se sul sito è acceso l'addon Statistiche), **Motori di ricerca** (noindex,
 robots.txt, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati) e **Online e
-certificato**.
+certificato**. Dalla 2.60.0 ci sono anche **Copie del sito**, **Email** e **Accessi al pannello**, e la sezione Online si chiama
+**Online e certificato, velocità e dominio**.
 
 ### Cosa vuol dire il bordo rosso
 
@@ -6932,7 +7035,8 @@ Le email arrivano solo a te (non ai clienti), una per ogni evento, non a ogni co
 - file del CMS cambiati (può essere un attacco);
 - il sito nascosto ai motori di ricerca (noindex su tutto il sito);
 - il sito giù da più di 10 minuti, e poi quando torna online;
-- il certificato HTTPS che scade fra 30 giorni e fra 7.
+- il certificato HTTPS che scade fra 30 giorni e fra 7;
+- (2.60.0) il dominio che scade fra 30 giorni e fra 7, il sito lento, lo spazio raddoppiato, un accesso al pannello da un indirizzo nuovo.
 
 ### Far vedere il sito al cliente
 
