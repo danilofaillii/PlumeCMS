@@ -513,6 +513,24 @@ Per vedere le classi di una pagina: tasto destro, **Ispeziona**, nel browser.
   in `temi/<nome>/img/`, ovunque sia installato il CMS.
 - **Niente `@import` di CSS esterni** e niente richieste ad altri siti: il CMS è fatto per non chiamare nessuno.
 - **Provalo su un sito con contenuti veri**, non solo sulla home d'esempio.
+- **Un carattere che il sito non ha, senza chiamare nessuno.** I titoli a mano di Aula e Bacheca, i titoli stretti di
+  Cantiere e quelli di Palco non sono caratteri scaricati: in `tema.css` c'è una pila di caratteri che il computer di
+  chi legge può già avere, con il carattere dei titoli dello Stile del sito in fondo come riserva:
+  `h1,h2{font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",var(--f-titolo)}`. Su un computer
+  senza quei caratteri il titolo esce con quello dei titoli, e il tema resta leggibile.
+- **Un colore che non deve mai fare da testo.** L'arancione di Cantiere su un fondo chiaro non arriva a 4,5 a 1: nel tema
+  sta solo come fondo (la fascia a strisce, il fondo della parte in evidenza dei titoli, la voce attiva del menu con il
+  testo nero). Se un colore della marca non regge come testo, mettilo in `personalizzati` con un nome che lo dica
+  (`"Arancio segnaletica (solo come fondo)"`) e usalo solo dietro al testo.
+
+### 7.5 Dieci temi da guardare
+
+Dalla 2.57.0 plumeCMS ha dentro dieci temi per chi insegna (Aula, Palco, Bussola, Accademia, Diploma, Quaderno, Diretta,
+Cantiere, Bacheca, Respiro): sono esempi completi da aprire in `temi/<nome>/`. Ognuno mostra una cosa: Quaderno lo sfondo
+a quadretti fatto solo di CSS e le ombre piene sulle schede; Bacheca i foglietti ruotati con la puntina (con `:nth-child`);
+Diploma i bordi doppi come un timbro; Diretta il punto rosso "in onda" che si ferma con `prefers-reduced-motion`;
+Accademia un piede pieno di colore con il testo chiaro scritto in `tema.css` per i widget del piede (`.ed-piede
+.ed-copyright`); Respiro gli angoli tondi e lo spazio grande da `stile.json` (`layout`, `pulsanti`, `campi`).
 
 ---
 

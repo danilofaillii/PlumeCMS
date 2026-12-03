@@ -136,7 +136,7 @@ api/                endpoint pubblici: nl.php (aperture e clic della newsletter,
                     versione.php (l'ultima versione di una serie del download manager, 19.6)
 install/            l'installatore e gli esempi di .htaccess e Nginx
 moduli/             i moduli (vuota nel prodotto)
-temi/               i temi del sito (di partenza: Cosmo, Aria, Bottega, Estate, Inverno, Autunno, Primavera, Giallo, Rosso, Verde, Blu)
+temi/               i temi del sito (di partenza: Cosmo, Aria, Bottega, Estate, Inverno, Autunno, Primavera, Giallo, Rosso, Verde, Blu; dalla 2.57.0 Aula, Palco, Bussola, Accademia, Diploma, Quaderno, Diretta, Cantiere, Bacheca, Respiro)
 uploads/            le immagini caricate
 logs/               i log
 aggiornamenti/      pacchetti caricati, snapshot, avanzamento, copie/ (le copie del sito, 19.7)
@@ -196,8 +196,8 @@ Si caricano i file nella cartella scelta e si apre l'indirizzo nel browser. Finc
 3. **Sito e amministratore.** Nome del sito (obbligatorio), descrizione, indirizzo (`https://dominio` oppure
    `https://dominio/cartella`, senza barra finale), lingua (2 lettere), fuso orario, email. Amministratore:
    nome utente (3-100 caratteri `A-Za-z0-9._-`), email, password secondo le regole del capitolo 18.3.
-4. **Installazione.** Prima la domanda **"Che sito vuoi fare?"** (dalla 1.3.0): cinque carte, Vuoto (scelto se non si
-   tocca niente), Personale, Attività, Blog, Portfolio (`kit_elenco()`, `includes/kit-partenza.php:27`). Poi, in due richieste:
+4. **Installazione.** Prima la domanda **"Che sito vuoi fare?"** (dalla 1.3.0): le carte dei kit, Vuoto (scelto se non si
+   tocca niente), Personale, Attività, Blog, Portfolio, Formazione (2.57.0), più Su misura (`kit_elenco()`, `includes/kit-partenza.php:27`). Poi, in due richieste:
    - scrive `includes/config.local.php` (2.3);
    - crea tutte le tabelle con `cms_installa_tutto()` (capitolo 6), salva le impostazioni del sito, crea
      l'amministratore (solo se `users` è vuota) e i contenuti di partenza (solo se `pages` è vuota):
@@ -238,6 +238,14 @@ sezioni, nella forma corta delle sezioni pronte, 9.11, oppure `['pronta' => '<id
 | Attività | Apertura Copertina, numeri, tre servizi con icone, carosello di testimonianze, invito | Blog, Servizi (con prezzi e domande), Chi siamo, Contatti | Home, Servizi, Chi siamo, Blog, Contatti |
 | Blog | Apertura Minimale, griglia degli articoli, chi scrive, invito | Blog, Chi sono, Contatti; due articoli d'esempio in più | Home, Blog, Chi sono, Contatti |
 | Portfolio | Apertura Mosaico, tre lavori, testimonianza, come lavoro, invito | Blog, Lavori (galleria), Chi sono, Contatti | Home, Lavori, Chi sono, Blog, Contatti |
+| Formazione (2.57.0) | Apertura classica col velo, quattro numeri, tre corsi in Schede, prossime date (widget Eventi), testimonianze, invito | Blog, Chi sono, Percorsi (tre Tabelle prezzi, passi, domande), Calendario (Eventi, quattro date calcolate dal giorno dell'installazione), Testimonianze (Recensioni scritte a mano, senza dati per Google), Fai il test, Contatti; due articoli | Home, Percorsi, Calendario, Chi sono, Testimonianze, Fai il test, Contatti |
+
+**Fai il test** (kit Formazione, `includes/kit/formazione.php`, scelta scritta in cima al file): la pagina `/fai-il-test/`
+nasce sempre, anche con l'addon Test spento, ed è un test da fare da soli (cinque domande in un Testo, Pulsanti verso
+`/contatti/` e `/percorsi/`). Non si scontra con l'addon: le sue rotte sono solo `/fai-il-test/<slug>/` (`TEST_PERCORSO`,
+capitolo 42), e la pagina senza slug resta della pagina del sito. Con l'addon acceso si mette nella pagina un Riquadro in
+evidenza (`riquadro_test`) verso il test vero. Il kit non accende addon. Carta dell'installatore `.kit-formazione`
+(`install/install.css`) e della dashboard `.db-k-formazione` (`admin/index.php`).
 
 - Nei testi `{sito}` diventa il nome del sito, `{descrizione}` la descrizione in una riga (o una frase che spiega dove
   scriverla); nelle immagini `{immagine:N}` (1-8) diventa un disegno astratto SVG che `kit_immagini()`
@@ -1419,7 +1427,7 @@ Una cartella `temi/<slug>/`:
 | `funzioni.php` | no | filtri ed eventi del tema |
 | `viste/*.php` | no | viste che sostituiscono quelle del CMS (per esempio `404.php`) |
 
-Partono con il prodotto undici temi, nessuno con PHP (solo `tema.json`, `stile.json`, `modelli.json`, `tema.css`, `anteprima.png`, nei temi della 2.5.0 `anteprima.webp` per stare sotto i 2 MB dello zip di aggiornamento):
+Partono con il prodotto ventuno temi, nessuno con PHP (solo `tema.json`, `stile.json`, `modelli.json`, `tema.css`, `anteprima.png`, nei temi della 2.5.0 `anteprima.webp` per stare sotto i 2 MB dello zip di aggiornamento):
 
 | Tema | Idea |
 |---|---|
@@ -1434,6 +1442,25 @@ Partono con il prodotto undici temi, nessuno con PHP (solo `tema.json`, `stile.j
 | Rosso (2.5.0) | tinta piena: sfondo `rgb(255,0,0)`, testo nero, titoli in maiuscolo, pulsanti bianco e nero, footer nero |
 | Verde (2.5.0) | tinta piena: sfondo `rgb(0,255,0)`, testo nero, titoli a spaziatura fissa, footer nero a lettere verdi |
 | Blu (2.5.0) | tinta piena: sfondo `rgb(0,0,255)`, testo bianco, titoli Georgia, pulsanti gialli, footer bianco |
+| Aula (2.57.0) | la lavagna: verde ardesia `#1f3b2d`, gesso `#f1efe6`, evidenziatore giallo `#ffd84d` dietro la parte in evidenza, bordi tratteggiati, cornice di legno sopra la testata e il piede, titoli a mano (pila di sistema) |
+| Palco (2.57.0) | nero, ambra `#ffb547`, titoli Space Grotesk enormi in maiuscolo, pulsanti a pillola, alone ambra |
+| Bussola (2.57.0) | blu notte `#0e1a33` e oro `#e2c27f`, titoli Garamond sottili, il punto d'oro sulla linea del piede |
+| Accademia (2.57.0) | bianco e blu `#1d3c78`, titoli Georgia, tabelle con le intestazioni in maiuscoletto, piede blu pieno |
+| Diploma (2.57.0) | bianco e verde petrolio `#0f5257`, bordi doppi, icone dei riquadri come timbri tondi |
+| Quaderno (2.57.0) | carta a quadretti (due `linear-gradient`), inchiostro `#1e4fd8`, evidenziatore verde, schede con ombra piena, riga rossa del margine da 1300 px |
+| Diretta (2.57.0) | studio scuro `#12121a`, rosso `#ff4d4d`, punto "in onda" sull'occhiello (fermo con `prefers-reduced-motion`), numeri a spaziatura fissa |
+| Cantiere (2.57.0) | cemento `#e9e8e4` e nero, arancione `#ff6a13` solo come fondo (fascia a strisce con `border-image`, voce attiva del menu con testo nero), titoli stretti in maiuscolo; colore personalizzato `segnaletica` |
+| Bacheca (2.57.0) | parete chiara, schede come foglietti colorati ruotati con la puntina (`:nth-child`), titoli a mano, colori personalizzati `foglietto-*` |
+| Respiro (2.57.0) | sabbia `#f1ede4` e salvia `#3f5843`, angoli da 28 px, layout largo 1120 con più spazio fra widget e colonne, cerchio salvia nello sfondo |
+
+I dieci temi della 2.57.0 (tavole "Temi per formatori") seguono le regole della 2.5.0: blocco "Leggibilità dei widget"
+in fondo a `tema.css` con i loro colori, `sfumature_sito` a `false`, `anteprima.webp` 800x500, nessun carattere da fuori
+(titoli a mano e stretti con pile di caratteri di sistema che finiscono con `var(--f-titolo)`). `.hero h1` di `sito.css` è
+in maiuscolo: i temi tranne Palco e Cantiere lo rimettono normale. Due ripari in `tema.css`: Accademia e Cantiere
+colorano a mano `.ed-piede .ed-copyright` e `.ed-descrizione-sito` (i due widget del piede prendono il grigio del testo,
+illegibile su un piede pieno di colore scuro); Cantiere scrive `.ed-testata .mn{--mn-ind:#ff6a13}` perché `.mn` di
+`sito/assets/tema.css` ridefinisce `--mn-ind` e il Colore del segno del menu, scritto sul contenitore del widget, non arriva
+alla voce attiva. Provati da `prove/prova-temi-nuovi.js` con i dieci nomi come quarto argomento, su un sito col kit Attività.
 
 I temi della 2.5.0 finiscono il loro `tema.css` con un blocco uguale per tutti ("Leggibilità dei widget"): i colori
 ricavati (`--primario-chiaro`, `--secondario-scuro`, `--su-secondario`, `--errore*`, `--successo*`), il testo dei
