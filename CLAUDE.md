@@ -120,7 +120,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.58.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.61.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -180,6 +180,20 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.59.0, 2.60.0, 2.61.0 (3-4 dicembre, 21:09-00:40). **2.59.0** (agente, 21:10-22:35): peso del database e dei file e
+spazio liberabile nel rapporto a Hubble, "Pulisci i selezionati" con la pulizia sicura (pacchetti applicati, snapshot oltre 3, log oltre 30 giorni,
+avanzi, registri oltre 90 giorni tranne accessi e blocchi, versioni dell'editor oltre 10, Ottimizza; mai immagini, cestino, copie, contenuti), comando
+`pulisci`, correzioni della 2.58.0 (colore del segno del menu, anteprima di Mosaico, prova-consegna-unica); gruppo 75. **2.60.0** (agente, 22:36-23:58):
+copia a distanza e settimanale (comando `copia`, la copia resta sul sito), sito lento, scadenza del dominio con RDAP (`addon/hubble/includes/salute.php`,
+`prove/rdap-finto.php`), email non partite, accessi da indirizzi nuovi, storico dello spazio; gruppo 76. **2.61.0** (SEO versione A del rapporto
+`$S/seo/rapporto.md`, pagina `https://claude.ai/artifact/L7Mxeoiuz3UkuwgUAwS5c3`; agente 22:45-00:15, unito da me sopra la 2.60.0 con il gruppo rinumerato
+77): misure WebP delle foto con srcset (`includes/foto-misure.php`), prima foto senza lazy con preload, JSON-LD in un @graph senza campi vuoti, P5-P8, www
+in 301, redirect più furbi e 410, "I motori riescono a leggere il sito?" (`includes/seo-motori.php`; la prova vuole PHP_CLI_SERVER_WORKERS=4). Prove mie
+(`$S/v52`, `$S/v53`, `$S/v54`): install 38/38 radice e cartella ogni volta, pacchetto unico 205/209/210, attacchi 1102/1112/1142, seo 261 73/73, zero fatali.
+Decisioni di Danilo del 3 dicembre: tutte le 9 proposte di Hubble (2.62.0 note, etichette, finestra di manutenzione, gruppo 78) e tutte e 5 le versioni
+SEO (B 2.63.0 velocità, gruppo 79, capitolo 64; poi C, D, E); controllo del testo: di partenza valido per qualunque pagina, interruttore "Usa le regole
+delle 1000 parole e dell'1,8%" per tornare a oggi (versione C). Piano in `$S/v260/PIANO.md`.
 
 Fatto: plumeCMS 2.57.0 e 2.58.0 (3 dicembre, 18:08-20:18): **dieci temi per chi insegna e dieci per le arti marziali, con i kit
 Formazione e Dojo** (Danilo, dalle tavole `https://claude.ai/artifact/XRnWYK3kqoENrM2MP9ny1B` e `https://claude.ai/artifact/BHBRzvNpUTcUhkpQfFP6y7`:
