@@ -4168,6 +4168,18 @@ echo json_encode($o);
     await require('../prove/attacchi-crm-256.js')({ browser, BASE, DIR, ok });
   } else console.log('--  2.56.0, la guida dell\'area: saltato (serve CMS_DIR con il CRM della 2.56.0)');
 
+  // === 75. (2.59.0) Il comando "pulisci" di Hubble. Lato sito (ogni sito, collegamento finto come il gruppo 60): firma falsa o di un altro
+  //          segreto, fuori orario, replay, tipi che somigliano a "pulisci", campi in più che provano a scegliere cosa cancellare o a forzare.
+  //          Lato console (con l'addon hubble): "Pulisci i selezionati" senza gettone, con il gettone sbagliato, da un'altra origine, senza
+  //          accesso, dal cliente, da un altro tecnico, su un sito oltre il limite o troppo vecchio, con campi in più; il comando consegnato
+  //          con il rapporto. Le prove stanno in prove/attacchi-hubble-259.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'hubble.php')) && fs.readFileSync(path.join(DIR, 'includes', 'hubble.php'), 'utf8').includes("'pulisci'") && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-259.js'))) {
+    await require('../prove/attacchi-hubble-259.js')({ browser, BASE, API: BASE + PAN, DIR, ok, parte: 'sito' });
+    if (fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'console.php')) && fs.readFileSync(path.join(DIR, 'addon', 'hubble', 'includes', 'console.php'), 'utf8').includes('HC_PULISCI_DA'))
+      await require('../prove/attacchi-hubble-259.js')({ browser, BASE, DIR, ok, parte: 'console' });
+    else console.log('--  2.59.0, "pulisci" nella console Hubble: saltato (serve la console 2.59.0)');
+  } else console.log('--  2.59.0, il comando "pulisci" di Hubble: saltato (serve CMS_DIR con la 2.59.0)');
+
 
   // === pulizia: elimina il redattore di prova
   {
