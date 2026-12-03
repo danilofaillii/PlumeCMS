@@ -29,7 +29,7 @@ const sito = new URL(B).pathname.replace(/\/$/, '');
   await p.goto(B + '/admin/index.php#tipo-sito', { waitUntil: 'networkidle' });
   ok('riquadro "Stai provando il sito Portfolio"', (await p.locator('#tipo-sito-titolo').innerText().catch(() => '')) === 'Stai provando il sito Portfolio');
   // Dalla 1.7.0 le carte sono sei: la sesta, Su misura, è un link alla pagina delle domande.
-  ok('sei carte (con Su misura), Portfolio segnato e non cliccabile', await p.locator('.db-kit-carta').count() === 6 && await p.locator('.db-kit-carta a[data-kit=su-misura][href*="sito-su-misura.php"]').count() === 1 && await p.locator('.db-kit-carta.attuale button[data-kit=portfolio]').isDisabled());
+  ok('sette carte (con Su misura e, dalla 2.57.0, Formazione), Portfolio segnato e non cliccabile', await p.locator('.db-kit-carta').count() === 7 && await p.locator('.db-kit-carta a[data-kit=su-misura][href*="sito-su-misura.php"]').count() === 1 && await p.locator('.db-kit-carta.attuale button[data-kit=portfolio]').isDisabled());
   ok('Primi passi: sei voci, "definitivo" da fare', await p.locator('#primi-passi li').count() === 6 && !(await p.locator('#primi-passi li[data-passo=definitivo]').getAttribute('class')).includes('fatto'));
   ok('Primi passi: "prima pagina o articolo" da fare su un sito appena installato', !(await p.locator('#primi-passi li[data-passo=contenuto]').getAttribute('class')).includes('fatto'));
   await p.screenshot({ path: `${OUT}/tipo-sito-portfolio.png`, fullPage: true });

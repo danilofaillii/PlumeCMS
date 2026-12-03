@@ -23,9 +23,12 @@ return [
             ['hero', ['disposizione' => 'classica', 'occhiello' => 'Corsi in aula e online', 'titolo' => 'Impari oggi, *lo usi domani.*',
                 'testo' => '{descrizione}',
                 'pulsanti' => [['testo' => 'Guarda i percorsi', 'link' => '/percorsi/', 'stile' => 'viola'], ['testo' => 'Fai il test di partenza', 'link' => '/fai-il-test/', 'stile' => 'filo']],
-                'immagine' => '{immagine:3}', 'foto_trattamento' => 'naturale', 'etichetta_onda' => '', 'barre' => [], 'margine_sotto' => ['d' => 0]]],
+                'immagine' => '{immagine:3}', 'foto_trattamento' => 'velo', 'etichetta_onda' => '', 'barre' => [], 'margine_sotto' => ['d' => 0]]],
         ]],
-        ['pronta' => 'numeri-fascia'],
+        ['imp' => ['sfondo' => 'vetro', 'spazio_sopra' => ['d' => 48], 'spazio_sotto' => ['d' => 48]], 'widget' => [
+            ['numeri', ['voci' => [['valore' => '12', 'etichetta' => 'anni in aula'], ['valore' => '1.200', 'etichetta' => 'persone formate'], ['valore' => '12', 'etichetta' => 'posti al massimo per corso'], ['valore' => '24 h', 'etichetta' => 'per una risposta']],
+                'colonne' => ['d' => 4, 't' => 2, 'm' => 2], 'margine_sotto' => ['d' => 0]]],
+        ]],
         ['widget' => [
             ['titolo', ['occhiello' => 'Percorsi', 'testo' => 'Tre modi per *imparare con me*', 'livello' => 'h2', 'sottotitolo' => 'Scrivi qui, in una frase, a chi si rivolgono i tuoi corsi e cosa sapranno fare alla fine.', 'margine_sotto' => ['d' => 28]]],
             ['schede', ['voci' => [
@@ -44,7 +47,11 @@ return [
             ['pulsanti', ['voci' => [['testo' => 'Tutto il calendario', 'link' => '/calendario/', 'stile' => 'filo']], 'margine_sotto' => ['d' => 0]]],
         ]],
         ['pronta' => 'testimonianze-tre'],
-        ['pronta' => 'invito-fascia'],
+        ['imp' => ['sfondo' => 'gradiente', 'spazio_sopra' => ['d' => 64], 'spazio_sotto' => ['d' => 64]], 'widget' => [
+            ['titolo', ['testo' => 'Non sai da quale corso partire?', 'livello' => 'h2', 'sottotitolo' => 'Fai il test di partenza, oppure scrivimi: in una risposta ti dico quale percorso fa per te.', 'allineamento' => ['d' => 'center'], 'margine_sotto' => ['d' => 28],
+                'css_personalizzato' => 'selector .sez-intro{margin-left:auto;margin-right:auto}']],
+            ['pulsanti', ['voci' => [['testo' => 'Scrivimi', 'link' => '/contatti/', 'stile' => 'viola', 'nuova' => false], ['testo' => 'Fai il test', 'link' => '/fai-il-test/', 'stile' => 'filo', 'nuova' => false]], 'allineamento' => ['d' => 'center'], 'margine_sotto' => ['d' => 0]]],
+        ]],
     ],
     'pagine' => [
         ['titolo' => 'Chi sono', 'slug' => 'chi-sono', 'sezioni' => [
@@ -53,7 +60,7 @@ return [
                     'pulsanti' => [['testo' => 'Scrivimi', 'link' => '/contatti/', 'stile' => 'viola']], 'immagine' => '', 'etichetta_onda' => '', 'barre' => [], 'margine_sotto' => ['d' => 0]]],
             ]],
             ['imp' => ['larghezza' => 'stretta'], 'widget' => [
-                ['presentazione', ['immagine' => '{immagine:3}', 'foto_trattamento' => 'naturale', 'occhiello' => 'La mia storia', 'titolo' => 'Perché *insegno*',
+                ['presentazione', ['immagine' => '{immagine:3}', 'foto_trattamento' => 'velo', 'occhiello' => 'La mia storia', 'titolo' => 'Perché *insegno*',
                     'testo' => "Racconta in tre o quattro frasi come sei arrivato a fare formazione e cosa facevi prima.\nPoi di' cosa rende diverse le tue lezioni: un metodo, gli esercizi, il modo di stare in aula.",
                     'voci' => [['etichetta' => 'Insegno dal', 'valore' => 'l\'anno in cui hai cominciato'], ['etichetta' => 'Dove', 'valore' => 'la tua città, o online'], ['etichetta' => 'Per chi', 'valore' => 'le persone che formi']], 'margine_sotto' => ['d' => 0]]],
             ]],
@@ -65,7 +72,15 @@ return [
                 ['hero', ['disposizione' => 'banner', 'occhiello' => 'Percorsi', 'titolo' => 'Cosa puoi imparare, e in quanto tempo', 'testo' => 'Ogni percorso dice prima quante ore dura, come si svolge e cosa saprai fare alla fine.',
                     'pulsanti' => [['testo' => 'Le prossime date', 'link' => '/calendario/', 'stile' => 'viola']], 'immagine' => '', 'etichetta_onda' => '', 'barre' => [], 'margine_sotto' => ['d' => 0]]],
             ]],
-            ['pronta' => 'prezzi-tre-piani'],
+            ['imp' => ['spazio_sotto' => ['d' => 0, 'm' => 0]], 'widget' => [
+                ['titolo', ['occhiello' => 'I percorsi', 'testo' => 'Scegli il percorso *che ti serve*', 'livello' => 'h2', 'sottotitolo' => 'Il prezzo è per tutto il corso: lezioni, materiali ed esercizi. Scrivi qui cosa è sempre compreso.', 'allineamento' => ['d' => 'center'], 'margine_sotto' => ['d' => 44],
+                    'css_personalizzato' => 'selector .sez-intro{margin-left:auto;margin-right:auto}']],
+            ]],
+            ['imp' => ['spazio_sopra' => ['d' => 0, 'm' => 0], 'allineamento_verticale' => 'center'], 'colonne' => [
+                [['tabella_prezzi', ['titolo' => 'Corso base', 'sottotitolo' => 'Sei incontri, per partire', 'prezzo' => '290', 'valuta' => '€', 'periodo' => '/ corso', 'voci' => [['testo' => '12 ore in piccolo gruppo', 'icona' => 'spunta'], ['testo' => 'Dispense ed esercizi', 'icona' => 'spunta'], ['testo' => 'Attestato di partecipazione', 'icona' => 'spunta']], 'pulsante_testo' => 'Chiedi la prossima data', 'link' => ['url' => '/contatti/', 'nuova' => false], 'margine_sotto' => ['d' => 0]]]],
+                [['tabella_prezzi', ['titolo' => 'Corso avanzato', 'sottotitolo' => 'Otto incontri sui casi veri', 'prezzo' => '450', 'valuta' => '€', 'periodo' => '/ corso', 'voci' => [['testo' => '16 ore in piccolo gruppo', 'icona' => 'spunta'], ['testo' => 'Esercizi sui tuoi esempi', 'icona' => 'spunta'], ['testo' => 'Un colloquio individuale', 'icona' => 'spunta'], ['testo' => 'Attestato di partecipazione', 'icona' => 'spunta']], 'pulsante_testo' => 'Chiedi la prossima data', 'link' => ['url' => '/contatti/', 'nuova' => false], 'nastro' => 'Il più scelto', 'evidenza' => true, 'margine_sotto' => ['d' => 0]]]],
+                [['tabella_prezzi', ['titolo' => 'Per le aziende', 'sottotitolo' => 'Su misura per la squadra', 'prezzo' => 'Su preventivo', 'valuta' => '', 'periodo' => '', 'voci' => [['testo' => 'Analisi dei bisogni', 'icona' => 'spunta'], ['testo' => 'In azienda, in aula o online', 'icona' => 'spunta'], ['testo' => 'Rapporto finale per il personale', 'icona' => 'spunta']], 'pulsante_testo' => 'Parliamone', 'link' => ['url' => '/contatti/', 'nuova' => false], 'margine_sotto' => ['d' => 0]]]],
+            ]],
             ['pronta' => 'servizi-passi'],
             ['pronta' => 'faq-due-colonne'],
         ]],
@@ -98,7 +113,7 @@ return [
                 ], 'margine_sotto' => ['d' => 0]]],
             ]],
             ['pronta' => 'testimonianze-una'],
-            ['pronta' => 'invito-fascia'],
+            ['pronta' => 'invito-lato'],
         ]],
         ['titolo' => 'Fai il test', 'slug' => 'fai-il-test', 'sezioni' => [
             ['imp' => ['spazio_sopra' => ['d' => 40], 'spazio_sotto' => ['d' => 24]], 'widget' => [

@@ -1,5 +1,6 @@
 /* Bussola: blu notte, oro e linee fini. I colori stanno in stile.json, qui le forme. */
 :root{--r:4px;--vetro:#13213f;--vetro-2:#162647;--velo-1:#e2c27f;--velo-2:#1d2f57;--velo-3:#0a1428;--fx-1:#e2c27f;--fx-2:#f2dcab}
+.hero h1{text-transform:none}
 .top,.ed-testata{background:rgba(14,26,51,.92);border-bottom:1px solid #26365a}
 h1,h2,h3,.sez-titolo,.marchio b{letter-spacing:0}
 .hero h1 em,.ed-titolo em,.frase em{font-style:italic;background:none;color:#e2c27f;-webkit-text-fill-color:#e2c27f}

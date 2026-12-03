@@ -201,6 +201,11 @@ require_once __DIR__ . '/includes/admin-header.php';
 .db-k-portfolio i:nth-child(2){left:35.5%;height:19px;background:var(--coral-light)}
 .db-k-portfolio i:nth-child(3){left:35.5%;top:31px;height:19px;background:var(--sage-light)}
 .db-k-portfolio i:nth-child(4){right:7px;background:var(--mustard)}
+/* 2.57.0: Formazione, una lavagna con il titolo e tre date in fila */
+.db-k-formazione i:nth-child(1){inset:0 0 20px 0;border-radius:0;background:var(--sage)}
+.db-k-formazione i:nth-child(2){left:10px;top:10px;width:48%;height:8px;background:var(--mustard)}
+.db-k-formazione i:nth-child(3){left:10px;bottom:5px;width:20%;height:10px;box-shadow:calc(100% + 8px) 0 0 var(--border)}
+.db-k-formazione i:nth-child(4){right:10px;bottom:5px;width:20%;height:10px;background:var(--coral)}
 .db-k-su-misura i:nth-child(1){inset:0 0 22px 0;border-radius:0;background:repeating-linear-gradient(135deg,var(--border) 0 6px,var(--bg) 6px 12px)}
 .db-k-su-misura i:nth-child(2){left:10px;top:10px;width:44%;height:8px;background:var(--mustard)}
 .db-k-su-misura i:nth-child(3){left:10px;bottom:5px;width:24%;height:10px;background:var(--coral)}

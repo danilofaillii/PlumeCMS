@@ -5,7 +5,7 @@
 // uso: DBPASS=... node prova-kit.js <base, es. http://127.0.0.1:8081 oppure http://127.0.0.1:8081/test> <kit> <db> <cartella schermate>
 const { chromium } = require('playwright');
 const [B, KIT, DB, OUT] = process.argv.slice(2);
-const MENU = { personale: ['Home', 'Chi sono', 'Blog', 'Contatti'], attivita: ['Home', 'Servizi', 'Chi siamo', 'Blog', 'Contatti'], blog: ['Home', 'Blog', 'Chi sono', 'Contatti'], portfolio: ['Home', 'Lavori', 'Chi sono', 'Blog', 'Contatti'], vuoto: ['Home', 'Chi sono', 'Blog', 'Contatti'] };
+const MENU = { personale: ['Home', 'Chi sono', 'Blog', 'Contatti'], attivita: ['Home', 'Servizi', 'Chi siamo', 'Blog', 'Contatti'], blog: ['Home', 'Blog', 'Chi sono', 'Contatti'], portfolio: ['Home', 'Lavori', 'Chi sono', 'Blog', 'Contatti'], formazione: ['Home', 'Percorsi', 'Calendario', 'Chi sono', 'Testimonianze', 'Fai il test', 'Contatti'], vuoto: ['Home', 'Chi sono', 'Blog', 'Contatti'] };
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + JSON.stringify(extra).slice(0, 220) : '')); };
 (async () => {
   const br = await chromium.launch(); const ctx = await br.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage();
@@ -22,7 +22,7 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
   // Passo 4: la scelta del kit
   const carte = await p.locator('.kit-scelta .kit').count();
-  ok('passo 4: "Che sito vuoi fare?" con sei carte (dalla 1.7.0 anche Su misura)', carte === 6 && await p.locator('.kit-scelta .kit-su-misura').count() === 1 && await p.locator('h3:has-text("Che sito vuoi fare")').count() === 1, carte);
+  ok('passo 4: "Che sito vuoi fare?" con sette carte (dalla 1.7.0 anche Su misura, dalla 2.57.0 Formazione)', carte === 7 && await p.locator('.kit-scelta .kit-su-misura').count() === 1 && await p.locator('.kit-scelta .kit-formazione').count() === 1 && await p.locator('h3:has-text("Che sito vuoi fare")').count() === 1, carte);
   ok('passo 4: Vuoto scelto se non si tocca niente', await p.locator('.kit input[value=vuoto]').isChecked());
   await p.locator('.kit-' + KIT).click();
   ok('passo 4: il kit ' + KIT + ' si sceglie con un clic sulla carta', await p.locator('.kit input[value=' + KIT + ']').isChecked());

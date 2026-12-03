@@ -1,5 +1,6 @@
 /* Quaderno: carta a quadretti, inchiostro blu, evidenziatore. I colori stanno in stile.json, qui la carta e le forme. */
 :root{--r:8px;--vetro:#fff;--vetro-2:#f4f6fb;--velo-1:#1e4fd8;--velo-2:#12307f;--velo-3:#0a1a45;--fx-1:#1e4fd8;--fx-2:#d4f56a}
+.hero h1{text-transform:none}
 body{background-color:var(--bg);background-image:linear-gradient(#e4e8f2 1px,transparent 1px),linear-gradient(90deg,#e4e8f2 1px,transparent 1px);background-size:28px 28px;background-attachment:fixed}
 /* Il margine rosso del quaderno, solo dove c'è spazio ai lati. */
 @media (min-width:1300px){body::after{content:"";position:fixed;top:0;bottom:0;left:56px;width:2px;background:#f2a0a0;pointer-events:none;z-index:0}}

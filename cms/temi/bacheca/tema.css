@@ -1,5 +1,6 @@
 /* Bacheca: la parete del laboratorio, con i foglietti appuntati. I colori stanno in stile.json, qui le forme. */
 :root{--r:4px;--vetro:#fff;--vetro-2:#efece4;--velo-1:#ffe873;--velo-2:#b8400b;--velo-3:#2b2b2b;--fx-1:#e2483d;--fx-2:#1f1f1f}
+.hero h1{text-transform:none}
 .top,.ed-testata{background:rgba(246,244,239,.94)}
 /* Il nome del sito e la parte in evidenza dei titoli scritti a pennarello. */
 .marchio b,.hero h1 em,.ed-titolo em,.frase em{font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",var(--f-titolo)}

@@ -1,5 +1,6 @@
 /* Respiro: sabbia, salvia e tanto spazio. I colori stanno in stile.json, qui le forme. */
 :root{--r:28px;--vetro:#fbfaf6;--vetro-2:#f6f3ec;--velo-1:#dfe5d6;--velo-2:#3f5843;--velo-3:#2c3f2f;--fx-1:#3f5843;--fx-2:#b97a57}
+.hero h1{text-transform:none}
 /* Un grande cerchio salvia, morbido, in alto a destra. */
 body{background:radial-gradient(circle 360px at 92% 4%,#dfe5d6 0 99%,transparent 100%),var(--bg);background-repeat:no-repeat}
 .top,.ed-testata{background:rgba(241,237,228,.9)}

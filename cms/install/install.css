@@ -69,6 +69,11 @@ code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: .
 .kit-portfolio .kit-disegno i:nth-child(2) { left: 35%; height: 25px; background: linear-gradient(135deg, #1d4ed8, #7c3aed); }
 .kit-portfolio .kit-disegno i:nth-child(3) { left: 35%; top: 39px; height: 25px; background: linear-gradient(135deg, #0f766e, #312e81); }
 .kit-portfolio .kit-disegno i:nth-child(4) { right: 8px; background: linear-gradient(135deg, #701a75, #0c4a6e); }
+/* 2.57.0: Formazione, la lavagna con il titolo in giallo e tre date sotto */
+.kit-formazione .kit-disegno i:nth-child(1) { inset: 0 0 26px 0; border-radius: 0; background: #1f3b2d; }
+.kit-formazione .kit-disegno i:nth-child(2) { left: 12px; top: 14px; width: 50%; height: 9px; background: #ffd84d; }
+.kit-formazione .kit-disegno i:nth-child(3) { left: 12px; bottom: 7px; width: 22%; height: 12px; background: #2e2650; box-shadow: calc(100% + 8px) 0 0 #2e2650; }
+.kit-formazione .kit-disegno i:nth-child(4) { right: 12px; bottom: 7px; width: 22%; height: 12px; background: #8b5cf6; }
 /* 1.7.0: il sito su misura, la carta e le quattro domande (classi sm-*, le stesse del pannello) */
 .kit-su-misura .kit-disegno i:nth-child(1) { inset: 0 0 30px 0; border-radius: 0; background: repeating-linear-gradient(135deg, #2e2650 0 8px, #3b3166 8px 16px); }
 .kit-su-misura .kit-disegno i:nth-child(2) { left: 12px; top: 12px; width: 44%; height: 9px; background: #fde68a; }
