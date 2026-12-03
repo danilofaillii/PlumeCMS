@@ -24,6 +24,11 @@
  *   nella risposta al rapporto. La console non manda mai codice. Dalla 2.59.0 anche "pulisci": solo la pulizia sicura di
  *   includes/pulizia.php (pacchetti applicati, snapshot oltre gli ultimi 3, log vecchi, avanzi, registri vecchi, versioni vecchie
  *   dell'editor, Ottimizza), mai immagini, cestino, copie del sito o contenuti; dopo, un rapporto nuovo con lo spazio rimisurato.
+ *   Dalla 2.60.0 anche "copia": la copia del sito di includes/copia-sito.php (copia_crea('hubble')), che resta sul sito e non va mai
+ *   alla console; non parte durante un ripristino, un cambio del database o un aggiornamento, né se sul disco non c'è posto.
+ * - 2.60.0, nel rapporto: le copie del sito (quante, la data e il peso dell'ultima), le email non partite negli ultimi 7 giorni con il
+ *   motivo (dal registro della posta, senza indirizzi) e gli accessi riusciti al pannello degli ultimi 7 giorni (nome utente, data, IP
+ *   accorciato ai primi due gruppi): la console avvisa quando qualcuno entra da un indirizzo mai visto per quell'utente.
  * - Scollegare: dal pannello (si avvisa la console e si cancella) o dalla console (al primo rapporto risponde 410 e il sito
  *   cancella i suoi dati).
  * - 2.47.0: solo la console ufficiale (HUBBLE_UFFICIALI, oggi https://hubble.plumecms.it): un codice di un'altra console si rifiuta,
@@ -44,7 +49,9 @@ const HUBBLE_TIMEOUT = 10;            // secondi per una chiamata alla console
 const HUBBLE_GRAVE_OGNI = 600;        // un rapporto per evento grave ogni 10 minuti al massimo
 const HUBBLE_ELENCO = 50;             // voci di un elenco nel rapporto (file cambiati, ecc.)
 // 2.59.0: "pulisci" (Pulisci siti nella console): solo la pulizia sicura di includes/pulizia.php (pulizia_sicura_esegui()).
-const HUBBLE_TIPI = ['aggiorna', 'rapporto', 'pulisci'];
+// 2.60.0: "copia" (Fai una copia adesso e la copia settimanale della console): la copia del sito di includes/copia-sito.php, che resta sul sito.
+const HUBBLE_TIPI = ['aggiorna', 'rapporto', 'pulisci', 'copia'];
+const HUBBLE_ACCESSI = 30;            // 2.60.0: accessi riusciti al pannello nel rapporto (ultimi 7 giorni)
 // 2.47.0 (decisione di Danilo: "Hubble è solo una prerogativa di plumecms"): le sole console a cui un sito si collega, come
 // VERSIONE_SITO_UFFICIALE in includes/versione-nuova.php. Un elenco per poterne aggiungere una con un aggiornamento; oggi una.
 // L'host è anche CMS_HUBBLE_HOST in includes/cms.php: se cambia uno, cambia l'altro.
@@ -409,6 +416,10 @@ function hubble_rapporto_dati(): array {
     try { $r['seo'] = hubble_seo(); } catch (Throwable $e) { $r['seo'] = null; error_log('hubble, rapporto (seo): ' . $e->getMessage()); }
     // 2.59.0: lo spazio (peso del database e dei file, quanto libera la pulizia sicura), misurato al massimo una volta al giorno.
     try { $r['spazio'] = hubble_spazio(); } catch (Throwable $e) { $r['spazio'] = null; error_log('hubble, rapporto (spazio): ' . $e->getMessage()); }
+    // 2.60.0: le copie del sito, le email non partite, gli accessi al pannello. Ognuna da sola: un errore lascia null.
+    try { $r['copie'] = hubble_copie(); } catch (Throwable $e) { $r['copie'] = null; error_log('hubble, rapporto (copie): ' . $e->getMessage()); }
+    try { $r['posta'] = hubble_posta(); } catch (Throwable $e) { $r['posta'] = null; error_log('hubble, rapporto (posta): ' . $e->getMessage()); }
+    try { $r['accessi'] = hubble_accessi(); } catch (Throwable $e) { $r['accessi'] = null; error_log('hubble, rapporto (accessi): ' . $e->getMessage()); }
     $r['comandi_eseguiti'] = array_values(array_slice((array)($c['da_dire'] ?? []), 0, 20));
     return $r;
 }
@@ -432,6 +443,138 @@ function hubble_pulisci(): array {
     require_once __DIR__ . '/pulizia.php';
     $r = pulizia_sicura_esegui('Hubble');
     return [$r['esito'], rtrim($r['testo'], '.') . '.'];
+}
+
+/**
+ * 2.60.0: le copie del sito per il rapporto: quante ce ne sono, la data e il peso dell'ultima, l'ultima fatta da Hubble. Solo numeri: i
+ * nomi dei file restano sul sito (le copie non vanno mai alla console). Dal nome del file e dalla sua data, senza aprire gli zip.
+ */
+function hubble_copie(): array {
+    require_once __DIR__ . '/copia-sito.php';
+    $n = 0; $ultima = 0; $peso = 0; $hub = 0;
+    foreach ((array)@scandir(copia_dir()) as $f) {
+        if (!is_string($f) || !copia_nome_valido($f)) continue;
+        $p = copia_dir() . '/' . $f;
+        $n++;
+        $q = preg_match('/^copia-(\d{8})-(\d{6})-/', $f, $m) ? (int)strtotime($m[1] . 'T' . $m[2]) : (int)@filemtime($p);
+        if ($q > $ultima) { $ultima = $q; $peso = (int)@filesize($p); }
+        if (str_ends_with($f, '-hubble.zip') && $q > $hub) $hub = $q;
+    }
+    return ['n' => $n, 'ultima' => $ultima, 'peso_ultima' => $peso, 'ultima_hubble' => $hub];
+}
+
+/** 2.60.0: un testo che va nel rapporto senza indirizzi email e IP (i motivi delle email non partite li contengono spesso). */
+function hubble_senza_indirizzi(string $t, int $max = 160): string {
+    $t = (string)preg_replace('/[^\s<>()\[\]"\',;:]+@[^\s<>()\[\]"\',;:]+/u', '[indirizzo]', mb_convert_encoding($t, 'UTF-8', 'UTF-8'));
+    $t = (string)preg_replace('/\b\d{1,3}(\.\d{1,3}){3}\b/', '[ip]', $t);
+    $t = (string)preg_replace('/\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){2,7}\b/i', '[ip]', $t);
+    $t = trim((string)preg_replace('/\s+/u', ' ', strip_tags($t)));
+    if (function_exists('sito_senza_4byte')) $t = sito_senza_4byte($t);
+    return mb_substr($t, 0, $max);
+}
+
+/**
+ * 2.60.0: le email non partite negli ultimi 7 giorni, dal registro della posta (includes/posta.php, posta_registro: quando, tipo, esito,
+ * errore; mai indirizzi), con i 5 motivi più frequenti e i tipi (form, newsletter, avvisi...). I motivi passano da hubble_senza_indirizzi().
+ */
+function hubble_posta(): array {
+    require_once __DIR__ . '/posta.php';
+    posta_registro_schema();
+    $t = tbl('posta_registro');
+    $da = date('Y-m-d H:i:s', time() - 7 * 86400);
+    $st = db()->prepare("SELECT COALESCE(SUM(esito = 'ok'), 0) AS ok, COALESCE(SUM(esito <> 'ok'), 0) AS ko FROM $t WHERE quando > ?");
+    $st->execute([$da]);
+    $c = $st->fetch() ?: [];
+    $motivi = [];
+    $st = db()->prepare("SELECT esito, errore, COUNT(*) AS n FROM $t WHERE quando > ? AND esito <> 'ok' GROUP BY esito, errore ORDER BY n DESC LIMIT 50");
+    $st->execute([$da]);
+    $base = ['rimbalzo' => 'il server di posta del destinatario ha rifiutato l\'email', 'temporaneo' => 'rifiutata per ora dal server di posta'];
+    foreach ($st->fetchAll() as $x) {
+        $m = hubble_senza_indirizzi((string)$x['errore']);
+        if ($m === '') $m = $base[(string)$x['esito']] ?? 'errore senza motivo scritto';
+        $motivi[$m] = ($motivi[$m] ?? 0) + (int)$x['n'];
+    }
+    arsort($motivi);
+    $tipi = [];
+    $st = db()->prepare("SELECT tipo, COUNT(*) AS n FROM $t WHERE quando > ? AND esito <> 'ok' GROUP BY tipo ORDER BY n DESC LIMIT 5");
+    $st->execute([$da]);
+    foreach ($st->fetchAll() as $x) $tipi[] = ['tipo' => (string)preg_replace('/[^a-z0-9_]/', '', (string)$x['tipo']), 'volte' => (int)$x['n']];
+    $out = [];
+    foreach (array_slice($motivi, 0, 5, true) as $m => $n) $out[] = ['motivo' => (string)$m, 'volte' => (int)$n];
+    return ['inviate_7g' => (int)($c['ok'] ?? 0), 'fallite_7g' => (int)($c['ko'] ?? 0), 'motivi' => $out, 'tipi' => $tipi];
+}
+
+/** 2.60.0: un IP accorciato ai primi due gruppi: "93.41.*.*", "2a01:4f8:*"; '' se non è un IP. */
+function hubble_ip_breve(string $ip): string {
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) { $p = explode('.', $ip); return $p[0] . '.' . $p[1] . '.*.*'; }
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+        $b = @inet_pton($ip);
+        if ($b === false || strlen($b) !== 16) return '';
+        $g = unpack('n2', substr($b, 0, 4));
+        return dechex($g[1]) . ':' . dechex($g[2]) . ':*';
+    }
+    return '';
+}
+
+/**
+ * 2.60.0: gli accessi riusciti al pannello negli ultimi 7 giorni (registro di sicurezza, evento "login"), i più recenti, al massimo
+ * HUBBLE_ACCESSI: nome utente, quando, IP accorciato ai primi due gruppi (mai l'IP intero, mai email, mai il browser).
+ */
+function hubble_accessi(): array {
+    if (!function_exists('sicurezza_schema')) require_once __DIR__ . '/sicurezza.php';
+    sicurezza_schema();
+    $st = db()->prepare('SELECT utente, ip, creato FROM ' . tbl('sicurezza_log') . " WHERE evento = 'login' AND creato > ? ORDER BY id DESC LIMIT " . HUBBLE_ACCESSI);
+    $st->execute([date('Y-m-d H:i:s', time() - 7 * 86400)]);
+    $out = [];
+    foreach ($st->fetchAll() as $x) {
+        $u = trim(mb_convert_encoding((string)$x['utente'], 'UTF-8', 'UTF-8'));
+        if (function_exists('sito_senza_4byte')) $u = sito_senza_4byte($u);
+        $out[] = ['utente' => mb_substr($u, 0, 100), 'quando' => (int)strtotime((string)$x['creato']), 'ip' => hubble_ip_breve((string)$x['ip'])];
+    }
+    return $out;
+}
+
+/**
+ * 2.60.0: il comando "copia": la copia del sito con il motore di Copia del sito (copia_crea('hubble'), nella cartella delle copie del
+ * sito: non va mai alla console). Non parte durante un ripristino, un cambio del database o un aggiornamento (gli stessi controlli della
+ * pulizia sicura), né se sul disco non c'è posto per una copia grande come il sito. [esito, testo].
+ */
+function hubble_copia(): array {
+    require_once __DIR__ . '/copia-sito.php';
+    require_once __DIR__ . '/pulizia.php';
+    $motivo = pulizia_sicura_motivo();
+    if ($motivo !== '') {
+        hubble_copia_registra('copia da Hubble non fatta: ' . $motivo);
+        return ['saltato', 'copia non fatta: ' . rtrim(str_replace('questa voce non si tocca', 'la copia non parte', $motivo), '.') . '.'];
+    }
+    // Il posto sul disco: almeno quanto il database e i file caricati, più un margine (la copia è uno zip, di solito più piccolo).
+    try {
+        $sp = pulizia_spazio();
+        $serve = (int)(((int)$sp['db_byte'] + (int)($sp['file']['uploads'] ?? 0)) * 1.2) + 20 * 1048576;
+        $libero = @disk_free_space(copia_dir());
+        if (defined('CMS_HUBBLE_DISCO_PROVA')) $libero = (float)CMS_HUBBLE_DISCO_PROVA; // solo prove: lo spazio libero finto
+        if ($libero !== false && $libero < $serve) {
+            hubble_copia_registra('copia da Hubble non fatta: spazio sul disco insufficiente');
+            return ['saltato', 'copia non fatta: sul disco del sito restano ' . pulizia_peso((int)$libero) . ', ne servono circa ' . pulizia_peso($serve) . '. Libera spazio (per esempio con Pulisci) e riprova.'];
+        }
+    } catch (Throwable $e) { error_log('hubble, copia (spazio): ' . $e->getMessage()); }
+    try {
+        $nome = copia_crea('hubble');
+    } catch (Throwable $e) {
+        hubble_copia_registra('copia da Hubble non riuscita: ' . $e->getMessage());
+        return ['errore', 'copia non riuscita: ' . rtrim(hubble_senza_indirizzi($e->getMessage(), 200), '.') . '.'];
+    }
+    $peso = (int)@filesize(copia_dir() . '/' . $nome);
+    hubble_copia_registra('copia del sito fatta da Hubble: ' . $nome);
+    return ['ok', 'copia fatta (' . pulizia_peso($peso) . '): resta sul sito, in Impostazioni > Copia del sito.'];
+}
+
+/** 2.60.0: una riga nel registro di sicurezza del sito (evento "copia"). */
+function hubble_copia_registra(string $testo): void {
+    try {
+        if (!function_exists('sicurezza_log')) require_once __DIR__ . '/sicurezza.php';
+        sicurezza_log('copia', 'Hubble', 0, mb_substr($testo, 0, 900));
+    } catch (Throwable $e) { error_log('hubble, copia, registro: ' . $e->getMessage()); }
 }
 
 /** La parte SEO del rapporto. */
@@ -542,11 +685,12 @@ function hubble_esegui_attesa(bool $puoiAggiornare): string {
     try {
         foreach ((array)(hubble_cfg()['attesa'] ?? []) as $cmd) {
             if (!hubble_collegato()) break;
-            // "aggiorna" e (2.59.0) "pulisci" sono lavori lunghi: solo dopo la risposta già mandata o dal giro.
-            if (in_array($cmd['tipo'], ['aggiorna', 'pulisci'], true) && !$puoiAggiornare) { $righe[] = $cmd['tipo'] . ' in attesa del giro'; continue; }
+            // "aggiorna", (2.59.0) "pulisci" e (2.60.0) "copia" sono lavori lunghi: solo dopo la risposta già mandata o dal giro.
+            if (in_array($cmd['tipo'], ['aggiorna', 'pulisci', 'copia'], true) && !$puoiAggiornare) { $righe[] = $cmd['tipo'] . ' in attesa del giro'; continue; }
             [$esito, $testo] = match ($cmd['tipo']) {
                 'aggiorna' => hubble_aggiorna(!empty($cmd['forza'])),
                 'pulisci' => hubble_pulisci(),
+                'copia' => hubble_copia(),
                 default => ['ok', 'rapporto mandato'],
             };
             // Lo stato si rilegge dopo il lavoro: un aggiornamento tornato indietro rimette anche le impostazioni dello snapshot.
