@@ -5,7 +5,7 @@
 // uso: DBPASS=... node prova-kit.js <base, es. http://127.0.0.1:8081 oppure http://127.0.0.1:8081/test> <kit> <db> <cartella schermate>
 const { chromium } = require('playwright');
 const [B, KIT, DB, OUT] = process.argv.slice(2);
-const MENU = { personale: ['Home', 'Chi sono', 'Blog', 'Contatti'], attivita: ['Home', 'Servizi', 'Chi siamo', 'Blog', 'Contatti'], blog: ['Home', 'Blog', 'Chi sono', 'Contatti'], portfolio: ['Home', 'Lavori', 'Chi sono', 'Blog', 'Contatti'], vuoto: ['Home', 'Chi sono', 'Blog', 'Contatti'] };
+const MENU = { personale: ['Home', 'Chi sono', 'Blog', 'Contatti'], attivita: ['Home', 'Servizi', 'Chi siamo', 'Blog', 'Contatti'], blog: ['Home', 'Blog', 'Chi sono', 'Contatti'], portfolio: ['Home', 'Lavori', 'Chi sono', 'Blog', 'Contatti'], dojo: ['Home', 'Discipline', 'Orari', 'Maestri', 'Gare ed esami', 'Lezione di prova', 'Contatti'], vuoto: ['Home', 'Chi sono', 'Blog', 'Contatti'] };
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + JSON.stringify(extra).slice(0, 220) : '')); };
 (async () => {
   const br = await chromium.launch(); const ctx = await br.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage();
@@ -21,8 +21,10 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   await p.fill('#admin_nome', 'prova'); await p.fill('#admin_email', 'prova@esempio.it'); await p.fill('#admin_password', 'Collaudo-Officina-2026'); await p.fill('#admin_password2', 'Collaudo-Officina-2026');
   await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
   // Passo 4: la scelta del kit
+  // Le carte: Vuoto, Su misura e un file per kit in includes/kit/ (2.58.0: contate dai file, non scritte qui).
+  const nCarte = 2 + require('fs').readdirSync(require('path').join(__dirname, '..', 'cms', 'includes', 'kit')).filter(f => /^[a-z0-9-]{2,40}\.php$/.test(f)).length;
   const carte = await p.locator('.kit-scelta .kit').count();
-  ok('passo 4: "Che sito vuoi fare?" con sei carte (dalla 1.7.0 anche Su misura)', carte === 6 && await p.locator('.kit-scelta .kit-su-misura').count() === 1 && await p.locator('h3:has-text("Che sito vuoi fare")').count() === 1, carte);
+  ok(`passo 4: "Che sito vuoi fare?" con ${nCarte} carte (dalla 1.7.0 anche Su misura)`, carte === nCarte && await p.locator('.kit-scelta .kit-su-misura').count() === 1 && await p.locator('h3:has-text("Che sito vuoi fare")').count() === 1, carte);
   ok('passo 4: Vuoto scelto se non si tocca niente', await p.locator('.kit input[value=vuoto]').isChecked());
   await p.locator('.kit-' + KIT).click();
   ok('passo 4: il kit ' + KIT + ' si sceglie con un clic sulla carta', await p.locator('.kit input[value=' + KIT + ']').isChecked());

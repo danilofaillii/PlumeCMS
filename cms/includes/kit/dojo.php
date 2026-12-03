@@ -81,14 +81,15 @@ return [
             $dojoBanner('Orari', 'L\'orario della settimana', 'Da settembre a giugno. Le lezioni durano un\'ora, quella degli adulti un\'ora e mezza.'),
             ['widget' => [
                 ['tabella', ['intestazione' => true, 'righe' => [
-                    ['celle' => 'Ora | Lunedì | Martedì | Mercoledì | Giovedì | Venerdì | Sabato'],
-                    ['celle' => '**10:00** |  |  |  |  |  | Judo bambini'],
-                    ['celle' => '**17:00** | Judo bambini | Karate bambini | Judo bambini | Karate bambini | Judo ragazzi | '],
-                    ['celle' => '**18:00** | Karate ragazzi |  | Karate ragazzi |  | Karate gara | '],
-                    ['celle' => '**19:30** | Judo adulti | Difesa personale | Judo adulti | Difesa personale | Judo adulti | '],
-                    ['celle' => '**21:00** | Karate adulti |  | Karate adulti |  |  | '],
+                    ['celle' => 'Giorno | Bambini e ragazzi | Adulti'],
+                    ['celle' => '**Lunedì** | 17:00 Judo bambini, 18:00 Karate ragazzi | 19:30 Judo, 21:00 Karate'],
+                    ['celle' => '**Martedì** | 17:00 Karate bambini | 19:30 Difesa personale'],
+                    ['celle' => '**Mercoledì** | 17:00 Judo bambini, 18:00 Karate ragazzi | 19:30 Judo, 21:00 Karate'],
+                    ['celle' => '**Giovedì** | 17:00 Karate bambini | 19:30 Difesa personale'],
+                    ['celle' => '**Venerdì** | 17:00 Judo ragazzi, 18:00 Karate gara | 19:30 Judo'],
+                    ['celle' => '**Sabato** | 10:00 Judo bambini | Tatami libero'],
                 ], 'margine_sotto' => ['d' => 24]]],
-                ['testo', ['contenuto' => '<p>Una casella vuota vuol dire che quel giorno, a quell\'ora, il tatami è libero. Per sapere quale corso fa per te, scrivici o vieni alla lezione di prova.</p>', 'margine_sotto' => ['d' => 0]]],
+                ['testo', ['contenuto' => '<p>Domenica il dojo è chiuso, tranne nei giorni di gare ed esami. Per sapere quale corso fa per te, scrivici o vieni alla lezione di prova.</p>', 'margine_sotto' => ['d' => 0]]],
             ]],
             ['widget' => [
                 ['cta', ['titolo' => 'Hai trovato l\'orario giusto?', 'testo' => 'Prenota la lezione di prova nel giorno che preferisci.', 'pulsante_testo' => 'Prenota la prova', 'pulsante_link' => '/lezione-di-prova/', 'margine_sotto' => ['d' => 0]]],

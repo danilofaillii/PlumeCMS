@@ -7,8 +7,8 @@ body{background:var(--bg)}
 .btn-viola:hover{background:#9a340a}
 .btn-ciano{background:#2a1a0e;box-shadow:none}
 .btn-filo{background:transparent;color:#2a1a0e;border:2px solid #2a1a0e;box-shadow:none}
-.occhiello{display:inline-block;background:#ffd166;color:#2a1a0e;padding:6px 14px;border-radius:999px;letter-spacing:.06em;text-transform:none;font-size:14px;font-weight:800}
-.hero h1 em{background:none;color:#a8380a;-webkit-text-fill-color:currentColor;font-style:normal}
+.occhiello{display:inline-block;background:#ffd166;color:#2a1a0e!important;padding:6px 14px;border-radius:999px;letter-spacing:.06em;text-transform:none;font-size:14px;font-weight:800}
+.hero h1 em{background:none;color:#8a2e08;-webkit-text-fill-color:currentColor;font-style:normal}
 .card,.servizio,.ew-post{background:#fffaf1;border:3px solid #2a1a0e;box-shadow:none}
 .card:hover,.ew-post:hover{border-color:#c2410c;transform:none}
 .marchio b::after{content:"";display:inline-block;width:.55em;height:.55em;margin-left:.3em;border-radius:50%;background:#c2410c}

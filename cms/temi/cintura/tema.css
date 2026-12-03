@@ -7,7 +7,7 @@ body{background:var(--bg)}
 .btn-viola:hover{background:#132a6b}
 .btn-ciano{background:#1f2433;box-shadow:none}
 .btn-filo{background:transparent;color:#1f3a8a;border:2px solid #1f3a8a;box-shadow:none}
-.occhiello{display:inline-block;background:#fff3c4;color:#5c4200;padding:6px 14px;border-radius:999px;letter-spacing:.06em;text-transform:none;font-size:14px;font-weight:700}
+.occhiello{display:inline-block;background:#fff3c4;color:#5c4200!important;padding:6px 14px;border-radius:999px;letter-spacing:.06em;text-transform:none;font-size:14px;font-weight:700}
 .hero h1 em{background:none;color:#1f3a8a;-webkit-text-fill-color:currentColor;font-style:normal}
 .card,.servizio,.ew-post{background:#ffffff;border:2px solid #e3e9f7;box-shadow:0 10px 26px rgba(31,58,138,.07)}
 .card:hover,.ew-post:hover{border-color:#1f3a8a;box-shadow:0 14px 32px rgba(31,58,138,.13)}
