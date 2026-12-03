@@ -98,8 +98,14 @@ function hc_cerca_passa(string $q, array $s): bool {
  * Ritorna: siti (le righe complete con 'breve'), ridotti (quanti, e quanti suoi), numeri, versioni, categorie, certificati, online (30
  * giorni), dafare.
  */
-function hc_riepilogo(array $a): array {
+function hc_riepilogo(array $a, int $e = 0): array {
     $tutti = hc_siti_di($a);
+    // 2.62.0: con un'etichetta (?e=N, solo il tecnico e solo le sue) i numeri si contano sui siti di quel gruppo.
+    $gruppo = null;
+    if ($e > 0 && ($a['ruolo'] ?? '') === 'tecnico') {
+        $gruppo = hc_siti_con_etichetta((int)$a['id'], $e);
+        $tutti = array_values(array_filter($tutti, fn($s) => $s['ruolo_qui'] === 'proprietario' && in_array((int)$s['id'], $gruppo, true)));
+    }
     $siti = []; $ridotti = 0; $ridottiMiei = 0;
     foreach ($tutti as $s) {
         if (hc_sito_ridotto($s)) { $ridotti++; if ($s['ruolo_qui'] === 'proprietario') $ridottiMiei++; continue; }
@@ -153,7 +159,9 @@ function hc_riepilogo(array $a): array {
     $dafare = array_values(array_filter($siti, fn($s) => $s['breve']['giu'] || $s['breve']['liv'] === 'errore' || ($s['breve']['cert'] !== null && $s['breve']['cert'] <= 30)));
     usort($dafare, fn($x, $y) => $peso($x) <=> $peso($y));
     return ['siti' => $siti, 'ridotti' => $ridotti, 'ridotti_miei' => $ridottiMiei, 'numeri' => $n, 'versioni' => $versioni, 'categorie' => $cat,
-        'certificati' => $cert, 'online' => hc_online_30(array_map(fn($s) => (int)$s['id'], $siti)), 'dafare' => $dafare];
+        'certificati' => $cert, 'online' => hc_online_30(array_map(fn($s) => (int)$s['id'], $siti)), 'dafare' => $dafare,
+        // 2.62.0: i promemoria arrivati dei siti del tecnico (del gruppo, se c'è il filtro); il cliente non li vede mai.
+        'promemoria' => ($a['ruolo'] ?? '') === 'tecnico' ? hc_promemoria_arrivati($a, $gruppo) : []];
 }
 
 /** La disponibilità degli ultimi 30 giorni, sommando i controlli di tutti i siti: [giorno => [controlli, su]], dal più vecchio. */

@@ -34,6 +34,7 @@ require_once __DIR__ . '/console.php';
 require_once __DIR__ . '/testi.php';
 require_once __DIR__ . '/mensile.php';
 require_once __DIR__ . '/riepilogo.php'; // 2.53.0: il Riepilogo e la sezione Siti
+require_once __DIR__ . '/organizza-pagine.php'; // 2.62.0: note, promemoria, etichette, finestra di manutenzione
 
 const HC_MESSAGGI = [
     'uscito' => 'Sei uscito. A presto.',
@@ -47,6 +48,8 @@ const HC_MESSAGGI = [
     'invito-ok' => 'Fatto: adesso vedi anche questo sito, in sola lettura.',
     'annullato' => 'Codice annullato.',
     'richiesta' => 'Richiesta mandata. Ti abbiamo scritto una email di conferma e ti rispondiamo appena possibile.',
+    'promemoria-fatto' => 'Promemoria segnato fatto: non te lo ricordiamo più.', // 2.62.0
+    'fuso' => 'Fatto: il fuso orario e la finestra dei siti nuovi sono salvati.', // 2.62.0
 ];
 
 // ------------------------------------------------------------ Vestito
@@ -84,7 +87,7 @@ function hc_barra(): string {
         . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">Hubble su plumeCMS ' . h(cms_versione()) . '</span></span>'
         // 2.53.0: Riepilogo (la prima pagina dopo l'accesso) e Siti (l'elenco con i filtri). aria-current sulla voce della pagina aperta.
         . '<span class="hc-barra-voci">' . hc_voce('/hubble/', 'Riepilogo') . hc_voce('/hubble/siti/', 'Siti')
-        . ($a['ruolo'] === 'tecnico' ? hc_voce('/hubble/marchio/', 'Il tuo marchio') . hc_voce('/hubble/piu-siti/', 'Più siti') : '') . hc_voce('/hubble/account/', 'Account')
+        . ($a['ruolo'] === 'tecnico' ? hc_voce('/hubble/etichette/', 'Etichette') . hc_voce('/hubble/marchio/', 'Il tuo marchio') . hc_voce('/hubble/piu-siti/', 'Più siti') : '') . hc_voce('/hubble/account/', 'Account')
         . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
     return $barra . hc_striscia_scadenza($a);
 }
@@ -212,6 +215,7 @@ function hc_pagina(string $percorso, array $q): void {
         case (bool)preg_match('~^/hubble/sito/([a-f0-9]{32})/rapporto/$~', $percorso, $m): hc_pagina_rapporto($m[1], $q, $post);
         case $percorso === '/hubble/azzera-2fa/': hc_pagina_azzera($q, $post);
         case $percorso === '/hubble/marchio/': hc_pagina_marchio($q, $post);
+        case $percorso === '/hubble/etichette/': hc_pagina_etichette($q, $post); // 2.62.0
         case (bool)preg_match('~^/hubble/logo/([1-9][0-9]{0,9})/$~', $percorso, $m): hc_logo_servi((int)$m[1], $q);
         case $percorso === '/hubble/invito/': hc_pagina_invito($q, $post);
         case $percorso === '/hubble/account/': hc_pagina_account($q, $post);
@@ -443,8 +447,12 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
                 case 'aggiorna':
                 case 'rapporto':
                 case 'copia': // 2.60.0: "Fai una copia adesso"
-                    $r = hc_comando($s, $azione, (int)$a['id']);
+                    // 2.62.0: "Ignora la finestra" (solo se adesso è chiusa) chiede prima la seconda conferma.
+                    $ign = hc_post('ignora_finestra', 1) === '1' && hc_finestra_aspetta($s, $azione);
+                    if ($ign && hc_post('conferma_finestra', 1) !== '1') hc_finestra_conferma_sito($s, $azione);
+                    $r = hc_comando($s, $azione, (int)$a['id'], false, $ign);
                     if ($r['motivo'] === 'scollegato') sito_vai('/hubble/siti/?m=scollegato', 303);
+                    if ($r['motivo'] === 'finestra') { $msg = 'Adesso sei fuori dalla finestra di manutenzione del sito: il comando aspetta e parte da solo ' . ($r['apre'] !== '' ? $r['apre'] : 'quando si apre') . '. Lo vedi in Comandi, "in attesa della finestra".'; break; }
                     $msg = $r['diretto']
                         ? ['aggiorna' => 'Il sito ha ricevuto il comando: controlla la versione ufficiale e la installa se è più nuova. L\'esito arriva con il prossimo rapporto.',
                             'rapporto' => 'Il sito ha ricevuto la richiesta: il rapporto arriva fra pochi secondi. Ricarica la pagina.',
@@ -456,6 +464,34 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
                     if ($acc && ($m = hc_copia_no($s)) !== '') throw new RuntimeException('La copia settimanale non si può accendere: ' . $m . '.');
                     db()->prepare('UPDATE ' . tbl('hc_siti') . ' SET copia_auto = ? WHERE id = ?')->execute([$acc, (int)$s['id']]);
                     $msg = $acc ? 'Copia settimanale accesa: la console chiede al sito una copia ogni 7 giorni (se ne ha già una più recente, aspetta).' : 'Copia settimanale spenta.';
+                    break;
+                // 2.62.0: note, promemoria, etichette e finestra (il sito è già del tecnico: hc_sito_per_account e $proprietario)
+                case 'note':
+                    hc_note_salva($s, hc_post('note', HC_NOTA_MAX * 2));
+                    $msg = 'Note salvate.';
+                    break;
+                case 'promemoria-aggiungi':
+                    hc_promemoria_aggiungi($s, $a, hc_post('giorno', 10), hc_post('testo', HC_PROMEMORIA_TESTO * 2));
+                    $msg = 'Promemoria aggiunto.';
+                    break;
+                case 'promemoria-fatto':
+                    if (!hc_promemoria_fatto((int)$s['id'], (int)hc_post('id', 12))) throw new RuntimeException('Questo promemoria non c\'è più, oppure è già fatto.');
+                    if (hc_post('torna', 12) === 'riepilogo') sito_vai('/hubble/?m=promemoria-fatto#hc-df-t', 303);
+                    $msg = 'Promemoria segnato fatto.';
+                    break;
+                case 'promemoria-elimina':
+                    if (!hc_promemoria_elimina((int)$s['id'], (int)hc_post('id', 12))) throw new RuntimeException('Questo promemoria non c\'è più.');
+                    $msg = 'Promemoria eliminato.';
+                    break;
+                case 'etichette':
+                    $n = hc_sito_etichette_salva($s, (int)$a['id'], $_POST['etichette'] ?? []);
+                    hc_etichette_mappa_azzera();
+                    $msg = $n ? 'Etichette salvate.' : 'Fatto: il sito non ha più etichette.';
+                    break;
+                case 'finestra':
+                    $f = hc_finestra_da_modulo(hc_post('finestra_modo', 10), $_POST['giorni'] ?? [], hc_post('da', 5), hc_post('a', 5));
+                    hc_finestra_salva($s, $f);
+                    $msg = $f ? 'Finestra salvata: ' . hc_finestra_testo($f) . '.' : 'Fatto: nessuna finestra, i comandi partono subito.';
                     break;
                 case 'invita':
                     hc_invita($a, $s, hc_post('email', 190));
@@ -513,6 +549,11 @@ function hc_dettaglio(array $s, bool $proprietario): string {
     $id = h($s['sito_id']);
     $h = '<p class="hc-sotto"><a href="/hubble/siti/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
         . ($proprietario ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>';
+    // 2.62.0: le etichette (solo il tecnico) e, se la finestra di manutenzione adesso è chiusa, una riga che lo dice.
+    if ($proprietario) {
+        $h .= hc_etichette_sito_html($s, (int)$s['tecnico_id']);
+        if (hc_finestra_di($s) && !hc_sito_in_finestra($s)) $h .= '<p class="hc-fin-chiusa" id="hc-fin-chiusa"><span class="hc-segno hc-neutro" aria-hidden="true">i</span> Fuori dalla finestra di manutenzione: aggiornamento, pulizia e copia aspettano e partono ' . h(hc_sito_finestra_apre($s)) . '. <a href="#finestra">La finestra</a></p>';
+    }
     // 2.45.0: in cima, ogni motivo dei semafori rossi e gialli, con la categoria, la gravità e cosa fare.
     $pb = hc_problemi($s);
     if ($pb) {
@@ -530,9 +571,9 @@ function hc_dettaglio(array $s, bool $proprietario): string {
     $h .= '<ul class="hc-semafori hc-semafori-grandi">' . $sem . '</ul>';
     $h .= '<p class="hc-azioni hc-al-rapporto"><a class="btn btn-filo" href="/hubble/sito/' . $id . '/rapporto/">Rapporto del mese</a></p>';
     if ($proprietario) {
-        $h .= '<div class="hc-comandi"><form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="aggiorna"><button class="btn btn-viola" type="submit">Aggiorna ora</button></form>'
+        $h .= '<div class="hc-comandi"><form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="aggiorna"><button class="btn btn-viola" type="submit">Aggiorna ora</button>' . hc_ignora_casella($s, 'aggiorna') . '</form>'
             . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="rapporto"><button class="btn btn-filo" type="submit">Chiedi il rapporto adesso</button></form>'
-            . (hc_copia_no($s) === '' ? '<form method="post" action="/hubble/sito/' . $id . '/" id="hc-copia-sito">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="copia"><button class="btn btn-filo" type="submit">Fai una copia adesso</button></form>' : '') . '</div>'
+            . (hc_copia_no($s) === '' ? '<form method="post" action="/hubble/sito/' . $id . '/" id="hc-copia-sito">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="copia"><button class="btn btn-filo" type="submit">Fai una copia adesso</button>' . hc_ignora_casella($s, 'copia') . '</form>' : '') . '</div>'
             . '<p class="hc-aiuto">"Aggiorna ora" chiede al sito di installare l\'ultima versione ufficiale: il sito la scarica da plumecms.it, controlla la firma, fa la copia, controlla dopo e torna indietro se qualcosa non va. Un sito con moduli suoi non si aggiorna da qui.</p>';
     }
     if (!$r) {
@@ -616,14 +657,15 @@ function hc_dettaglio(array $s, bool $proprietario): string {
         . ($s['online'] !== null ? '<h3>Quanto ci mette la home</h3>' . hc_grafici_tempi($s) : '')
         . '<p class="hc-aiuto">La console apre la home ogni ' . HC_MINUTI_ONLINE . ' minuti, legge il certificato una volta al giorno e la scadenza del dominio una volta al giorno, dal registro dei domini (se il registro non la dà, si legge "non disponibile").' . ($proprietario ? ' Ti scriviamo se il sito resta giù più di ' . HC_MINUTI_GIU . ' minuti, quando torna, quando è lento per mezz\'ora, e quando il certificato o il dominio scadono fra 30 e fra 7 giorni.' : '') . '</p></section>';
     if ($proprietario) {
+        $h .= hc_sezioni_organizza($s, hc_account((int)$s['tecnico_id']) ?? []); // 2.62.0
         // Comandi recenti
         $cmd = hc_comandi_recenti((int)$s['id'], 8);
         if ($cmd) {
-            $stati = ['in_attesa' => 'in attesa del prossimo rapporto', 'consegnato' => 'arrivato al sito', 'eseguito' => 'eseguito'];
+            $stati = ['in_attesa' => 'in attesa del prossimo rapporto', 'consegnato' => 'arrivato al sito', 'eseguito' => 'eseguito', 'finestra' => 'in attesa della finestra di manutenzione'];
             $h .= '<section class="hc-fronte" aria-labelledby="hc-f6"><h2 id="hc-f6">Comandi</h2><ul class="hc-elenco">';
             foreach ($cmd as $c) {
                 $h .= '<li><b>' . h(HC_TIPI_COMANDO[$c['tipo']] ?? $c['tipo']) . '</b> del ' . h(hc_data($c['creato'])) . ': ' . h($stati[$c['stato']] ?? $c['stato'])
-                    . ($c['via'] === 'diretto' ? ' (subito)' : ($c['via'] === 'rapporto' ? ' (con il rapporto)' : '')) . ($c['stato'] === 'eseguito' && $c['testo'] !== '' ? ': ' . h($c['testo']) : '') . '</li>';
+                    . ($c['via'] === 'diretto' ? ' (subito)' : ($c['via'] === 'rapporto' ? ' (con il rapporto)' : '')) . (!empty($c['fuori_finestra']) ? ' (fuori dalla finestra, confermato)' : '') . ($c['stato'] === 'eseguito' && $c['testo'] !== '' ? ': ' . h($c['testo']) : '') . '</li>';
             }
             $h .= '</ul></section>';
         }
@@ -989,7 +1031,17 @@ function hc_pagina_invito(array $q, bool $post): never {
 function hc_pagina_account(array $q, bool $post): never {
     $a = hc_richiedi('/hubble/account/');
     $errore = '';
-    if ($post) {
+    if ($post && $a['ruolo'] === 'tecnico' && hc_post('azione', 20) === 'fuso') {
+        // 2.62.0: il fuso orario del tecnico e la finestra di manutenzione per i siti nuovi (e, se spuntato, anche per quelli già collegati).
+        try {
+            $fuso = hc_post('fuso', 64);
+            if (!in_array($fuso, timezone_identifiers_list(), true)) throw new RuntimeException('Scegli il fuso orario dall\'elenco.');
+            $f = hc_finestra_da_modulo(hc_post('finestra_modo', 10), $_POST['giorni'] ?? [], hc_post('da', 5), hc_post('a', 5));
+            db()->prepare('UPDATE ' . tbl('hc_account') . ' SET fuso = ?, finestra_nuovi = ? WHERE id = ?')->execute([$fuso, hc_finestra_json($f), (int)$a['id']]);
+            if (!empty($_POST['a_tutti'])) db()->prepare('UPDATE ' . tbl('hc_siti') . ' SET finestra = ? WHERE tecnico_id = ?')->execute([hc_finestra_json($f), (int)$a['id']]);
+            sito_vai('/hubble/account/?m=fuso#hc-fuso', 303);
+        } catch (RuntimeException $e) { $errore = $e->getMessage(); }
+    } elseif ($post) {
         $azione = hc_post('azione', 20);
         $pwOk = function () use ($a): bool {
             $r = db()->prepare('SELECT password_hash FROM ' . tbl('hc_account') . ' WHERE id = ?'); $r->execute([(int)$a['id']]);
@@ -1013,6 +1065,7 @@ function hc_pagina_account(array $q, bool $post): never {
     $tecnico = $a['ruolo'] === 'tecnico';
     $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
         . hc_numeri([['Nome', (string)$a['nome']], ['Email', (string)$a['email']], ['Tipo di account', $tecnico ? 'tecnico (' . hc_conta_siti((int)$a['id']) . ' siti su ' . hc_limite($a) . (hc_limite($a) <= HC_SITI_GRATIS ? ' gratuiti' : ' consentiti' . (($sc = hc_scadenza_stato($a)) ? ', fino al ' . hc_data_it($sc['data']) : '')) . ')' : 'cliente, sola lettura'], ['Secondo fattore', 'attivo', 'ok']])
+        . ($tecnico ? hc_sezione_fuso(hc_account((int)$a['id']) ?? $a) : '')
         . '<section class="modulo hc-modulo"><h2>La password</h2><form method="post" action="/hubble/account/" id="hc-form-password">' . $c . '<input type="hidden" name="azione" value="password"><div class="modulo-campi hc-campi">'
         . hc_campo('attuale', 'Password attuale', 'password', '', 'current-password', 'required maxlength="200"')
         . hc_campo('password', 'Password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')

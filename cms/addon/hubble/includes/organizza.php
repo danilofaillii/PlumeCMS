@@ -206,8 +206,9 @@ function hc_finestra_salva(array $s, ?array $f): void {
 
 /**
  * Il giro frequente: i comandi fermi per la finestra dei siti la cui finestra adesso è aperta partono con la chiamata diretta. Un sito
- * che non risponde si richiama dopo HC_FINESTRA_RIPROVA minuti (il comando resta 'finestra' e arriva anche con il prossimo rapporto
- * dentro la finestra). Mai per i siti oltre il limite. Ritorna la riga per il registro del giro.
+ * che non risponde riceve il comando con il prossimo rapporto, come sempre (stato 'in_attesa'): se quel rapporto arriva a finestra di
+ * nuovo chiusa, il comando torna 'finestra' (hc_comandi_da_consegnare) e si riprova alla prossima apertura, non prima di
+ * HC_FINESTRA_RIPROVA minuti. Mai per i siti oltre il limite. Ritorna la riga per il registro del giro.
  */
 function hc_finestre_giro(int $max = 30, float $secondi = 40): string {
     hc_schema();
@@ -215,6 +216,7 @@ function hc_finestre_giro(int $max = 30, float $secondi = 40): string {
     $st = db()->query('SELECT c.id, c.tipo, c.forza, c.sito FROM ' . tbl('hc_comandi') . ' c WHERE c.stato = \'finestra\' AND (c.provato IS NULL OR c.provato < DATE_SUB(NOW(), INTERVAL ' . HC_FINESTRA_RIPROVA . ' MINUTE)) ORDER BY c.creato LIMIT 200');
     $prova = db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET provato = NOW() WHERE id = ? AND stato = \'finestra\'');
     $dato = db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'consegnato\', consegnato = NOW(), via = \'diretto\' WHERE id = ? AND stato = \'finestra\'');
+    $attesa = db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'in_attesa\' WHERE id = ? AND stato = \'finestra\'');
     foreach ($st->fetchAll() as $c) {
         if ($n >= $max || microtime(true) - $inizio > $secondi) break;
         $s = hc_sito((int)$c['sito']);
@@ -225,6 +227,7 @@ function hc_finestre_giro(int $max = 30, float $secondi = 40): string {
         $r = hc_comando_diretto($s, (string)$c['id'], (string)$c['tipo'], (int)$c['forza'] === 1 && $c['tipo'] === 'aggiorna');
         if ($r['codice'] >= 200 && $r['codice'] < 300) $dato->execute([$c['id']]);
         elseif ($r['codice'] === 410) hc_sito_togli((int)$s['id']);
+        else $attesa->execute([$c['id']]);
     }
     return $n ? "$n comandi partiti all'apertura della finestra" : '';
 }

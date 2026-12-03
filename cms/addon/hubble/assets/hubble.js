@@ -58,6 +58,8 @@
     dialogo.innerHTML = '<h2 id="hc-dialogo-t"></h2><p class="hc-dialogo-spiega"></p><ul class="hc-elenco hc-dialogo-siti"></ul>'
       // 2.53.1: "Forza anche i siti che rifiutano", spenta di partenza; accesa, il server chiede una seconda conferma con il rischio.
       + '<p class="hc-forza-scelta"><label><input type="checkbox" id="hc-dialogo-forza"> Forza anche i siti che rifiutano</label> <small class="hc-aiuto">Per esempio un sito con moduli suoi o con un pacchetto caricato e non applicato. Prima ti chiediamo di confermare di nuovo.</small></p>'
+      // 2.62.0: "Ignora la finestra", solo se almeno un sito scelto adesso è fuori dalla sua finestra di manutenzione; il server chiede una seconda conferma.
+      + '<p class="hc-forza-scelta" id="hc-dialogo-fin" hidden><label><input type="checkbox" id="hc-dialogo-ignora"> Ignora la finestra di manutenzione</label> <small class="hc-aiuto"><span id="hc-dialogo-fin-n"></span> Senza la spunta aspettano e partono da soli quando la finestra si apre. Prima ti chiediamo di confermare di nuovo.</small></p>'
       + '<p class="hc-azioni"><button type="button" class="btn btn-viola" data-hc-ok></button><button type="button" class="btn btn-filo" data-hc-annulla>Annulla</button></p>';
     (document.querySelector('.hc-pagina') || document.body).appendChild(dialogo);
     dialogo.querySelector('[data-hc-annulla]').addEventListener('click', function () { dialogo.close(); });
@@ -67,6 +69,7 @@
       if (!modulo.querySelector('input[type=hidden][name=modo]')) aggiungi('modo', modo);
       aggiungi('conferma', '1');
       if (dialogo.querySelector('#hc-dialogo-forza').checked) aggiungi('forza', '1');
+      if (!dialogo.querySelector('#hc-dialogo-fin').hidden && dialogo.querySelector('#hc-dialogo-ignora').checked) aggiungi('ignora_finestra', '1');
       dialogo.querySelector('[data-hc-ok]').disabled = true;
       modulo.submit();
     });
@@ -87,6 +90,10 @@
     var d = crea(), ul = d.querySelector('.hc-dialogo-siti'), ok = d.querySelector('[data-hc-ok]');
     var lista = document.getElementById('hc-lancia'), ultima = lista ? lista.getAttribute('data-hc-ultima') || '' : '';
     d.querySelector('#hc-dialogo-forza').checked = false;
+    d.querySelector('#hc-dialogo-ignora').checked = false;
+    var fuori = voci.filter(function (v) { return v.getAttribute('data-hc-fuori') === '1'; }).length;
+    d.querySelector('#hc-dialogo-fin').hidden = !fuori;
+    d.querySelector('#hc-dialogo-fin-n').textContent = fuori === 1 ? '1 sito è fuori dalla sua finestra.' : fuori + ' siti sono fuori dalla loro finestra.';
     ul.textContent = '';
     voci.forEach(function (v) {
       var li = document.createElement('li'), b = document.createElement('b');
