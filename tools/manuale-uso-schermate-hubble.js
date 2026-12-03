@@ -5,9 +5,14 @@
 // database da prove/hubble-console-cli.php semina-riepilogo (nomi di attività italiane, indirizzi *.demo.plumecms.it, niente dati
 // delle prove). Il lancio d'esempio (fatto, rifiutato, fallito, non raggiungibile) è scritto nel database: nessun comando parte.
 //
+// 2.59.0: anche 43-spazio.jpg (la sezione Spazio del dettaglio) e 43-pulisci.jpg (la conferma di "Pulisci i selezionati"): dopo le
+// altre foto, a tre siti seminati si scrivono nel database la versione 2.59.0 e uno spazio credibile (nessun comando parte).
+// Con SOLO_SPAZIO=1 si fanno solo queste due (le altre restano com'erano).
+//
 // uso: node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS della console> [cartella png]
-// Scrive cms/docs/immagini/manuale-uso/43-riepilogo.jpg, 43-grafici.jpg, 43-siti.jpg, 43-conferma.jpg, 43-lancio.jpg (1200 px,
-// qualità 55 come tools/manuale-uso-schermate.js) e sito-plumecms/immagini/console-riepilogo.webp (1440 px, qualità 80).
+// Scrive cms/docs/immagini/manuale-uso/43-riepilogo.jpg, 43-grafici.jpg, 43-siti.jpg, 43-conferma.jpg, 43-lancio.jpg, 43-spazio.jpg,
+// 43-pulisci.jpg (1200 px, qualità 55 come tools/manuale-uso-schermate.js) e sito-plumecms/immagini/console-riepilogo.webp (1440 px,
+// qualità 80).
 const { chromium } = require('playwright');
 const cp = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
 const R = path.dirname(__dirname);
@@ -93,6 +98,8 @@ async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
   const ctx = await br.newContext({ viewport: { width: 1200, height: 900 } });
   const p = await ctx.newPage();
   await entra(p);
+  const SOLO = process.env.SOLO_SPAZIO === '1';
+  if (!SOLO) {
   await p.goto(B + '/hubble/', { waitUntil: 'networkidle' }); await sleep(500);
   await foto(p, '43-riepilogo', '.hc-art h1', '.hc-dafare', [
     { sel: '#hc-n-tot', n: 1 }, { sel: '#hc-n-rossi', n: 2 }, { sel: '#hc-n-agg', n: 3 }, { sel: '#hc-riep-oltre', n: 4 }, { sel: '.hc-dafare-elenco > li', n: 5 }, { sel: '.hc-df-form button', n: 6 }]);
@@ -113,9 +120,25 @@ async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
   await entra(p2);
   await p2.goto(B + '/hubble/', { waitUntil: 'networkidle' }); await sleep(500);
   await foto(p2, 'console-riepilogo', '.hc-art h1', '#hc-g-versioni', [], 1280);
+  }
+  // 2.59.0: lo spazio e la pulizia sicura.
+  const MB = 1048576;
+  const spazio = (lib) => JSON.stringify({ quando: Math.floor(Date.now() / 1000) - 5400, db_byte: 48 * MB, db_tabelle: 71,
+    tabelle_top: [['editor_versioni', 21], ['stat_visite', 9], ['newsletter_eventi', 6], ['pages', 4], ['sicurezza_log', 3]].map(([nome, m]) => ({ nome, byte: m * MB })),
+    file: { uploads: 820 * MB, aggiornamenti: 340 * MB, logs: 12 * MB }, file_finito: true,
+    liberabile: { byte: lib * MB, voci: [['pacchetti', 'Pacchetti di aggiornamento già applicati', 24], ['snapshot', 'Snapshot oltre gli ultimi 3', lib - 55], ['log', 'Log vecchi', 9], ['registri', 'Righe vecchie dei registri', 4], ['versioni', 'Versioni vecchie dell\'editor', 18], ['ottimizza', 'Ottimizza le tabelle (stima)', 31]].map(([id, titolo, m]) => ({ id, titolo, byte: m * MB, n: 1, stima: id === 'ottimizza' })), bloccata: '' },
+    ultima_pulizia: null });
+  for (const [n, lib] of [['Ferramenta Colombo', 296], ['Pasticceria Dolce Vita', 132], ['Officina Rinaldi', 61]])
+    cli('esegui', `UPDATE {p}hc_siti SET versione = '2.59.0', rapporto = JSON_SET(rapporto, '$.versione', '2.59.0', '$.spazio', CAST('${spazio(lib).replace(/'/g, "''")}' AS JSON)) WHERE sito_id = '${sid(n)}'`);
+  await p.goto(B + `/hubble/sito/${sid('Ferramenta Colombo')}/#spazio`, { waitUntil: 'networkidle' }); await sleep(300);
+  await foto(p, '43-spazio', '#spazio', '#spazio', [{ sel: '#spazio .hc-numeri', n: 1 }, { sel: '#spazio .hc-spazio-tabelle', n: 2 }, { sel: '#spazio .hc-spazio-voci', n: 3 }, { sel: '#hc-pulisci-sito button', n: 4 }]);
+  await p.goto(B + '/hubble/siti/', { waitUntil: 'networkidle' }); await sleep(300);
+  for (const n of ['Ferramenta Colombo', 'Pasticceria Dolce Vita', 'Officina Rinaldi']) await p.check(`.hc-sel input[value="${sid(n)}"]`);
+  await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle' }), p.click('#hc-pul-sel')]); await sleep(300);
+  await foto(p, '43-pulisci', '.hc-art h1', '#hc-pulisci-ok', [{ sel: '#hc-conferma-siti', n: 1 }, { sel: '#hc-conferma-totale', n: 2 }, { sel: '#hc-pulisci-ok', n: 3 }]);
   await br.close();
   const conv = (da, a, largo, fmt, q) => cp.execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nw = min(int(sys.argv[3]), im.width)\nim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)\nim.save(sys.argv[2], sys.argv[4], quality=int(sys.argv[5]), optimize=True)', da, a, String(largo), fmt, String(q)]);
-  for (const n of ['43-riepilogo', '43-grafici', '43-siti', '43-conferma', '43-lancio']) conv(path.join(OUT, n + '.png'), path.join(USCITA, n + '.jpg'), 1200, 'JPEG', 55);
-  conv(path.join(OUT, 'console-riepilogo.png'), path.join(R, 'sito-plumecms/immagini/console-riepilogo.webp'), 1440, 'WEBP', 80);
+  for (const n of (process.env.SOLO_SPAZIO === '1' ? [] : ['43-riepilogo', '43-grafici', '43-siti', '43-conferma', '43-lancio']).concat(['43-spazio', '43-pulisci'])) conv(path.join(OUT, n + '.png'), path.join(USCITA, n + '.jpg'), 1200, 'JPEG', 55);
+  if (process.env.SOLO_SPAZIO !== '1') conv(path.join(OUT, 'console-riepilogo.png'), path.join(R, 'sito-plumecms/immagini/console-riepilogo.webp'), 1440, 'WEBP', 80);
   console.log('scritte in', USCITA, 'e sito-plumecms/immagini/console-riepilogo.webp');
 })().catch(e => { console.error(e); process.exit(2); });

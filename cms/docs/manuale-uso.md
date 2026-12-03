@@ -6807,6 +6807,65 @@ resta lì, non applicato e non cancellato. Nel registro degli aggiornamenti del 
 "Forzato da Hubble". Forza solo il tecnico che segue il sito. Un sito con una versione prima della 2.53.1 non conosce l'aggiornamento
 forzato: la console lo dice ("aggiornalo dal pannello") e non glielo manda.
 
+### Quanto pesano i siti e la pulizia sicura
+
+Ogni sito dalla 2.59.0 dice a Hubble quanto pesa: il database (con il numero di tabelle e le cinque più pesanti), i file caricati, gli
+aggiornamenti con snapshot e copie, i log, e quanto spazio si libererebbe con la **pulizia sicura**. Il sito rifà il conto una volta al
+giorno e dopo ogni pulizia, non a ogni rapporto, così non rallenta.
+
+**Esempio.** L'hosting di Ferramenta Colombo avvisa Marco che lo spazio sta finendo. In Hubble Marco vede che il sito può liberare circa
+296 MB, quasi tutti snapshot vecchi: lo pulisce da lì, senza entrare nel pannello del sito.
+
+Dove lo vedi:
+
+- nel **Riepilogo**, la tessera **Spazio liberabile**: quanto si libera in tutto e quanti siti hanno più di 50 MB da liberare (un clic
+  apre l'elenco già filtrato);
+- in **Siti**, sotto ogni sito, una riga con database, file e "si possono liberare circa ..."; il filtro **Da pulire** mostra solo i siti
+  con più di 50 MB da liberare;
+- nel dettaglio di un sito, la sezione **Spazio**.
+
+![Il dettaglio di un sito, sezione Spazio: i pesi, le tabelle più pesanti e cosa toglie la pulizia sicura](immagini/manuale-uso/43-spazio.jpg)
+
+1. I pesi: database con il numero di tabelle, file caricati, aggiornamenti con snapshot e copie, log, e il riquadro **Si può liberare
+   con la pulizia sicura**.
+2. **Le tabelle più pesanti**: le cinque tabelle del database che occupano di più.
+3. **Cosa toglie la pulizia sicura**, voce per voce. Ottimizza le tabelle è una stima e non entra nel totale.
+4. **Pulisci** pulisce solo questo sito, dopo la stessa conferma qui sotto. Sotto, la data dell'ultima misura e, dopo una pulizia,
+   l'ultima pulizia fatta da Hubble con quanto ha liberato.
+
+**Cosa toglie la pulizia sicura**, sempre la stessa, senza scelte da fare:
+
+- i pacchetti di aggiornamento già applicati;
+- gli snapshot, tenendo gli ultimi 3;
+- i log fermi da più di 30 giorni;
+- i file messi da parte dai ripristini e gli avanzi di un cambio di database;
+- le tabelle di lavoro rimaste a metà da un ripristino o da un cambio di database;
+- le righe dei registri più vecchie di 90 giorni (mai gli accessi e i blocchi della sicurezza);
+- le versioni dell'editor oltre le ultime 10 di ogni pagina (mai quelle pubblicate o con una nota);
+- per ultimo Ottimizza le tabelle.
+
+**Non tocca mai**: le immagini (anche quelle non usate), il cestino, le copie del sito, i file dei contatti e i contenuti. Per queste
+cose c'è **Impostazioni > Pulizia** nel pannello del sito (capitolo 29), dove scegli tu voce per voce. Se il sito sta aggiornandosi,
+ripristinando una copia o cambiando database, la pulizia non parte e il motivo si legge nello stato.
+
+**Pulire più siti insieme.**
+
+1. Nella barra in alto premi **Siti** e scegli il filtro **Da pulire** (o un altro filtro).
+2. Spunta i siti, o premi **Seleziona tutti quelli mostrati**.
+3. Premi **Pulisci i selezionati (N)**: il numero conta solo i siti che si possono pulire.
+
+![La conferma della pulizia: quanto si libera per sito e in totale](immagini/manuale-uso/43-pulisci.jpg)
+
+1. L'elenco dei siti, con quanto si può liberare in ognuno e i pesi di adesso.
+2. Il totale, secondo l'ultimo rapporto di ogni sito. Il numero vero lo dice ogni sito alla fine.
+3. **Sì, pulisci N siti** fa partire la pulizia; **Annulla** torna all'elenco senza fare niente.
+
+Poi la pulizia procede come un aggiornamento in blocco: stessa riga di stato, stessi stati (**In coda**, **In corso**, **Fatto** con lo
+spazio liberato, **Fallito**, **Rifiutato**, **Non raggiungibile adesso**), **Riprova i falliti**, e nel registro in fondo la scritta
+"pulizia". Una pulizia non si forza. I siti con una versione prima della 2.59.0 restano fuori ("aggiornalo prima") e così i siti oltre
+il limite. Pulisce solo il tecnico che segue il sito; il cliente in sola lettura vede i pesi ma non ha caselle né pulsanti. Nel
+registro della sicurezza del sito resta scritto "Pulizia del sito" con quanto è stato liberato.
+
 ### Leggere i semafori
 
 In **Siti** ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:
