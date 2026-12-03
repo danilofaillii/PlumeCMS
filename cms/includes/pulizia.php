@@ -1247,7 +1247,7 @@ function pulizia_sicura_motivo(): string {
  * e si scrive nel registro di sicurezza del sito (evento "pulizia").
  */
 function pulizia_sicura_esegui(string $chi = 'Hubble'): array {
-    $motivo = pulizia_sicura_motivo();
+    $motivo = str_replace('questa voce non si tocca', 'la pulizia non parte', pulizia_sicura_motivo()); // il testo del pannello parla di una voce: qui è tutta la pulizia
     if ($motivo !== '') {
         pulizia_sicura_registra('pulizia da ' . $chi . ' non fatta: ' . $motivo);
         return ['esito' => 'saltato', 'testo' => 'non pulito: ' . $motivo, 'byte' => 0, 'voci' => []];

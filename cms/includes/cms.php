@@ -117,7 +117,7 @@ function cms_con_cartella(string $html): string {
     $b = cms_sito_base();
     if ($b === '') return $html;
     $c = preg_quote(ltrim($b, '/'), '~');
-    return (string)preg_replace('~(\s(?:href|src|action|poster|data-src)=)(["\'])/(?!/)(?!' . $c . '(?:[/"\'?#]|$))~i', '$1$2' . $b . '/', $html);
+    return (string)preg_replace('~(\s(?:href|src|action|formaction|poster|data-src)=)(["\'])/(?!/)(?!' . $c . '(?:[/"\'?#]|$))~i', '$1$2' . $b . '/', $html);
 }
 
 /** Il percorso del sito pubblico nell'indirizzo ('' nella radice del dominio, '/sub' in una sottocartella). */

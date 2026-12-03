@@ -25,7 +25,8 @@ procederà a pulire i siti selezionati", e le correzioni rimaste aperte nella 2.
   quanto ha liberato e manda un rapporto nuovo; ogni pulizia resta nel registro di Sicurezza ("Pulizia del sito").
 - **Correzioni**: il "Colore del segno" del menu ora arriva alla voce attiva (prima il foglio dei menu lo copriva; i siti che non lo
   cambiano restano identici, Cantiere non ha più bisogno del suo riparo); l'anteprima di Mosaico mostra i pastelli; la prova della
-  consegna unica segue il manifest di oggi.
+  consegna unica segue il manifest di oggi. In una cartella il sito porta la cartella anche negli attributi `formaction` dei pulsanti (prima "Pulisci i
+  selezionati" di una console in cartella andava alla radice).
 - Protocollo di Hubble (comando "pulisci"), manuale tecnico, manuale d'uso (capitolo 43). Prove nuove `prove/prova-hubble-259.js`
   e gruppo 75 degli attacchi (`prove/attacchi-hubble-259.js`).
 

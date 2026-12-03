@@ -431,7 +431,7 @@ function hubble_spazio(): array {
 function hubble_pulisci(): array {
     require_once __DIR__ . '/pulizia.php';
     $r = pulizia_sicura_esegui('Hubble');
-    return [$r['esito'], $r['testo'] . '.'];
+    return [$r['esito'], rtrim($r['testo'], '.') . '.'];
 }
 
 /** La parte SEO del rapporto. */

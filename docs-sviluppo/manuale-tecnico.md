@@ -493,8 +493,8 @@ Tre configurazioni:
 | b. tutto in una cartella (`https://esempio.it/test`) | `/test` | `/test` | `index.php` serve il sito; il percorso perde `/test`; i link `/x` diventano `/test/x` |
 | c. pannello in una cartella (`/new`), sito nella radice | `/new` | `''` | `index.php` della cartella rimanda (302) al sito; nella radice servono `install/esempi/index-radice.php` e l'`.htaccess` di `install/esempi/htaccess-sottocartella.txt` |
 
-`cms_con_cartella($html)` (`includes/cms.php:96`) aggiunge la cartella del sito agli attributi `href`, `src`,
-`action`, `poster`, `data-src` che cominciano con una sola barra. Non tocca gli indirizzi completi, quelli con
+`cms_con_cartella($html)` (`includes/cms.php:116`) aggiunge la cartella del sito agli attributi `href`, `src`,
+`action`, `formaction` (dalla 2.59.0: "Pulisci i selezionati" di Hubble), `poster`, `data-src` che cominciano con una sola barra. Non tocca gli indirizzi completi, quelli con
 `//` e quelli che hanno già la cartella davanti. Chi scrive HTML per il sito scrive i link da `/` e lascia fare
 a questa funzione.
 
