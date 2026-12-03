@@ -211,7 +211,7 @@ const cmd = (sid, tipo) => q(`SELECT CONCAT(stato, '|', via, '|', fuori_finestra
   ok('siti: la barra delle etichette con i conti', /Negozi 3/.test(await testo(p1, '.hc-filtro-tag')) && /Clienti di Marco 1/.test(await testo(p1, '.hc-filtro-tag')), await testo(p1, '.hc-filtro-tag'));
   ok('siti: le pastiglie sulle schede', await p1.locator('.hc-sito .hc-tags .hc-tag').count() === 4);
   await vai(p1, '/hubble/siti/?e=' + ENEG);
-  ok('siti: il filtro mostra il solo gruppo (3 siti)', await p1.locator('.hc-siti > li').count() === 3 && /Il gruppo .*Negozi.*: 3 siti/.test(await testo(p1, '#hc-gruppo')), await testo(p1, '#hc-gruppo'));
+  ok('siti: il filtro mostra il solo gruppo (3 siti)', await p1.locator('.hc-siti > li').count() === 3 && /Il gruppo .*Negozi.* ha 3 siti/.test(await testo(p1, '#hc-gruppo')), await testo(p1, '#hc-gruppo'));
   ok('siti: con il filtro i conti dei filtri sono del gruppo', parseInt(await testo(p1, '#hc-f-tutti .hc-f-n'), 10) === 3);
   ok('siti: nessuna casella spuntata prima di "Seleziona tutto il gruppo"', await p1.locator('input[name="sito[]"]:checked').count() === 0);
   await invia(p1, '#hc-sel-gruppo');

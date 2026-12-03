@@ -257,7 +257,7 @@ function hc_pagina_siti(array $q): never {
     $html .= hc_barra_etichette($a, $e, fn(int $x) => $url($f, $cerca, $x));
     if ($e && $tecnico) {
         $et = hc_etichetta((int)$a['id'], $e);
-        $html .= '<p class="hc-gruppo" id="hc-gruppo">Il gruppo ' . hc_etichetta_html($et) . ': ' . count($siti) . (count($siti) === 1 ? ' sito' : ' siti') . '. '
+        $html .= '<p class="hc-gruppo" id="hc-gruppo">Il gruppo ' . hc_etichetta_html($et) . ' ha ' . count($siti) . (count($siti) === 1 ? ' sito' : ' siti') . '. '
             . ($siti ? '<a class="btn btn-filo" id="hc-sel-gruppo" href="' . h($url($f, $cerca, $e, true)) . '#hc-lancia">Seleziona tutto il gruppo</a> ' : '')
             . '<a href="' . h($url($f, $cerca, 0)) . '">Togli il filtro</a></p>';
     }

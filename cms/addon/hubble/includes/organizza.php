@@ -41,11 +41,11 @@ const HC_MESI = [1 => 'gennaio', 2 => 'febbraio', 3 => 'marzo', 4 => 'aprile', 5
 
 // ------------------------------------------------------------ Testi su più righe
 
-/** Un testo su più righe (le note): a capo tenuti, senza caratteri di controllo e senza caratteri a 4 byte, lungo al massimo $max. */
+/** Un testo su più righe (le note): a capo tenuti, senza caratteri di controllo (anche quelli che girano il verso del testo) e senza caratteri a 4 byte, lungo al massimo $max. */
 function hc_testo_righe(string $s, int $max): string {
     $s = mb_convert_encoding($s, 'UTF-8', 'UTF-8');
     $s = str_replace(["\r\n", "\r", "\t"], ["\n", "\n", ' '], $s);
-    $s = (string)preg_replace('/[\x00-\x09\x0B-\x1F\x7F\x{2028}\x{2029}\x{10000}-\x{10FFFF}]/u', '', $s);
+    $s = (string)preg_replace('/[\x00-\x09\x0B-\x1F\x7F\x{200E}\x{200F}\x{202A}-\x{202E}\x{2028}\x{2029}\x{2066}-\x{2069}\x{10000}-\x{10FFFF}]/u', '', $s);
     $s = (string)preg_replace("/\n{3,}/", "\n\n", $s);
     return mb_substr(trim($s), 0, $max);
 }

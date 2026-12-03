@@ -471,7 +471,7 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
                     $msg = 'Note salvate.';
                     break;
                 case 'promemoria-aggiungi':
-                    hc_promemoria_aggiungi($s, $a, hc_post('giorno', 10), hc_post('testo', HC_PROMEMORIA_TESTO * 2));
+                    hc_promemoria_aggiungi($s, $a, hc_post('giorno', 40), hc_post('testo', HC_PROMEMORIA_TESTO * 2));
                     $msg = 'Promemoria aggiunto.';
                     break;
                 case 'promemoria-fatto':
@@ -489,7 +489,7 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
                     $msg = $n ? 'Etichette salvate.' : 'Fatto: il sito non ha più etichette.';
                     break;
                 case 'finestra':
-                    $f = hc_finestra_da_modulo(hc_post('finestra_modo', 10), $_POST['giorni'] ?? [], hc_post('da', 5), hc_post('a', 5));
+                    $f = hc_finestra_da_modulo(hc_post('finestra_modo', 10), $_POST['giorni'] ?? [], hc_post('da', 20), hc_post('a', 20));
                     hc_finestra_salva($s, $f);
                     $msg = $f ? 'Finestra salvata: ' . hc_finestra_testo($f) . '.' : 'Fatto: nessuna finestra, i comandi partono subito.';
                     break;
@@ -1036,7 +1036,7 @@ function hc_pagina_account(array $q, bool $post): never {
         try {
             $fuso = hc_post('fuso', 64);
             if (!in_array($fuso, timezone_identifiers_list(), true)) throw new RuntimeException('Scegli il fuso orario dall\'elenco.');
-            $f = hc_finestra_da_modulo(hc_post('finestra_modo', 10), $_POST['giorni'] ?? [], hc_post('da', 5), hc_post('a', 5));
+            $f = hc_finestra_da_modulo(hc_post('finestra_modo', 10), $_POST['giorni'] ?? [], hc_post('da', 20), hc_post('a', 20));
             db()->prepare('UPDATE ' . tbl('hc_account') . ' SET fuso = ?, finestra_nuovi = ? WHERE id = ?')->execute([$fuso, hc_finestra_json($f), (int)$a['id']]);
             if (!empty($_POST['a_tutti'])) db()->prepare('UPDATE ' . tbl('hc_siti') . ' SET finestra = ? WHERE tecnico_id = ?')->execute([hc_finestra_json($f), (int)$a['id']]);
             sito_vai('/hubble/account/?m=fuso#hc-fuso', 303);

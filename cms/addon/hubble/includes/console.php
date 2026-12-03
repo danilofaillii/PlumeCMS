@@ -372,7 +372,7 @@ function hc_schema(): void {
 /** Un testo che arriva da fuori: senza caratteri di controllo e senza caratteri a 4 byte, lungo al massimo $max. */
 function hc_testo(string $s, int $max = 190): string {
     $s = mb_convert_encoding($s, 'UTF-8', 'UTF-8');
-    $s = (string)preg_replace('/[\x00-\x08\x0B-\x1F\x7F\x{2028}\x{2029}\x{10000}-\x{10FFFF}]/u', '', str_replace(["\r", "\n", "\t"], ' ', $s));
+    $s = (string)preg_replace('/[\x00-\x08\x0B-\x1F\x7F\x{200E}\x{200F}\x{202A}-\x{202E}\x{2028}\x{2029}\x{2066}-\x{2069}\x{10000}-\x{10FFFF}]/u', '', str_replace(["\r", "\n", "\t"], ' ', $s));
     return mb_substr(trim($s), 0, $max);
 }
 

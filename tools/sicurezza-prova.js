@@ -4193,6 +4193,14 @@ echo json_encode($o);
     else console.log('--  2.60.0, la copia e i dati nuovi nella console Hubble: saltato (serve la console 2.60.0)');
   } else console.log('--  2.60.0, la copia a distanza di Hubble: saltato (serve CMS_DIR con la 2.60.0)');
 
+  // === 78. (2.62.0) L'organizzazione della console Hubble: note, promemoria, etichette e finestra di manutenzione. Solo lato console (con
+  //          l'addon hubble): senza gettone, gettone sbagliato, altra origine, senza accesso, cliente, altro tecnico, sito oltre il limite;
+  //          id di promemoria ed etichette di un altro account; HTML nelle note, nei promemoria e nei nomi; colori, fusi e finestre inventati;
+  //          saltare la finestra senza la seconda conferma (dettaglio e lanci). Le prove stanno in prove/attacchi-hubble-262.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'organizza.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-262.js')))
+    await require('../prove/attacchi-hubble-262.js')({ browser, BASE, DIR, ok });
+  else console.log('--  2.62.0, l\'organizzazione della console Hubble: saltato (serve la console 2.62.0)');
+
 
   // === pulizia: elimina il redattore di prova
   {
