@@ -1187,26 +1187,26 @@ function seo_analisi(array $c): array {
 
     // Keyword
     if ($kw === '') {
-        $v('keyword', 'attenzione', 'Keyword principale non impostata: i controlli sulla keyword restano in sospeso.', 10);
+        $v('keyword', 'attenzione', 'Parola chiave principale non impostata: i controlli sulla parola chiave restano in sospeso.', 10);
     } else {
-        $v('kw_titolo', $ok(seo_contiene($seoTitolo, $kw)), seo_contiene($seoTitolo, $kw) ? 'La keyword e nel titolo per Google.' : 'La keyword non compare nel titolo per Google.', 10);
-        $v('kw_descrizione', $ok(seo_contiene($descrizione, $kw)), seo_contiene($descrizione, $kw) ? 'La keyword e nella descrizione.' : 'La keyword non compare nella descrizione.', 8);
+        $v('kw_titolo', $ok(seo_contiene($seoTitolo, $kw)), seo_contiene($seoTitolo, $kw) ? 'La parola chiave è nel titolo per Google.' : 'La parola chiave non compare nel titolo per Google.', 10);
+        $v('kw_descrizione', $ok(seo_contiene($descrizione, $kw)), seo_contiene($descrizione, $kw) ? 'La parola chiave è nella descrizione.' : 'La parola chiave non compare nella descrizione.', 8);
         $slugNorm = str_replace('-', ' ', $slug);
-        $v('kw_url', $ok(seo_contiene($slugNorm, $kw)), seo_contiene($slugNorm, $kw) ? "La keyword e nell'indirizzo." : "La keyword non compare nell'indirizzo (/$slug/).", 6);
+        $v('kw_url', $ok(seo_contiene($slugNorm, $kw)), seo_contiene($slugNorm, $kw) ? "La parola chiave è nell'indirizzo." : "La parola chiave non compare nell'indirizzo (/$slug/).", 6);
         $inizio = implode(' ', array_slice($parole, 0, max(100, (int)($nParole * 0.1))));
-        $v('kw_inizio', $ok(seo_contiene($inizio, $kw)), seo_contiene($inizio, $kw) ? "La keyword compare all'inizio del testo." : "La keyword non compare nel primo 10% del testo.", 8);
+        $v('kw_inizio', $ok(seo_contiene($inizio, $kw)), seo_contiene($inizio, $kw) ? "La parola chiave compare all'inizio del testo." : "La parola chiave non compare nel primo 10% del testo.", 8);
         preg_match_all('~<h[23][^>]*>([\s\S]*?)</h[23]>~i', $html, $hh);
         $titoli = implode("\n", array_map('strip_tags', $hh[1] ?? []));
-        $v('kw_h2', count($hh[1] ?? []) ? $ok(seo_contiene($titoli, $kw)) : 'attenzione', !count($hh[1] ?? []) ? 'Il testo non ha sottotitoli (H2, H3).' : (seo_contiene($titoli, $kw) ? 'La keyword e in almeno un sottotitolo.' : 'La keyword non compare nei sottotitoli H2 e H3.'), 6);
+        $v('kw_h2', count($hh[1] ?? []) ? $ok(seo_contiene($titoli, $kw)) : 'attenzione', !count($hh[1] ?? []) ? 'Il testo non ha sottotitoli (H2, H3).' : (seo_contiene($titoli, $kw) ? 'La parola chiave è in almeno un sottotitolo.' : 'La parola chiave non compare nei sottotitoli H2 e H3.'), 6);
         $d = contenuti_kw_density($testo, $kw);
         $stato = $d['density'] >= 1.8 ? 'ok' : ($d['density'] >= 1.0 ? 'attenzione' : 'no');
-        $v('densita', $stato, 'Densita della keyword: ' . $d['density'] . '% (' . $d['exact_count'] . ' volte esatta). Obiettivo 1,8%.' . ($d['density'] > 3.5 ? ' Sopra il 3,5% è troppo.' : ''), 10);
+        $v('densita', $stato, 'Densità della parola chiave: ' . $d['density'] . '% (' . $d['exact_count'] . ' volte esatta). Obiettivo 1,8%.' . ($d['density'] > 3.5 ? ' Sopra il 3,5% è troppo.' : ''), 10);
         if ($d['density'] > 3.5) $voci[count($voci) - 1]['stato'] = 'attenzione';
         if ($correlate !== '') {
             $rk = contenuti_kw_correlate($testo, $correlate);
-            $v('correlate', $rk['density'] >= 1.5 ? 'ok' : ($rk['density'] >= 0.8 ? 'attenzione' : 'no'), 'Densita delle keyword correlate: ' . $rk['density'] . '%. Obiettivo 1,5%.' . ($rk['details'] ? ' (' . implode(', ', $rk['details']) . ')' : ''), 6);
+            $v('correlate', $rk['density'] >= 1.5 ? 'ok' : ($rk['density'] >= 0.8 ? 'attenzione' : 'no'), 'Densità delle parole chiave correlate: ' . $rk['density'] . '%. Obiettivo 1,5%.' . ($rk['details'] ? ' (' . implode(', ', $rk['details']) . ')' : ''), 6);
         } else {
-            $v('correlate', 'attenzione', 'Nessuna keyword correlata impostata.', 6);
+            $v('correlate', 'attenzione', 'Nessuna parola chiave correlata impostata.', 6);
         }
     }
 
@@ -1215,8 +1215,10 @@ function seo_analisi(array $c): array {
     $v('titolo_lunghezza', $lt === 0 ? 'no' : (($lt >= 30 && $lt <= 60 && $pxT <= 580) ? 'ok' : 'attenzione'),
         $lt === 0 ? 'Manca il titolo.' : "Titolo per Google: $lt caratteri, circa $pxT px" . ($pxT > 580 ? ' (Google taglia intorno ai 580 px).' : ($lt < 30 ? ' (corto: sotto i 30 caratteri).' : '.')), 6);
     $ld = mb_strlen($descrizione); $pxD = seo_pixel($descrizione, 7.0);
-    $v('descrizione_lunghezza', $ld === 0 ? 'no' : (($ld >= 120 && $ld <= 160) ? 'ok' : 'attenzione'),
-        $ld === 0 ? 'Manca la descrizione per Google: lo snippet lo decide Google.' : "Descrizione: $ld caratteri, circa $pxD px" . ($ld > 160 ? ' (sopra i 160 Google taglia).' : ($ld < 120 ? ' (sotto i 120: c\'è spazio per dire di più).' : '.')), 6);
+    // 2.61.0: le stesse soglie della Tabella SEO (da 70 a 160 caratteri, includes/seo-tabella.php); prima qui da 120 a 160.
+    $dMin = defined('SEO_TABELLA_DESCR_MIN') ? SEO_TABELLA_DESCR_MIN : 70; $dMax = defined('SEO_TABELLA_DESCR_MAX') ? SEO_TABELLA_DESCR_MAX : 160;
+    $v('descrizione_lunghezza', $ld === 0 ? 'no' : (($ld >= $dMin && $ld <= $dMax) ? 'ok' : 'attenzione'),
+        $ld === 0 ? 'Manca la descrizione per Google: lo snippet lo decide Google.' : "Descrizione: $ld caratteri, circa $pxD px" . ($ld > $dMax ? " (sopra i $dMax Google taglia)." : ($ld < $dMin ? " (sotto i $dMin: c'è spazio per dire di più)." : '.')), 6);
 
     // Immagini
     $v('immagine', $immagine === '' ? 'no' : ($alt === '' ? 'attenzione' : 'ok'), $immagine === '' ? 'Manca l\'immagine in evidenza.' : ($alt === '' ? 'Immagine in evidenza senza testo alternativo (alt).' : 'Immagine in evidenza con testo alternativo.'), 6);
@@ -1248,7 +1250,7 @@ function seo_analisi(array $c): array {
     $soglia = $pillar ? 3500 : 1000;
     $v('lunghezza', $nParole >= $soglia ? 'ok' : ($nParole >= $soglia * 0.6 ? 'attenzione' : 'no'), "$nParole parole" . ($pillar ? ' (pillar: minimo 3500).' : ' (consigliate almeno 1000).'), 8);
 
-    // Leggibilita: frasi lunghe e paragrafi lunghi
+    // Leggibilità: frasi lunghe e paragrafi lunghi
     $frasi = preg_split('/(?<=[.!?])\s+/u', $testo, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $mediaFrase = $frasi ? $nParole / count($frasi) : 0;
     $lunghe = count(array_filter($frasi, fn($f) => count(seo_parole($f)) > 30));
@@ -1282,7 +1284,7 @@ function seo_analisi_html(array $a, array $opz = []): string {
     $segno = ['ok' => '&#10003;', 'attenzione' => '&#9679;', 'no' => '&#10007;'];
     $cl = ['ok' => 'var(--successo-testo)', 'attenzione' => 'var(--attenzione-testo)', 'no' => 'var(--errore-testo)'];
     $out = '<div class="seo-punteggio" style="display:flex;align-items:center;gap:1rem;margin-bottom:.8rem"><div style="width:58px;height:58px;border-radius:50%;border:4px solid ' . $colore . ';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;color:' . $colore . '">' . $a['punteggio'] . '</div>'
-        . '<div><b>' . $a['ok'] . ' controlli su ' . $a['totale'] . ' a posto</b><div class="hint">' . $a['parole'] . ' parole' . ($a['keyword'] !== '' ? ' &middot; keyword: ' . h($a['keyword']) : ' &middot; nessuna keyword') . '</div></div></div><ul style="list-style:none;padding:0;margin:0;font-size:.86rem">';
+        . '<div><b>' . $a['ok'] . ' controlli su ' . $a['totale'] . ' a posto</b><div class="hint">' . $a['parole'] . ' parole' . ($a['keyword'] !== '' ? ' &middot; parola chiave: ' . h($a['keyword']) : ' &middot; nessuna parola chiave') . '</div></div></div><ul style="list-style:none;padding:0;margin:0;font-size:.86rem">';
     foreach ($a['voci'] as $x) $out .= '<li style="padding:.28rem 0;border-bottom:1px solid var(--border);display:flex;gap:.5rem"><span style="color:' . $cl[$x['stato']] . ';font-weight:700;width:1em">' . $segno[$x['stato']] . '</span><span>' . h($x['testo']) . '</span></li>';
     return $out . '</ul>' . seo_link_html($a['suggeriti'] ?? [], $opz);
 }

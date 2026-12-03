@@ -86,6 +86,15 @@ RewriteRule ^ index.php [L,QSA]
   ExpiresByType image/png "access plus 1 year"
   ExpiresByType image/webp "access plus 1 year"
   ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/avif "access plus 1 year"
   ExpiresByType text/css "access plus 1 month"
   ExpiresByType application/javascript "access plus 1 month"
+</IfModule>
+
+# 2.61.0: fogli di stile, script e caratteri con la versione nell'indirizzo (?v=...) non cambiano mai: un anno, "immutable".
+# Una versione nuova ha un indirizzo nuovo. Senza ?v= restano al mese di sopra.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{QUERY_STRING} =~ m#(^|&)v=#"
+  </FilesMatch>
 </IfModule>

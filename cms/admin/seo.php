@@ -273,10 +273,10 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
 </div>
 <div class="seo-card">
   <h3>Punteggio SEO di ogni contenuto pubblicato</h3>
-  <p class="seo-nota">Il punteggio e lo stesso della scheda di ogni contenuto (riquadro Controllo SEO): keyword nel titolo, nella descrizione, nell'indirizzo, in apertura e nei sottotitoli; densità 1,8% e correlate 1,5%; lunghezza di titolo e descrizione; immagine e alt; link; lunghezza; leggibilita; In breve e domande frequenti. Clicca un'intestazione per ordinare.</p>
-  <div class="seo-filtri"><input type="search" id="seo-cerca" placeholder="Filtra per titolo o keyword"></div>
+  <p class="seo-nota">Il punteggio è lo stesso della scheda di ogni contenuto (riquadro Controllo SEO): parola chiave nel titolo, nella descrizione, nell'indirizzo, in apertura e nei sottotitoli; densità 1,8% e correlate 1,5%; lunghezza di titolo e descrizione; immagine e alt; link; lunghezza; leggibilità; In breve e domande frequenti. Clicca un'intestazione per ordinare.</p>
+  <div class="seo-filtri"><input type="search" id="seo-cerca" placeholder="Filtra per titolo o parola chiave"></div>
   <div style="overflow-x:auto"><table class="seo-tab" id="seo-panoramica">
-    <thead><tr><th data-k="punteggio" data-n="1">Punteggio</th><th data-k="titolo">Titolo</th><th data-k="tipo">Tipo</th><th data-k="keyword">Keyword</th><th data-k="parole" data-n="1">Parole</th><th data-k="robots">Robots</th><th>In breve</th><th>FAQ</th><th>Descr.</th><th>Img</th><th>Apertura</th><th></th></tr></thead>
+    <thead><tr><th data-k="punteggio" data-n="1">Punteggio</th><th data-k="titolo">Titolo</th><th data-k="tipo">Tipo</th><th data-k="keyword">Parola chiave</th><th data-k="parole" data-n="1">Parole</th><th data-k="robots">Robots</th><th>In breve</th><th>FAQ</th><th>Descr.</th><th>Img</th><th>Apertura</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($righe as $r): ?>
     <tr data-punteggio="<?= $r['punteggio'] ?>" data-titolo="<?= h(mb_strtolower($r['titolo'])) ?>" data-tipo="<?= $r['tipo'] ?>" data-keyword="<?= h(mb_strtolower($r['keyword'])) ?>" data-parole="<?= $r['parole'] ?>" data-robots="<?= $r['robots'] ?>">
