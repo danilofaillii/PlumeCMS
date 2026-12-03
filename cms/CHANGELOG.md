@@ -2,6 +2,37 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.60.0 (3 dicembre 2026) - Hubble: copie a distanza, sito lento, dominio, email, accessi, spazio nel tempo
+
+Richieste di Danilo ("Fai tutto" sulle proposte di Hubble): la copia dei siti dalla console, il sito lento, la scadenza del dominio,
+le email che non partono, gli accessi al pannello da indirizzi nuovi e lo storico del peso.
+
+- **Copia del sito a distanza**: "Fai una copia adesso" nel dettaglio di un sito e "Fai una copia dei selezionati" nell'elenco, con
+  le regole degli aggiornamenti in blocco (conferma, pochi siti alla volta, 10 comandi al minuto, 20 lanci all'ora, registro,
+  "Riprova i falliti"). La copia la fa il sito con il suo motore di Copia del sito e **resta sul sito** (Impostazioni, Copia del
+  sito): alla console non arriva mai. Non parte durante un ripristino, un cambio del database o un aggiornamento, né se sul disco non
+  c'è posto. Ogni copia fatta da Hubble resta nel registro di Sicurezza del sito.
+- **Copia settimanale**: un interruttore per sito nel dettaglio; la console chiede una copia ogni 7 giorni (una copia più recente,
+  anche fatta a mano, vale). Nell'elenco "Ultima copia" per ogni sito, fra i filtri "Senza copia da 14 giorni", nel Riepilogo la
+  tessera; con la copia settimanale accesa e nessuna copia da 14 giorni il sito va fra le cose da sistemare.
+- **Sito lento**: il tempo della home che la console misura ogni 5 minuti ora si tiene, con l'andamento delle ultime 24 ore e degli
+  ultimi 7 giorni nel dettaglio e la velocità normale del sito. Avviso (semaforo Online giallo ed email) quando per mezz'ora la home
+  è molto più lenta del solito, o sopra i 2 secondi.
+- **Scadenza del dominio** accanto a quella del certificato: la console la chiede una volta al giorno al registro dei domini (RDAP,
+  in https, senza librerie), a pochi siti per volta. Avviso ed email a 30 e a 7 giorni. Se il registro non la dà: "non disponibile".
+- **Email non partite**: il sito dice quante email non sono partite negli ultimi 7 giorni e perché (senza indirizzi). Giallo da una,
+  rosso oltre dieci; nel dettaglio la sezione Email con i motivi.
+- **Accessi al pannello**: il sito manda gli accessi riusciti degli ultimi 7 giorni (utente, data, indirizzo accorciato ai primi due
+  gruppi). La console avvisa quando un utente entra da un indirizzo mai visto per lui. Niente posizione geografica, niente banche
+  dati esterne.
+- **Spazio nel tempo**: database e file una volta al giorno, il grafico degli ultimi 12 mesi nella sezione Spazio, e l'avviso quando
+  lo spazio raddoppia in meno di 3 mesi.
+- Le categorie nuove (Dominio, Email, Copie, Spazio) contano nel grafico dei problemi per categoria; i semafori restano sei. I siti
+  fino alla 2.59.0 mostrano "non disponibile" dove serve il dato nuovo e "troppo vecchio: aggiornalo prima" per la copia; il cliente
+  in sola lettura vede i dati senza pulsanti; i siti oltre i siti consentiti restano ridotti.
+- Protocollo di Hubble (comando "copia", rapporto con copie, posta e accessi), manuale tecnico, manuale d'uso (capitolo 43). Prove nuove
+  `prove/prova-hubble-260.js` (con il registro finto `prove/rdap-finto.php`) e un gruppo di attacchi (`prove/attacchi-hubble-260.js`).
+
 ## 2.59.0 (3 dicembre 2026) - Hubble: il peso dei siti e "Pulisci i selezionati"
 
 Richieste di Danilo: "In Hubble devi riportare anche il peso del database, e quanto si può pulire", "il pulsante Pulisci siti, che

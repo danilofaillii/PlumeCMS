@@ -468,7 +468,7 @@ function hubble_senza_indirizzi(string $t, int $max = 160): string {
     $t = (string)preg_replace('/[^\s<>()\[\]"\',;:]+@[^\s<>()\[\]"\',;:]+/u', '[indirizzo]', mb_convert_encoding($t, 'UTF-8', 'UTF-8'));
     $t = (string)preg_replace('/\b\d{1,3}(\.\d{1,3}){3}\b/', '[ip]', $t);
     $t = (string)preg_replace('/\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){2,7}\b/i', '[ip]', $t);
-    $t = trim((string)preg_replace('/\s+/u', ' ', strip_tags($t)));
+    $t = trim((string)preg_replace('/\s+/u', ' ', $t));
     if (function_exists('sito_senza_4byte')) $t = sito_senza_4byte($t);
     return mb_substr($t, 0, $max);
 }

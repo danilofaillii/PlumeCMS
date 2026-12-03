@@ -312,7 +312,8 @@ function hc_rdap_get(string $url, int $max = 262144): array {
             $url = preg_match('~^https?://~i', $dove) ? $dove : $k['url'] . '/' . ltrim($dove, '/');
             continue;
         }
-        if ($codice === 0) return ['codice' => 0, 'corpo' => '', 'errore' => $err === CURLE_OPERATION_TIMEDOUT ? 'non ha risposto entro 8 secondi' : (strlen($letto) > $max ? 'risposta troppo grande' : 'non risponde')];
+        if (strlen($letto) > $max) return ['codice' => 0, 'corpo' => '', 'errore' => 'risposta troppo grande'];
+        if ($codice === 0) return ['codice' => 0, 'corpo' => '', 'errore' => $err === CURLE_OPERATION_TIMEDOUT ? 'non ha risposto entro 8 secondi' : 'non risponde'];
         return ['codice' => $codice, 'corpo' => $letto, 'errore' => ''];
     }
     return ['codice' => 0, 'corpo' => '', 'errore' => 'troppi rimandi'];
