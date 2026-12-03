@@ -350,7 +350,8 @@ def funzionalita():
           '<li>Pulizia: il pannello ti dice quanto pesano copie vecchie, log, versioni, cestino, registri del database e immagini non usate, e ti fa togliere tutto o solo una parte, dopo un riepilogo.</li>'
           '<li>Segui più siti? Collegali a <a href="/console-hubble/">Hubble, la console dei siti</a>: aggiornamenti, sicurezza, visite e motori di ricerca di tutti in una pagina, con un\'email quando qualcosa non va.</li>'
           '<li>In Hubble vedi quanto pesa ogni sito, database e file, e quanto si può liberare; con Pulisci fai la pulizia sicura di uno o di tanti siti insieme, senza toccare immagini e contenuti.</li>'
-          '<li>Sempre in Hubble chiedi la copia di uno o di tanti siti, anche ogni settimana, e sai quando scade il dominio, se un sito rallenta, se le email non partono e chi entra nel pannello da un indirizzo nuovo.</li></ul>']),
+          '<li>Sempre in Hubble chiedi la copia di uno o di tanti siti, anche ogni settimana, e sai quando scade il dominio, se un sito rallenta, se le email non partono e chi entra nel pannello da un indirizzo nuovo.</li>'
+          '<li>Ogni sito in Hubble ha le sue note e i suoi promemoria; le etichette colorate raggruppano i siti, e la finestra di manutenzione dice in quali giorni e orari la console può aggiornarli.</li></ul>']),
     ]
     for i, (ancora, img, tit, testo) in enumerate(blocchi):
         foto = [immagine(img, 'plumeCMS: ' + tit)]
@@ -768,7 +769,9 @@ def hubble():
                            '<li><strong>Fai una copia adesso</strong>: il sito fa la sua copia, con database, file, temi e moduli, e la tiene nel suo pannello. '
                            'La copia non lascia mai il sito. Se vuoi, la console la chiede da sola ogni settimana.</li>'
                            '<li><strong>Più siti insieme</strong>: nella sezione Siti filtri quelli da aggiornare, li selezioni e premi <strong>Aggiorna i selezionati</strong>; '
-                           'la console li aggiorna pochi alla volta e ti mostra com\'è andata, sito per sito. Allo stesso modo li pulisci o fai la copia di tutti.</li></ul>',
+                           'la console li aggiorna pochi alla volta e ti mostra com\'è andata, sito per sito. Allo stesso modo li pulisci o fai la copia di tutti.</li>'
+                           '<li><strong>Quando vuoi tu</strong>: con la finestra di manutenzione scegli giorni e orari, per esempio solo di notte; fuori dalla finestra i comandi aspettano e partono da soli. '
+                           'Con le etichette lavori su un gruppo di siti alla volta, e note e promemoria ti ricordano cosa fare.</li></ul>',
                            'La console non cambia pagine, contenuti o impostazioni, e non manda file al sito. Ogni versione di plumeCMS è '
                            'firmata: da solo il sito installa soltanto i pacchetti con la firma giusta.')]),
                (55, [immagine('console-sito.webp', 'Hubble: il dettaglio di un sito con i pulsanti Aggiorna ora e Chiedi il rapporto adesso')])],
@@ -969,6 +972,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.62.0', 'Hubble: note, promemoria, gruppi e orari', ['Nella console scrivi note e promemoria per ogni sito, raggruppi i siti con etichette colorate e lavori su un gruppo alla volta, e scegli in quali giorni e a che ora aggiornamenti, pulizie e copie possono partire.']),
     ('2.60.0', 'Hubble: copie dei siti, domini e velocità', ['Dalla console chiedi una copia di uno o di tanti siti, anche ogni settimana, e la copia resta sul sito; sai quando scade il dominio, se un sito rallenta, se le email non partono, chi entra nel pannello da un indirizzo nuovo e come cresce lo spazio in un anno.']),
     ('2.59.0', 'Hubble: quanto pesano i siti e Pulisci', ['La console dei siti dice quanto pesano database e file di ogni sito e quanto spazio si può liberare; con Pulisci fai la pulizia sicura dei siti che scegli, dopo una conferma con lo spazio di ognuno, senza toccare immagini e contenuti.']),
     ('2.58.0', 'Dieci temi per le arti marziali e il sito Dojo', ['Dieci temi pensati per le scuole di arti marziali, dal dojo tradizionale alla palestra di sport da combattimento, e un tipo di sito nuovo all\'installazione: discipline, orario, maestri, lezione di prova, gare ed esami e contatti già pronti.']),
