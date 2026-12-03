@@ -169,6 +169,11 @@ function cron_newsletter(string $da = 'cron'): array {
     } catch (Throwable $e) {
         @file_put_contents(cms_radice() . '/logs/seo.log', date('Y-m-d H:i:s') . ' | ERRORE ' . $e->getMessage() . "\n", FILE_APPEND);
     }
+    // 2.61.0: le misure delle foto, a giri brevi, solo se dal pannello si è chiesto "Prepara le misure di tutte le foto".
+    try {
+        if (!function_exists('foto_misure_giro') && is_file(__DIR__ . '/foto-misure.php')) require_once __DIR__ . '/foto-misure.php';
+        if (function_exists('foto_misure_giro')) { $fm = foto_misure_giro(10.0); if ($fm['fatte'] || $fm['errori']) $righe[] = 'Misure delle foto: ' . $fm['fatte'] . ' foto preparate' . ($fm['errori'] ? ', ' . $fm['errori'] . ' non riuscite' : '') . ($fm['finito'] ? ', finito' : ', ne restano ' . $fm['restano']); }
+    } catch (Throwable $e) { $righe[] = 'ERRORE misure delle foto: ' . $e->getMessage(); }
     // 2.0.0: i passi frequenti dei moduli e degli addon (promemoria delle prenotazioni, email dopo un servizio...).
     foreach (cms_moduli_elenco('cron_spesso') as $x) {
         try {

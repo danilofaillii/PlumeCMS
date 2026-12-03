@@ -964,6 +964,8 @@ function seo_sitemap_tipo(string $tipo): string {
 function seo_registra_404(string $percorso): void {
     try {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || mb_strlen($percorso) > 500) return;
+        // 2.61.0: niente caratteri di controllo né testo non UTF-8 (indirizzi costruiti apposta per sporcare il monitor)
+        if (!mb_check_encoding($percorso, 'UTF-8') || preg_match('/[\x00-\x1F\x7F]/', $percorso)) return;
         // Niente file di sistema e sonde: solo indirizzi che potrebbero essere pagine.
         if (preg_match('~\.(php|env|git|sql|zip|bak|asp|aspx|jsp|cgi|xml|json|txt|ico|png|jpg|jpeg|gif|svg|webp|css|js|map|woff2?|ttf)$~i', $percorso)) return;
         if (preg_match('~^/(wp-admin|wp-login|wp-includes|xmlrpc|\.well-known|cgi-bin|vendor|new/)~', $percorso)) return;
@@ -992,6 +994,87 @@ function seo_404_togli(int $id): void {
 function seo_redirect_elenco(): array {
     sito_schema_aggiorna();
     return db()->query('SELECT * FROM ' . tbl('redirect') . ' ORDER BY id DESC')->fetchAll();
+}
+
+/**
+ * 2.61.0: i percorsi veri del sito (pagine, articoli, home, blog, categorie, tag, glossario) per "Forse cercavi" e per
+ * il controllo delle destinazioni dei redirect. Calcolati una volta per richiesta.
+ */
+function seo_percorsi_sito(): array {
+    static $p = null;
+    if ($p !== null) return $p;
+    $p = [];
+    try {
+        require_once __DIR__ . '/sito-dati.php';
+        require_once __DIR__ . '/sito-mappa.php';
+        foreach (sito_mappa() as $k => $v) $p[(string)$k] = (string)($v['genere'] ?? '');
+        if (defined('SITO_PAGINA_BLOG')) $p[SITO_PAGINA_BLOG] = 'blog';
+    } catch (Throwable $e) { error_log('seo_percorsi_sito: ' . $e->getMessage()); }
+    return $p;
+}
+
+/**
+ * 2.61.0: "Forse cercavi" per un 404. La pagina o l'articolo con l'indirizzo più simile (ultimo pezzo dell'indirizzo, con un
+ * punto in più se il primo pezzo è uguale). Null se niente somiglia abbastanza (meno di metà uguale).
+ */
+function seo_forse_cercavi(string $percorso): ?string {
+    static $cand = null;
+    if ($cand === null) {
+        $cand = [];
+        foreach (seo_percorsi_sito() as $k => $g) {
+            if (str_contains($k, '/page/') || preg_match('~^/\d{4}/~', $k)) continue;
+            $pezzi = array_values(array_filter(explode('/', $k), 'strlen'));
+            $cand[] = [$k, mb_strtolower((string)end($pezzi)), mb_strtolower((string)($pezzi[0] ?? ''))];
+        }
+    }
+    $pezzi = array_values(array_filter(explode('/', mb_strtolower(rawurldecode(strtok($percorso, '?') ?: '/'))), 'strlen'));
+    if (!$pezzi) return null;
+    $ultimo = substr((string)end($pezzi), 0, 120); $primo = (string)$pezzi[0];
+    $meglio = null; $punti = 0.0;
+    foreach ($cand as [$k, $u, $f]) {
+        if ($u === '') continue;
+        $max = max(strlen($ultimo), strlen($u));
+        $v = 1 - levenshtein($ultimo, substr($u, 0, 120)) / $max;
+        if (strlen($ultimo) >= 4 && strlen($u) >= 4 && (str_contains($u, $ultimo) || str_contains($ultimo, $u))) $v = max($v, min(strlen($ultimo), strlen($u)) / $max + 0.15);
+        if ($f === $primo && count($pezzi) > 1) $v += 0.1;
+        if ($v > $punti) { $punti = $v; $meglio = $k; }
+    }
+    return $punti >= 0.5 && $meglio !== null && $meglio !== $percorso ? $meglio : null;
+}
+
+/**
+ * 2.61.0: per ogni redirect esatto e attivo, dove porta davvero. Ritorna id => ['catena' => [percorsi], 'anello' => bool,
+ * 'finale' => percorso, 'manca' => bool (la destinazione finale non è fra le pagine del sito)].
+ */
+function seo_redirect_analisi(array $righe): array {
+    $norma = function (string $p): string {
+        $p = strtok($p, '#') ?: '/';
+        if (!str_contains($p, '?') && !preg_match('~\.[a-z0-9]{2,5}$~i', $p)) $p = $p === '/' ? '/' : '/' . trim($p, '/') . '/';
+        return $p;
+    };
+    $mappa = [];
+    foreach ($righe as $r) if ((int)$r['attivo'] === 1 && $r['confronto'] === 'exact' && (int)$r['codice'] !== 410) $mappa[(string)$r['da']] = (string)$r['a'];
+    $sito = seo_percorsi_sito();
+    $out = [];
+    foreach ($righe as $r) {
+        if ((int)$r['codice'] === 410 || $r['confronto'] !== 'exact') continue;
+        $catena = [(string)$r['da']]; $qui = (string)$r['a']; $anello = false;
+        for ($i = 0; $i < 10; $i++) {
+            if (!str_starts_with($qui, '/') || str_starts_with($qui, '//')) break; // indirizzo esterno: fine
+            $n = $norma($qui);
+            if (in_array($n, $catena, true)) { $anello = true; $catena[] = $n; break; }
+            $catena[] = $n;
+            if (!isset($mappa[$n])) break;
+            $qui = $mappa[$n];
+        }
+        $finale = (string)end($catena);
+        // Le pagine dei moduli e degli addon (negozio, eventi, test...) non stanno nella mappa: non si segnalano.
+        $manca = !$anello && str_starts_with($finale, '/') && !str_starts_with($finale, '//') && !str_contains($finale, '?')
+            && !preg_match('~\.[a-z0-9]{2,5}$~i', $finale) && !isset($sito[$finale])
+            && !preg_match('~^/(admin|api|cerca|feed|uploads|temi|newsletter|modulo|scarica|fai-il-test|crm|hubble|preventivo|area|negozio|vetrina|eventi|prenota|corsi|zone)~', $finale);
+        $out[(int)$r['id']] = ['catena' => $catena, 'anello' => $anello, 'finale' => $finale, 'manca' => $manca];
+    }
+    return $out;
 }
 
 // ------------------------------------------------------------

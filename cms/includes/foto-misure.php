@@ -311,17 +311,21 @@ function foto_misure_giro(float $secondi = 8.0): array {
         $fine = microtime(true) + max(0.5, $secondi);
         @set_time_limit((int)ceil($secondi) + 30);
         $restano = 0;
+        $saltate = array_values(array_filter((array)($g['saltate'] ?? []), 'is_string'));
         foreach (array_keys(foto_misure_candidati()) as $f) {
             if (foto_misure_leggi($f)) continue;
+            $k = substr(md5($f), 0, 12);
+            if (in_array($k, $saltate, true)) continue; // non riuscita in questo giro: non si riprova a ogni pezzo
             if (microtime(true) > $fine) { $restano++; continue; }
             $r = foto_misure_crea($f);
-            if ($r['fatto']) $esito['fatte']++; else $esito['errori']++;
+            if ($r['fatto']) $esito['fatte']++; else { $esito['errori']++; if (count($saltate) < 2000) $saltate[] = $k; }
         }
         $esito['restano'] = $restano;
         $esito['finito'] = $restano === 0;
         $g['fatte'] = (int)($g['fatte'] ?? 0) + $esito['fatte'];
         $g['errori'] = (int)($g['errori'] ?? 0) + $esito['errori'];
-        if ($esito['finito']) $g['attivo'] = 0;
+        $g['saltate'] = $saltate;
+        if ($esito['finito']) { $g['attivo'] = 0; $g['saltate'] = []; }
         save_setting('foto_misure_giro', json_encode($g));
     } finally {
         db()->query('SELECT RELEASE_LOCK(' . db()->quote($blocco) . ')');

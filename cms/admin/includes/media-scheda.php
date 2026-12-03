@@ -66,6 +66,13 @@ require_once __DIR__ . '/admin-header.php';
       <li><span>Dimensioni</span><span><?= $_skInfo['larghezza'] ? (int)$_skInfo['larghezza'] . ' &times; ' . (int)$_skInfo['altezza'] . ' pixel' : 'non lette' ?></span></li>
       <li><span>Peso</span><span><?= h($_skPeso) ?><?= $_skInfo['peso'] > MEDIA_DATI_PESANTE && !$_skVoce['svg'] ? ' (pesante: oltre 500 KB)' : '' ?></span></li>
       <li><span>Formato</span><span><?= h($_skInfo['formato']) ?></span></li>
+      <?php // 2.61.0: le misure create per il srcset
+      if (!function_exists('foto_misure_leggi') && is_file(dirname(__DIR__, 2) . '/includes/foto-misure.php')) require_once dirname(__DIR__, 2) . '/includes/foto-misure.php';
+      $_skUp = rtrim(cms_uploads_url(), '/');
+      $_skMis = function_exists('foto_misure_leggi') && str_starts_with($_skVoce['url'], $_skUp . '/') ? foto_misure_leggi(cms_uploads_dir() . substr($_skVoce['url'], strlen($_skUp))) : null;
+      if (!$_skVoce['svg']): ?>
+      <li><span>Misure create</span><span><?= $_skMis ? ($_skMis['webp'] ? h(implode(', ', $_skMis['webp'])) . ' px' . ($_skMis['avif'] ? ' (anche AVIF)' : '') : 'nessuna: la foto è già piccola') : 'non ancora (Media, Misure create)' ?></span></li>
+      <?php endif; ?>
       <li><span>Caricata</span><span><?= $_skInfo['data'] ? h(date('d/m/Y H:i', $_skInfo['data'])) : '' ?></span></li>
       <li><span>Cartella</span><span><?= h(media_cartelle()[$_skVoce['cartella']] ?? $_skVoce['cartella']) ?><?= $_skVoce['sotto'] !== '' ? ' &middot; ' . h($_skVoce['sotto']) : '' ?></span></li>
       <li><span>Indirizzo</span><span><input type="text" value="<?= h($_skVoce['url']) ?>" readonly aria-label="Indirizzo dell'immagine" data-copia-se-stesso style="width:100%;font-size:.75rem"></span></li>

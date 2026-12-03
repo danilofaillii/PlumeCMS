@@ -853,3 +853,5 @@ hr.ed-divisore-linea{background:var(--bordo)}
 .cerca-niente p a{color:var(--testo);text-decoration:underline;text-underline-offset:3px}
 .cerca-niente ul a{display:inline-block;padding:8px 14px;border:1px solid var(--bordo);border-radius:999px;color:var(--testo);text-decoration:none}
 .cerca-niente ul a:hover{border-color:var(--viola)}
+/* 2.61.0: foto con le misure naturali aggiunte dal server (srcset): l altezza segue la larghezza, come prima */
+:where(img[data-pl-dim]){height:auto}
