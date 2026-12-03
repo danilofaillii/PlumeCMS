@@ -1460,7 +1460,8 @@ in maiuscolo: i temi tranne Palco e Cantiere lo rimettono normale. Due ripari in
 colorano a mano `.ed-piede .ed-copyright` e `.ed-descrizione-sito` (i due widget del piede prendono il grigio del testo,
 illegibile su un piede pieno di colore scuro); Cantiere scrive `.ed-testata .mn{--mn-ind:#ff6a13}` perché `.mn` di
 `sito/assets/tema.css` ridefinisce `--mn-ind` e il Colore del segno del menu, scritto sul contenitore del widget, non arriva
-alla voce attiva. Provati da `prove/prova-temi-nuovi.js` con i dieci nomi come quarto argomento, su un sito col kit Attività.
+alla voce attiva; Accademia e Diploma schiariscono l'oro dove fa da fondo sotto il blu (`.ed-test{--ig-oro:...}`, pulsante del
+Riquadro in evidenza) e dove è testo sul blu (`.igx-domanda-testo`). Provati da `prove/prova-temi-nuovi.js` con i dieci nomi come quarto argomento, su un sito col kit Attività.
 
 I temi della 2.5.0 finiscono il loro `tema.css` con un blocco uguale per tutti ("Leggibilità dei widget"): i colori
 ricavati (`--primario-chiaro`, `--secondario-scuro`, `--su-secondario`, `--errore*`, `--successo*`), il testo dei

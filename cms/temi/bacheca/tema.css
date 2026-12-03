@@ -1,10 +1,10 @@
 /* Bacheca: la parete del laboratorio, con i foglietti appuntati. I colori stanno in stile.json, qui le forme. */
-:root{--r:4px;--vetro:#fff;--vetro-2:#efece4;--velo-1:#ffe873;--velo-2:#b8400b;--velo-3:#2b2b2b;--fx-1:#e2483d;--fx-2:#1f1f1f}
+:root{--r:4px;--vetro:#fff;--vetro-2:#efece4;--velo-1:#ffe873;--velo-2:#9a3409;--velo-3:#2b2b2b;--fx-1:#e2483d;--fx-2:#1f1f1f}
 .hero h1{text-transform:none}
 .top,.ed-testata{background:rgba(246,244,239,.94)}
 /* Il nome del sito e la parte in evidenza dei titoli scritti a pennarello. */
 .marchio b,.hero h1 em,.ed-titolo em,.frase em{font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",var(--f-titolo)}
-.hero h1 em,.ed-titolo em,.frase em{font-style:normal;background:none;color:#b8400b;-webkit-text-fill-color:#b8400b}
+.hero h1 em,.ed-titolo em,.frase em{font-style:normal;background:none;color:#9a3409;-webkit-text-fill-color:#9a3409}
 h1,h2,.sez-titolo{letter-spacing:-.02em}
 .occhiello{color:#1f1f1f;letter-spacing:.12em;font-weight:700}
 .btn{letter-spacing:.02em;text-transform:none;font-size:15px}
@@ -23,7 +23,7 @@ h1,h2,.sez-titolo{letter-spacing:-.02em}
 
 /* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
    un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
-:root{--grad:linear-gradient(100deg,#b8400b,#9a3412);--primario-chiaro:#2b2b2b;--primario-scuro:#141414;--secondario-chiaro:#c4470e;--secondario-scuro:#9a3412;--su-secondario:#ffffff;
+:root{--grad:linear-gradient(100deg,#9a3409,#9a3412);--primario-chiaro:#2b2b2b;--primario-scuro:#141414;--secondario-chiaro:#c4470e;--secondario-scuro:#9a3412;--su-secondario:#ffffff;
   --errore:#b42318;--errore-chiaro:#b42318;--errore-testo:#b42318;--errore-rgb:180,35,24;--successo:#15703d;--successo-chiaro:#15703d;--successo-rgb:21,112,61}
 .btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
 :where(.corpo) a.btn-ciano{color:var(--su-secondario)}
