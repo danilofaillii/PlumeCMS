@@ -9870,8 +9870,10 @@ scadenze; `install/esempi/nginx.txt` lo stesso con `if ($arg_v)`.
 
 | Prova | Esito |
 |---|---|
-| `prove/prova-seo-261.js` (con `seo261-cli.php` e `motori-finto.php`): misure da Media, scheda, srcset, sizes, width e height, preload, foto di prima al byte, senza WebP, telefono e computer, Prepara le misure, niente salti, Caricamento, Apertura, tendina nell'editor, grafo (uno script, niente vuoti, nessun @id rotto, Orari, Eventi, Menu, nodi doppi, dateModified, CollectionPage, briciole figlie, primaryImageOfPage), P5-P8, www, controllo SEO, cache, redirect (contatore, catena, Accorcia, anello, destinazione, Forse cercavi, Usa, 410), motori (indirizzo interno, sito vero, firewall finto, limite), 390 px | 73 su 73 |
-| attacchi, gruppo 76 (`prove/attacchi-seo-261.js`) | 30 su 30 |
+| `prove/prova-seo-261.js` (con `seo261-cli.php` e `motori-finto.php`): misure da Media, scheda, srcset, sizes, width e height, preload, foto di prima al byte, senza WebP, telefono e computer, Prepara le misure, niente salti, Caricamento, Apertura, tendina nell'editor, grafo (uno script, niente vuoti, nessun @id rotto, Orari, Eventi, Menu, nodi doppi, dateModified, CollectionPage, briciole figlie, primaryImageOfPage), P5-P8, www, controllo SEO, cache, redirect (contatore, catena, Accorcia, anello, destinazione, Forse cercavi, Usa, 410), motori (indirizzo interno, sito vero, firewall finto, limite), 390 px | 73 su 73 in radice e in cartella (sito col kit) |
+| attacchi, gruppo 76 (`prove/attacchi-seo-261.js`; se il redattore della batteria non è più dentro ne crea uno suo e lo toglie alla fine) | 31 su 31; batteria intera 1132 su 1132 su un sito appena installato |
+| install, kit Attività, immagini, strumenti SEO, paginazione, proposte, aperture con e senza foto, pulizia col kit | 38, 34 e 44, 58, 71, 92, 237, 364 e 364, 48 (radice e cartella) |
+| aggiornamento da 2.59.0 | 13 su 13, 20 foto su 20 uguali tranne il conto alla rovescia del foglio dei widget, uguali anche dopo il giro delle misure; pacchetto unico su 2.59.0 205 su 205 |
 | peso delle foto, pagina con tre foto grandi | telefono 390 px a 2x: 1315 KB prima, 124 KB dopo; computer 1280 px: 1315 KB prima, 222 KB dopo |
 
 **Non provato**: AVIF (il PHP delle prove non ha `imageavif`: il percorso c'è ma non è stato visto), Imagick, un firewall vero

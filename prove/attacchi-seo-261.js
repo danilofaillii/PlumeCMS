@@ -20,6 +20,19 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   const origine = new URL(BASE).origin;
   cli('pulisci');
 
+  // Il redattore: quello della batteria se e ancora dentro (un gruppo prima puo averlo fatto uscire), altrimenti uno nostro.
+  let rp = null, rctx = null;
+  if (red && red.p) { try { await red.p.goto(ADMIN + '/index.php', { waitUntil: 'networkidle' }); if (!red.p.url().includes('login.php')) rp = red.p; } catch (e) {} }
+  if (!rp) {
+    const tu = await tokenDi(admin.p, ADMIN + '/utenti.php');
+    await post(admin.p, ADMIN + '/utenti.php', form({ _csrf: tu, username: 'sic_red_261', email: 'sic_red_261@esempio.it', display_name: 'Redattore 261', role: 'editor', password: 'Red-Prova-261-Sicura', password2: 'Red-Prova-261-Sicura' }), F);
+    rctx = await browser.newContext(); const q = await rctx.newPage();
+    await q.goto(ADMIN + '/login.php'); await q.fill('#username', 'sic_red_261'); await q.fill('#password', 'Red-Prova-261-Sicura');
+    await Promise.all([q.waitForNavigation().catch(() => {}), q.click('button[type=submit]')]);
+    if (!q.url().includes('login.php')) rp = q;
+  }
+  ok('76: un redattore dentro per le prove dal redattore', !!rp);
+
   // ---------- l'ascoltatore: qualunque chiamata arrivi qui è una breccia ----------
   const PORTA = +(process.env.SIC_MISURE || 9797);
   let arrivi = 0;
@@ -37,9 +50,9 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   r = await post(admin.p, U, form({ azione: 'motori_controlla' }), F);
   ok('76: motori senza gettone CSRF: rifiutato', r.status === 403, r.status);
   const t = await tokenDi(admin.p, U);
-  if (red && red.p) {
-    const tr = await tokenDi(red.p, ADMIN + '/index.php');
-    r = await post(red.p, U, form({ _csrf: tr, azione: 'motori_controlla' }), F);
+  if (rp) {
+    const tr = await tokenDi(rp, ADMIN + '/index.php');
+    r = await post(rp, U, form({ _csrf: tr, azione: 'motori_controlla' }), F);
     ok('76: motori dal redattore: rifiutato (solo l\'amministratore)', r.status === 403 || r.status === 302 || /amministratore|non hai/i.test(r.body), r.status);
   }
   // campi in più che provano a scegliere dove chiamare
@@ -98,11 +111,11 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   ok('76: giro delle misure senza accesso: niente', r.status() !== 200 || !/"stato"/.test(await r.text()), r.status());
   r = await post(admin.p, UM, form({ azione: 'misure_avvia' }), F);
   ok('76: avvio delle misure senza gettone: rifiutato', r.status === 403, r.status);
-  if (red && red.p) {
-    const tr = await tokenDi(red.p, UM);
-    r = await post(red.p, UM, form({ _csrf: tr, azione: 'misure_giro' }), F);
+  if (rp) {
+    const tr = await tokenDi(rp, UM);
+    r = await post(rp, UM, form({ _csrf: tr, azione: 'misure_giro' }), F);
     ok('76: giro delle misure dal redattore: rifiutato', r.status === 403 && !/"stato"/.test(r.body), r.status);
-    r = await post(red.p, UM, form({ _csrf: tr, azione: 'misure_avvia' }), F);
+    r = await post(rp, UM, form({ _csrf: tr, azione: 'misure_avvia' }), F);
     ok('76: avvio delle misure dal redattore: rifiutato', r.status === 403, r.status);
   }
   await xs.close();
@@ -142,5 +155,6 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   cli('sql', "DELETE FROM {p}redirect WHERE da LIKE '/s261-%'");
   cli('setting', 'seo_motori_ultimo', '');
   cli('pulisci');
+  if (rctx) { await rctx.close(); cli('sql', "DELETE FROM {p}users WHERE username = 'sic_red_261'"); }
   srv.close();
 };
