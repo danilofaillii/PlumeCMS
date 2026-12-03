@@ -16,6 +16,7 @@ h1,h2,h3,.sez-titolo{letter-spacing:-.01em}
 .corpo th,.ed-widget th{text-align:left;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#4a5568;border-bottom:2px solid #1d3c78;padding:0 10px 10px}
 .corpo td,.ed-widget td{border-bottom:1px solid #dfe3ea;padding:14px 10px}
 .ed-piede a,.ed-piede .marchio b{color:#fff}
+.ed-piede .ed-copyright,.ed-piede .ed-descrizione-sito{color:#d5ddee}
 
 /* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
    un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */

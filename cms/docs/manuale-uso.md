@@ -160,7 +160,7 @@ scorrere di lato.
 
 ## 2. Il tipo di sito in prova
 
-**A cosa serve.** All'installazione hai scelto un tipo di sito: Vuoto, Personale, Attività, Blog, Portfolio o Su misura. Finché
+**A cosa serve.** All'installazione hai scelto un tipo di sito: Vuoto, Personale, Attività, Blog, Portfolio, Formazione o Su misura. Finché
 non lo dichiari definitivo puoi provarli tutti, con un clic, e vedere quale ti somiglia di più.
 
 ![Il riquadro del tipo di sito, sulla dashboard](immagini/manuale-uso/02-tipo-sito.jpg)
@@ -194,6 +194,39 @@ Apri il sito (Vedi sito) dopo ogni cambio: è il modo più veloce per decidere.
 - *Ho cambiato tipo e una pagina che avevo ritoccato è rimasta quella vecchia.* È voluto: quello che hai cambiato tu
   non si tocca. Se vuoi la pagina del nuovo tipo, cancella la tua e cambia di nuovo tipo.
 
+
+### Il kit Formazione
+
+**A cosa serve.** È il tipo di sito per chi insegna: corsi in aula o online, formatori, docenti, coach. Lo scegli nell'installatore,
+al passo 4, con la carta **Formazione** (la lavagna verde), oppure dopo, da questo riquadro, finché il tipo di sito è in prova.
+
+Prepara sette pagine, già nel menu: **Home** (apertura, i numeri, i tre corsi, le prossime date, le testimonianze e l'invito),
+**Percorsi** (tre listini con il prezzo, i passi e le domande frequenti), **Calendario** (le date dei corsi con il widget Eventi),
+**Chi sono**, **Testimonianze**, **Fai il test** e **Contatti** con il form "Scrivimi"; più due articoli d'esempio. Usa solo i
+widget del pannello: gli addon restano spenti finché non li accendi tu. Sta bene con tutti i temi, e in particolare con i dieci
+temi per chi insegna (capitolo 14).
+
+**Esempio.** Marta tiene corsi di scrittura. Ha scelto Formazione e ora mette le sue date.
+
+1. Apre **Pagine**, poi **Calendario**, e preme **Apri nell'editor visuale**.
+2. Fa clic sul widget **Eventi**: nella colonna a sinistra ci sono le quattro date d'esempio.
+3. Cambia titolo, data e luogo di ognuna con i suoi corsi; le date passate spariscono da sole dal sito.
+4. Preme **Pubblica**. Fa lo stesso con le **Prossime date** della Home e con i prezzi della pagina **Percorsi**.
+
+**La pagina Fai il test.** Nasce sempre ed è un piccolo test da fare da soli: cinque domande scritte nella pagina e due pulsanti,
+verso Contatti e verso Percorsi. Così funziona anche senza addon. Se vuoi un test vero, con le risposte e il risultato:
+
+1. Accendi l'addon **Test e questionari** (Impostazioni > Addon) e costruisci il tuo test (capitolo 40).
+2. Apri la pagina **Fai il test** nell'editor e al posto del testo con le domande metti un **Riquadro in evidenza** che porta al
+   tuo test (il test vero ha un indirizzo suo, `/fai-il-test/<nome del test>/`).
+3. Premi **Pubblica**.
+
+**Checklist**
+
+- [ ] Ho cambiato le date del Calendario e della Home con le mie.
+- [ ] Ho messo i miei prezzi in Percorsi (o li ho tolti).
+- [ ] Ho cambiato le testimonianze d'esempio con quelle vere, o le ho tolte.
+- [ ] Ho deciso cosa fare della pagina Fai il test.
 
 ### Il sito su misura
 
@@ -1434,13 +1467,28 @@ Ogni tema ha una scheda con l'anteprima e quattro pulsanti:
 - **Elimina** lo toglie.
 
 In alto: **Scarica l'aspetto di adesso come tema** salva il tuo stile come tema; **Carica un tema** installa uno zip.
-Undici temi sono già dentro:
+Ventuno temi sono già dentro:
 
 - **Aria** (chiaro e pulito), **Bottega** (caldo, artigiano), **Cosmo** (scuro, con il viola e il ciano);
 - le quattro stagioni: **Estate** (sabbia, corallo e blu del largo), **Inverno** (bianco ghiaccio e blu profondo),
   **Autunno** (scuro, castagna, zucca e ocra), **Primavera** (bianco verdino, rosa pesco e verde foglia);
 - le tinte piene: **Giallo**, **Rosso** e **Verde** (sfondo pieno, testo nero) e **Blu** (sfondo pieno, testo bianco).
   Su tutti e quattro le scritte sono misurate per leggersi bene.
+- dieci temi per chi insegna, fa corsi o accompagna le persone (dalla 2.57.0): **Aula** (la lavagna: verde ardesia, gesso
+  ed evidenziatore giallo), **Palco** (nero e ambra, titoli enormi), **Bussola** (blu notte e oro), **Accademia** (bianco e blu,
+  classico), **Diploma** (bianco e verde petrolio, riquadri come timbri), **Quaderno** (carta a quadretti e inchiostro blu),
+  **Diretta** (studio scuro con il rosso "in onda"), **Cantiere** (cemento, nero e arancione), **Bacheca** (foglietti colorati
+  appesi) e **Respiro** (sabbia e salvia, tanto spazio). Stanno bene con il kit **Formazione** (capitolo 2).
+
+![I dieci temi per chi insegna, sulla home del kit Formazione](immagini/manuale-uso/14-temi-formazione.jpg)
+
+**Esempio.** Marta tiene corsi di scrittura e vuole un sito che sembri un'aula, non un'azienda.
+
+1. Apre **Editor > Temi** e scorre fino ad **Aula**.
+2. Preme **Anteprima**: vede il suo sito con la lavagna verde e i titoli in evidenza gialli.
+3. Prova anche **Quaderno** e **Respiro** con **Anteprima**, e torna ad Aula.
+4. Preme **Usa questo tema** e conferma.
+5. In **Editor > Stile del sito** cambia solo il giallo dell'evidenziatore con il colore del suo logo.
 
 Per costruirne uno tuo c'è il **Manuale dei temi**.
 

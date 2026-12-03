@@ -2,6 +2,35 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.57.0 (3 dicembre 2026) - Dieci temi per chi insegna e il kit Formazione
+
+Richiesta di Danilo: dieci temi nuovi dalle tavole "Temi per formatori" e un kit di partenza per chi fa corsi.
+
+- **Dieci temi nuovi in Editor > Temi**, pensati per formatori, docenti e coach: **Aula** (la lavagna: verde ardesia, gesso,
+  evidenziatore giallo, bordi tratteggiati e la cornice di legno), **Palco** (nero e ambra, titoli enormi in maiuscolo, pulsanti
+  a pillola), **Bussola** (blu notte e oro, titoli sottili con le grazie), **Accademia** (bianco e blu, caratteri classici, tabelle
+  ordinate), **Diploma** (bianco e verde petrolio, riquadri come timbri con il bordo doppio), **Quaderno** (carta a quadretti,
+  inchiostro blu, evidenziatore verde, ombre piene), **Diretta** (studio scuro, rosso "in onda", numeri a spaziatura fissa),
+  **Cantiere** (grigio cemento e nero, arancione solo come fondo e mai come testo sul chiaro, la fascia a strisce), **Bacheca**
+  (foglietti colorati appesi con la puntina, titoli a mano) e **Respiro** (sabbia e salvia, angoli molto tondi, tanto spazio).
+  Con gli undici di prima i temi sono 21. Ogni tema ha colori e caratteri in Stile del sito, header e footer suoi, le infografiche
+  con i suoi colori e il foglio delle forme; nessun carattere scaricato da fuori: Inter e Space Grotesk serviti in casa o i
+  caratteri del computer (Georgia, Garamond, Trebuchet, quelli a spaziatura fissa e, per i titoli a mano, quelli scritti a mano
+  che il computer ha, con il carattere dei titoli come riserva). Contrasto di almeno 4,5 a 1 misurato su sette pagine, come gli
+  otto temi della 2.5.0. Il tema d'esempio Lavagna del manuale dei temi resta com'è.
+- **Il kit Formazione**, la quinta carta del passo 4 dell'installatore (e delle carte della dashboard finché il tipo di sito è
+  in prova): Home (apertura, numeri, i corsi in tre schede, le prossime date con il widget Eventi, testimonianze, invito), Chi
+  sono, Percorsi (tre listini, i passi, le domande), Calendario (il widget Eventi con quattro date d'esempio), Testimonianze
+  (recensioni scritte a mano), Fai il test e Contatti con il form "Scrivimi"; due articoli d'esempio e il menu con le sette
+  pagine. Usa solo widget e sezioni pronte che ci sono già: gli addon restano spenti. Testi d'esempio neutri, senza nomi veri;
+  sta bene con tutti i temi.
+- **Fai il test, la scelta**: la pagina nasce sempre ed è un piccolo test da fare da soli (cinque domande scritte nella pagina
+  e due pulsanti verso Contatti e Percorsi), così funziona anche senza l'addon Test. Chi accende l'addon Test costruisce il suo
+  test (indirizzo `/fai-il-test/<nome>/`, che non si scontra con la pagina `/fai-il-test/`) e nella pagina mette un Riquadro in
+  evidenza verso il test.
+- Manuale d'uso: capitoli 2 (il kit e la scelta su Fai il test) e 14 (i dieci temi, una schermata d'insieme); manuale dei temi;
+  manuale tecnico.
+
 ## 2.56.0 (2 dicembre 2026) - La guida a schede nell'area dei commerciali
 
 Richiesta di Danilo: "Per il crm voglio che crei un manuale a parte fatto solo di infografiche super efficaci che facciano capire

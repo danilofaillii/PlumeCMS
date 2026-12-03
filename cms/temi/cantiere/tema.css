@@ -21,6 +21,9 @@ h1,h2,.sez-titolo,.ed-titolo .ed-t,.marchio b{font-family:"Arial Narrow","Roboto
 .card:hover,.ew-post:hover{border-color:#1c1c1c;box-shadow:6px 6px 0 #ff6a13}
 .ed-piede{border-top:14px solid transparent;border-image:repeating-linear-gradient(-45deg,#ff6a13 0 18px,#1c1c1c 18px 36px) 14}
 .ed-piede a,.ed-piede .marchio b{color:#f1f0ec}
+.ed-piede .ed-copyright,.ed-piede .ed-descrizione-sito{color:#d6d4ce}
+.ed-testata .mn{--mn-ind:#ff6a13}
+.mn-ind-sfondo .mn-attiva>a{color:#1c1c1c}
 
 /* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
    un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
