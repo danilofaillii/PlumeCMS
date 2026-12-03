@@ -124,6 +124,8 @@ switch ($cmd) {
     case 'seo-cfg':
         seo_salva((string)$argv[3], array_replace((array)(seo_cfg()[(string)$argv[3]] ?? []), (array)json_decode((string)$argv[4], true)));
         $esci(['ok' => true, 'ora' => seo_cfg()[(string)$argv[3]] ?? null]);
+    case 'get-setting':
+        $esci(['valore' => (string)get_setting((string)$argv[3], '')]);
     case 'setting':
         save_setting((string)$argv[3], (string)$argv[4]);
         $esci(['ok' => true]);
