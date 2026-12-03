@@ -181,7 +181,7 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 
 ## Stato al 31 ottobre 2026
 
-Fatto: plumeCMS 2.57.0 e 2.58.0 (3 dicembre, 18:08-20:25): **dieci temi per chi insegna e dieci per le arti marziali, con i kit
+Fatto: plumeCMS 2.57.0 e 2.58.0 (3 dicembre, 18:08-20:18): **dieci temi per chi insegna e dieci per le arti marziali, con i kit
 Formazione e Dojo** (Danilo, dalle tavole `https://claude.ai/artifact/XRnWYK3kqoENrM2MP9ny1B` e `https://claude.ai/artifact/BHBRzvNpUTcUhkpQfFP6y7`:
 "metti un agente a produrre i temi per la formazione", poi "procedi" per le arti marziali). Due agenti in parallelo da 0444196: v257
 (agent-aef724e03b850caaa, 18:09-19:36: Aula, Palco, Bussola, Accademia, Diploma, Quaderno, Diretta, Cantiere, Bacheca, Respiro, kit `formazione.php`
