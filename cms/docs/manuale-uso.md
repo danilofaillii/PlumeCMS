@@ -160,7 +160,7 @@ scorrere di lato.
 
 ## 2. Il tipo di sito in prova
 
-**A cosa serve.** All'installazione hai scelto un tipo di sito: Vuoto, Personale, Attività, Blog, Portfolio o Su misura. Finché
+**A cosa serve.** All'installazione hai scelto un tipo di sito: Vuoto, Personale, Attività, Blog, Portfolio, Dojo (dalla 2.58.0, per una scuola di arti marziali) o Su misura. Finché
 non lo dichiari definitivo puoi provarli tutti, con un clic, e vedere quale ti somiglia di più.
 
 ![Il riquadro del tipo di sito, sulla dashboard](immagini/manuale-uso/02-tipo-sito.jpg)
@@ -1434,13 +1434,21 @@ Ogni tema ha una scheda con l'anteprima e quattro pulsanti:
 - **Elimina** lo toglie.
 
 In alto: **Scarica l'aspetto di adesso come tema** salva il tuo stile come tema; **Carica un tema** installa uno zip.
-Undici temi sono già dentro:
+Trentuno temi sono già dentro, fra cui:
 
 - **Aria** (chiaro e pulito), **Bottega** (caldo, artigiano), **Cosmo** (scuro, con il viola e il ciano);
 - le quattro stagioni: **Estate** (sabbia, corallo e blu del largo), **Inverno** (bianco ghiaccio e blu profondo),
   **Autunno** (scuro, castagna, zucca e ocra), **Primavera** (bianco verdino, rosa pesco e verde foglia);
 - le tinte piene: **Giallo**, **Rosso** e **Verde** (sfondo pieno, testo nero) e **Blu** (sfondo pieno, testo bianco).
   Su tutti e quattro le scritte sono misurate per leggersi bene.
+- i dieci per le scuole di arti marziali (dalla 2.58.0): **Tatami** (carta, nero e rosso lacca), **Inchiostro** (carta di
+  riso e un timbro rosso), **Rete** (nero e giallo acido), **Ring** (crema, rosso guantone e oro), **Cintura** (bianco, blu e
+  i colori delle cinture, per i bambini), **Montagna** (ocra e rosso scuro, con le montagne), **Cerchio** (crema e arancio,
+  tutto tondo), **Scudo** (grafite e verde, per l'autodifesa), **Podio** (blu elettrico e giallo, per una squadra
+  agonistica), **Mosaico** (chiaro, con un colore pastello per disciplina). Stanno bene con il tipo di sito **Dojo**
+  (capitolo 2), ma vanno con ogni sito.
+
+![I dieci temi per le arti marziali, sulla home dello stesso sito](immagini/manuale-uso/14-temi-marziali.jpg)
 
 Per costruirne uno tuo c'è il **Manuale dei temi**.
 

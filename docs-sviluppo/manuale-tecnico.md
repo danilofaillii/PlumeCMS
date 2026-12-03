@@ -136,7 +136,8 @@ api/                endpoint pubblici: nl.php (aperture e clic della newsletter,
                     versione.php (l'ultima versione di una serie del download manager, 19.6)
 install/            l'installatore e gli esempi di .htaccess e Nginx
 moduli/             i moduli (vuota nel prodotto)
-temi/               i temi del sito (di partenza: Cosmo, Aria, Bottega, Estate, Inverno, Autunno, Primavera, Giallo, Rosso, Verde, Blu)
+temi/               i temi del sito (di partenza: Cosmo, Aria, Bottega, Estate, Inverno, Autunno, Primavera, Giallo, Rosso, Verde, Blu;
+                    dalla 2.58.0 i dieci delle arti marziali: Tatami, Inchiostro, Rete, Ring, Cintura, Montagna, Cerchio, Scudo, Podio, Mosaico)
 uploads/            le immagini caricate
 logs/               i log
 aggiornamenti/      pacchetti caricati, snapshot, avanzamento, copie/ (le copie del sito, 19.7)
@@ -238,6 +239,7 @@ sezioni, nella forma corta delle sezioni pronte, 9.11, oppure `['pronta' => '<id
 | Attività | Apertura Copertina, numeri, tre servizi con icone, carosello di testimonianze, invito | Blog, Servizi (con prezzi e domande), Chi siamo, Contatti | Home, Servizi, Chi siamo, Blog, Contatti |
 | Blog | Apertura Minimale, griglia degli articoli, chi scrive, invito | Blog, Chi sono, Contatti; due articoli d'esempio in più | Home, Blog, Chi sono, Contatti |
 | Portfolio | Apertura Mosaico, tre lavori, testimonianza, come lavoro, invito | Blog, Lavori (galleria), Chi sono, Contatti | Home, Lavori, Chi sono, Blog, Contatti |
+| Dojo (2.58.0) | Apertura Classica, Numeri, tre discipline (Schede), orario di oggi (Tabella), Invito | Blog, Discipline (Schede, Passi, Domande), Orari (Tabella per giorno), Maestri (Squadra, I valori), Lezione di prova (Elenco e il form dei contatti), Gare ed esami (Eventi), Contatti (tre recapiti, Mappa, Orari di apertura della segreteria) | Home, Discipline, Orari, Maestri, Gare ed esami, Lezione di prova, Contatti |
 
 - Nei testi `{sito}` diventa il nome del sito, `{descrizione}` la descrizione in una riga (o una frase che spiega dove
   scriverla); nelle immagini `{immagine:N}` (1-8) diventa un disegno astratto SVG che `kit_immagini()`
@@ -246,6 +248,12 @@ sezioni, nella forma corta delle sezioni pronte, 9.11, oppure `['pronta' => '<id
 - Ogni pagina ha un solo h1 (l'Apertura, anche in forma di Banner nelle pagine interne).
 - I link si scrivono dalla radice (`/contatti/`): con il CMS in una cartella li porta lì `cms_con_cartella()` (capitolo 5).
 - Un kit rotto o mancante non ferma l'installatore: semplicemente non compare fra le carte.
+- Il kit Dojo (2.58.0, `includes/kit/dojo.php`) usa solo widget del nucleo, nessun addon (all'installazione sono tutti
+  spenti): la lezione di prova è il form dei contatti, con titolo e frase del kit. Le date di Gare ed esami si calcolano
+  quando il kit si costruisce (`+14`, `+35`, `+60` giorni), così escono sempre nel futuro; il widget Eventi toglie da solo
+  quelle passate. L'orario della settimana è una Tabella a tre colonne (giorno, bambini e ragazzi, adulti): con una colonna
+  per giorno a 390 px la pagina scorreva di lato. La carta dell'installatore ha il suo disegnino (`.kit-dojo` in
+  `install/install.css`). `prove/prova-kit.js` conta le carte dai file di `includes/kit/`.
 
 ### 2.4 Il tipo di sito in prova e i primi passi (dalla 1.4.0)
 
@@ -1419,7 +1427,7 @@ Una cartella `temi/<slug>/`:
 | `funzioni.php` | no | filtri ed eventi del tema |
 | `viste/*.php` | no | viste che sostituiscono quelle del CMS (per esempio `404.php`) |
 
-Partono con il prodotto undici temi, nessuno con PHP (solo `tema.json`, `stile.json`, `modelli.json`, `tema.css`, `anteprima.png`, nei temi della 2.5.0 `anteprima.webp` per stare sotto i 2 MB dello zip di aggiornamento):
+Partono con il prodotto trentuno temi (undici fino alla 2.56.0), nessuno con PHP (solo `tema.json`, `stile.json`, `modelli.json`, `tema.css`, `anteprima.png`, nei temi della 2.5.0 `anteprima.webp` per stare sotto i 2 MB dello zip di aggiornamento):
 
 | Tema | Idea |
 |---|---|
@@ -1434,6 +1442,24 @@ Partono con il prodotto undici temi, nessuno con PHP (solo `tema.json`, `stile.j
 | Rosso (2.5.0) | tinta piena: sfondo `rgb(255,0,0)`, testo nero, titoli in maiuscolo, pulsanti bianco e nero, footer nero |
 | Verde (2.5.0) | tinta piena: sfondo `rgb(0,255,0)`, testo nero, titoli a spaziatura fissa, footer nero a lettere verdi |
 | Blu (2.5.0) | tinta piena: sfondo `rgb(0,0,255)`, testo bianco, titoli Georgia, pulsanti gialli, footer bianco |
+| Tatami (2.58.0) | carta `#f4f1e4`, nero, rosso lacca `#b3261e`, verde paglia `#d9d2a6` nel piede, bordi neri spessi, titoli Georgia, un pallino rosso prima del nome |
+| Inchiostro (2.58.0) | carta di riso `#f5f0e3`, nero inchiostro, titoli Georgia sottili, righe sottili, il timbro rosso sopra il piede (un quadrato con doppio filo, senza ideogrammi) |
+| Rete (2.58.0) | nero `#0d0d0d` con la trama a rete (due righe a 45 gradi), giallo acido `#d7ff3a`, titoli stretti in maiuscolo |
+| Ring (2.58.0) | crema `#f6efe0`, testata rosso guantone `#b51e1e`, piede nero a doppia riga, oro `#e8b04b`, titoli stretti in maiuscolo, card con ombra rossa piena |
+| Cintura (2.58.0) | bianco, blu `#1f3a8a`, occhiello a pillola gialla, titoli Verdana, la cintura a sette colori sopra il piede |
+| Montagna (2.58.0) | ocra `#efe4cc`, rosso scuro `#7a2318`, titoli Garamond sottili, il profilo delle montagne sopra il piede (SVG in `data:`) |
+| Cerchio (2.58.0) | crema `#fff4e2`, arancio bruciato `#c2410c`, occhiello a pillola gialla, bordi scuri spessi e tondi, piede a tratteggio |
+| Scudo (2.58.0) | grafite `#1f2422`, verde `#7dd6a8`, angoli di 10-14 px, titoli Inter 800, lo scudo prima del nome (SVG in `data:`) |
+| Podio (2.58.0) | blu elettrico `#1739d6`, bianco, giallo medaglia `#ffe066`, titoli nerissimi in maiuscolo, card blu notte |
+| Mosaico (2.58.0) | chiaro `#f7f7f4`, nero, sei pastelli che si alternano sulle card (`:nth-child(6n+k)`) e sopra il piede |
+
+I dieci temi delle arti marziali (2.58.0, tavole approvate da Danilo) finiscono con lo stesso blocco "Leggibilità" della 2.5.0.
+I caratteri dei disegni (da servizi esterni) sono sostituiti con quelli dell'elenco (Georgia, Garamond, Verdana, Trebuchet MS,
+Inter, Space Grotesk); per i titoli stretti di Rete e Ring e per quelli neri di Podio il `tema.css` mette una pila di sistema
+davanti in `html:root{--f-titolo:...}` (Impact, Arial Black; lo Stile del sito scrive `:root` dopo il foglio del tema), che
+finisce con `var(--g-font-primario)`. I testi sul giallo, sul verde chiaro e sull'arancio della pillola sono scuri. Provati da
+`prove/prova-temi-marziali.js`: controlli sui file (caratteri solo locali, niente caratteri a 4 byte, trattini lunghi o
+ideogrammi, `url()` solo `data:`, anteprima WebP sotto 80 KB) e poi `prova-temi-nuovi.js` sui dieci.
 
 I temi della 2.5.0 finiscono il loro `tema.css` con un blocco uguale per tutti ("Leggibilità dei widget"): i colori
 ricavati (`--primario-chiaro`, `--secondario-scuro`, `--su-secondario`, `--errore*`, `--successo*`), il testo dei
@@ -4344,6 +4370,7 @@ Istruzioni in `prove/LEGGIMI.md`. Le principali:
 | `prova-foto-effetti.js` | sezione Foto di Apertura e Presentazione e interruttore dell'onda, dall'editor al sito |
 | `prova-aggiornamento.js` | aggiornare dal pannello con il pacchetto del prodotto |
 | `prova-kit.js` | (1.3.0) installazione con un kit di partenza, poi ogni pagina del menu al computer e al telefono, in radice e in cartella |
+| `prova-temi-marziali.js` | (2.58.0) i dieci temi delle arti marziali: controlli sui file, poi `prova-temi-nuovi.js` sui dieci (anteprima, attivazione, sette pagine a 1280 e 390 px, contrasto almeno 4,5) |
 | `prova-sezioni.js` | (1.3.0) la linguetta Sezioni dell'editor: clic, trascinamento, modifica, pubblicazione; `/sezioni-pronte/` (`pagina-sezioni.php`) con il contrasto |
 | `prova-copia.js` | (1.3.0) copia del sito: prepara, scarica, ripristina, e gli zip da respingere (`zip-copie-prova.py`) |
 | `prova-versione.js` | (1.3.0) "c'è una versione nuova" con due installazioni e un sito ufficiale finto che si comporta male (`finto-ufficiale.php`) |

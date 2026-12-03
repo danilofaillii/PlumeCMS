@@ -121,7 +121,7 @@ IN_BREVE = {
     'funzionalita': 'plumeCMS ha già dentro editor visuale con 112 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
                     'addon da accendere solo se servono, fra cui prenotazioni, negozio e statistiche senza cookie. La tua AI si collega '
                     'al sito, lavora in bozza e propone: approvi tu. Niente plugin da installare né da tenere aggiornati.',
-    'temi': 'plumeCMS ha undici temi pronti: Cosmo, Aria, Bottega, le quattro stagioni e quattro tinte piene. Un tema cambia colori, '
+    'temi': 'plumeCMS ha trentuno temi pronti: Cosmo, Aria, Bottega, le quattro stagioni, quattro tinte piene e dieci per le scuole di arti marziali. Un tema cambia colori, '
             'caratteri, pulsanti, header e footer, mentre pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
     'documentazione': 'plumeCMS ha due manuali in PDF, gratuiti. Il manuale d\'uso spiega ogni cosa del pannello con esempi veri, '
@@ -197,17 +197,17 @@ def home():
                     {'titolo': 'Scarichi lo zip', 'testo': 'Un file solo, poco più di un megabyte. Dentro c\'è tutto: niente da installare a parte.'},
                     {'titolo': 'Lo carichi sul server', 'testo': 'Nella radice del sito o in una cartella, con il gestore dei file del tuo hosting. Basta un hosting con PHP 8.2 e MySQL.'},
                     {'titolo': 'Apri il browser', 'testo': 'L\'installatore ti fa cinque domande: database, nome del sito, il tuo utente. Due minuti, caffè compreso.'},
-                    {'titolo': 'Scegli il vestito', 'testo': 'Undici temi pronti: Cosmo, Aria, Bottega, le quattro stagioni e quattro tinte piene. Un clic e il sito cambia aspetto. I tuoi testi restano dove sono.'},
+                    {'titolo': 'Scegli il vestito', 'testo': 'Trentuno temi pronti: Cosmo, Aria, Bottega, le quattro stagioni, quattro tinte piene e dieci per le arti marziali. Un clic e il sito cambia aspetto. I tuoi testi restano dove sono.'},
                     {'titolo': 'Scrivi e pubblica', 'testo': 'Trascini sezioni, colonne e widget, guardi l\'anteprima, premi Pubblica. Se sbagli, torni indietro: ogni modifica resta nelle versioni.'}]),
                 pulsanti(('Guarda l\'installatore, passo per passo', '/installazione/#passi', 'filo'), centro=True)]],
               **spazi(48, 72))
     p.sezione([[w('numeri', colonne={'d': 4, 't': 2, 'm': 2}, voci=[{'valore': '5', 'etichetta': 'passi per installarlo'}, {'valore': '112', 'etichetta': 'widget nell\'editor'},
-                                  {'valore': '11', 'etichetta': 'temi pronti da indossare'}, {'valore': '0', 'etichetta': 'plugin da tenere aggiornati'}])]],
+                                  {'valore': '31', 'etichetta': 'temi pronti da indossare'}, {'valore': '0', 'etichetta': 'plugin da tenere aggiornati'}])]],
               **tinta(), **spazi(56, 56))
     # Le armi del viaggio: cosa c'è dentro.
     funzioni = [
         ('pennello', 'Editor visuale', 'Sezioni, colonne e 112 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
-        ('tavolozza', 'Temi', 'Undici temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
+        ('tavolozza', 'Temi', 'Trentuno temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
         ('storia', 'Versioni', 'Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.', '/funzionalita/#editor'),
         ('grafico-su', 'SEO e AEO', 'Sitemap, robots, dati strutturati, llms.txt, IndexNow e Search Console. Per Google e per le intelligenze artificiali.', '/funzionalita/#seo'),
         ('email', 'Newsletter, form e social', 'Iscrizioni con doppia conferma, campagne, automazioni, form e popup. E ogni mattina i post pronti per i social.', '/funzionalita/#newsletter'),
@@ -283,13 +283,14 @@ def funzionalita():
           '<li>Le foto le prendi dai Media e i link dal sito, senza scrivere indirizzi. Le foto del telefono si raddrizzano e si alleggeriscono da sole.</li>'
           '<li>Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.</li></ul>']),
         ('partenza', 'installa-4.webp', 'In cinque minuti hai un sito vero, non una pagina bianca',
-         ['Carichi plumeCMS sul tuo spazio, apri il browser e rispondi a cinque domande. All\'ultima scegli che sito vuoi: personale, attività, blog, portfolio, oppure <strong>su misura</strong>: dici che attività fai, in che città e quali servizi offri, e il sito si compone da solo.',
+         ['Carichi plumeCMS sul tuo spazio, apri il browser e rispondi a cinque domande. All\'ultima scegli che sito vuoi: personale, attività, blog, portfolio, una scuola di arti marziali, oppure <strong>su misura</strong>: dici che attività fai, in che città e quali servizi offri, e il sito si compone da solo.',
           '<ul><li>Home, pagine principali e menu sono già costruiti, con testi d\'esempio che ti dicono cosa scriverci.</li>'
           '<li>Non sei sicuro del tipo di sito? Lo provi, lo cambi, e quando ti convince lo rendi definitivo.</li>'
           '<li>I Primi passi nella dashboard ti dicono cosa manca perché il sito sia pronto, e Controlla il server ti dice se il tuo spazio va bene.</li></ul>']),
         ('aspetto', 'stile.webp', 'Temi e stile: il vestito cambia, i contenuti restano',
-         ['Undici temi pronti, da Cosmo alle quattro stagioni: un clic e il sito cambia aspetto, i tuoi testi restano dove sono.',
-          '<ul><li>Stile del sito: colori, caratteri, logo e pulsanti in un posto solo. Cambi il colore principale e cambia ovunque.</li>'
+         ['Trentuno temi pronti, da Cosmo alle quattro stagioni: un clic e il sito cambia aspetto, i tuoi testi restano dove sono.',
+          '<ul><li>Dieci temi per le scuole di arti marziali, da Tatami a Podio, e il tipo di sito Dojo con discipline, orario, maestri e lezione di prova già pronti.</li>'
+          '<li>Stile del sito: colori, caratteri, logo e pulsanti in un posto solo. Cambi il colore principale e cambia ovunque.</li>'
           '<li>Header, footer e menu li costruisci con lo stesso editor delle pagine.</li>'
           '<li>Vuoi un tema tutto tuo? C\'è il manuale dei temi, con un tema d\'esempio da cui partire.</li></ul>']),
         ('newsletter', 'campagne.webp', 'Newsletter: contatti, campagne e report, a casa tua',
@@ -388,7 +389,24 @@ def temi():
     p.sezione([[titolo('Le tinte piene.', 'Per chi non passa inosservato',
                        'Un colore solo, pieno, dal bordo al bordo. Il testo resta leggibile ovunque: ogni scritta è misurata, almeno 4,5 a 1.', centro=True)]],
               larghezza='stretta', **spazi(48, 16))
-    p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in tinte], **spazi(16, 72))
+    p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in tinte], **spazi(16, 48))
+    # 2.58.0: i dieci temi per le scuole di arti marziali, a righe di cinque (due sezioni: al massimo sei colonne per sezione).
+    marziali = [('tema-tatami.webp', 'Tatami', 'Carta, nero e rosso lacca, bordi spessi come un tatami.'),
+                ('tema-inchiostro.webp', 'Inchiostro', 'Carta di riso, nero inchiostro e un timbro rosso.'),
+                ('tema-rete.webp', 'Rete', 'Nero con la trama di una gabbia e giallo acido.'),
+                ('tema-ring.webp', 'Ring', 'Crema, rosso guantone e oro, come una locandina.'),
+                ('tema-cintura.webp', 'Cintura', 'Bianco, blu e i colori delle cinture, per i bambini.'),
+                ('tema-montagna.webp', 'Montagna', 'Ocra, rosso scuro e il profilo delle montagne.'),
+                ('tema-cerchio.webp', 'Cerchio', 'Crema e arancio, tutto tondo come una roda.'),
+                ('tema-scudo.webp', 'Scudo', 'Grafite e verde calmo, per l\'autodifesa.'),
+                ('tema-podio.webp', 'Podio', 'Blu elettrico e giallo medaglia, per una squadra.'),
+                ('tema-mosaico.webp', 'Mosaico', 'Un colore pastello per ogni disciplina.')]
+    p.sezione([[titolo('Per le scuole di arti marziali.', 'Novità della 2.58.0',
+                       'Dieci temi, dal dojo tradizionale alla palestra di sport da combattimento. Con il tipo di sito Dojo, all\'installazione, '
+                       'trovi già discipline, orario, maestri, lezione di prova, gare ed esami.', centro=True)]],
+              larghezza='stretta', **spazi(48, 16))
+    p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in marziali[:5]], **spazi(16, 16))
+    p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in marziali[5:]], **spazi(16, 72))
     p.sezione([(50, [titolo('Fatti il tuo tema.', 'Per chi disegna',
                              'Un tema è una cartella con qualche file: i colori in un JSON, header e footer, un po\' di CSS. Il PHP è facoltativo.'),
                      ricco('Il manuale dei temi ti accompagna dal foglio bianco al tema attivo, file per file. Alla fine c\'è un tema completo, '
@@ -401,8 +419,8 @@ def temi():
     p.sezione([leggi_anche(('Cosa sa fare plumeCMS', '/funzionalita/'), ('Installalo in 5 minuti', '/installazione/'), ('Scarica plumeCMS', '/scarica/'))],
               larghezza='stretta', **spazi(56, 80))
     return dict(slug='temi', titolo='Temi', struttura=p.albero(),
-                seo_titolo='Temi di plumeCMS: undici pronti e il tuo',
-                seo_descrizione='Undici temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.',
+                seo_titolo='Temi di plumeCMS: trentuno pronti e il tuo',
+                seo_descrizione='Trentuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.',
                 **seo_pagina('temi'))
 
 
@@ -642,7 +660,7 @@ def confronto():
     domande = [
         ('Posso spostare un sito da WordPress a plumeCMS?', 'Non c\'è un\'importazione automatica. Pagine e articoli si ricostruiscono con l\'editor visuale; il kit di partenza dell\'installatore ti dà già home, pagine e menu da riempire.'),
         ('Con plumeCMS servono plugin?', 'No. Quello che di solito chiede un plugin è già dentro, e le funzioni in più (prenotazioni, eventi, negozio, statistiche, area riservata, corsi, AI collegate) sono addon che accendi in Impostazioni > Addon.'),
-        ('Posso usare un tema di WordPress?', 'No: i temi di plumeCMS sono fatti in un altro modo. Ci sono undici temi pronti e il manuale dei temi spiega come costruirne uno tuo.'),
+        ('Posso usare un tema di WordPress?', 'No: i temi di plumeCMS sono fatti in un altro modo. Ci sono trentuno temi pronti e il manuale dei temi spiega come costruirne uno tuo.'),
         ('Quanto costa passare a plumeCMS?', 'plumeCMS è gratuito, con licenza GNU GPL 3. Servono solo un dominio e un hosting con PHP 8.2 e MySQL, come per WordPress.')]
     p.sezione([[titolo('Le domande sul confronto', livello='h2', centro=True),
                 w('faq', voci=[{'domanda': d, 'risposta': r} for d, r in domande], prima_aperta=True)]],
@@ -881,7 +899,8 @@ def editor_json():
 # su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
 USATE = ['console-riepilogo', 'console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
          'tema-cosmo', 'tema-aria', 'tema-bottega',
-         'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu']
+         'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu',
+         'tema-tatami', 'tema-inchiostro', 'tema-rete', 'tema-ring', 'tema-cintura', 'tema-montagna', 'tema-cerchio', 'tema-scudo', 'tema-podio', 'tema-mosaico']
 
 
 def immagini_da_schermate(cartella):
@@ -927,6 +946,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.58.0', 'Dieci temi per le arti marziali e il sito Dojo', ['Dieci temi pensati per le scuole di arti marziali, dal dojo tradizionale alla palestra di sport da combattimento, e un tipo di sito nuovo all\'installazione: discipline, orario, maestri, lezione di prova, gare ed esami e contatti già pronti.']),
     ('2.56.0', 'Una guida a schede per i commerciali', ['Dentro l\'area dei commerciali una guida fatta di schede: per ogni cosa da fare pochi passi con la schermata e il punto da toccare, e un pulsante con il punto di domanda che apre quella giusta.']),
     ('2.55.0', 'Il calendario e cinque aspetti per i commerciali', ['Nell\'area dei commerciali un calendario del mese che distingue gli appuntamenti passati da quelli futuri, con i dettagli del giorno a un tocco, e cinque aspetti grafici: ognuno sceglie il suo, di partenza quello a contrasto.']),
     ('2.54.0', 'Il CRM dei commerciali sul telefono', ['I commerciali gestiscono attività, contatti, trattative e preventivi da un\'area loro fuori dal pannello, pensata per il telefono e da mettere sulla schermata Home come un\'app, con gli stessi dati e le stesse regole del CRM.']),

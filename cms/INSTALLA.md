@@ -12,7 +12,7 @@
    `post_max_size`), che serve per caricare i pacchetti di aggiornamento: se è più basso compare un avviso.
 4. **Compila i tre passi**: database (con il prefisso delle tabelle, di norma `cms_`), sito (nome, descrizione, indirizzo
    rilevato e modificabile, lingua, fuso orario, email) e amministratore (nome utente, email, password di almeno 12 caratteri, non tra le più comuni).
-5. **Scegli che sito vuoi fare e installa.** Vuoto (le pagine di sempre), Personale, Attività, Blog o Portfolio: con un
+5. **Scegli che sito vuoi fare e installa.** Vuoto (le pagine di sempre), Personale, Attività, Blog, Portfolio o Dojo (una scuola di arti marziali): con un
    kit il CMS parte con la home, le pagine principali e il menu già costruiti con l'editor, e testi d'esempio da
    sostituire. L'installatore scrive `includes/config.local.php`, crea le tabelle, l'amministratore e i contenuti di
    partenza: la home nell'editor, le pagine con un form dei contatti, un articolo di benvenuto, header e footer con il
