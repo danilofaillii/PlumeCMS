@@ -170,6 +170,18 @@ function vt_pagina_prodotto(array $p): never {
     if ($p['codice'] !== '') $ld['sku'] = $p['codice'];
     $jsonld = '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
     $descr = mb_substr($p['breve'] !== '' ? $p['breve'] : preg_replace('/\s+/', ' ', $desc), 0, 160);
+    // 2.61.0: il Prodotto nello stesso grafo della pagina, con la sua WebPage, le briciole e il venditore = l'Organizzazione del
+    // sito (il suo @id) quando nelle impostazioni del negozio non c'è un altro nome.
+    if (function_exists('sito_jsonld_script') && function_exists('sito_jsonld_pagina') && function_exists('seo_jsonld_id') && function_exists('sito_jsonld_pulisci')) {
+        unset($ld['@context']);
+        $ld = ['@type' => 'Product', '@id' => $url . '#prodotto'] + $ld;
+        if (!isset($ld['offers']['seller'])) $ld['offers']['seller'] = ['@id' => seo_jsonld_id('servizio')];
+        $briciole = [[(string)$s['nome_negozio'], vt_url_assoluto(vt_base())]];
+        if ($cats) $briciole[] = [(string)$cats[0]['nome'], vt_url_assoluto(vt_base() . '?categoria=' . rawurlencode($cats[0]['slug']))];
+        $briciole[] = [(string)$p['nome'], $url];
+        $jsonld = sito_jsonld_script([sito_jsonld_pagina($url, (string)$p['nome'], $descr, ['mainEntity' => ['@id' => $url . '#prodotto']] + ($foto ? ['primaryImageOfPage' => ['@type' => 'ImageObject', 'url' => $assoluta($foto[0])]] : [])),
+            $ld, sito_jsonld_briciole(array_merge([['Home', '/']], $briciole))]);
+    }
     vt_pagina(200, $p['nome'], $corpo, ['robots' => 'index', 'canonical' => $url, 'descrizione' => $descr,
         'og' => array_filter(['og:title' => $p['nome'], 'og:type' => 'product', 'og:url' => $url, 'og:description' => $descr, 'og:image' => $foto ? $assoluta($foto[0]) : '']) ], $jsonld);
 }

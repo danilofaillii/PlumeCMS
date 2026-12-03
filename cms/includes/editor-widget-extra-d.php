@@ -135,7 +135,10 @@ ewx_registra('orari', 'Orari di apertura', 'orologio', 'Elementi', array_merge([
         . '<ul class="ew-orari-giorni">' . $righe . '</ul>' . ($ferie !== '' ? '<ul class="ew-orari-ferie">' . $ferie . '</ul>' : '') . '</div>';
     if ($v['dati_google'] && $schema && !$ctx['anteprima'] && !$daSede) {
         $ld = ['@context' => 'https://schema.org', '@type' => 'LocalBusiness', 'name' => (string)cms_impostazione('sito_nome', CMS_NOME), 'url' => defined('SITO_URL') ? SITO_URL . '/' : '', 'openingHoursSpecification' => $schema];
-        $out .= '<script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+        // 2.61.0: con l'@id dell'Organizzazione e il segno data-pl-grafo gli orari entrano nel grafo della pagina e si uniscono
+        // all'Organizzazione (sito_jsonld_unisci() in includes/sito-seo.php), invece di una seconda attività a parte.
+        if (function_exists('seo_jsonld_id') && function_exists('sito_jsonld_unisci')) $ld = ['@context' => 'https://schema.org', '@type' => 'LocalBusiness', '@id' => seo_jsonld_id('servizio')] + $ld;
+        $out .= '<script type="application/ld+json"' . (isset($ld['@id']) ? ' data-pl-grafo' : '') . '>' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
     }
     return $out;
 });
@@ -401,12 +404,14 @@ ewx_registra('eventi', 'Eventi', 'calendario', 'Dal sito', [
                 'location' => ['@type' => 'Place', 'name' => trim((string)($x['luogo'] ?? '')) ?: (string)cms_impostazione('sito_nome', CMS_NOME), 'address' => trim((string)($x['luogo'] ?? '')) ?: (string)cms_impostazione('sito_nome', CMS_NOME)]];
             if (trim((string)($x['testo'] ?? '')) !== '') $e['description'] = (string)$x['testo'];
             if (($x['immagine'] ?? '') !== '') $e['image'] = (str_starts_with($x['immagine'], '/') && defined('SITO_URL') ? SITO_URL : '') . $x['immagine'];
+            // 2.61.0: chi organizza è l'Organizzazione del sito (il suo @id), nello stesso grafo della pagina.
+            if (function_exists('seo_jsonld_id')) $e['organizer'] = ['@id' => seo_jsonld_id('servizio')];
             $ld[] = $e;
         }
     }
     $out .= '</ol>';
     if ($v['dati_google'] && $ld && !$ctx['anteprima']) {
-        $out .= '<script type="application/ld+json">' . json_encode(['@context' => 'https://schema.org', '@graph' => $ld], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+        $out .= '<script type="application/ld+json"' . (function_exists('sito_jsonld_unisci') ? ' data-pl-grafo' : '') . '>' . json_encode(['@context' => 'https://schema.org', '@graph' => $ld], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
     }
     return $out;
 });

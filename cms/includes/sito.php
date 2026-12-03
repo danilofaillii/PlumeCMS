@@ -72,6 +72,11 @@ function sito_schema_aggiorna(): array {
         'categories' => [
             'robots' => "VARCHAR(10) NOT NULL DEFAULT ''",
         ],
+        // 2.61.0: quante volte è servito ogni redirect e quando l'ultima (SEO e AEO, Redirect e 404).
+        'redirect' => [
+            'usato'      => 'INT(11) NOT NULL DEFAULT 0',
+            'ultimo_uso' => 'DATETIME DEFAULT NULL',
+        ],
     ];
     // Le colonne dei tipi di contenuto dei moduli (per esempio la tabella di un catalogo).
     $colonne = cms_filtro('schema_colonne', $colonne);

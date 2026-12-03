@@ -149,7 +149,14 @@ function media_carica(?array $f, string $cartella = 'pagine', int $maxMb = 8, st
         elseif ($foto['larghezza']) { $info[0] = $foto['larghezza']; $info[1] = $foto['altezza']; }
     }
     @chmod("$dir/$nome", 0644);
-    return ['url' => MEDIA_RADICE_UPLOADS . '/' . $rel . '/' . $nome, 'larghezza' => $info[0] ?? null, 'altezza' => $info[1] ?? null, 'webp' => !empty($foto['webp'])];
+    // 2.61.0: le misure per ogni schermo (480, 768, 1200, 1600, 2560 dove l'originale lo permette), accanto all'originale.
+    // Non per le email (cartella newsletter): lì va l'originale. Se non riesce, la foto resta com'è ed esce come prima.
+    $misure = [];
+    if ($ext !== 'svg' && is_file(__DIR__ . '/foto-misure.php')) {
+        require_once __DIR__ . '/foto-misure.php';
+        if (function_exists('foto_misure_crea')) { $mr = foto_misure_crea("$dir/$nome"); $misure = $mr['fatto'] ? $mr['webp'] : []; }
+    }
+    return ['url' => MEDIA_RADICE_UPLOADS . '/' . $rel . '/' . $nome, 'larghezza' => $info[0] ?? null, 'altezza' => $info[1] ?? null, 'webp' => !empty($foto['webp']), 'misure' => $misure];
 }
 
 /** Il file contiene codice PHP o uno script? Letto a pezzi, con la coda del pezzo prima (un'apertura spezzata a metà). */
@@ -175,6 +182,8 @@ function media_elimina(string $url): bool {
         if ($u === '' || !str_starts_with($url, rtrim($u, '/') . '/')) continue;
         $p = $d . substr($url, strlen(rtrim($u, '/')));
         if (is_file($p . '.webp') && foto_e_webp_compagna(basename($p) . '.webp')) @unlink($p . '.webp'); // con la sua WebP (1.4.0)
+        // 2.61.0: e con le sue misure (includes/foto-misure.php)
+        if (is_file($p) && is_file(__DIR__ . '/foto-misure.php')) { require_once __DIR__ . '/foto-misure.php'; if (function_exists('foto_misure_togli')) foto_misure_togli($p); }
         return is_file($p) && @unlink($p);
     }
     return false;

@@ -67,11 +67,21 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     if (!function_exists('media_alt_applica') && is_file(dirname(__DIR__) . '/includes/media-alt.php')) require_once dirname(__DIR__) . '/includes/media-alt.php';
     if (function_exists('media_alt_applica')) $html = media_alt_applica($html);
     if (str_contains($html, '{versione:')) { require_once dirname(__DIR__) . '/includes/scaricabili.php'; $html = scaricabili_versioni_nel_testo($html); }
+    // 2.61.0: i dati per Google dei widget (Orari, Eventi, Menu) nello stesso grafo della pagina (includes/sito-seo.php).
+    if (function_exists('sito_jsonld_unisci')) $html = sito_jsonld_unisci($html);
     $html = cms_con_cartella($html);
     // 1.4.0: le foto con la loro WebP accanto si servono in WebP a chi la accetta; la pagina dipende allora da Accept.
     require_once dirname(__DIR__) . '/includes/foto.php';
+    if (is_file(dirname(__DIR__) . '/includes/foto-misure.php')) require_once dirname(__DIR__) . '/includes/foto-misure.php';
     $vary = [];
-    if (foto_impostazioni()['attivo']) { $vary = ['Vary: Accept']; if (foto_browser_webp()) $html = foto_webp_nel_html($html); }
+    if (foto_impostazioni()['attivo']) {
+        $vary = ['Vary: Accept'];
+        // 2.61.0: le misure per ogni schermo (srcset, sizes, width e height) delle foto che le hanno (includes/foto-misure.php).
+        if (function_exists('foto_misure_nel_html')) $html = foto_misure_nel_html($html, foto_browser_webp(), foto_browser_avif());
+        if (foto_browser_webp()) $html = foto_webp_nel_html($html);
+    }
+    // 2.61.0: la prima foto grande della pagina non aspetta (senza lazy, fetchpriority e preload nella testa).
+    if (function_exists('foto_prima_nel_html')) $html = foto_prima_nel_html($html);
     sito_rispondi($codice, 'text/html', $html, $vary);
 }
 
@@ -128,6 +138,17 @@ function cms_origine_o_sito(): string {
 // ------------------------------------------------------------
 
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
+// 2.61.0: una richiesta sull'altro nome dello stesso dominio (www.sito.it quando l'indirizzo del sito è sito.it, o il contrario)
+// va all'indirizzo del sito con un 301: prima rispondeva 200 con il canonical verso l'altro nome (un doppione per i motori).
+// Solo fra le due forme con e senza www: un host diverso (un indirizzo IP, un dominio di prova) non si tocca.
+if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+    $hostQui = strtolower((string)preg_replace('~:\d+$~', '', (string)($_SERVER['HTTP_HOST'] ?? '')));
+    $hostSito = strtolower((string)parse_url(SITO_URL, PHP_URL_HOST));
+    if ($hostQui !== '' && $hostSito !== '' && $hostQui !== $hostSito && ($hostQui === 'www.' . $hostSito || 'www.' . $hostQui === $hostSito)
+        && preg_match('~^/[^\r\n]*$~', $uri)) {
+        sito_vai(cms_origine_o_sito() . $uri);
+    }
+}
 // 2.39.2: le barre doppie (//servizi/, /servizi//) vanno all'indirizzo con le barre singole con un 301. Prima "//servizi/" era
 // letto come un nome di dominio e rispondeva 200 con la home (un doppione), "/servizi//" dava 404.
 $uriPercorso = explode('?', $uri, 2)[0];
@@ -180,7 +201,16 @@ try {
     }
 
     // 3. Redirect
-    if ($r = sito_redirect_per($percorso, $query)) sito_vai($r['a'], $r['codice'] ?: 301);
+    if ($r = sito_redirect_per($percorso, $query)) {
+        // 2.61.0: quante volte è servito ogni redirect e quando l'ultima (SEO e AEO, Redirect e 404).
+        try { db()->prepare('UPDATE ' . tbl('redirect') . ' SET usato = usato + 1, ultimo_uso = NOW() WHERE da = ?')->execute([$r['da']]); } catch (Throwable $e) {}
+        // 2.61.0: 410, pagina tolta per sempre: una pagina che lo dice, senza Location (prima un 410 con un rimando vuoto).
+        if ((int)$r['codice'] === 410) {
+            sito_html(410, ['titolo' => 'Pagina eliminata - ' . SITO_NOME, 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []],
+                vista_cortesia('Pagina eliminata', 'Questa pagina non c\'è più', '<p>La pagina che cerchi è stata tolta per sempre. Dalla pagina iniziale trovi tutto quello che c\'è oggi sul sito.</p>', '<p><a class="btn btn-viola" href="/">Vai alla pagina iniziale</a></p>'));
+        }
+        sito_vai($r['a'], $r['codice'] ?: 301);
+    }
     if ($percorso === '/wp-sitemap.xml') sito_vai('/sitemap.xml');
 
     // 3b. Gli indirizzi dei moduli del sito (conferme, download, pagine di cortesia): il modulo risponde e chiude.
@@ -201,7 +231,8 @@ try {
                 sito_html(200, ['titolo' => 'Email confermata - ' . SITO_NOME] + $cortesia, form_conferma_html($f, $link));
             }
         }
-        sito_html(200, ['titolo' => 'Iscrizione confermata - ' . SITO_NOME] + $cortesia, vista_newsletter_confermata($ok));
+        // 2.61.0 (P6 del controllo del 19 novembre): con un link non valido il titolo della scheda non dice più "Iscrizione confermata".
+        sito_html(200, ['titolo' => ($ok ? 'Iscrizione confermata' : 'Link non valido') . ' - ' . SITO_NOME] + $cortesia, vista_newsletter_confermata($ok));
     }
     if ($percorso === NEWSLETTER_ESCI) {
         // 2.11.0: la pagina di disiscrizione con il questionario dei motivi (includes/newsletter-campagne.php). Prima il
@@ -357,10 +388,15 @@ try {
                 $c['servizio'] += sito_servizi_predefiniti()[$c['percorso']] ?? [];
                 // 2.27.0: mainEntity nella pagina di una sede; 2.28.0: Service, mainEntity e briciole nella pagina per zona (includes/zone.php).
                 $extraZona = function_exists('sito_jsonld_extra_zona') ? sito_jsonld_extra_zona($c) : [];
-                $nodi = [sito_jsonld_pagina($c['percorso'], $c['titolo'], $c['seo']['descrizione'], sito_jsonld_extra_sede($c) + $extraZona)];
+                // 2.61.0: dateModified, l'immagine principale e le briciole (anche con le pagine figlie) per ogni pagina.
+                $extraPagina = function_exists('sito_jsonld_pagina_extra') ? sito_jsonld_pagina_extra($c) : [];
+                $nodi = [sito_jsonld_pagina($c['percorso'], $c['titolo'], $c['seo']['descrizione'], sito_jsonld_extra_sede($c) + $extraZona + $extraPagina)];
                 $nodiZona = function_exists('sito_jsonld_zona') ? sito_jsonld_zona($c) : [];
                 if ($nodiZona) $nodi = array_merge($nodi, $nodiZona);
-                elseif (!empty($c['servizio']['tipo'])) $nodi[] = sito_jsonld_servizio($c);
+                else {
+                    if (!empty($c['servizio']['tipo'])) $nodi[] = sito_jsonld_servizio($c);
+                    if (function_exists('sito_jsonld_briciole_pagina')) $nodi[] = sito_jsonld_briciole_pagina($c);
+                }
                 if (function_exists('seo_schema_applica')) $nodi = seo_schema_applica($nodi, $c); // 2.29.0: Prodotto, How-to, Video scelti nella scheda
                 if (function_exists('media_dati_jsonld')) $nodi = media_dati_jsonld($nodi, $c); // 2.38.0
                 if (!empty($c['editor'])) {
@@ -383,16 +419,24 @@ try {
                     [$corpo, $testa] = vista_pagina_editor($c);
                     unset($GLOBALS['sito_blog_elenco']);
                     if (!$v['per_widget']) $corpo .= function_exists('vista_blog_sotto') ? vista_blog_sotto($v, !str_contains($corpo, '<h1')) : vista_blog($v);
-                    $nodi = [sito_jsonld_pagina($percorso, $nomeBlog, '')];
+                    $nodi = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
                     $faq = array_merge($c['faq'], $c['editor_disegno'][2]);
                     if ($faq && $v['pagina'] === 1) $nodi[] = sito_jsonld_faq(['faq' => $faq] + $c);
                     sito_html(200, $meta, $corpo, sito_jsonld_script($nodi) . $testa, SITO_PAGINA_BLOG);
                 }
-                sito_html(200, $meta, vista_blog($v), sito_jsonld_script([sito_jsonld_pagina($percorso, $nomeBlog, '')]), SITO_PAGINA_BLOG);
+                // 2.61.0: il blog è una CollectionPage con l'elenco degli articoli della pagina (ItemList) e le briciole.
+                $nodiBlog = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
+                sito_html(200, $meta, vista_blog($v), sito_jsonld_script($nodiBlog), SITO_PAGINA_BLOG);
             case 'glossario':
                 sito_html(200, $meta, vista_glossario($v['termini']),
                     sito_jsonld_script([sito_jsonld_pagina('/glossario/', (string)cms_impostazione('glossario_titolo', 'Glossario'), ''), sito_jsonld_glossario($v['termini'])]), '/glossario/');
             case 'archivio':
+                // 2.61.0: categorie e tag come CollectionPage con l'elenco degli articoli (prima nessun dato per Google). Gli archivi
+                // per data restano senza (sempre noindex).
+                if (in_array($v['tassonomia'], ['category', 'tag'], true) && function_exists('sito_jsonld_elenco')) {
+                    $nomeA = (string)$v['nome'] . ($v['pagina'] > 1 ? ' - Pagina ' . (int)$v['pagina'] : '');
+                    sito_html(200, $meta, vista_archivio($v), sito_jsonld_script(sito_jsonld_elenco($percorso, $nomeA, (string)$meta['descrizione'], $v['articoli'], [['Home', '/'], [(string)$v['nome'], (string)$v['base']]])));
+                }
                 sito_html(200, $meta, vista_archivio($v));
             default:
                 // Un genere di un modulo (per esempio "test"): il modulo risponde e chiude.
@@ -407,6 +451,9 @@ try {
     // 4 pagine), page/0/ e i numeri con lo zero davanti rispondono 404 (fino alla 2.39.1 un 301 alla prima pagina: Google lo
     // legge come un doppione, un "soft 404").
     if (preg_match('~^(/.*/)page/1/$~', $percorso, $m) && in_array($mappa[$m[1]]['genere'] ?? '', ['blog', 'archivio', 'glossario'], true)) sito_vai($m[1]);
+    // 2.61.0 (P8 del controllo del 19 novembre): il glossario con "glossario_pagine" ripeteva lo stesso elenco su page/2/ ... page/15/;
+    // ora quelle pagine vanno al glossario con un 301 (i link vecchi funzionano, nessun doppione).
+    if (preg_match('~^/glossario/page/([1-9][0-9]?)/$~', $percorso, $m) && (int)$m[1] <= SITO_PAGINE_GLOSSARIO && isset($mappa['/glossario/'])) sito_vai('/glossario/');
 
     sito_non_trovato();
 } catch (PDOException $e) {

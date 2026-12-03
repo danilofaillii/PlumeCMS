@@ -93,7 +93,8 @@ function sito_mappa(): array {
     // Glossario: archivio unico, ripetuto sulle pagine 2-15 come oggi.
     $termini = array_values(array_filter($attivi, fn($c) => $c['tipo'] === 'glossario'));
     usort($termini, fn($a, $b) => strcoll(mb_strtolower($a['titolo']), mb_strtolower($b['titolo'])));
-    for ($n = 1; $n <= SITO_PAGINE_GLOSSARIO; $n++) $m[sito_paginato('/glossario/', $n)] = ['genere' => 'glossario', 'pagina' => $n, 'termini' => $termini];
+    // 2.61.0 (P8): solo la prima; /glossario/page/N/ va alla prima con un 301 (sito/index.php, passo 7).
+    if (SITO_PAGINE_GLOSSARIO >= 1) $m['/glossario/'] = ['genere' => 'glossario', 'pagina' => 1, 'termini' => $termini];
 
     return $m;
 }

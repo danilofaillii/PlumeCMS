@@ -78,7 +78,9 @@ function extra_sitemap(): string {
  */
 function extra_llms(): string {
     $attivi = array_values(array_filter(sito_contenuti_elenco('llms'), fn($c) => !$c['rediretto']));
-    $indicizzati = array_values(array_filter(extra_articoli('llms'), fn($a) => $a['seo']['robots'] === 'index'));
+    // 2.61.0 (P7): conta anche il robots scelto per tipo in SEO e AEO, come la sitemap.
+    $robots = fn(array $c) => function_exists('seo_robots_effettivo') ? seo_robots_effettivo($c) : $c['seo']['robots'];
+    $indicizzati = array_values(array_filter(extra_articoli('llms'), fn($a) => $robots($a) === 'index'));
     $riga = function ($c) {
         $nota = trim(preg_replace('/\s+/u', ' ', $c['tldr'] ?: $c['seo']['descrizione']));
         return '- [' . $c['titolo'] . '](' . SITO_URL . $c['percorso'] . ')' . ($nota !== '' ? ": $nota" : '');
@@ -88,7 +90,7 @@ function extra_llms(): string {
     $giaServizi = array_flip(array_column($servizi, 'percorso'));
     // Le pagine: pubblicate (mai le bozze, nemmeno in anteprima), indicizzabili, non già fra i servizi. La home per prima,
     // le altre nell'ordine in cui sono nate.
-    $pagine = array_values(array_filter($attivi, fn($c) => $c['tipo'] === 'page' && $c['seo']['robots'] === 'index'
+    $pagine = array_values(array_filter($attivi, fn($c) => $c['tipo'] === 'page' && $robots($c) === 'index'
         && (string)($c['riga']['status'] ?? 'published') === 'published' && !isset($giaServizi[$c['percorso']])));
     usort($pagine, fn($a, $b) => [$a['percorso'] !== '/', (int)($a['riga']['id'] ?? 0)] <=> [$b['percorso'] !== '/', (int)($b['riga']['id'] ?? 0)]);
     // 2.36.0: con più di 50 pagine per zona pubblicate, una riga per servizio invece di migliaia di righe (includes/zone.php).

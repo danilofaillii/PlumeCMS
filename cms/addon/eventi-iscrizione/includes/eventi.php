@@ -456,6 +456,14 @@ function evi_jsonld(array $e): string {
     if (trim((string)$e['descrizione']) !== '') $ld['description'] = mb_substr(trim((string)$e['descrizione']), 0, 500);
     if ($e['foto'] !== '') $ld['image'] = str_starts_with((string)$e['foto'], '/') ? preg_replace('~^(https?://[^/]+).*$~', '$1', cms_url_sito()) . $e['foto'] : (string)$e['foto'];
     if ((int)$e['posti'] > 0) $ld['maximumAttendeeCapacity'] = (int)$e['posti'];
+    // 2.61.0: l'Evento nello stesso grafo della pagina, con la sua WebPage e chi organizza = l'Organizzazione del sito (il suo @id,
+    // non un'altra Organization con lo stesso nome).
+    if (function_exists('sito_jsonld_script') && function_exists('sito_jsonld_pagina') && function_exists('seo_jsonld_id') && function_exists('sito_jsonld_pulisci')) {
+        unset($ld['@context']);
+        $ld = ['@type' => 'Event', '@id' => $ld['url'] . '#evento'] + $ld;
+        $ld['organizer'] = ['@id' => seo_jsonld_id('servizio')];
+        return sito_jsonld_script([sito_jsonld_pagina($ld['url'], (string)$e['titolo'], '', ['mainEntity' => ['@id' => $ld['url'] . '#evento']]), $ld]);
+    }
     return '<script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
 }
 

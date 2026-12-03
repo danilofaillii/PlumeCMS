@@ -855,6 +855,17 @@ function seo_robots_txt(): string {
     return trim($p) !== '' ? str_replace("\r\n", "\n", rtrim($p)) . "\n" : seo_robots_txt_predefinito();
 }
 
+/**
+ * 2.61.0: il robots che vale davvero per un contenuto: quello della scheda, oppure quello scelto per il suo tipo in SEO e AEO,
+ * Indicizzazione (articoli, pagine, tipi dei moduli). La stessa regola della sitemap (dalla 2.39.2), ora anche per llms.txt e
+ * llms-full.txt (P7 del controllo del 19 novembre). La pagina del blog conta solo la sua scheda.
+ */
+function seo_robots_effettivo(array $c): string {
+    if (defined('SITO_PAGINA_BLOG') && ($c['percorso'] ?? '') === SITO_PAGINA_BLOG) return (string)$c['seo']['robots'];
+    if (!function_exists('sito_robots_chiave') || !function_exists('sito_tipo_seo')) return (string)$c['seo']['robots'];
+    return seo_robots_tipo(sito_robots_chiave(sito_tipo_seo($c)), (string)$c['seo']['robots']);
+}
+
 /** llms.txt: quello scritto nel pannello, altrimenti quello calcolato dagli articoli. */
 function seo_llms(): string {
     $p = seo_cfg()['llms']['personale'];
@@ -865,7 +876,7 @@ function seo_llms(): string {
 /** llms-full.txt: l'indice più il testo intero dei pillar e degli articoli indicizzati, in testo semplice. */
 function seo_llms_full(): string {
     $out = [seo_llms(), '', '---', '', '# Testi completi', ''];
-    $articoli = array_values(array_filter(sito_contenuti_elenco('llms'), fn($c) => $c['tipo'] === 'post' && !$c['rediretto'] && $c['seo']['robots'] === 'index'));
+    $articoli = array_values(array_filter(sito_contenuti_elenco('llms'), fn($c) => $c['tipo'] === 'post' && !$c['rediretto'] && seo_robots_effettivo($c) === 'index'));
     usort($articoli, fn($a, $b) => ($b['pillar'] <=> $a['pillar']) ?: strcmp($b['data'], $a['data']));
     foreach ($articoli as $c) {
         $html = sito_html_contenuto($c);
@@ -1000,7 +1011,8 @@ function seo_jsonld_fissi(): array {
     }
     if (!empty($s['organization'])) {
         $org = ['@type' => preg_match('/^[A-Za-z]+$/', $o['tipo']) ? $o['tipo'] : 'ProfessionalService', '@id' => $id['servizio'], 'name' => $o['nome'], 'url' => SITO_URL . '/',
-            'logo' => ['@type' => 'ImageObject', '@id' => SITO_URL . '/#logo', 'url' => $o['logo']],
+            // 2.61.0: il logo solo se c'è l'indirizzo (prima un ImageObject senza url)
+            'logo' => trim((string)$o['logo']) !== '' ? ['@type' => 'ImageObject', '@id' => SITO_URL . '/#logo', 'url' => $o['logo']] : null,
             'image' => $o['immagine'], 'founder' => ['@id' => $id['persona']],
             'areaServed' => ['@type' => 'Country', 'name' => $o['area']], 'availableLanguage' => $o['lingua'], 'serviceType' => $o['servizio']];
         if ($o['descrizione'] !== '') $org['description'] = $o['descrizione'];
@@ -1038,7 +1050,8 @@ function seo_jsonld_filtra(array $nodi): array {
         if ($t === 'BlogPosting' && empty($s['article'])) continue;
         if ($t === 'FAQPage' && empty($s['faq'])) continue;
         if ($t === 'BreadcrumbList' && empty($s['breadcrumb'])) continue;
-        if ($t === 'WebPage' && !empty($s['speakable'])) $n['speakable'] = ['@type' => 'SpeakableSpecification', 'cssSelector' => ['.tldr', 'h1']];
+        // 2.61.0: il riquadro "In breve" si chiama .in-breve (sito/viste.php): fino alla 2.60.0 il selettore era .tldr, che non c'è.
+        if (in_array($t, ['WebPage', 'CollectionPage'], true) && !empty($s['speakable'])) $n['speakable'] = ['@type' => 'SpeakableSpecification', 'cssSelector' => ['h1', '.in-breve']];
         $out[] = $n;
     }
     return $out;
@@ -1073,19 +1086,28 @@ function seo_jsonld_di(string $percorso): array {
                 $c['servizio'] += sito_servizi_predefiniti()[$c['percorso']] ?? [];
                 // 2.27.0: mainEntity nella pagina di una sede; 2.28.0: Service, mainEntity e briciole nella pagina per zona (includes/zone.php).
                 $extraZona = function_exists('sito_jsonld_extra_zona') ? sito_jsonld_extra_zona($c) : [];
-                $nodi = [sito_jsonld_pagina($c['percorso'], $c['titolo'], $c['seo']['descrizione'], sito_jsonld_extra_sede($c) + $extraZona)];
+                $nodi = [sito_jsonld_pagina($c['percorso'], $c['titolo'], $c['seo']['descrizione'], sito_jsonld_extra_sede($c) + $extraZona + sito_jsonld_pagina_extra($c))];
                 $nodiZona = function_exists('sito_jsonld_zona') ? sito_jsonld_zona($c) : [];
                 if ($nodiZona) $nodi = array_merge($nodi, $nodiZona);
-                elseif (!empty($c['servizio']['tipo'])) $nodi[] = sito_jsonld_servizio($c);
+                else {
+                    if (!empty($c['servizio']['tipo'])) $nodi[] = sito_jsonld_servizio($c);
+                    $nodi[] = sito_jsonld_briciole_pagina($c); // 2.61.0: anche con le pagine figlie
+                }
                 $nodi = seo_schema_applica($nodi, $c); // 2.29.0: Prodotto, How-to, Video scelti nella scheda
                 if (function_exists('media_dati_jsonld')) $nodi = media_dati_jsonld($nodi, $c); // 2.38.0
                 if ($c['faq']) $nodi[] = sito_jsonld_faq($c);
             }
             break;
+        case 'blog':
+            $nodi = sito_jsonld_elenco($percorso, (string)cms_impostazione('blog_nome', 'Blog'), '', (array)($v['articoli'] ?? []), [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]);
+            break;
+        case 'archivio':
+            $nodi = sito_jsonld_elenco($percorso, (string)$v['nome'], '', (array)($v['articoli'] ?? []), [['Home', '/'], [(string)$v['nome'], (string)$v['base']]]);
+            break;
         default:
             $nodi = [sito_jsonld_pagina($percorso, $v['nome'] ?? $v['titolo'] ?? '', '')];
     }
-    return ['@context' => 'https://schema.org', '@graph' => array_merge(sito_jsonld_fissi(), seo_jsonld_filtra($nodi))];
+    return ['@context' => 'https://schema.org', '@graph' => array_values(sito_jsonld_pulisci(array_merge(sito_jsonld_fissi(), seo_jsonld_filtra($nodi))))];
 }
 
 // ------------------------------------------------------------

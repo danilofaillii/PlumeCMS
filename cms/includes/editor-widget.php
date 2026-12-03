@@ -186,6 +186,9 @@ function editor_definizioni(): array {
             ec('didascalia', 'testo', 'Didascalia', ''),
             ec('didascalia_libreria', 'interruttore', 'Mostra la didascalia della libreria', false, 'contenuto', ['aiuto' => 'Se la didascalia qui sopra è vuota, esce quella scritta nella scheda della foto, in Media.']),
             ec('link', 'link', 'Link', ['url' => '', 'nuova' => false]),
+            // 2.61.0: la prima foto grande non aspetta (includes/foto-misure.php, foto_prima_nel_html()).
+            ec('caricamento', 'scelta', 'Caricamento', 'auto', 'contenuto', ['opzioni' => ['auto' => 'Automatico', 'subito' => 'Subito', 'quando_serve' => 'Quando serve'],
+                'aiuto' => 'Automatico: se è la prima immagine della pagina arriva subito, altrimenti quando ci si avvicina scorrendo. Subito: per la foto grande in cima. Quando serve: per le foto più in basso.']),
             ec('larghezza', 'numero', 'Larghezza (%)', ['d' => 100], 'stile', ['sezione' => 'Immagine', 'min' => 5, 'max' => 100, 'responsive' => true]),
             es_mis('larghezza_max', 'Larghezza massima', ' img', 'Immagine', 'max-width', [], ['px', '%', 'vw'], ['intervalli' => ['px' => [0, 2000, 1]]]),
             es_mis('altezza', 'Altezza', ' img', 'Immagine', 'height', [], ['px', 'vh'], ['intervalli' => ['px' => [0, 1200, 1]]]),
@@ -637,7 +640,10 @@ function editor_disegna_widget(string $tipo, array $v): string {
             return '<div class="ed-testo corpo">' . editor_ricco_pulito((string)$v['contenuto']) . '</div>';
         case 'immagine':
             if ($v['immagine'] === '') return '<div class="ed-vuoto">Scegli un\'immagine</div>';
-            $img = '<img src="' . h($v['immagine']) . '" alt="' . h($v['alt']) . '" loading="lazy">';
+            // 2.61.0: Caricamento. Automatico: lazy con il segno data-pl-carica, che sito_html() toglie e, se è la prima immagine
+            // della pagina, cambia in fetchpriority="high" (foto_prima_nel_html). Subito: senza lazy. Quando serve: lazy come prima.
+            $carica = (string)($v['caricamento'] ?? 'auto');
+            $img = '<img src="' . h($v['immagine']) . '" alt="' . h($v['alt']) . '"' . ($carica === 'subito' ? ' fetchpriority="high"' : ' loading="lazy"' . ($carica === 'quando_serve' ? '' : ' data-pl-carica="auto"')) . '>';
             $u = editor_link_sicuro((string)($v['link']['url'] ?? ''));
             if ($u !== '') $img = '<a href="' . h($u) . '"' . editor_attr_link($v['link']) . '>' . $img . '</a>';
             // 2.38.0: con l'interruttore acceso e la didascalia vuota, quella della libreria (includes/media-dati.php).
