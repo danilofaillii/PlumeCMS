@@ -1257,7 +1257,7 @@ function pulizia_sicura_esegui(string $chi = 'Hubble'): array {
     foreach ($res['voci'] as $id => $r) {
         $voci[] = ['id' => $id, 'byte' => (int)$r['byte'], 'n' => (int)($r['righe'] ?: $r['n'])];
         $errori += count($r['errori']);
-        if ((int)$r['byte'] > 0 || (int)$r['n'] > 0) $pezzi[] = mb_strtolower(PULIZIA_SICURA_NOMI[$id] ?? $id) . ' ' . pulizia_peso((int)$r['byte']);
+        if ((int)$r['byte'] > 0) $pezzi[] = mb_strtolower(PULIZIA_SICURA_NOMI[$id] ?? $id) . ' ' . pulizia_peso((int)$r['byte']);
     }
     $testo = 'liberati ' . pulizia_peso((int)$res['byte']) . ($pezzi ? ' (' . implode(', ', $pezzi) . ')' : ': niente da togliere')
         . ($errori ? '; ' . $errori . ($errori === 1 ? ' voce non riuscita' : ' voci non riuscite') . ', il dettaglio è nel log del sito' : '');
