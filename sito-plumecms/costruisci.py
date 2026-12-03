@@ -121,7 +121,7 @@ IN_BREVE = {
     'funzionalita': 'plumeCMS ha già dentro editor visuale con 112 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
                     'addon da accendere solo se servono, fra cui prenotazioni, negozio e statistiche senza cookie. La tua AI si collega '
                     'al sito, lavora in bozza e propone: approvi tu. Niente plugin da installare né da tenere aggiornati.',
-    'temi': 'plumeCMS ha undici temi pronti: Cosmo, Aria, Bottega, le quattro stagioni e quattro tinte piene. Un tema cambia colori, '
+    'temi': 'plumeCMS ha ventuno temi pronti: Cosmo, Aria, Bottega, le quattro stagioni, quattro tinte piene e dieci temi per chi insegna. Un tema cambia colori, '
             'caratteri, pulsanti, header e footer, mentre pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
     'documentazione': 'plumeCMS ha due manuali in PDF, gratuiti. Il manuale d\'uso spiega ogni cosa del pannello con esempi veri, '
@@ -197,7 +197,7 @@ def home():
                     {'titolo': 'Scarichi lo zip', 'testo': 'Un file solo, poco più di un megabyte. Dentro c\'è tutto: niente da installare a parte.'},
                     {'titolo': 'Lo carichi sul server', 'testo': 'Nella radice del sito o in una cartella, con il gestore dei file del tuo hosting. Basta un hosting con PHP 8.2 e MySQL.'},
                     {'titolo': 'Apri il browser', 'testo': 'L\'installatore ti fa cinque domande: database, nome del sito, il tuo utente. Due minuti, caffè compreso.'},
-                    {'titolo': 'Scegli il vestito', 'testo': 'Undici temi pronti: Cosmo, Aria, Bottega, le quattro stagioni e quattro tinte piene. Un clic e il sito cambia aspetto. I tuoi testi restano dove sono.'},
+                    {'titolo': 'Scegli il vestito', 'testo': 'Ventuno temi pronti: Cosmo, Aria, Bottega, le quattro stagioni, quattro tinte piene e dieci temi per chi insegna. Un clic e il sito cambia aspetto. I tuoi testi restano dove sono.'},
                     {'titolo': 'Scrivi e pubblica', 'testo': 'Trascini sezioni, colonne e widget, guardi l\'anteprima, premi Pubblica. Se sbagli, torni indietro: ogni modifica resta nelle versioni.'}]),
                 pulsanti(('Guarda l\'installatore, passo per passo', '/installazione/#passi', 'filo'), centro=True)]],
               **spazi(48, 72))
@@ -207,7 +207,7 @@ def home():
     # Le armi del viaggio: cosa c'è dentro.
     funzioni = [
         ('pennello', 'Editor visuale', 'Sezioni, colonne e 112 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
-        ('tavolozza', 'Temi', 'Undici temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
+        ('tavolozza', 'Temi', 'Ventuno temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
         ('storia', 'Versioni', 'Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.', '/funzionalita/#editor'),
         ('grafico-su', 'SEO e AEO', 'Sitemap, robots, dati strutturati, llms.txt, IndexNow e Search Console. Per Google e per le intelligenze artificiali.', '/funzionalita/#seo'),
         ('email', 'Newsletter, form e social', 'Iscrizioni con doppia conferma, campagne, automazioni, form e popup. E ogni mattina i post pronti per i social.', '/funzionalita/#newsletter'),
@@ -283,14 +283,15 @@ def funzionalita():
           '<li>Le foto le prendi dai Media e i link dal sito, senza scrivere indirizzi. Le foto del telefono si raddrizzano e si alleggeriscono da sole.</li>'
           '<li>Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.</li></ul>']),
         ('partenza', 'installa-4.webp', 'In cinque minuti hai un sito vero, non una pagina bianca',
-         ['Carichi plumeCMS sul tuo spazio, apri il browser e rispondi a cinque domande. All\'ultima scegli che sito vuoi: personale, attività, blog, portfolio, oppure <strong>su misura</strong>: dici che attività fai, in che città e quali servizi offri, e il sito si compone da solo.',
+         ['Carichi plumeCMS sul tuo spazio, apri il browser e rispondi a cinque domande. All\'ultima scegli che sito vuoi: personale, attività, blog, portfolio, formazione, oppure <strong>su misura</strong>: dici che attività fai, in che città e quali servizi offri, e il sito si compone da solo.',
           '<ul><li>Home, pagine principali e menu sono già costruiti, con testi d\'esempio che ti dicono cosa scriverci.</li>'
           '<li>Non sei sicuro del tipo di sito? Lo provi, lo cambi, e quando ti convince lo rendi definitivo.</li>'
           '<li>I Primi passi nella dashboard ti dicono cosa manca perché il sito sia pronto, e Controlla il server ti dice se il tuo spazio va bene.</li></ul>']),
         ('aspetto', 'stile.webp', 'Temi e stile: il vestito cambia, i contenuti restano',
-         ['Undici temi pronti, da Cosmo alle quattro stagioni: un clic e il sito cambia aspetto, i tuoi testi restano dove sono.',
+         ['Ventuno temi pronti, da Cosmo alle quattro stagioni: un clic e il sito cambia aspetto, i tuoi testi restano dove sono.',
           '<ul><li>Stile del sito: colori, caratteri, logo e pulsanti in un posto solo. Cambi il colore principale e cambia ovunque.</li>'
           '<li>Header, footer e menu li costruisci con lo stesso editor delle pagine.</li>'
+          '<li>Dieci temi per chi insegna, dalla lavagna di Aula ai foglietti di Bacheca, e un sito per i corsi già pronto all\'installazione.</li>'
           '<li>Vuoi un tema tutto tuo? C\'è il manuale dei temi, con un tema d\'esempio da cui partire.</li></ul>']),
         ('newsletter', 'campagne.webp', 'Newsletter: contatti, campagne e report, a casa tua',
          ['I contatti stanno nel tuo database, non in quello di qualcun altro. Ognuno ha la sua scheda, con la storia di quello che ha ricevuto, aperto e cliccato.',
@@ -388,7 +389,22 @@ def temi():
     p.sezione([[titolo('Le tinte piene.', 'Per chi non passa inosservato',
                        'Un colore solo, pieno, dal bordo al bordo. Il testo resta leggibile ovunque: ogni scritta è misurata, almeno 4,5 a 1.', centro=True)]],
               larghezza='stretta', **spazi(48, 16))
-    p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in tinte], **spazi(16, 72))
+    p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in tinte], **spazi(16, 48))
+    formatori = [('tema-aula.webp', 'Aula', 'La lavagna: verde ardesia, gesso e l\'evidenziatore giallo sui titoli.'),
+                 ('tema-palco.webp', 'Palco', 'Nero e ambra, titoli enormi, pulsanti a pillola. Per chi parla in pubblico.'),
+                 ('tema-bussola.webp', 'Bussola', 'Blu notte e oro, titoli sottili con le grazie. Per chi accompagna.'),
+                 ('tema-accademia.webp', 'Accademia', 'Bianco e blu, caratteri classici, tabelle ordinate.'),
+                 ('tema-diploma.webp', 'Diploma', 'Bianco e verde petrolio, riquadri come timbri con il bordo doppio.'),
+                 ('tema-quaderno.webp', 'Quaderno', 'Carta a quadretti, inchiostro blu, evidenziatore verde.'),
+                 ('tema-diretta.webp', 'Diretta', 'Studio scuro e il rosso "in onda". Per chi insegna online.'),
+                 ('tema-cantiere.webp', 'Cantiere', 'Cemento, nero e la fascia a strisce arancioni. Per i corsi pratici.'),
+                 ('tema-bacheca.webp', 'Bacheca', 'Foglietti colorati appesi con la puntina, titoli a mano.'),
+                 ('tema-respiro.webp', 'Respiro', 'Sabbia e salvia, angoli tondi e tanto spazio. Per chi fa stare bene.')]
+    p.sezione([[titolo('Dieci temi per chi insegna.', 'Novità della 2.57.0',
+                       'Per formatori, docenti e coach. Stanno bene con il sito Formazione, che si sceglie all\'installazione.', centro=True)]],
+              larghezza='stretta', **spazi(48, 16))
+    for i, riga in enumerate((formatori[:5], formatori[5:])):
+        p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in riga], **spazi(16, 72 if i else 24))
     p.sezione([(50, [titolo('Fatti il tuo tema.', 'Per chi disegna',
                              'Un tema è una cartella con qualche file: i colori in un JSON, header e footer, un po\' di CSS. Il PHP è facoltativo.'),
                      ricco('Il manuale dei temi ti accompagna dal foglio bianco al tema attivo, file per file. Alla fine c\'è un tema completo, '
@@ -401,8 +417,8 @@ def temi():
     p.sezione([leggi_anche(('Cosa sa fare plumeCMS', '/funzionalita/'), ('Installalo in 5 minuti', '/installazione/'), ('Scarica plumeCMS', '/scarica/'))],
               larghezza='stretta', **spazi(56, 80))
     return dict(slug='temi', titolo='Temi', struttura=p.albero(),
-                seo_titolo='Temi di plumeCMS: undici pronti e il tuo',
-                seo_descrizione='Undici temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.',
+                seo_titolo='Temi di plumeCMS: ventuno pronti e il tuo',
+                seo_descrizione='Ventuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.',
                 **seo_pagina('temi'))
 
 
@@ -622,7 +638,7 @@ def confronto():
              {'celle': 'Statistiche | Addon senza cookie | Con un plugin o un servizio esterno'},
              {'celle': 'La tua AI collegata | Addon AI collegate: scrive in bozza e propone, approvi tu | Con un adattatore da installare e configurare'},
              {'celle': 'Aggiornamenti | Dal pannello, con la copia di sicurezza prima e il ripristino se qualcosa va storto | Dal pannello; sistema, temi e plugin si aggiornano ognuno per conto suo'},
-             {'celle': 'Temi ed estensioni | 11 temi pronti e 11 addon | Migliaia di temi e decine di migliaia di plugin'},
+             {'celle': 'Temi ed estensioni | 21 temi pronti e 11 addon | Migliaia di temi e decine di migliaia di plugin'},
              {'celle': 'Comunità | Un progetto nuovo, nato in Italia nel 2026 | Una comunità in tutto il mondo e tantissimi professionisti'},
              {'celle': 'Lingua | Pannello e manuali in italiano | Tradotto in molte lingue, italiano compreso'}]
     p.sezione([[titolo('Cosa trovi, appena installato', livello='h2', centro=True), w('tabella', intestazione=True, righe=righe)]],
@@ -642,7 +658,7 @@ def confronto():
     domande = [
         ('Posso spostare un sito da WordPress a plumeCMS?', 'Non c\'è un\'importazione automatica. Pagine e articoli si ricostruiscono con l\'editor visuale; il kit di partenza dell\'installatore ti dà già home, pagine e menu da riempire.'),
         ('Con plumeCMS servono plugin?', 'No. Quello che di solito chiede un plugin è già dentro, e le funzioni in più (prenotazioni, eventi, negozio, statistiche, area riservata, corsi, AI collegate) sono addon che accendi in Impostazioni > Addon.'),
-        ('Posso usare un tema di WordPress?', 'No: i temi di plumeCMS sono fatti in un altro modo. Ci sono undici temi pronti e il manuale dei temi spiega come costruirne uno tuo.'),
+        ('Posso usare un tema di WordPress?', 'No: i temi di plumeCMS sono fatti in un altro modo. Ci sono ventuno temi pronti e il manuale dei temi spiega come costruirne uno tuo.'),
         ('Quanto costa passare a plumeCMS?', 'plumeCMS è gratuito, con licenza GNU GPL 3. Servono solo un dominio e un hosting con PHP 8.2 e MySQL, come per WordPress.')]
     p.sezione([[titolo('Le domande sul confronto', livello='h2', centro=True),
                 w('faq', voci=[{'domanda': d, 'risposta': r} for d, r in domande], prima_aperta=True)]],
@@ -881,7 +897,8 @@ def editor_json():
 # su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
 USATE = ['console-riepilogo', 'console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
          'tema-cosmo', 'tema-aria', 'tema-bottega',
-         'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu']
+         'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu',
+         'tema-aula', 'tema-palco', 'tema-bussola', 'tema-accademia', 'tema-diploma', 'tema-quaderno', 'tema-diretta', 'tema-cantiere', 'tema-bacheca', 'tema-respiro']
 
 
 def immagini_da_schermate(cartella):
@@ -927,6 +944,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.57.0', 'Dieci temi per chi insegna e il sito dei corsi', ['Dieci temi nuovi per formatori, docenti e coach, dalla lavagna ai foglietti appesi, e all\'installazione un sito per i corsi già pronto, con percorsi, calendario, testimonianze e un test di partenza.']),
     ('2.56.0', 'Una guida a schede per i commerciali', ['Dentro l\'area dei commerciali una guida fatta di schede: per ogni cosa da fare pochi passi con la schermata e il punto da toccare, e un pulsante con il punto di domanda che apre quella giusta.']),
     ('2.55.0', 'Il calendario e cinque aspetti per i commerciali', ['Nell\'area dei commerciali un calendario del mese che distingue gli appuntamenti passati da quelli futuri, con i dettagli del giorno a un tocco, e cinque aspetti grafici: ognuno sceglie il suo, di partenza quello a contrasto.']),
     ('2.54.0', 'Il CRM dei commerciali sul telefono', ['I commerciali gestiscono attività, contatti, trattative e preventivi da un\'area loro fuori dal pannello, pensata per il telefono e da mettere sulla schermata Home come un\'app, con gli stessi dati e le stesse regole del CRM.']),

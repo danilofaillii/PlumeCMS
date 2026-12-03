@@ -280,13 +280,16 @@ async function contrastoParole(pg) {
     // 2.51.0: con sei novità mostrate la 2.46.0 esce dall'elenco dalla 2.51.0; al suo posto il CRM senza doppioni.
     // 2.56.0: con sei novità mostrate la 2.51.0 esce dall'elenco dalla 2.56.0.
     if ((([a, b]) => a === 2 && b >= 51 && b < 56)(V.split('.').map(Number))) ok('Scarica (2.51.0): fra le novità il CRM senza doppioni', r && r.voci.some(x => /^2\.51\.0: Il CRM senza doppioni/.test(x)), r && r.voci);
-    if ((([a, b]) => a > 2 || (a === 2 && b >= 52))(V.split('.').map(Number))) ok('Scarica (2.52.0): fra le novità chi è sul sito e i preventivi accettati online', r && r.voci.some(x => /^2\.52\.0: Chi è sul sito e preventivi accettati online/.test(x)), r && r.voci);
+    // 2.57.0: con sei novità mostrate la 2.52.0 esce dall'elenco dalla 2.57.0.
+    if ((([a, b]) => a === 2 && b >= 52 && b < 57)(V.split('.').map(Number))) ok('Scarica (2.52.0): fra le novità chi è sul sito e i preventivi accettati online', r && r.voci.some(x => /^2\.52\.0: Chi è sul sito e preventivi accettati online/.test(x)), r && r.voci);
     // 2.54.0: la riga dell'area dei commerciali sul telefono.
     if ((([a, b]) => a === 2 && b >= 54 && b < 60)(V.split('.').map(Number))) ok('Scarica (2.54.0): fra le novità il CRM dei commerciali sul telefono', r && r.voci.some(x => /^2\.54\.0: Il CRM dei commerciali sul telefono/.test(x)), r && r.voci);
     // 2.55.0: la riga del calendario e dei cinque aspetti dell'area dei commerciali.
     if ((([a, b]) => a === 2 && b >= 55 && b < 61)(V.split('.').map(Number))) ok('Scarica (2.55.0): fra le novità il calendario e i cinque aspetti per i commerciali', r && r.voci.some(x => /^2\.55\.0: Il calendario e cinque aspetti per i commerciali/.test(x)), r && r.voci);
     // 2.56.0: la riga della guida a schede dell'area dei commerciali.
     if ((([a, b]) => a === 2 && b >= 56 && b < 62)(V.split('.').map(Number))) ok('Scarica (2.56.0): fra le novità la guida a schede per i commerciali', r && r.voci.some(x => /^2\.56\.0: Una guida a schede per i commerciali/.test(x)), r && r.voci);
+    // 2.57.0: la riga dei dieci temi per chi insegna e del sito dei corsi.
+    if ((([a, b]) => a === 2 && b >= 57 && b < 63)(V.split('.').map(Number))) ok('Scarica (2.57.0): fra le novità i dieci temi per chi insegna e il sito dei corsi', r && r.voci.some(x => /^2\.57\.0: Dieci temi per chi insegna e il sito dei corsi/.test(x)), r && r.voci);
     if ((([a, b]) => a === 2 && b >= 46 && b < 51)(V.split('.').map(Number))) ok('Scarica (2.46.0): fra le novità più siti anche per un periodo', r && r.voci.some(x => /^2\.46\.0: Più siti anche per un periodo/.test(x)), r && r.voci);
     // 2.48.1: con sei novità mostrate la 2.43.0 esce dall'elenco dalla 2.48.1.
     if ((([a, b, c]) => a === 2 && b >= 43 && (b < 48 || (b === 48 && c === 0)))(V.split('.').map(Number))) ok('Scarica (2.43.0): fra le novità la console', r && r.voci.some(x => /^2\.43\.0: Una console per tutti i tuoi siti/.test(x)), r && r.voci);
@@ -320,6 +323,7 @@ async function contrastoParole(pg) {
   if ((([a, b]) => a > 2 || (a === 2 && b >= 51))(V.split('.').map(Number))) ok('Funzionalità (2.51.0): le email personali del commerciale sono una riga delle automazioni, il CRM usa l\'importazione della newsletter, niente blocco nuovo e niente "compiti"', /email personali del commerciale in testo semplice, che si fermano da sole quando la persona risponde/.test(await v.locator('#automazioni').innerText()) && /importi i contatti dalla newsletter, con le colonne del CRM/.test(await v.locator('#addon').innerText()) && await v.locator('#sequenze, #agenda').count() === 0 && !/trattative a colonne e compiti/.test(await v.locator('body').innerText()));
   ok('Funzionalità (2.50.0): email, calendario e importazione del CRM sono una riga negli addon, non un blocco nuovo', /Dal CRM scrivi ai contatti e leggi le loro risposte/.test(await v.locator('#addon').innerText()) && await v.locator('#crm, #calendario').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 54))(V.split('.').map(Number))) ok('Funzionalità (2.54.0): l\'area dei commerciali sul telefono è una riga negli addon, non un blocco nuovo', /I commerciali lavorano dal telefono, in un'area loro fuori dal pannello/.test(await v.locator('#addon').innerText()) && await v.locator('#area-commerciali, #commerciali').count() === 0);
+  if ((([a, b]) => a > 2 || (a === 2 && b >= 57))(V.split('.').map(Number))) ok('Funzionalità (2.57.0): i dieci temi per chi insegna sono una riga dentro i temi, non un blocco nuovo', /Dieci temi per chi insegna/.test(await v.locator('#aspetto').innerText()) && /Ventuno temi pronti/.test(await v.locator('#aspetto').innerText()) && await v.locator('#formatori, #formazione').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 56))(V.split('.').map(Number))) ok('Funzionalità (2.56.0): la guida a schede dell\'area è una riga negli addon, non un blocco nuovo', /una guida a schede: per ogni cosa da fare/.test(await v.locator('#addon').innerText()) && await v.locator('#guida').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 55))(V.split('.').map(Number))) ok('Funzionalità (2.55.0): il calendario e i cinque aspetti dell\'area sono una riga negli addon, non un blocco nuovo', /calendario del mese con gli appuntamenti passati e futuri/.test(await v.locator('#addon').innerText()) && /cinque aspetti/.test(await v.locator('#addon').innerText()) && await v.locator('#calendario, #aspetti').count() === 0);
   ok('Funzionalità (2.52.0): chi è sul sito e i preventivi sono una riga negli addon, non un blocco nuovo', /chi dei tuoi contatti è sul sito adesso e manda preventivi/.test(await v.locator('#addon').innerText()) && await v.locator('#preventivi, #sul-sito').count() === 0);
@@ -341,7 +345,10 @@ async function contrastoParole(pg) {
   await v.goto(B + '/temi/', { waitUntil: 'networkidle' });
   const tTemi = await v.locator('body').innerText();
   ok('Temi (2.5.0): le quattro stagioni e le tinte piene', /Le quattro stagioni/.test(tTemi) && /Le tinte piene/.test(tTemi) && ['Estate', 'Inverno', 'Autunno', 'Primavera', 'Giallo', 'Rosso', 'Verde', 'Blu'].every(n => tTemi.includes(n)));
-  ok('Temi (2.5.0): le undici immagini dei temi si vedono', await v.evaluate(() => [...document.querySelectorAll('img[alt^="Il tema "]')].filter(i => i.complete && i.naturalWidth > 0).length) === 11);
+  await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } });
+  const nTemi = (([a, b]) => a > 2 || (a === 2 && b >= 57))(V.split('.').map(Number)) ? 21 : 11;
+  ok('Temi (2.5.0, 2.57.0): le immagini dei temi si vedono (' + nTemi + ')', await v.evaluate(() => [...document.querySelectorAll('img[alt^="Il tema "]')].filter(i => i.complete && i.naturalWidth > 0).length) === nTemi);
+  if (nTemi === 21) ok('Temi (2.57.0): i dieci temi per chi insegna, nel titolo e nei testi "ventuno"', /Dieci temi per chi insegna/.test(tTemi) && ['Aula', 'Palco', 'Bussola', 'Accademia', 'Diploma', 'Quaderno', 'Diretta', 'Cantiere', 'Bacheca', 'Respiro'].every(n => tTemi.includes(n)) && !/undici temi/i.test(tTemi));
   await v.goto(B + '/scarica/', { waitUntil: 'networkidle' });
   await v.goto(B + '/installazione/', { waitUntil: 'networkidle' });
   ok('Installazione (1.4.0): dopo l\'installazione, Primi passi e Controlla il server', /Primi passi/.test(await v.locator('body').innerText()) && /Controlla il server/.test(await v.locator('body').innerText()));
@@ -361,7 +368,7 @@ async function contrastoParole(pg) {
     ok('2.35.0: il resoconto ha SEO e AEO dal pacchetto', /SEO e AEO: titolo \(sito\), meta \(descrizione\), org \(/.test(log), (log.match(/SEO e AEO:[^\n]*/) || [''])[0]);
     const attesi = { '/': ['plumeCMS, il CMS italiano leggero con editor visuale', 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'],
       '/funzionalita/': ['Funzionalità di plumeCMS: editor, newsletter, SEO e AI', 'Editor visuale con 112 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.'],
-      '/temi/': ['Temi di plumeCMS: undici pronti e il tuo', 'Undici temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
+      '/temi/': ['Temi di plumeCMS: ventuno pronti e il tuo', 'Ventuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
       '/documentazione/': ['Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
       '/scarica/': ['Scarica plumeCMS: CMS gratuito e open source', null],
       '/domande-frequenti/': ['Domande frequenti su plumeCMS: hosting, AI, sicurezza', 'plumeCMS è gratis? Funziona con ChatGPT e Claude? Che hosting serve? Le risposte alle domande più frequenti, con i requisiti veri.'],
