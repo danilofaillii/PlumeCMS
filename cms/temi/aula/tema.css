@@ -1,7 +1,7 @@
 /* Aula: la lavagna dell'aula. Verde ardesia, gesso, evidenziatore giallo; i colori stanno in stile.json, qui le forme. */
 :root{--r:10px;--vetro:rgba(241,239,230,.04);--vetro-2:#264535;--velo-1:#a8d5ba;--velo-2:#1f3b2d;--velo-3:#0d1f15;--fx-1:#ffd84d;--fx-2:#a8d5ba}
 .hero h1{text-transform:none}
-.ew-prezzo-testa{background:var(--ew-hbg,linear-gradient(160deg,rgba(255,216,77,.10),rgba(168,213,186,.05)))}
+.ew-prezzo{--ew-hbg:linear-gradient(160deg,rgba(255,216,77,.10),rgba(168,213,186,.05))}
 body{background:radial-gradient(900px 520px at 80% -10%,rgba(241,239,230,.06),transparent 60%),var(--bg);background-attachment:fixed}
 /* La cornice di legno in alto e il bordo del cassetto dei gessetti sopra il piede. */
 .top,.ed-testata{background:#1f3b2d;border-top:10px solid #6b4a2e;border-bottom:2px dashed rgba(241,239,230,.35)}
