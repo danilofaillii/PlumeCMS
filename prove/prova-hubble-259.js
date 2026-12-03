@@ -24,7 +24,7 @@ const s = conta(); const ok = s.ok;
 const err = [];
 const FOTO = process.env.FOTO || '';
 if (FOTO) fs.mkdirSync(FOTO, { recursive: true });
-const hostC = new URL(BC).host, hostS = new URL(BS).host;
+const hostC = new URL(BC).host, hostS = new URL(BS).host, urlS = BS.replace(/\/+$/, ''); // urlS: l'indirizzo del sito come lo salva la console (con la cartella)
 const CCLI = path.join(__dirname, 'hubble-console-cli.php'), SCLI = path.join(__dirname, 'hubble-cli.php'), PCLI = path.join(__dirname, 'pulizia-cli.php');
 const esegui = (args, env = {}) => cp.execFileSync('php', args, { encoding: 'utf8', timeout: 120000, env: { ...process.env, ...env } }).trim().split('\n').pop();
 const cli = (...a) => { try { return JSON.parse(esegui([CCLI, DC, ...a.map(String)], { HTTP_HOST: hostC })); } catch (e) { return { errore_cli: String(e.message).slice(0, 300) }; } };
@@ -66,7 +66,7 @@ const ht = p => p.locator('input[name=_ht]').first().inputValue().catch(() => ''
 const testo = async (p, sel) => (await p.locator(sel).first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
 async function aspetta(f, sec = 90) { for (let i = 0; i < sec * 2; i++) { if (await f()) return true; await sleep(500); } return false; }
 const foto = async (p, n) => { if (FOTO) await p.screenshot({ path: path.join(FOTO, n + '.png'), fullPage: true }); };
-const rapportoSito = () => { try { return JSON.parse(String(q("SELECT rapporto FROM {p}hc_siti WHERE sito_url = 'http://" + hostS + "'"))); } catch (e) { return null; } };
+const rapportoSito = () => { try { return JSON.parse(String(q("SELECT rapporto FROM {p}hc_siti WHERE sito_url = '" + urlS + "'"))); } catch (e) { return null; } };
 /** Una chiamata firmata al sito come la fa la console (api/hubble.php?azione=comando), con il segreto vero del sito. */
 function firmata(corpo, opz = {}) {
   const php = `$s = hc_sito_per_id('${opz.sito}'); $seg = hc_decifra((string)$s['segreto']); $t = (string)(time() + ${opz.sposta || 0}); `
@@ -91,7 +91,7 @@ async function chiama(corpo, h) {
     cli('esegui', `DELETE ${t.startsWith('hc_lancio_siti') ? 'r' : 'l'} FROM {p}${t} WHERE a.email LIKE '%@hubble-259.it'`);
   cli('esegui', "DELETE c FROM {p}hc_comandi c JOIN {p}hc_siti s ON s.id = c.sito JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email LIKE '%@hubble-259.it'");
   cli('esegui', "DELETE x FROM {p}hc_accessi x JOIN {p}hc_account a ON a.id = x.account_id WHERE a.email LIKE '%@hubble-259.it'");
-  cli('esegui', `DELETE FROM {p}hc_siti WHERE sito_url = 'http://${hostS}'`);
+  cli('esegui', `DELETE FROM {p}hc_siti WHERE sito_url = '${urlS}'`);
   cli('esegui', "DELETE s FROM {p}hc_siti s JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email LIKE '%@hubble-259.it'");
   cli('esegui', "DELETE FROM {p}hc_account WHERE email LIKE '%@hubble-259.it'");
   cli('esegui', "DELETE FROM {p}sicurezza_tentativi WHERE chiave LIKE 'hubble-%' OR chiave LIKE 'limite:hubble-%'");
@@ -109,7 +109,7 @@ async function chiama(corpo, h) {
   ok('la console dà il codice di collegamento', /^HUBBLE1-/.test(String(cod)), cod);
   const col = sitoJ(REQ + `return hubble_collega(${JSON.stringify(String(cod))}, 'prova', 1);`);
   ok('il sito si collega alla console', typeof col === 'string' && !/errore/i.test(col), col);
-  const SID = String(q(`SELECT sito_id FROM {p}hc_siti WHERE sito_url = 'http://${hostS}'`));
+  const SID = String(q(`SELECT sito_id FROM {p}hc_siti WHERE sito_url = '${urlS}'`));
   ok('la console ha il sito', /^[a-f0-9]{32}$/.test(SID), SID);
   // le misure si rifanno (la semina è appena fatta) e il rapporto parte
   sito('scrivi', 'pulizia_spazio', '');
