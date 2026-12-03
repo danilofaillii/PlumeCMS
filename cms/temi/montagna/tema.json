@@ -1,0 +1,41 @@
+{
+  "nome": "Montagna",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Ocra chiara, rosso scuro e il profilo delle montagne sopra il piede, titoli con le grazie sottili. Per chi insegna kung fu, tai chi o qi gong e vuole un sito lento e profondo.",
+  "infografiche": {
+    "sfondo": "#f8f1e1",
+    "bianco": "#ffffff",
+    "bordo": "#e0cfab",
+    "riga": "#ece0c6",
+    "titolo": "#2d241b",
+    "testo": "#4d4033",
+    "muto": "#655646",
+    "situazione": "#f2e8d4",
+    "su_scuro": "#e6e6e6",
+    "voci": {
+      "rosso": "#7a2318",
+      "oro": "#e0a83a",
+      "verde": "#4f6b2f",
+      "ciano": "#2f5a66",
+      "viola": "#6a4466",
+      "scuro": "#2d241b"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f7ebe8",
+      "verde-chiaro": "#e8f1ec",
+      "ciano-chiaro": "#e7eef5",
+      "viola-chiaro": "#f0edf7",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f7ebe8",
+      "lilla": "#f0edf7"
+    }
+  }
+}

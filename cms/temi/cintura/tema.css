@@ -1,0 +1,45 @@
+/* Cintura: bianco, blu e i colori delle cinture. Forme tonde, riquadri morbidi, una cintura sopra il piede. */
+:root{--r:18px;--vetro:#f7f9ff;--vetro-2:#eef3ff;--velo-1:#1f3a8a;--velo-2:#2f7de1;--velo-3:#1f2433}
+body{background:var(--bg)}
+.top,.ed-testata{background:rgba(255,255,255,.94)}
+.btn{letter-spacing:.03em;text-transform:none}
+.btn-viola{background:#1f3a8a;box-shadow:0 8px 20px rgba(31,58,138,.22)}
+.btn-viola:hover{background:#132a6b}
+.btn-ciano{background:#1f2433;box-shadow:none}
+.btn-filo{background:transparent;color:#1f3a8a;border:2px solid #1f3a8a;box-shadow:none}
+.occhiello{display:inline-block;background:#fff3c4;color:#5c4200;padding:6px 14px;border-radius:999px;letter-spacing:.06em;text-transform:none;font-size:14px;font-weight:700}
+.hero h1 em{background:none;color:#1f3a8a;-webkit-text-fill-color:currentColor;font-style:normal}
+.card,.servizio,.ew-post{background:#ffffff;border:2px solid #e3e9f7;box-shadow:0 10px 26px rgba(31,58,138,.07)}
+.card:hover,.ew-post:hover{border-color:#1f3a8a;box-shadow:0 14px 32px rgba(31,58,138,.13)}
+/* la cintura: sette colori, dal bianco al nero */
+.ed-piede{position:relative;border-top:0;margin-top:48px}
+.ed-piede::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(90deg,#e8ebf2 0 14.28%,#ffd23f 14.28% 28.56%,#ff8c2b 28.56% 42.84%,#3fb950 42.84% 57.12%,#2f7de1 57.12% 71.4%,#8a5a2b 71.4% 85.68%,#1f2433 85.68%)}
+.marchio b{color:#1f3a8a}
+.mn-h[open] .mn-h-pannello,.mn-o .mn-sotto{background:#ffffff;border:2px solid #e3e9f7;border-radius:18px}
+
+/* Leggibilità dei widget (uguale nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#1f3a8a,#2f6fd1);--primario-chiaro:#1f3a8a;--primario-scuro:#132a6b;--secondario-chiaro:#1f3a8a;--secondario-scuro:#132a6b;--su-secondario:#ffffff;
+  --errore:#b42318;--errore-chiaro:#b42318;--errore-testo:#b42318;--errore-rgb:180,35,24;--successo:#1f7a3a;--successo-chiaro:#1f7a3a;--successo-rgb:31,122,58}
+.btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#ffffff)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#ffffff)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#1f3a8a,#132a6b)}
+body .ed-hero.ed-hero-copertina{background-color:#1f3a8a;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#1f3a8a,#132a6b)}
+body .ed-hdi-fondo{background-color:#1f3a8a;background-image:linear-gradient(120deg,#1f3a8a 0%,#1f3a8a 45%,#132a6b 100%)}
+body .ed-hero-diagonale .btn-viola{color:#1f3a8a}
+body .ew-cta-pulsante{color:var(--ew-pc,#ffffff)}
+body .ew-ev-data{color:var(--ew-c1,#ffffff)}
+body .ew-barra-riempi{background:var(--ew-c1,#1f3a8a);color:var(--ew-ic,#ffffff)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}

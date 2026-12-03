@@ -1,0 +1,47 @@
+/* Inchiostro: carta di riso, nero inchiostro e il timbro rosso. Righe sottili, tanto spazio, niente ombre. */
+:root{--r:0px;--vetro:#fbf8f0;--vetro-2:#efe8d8;--velo-1:#141414;--velo-2:#a3261d;--velo-3:#4a463e}
+body{background:var(--bg)}
+.top,.ed-testata{background:#f5f0e3;backdrop-filter:none;border-bottom:1px solid #141414}
+.btn{letter-spacing:.04em;text-transform:none;font-weight:500}
+.btn-viola{background:#a3261d;border-color:#a3261d;box-shadow:none}
+.btn-viola:hover{background:#7f1d16}
+.btn-ciano{background:#141414;box-shadow:none}
+.btn-filo{background:transparent;color:#141414;border-color:#141414;box-shadow:none}
+h1,h2,h3,.sez-titolo{letter-spacing:0;line-height:1.2}
+.occhiello{color:#8c2018;font-weight:700;letter-spacing:.2em}
+.hero h1 em{background:none;color:#8c2018;-webkit-text-fill-color:currentColor;font-style:normal}
+.corpo{line-height:1.85}
+.card,.servizio,.ew-post{background:transparent;border:0;border-top:1px solid #141414;box-shadow:none;padding-left:0;padding-right:0}
+.card:hover,.ew-post:hover{transform:none}
+/* il timbro: un quadrato rosso con gli angoli appena tondi, senza ideogrammi */
+.ed-piede{position:relative;border-top:1px solid #141414;margin-top:56px}
+.ed-piede::after{content:"";position:absolute;right:max(24px,calc((100% - var(--max))/2));top:-28px;width:56px;height:56px;border-radius:6px;background:#a3261d;box-shadow:inset 0 0 0 4px #a3261d,inset 0 0 0 6px #f5f0e3,inset 0 0 0 9px #a3261d}
+.marchio b{font-weight:700}
+.mn-h[open] .mn-h-pannello,.mn-o .mn-sotto{background:#f5f0e3;border:1px solid #141414;box-shadow:none}
+
+/* Leggibilità dei widget (uguale nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#8c2018,#141414);--primario-chiaro:#a3261d;--primario-scuro:#7f1d16;--secondario-chiaro:#8c2018;--secondario-scuro:#6f1913;--su-secondario:#ffffff;
+  --errore:#8c2018;--errore-chiaro:#8c2018;--errore-testo:#8c2018;--errore-rgb:140,32,24;--successo:#2e5a2a;--successo-chiaro:#2e5a2a;--successo-rgb:46,90,42}
+.btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#ffffff)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#ffffff)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#141414,#4a1410)}
+body .ed-hero.ed-hero-copertina{background-color:#141414;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#141414,#4a1410)}
+body .ed-hdi-fondo{background-color:#141414;background-image:linear-gradient(120deg,#141414 0%,#141414 45%,#4a1410 100%)}
+body .ed-hero-diagonale .btn-viola{color:#141414}
+body .ew-cta-pulsante{color:var(--ew-pc,#ffffff)}
+body .ew-ev-data{color:var(--ew-c1,#ffffff)}
+body .ew-barra-riempi{background:var(--ew-c1,#8c2018);color:var(--ew-ic,#ffffff)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}

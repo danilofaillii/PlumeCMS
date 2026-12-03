@@ -1,0 +1,41 @@
+{
+  "nome": "Cerchio",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Crema, arancio bruciato, giallo e verde chiari, tutto tondo come una roda. Per chi insegna capoeira, una danza o un'arte che si impara insieme, con la musica.",
+  "infografiche": {
+    "sfondo": "#fffaf1",
+    "bianco": "#ffffff",
+    "bordo": "#f1dcbc",
+    "riga": "#f7e8d2",
+    "titolo": "#2a1a0e",
+    "testo": "#4f3a28",
+    "muto": "#6a533e",
+    "situazione": "#fdf1e0",
+    "su_scuro": "#e6e6e6",
+    "voci": {
+      "rosso": "#c2410c",
+      "oro": "#e5a91a",
+      "verde": "#2f7a3a",
+      "ciano": "#1f5f7a",
+      "viola": "#6d4bb0",
+      "scuro": "#2a1a0e"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f7ebe8",
+      "verde-chiaro": "#e8f1ec",
+      "ciano-chiaro": "#e7eef5",
+      "viola-chiaro": "#f0edf7",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f7ebe8",
+      "lilla": "#f0edf7"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+/* Rete: nero con la trama a rete, giallo acido, titoli stretti in maiuscolo. */
+html:root{--f-titolo:Impact,"Haettenschweiler","Arial Narrow Bold","Franklin Gothic Bold",var(--g-font-primario)}
+:root{--r:0px;--vetro:#161616;--vetro-2:#1e1e1e;--velo-1:#d7ff3a;--velo-2:#0d0d0d;--velo-3:#2b2b2b;--fx-1:#d7ff3a;--fx-2:#eaff8f}
+body{background-color:#0d0d0d;background-image:linear-gradient(45deg,rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(-45deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:26px 26px}
+.top,.ed-testata{background:rgba(13,13,13,.94);backdrop-filter:none;border-bottom:1px solid #2b2b2b}
+h1,h2,h3,.sez-titolo{letter-spacing:.01em;line-height:.98}
+.btn{letter-spacing:.06em}
+.btn-viola{background:#d7ff3a;color:#0d0d0d;box-shadow:none}
+.btn-viola:hover{background:#eaff8f}
+.btn-ciano{background:#f2f2f2;color:#0d0d0d;box-shadow:none}
+.btn-filo{background:transparent;color:#f2f2f2;border:2px solid #f2f2f2;box-shadow:none}
+.occhiello{color:#d7ff3a;font-weight:700;letter-spacing:.2em}
+.hero h1 em{background:none;color:#d7ff3a;-webkit-text-fill-color:currentColor;font-style:normal}
+.card,.servizio,.ew-post{background:#161616;border:1px solid #2b2b2b;box-shadow:none}
+.card:hover,.ew-post:hover{border-color:#d7ff3a;transform:none}
+.marchio b{text-transform:uppercase;letter-spacing:.02em}
+.mn-o .mn-lista a{text-transform:uppercase;letter-spacing:.06em}
+.mn-h[open] .mn-h-pannello,.mn-o .mn-sotto{background:#161616;border:1px solid #2b2b2b;box-shadow:none}
+.ed-piede{border-top:3px solid #d7ff3a}
+
+/* Leggibilità dei widget (uguale nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#d7ff3a,#eaff8f);--primario-chiaro:#d7ff3a;--primario-scuro:#c2eb20;--secondario-chiaro:#f2f2f2;--secondario-scuro:#d9d9d9;--su-secondario:#0d0d0d;
+  --errore:#ff9d8a;--errore-chiaro:#ff9d8a;--errore-testo:#ff9d8a;--errore-rgb:255,157,138;--successo:#d7ff3a;--successo-chiaro:#d7ff3a;--successo-rgb:215,255,58}
+.btn-viola,:where(.corpo) a.btn-viola{color:#0d0d0d}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#0d0d0d)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#0d0d0d)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#161616,#262626)}
+body .ed-hero.ed-hero-copertina{background-color:#161616;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#161616,#262626)}
+body .ed-hdi-fondo{background-color:#161616;background-image:linear-gradient(120deg,#161616 0%,#161616 45%,#262626 100%)}
+body .ed-hero-diagonale .btn-viola{color:#0d0d0d}
+body .ew-cta-pulsante{color:var(--ew-pc,#0d0d0d)}
+body .ew-ev-data{color:var(--ew-c1,#0d0d0d)}
+body .ew-barra-riempi{background:var(--ew-c1,#d7ff3a);color:var(--ew-ic,#0d0d0d)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}
