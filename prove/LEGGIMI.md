@@ -1211,6 +1211,13 @@ installa solo pacchetti firmati.
    Atteso 73 su 73, in radice e in cartella. Gli attacchi sono il gruppo 75 (`prove/attacchi-hubble-259.js`: parte `console` sulla
    console, parte `sito` su un sito normale). Le schermate 43-spazio e 43-pulisci del manuale d'uso le fa
    `SOLO_SPAZIO=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>` sulla console di prova-hubble-253.js.
+12. (2.60.0) `node prove/prova-hubble-260.js <base console> <cartella console> <base sito> <cartella sito> <porta del registro finto>`:
+   la copia a distanza (dal lancio, dal dettaglio e settimanale), la velocità della home, la scadenza del dominio, le email non partite,
+   gli accessi al pannello e lo spazio nel tempo, con una console vera e un sito vero come prova-hubble-259.js. Accende da sé
+   `prove/rdap-finto.php` sulla porta data (e usa la porta + 1 come servizio non ammesso), scrive nel config della console
+   `CMS_HUBBLE_LOCALE`, `CMS_HUBBLE_HTTP`, `CMS_HUBBLE_RDAP_BOOTSTRAP` e `CMS_HUBBLE_DOMINIO_PROVA` (il sito di prova è su 127.0.0.1, che
+   non ha un dominio) e semina il registro della posta e gli accessi del sito. Atteso 115 su 115, in radice e in cartella. Gli attacchi
+   sono il gruppo 76 (`prove/attacchi-hubble-260.js`: parte `console` sulla console, parte `sito` su un sito normale).
 
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 
