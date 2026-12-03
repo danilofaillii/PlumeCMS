@@ -1135,3 +1135,148 @@ function pulizia_media_disco(string $url): ?string {
     if (str_starts_with($url, $pan . '/')) return cms_radice() . '/assets/img' . substr($url, strlen($pan));
     return null;
 }
+
+// ------------------------------------------------------------
+// 2.59.0: la pulizia sicura e le misure per Hubble
+// ------------------------------------------------------------
+
+/**
+ * La "pulizia sicura" (richiesta di Danilo, 3 dicembre 2026: "il pulsante Pulisci siti, che procederà a pulire i siti selezionati"):
+ * le sole voci che la console Hubble può far eseguire a distanza, con parametri fissi. Mai da remoto: immagini non usate, cestino, copie
+ * del sito, file dei contatti, contenuti. Ogni voce passa dallo stesso piano e dalla stessa esecuzione della pagina Pulizia.
+ *   pacchetti  i pacchetti di aggiornamento già applicati
+ *   snapshot   tieni gli ultimi 3
+ *   log        fermi da più di 30 giorni, archiviati; quelli in uso accorciati alle ultime righe
+ *   scarto     i file messi da parte dai ripristini
+ *   cambiadb   gli avanzi del cambio database (la copia del config di prima e i file di stato)
+ *   lavoro     le tabelle rip/vec del prefisso del sito
+ *   registri   righe più vecchie di 90 giorni (mai accessi riusciti e blocchi del registro di sicurezza, mai i blocchi in corso)
+ *   versioni   versioni dell'editor oltre le ultime 10 per oggetto (mai quelle pubblicate o con una nota scritta a mano)
+ *   ottimizza  per ultima
+ */
+const PULIZIA_SICURA = ['pacchetti' => ['scelta' => null], 'snapshot' => ['n' => 3, 'zero' => false], 'log' => ['giorni' => 30], 'scarto' => [],
+    'cambiadb' => [], 'lavoro' => [], 'registri' => ['giorni' => 90], 'versioni' => ['n' => 10, 'zero' => false], 'ottimizza' => []];
+/** I nomi brevi delle voci della pulizia sicura, per il testo dell'esito. */
+const PULIZIA_SICURA_NOMI = ['pacchetti' => 'Pacchetti', 'snapshot' => 'Snapshot', 'log' => 'Log', 'scarto' => 'File messi da parte', 'cambiadb' => 'Avanzi del cambio database',
+    'lavoro' => 'Tabelle di lavoro', 'registri' => 'Registri', 'versioni' => 'Versioni', 'ottimizza' => 'Ottimizza'];
+/** Le misure per Hubble si rifanno al massimo una volta al giorno (impostazione pulizia_spazio). */
+const PULIZIA_SPAZIO_OGNI = 86400;
+/** Secondi per le misure delle cartelle quando si rifà il conto per Hubble. */
+const PULIZIA_SPAZIO_TEMPO = 6;
+
+/** Le voci della pulizia sicura che questo sito ha, con i loro parametri fissi: [id => parametri]. */
+function pulizia_sicura_scelte(): array {
+    $out = [];
+    foreach (PULIZIA_SICURA as $id => $p) if (in_array($id, pulizia_ids(), true)) $out[$id] = $p;
+    return $out;
+}
+
+/**
+ * Lo spazio del sito per il rapporto di Hubble: peso del database (solo le tabelle del prefisso), le 5 tabelle più pesanti, il peso dei
+ * file (uploads, aggiornamenti, logs) e quanto libera la pulizia sicura, voce per voce. Memorizzato: si rifà al massimo una volta al
+ * giorno (o con $rifai, dopo una pulizia), mai a ogni rapporto. Mai un errore: le parti che non riesce a misurare restano a zero.
+ */
+function pulizia_spazio(bool $rifai = false): array {
+    if (!$rifai) {
+        $m = json_decode((string)get_setting('pulizia_spazio', ''), true);
+        $q = is_array($m) ? (int)($m['quando'] ?? 0) : 0;
+        if ($q > time() - PULIZIA_SPAZIO_OGNI && $q <= time() + 60) return $m;
+    }
+    $out = ['quando' => time(), 'db_byte' => 0, 'db_tabelle' => 0, 'tabelle_top' => [], 'file' => ['uploads' => 0, 'aggiornamenti' => 0, 'logs' => 0], 'file_finito' => true,
+        'liberabile' => ['byte' => 0, 'voci' => [], 'bloccata' => '']];
+    $tempo = defined('CMS_PULIZIA_TEMPO') ? max(1, (int)CMS_PULIZIA_TEMPO) : PULIZIA_SPAZIO_TEMPO;
+    try {
+        $pesi = pulizia_pesi_tabelle();
+        $out['db_tabelle'] = count($pesi);
+        foreach ($pesi as $x) $out['db_byte'] += $x['dati'] + $x['indici'];
+        foreach (array_slice($pesi, 0, 5, true) as $t => $x) $out['tabelle_top'][] = ['nome' => DB_PREFIX !== '' && str_starts_with($t, DB_PREFIX) ? substr($t, strlen(DB_PREFIX)) : $t, 'byte' => $x['dati'] + $x['indici']];
+    } catch (Throwable $e) { error_log('pulizia, spazio (database): ' . $e->getMessage()); }
+    try {
+        pulizia_scadenza(true, $tempo);
+        $def = pulizia_definizioni();
+        foreach (pulizia_sicura_scelte() as $id => $p) {
+            $pi = pulizia_piano($id, $p);
+            if ($pi['bloccata'] !== '') { if ($pi['tot_n']) $out['liberabile']['bloccata'] = $pi['bloccata']; continue; }
+            if (!$pi['n']) continue;
+            // Ottimizza è una stima del server (lo spazio vuoto dentro le tabelle): si mostra, ma non entra nel totale.
+            $stima = $id === 'ottimizza';
+            $out['liberabile']['voci'][] = ['id' => $id, 'titolo' => $def[$id]['titolo'], 'byte' => (int)$pi['byte'], 'n' => (int)($pi['righe'] ?: $pi['n']), 'stima' => $stima];
+            if (!$stima) $out['liberabile']['byte'] += (int)$pi['byte'];
+            if (!$pi['finito']) $out['file_finito'] = false;
+        }
+    } catch (Throwable $e) { error_log('pulizia, spazio (liberabile): ' . $e->getMessage()); }
+    try {
+        pulizia_scadenza(true, $tempo);
+        foreach (['uploads' => cms_uploads_dir(), 'aggiornamenti' => dirname(__DIR__) . '/aggiornamenti', 'logs' => pulizia_log_dir()] as $k => $dir) {
+            $m = pulizia_misura($dir);
+            $out['file'][$k] = (int)$m['byte'];
+            if (!$m['finito']) $out['file_finito'] = false;
+        }
+    } catch (Throwable $e) { error_log('pulizia, spazio (file): ' . $e->getMessage()); }
+    try { save_setting('pulizia_spazio', json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); } catch (Throwable $e) {}
+    return $out;
+}
+
+/**
+ * Il motivo per cui adesso la pulizia sicura non si fa, o '': un ripristino della copia (in corso o rimasto a metà), un cambio del
+ * database, un aggiornamento che sta lavorando (automatico, da Hubble o dal pannello).
+ */
+function pulizia_sicura_motivo(): string {
+    $m = pulizia_motivo_lavoro(true);
+    if ($m !== '') return $m;
+    foreach (['.auto.lock' => 'Un aggiornamento automatico sta lavorando proprio adesso: riprova fra qualche minuto.', '.secondo-tempo.lock' => 'Un aggiornamento sta finendo di installarsi: riprova fra qualche minuto.'] as $f => $testo) {
+        $p = dirname(__DIR__) . '/aggiornamenti/' . $f;
+        if (!is_file($p)) continue;
+        $h = @fopen($p, 'c');
+        if (!$h) continue;
+        $libero = flock($h, LOCK_EX | LOCK_NB);
+        if ($libero) flock($h, LOCK_UN);
+        fclose($h);
+        if (!$libero) return $testo;
+    }
+    // Un pacchetto caricato a metà dei suoi due tempi (2.40.4): il secondo tempo non si interrompe con una pulizia.
+    try {
+        foreach (agg_lista_pacchetti() as $s) if (($s['stato'] ?? '') === 'in_attesa' && array_key_exists('secondo_tempo', $s) && $s['secondo_tempo'] === false) return 'Un aggiornamento è a metà (primo tempo fatto): finiscilo prima con Applica ora in Impostazioni > Aggiornamenti.';
+    } catch (Throwable $e) {}
+    return '';
+}
+
+/**
+ * Esegue la pulizia sicura (dal comando "pulisci" di Hubble). $chi: per il registro. Ritorna ['esito' => ok|saltato|errore, 'testo',
+ * 'byte', 'voci' => [[id, byte, n]]]. Alla fine le misure per Hubble si rifanno, l'esito si ricorda (impostazione pulizia_ultima_remota)
+ * e si scrive nel registro di sicurezza del sito (evento "pulizia").
+ */
+function pulizia_sicura_esegui(string $chi = 'Hubble'): array {
+    $motivo = pulizia_sicura_motivo();
+    if ($motivo !== '') {
+        pulizia_sicura_registra('pulizia da ' . $chi . ' non fatta: ' . $motivo);
+        return ['esito' => 'saltato', 'testo' => 'non pulito: ' . $motivo, 'byte' => 0, 'voci' => []];
+    }
+    $res = pulizia_esegui(pulizia_sicura_scelte());
+    $voci = []; $errori = 0; $pezzi = [];
+    foreach ($res['voci'] as $id => $r) {
+        $voci[] = ['id' => $id, 'byte' => (int)$r['byte'], 'n' => (int)($r['righe'] ?: $r['n'])];
+        $errori += count($r['errori']);
+        if ((int)$r['byte'] > 0 || (int)$r['n'] > 0) $pezzi[] = mb_strtolower(PULIZIA_SICURA_NOMI[$id] ?? $id) . ' ' . pulizia_peso((int)$r['byte']);
+    }
+    $testo = 'liberati ' . pulizia_peso((int)$res['byte']) . ($pezzi ? ' (' . implode(', ', $pezzi) . ')' : ': niente da togliere')
+        . ($errori ? '; ' . $errori . ($errori === 1 ? ' voce non riuscita' : ' voci non riuscite') . ', il dettaglio è nel log del sito' : '');
+    try { save_setting('pulizia_ultima_remota', json_encode(['quando' => time(), 'byte' => (int)$res['byte'], 'voci' => $voci, 'chi' => mb_substr($chi, 0, 60)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); } catch (Throwable $e) {}
+    pulizia_sicura_registra('pulizia sicura da ' . $chi . ': ' . $testo);
+    try { pulizia_spazio(true); } catch (Throwable $e) { error_log('pulizia, spazio dopo la pulizia: ' . $e->getMessage()); }
+    return ['esito' => $errori && !$res['byte'] ? 'errore' : 'ok', 'testo' => $testo, 'byte' => (int)$res['byte'], 'voci' => $voci];
+}
+
+/** L'ultima pulizia sicura fatta da Hubble, o null. */
+function pulizia_ultima_remota(): ?array {
+    $u = json_decode((string)get_setting('pulizia_ultima_remota', ''), true);
+    return is_array($u) && (int)($u['quando'] ?? 0) > 0 ? $u : null;
+}
+
+/** Una riga nel registro di sicurezza del sito (evento "pulizia"). */
+function pulizia_sicura_registra(string $testo): void {
+    try {
+        if (!function_exists('sicurezza_log')) require_once __DIR__ . '/sicurezza.php';
+        sicurezza_log('pulizia', 'Hubble', 0, mb_substr($testo, 0, 900));
+    } catch (Throwable $e) { error_log('pulizia, registro: ' . $e->getMessage()); }
+}

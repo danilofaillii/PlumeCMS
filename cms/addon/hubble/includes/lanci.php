@@ -33,7 +33,8 @@ const HC_STATI_LANCIO = [
     'fatto' => ['Fatto', 'ok'], 'fallito' => ['Fallito', 'errore'], 'rifiutato' => ['Rifiutato', 'attenzione'],
 ];
 const HC_FORZA_DA = '2.53.1';      // 2.53.1: i siti che conoscono "forza" (Aggiorna comunque); quelli prima rifiutano come sempre
-const HC_FILTRI = ['tutti' => 'Tutti', 'aggiornare' => 'Con un aggiornamento', 'problemi' => 'Con problemi', 'rossi' => 'Da sistemare', 'gialli' => 'Da migliorare', 'giu' => 'Non raggiungibili'];
+const HC_FILTRI = ['tutti' => 'Tutti', 'aggiornare' => 'Con un aggiornamento', 'problemi' => 'Con problemi', 'rossi' => 'Da sistemare', 'gialli' => 'Da migliorare', 'giu' => 'Non raggiungibili',
+    'pulire' => 'Da pulire']; // 2.59.0: "Da pulire" = oltre HC_SOGLIA_PULIRE liberabili con la pulizia sicura
 
 // ------------------------------------------------------------ Lo stato di un sito, in breve
 
@@ -50,6 +51,7 @@ function hc_breve(array $s): array {
     $cert = null;
     if ($s['cert_controllato'] !== null && $s['cert_scade'] !== null) $cert = (int)floor(((int)strtotime((string)$s['cert_scade']) - time()) / 86400);
     return ['liv' => $liv, 'pb' => $pb, 'agg' => hc_da_aggiornare($s), 'giu' => $s['online'] !== null && (int)$s['online'] === 0, 'cert' => $cert,
+        'spazio' => hc_spazio($s), 'libera' => hc_liberabile($s), // 2.59.0
         'cert_male' => $s['cert_controllato'] !== null && ($s['cert_scade'] === null ? (string)$s['cert_motivo'] !== 'il sito non usa https' : !(int)$s['cert_valido'])];
 }
 
@@ -63,6 +65,7 @@ function hc_filtro_passa(string $f, array $s, ?array $b): bool {
         'rossi' => $b['liv'] === 'errore',
         'gialli' => $b['liv'] === 'attenzione',
         'giu' => $b['giu'],
+        'pulire' => $b['libera'] >= HC_SOGLIA_PULIRE,
         default => false,
     };
 }
@@ -98,7 +101,8 @@ function hc_riepilogo(array $a): array {
         $s['breve'] = hc_breve($s);
         $siti[] = $s;
     }
-    $n = ['siti' => count($siti), 'errore' => 0, 'attenzione' => 0, 'ok' => 0, 'attesa' => 0, 'aggiornare' => 0, 'giu' => 0, 'cert30' => 0];
+    $n = ['siti' => count($siti), 'errore' => 0, 'attenzione' => 0, 'ok' => 0, 'attesa' => 0, 'aggiornare' => 0, 'giu' => 0, 'cert30' => 0,
+        'liberabile' => 0, 'pulire' => 0, 'con_spazio' => 0, 'db' => 0, 'file' => 0]; // 2.59.0: lo spazio, sommato sui siti che lo dicono
     $versioni = []; $cat = []; $cert = ['male' => 0, 'scaduti' => 0, 'g7' => 0, 'g30' => 0, 'g90' => 0, 'oltre' => 0, 'ignoto' => 0];
     foreach (HC_CATEGORIE as $k => $nome) $cat[$k] = ['nome' => $nome, 'errore' => 0, 'attenzione' => 0];
     foreach ($siti as $s) {
@@ -107,6 +111,13 @@ function hc_riepilogo(array $a): array {
         if ($b['agg'] !== '') $n['aggiornare']++;
         if ($b['giu']) $n['giu']++;
         if ($b['cert'] !== null && $b['cert'] <= 30) $n['cert30']++;
+        if ($b['spazio']) {
+            $n['con_spazio']++;
+            $n['liberabile'] += $b['libera'];
+            $n['db'] += (int)$b['spazio']['db_byte'];
+            $n['file'] += array_sum(array_map('intval', (array)$b['spazio']['file']));
+            if ($b['libera'] >= HC_SOGLIA_PULIRE) $n['pulire']++;
+        }
         $v = (string)$s['versione'] !== '' ? (string)$s['versione'] : 'non nota';
         $versioni[$v] = ($versioni[$v] ?? 0) + 1;
         // Un sito conta una volta per categoria, al livello più grave delle sue voci in quella categoria.
@@ -166,9 +177,9 @@ function hc_lancio(array $a, int $id): ?array {
     return $st->fetch() ?: null;
 }
 
-/** Le righe di un lancio, nell'ordine in cui sono state accodate. */
+/** Le righe di un lancio, nell'ordine in cui sono state accodate (2.59.0: con 'tipo_lancio', aggiorna o pulisci). */
 function hc_lancio_righe(int $lancio): array {
-    $st = db()->prepare('SELECT * FROM ' . tbl('hc_lancio_siti') . ' WHERE lancio = ? ORDER BY id');
+    $st = db()->prepare('SELECT r.*, l.tipo AS tipo_lancio FROM ' . tbl('hc_lancio_siti') . ' r JOIN ' . tbl('hc_lanci') . ' l ON l.id = r.lancio WHERE r.lancio = ? ORDER BY r.id');
     $st->execute([$lancio]);
     return $st->fetchAll();
 }
@@ -178,8 +189,9 @@ function hc_lancio_righe(int $lancio): array {
  * sito_id) o 'tutti' (i siti del tecnico con un aggiornamento). Solo i siti di cui il tecnico è proprietario e dentro il limite.
  * Ritorna ['siti' => [[riga hc_siti + 'arrivo']], 'esclusi' => [[nome, motivo]]].
  */
-function hc_lancio_prepara(array $a, string $modo, array $scelti, bool $forza = false): array {
+function hc_lancio_prepara(array $a, string $modo, array $scelti, bool $forza = false, string $tipo = 'aggiorna'): array {
     if (($a['ruolo'] ?? '') !== 'tecnico') throw new RuntimeException('Solo il tecnico che segue i siti li aggiorna: chi li vede in sola lettura non ha questo pulsante.');
+    if ($tipo === 'pulisci') return hc_pulizia_prepara($a, $modo, $scelti);
     $miei = [];
     foreach (hc_siti_di($a) as $s) if ($s['ruolo_qui'] === 'proprietario') $miei[(string)$s['sito_id']] = $s;
     $vai = []; $esclusi = [];
@@ -226,17 +238,49 @@ function hc_lancio_prepara(array $a, string $modo, array $scelti, bool $forza = 
 }
 
 /** Scrive il lancio preparato e ne ritorna l'id. Limite di lanci all'ora per account. */
-function hc_lancio_crea(array $a, string $modo, array $prep, bool $forza = false): int {
-    if (!$prep['siti']) throw new RuntimeException('Nessun sito da aggiornare' . ($prep['esclusi'] ? ': ' . hc_esclusi_testo($prep['esclusi']) : '.'));
+function hc_pulizia_prepara(array $a, string $modo, array $scelti): array {
+    if ($modo !== 'selezionati') throw new RuntimeException('Richiesta non valida.');
+    $miei = [];
+    foreach (hc_siti_di($a) as $s) if ($s['ruolo_qui'] === 'proprietario') $miei[(string)$s['sito_id']] = $s;
+    $vai = []; $esclusi = []; $ignoti = 0;
+    foreach (array_slice($scelti, 0, HC_LANCIO_MAX + 50) as $id) {
+        $id = is_string($id) ? $id : '';
+        if (!preg_match('/^[a-f0-9]{32}$/', $id) || !isset($miei[$id])) { $ignoti++; continue; }
+        $s = $miei[$id];
+        if (hc_sito_ridotto($s)) { $esclusi[] = [(string)$s['nome'], 'oltre i siti consentiti al tuo account: chiedi il rinnovo per pulirlo da qui']; continue; }
+        $m = hc_pulisci_no($s);
+        if ($m !== '') { $esclusi[] = [(string)$s['nome'], $m]; continue; }
+        $vai[$id] = $s;
+    }
+    if ($ignoti) $esclusi[] = [$ignoti === 1 ? '1 sito' : $ignoti . ' siti', 'non fra i siti che segui (scollegati nel frattempo, oppure non tuoi)'];
+    if (count($vai) > HC_LANCIO_MAX) throw new RuntimeException('Al massimo ' . HC_LANCIO_MAX . ' siti per volta.');
+    if ($vai) {
+        $ids = array_map(fn($s) => (int)$s['id'], $vai);
+        $st = db()->prepare('SELECT DISTINCT sito FROM ' . tbl('hc_lancio_siti') . ' WHERE stato IN (\'coda\', \'inviato\') AND sito IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $st->execute(array_values($ids));
+        $gia = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+        foreach ($vai as $k => $s) if (in_array((int)$s['id'], $gia, true)) { $esclusi[] = [(string)$s['nome'], 'ha già un aggiornamento o una pulizia in corso']; unset($vai[$k]); }
+    }
+    $out = [];
+    foreach ($vai as $s) { $s['arrivo'] = ''; $s['stima'] = hc_liberabile($s); $out[] = $s; }
+    usort($out, fn($x, $y) => strcasecmp((string)$x['nome'], (string)$y['nome']));
+    return ['siti' => $out, 'esclusi' => $esclusi];
+}
+
+/** Scrive il lancio preparato e ne ritorna l'id (2.59.0: $tipo aggiorna o pulisci; il limite all'ora conta tutti e due). */
+function hc_lancio_crea(array $a, string $modo, array $prep, bool $forza = false, string $tipo = 'aggiorna'): int {
+    $tipo = $tipo === 'pulisci' ? 'pulisci' : 'aggiorna';
+    $forza = $forza && $tipo === 'aggiorna';
+    if (!$prep['siti']) throw new RuntimeException(($tipo === 'pulisci' ? 'Nessun sito da pulire' : 'Nessun sito da aggiornare') . ($prep['esclusi'] ? ': ' . hc_esclusi_testo($prep['esclusi']) : '.'));
     if (!sicurezza_limite('hubble-lancio:' . (int)$a['id'], HC_LANCI_ORA, 3600)) throw new RuntimeException('Troppi aggiornamenti lanciati nell\'ultima ora. Aspetta che finiscano quelli in corso e riprova più tardi.');
     $db = db();
     $db->beginTransaction();
     try {
-        $db->prepare('INSERT INTO ' . tbl('hc_lanci') . ' (account_id, creato, modo, quanti, esclusi, forzato) VALUES (?, NOW(), ?, ?, ?, ?)')
-            ->execute([(int)$a['id'], $modo, count($prep['siti']), json_encode(array_slice($prep['esclusi'], 0, 100), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $forza ? 1 : 0]);
+        $db->prepare('INSERT INTO ' . tbl('hc_lanci') . ' (account_id, creato, modo, quanti, esclusi, forzato, tipo) VALUES (?, NOW(), ?, ?, ?, ?, ?)')
+            ->execute([(int)$a['id'], $modo, count($prep['siti']), json_encode(array_slice($prep['esclusi'], 0, 100), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $forza ? 1 : 0, $tipo]);
         $id = (int)$db->lastInsertId();
-        $ins = $db->prepare('INSERT INTO ' . tbl('hc_lancio_siti') . ' (lancio, sito, nome, stato, versione_prima, versione_arrivo, aggiornato, forza) VALUES (?, ?, ?, \'coda\', ?, ?, NOW(), ?)');
-        foreach ($prep['siti'] as $s) $ins->execute([$id, (int)$s['id'], hc_testo((string)$s['nome'], 190), (string)$s['versione'], (string)$s['arrivo'], $forza ? 1 : 0]);
+        $ins = $db->prepare('INSERT INTO ' . tbl('hc_lancio_siti') . ' (lancio, sito, nome, stato, versione_prima, versione_arrivo, aggiornato, forza, byte_stima) VALUES (?, ?, ?, \'coda\', ?, ?, NOW(), ?, ?)');
+        foreach ($prep['siti'] as $s) $ins->execute([$id, (int)$s['id'], hc_testo((string)$s['nome'], 190), (string)$s['versione'], (string)$s['arrivo'], $forza ? 1 : 0, (int)($s['stima'] ?? 0)]);
         $db->commit();
     } catch (Throwable $e) { $db->rollBack(); throw $e; }
     return $id;
@@ -300,7 +344,7 @@ function hc_lancio_giro(?int $account = null, int $max = 20, float $secondi = 40
     try {
         $esiti = hc_lancio_esiti($account);
         $inizio = microtime(true); $mandati = 0;
-        $sql = 'SELECT r.*, l.account_id FROM ' . tbl('hc_lancio_siti') . ' r JOIN ' . tbl('hc_lanci') . ' l ON l.id = r.lancio WHERE r.stato = \'coda\'' . ($account !== null ? ' AND l.account_id = ' . (int)$account : '') . ' ORDER BY r.id LIMIT 200';
+        $sql = 'SELECT r.*, l.account_id, l.tipo AS tipo_lancio FROM ' . tbl('hc_lancio_siti') . ' r JOIN ' . tbl('hc_lanci') . ' l ON l.id = r.lancio WHERE r.stato = \'coda\'' . ($account !== null ? ' AND l.account_id = ' . (int)$account : '') . ' ORDER BY r.id LIMIT 200';
         $minuto = [];
         foreach (db()->query($sql)->fetchAll() as $r) {
             if ($mandati >= $max || microtime(true) - $inizio > $secondi) break;
@@ -315,7 +359,7 @@ function hc_lancio_giro(?int $account = null, int $max = 20, float $secondi = 40
             $minuto[$acc]++;
             $mandati++;
         }
-        return $mandati || $esiti ? "$mandati comandi di aggiornamento mandati" . ($esiti ? ", $esiti esiti letti" : '') : '';
+        return $mandati || $esiti ? "$mandati comandi mandati" . ($esiti ? ", $esiti esiti letti" : '') : '';
     } finally {
         db()->query('SELECT RELEASE_LOCK(' . db()->quote($chiave) . ')');
     }
@@ -333,9 +377,10 @@ function hc_lancio_manda(array $r): void {
     $s = hc_sito((int)$r['sito']);
     if (!$s) { $scrivi('fallito', 'il sito non è più collegato alla console'); return; }
     if ((int)$s['tecnico_id'] !== (int)$r['account_id']) { $scrivi('rifiutato', 'il sito non è più fra i tuoi'); return; }
-    if (hc_sito_ridotto($s)) { $scrivi('rifiutato', 'oltre i siti consentiti al tuo account: chiedi il rinnovo per aggiornarlo da qui'); return; }
+    $tipoL = ($r['tipo_lancio'] ?? 'aggiorna') === 'pulisci' ? 'pulisci' : 'aggiorna';
+    if (hc_sito_ridotto($s)) { $scrivi('rifiutato', 'oltre i siti consentiti al tuo account: chiedi il rinnovo per ' . ($tipoL === 'pulisci' ? 'pulirlo' : 'aggiornarlo') . ' da qui'); return; }
     try {
-        $e = hc_comando($s, 'aggiorna', (int)$r['account_id'], !empty($r['forza']));
+        $e = hc_comando($s, $tipoL, (int)$r['account_id'], $tipoL === 'aggiorna' && !empty($r['forza']));
     } catch (RuntimeException $x) {
         $scrivi('rifiutato', 'la console non l\'ha mandato: ' . lcfirst($x->getMessage()));
         return;
@@ -355,7 +400,7 @@ function hc_lancio_manda(array $r): void {
  * Ritorna quante righe ha chiuso.
  */
 function hc_lancio_esiti(?int $account = null): int {
-    $sql = 'SELECT r.id, r.sito, r.comando, r.inviato, r.forza, c.stato AS c_stato, c.esito, c.testo, s.versione FROM ' . tbl('hc_lancio_siti') . ' r JOIN ' . tbl('hc_lanci') . ' l ON l.id = r.lancio
+    $sql = 'SELECT r.id, r.sito, r.comando, r.inviato, r.forza, l.tipo AS tipo_lancio, c.stato AS c_stato, c.esito, c.testo, s.versione FROM ' . tbl('hc_lancio_siti') . ' r JOIN ' . tbl('hc_lanci') . ' l ON l.id = r.lancio
         LEFT JOIN ' . tbl('hc_comandi') . ' c ON c.id = r.comando AND c.sito = r.sito LEFT JOIN ' . tbl('hc_siti') . ' s ON s.id = r.sito
         WHERE r.stato IN (\'inviato\', \'attesa\') AND r.comando <> \'\'' . ($account !== null ? ' AND l.account_id = ' . (int)$account : '') . ' LIMIT 500';
     $n = 0;
@@ -369,10 +414,11 @@ function hc_lancio_esiti(?int $account = null): int {
             continue;
         }
         $testo = hc_testo((string)$r['testo'], 200);
+        $pul = ($r['tipo_lancio'] ?? '') === 'pulisci';
         [$stato, $motivo] = match ((string)$r['esito']) {
-            'ok' => ['fatto', $testo !== '' ? 'il sito dice: ' . $testo : 'aggiornato'],
-            'errore' => ['fallito', $testo !== '' ? 'il sito dice: ' . $testo : 'il sito non è riuscito ad aggiornarsi'],
-            default => ['rifiutato', $testo !== '' ? 'il sito dice: ' . $testo : 'il sito non si è aggiornato'],
+            'ok' => ['fatto', $testo !== '' ? 'il sito dice: ' . $testo : ($pul ? 'pulito' : 'aggiornato')],
+            'errore' => ['fallito', $testo !== '' ? 'il sito dice: ' . $testo : ($pul ? 'il sito non è riuscito a pulire' : 'il sito non è riuscito ad aggiornarsi')],
+            default => ['rifiutato', $testo !== '' ? 'il sito dice: ' . $testo : ($pul ? 'il sito non ha pulito' : 'il sito non si è aggiornato')],
         };
         // 2.53.1: un sito prima della 2.53.1 non conosce "forza" e rifiuta come sempre: lo si dice.
         if ($stato === 'rifiutato' && (int)$r['forza'] && hc_versione_valida((string)$r['versione']) && version_compare((string)$r['versione'], HC_FORZA_DA, '<'))
@@ -396,6 +442,7 @@ function hc_lancio_stato(int $lancio): array {
 
 /** 2.53.1: una riga rifiutata dal sito si può forzare ("Aggiorna comunque"); non quelle rifiutate dalla console, né "nessuna versione nuova". */
 function hc_riga_forzabile(array $r): bool {
+    if (($r['tipo_lancio'] ?? 'aggiorna') !== 'aggiorna') return false; // 2.59.0: una pulizia non si forza
     $m = (string)$r['motivo'];
     return $r['stato'] === 'rifiutato' && str_starts_with($m, 'il sito dice:') && !str_contains($m, 'nessuna versione nuova');
 }

@@ -258,6 +258,43 @@ function hc_rapporto_pulisci(array $j): array {
             'sitemap_ok' => $b($seo['sitemap_ok'] ?? false),
             'errori_404_top' => $coppie($seo['errori_404_top'] ?? [], 'percorso', 'volte'),
         ],
+        // 2.59.0: lo spazio del sito (null per i siti prima della 2.59.0). Solo numeri e nomi corti: id delle voci della pulizia sicura
+        // fra quelli noti, nomi delle tabelle in [a-z0-9_].
+        'spazio' => hc_spazio_pulisci($j['spazio'] ?? null),
         'comandi_eseguiti' => $comandi,
     ];
 }
+
+/** 2.59.0: la parte "spazio" del rapporto, ridotta ai campi del protocollo (punto 4), o null. */
+function hc_spazio_pulisci(mixed $v): ?array {
+    if (!is_array($v) || array_is_list($v)) return null;
+    $n = fn($x) => is_numeric($x) ? (int)max(0, min(1000000000000000, (float)$x)) : 0;
+    $voci = function (mixed $l, bool $conTitolo) use ($n): array {
+        $out = [];
+        if (!is_array($l)) return $out;
+        foreach (array_slice(array_values($l), 0, 12) as $x) {
+            if (!is_array($x) || !is_string($x['id'] ?? null) || !isset(HC_VOCI_PULIZIA[$x['id']])) continue;
+            $out[] = ['id' => $x['id'], 'titolo' => HC_VOCI_PULIZIA[$x['id']], 'byte' => $n($x['byte'] ?? 0), 'n' => $n($x['n'] ?? 0)] + ($conTitolo ? ['stima' => ($x['stima'] ?? false) === true] : []);
+        }
+        return $out;
+    };
+    $top = [];
+    foreach (array_slice(is_array($v['tabelle_top'] ?? null) ? array_values($v['tabelle_top']) : [], 0, 5) as $x) {
+        if (!is_array($x) || !is_string($x['nome'] ?? null) || !preg_match('/^[A-Za-z0-9_]{1,64}$/', $x['nome'])) continue;
+        $top[] = ['nome' => $x['nome'], 'byte' => $n($x['byte'] ?? 0)];
+    }
+    $f = is_array($v['file'] ?? null) ? $v['file'] : [];
+    $lib = is_array($v['liberabile'] ?? null) ? $v['liberabile'] : [];
+    $u = is_array($v['ultima_pulizia'] ?? null) && !array_is_list($v['ultima_pulizia']) ? $v['ultima_pulizia'] : null;
+    return [
+        'quando' => $n($v['quando'] ?? 0),
+        'db_byte' => $n($v['db_byte'] ?? 0),
+        'db_tabelle' => min(100000, $n($v['db_tabelle'] ?? 0)),
+        'tabelle_top' => $top,
+        'file' => ['uploads' => $n($f['uploads'] ?? 0), 'aggiornamenti' => $n($f['aggiornamenti'] ?? 0), 'logs' => $n($f['logs'] ?? 0)],
+        'file_finito' => ($v['file_finito'] ?? true) !== false,
+        'liberabile' => ['byte' => $n($lib['byte'] ?? 0), 'voci' => $voci($lib['voci'] ?? [], true), 'bloccata' => is_scalar($lib['bloccata'] ?? null) ? hc_testo((string)$lib['bloccata'], 250) : ''],
+        'ultima_pulizia' => $u ? ['quando' => $n($u['quando'] ?? 0), 'byte' => $n($u['byte'] ?? 0), 'voci' => $voci($u['voci'] ?? [], false)] : null,
+    ];
+}
+

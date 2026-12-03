@@ -53,7 +53,15 @@ const HC_TENTATIVI_EMAIL = 10;
 const HC_BLOCCO_MINUTI = 15;
 const HC_TENTATIVI_CODICE = 5;     // codici a sei cifre sbagliati prima di tornare alla password
 const HC_STATI = ['da_confermare' => 'Da confermare', 'attivo' => 'Attivo', 'sospeso' => 'Sospeso'];
-const HC_TIPI_COMANDO = ['aggiorna' => 'Aggiorna ora', 'rapporto' => 'Chiedi il rapporto adesso'];
+const HC_TIPI_COMANDO = ['aggiorna' => 'Aggiorna ora', 'rapporto' => 'Chiedi il rapporto adesso', 'pulisci' => 'Pulisci'];
+// 2.59.0: "Pulisci" (la pulizia sicura del sito, includes/pulizia.php del sito). Solo i siti che la conoscono; il filtro "Da pulire" oltre
+// questa soglia di spazio liberabile.
+const HC_PULISCI_DA = '2.59.0';
+const HC_SOGLIA_PULIRE = 52428800;  // 50 MB
+/** 2.59.0: le voci della pulizia sicura dei siti (includes/pulizia.php, PULIZIA_SICURA), con il nome che la console mostra. */
+const HC_VOCI_PULIZIA = ['pacchetti' => 'Pacchetti di aggiornamento già applicati', 'snapshot' => 'Snapshot oltre gli ultimi 3', 'log' => 'Log vecchi',
+    'scarto' => 'File messi da parte dai ripristini', 'cambiadb' => 'Avanzi del cambio database', 'lavoro' => 'Tabelle rimaste da un ripristino o da un cambio',
+    'registri' => 'Righe vecchie dei registri', 'versioni' => 'Versioni vecchie dell\'editor', 'ottimizza' => 'Ottimizza le tabelle (stima)'];
 
 // ------------------------------------------------------------
 // Tabelle
@@ -240,8 +248,8 @@ function hc_colonne(): array {
         ],
         // 2.53.1: "Aggiorna comunque" (il comando con forza, il lancio forzato e le sue righe).
         'hc_comandi' => ['forza' => 'TINYINT NOT NULL DEFAULT 0'],
-        'hc_lanci' => ['forzato' => 'TINYINT NOT NULL DEFAULT 0'],
-        'hc_lancio_siti' => ['forza' => 'TINYINT NOT NULL DEFAULT 0'],
+        'hc_lanci' => ['forzato' => 'TINYINT NOT NULL DEFAULT 0', 'tipo' => "VARCHAR(10) NOT NULL DEFAULT 'aggiorna'"],
+        'hc_lancio_siti' => ['forza' => 'TINYINT NOT NULL DEFAULT 0', 'byte_stima' => 'BIGINT NOT NULL DEFAULT 0'],
         'hc_siti' => [
             'mensile_auto' => 'TINYINT NOT NULL DEFAULT 0',
             'mensile_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
@@ -882,6 +890,38 @@ function hc_rapporto(array $s): ?array {
     return is_array($r) ? $r : null;
 }
 
+/** 2.59.0: la parte "spazio" del rapporto (peso del database e dei file, quanto si può liberare), oppure null (siti prima della 2.59.0). */
+function hc_spazio(array $s): ?array {
+    $r = hc_rapporto($s);
+    return is_array($r['spazio'] ?? null) ? $r['spazio'] : null;
+}
+
+/** 2.59.0: i byte che la pulizia sicura libera nel sito (0 se il sito non lo dice). */
+function hc_liberabile(array $s): int {
+    $sp = hc_spazio($s);
+    return $sp ? (int)($sp['liberabile']['byte'] ?? 0) : 0;
+}
+
+/** 2.59.0: un peso in parole, come la pagina Pulizia dei siti: "12,3 MB", "640 KB", "512 byte". */
+function hc_peso(int $b): string {
+    if ($b >= 1073741824) return number_format($b / 1073741824, 1, ',', '.') . ' GB';
+    if ($b >= 1048576) return number_format($b / 1048576, 1, ',', '.') . ' MB';
+    if ($b >= 1024) return number_format($b / 1024, 0, ',', '.') . ' KB';
+    return $b . ' byte';
+}
+
+/**
+ * 2.59.0: perché "Pulisci" non si può mandare a questo sito ('' se si può): troppo vecchio (prima della 2.59.0) o versione non nota.
+ * La stessa frase nel dettaglio, nella conferma della pulizia in blocco e nel lancio.
+ */
+function hc_pulisci_no(array $s): string {
+    $r = hc_rapporto($s);
+    $v = (string)($r['versione'] ?? '') !== '' ? (string)$r['versione'] : (string)($s['versione'] ?? '');
+    if (!hc_versione_valida($v)) return 'la versione del sito non è nota: aspetta il suo primo rapporto';
+    if (version_compare($v, HC_PULISCI_DA, '<')) return 'il sito è troppo vecchio per la pulizia da qui (ha la ' . $v . ', serve almeno la ' . HC_PULISCI_DA . '): aggiornalo prima';
+    return '';
+}
+
 // ------------------------------------------------------------
 // Firma delle chiamate (protocollo, punto 3)
 // ------------------------------------------------------------
@@ -911,6 +951,12 @@ function hc_comando(array $s, string $tipo, int $chi, bool $forza = false): arra
     if (!isset(HC_TIPI_COMANDO[$tipo])) throw new RuntimeException('Comando non ammesso.');
     $forza = $forza && $tipo === 'aggiorna'; // 2.53.1: "Aggiorna comunque", solo per l'aggiornamento
     hc_schema();
+    // 2.59.0: "pulisci" solo ai siti che lo conoscono (un sito più vecchio risponderebbe "tipo non ammesso") e mai a un sito oltre il limite.
+    if ($tipo === 'pulisci') {
+        if (hc_sito_ridotto($s)) throw new RuntimeException('Il sito è oltre i siti consentiti al tuo account: chiedi il rinnovo per pulirlo da qui.');
+        $m = hc_pulisci_no($s);
+        if ($m !== '') throw new RuntimeException(ucfirst($m) . '.');
+    }
     // Lo stesso comando già in attesa (o consegnato da meno di un'ora e non ancora eseguito): non se ne fa un altro.
     $st = db()->prepare('SELECT id, stato FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND tipo = ? AND (stato = \'in_attesa\' OR (stato = \'consegnato\' AND consegnato > DATE_SUB(NOW(), INTERVAL 1 HOUR))) LIMIT 1');
     $st->execute([(int)$s['id'], $tipo]);

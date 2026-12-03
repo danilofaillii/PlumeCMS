@@ -66,7 +66,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <form method="post" class="form-card" id="hb-collega">
   <h3>Collega il sito a Hubble</h3>
   <?= csrf_field() ?><input type="hidden" name="azione" value="collega">
-  <p style="margin-top:0">Hubble è la console ufficiale di plumeCMS, su <strong><?= h(hubble_ufficiale_nome()) ?></strong>, con cui il tuo tecnico segue i siti dei suoi clienti: vede se il sito è aggiornato, se ci sono accessi sospetti o file cambiati, come va con i motori di ricerca, e può chiedere al sito di installare l'ultima versione ufficiale di plumeCMS. Non può cambiare pagine, contenuti o impostazioni.</p>
+  <p style="margin-top:0">Hubble è la console ufficiale di plumeCMS, su <strong><?= h(hubble_ufficiale_nome()) ?></strong>, con cui il tuo tecnico segue i siti dei suoi clienti: vede se il sito è aggiornato, se ci sono accessi sospetti o file cambiati, come va con i motori di ricerca, e può chiedere al sito di installare l'ultima versione ufficiale di plumeCMS o di fare la pulizia sicura. Non può cambiare pagine, contenuti o impostazioni.</p>
   <?php if (!empty($c['scollegato'])): ?><p class="hb-nota" role="status">Ultimo collegamento tolto il <?= h($quando($c['scollegato']['quando'] ?? 0)) ?> (<?= h((string)($c['scollegato']['console'] ?? '')) ?>): <?= h((string)($c['scollegato']['perche'] ?? '')) ?>.</p><?php endif; ?>
   <div class="form-group">
     <label for="hb-codice">Codice di collegamento</label>
@@ -80,7 +80,8 @@ require_once __DIR__ . '/includes/admin-header.php';
       <li>versione di plumeCMS e di PHP, aggiornamenti automatici e l'esito dell'ultimo;</li>
       <li>sicurezza: quanti accessi sbagliati, blocchi attivi, quanti amministratori e quanti senza il secondo codice, file del CMS cambiati, cartella di installazione ancora presente;</li>
       <li>se l'addon Statistiche è acceso, le visite sommate (oggi, 7 e 30 giorni) e le cinque pagine e provenienze più viste;</li>
-      <li>motori di ricerca: pagine, descrizioni mancanti, titoli doppi, immagini senza testo alternativo, sitemap, robots, pagine non trovate.</li>
+      <li>motori di ricerca: pagine, descrizioni mancanti, titoli doppi, immagini senza testo alternativo, sitemap, robots, pagine non trovate;</li>
+      <li>spazio: quanto pesano il database e i file, le cinque tabelle più pesanti e quanto si può liberare con la pulizia sicura (misurato una volta al giorno).</li>
     </ul>
     <p>Mai dati di visitatori, iscritti, clienti o contatti, mai indirizzi email o IP. <a href="hubble.php?anteprima=1#hb-anteprima">Guarda il rapporto com'è adesso</a>.</p>
   </details>
@@ -99,7 +100,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <?php if (!empty($c['storia'])): ?>
   <p class="hb-nota" style="margin-top:0"><strong>Richieste della console</strong></p>
   <ul class="hb-elenco">
-    <?php foreach ((array)$c['storia'] as $x): ?><li><?= h($quando($x['quando'] ?? 0)) ?>: <?= ($x['tipo'] ?? '') === 'aggiorna' ? 'installa l\'ultima versione' : 'manda il rapporto' ?>, <?= h((string)($x['testo'] ?? '')) ?></li><?php endforeach; ?>
+    <?php foreach ((array)$c['storia'] as $x): ?><li><?= h($quando($x['quando'] ?? 0)) ?>: <?= ['aggiorna' => 'installa l\'ultima versione', 'pulisci' => 'pulizia sicura', 'rapporto' => 'manda il rapporto'][$x['tipo'] ?? ''] ?? 'manda il rapporto' ?>, <?= h((string)($x['testo'] ?? '')) ?></li><?php endforeach; ?>
   </ul>
   <?php endif; ?>
   <?php if (!empty($c['attesa'])): ?><p class="hb-nota" role="status">Richieste in attesa: <?= count($c['attesa']) ?> (le fa il giro quotidiano).</p><?php endif; ?>
@@ -108,7 +109,7 @@ require_once __DIR__ . '/includes/admin-header.php';
     <button class="btn btn-primary" type="submit">Manda il rapporto adesso</button>
   </form>
   <p class="hb-nota"><a href="hubble.php?anteprima=1#hb-anteprima">Guarda il rapporto com'è adesso</a>: è quello che riceve la console, solo numeri e dati tecnici.</p>
-  <p class="hb-nota">La console può chiedere solo due cose: il rapporto, e di installare l'ultima versione ufficiale di plumeCMS (con la copia di sicurezza prima e il ritorno indietro se il sito non risponde bene, come gli aggiornamenti automatici). Non può cambiare pagine, contenuti o impostazioni.</p>
+  <p class="hb-nota">La console può chiedere solo tre cose: il rapporto, di installare l'ultima versione ufficiale di plumeCMS (con la copia di sicurezza prima e il ritorno indietro se il sito non risponde bene, come gli aggiornamenti automatici) e la pulizia sicura (pacchetti già applicati, snapshot oltre gli ultimi 3, log vecchi, avanzi di ripristini e cambi del database, righe vecchie dei registri, versioni vecchie dell'editor, Ottimizza: mai immagini, cestino, copie del sito o contenuti; ogni pulizia resta nel registro di Sicurezza). Non può cambiare pagine, contenuti o impostazioni.</p>
 </div>
 
 <form method="post" class="form-card" id="hb-scollega" data-conferma="Scollego il sito da Hubble? La console non riceverà più i rapporti e non potrà più chiedere aggiornamenti. Per collegarlo di nuovo servirà un codice nuovo." data-conferma-ok="Scollega" data-conferma-pericolo>

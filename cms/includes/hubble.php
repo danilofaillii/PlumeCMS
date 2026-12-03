@@ -18,10 +18,12 @@
  *   acceso, SEO), mai dati di visitatori, iscritti o contatti, mai indirizzi email o IP. Parte dal giro quotidiano
  *   (includes/giro.php), subito dopo un evento grave (aggiornamento non riuscito, file del CMS cambiati, tutto il sito noindex),
  *   dal pulsante del pannello e quando la console lo chiede.
- * - Comandi: solo "aggiorna" (lo stesso percorso dell'aggiornamento automatico: solo pacchetti con la firma di plumeCMS,
+ * - Comandi: "aggiorna" (lo stesso percorso dell'aggiornamento automatico: solo pacchetti con la firma di plumeCMS,
  *   copia, controllo dopo, ritorno indietro, una volta per versione, mai sui siti con moduli suoi) e "rapporto". Arrivano diretti
  *   su api/hubble.php (si risponde 202 e si lavora dopo la risposta, se il server lo sa fare; altrimenti al giro dopo) oppure
- *   nella risposta al rapporto. La console non manda mai codice.
+ *   nella risposta al rapporto. La console non manda mai codice. Dalla 2.59.0 anche "pulisci": solo la pulizia sicura di
+ *   includes/pulizia.php (pacchetti applicati, snapshot oltre gli ultimi 3, log vecchi, avanzi, registri vecchi, versioni vecchie
+ *   dell'editor, Ottimizza), mai immagini, cestino, copie del sito o contenuti; dopo, un rapporto nuovo con lo spazio rimisurato.
  * - Scollegare: dal pannello (si avvisa la console e si cancella) o dalla console (al primo rapporto risponde 410 e il sito
  *   cancella i suoi dati).
  * - 2.47.0: solo la console ufficiale (HUBBLE_UFFICIALI, oggi https://hubble.plumecms.it): un codice di un'altra console si rifiuta,
@@ -41,7 +43,8 @@ const HUBBLE_MAX_CORPO = 262144;      // 256 KB
 const HUBBLE_TIMEOUT = 10;            // secondi per una chiamata alla console
 const HUBBLE_GRAVE_OGNI = 600;        // un rapporto per evento grave ogni 10 minuti al massimo
 const HUBBLE_ELENCO = 50;             // voci di un elenco nel rapporto (file cambiati, ecc.)
-const HUBBLE_TIPI = ['aggiorna', 'rapporto'];
+// 2.59.0: "pulisci" (Pulisci siti nella console): solo la pulizia sicura di includes/pulizia.php (pulizia_sicura_esegui()).
+const HUBBLE_TIPI = ['aggiorna', 'rapporto', 'pulisci'];
 // 2.47.0 (decisione di Danilo: "Hubble è solo una prerogativa di plumecms"): le sole console a cui un sito si collega, come
 // VERSIONE_SITO_UFFICIALE in includes/versione-nuova.php. Un elenco per poterne aggiungere una con un aggiornamento; oggi una.
 // L'host è anche CMS_HUBBLE_HOST in includes/cms.php: se cambia uno, cambia l'altro.
@@ -404,8 +407,31 @@ function hubble_rapporto_dati(): array {
     } catch (Throwable $e) { $r['statistiche'] = null; error_log('hubble, rapporto (statistiche): ' . $e->getMessage()); }
     // SEO
     try { $r['seo'] = hubble_seo(); } catch (Throwable $e) { $r['seo'] = null; error_log('hubble, rapporto (seo): ' . $e->getMessage()); }
+    // 2.59.0: lo spazio (peso del database e dei file, quanto libera la pulizia sicura), misurato al massimo una volta al giorno.
+    try { $r['spazio'] = hubble_spazio(); } catch (Throwable $e) { $r['spazio'] = null; error_log('hubble, rapporto (spazio): ' . $e->getMessage()); }
     $r['comandi_eseguiti'] = array_values(array_slice((array)($c['da_dire'] ?? []), 0, 20));
     return $r;
+}
+
+/**
+ * 2.59.0: la parte "spazio" del rapporto, dalle misure di includes/pulizia.php (pulizia_spazio(), memorizzate un giorno) e dall'ultima
+ * pulizia fatta da Hubble. Solo numeri, nomi delle tabelle senza prefisso e i titoli delle voci della pulizia.
+ */
+function hubble_spazio(): array {
+    require_once __DIR__ . '/pulizia.php';
+    $m = pulizia_spazio();
+    $u = pulizia_ultima_remota();
+    return ['quando' => (int)$m['quando'], 'db_byte' => (int)$m['db_byte'], 'db_tabelle' => (int)$m['db_tabelle'],
+        'tabelle_top' => array_slice((array)$m['tabelle_top'], 0, 5), 'file' => (array)$m['file'], 'file_finito' => (bool)$m['file_finito'],
+        'liberabile' => ['byte' => (int)$m['liberabile']['byte'], 'voci' => array_slice((array)$m['liberabile']['voci'], 0, 12), 'bloccata' => mb_substr((string)($m['liberabile']['bloccata'] ?? ''), 0, 250)],
+        'ultima_pulizia' => $u ? ['quando' => (int)$u['quando'], 'byte' => (int)$u['byte'], 'voci' => array_slice((array)$u['voci'], 0, 12)] : null];
+}
+
+/** 2.59.0: il comando "pulisci": solo la pulizia sicura (pulizia_sicura_esegui()). [esito, testo]. */
+function hubble_pulisci(): array {
+    require_once __DIR__ . '/pulizia.php';
+    $r = pulizia_sicura_esegui('Hubble');
+    return [$r['esito'], $r['testo'] . '.'];
 }
 
 /** La parte SEO del rapporto. */
@@ -516,8 +542,13 @@ function hubble_esegui_attesa(bool $puoiAggiornare): string {
     try {
         foreach ((array)(hubble_cfg()['attesa'] ?? []) as $cmd) {
             if (!hubble_collegato()) break;
-            if ($cmd['tipo'] === 'aggiorna' && !$puoiAggiornare) { $righe[] = 'aggiorna in attesa del giro'; continue; }
-            [$esito, $testo] = $cmd['tipo'] === 'aggiorna' ? hubble_aggiorna(!empty($cmd['forza'])) : ['ok', 'rapporto mandato'];
+            // "aggiorna" e (2.59.0) "pulisci" sono lavori lunghi: solo dopo la risposta già mandata o dal giro.
+            if (in_array($cmd['tipo'], ['aggiorna', 'pulisci'], true) && !$puoiAggiornare) { $righe[] = $cmd['tipo'] . ' in attesa del giro'; continue; }
+            [$esito, $testo] = match ($cmd['tipo']) {
+                'aggiorna' => hubble_aggiorna(!empty($cmd['forza'])),
+                'pulisci' => hubble_pulisci(),
+                default => ['ok', 'rapporto mandato'],
+            };
             // Lo stato si rilegge dopo il lavoro: un aggiornamento tornato indietro rimette anche le impostazioni dello snapshot.
             $c = hubble_cfg();
             if (!hubble_collegato($c)) break;
@@ -533,7 +564,7 @@ function hubble_esegui_attesa(bool $puoiAggiornare): string {
         flock($blocco, LOCK_UN);
         fclose($blocco);
     }
-    $fatti = array_filter($righe, fn($x) => !str_starts_with($x, 'aggiorna in attesa'));
+    $fatti = array_filter($righe, fn($x) => !str_ends_with($x, ' in attesa del giro'));
     if ($fatti && hubble_collegato()) hubble_manda_rapporto('comandi eseguiti', 1);
     return implode('; ', $righe);
 }
