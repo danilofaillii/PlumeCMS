@@ -1,6 +1,7 @@
 /* Accademia: bianco, blu istituzionale, grazie classiche. I colori stanno in stile.json, qui le forme. */
 :root{--r:6px;--vetro:#fff;--vetro-2:#f3f5f9;--velo-1:#284b8f;--velo-2:#1d3c78;--velo-3:#0d1f42;--fx-1:#1d3c78;--fx-2:#b8862b}
 .igx .igx-domanda-testo{color:#f0d28c}
+.ed-test{--ig-oro:#e9c77a}
 .hero h1{text-transform:none}
 /* La fascia blu in cima, come la barra dei servizi di un ateneo. */
 .top,.ed-testata{background:rgba(255,255,255,.96);border-top:8px solid #1d3c78;border-bottom:1px solid #dfe3ea}
