@@ -172,7 +172,10 @@ ewx_registra('menu_ristorante', 'Menu del ristorante', 'libro-aperto', 'Elementi
     $out = '<div class="ew-menu">' . (trim($v['titolo']) !== '' ? '<h2 class="ew-menu-titolo">' . h($v['titolo']) . '</h2>' : '') . $html . $legenda . '</div>';
     if ($v['dati_google'] && $ld && !$ctx['anteprima']) {
         $menu = ['@context' => 'https://schema.org', '@type' => 'Menu', 'name' => trim($v['titolo']) ?: 'Menu', 'inLanguage' => 'it', 'hasMenuSection' => $ld];
-        $out .= '<script type="application/ld+json">' . json_encode($menu, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+        // 2.61.0: nel grafo della pagina, con il legame all'Organizzazione del sito (sito_jsonld_unisci() in includes/sito-seo.php).
+        $grafo = function_exists('sito_jsonld_unisci') && function_exists('seo_jsonld_id');
+        if ($grafo) $menu['provider'] = ['@id' => seo_jsonld_id('servizio')];
+        $out .= '<script type="application/ld+json"' . ($grafo ? ' data-pl-grafo' : '') . '>' . json_encode($menu, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
     }
     return $out;
 });

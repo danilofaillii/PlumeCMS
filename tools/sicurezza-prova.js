@@ -4192,6 +4192,14 @@ echo json_encode($o);
       await require('../prove/attacchi-hubble-260.js')({ browser, BASE, DIR, ok, parte: 'console' });
     else console.log('--  2.60.0, la copia e i dati nuovi nella console Hubble: saltato (serve la console 2.60.0)');
   } else console.log('--  2.60.0, la copia a distanza di Hubble: saltato (serve CMS_DIR con la 2.60.0)');
+  // === 77. (2.61.0) SEO 2.61.0: il controllo "I motori riescono a leggere il sito?" non diventa una porta verso la rete interna (campi in
+  //          più con indirizzi interni, Host cambiato, senza accesso, senza gettone, da un'altra origine, dal redattore, oltre il limite;
+  //          un ascoltatore su SIC_MISURE, predefinita 9797, non riceve niente); le misure delle foto con file cattivi e un file delle
+  //          misure manomesso; il giro di Media; i 404 strani (lunghi, controllo, non UTF-8, HTML nel percorso e nel Referer, cento
+  //          diversi); Accorcia e il 410 con valori cattivi. Le prove stanno in prove/attacchi-seo-261.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'seo-motori.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-261.js'))) {
+    await require('../prove/attacchi-seo-261.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  } else console.log('--  2.61.0, SEO (motori, misure delle foto, 404): saltato (serve CMS_DIR con la 2.61.0)');
 
 
   // === pulizia: elimina il redattore di prova

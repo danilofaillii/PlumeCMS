@@ -320,6 +320,8 @@ function media_dati_rinomina(string $url, string $titolo): array {
     do { $nuovo = $slug . '-' . substr(bin2hex(random_bytes(3)), 0, 6) . '.' . $ext; } while (file_exists("$dir/$nuovo"));
     if (!@rename($p, "$dir/$nuovo")) return ['errore' => 'Il file non si è rinominato (permessi della cartella).'];
     if (is_file($p . '.webp')) @rename($p . '.webp', "$dir/$nuovo.webp");
+    // 2.61.0: le misure delle foto responsive vanno con la foto
+    if (is_file(__DIR__ . '/foto-misure.php')) { require_once __DIR__ . '/foto-misure.php'; if (function_exists('foto_misure_rinomina')) foto_misure_rinomina($p, "$dir/$nuovo"); }
     $urlNuovo = substr($voce['url'], 0, -strlen(basename($p))) . $nuovo;
     $kNuova = media_alt_chiave($urlNuovo);
     try {

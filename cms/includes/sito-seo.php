@@ -84,8 +84,12 @@ function sito_meta(string $percorso, array $v): array {
         // 2.39.2: il tag ha il canonical quando è indicizzato (come le categorie); da noindex resta senza, come prima.
         // 2.40.0: la descrizione della categoria scritta in Articoli > Categorie diventa la meta description (pulita dall'HTML e
         // tagliata intorno a 160 caratteri); senza, resta vuota come prima. I tag e gli archivi per data non hanno descrizione.
+        // 2.61.0 (P5 del controllo del 19 novembre): una categoria o un tag senza articoli risponde ancora 200 (i menu possono
+        // puntarci prima del primo articolo), ma noindex e senza canonical: prima noindex con il canonical, due segnali in contrasto.
+        $vuota = in_array($v['tassonomia'], ['category', 'tag'], true) && empty($v['articoli']);
+        if ($vuota) $robots = 'noindex';
         $meta = ['titolo' => seo_titolo($v['nome'], 'archivio'), 'descrizione' => $v['tassonomia'] === 'category' ? sito_descrizione_breve((string)($v['descrizione'] ?? '')) : '', 'robots' => $robots,
-            'canonical' => $v['tassonomia'] === 'tag' && $robots !== 'index' ? '' : $url, 'og' => []];
+            'canonical' => ($v['tassonomia'] === 'tag' && $robots !== 'index') || $vuota ? '' : $url, 'og' => []];
         // 2.40.0: Open Graph per categorie e tag (og:url solo se c'è il canonical: un tag noindex resta senza).
         if (in_array($v['tassonomia'], ['category', 'tag'], true)) $meta['og'] = sito_og_elenco($meta, '');
         return sito_meta_paginata($meta, (int)$v['pagina'], (int)$v['totale'], (string)$v['nome'], 'archivio', false);
@@ -247,10 +251,126 @@ function sito_jsonld_glossario(array $termini): array {
         'hasDefinedTerm' => array_map(fn($t) => ['@id' => sito_assoluto($t['percorso']) . '#termine'], $termini)];
 }
 
-/** Lo script JSON-LD. JSON_HEX_TAG: nessun testo può chiudere il tag <script>. */
+/**
+ * Lo script JSON-LD. JSON_HEX_TAG: nessun testo può chiudere il tag <script>.
+ * 2.61.0: senza campi vuoti ("image":"", "sameAs":[], un indirizzo senza nome: sito_jsonld_pulisci()). Il primo script JSON-LD con @graph
+ * dice a sito_jsonld_unisci() dove portare i nodi dei widget e degli addon (Orari, Eventi, Menu).
+ */
 function sito_jsonld_script(array $nodi): string {
-    $g = ['@context' => 'https://schema.org', '@graph' => array_merge(sito_jsonld_fissi(), seo_jsonld_filtra($nodi))];
+    $g = ['@context' => 'https://schema.org', '@graph' => array_values(sito_jsonld_pulisci(array_merge(sito_jsonld_fissi(), seo_jsonld_filtra($nodi))))];
     return '<script type="application/ld+json">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
+}
+
+/**
+ * 2.61.0: toglie dal JSON-LD i valori vuoti: testo vuoto, null, elenchi vuoti e oggetti rimasti con il solo @type (per
+ * esempio un'area servita senza nome o un logo senza indirizzo). Zero e false restano. Google li segnala come errori o
+ * avvisi e rendono più debole l'entità del sito.
+ */
+function sito_jsonld_pulisci(array $x): array {
+    $lista = array_is_list($x);
+    $out = [];
+    foreach ($x as $k => $v) {
+        if (is_array($v)) {
+            $v = sito_jsonld_pulisci($v);
+            if ($v === [] || (!array_is_list($v) && array_keys($v) === ['@type'])) continue;
+        } elseif ($v === null || (is_string($v) && trim($v) === '')) continue;
+        if ($lista) $out[] = $v; else $out[$k] = $v;
+    }
+    return $out;
+}
+
+/**
+ * 2.61.0: i dati per Google dei widget e degli addon nello stesso grafo della pagina. Uno script con data-pl-grafo (Orari,
+ * Eventi, Menu del nucleo) porta i suoi nodi dentro il primo script con @graph (quello della pagina, nella testa): un nodo con lo stesso @id di uno che c'è già
+ * (per esempio gli orari dell'Organizzazione) si unisce a quello, gli altri si aggiungono. Senza lo script del grafo (una
+ * pagina che non lo scrive) gli script restano dove sono, senza il segno. Gli altri script JSON-LD (di un tema, scritti a
+ * mano) non si toccano.
+ */
+function sito_jsonld_unisci(string $html): string {
+    if (!str_contains($html, ' data-pl-grafo>')) return $html;
+    if (!preg_match_all('~<script type="application/ld\+json" data-pl-grafo>(.*?)</script>~s', $html, $mm, PREG_SET_ORDER)) return $html;
+    if (!preg_match('~<script type="application/ld\+json">(\{"@context":"https://schema.org","@graph":.*?)</script>~s', $html, $princ)) return str_replace(' data-pl-grafo>', '>', $html);
+    $g = json_decode($princ[1], true);
+    if (!is_array($g) || !is_array($g['@graph'] ?? null)) return str_replace(' data-pl-grafo>', '>', $html);
+    $indice = [];
+    foreach ($g['@graph'] as $i => $n) if (is_array($n) && isset($n['@id']) && is_string($n['@id'])) $indice[$n['@id']] = $i;
+    foreach ($mm as $m) {
+        $d = json_decode($m[1], true);
+        if (!is_array($d)) continue;
+        $nodi = isset($d['@graph']) && is_array($d['@graph']) ? $d['@graph'] : [$d];
+        foreach ($nodi as $n) {
+            if (!is_array($n)) continue;
+            unset($n['@context']);
+            $id = is_string($n['@id'] ?? null) ? $n['@id'] : '';
+            // un'attività (LocalBusiness, con gli orari) sull'@id di una Organizzazione generica: gli orari non sono una proprietà
+            // di Organization, quindi diventa un nodo suo (#attivita) che dice di appartenere all'Organizzazione
+            if ($id !== '' && isset($indice[$id]) && ($g['@graph'][$indice[$id]]['@type'] ?? '') === 'Organization' && is_string($n['@type'] ?? null) && $n['@type'] !== 'Organization') {
+                $n['parentOrganization'] = ['@id' => $id];
+                $id = (string)preg_replace('~#[^#/]*$~', '', $id) . '#attivita';
+                $n['@id'] = $id;
+            }
+            if ($id === '') {
+                // lo stesso widget due volte nella pagina: un nodo uguale non si ripete
+                $j = json_encode($n);
+                foreach ($g['@graph'] as $x) if (json_encode($x) === $j) continue 2;
+            }
+            if ($id !== '' && isset($indice[$id])) {
+                // stesso @id: il nodo del grafo vince, si aggiunge solo quello che non ha (gli orari, per esempio)
+                foreach ($n as $k => $v) if ($k !== '@type' && !array_key_exists($k, $g['@graph'][$indice[$id]])) $g['@graph'][$indice[$id]][$k] = $v;
+            } else {
+                $g['@graph'][] = $n;
+                if ($id !== '') $indice[$id] = count($g['@graph']) - 1;
+            }
+        }
+        $html = str_replace($m[0], '', $html);
+    }
+    $g['@graph'] = array_values(sito_jsonld_pulisci($g['@graph']));
+    $nuovo = '<script type="application/ld+json">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
+    return str_replace($princ[0], $nuovo, $html);
+}
+
+/**
+ * 2.61.0: i campi in più della WebPage di una pagina: dateModified (e datePublished) e l'immagine principale
+ * (primaryImageOfPage), se la scheda ne ha una.
+ */
+function sito_jsonld_pagina_extra(array $c): array {
+    $x = [];
+    if (($c['data'] ?? '') !== '') $x['datePublished'] = (string)$c['data'];
+    if (($c['modificato'] ?? '') !== '') $x['dateModified'] = (string)$c['modificato'];
+    if (!empty($c['immagine']['url'])) $x['primaryImageOfPage'] = ['@type' => 'ImageObject', 'url' => sito_assoluto((string)$c['immagine']['url'])];
+    return $x;
+}
+
+/**
+ * 2.61.0: le briciole di una pagina, anche con le pagine figlie: Home, poi ogni pagina "madre" che esiste nell'indirizzo
+ * (/servizi/ per /servizi/idraulico/), poi la pagina. Le parti dell'indirizzo che non sono una pagina si saltano.
+ */
+function sito_jsonld_briciole_pagina(array $c): array {
+    $voci = [['Home', '/']];
+    $mappa = sito_mappa();
+    $parti = array_values(array_filter(explode('/', trim((string)$c['percorso'], '/')), 'strlen'));
+    $p = '/';
+    foreach (array_slice($parti, 0, -1) as $pz) {
+        $p .= $pz . '/';
+        if (isset($mappa[$p]['c']['titolo']) && in_array($mappa[$p]['genere'] ?? '', ['contenuto', 'blog'], true)) $voci[] = [(string)$mappa[$p]['c']['titolo'], $p];
+    }
+    $voci[] = [(string)$c['titolo'], (string)$c['percorso']];
+    return sito_jsonld_briciole($voci);
+}
+
+/**
+ * 2.61.0: il blog, le categorie e i tag come CollectionPage, con l'elenco degli articoli della pagina (ItemList) e le briciole.
+ * $articoli: le voci di sito_contenuti() della pagina.
+ */
+function sito_jsonld_elenco(string $percorso, string $nome, string $descrizione, array $articoli, array $briciole = []): array {
+    $pagina = sito_jsonld_pagina($percorso, $nome, $descrizione);
+    $pagina['@type'] = 'CollectionPage';
+    $i = 0;
+    $elenco = array_map(function ($a) use (&$i) { return ['@type' => 'ListItem', 'position' => ++$i, 'url' => sito_assoluto((string)$a['percorso']), 'name' => (string)$a['titolo']]; }, array_slice($articoli, 0, 60));
+    if ($elenco) $pagina['mainEntity'] = ['@type' => 'ItemList', 'numberOfItems' => count($elenco), 'itemListElement' => $elenco];
+    $nodi = [$pagina];
+    if ($briciole) $nodi[] = sito_jsonld_briciole($briciole);
+    return $nodi;
 }
 
 /** Valori di partenza delle pagine servizio, finché i campi non sono compilati nel pannello: li dicono i moduli. */

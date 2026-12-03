@@ -12,6 +12,24 @@ $adminTitle = 'Libreria Media';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
+    if (in_array($_POST['azione'] ?? '', ['misure_avvia', 'misure_giro'], true)) {
+        // 2.61.0: le misure delle foto già caricate. Solo l'amministratore. Avvia accende il giro; giro ne fa un pezzo breve
+        // (la pagina lo chiede di continuo finché resta aperta, il cron continua da solo se la pagina si chiude).
+        if (!is_admin()) { http_response_code(403); exit('Solo l\'amministratore prepara le misure delle foto.'); }
+        if (!function_exists('foto_misure_giro')) require_once dirname(__DIR__) . '/includes/foto-misure.php';
+        if ($_POST['azione'] === 'misure_avvia') {
+            if (foto_motore() === '' || !foto_webp_possibile()) flash('error', 'Il server non sa scrivere le foto WebP: chiedi al fornitore dello spazio di attivare GD con WebP.');
+            elseif (!foto_impostazioni()['attivo']) flash('error', 'Prima accendi Foto più leggere qui sopra.');
+            else { foto_misure_avvia(); flash('success', 'Preparazione avviata. Puoi restare su questa pagina o chiuderla: il lavoro continua a giri brevi.'); }
+            header('Location: media.php?foto=1#misure');
+            exit;
+        }
+        $g = foto_misure_giro(4.0);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['giro' => $g, 'stato' => foto_misure_stato()]);
+        exit;
+    }
     if (($_POST['azione'] ?? '') === 'foto_impostazioni') {
         // 1.4.0: foto più leggere, acceso o spento e lato massimo. Solo l'amministratore.
         if (!is_admin()) { http_response_code(403); exit('Solo l\'amministratore cambia questa impostazione.'); }
@@ -123,6 +141,23 @@ require_once __DIR__ . '/includes/admin-header.php';
   </form>
   <p class="hint" style="margin-top:.7rem">Lavora con: <b><?= $motore === 'gd' ? 'GD' : ($motore === 'imagick' ? 'Imagick' : 'nessuno') ?></b><?= $motore !== '' ? (foto_webp_possibile() ? ', WebP disponibile' : ', WebP non disponibile su questo server (le foto si rimpiccioliscono lo stesso)') : '' ?>. 2560 pixel bastano per uno schermo grande.</p>
 </details>
+<?php if (!function_exists('foto_misure_stato')) require_once dirname(__DIR__) . '/includes/foto-misure.php'; $ms = foto_misure_stato(); ?>
+<details class="form-card md-foto" id="misure"<?= isset($_GET['foto']) || $ms['in_corso'] ? ' open' : '' ?>>
+  <summary><b>Misure create</b> <span class="badge <?= $ms['totale'] > 0 && $ms['senza'] === 0 ? 'badge-published' : 'badge-draft' ?>"><?= (int)$ms['con'] ?> su <?= (int)$ms['totale'] ?></span></summary>
+  <p class="hint" style="margin:.6rem 0 1rem">Per ogni foto il CMS prepara copie più piccole (480, 768, 1200, 1600 e 2560 pixel, in WebP<?= $ms['avif'] ? ' e AVIF' : '' ?>) e il browser scarica quella giusta per lo schermo: al telefono la pagina pesa molto meno. Le foto nuove le hanno da sole; per quelle caricate prima c'è il pulsante qui sotto. Una foto senza misure esce come sempre.</p>
+  <div class="md-misure-stato" id="md-misure-stato" role="status" aria-live="polite">
+    <span><b><?= (int)$ms['con'] ?></b> foto con le misure</span>
+    <span><b><?= (int)$ms['senza'] ?></b> da preparare</span>
+    <span>Spazio usato dalle misure: <b><?= h(number_format($ms['peso'] / 1048576, 1, ',', '.')) ?> MB</b></span>
+    <?php if ($ms['in_corso']): ?><span class="badge badge-draft">Preparazione in corso: <?= (int)$ms['fatte'] ?> fatte<?= $ms['errori'] ? ', ' . (int)$ms['errori'] . ' non riuscite' : '' ?></span><?php endif; ?>
+  </div>
+  <?php if (!$ms['webp']): ?><div class="flash flash-info">Questo server non sa scrivere le foto WebP: le misure non si possono preparare. Chiedi al fornitore dello spazio di attivare GD con WebP.</div>
+  <?php elseif ($ms['senza'] > 0 && !$ms['in_corso']): ?>
+  <form method="post" style="margin-top:.8rem"><?= csrf_field() ?><input type="hidden" name="azione" value="misure_avvia"><button class="btn btn-primary btn-sm">Prepara le misure di tutte le foto</button></form>
+  <?php endif; ?>
+  <?php if ($ms['in_corso']): ?><div id="md-misure-giro" data-csrf="<?= h(csrf_token()) ?>" hidden></div><script src="<?= pannello_file('assets/media-misure.js') ?>" defer></script><?php endif; ?>
+</details>
+<style>.md-misure-stato{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center;font-size:.9rem}</style>
 <style>.md-foto{margin-bottom:1rem;padding:1rem 1.25rem}.md-foto summary{cursor:pointer;display:flex;gap:.6rem;align-items:center}.md-foto-campi{display:flex;flex-wrap:wrap;gap:1rem 1.5rem;align-items:center;font-size:.9rem}.md-foto-campi label{display:flex;gap:.5rem;align-items:center}.md-foto-campi input[type=number]{padding:.4rem .6rem;border:1px solid var(--border);border-radius:8px;font:inherit}</style>
 <?php endif; ?>
 <?php if (!empty($conta['segnaposto'])): ?>

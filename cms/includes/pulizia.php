@@ -709,6 +709,7 @@ function pulizia_media_controlla(): array {
         $g['membri'][] = $url; $g['rel'][] = $rel; $g['file']++; $g['byte'] += (int)$m['peso'];
         $webp = pulizia_webp_di($url);
         if ($webp !== null && is_file($webp)) $g['byte'] += (int)@filesize($webp);
+        $g['byte'] += pulizia_misure_peso($url); // 2.61.0: le misure delle foto responsive contano con la foto
         $g['data'] = max($g['data'], (int)$m['tempo']);
         if (!$m['miniatura'] || $g['url'] === '') { if (!$m['miniatura'] || $g['nome'] === '') { $g['nome'] = $rel; $g['url'] = $url; } }
         if (!preg_match('/^[A-Za-z0-9_.-]+$/', $nome)) $g['strano'] = true;
@@ -728,6 +729,8 @@ function pulizia_media_controlla(): array {
                 $base = $x[2];
                 // la WebP accanto (foto.jpg.webp) cita la foto
                 if (preg_match('/^(.+\.(?:jpe?g|png))\.webp$/i', $base, $w)) $base = $w[1];
+                // 2.61.0: una misura della foto responsive (foto.jpg.768w.webp) cita la foto
+                elseif (preg_match('/^(.+\.(?:jpe?g|png|webp))\.\d{3,4}w\.(?:webp|avif)$/i', $base, $w)) $base = $w[1];
                 $perc = $x[1];
                 if (!isset($citati[$base][$perc]) || $citati[$base][$perc] === 'versione') $citati[$base][$perc] = $fonte;
                 $st = preg_replace('/(-\d{2,4}x\d{2,4}(?:-\d+)?)?\.[A-Za-z0-9]+$/', '', $base);
@@ -805,6 +808,14 @@ function pulizia_media_controlla(): array {
     $esito['finito'] = true;
     $esito['secondi'] = round(microtime(true) - $inizio, 1);
     return $esito;
+}
+
+/** 2.61.0: il peso delle misure di una foto della libreria (foto.jpg.768w.webp e il file delle misure), 0 se non ne ha. */
+function pulizia_misure_peso(string $url): int {
+    $d = pulizia_media_disco($url);
+    if ($d === null || !is_file(__DIR__ . '/foto-misure.php')) return 0;
+    require_once __DIR__ . '/foto-misure.php';
+    return function_exists('foto_misure_peso') ? foto_misure_peso($d) : 0;
 }
 
 /** Il percorso sul disco della WebP accanto a un'immagine JPEG o PNG della libreria (foto.jpg.webp), o null. */
@@ -1117,6 +1128,7 @@ function pulizia_esegui_media(array $piano, array $p, array $r): array {
             $disco = pulizia_media_disco($url);
             if ($disco !== null && is_file($disco)) $peso += (int)@filesize($disco);
             if ($webp !== null && is_file($webp)) $peso += (int)@filesize($webp);
+            $peso += pulizia_misure_peso($url); // 2.61.0: media_elimina toglie anche le misure
             if (media_elimina($url)) { $tolti++; $r['byte'] += $peso; }
         }
         if ($tolti) $r['n']++;

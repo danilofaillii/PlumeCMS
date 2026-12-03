@@ -2,6 +2,41 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.61.0 (3 dicembre 2026) - Foto della misura giusta, dati per Google puliti, redirect più furbi, i motori che leggono il sito
+
+Dal controllo SEO del sito (versione A): le foto, la prima foto, i dati strutturati, la pulizia, i redirect e un controllo nuovo.
+
+- **Le misure delle foto**: ogni foto caricata ha accanto le sue copie da 480, 768, 1200, 1600 e 2560 pixel (solo quelle più
+  piccole dell'originale), in WebP e, se il server sa farlo, in AVIF. Ogni `<img>` del sito esce con `srcset`, `sizes`, `width` e
+  `height`: il browser scarica la misura giusta per lo schermo e la pagina non salta mentre carica. Al telefono una pagina con tre
+  foto grandi è passata da 1315 KB a 124 KB. Le foto caricate prima escono come sempre finché in **Media, Misure create** non si preme
+  **Prepara le misure di tutte le foto**: lavora a giri brevi dalla pagina o, se la pagina si chiude, dal cron. Niente librerie in
+  più: GD o Imagick, come Foto più leggere. Cancella, rinomina e Pulizia trattano le misure insieme all'originale (Pulizia non le
+  propone mai come immagini non usate). La scheda della foto dice quali misure ci sono.
+- **La prima foto subito**: nel widget Immagine la tendina **Caricamento** (Automatico, Subito, Quando serve). Con Automatico la prima
+  foto della pagina non aspetta lo scorrimento, ha la precedenza e un preload nella testa; le altre aspettano. L'Apertura con la foto
+  lo faceva già, ora con il preload e le misure.
+- **I dati per Google in un grafo solo**: niente più campi vuoti (logo senza indirizzo, immagine vuota, elenchi vuoti); Orari, Eventi
+  e Menu dei widget, i prodotti della Vetrina e gli eventi con iscrizione entrano nello stesso grafo con l'@id dell'Organizzazione
+  (gli orari in un'attività "#attivita" parte dell'Organizzazione); un widget ripetuto non ripete i dati; dateModified e l'immagine
+  principale delle pagine; le briciole anche per le pagine figlie; blog, categorie e tag come elenco di articoli (CollectionPage con
+  ItemList); speakable sul titolo e sull'In breve, se acceso.
+- **Pulizia**: una categoria o un tag senza articoli resta raggiungibile ma noindex e senza canonical; il titolo di un link di
+  conferma non valido dice "Link non valido"; llms.txt segue le regole di indicizzazione per tipo; il glossario non ripete lo stesso
+  elenco su page/2/...: va alla prima con un 301; chi arriva con o senza www va all'indirizzo del sito con un 301; il controllo SEO
+  dice "parola chiave" e ha gli accenti, e usa per la descrizione le soglie della Tabella SEO (70-160 caratteri; le regole del testo,
+  densità 1,8% e 1000 parole, restano quelle); CSS e JS con il numero di versione restano un anno in memoria nel browser (`.htaccess`
+  e l'esempio Nginx).
+- **Redirect più furbi** (SEO e AEO, Redirect e 404): "Forse cercavi" per ogni 404 con la pagina dall'indirizzo più simile e **Usa**;
+  quante volte è servito ogni redirect e quando l'ultima; le catene segnate con **Accorcia** (e Accorcia tutte), gli anelli in rosso,
+  le destinazioni che non ci sono più; **Eliminata per sempre** per rispondere 410 con una pagina che lo dice. Il monitor dei 404 non
+  registra indirizzi con caratteri di controllo o non UTF-8.
+- **I motori riescono a leggere il sito?** (SEO e AEO, Motori di ricerca): il server apre robots.txt, la sitemap e la home come i
+  robot di Google, Bing e delle intelligenze artificiali e come un browser, e dice se il firewall dell'hosting mostra loro una pagina
+  di verifica o un codice diverso da 200, con cosa fare nel pannello dell'hosting. Solo il sito stesso (mai un indirizzo scritto da
+  qualcuno, mai la rete interna), sei controlli ogni dieci minuti.
+- Manuale tecnico, manuale d'uso (capitoli 7, 8 e 23). Prove nuove `prove/prova-seo-261.js` (73) con `prove/seo261-cli.php` e
+  `prove/motori-finto.php`; gruppo 77 degli attacchi (`prove/attacchi-seo-261.js`).
 ## 2.60.0 (3 dicembre 2026) - Hubble: copie a distanza, sito lento, dominio, email, accessi, spazio nel tempo
 
 Richieste di Danilo ("Fai tutto" sulle proposte di Hubble): la copia dei siti dalla console, il sito lento, la scadenza del dominio,

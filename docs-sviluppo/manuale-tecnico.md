@@ -9913,3 +9913,110 @@ Schermate: `tools/guida-crm-schermate.js` su un sito col kit Attività appena in
 
 **Non provato**: iPhone e Android veri (in particolare i passi di Safari e Chrome, che nella guida sono disegni e non schermate), la stampa
 da Safari e Firefox e su carta, un lettore di schermo vero sulle schede.
+
+## 62. Foto della misura giusta, grafo JSON-LD unico, redirect, i motori che leggono il sito (dalla 2.61.0)
+
+Versione A del controllo SEO del 3 dicembre 2026 (sei punti: 1, 2, 6, 27, 15, 17c). Regola d'oro: un sito che non cambia niente esce
+uguale, a parte i miglioramenti voluti (provato: sito 2.59.0 con la pagina di tutti i widget, codice 2.61.0 sopra, 20 foto uguali tranne
+il conto alla rovescia; HTML diverso solo nel JSON-LD e nei `?v=` dei fogli).
+
+### 62.1 Le misure delle foto (`includes/foto-misure.php`)
+
+- Misure `FOTO_MISURE` (`foto-misure.php:24`): 480, 768, 1200, 1600, 2560, solo quelle fino a 0,9 volte la larghezza dell'originale. File
+  accanto all'originale: `<foto>.<N>w.webp` e, se `foto_misure_avif_possibile()` (`:36`, GD con `imageavif` o Imagick con AVIF;
+  `CMS_FOTO_SENZA_AVIF` la spegne), `<foto>.<N>w.avif`. Il file delle misure `<foto>.misure.json` = `{"v":1,"w","h","webp":[..],"avif":[..],"t"}`:
+  `t` è il `filemtime` dell'originale, e `foto_misure_leggi()` (`:47`) lo ignora se la foto è cambiata dopo; i numeri passano da `intval`
+  e dall'elenco `FOTO_MISURE` (un file manomesso non porta HTML). Cache per richiesta, dimenticata da crea, togli e rinomina.
+- `foto_misure_adatta()` (`:95`): solo JPEG, PNG e WebP dentro `uploads/` (realpath), mai collegamenti simbolici, mai le compagne
+  `.webp` né le misure, mai `newsletter`, `segnaposto`, `video`, `scaricabili`, `contatti-*`, `hubble-marchi-*` e le cartelle che cominciano
+  con il punto. `foto_misure_crea()` (`:110`): rifiuta lato oltre `FOTO_MISURE_LATO_MAX` (12000) e foto che non si leggono, controlla la
+  memoria (`foto_memoria_basta()`), scrive ogni misura con un file `.tmp` e rinomina; se il file delle misure non si scrive toglie tutto.
+  Il file delle misure si scrive anche senza misure (foto già piccola): width e height escono lo stesso.
+- Chi la chiama: `media_carica()` dopo `foto_alleggerisci()` (risposta con la chiave `misure`), `media_elimina()` toglie le misure,
+  `media-dati.php` le rinomina con la foto (`foto_misure_rinomina()`, `:83`), Pulizia somma il loro peso a quello dell'originale e
+  riconosce un nome di misura come l'originale (`pulizia_misure_peso()`): una misura non è mai "non usata" se l'originale è usato.
+  `foto_e_webp_compagna()` (`includes/foto.php`) riconosce anche i nomi delle misure (fuori dalla libreria di Media).
+- Nel sito, in `sito_html()` (`sito/index.php:71-84`), nell'ordine: `sito_jsonld_unisci()`, `cms_con_cartella()` (che non tocca `srcset`),
+  `foto_misure_nel_html()` (`:204`), `foto_webp_nel_html()` (che cambia `src` e `srcset` verso le compagne `.webp`), `foto_prima_nel_html()`
+  (`:245`). `foto_misure_nel_html($html, $webp, $avif)`: per ogni `<img>` di `uploads/` con il file delle misure, `width` e `height`
+  naturali se mancano entrambi (con `data-pl-dim` e la regola `:where(img[data-pl-dim]){height:auto}` di `sito.css`, così l'altezza segue
+  la larghezza come prima), e solo se il browser accetta WebP (AVIF se lo accetta e ci sono) `srcset` con le misure più l'originale e
+  `sizes`: `(max-width: Wpx) 100vw, Wpx` per le foto con le misure naturali, `100vw` per quelle con width e height già scritti (l'Apertura);
+  `auto, ` davanti per le foto lazy. Un `<img>` con un solo attributo fra width e height, o con un srcset suo, non si tocca. Una foto senza
+  il file delle misure esce identica al byte.
+- `foto_prima_nel_html()`: la prima `<img>` dopo `<main id="contenuto"` (o dopo `<body>`): con `data-pl-carica="auto"` (widget Immagine
+  in Automatico) toglie `loading="lazy"`, mette `fetchpriority="high"` e toglie `auto, ` da sizes; se ha `fetchpriority="high"` e non è lazy,
+  mette prima di `</head>` un `<link rel="preload" as="image" href imagesrcset imagesizes fetchpriority="high">`. Toglie sempre
+  `data-pl-carica="auto"`. Il widget Immagine (`editor-widget.php:190`, `:645`) ha il controllo `caricamento` (auto, subito: `fetchpriority`,
+  quando_serve: `loading="lazy"` come prima).
+- Il giro: `foto_misure_avvia()` (`:301`) accende l'impostazione `foto_misure_giro` (`{attivo, fatte, errori, saltate, inizio}`);
+  `foto_misure_giro($secondi)` (`:309`) con `GET_LOCK plume_foto_misure_<md5(DB_NAME|DB_PREFIX)>` prepara le foto senza misure fino al tempo
+  dato; una foto non riuscita va in `saltate` e non si riprova nello stesso giro. Lo chiamano `admin/media.php` (azione `misure_giro`, 4 s,
+  JSON per `admin/assets/media-misure.js` che richiede finché `in_corso`) e `cron_newsletter()` (`includes/cron.php`, 10 s, il giro frequente).
+  Solo l'amministratore (403 per il redattore), con il gettone. Il riquadro "Misure create" di Media (`foto_misure_stato()`, `:290`): foto,
+  con le misure, da preparare, spazio, giro in corso; la scheda della foto (`admin/includes/media-scheda.php`) la riga "Misure create".
+
+### 62.2 Il grafo JSON-LD (`includes/sito-seo.php`, `includes/seo.php`)
+
+- `sito_jsonld_script()` passa i nodi da `sito_jsonld_pulisci()` (`sito-seo.php:269`): via testi vuoti, null, elenchi vuoti, oggetti
+  rimasti con il solo `@type`. Il logo dell'Organizzazione esce solo con un indirizzo (`seo.php`).
+- `sito_jsonld_unisci()` (`:289`), in `sito_html()`: gli script con `data-pl-grafo` (Orari, Eventi, Menu del nucleo) portano i loro nodi nel
+  primo script `{"@context":"https://schema.org","@graph":...}` della pagina (quello della testa). Stesso `@id` di un nodo che c'è già: si
+  aggiungono solo le chiavi che mancano. Un nodo non Organization sull'`@id` di una Organization generica (gli Orari) diventa `#attivita`
+  con `parentOrganization`. Un nodo senza `@id` uguale a uno già presente (widget ripetuto) non si ripete. Senza il grafo della pagina
+  gli script restano dove sono, senza il segno; gli altri JSON-LD (temi, scritti a mano) non si toccano.
+- Nodi nuovi: `sito_jsonld_pagina_extra()` (`:336`, datePublished, dateModified, primaryImageOfPage), `sito_jsonld_briciole_pagina()`
+  (`:348`, Home poi le pagine madri che esistono nella mappa), `sito_jsonld_elenco()` (`:365`, CollectionPage con ItemList di massimo 60
+  articoli e le briciole) per il blog classico, il blog dell'editor, categorie e tag. Speakable con `['h1', '.in-breve']` su WebPage e
+  CollectionPage quando l'interruttore è acceso. Orari: `@id` dell'Organizzazione (`editor-widget-extra-d.php:140`); Eventi: `organizer`
+  (`:408`); Menu: `provider` (`editor-widget-extra-e.php`); Vetrina: Product con `#prodotto` e `seller`; Eventi con iscrizione: WebPage
+  con `mainEntity` e Event `#evento` con `organizer`. Corsi e Recensioni non toccati (rimandati alla versione E).
+- Misura: sito 2.59.0 di prova, 8 pagine con JSON-LD: 64 campi vuoti e 14 script prima, 0 campi vuoti, nessun `@id` rotto e 8 script dopo.
+
+### 62.3 Pulizia e controllo SEO
+
+P5 (`sito-seo.php`, categoria o tag senza articoli: noindex senza canonical), P6 (`sito/index.php`, titolo "Link non valido"), P7
+(`seo_robots_effettivo()` in `seo.php:863` usato da llms.txt e llms-full.txt: le regole per tipo del pannello), P8 (`sito-mappa.php`: solo
+`/glossario/`, e `sito/index.php` manda `/glossario/page/N/` alla prima con un 301 quando il glossario esiste). www: una richiesta GET o
+HEAD sull'altro nome dello stesso dominio va all'indirizzo del sito con un 301 (`sito/index.php:141-147`). Il controllo SEO (`seo_analisi()`)
+dice "parola chiave", ha gli accenti e usa per la descrizione `SEO_TABELLA_DESCR_MIN/MAX` (70-160, con una riserva se il file della
+tabella non è caricato); densità 1,8% e 1000 parole non cambiano. Cache: `.htaccess` (e `install/esempi/htaccess-radice.txt`) mette
+`Cache-Control: public, max-age=31536000, immutable` a CSS, JS e woff2 quando la richiesta ha `v=` (mod_headers con `expr`), più AVIF fra le
+scadenze; `install/esempi/nginx.txt` lo stesso con `if ($arg_v)`.
+
+### 62.4 Redirect e 404
+
+- Colonne nuove di `<prefisso>redirect`: `usato`, `ultimo_uso` (`sito_schema_aggiorna()`); `sito/index.php` le aggiorna a ogni uso (in un
+  `try`). Codice 410: la pagina "Questa pagina non c'è più" con noindex e senza Location.
+- `seo_percorsi_sito()` (`seo.php:1003`, i percorsi della mappa), `seo_forse_cercavi()` (`:1020`, l'ultimo pezzo dell'indirizzo con la
+  distanza di Levenshtein, contenimento e primo pezzo uguale; soglia 0,5; solo le prime 150 righe del monitor), `seo_redirect_analisi()`
+  (`:1049`, catene fino a 10 passi, anelli, destinazione finale fuori dalla mappa e fuori dai percorsi dei moduli). Azioni di
+  `admin/seo.php`: `redirect_accorcia` (`id` o `tutti`: `a` = destinazione finale), `redirect_nuovo` con 410 senza nuovo indirizzo (dal
+  monitor: "Eliminata per sempre"). `seo_registra_404()` non registra indirizzi con caratteri di controllo o non UTF-8.
+
+### 62.5 I motori riescono a leggere il sito? (`includes/seo-motori.php`)
+
+- `seo_motori_controlla()` (`:133`): base `seo_motori_base()` (`:34`) = `SITO_URL`, mai dalla richiesta; tre percorsi fissi (`/`,
+  `/robots.txt`, `/sitemap.xml`); `seo_motori_risolvi()` (`:48`) risolve una volta, rifiuta gli indirizzi privati e fissa l'IP con
+  `CURLOPT_RESOLVE`; `seo_motori_chiedi()` (`:66`) fa tutte le richieste insieme con curl_multi (15 s in tutto, 12 a richiesta, niente
+  rimandi seguiti, 2 MB al massimo). Robot: `SEO_MOTORI_ROBOT` (Googlebot, Bingbot, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot,
+  Applebot) più il browser; Google-Extended e Applebot-Extended (`SEO_MOTORI_SEGNALI`) solo da robots.txt (`seo_motori_robots_ferma()`).
+- Una frase di `SEO_MOTORI_SFIDE` conta solo in una pagina che non è del sito (senza canonical, JSON-LD e `id="contenuto"`): il captcha di
+  un form non è una verifica. Risposta diversa da quella del browser, 403/429/503, rimando fuori dal sito: "Non va" con il consiglio
+  `seo_motori_consiglio_firewall()` (una volta sotto la tabella). L'esito in `seo_motori_ultimo`, al massimo 6 controlli ogni 10 minuti
+  (`seo_motori_volte`). Solo l'amministratore (`require_admin()` di `admin/seo.php`).
+- Solo per le prove: `CMS_MOTORI_PROVA` (ammette gli indirizzi privati) e `CMS_MOTORI_URL` (un sito finto, `prove/motori-finto.php`).
+  Con `php -S` il controllo sul sito stesso vuole `PHP_CLI_SERVER_WORKERS` (il server di prova serve una richiesta alla volta).
+
+### 62.6 Prove
+
+| Prova | Esito |
+|---|---|
+| `prove/prova-seo-261.js` (con `seo261-cli.php` e `motori-finto.php`): misure da Media, scheda, srcset, sizes, width e height, preload, foto di prima al byte, senza WebP, telefono e computer, Prepara le misure, niente salti, Caricamento, Apertura, tendina nell'editor, grafo (uno script, niente vuoti, nessun @id rotto, Orari, Eventi, Menu, nodi doppi, dateModified, CollectionPage, briciole figlie, primaryImageOfPage), P5-P8, www, controllo SEO, cache, redirect (contatore, catena, Accorcia, anello, destinazione, Forse cercavi, Usa, 410), motori (indirizzo interno, sito vero, firewall finto, limite), 390 px | 73 su 73 in radice e in cartella (sito col kit) |
+| attacchi, gruppo 77 (`prove/attacchi-seo-261.js`; se il redattore della batteria non è più dentro ne crea uno suo e lo toglie alla fine) | 31 su 31; batteria intera 1132 su 1132 su un sito appena installato |
+| install, kit Attività, immagini, strumenti SEO, paginazione, proposte, aperture con e senza foto, pulizia col kit | 38, 34 e 44, 58, 71, 92, 237, 364 e 364, 48 (radice e cartella) |
+| aggiornamento da 2.59.0 | 13 su 13, 20 foto su 20 uguali tranne il conto alla rovescia del foglio dei widget, uguali anche dopo il giro delle misure; pacchetto unico su 2.59.0 205 su 205 |
+| peso delle foto, pagina con tre foto grandi | telefono 390 px a 2x: 1315 KB prima, 124 KB dopo; computer 1280 px: 1315 KB prima, 222 KB dopo |
+
+**Non provato**: AVIF (il PHP delle prove non ha `imageavif`: il percorso c'è ma non è stato visto), Imagick, un firewall vero
+(Imunify360, Cloudflare), Apache con `mod_headers` ed `expr`, Nginx.

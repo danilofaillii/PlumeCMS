@@ -51,8 +51,9 @@ const scheda = (u) => B + '/admin/media.php?immagine=' + encodeURIComponent(u);
   // === 0. Senza dati: niente ImageObject, alt e didascalie come prima
   const h0 = await (await p.request.get(B + pag.percorso)).text();
   const g0 = ldjson(h0);
-  ok('senza dati: la WebPage della pagina non ha primaryImageOfPage', g0 && !g0['@graph'].some(x => x['@type'] === 'WebPage' && x.primaryImageOfPage));
-  ok('senza dati: la prima Immagine esce con alt vuoto e senza didascalia', /<img src="[^"]*imgprova-a\.jpg" alt="" loading="lazy"><\/figure>/.test(h0), (h0.match(/<figure class="ed-immagine[^]*?<\/figure>/) || [''])[0]);
+  // 2.61.0: con l'immagine della scheda la WebPage ha primaryImageOfPage, ma senza dati solo con il suo indirizzo (nessun campo dei dati, nessuno vuoto).
+  ok('senza dati: primaryImageOfPage, se c\'è, ha solo tipo e indirizzo', g0 && g0['@graph'].filter(x => x['@type'] === 'WebPage' && x.primaryImageOfPage).every(x => Object.keys(x.primaryImageOfPage).sort().join() === '@type,url'), g0 && (g0['@graph'].find(x => x['@type'] === 'WebPage') || {}).primaryImageOfPage);
+  ok('senza dati: la prima Immagine esce con alt vuoto e senza didascalia', /<img src="[^"]*imgprova-a\.jpg" alt=""( loading="lazy"| fetchpriority="high")[^>]*><\/figure>/.test(h0), (h0.match(/<figure class="ed-immagine[^]*?<\/figure>/) || [''])[0]);
 
   // === 1. Libreria: clic sulla foto apre la scheda
   await p.goto(B + '/admin/media.php?q=imgprova-a', { waitUntil: 'networkidle' });

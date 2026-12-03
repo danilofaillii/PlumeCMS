@@ -68,8 +68,9 @@ async function blogEditor(variante, per, attesoTesto) {
     const attesi = []; for (let k = 1; k <= M; k++) if (k !== n) attesi.push(cartella + pagina(base, k));
     ok(`${nome} pagina ${n}: una paginazione con i link page/N/ veri`, x.pag.length === 1 && attesi.every(a => x.pag[0].includes(a)) && x.pag[0].length === M - 1, x.pag);
     seoPagina(nome, x, pagina(base, n), n, M);
-    const wp = x.nodi.find(k => k['@type'] === 'WebPage');
-    ok(`${nome} pagina ${n}: JSON-LD WebPage con il suo indirizzo`, wp && wp.url === B + pagina(base, n) && wp['@id'] === B + pagina(base, n) + '#pagina', wp && wp.url);
+    // 2.61.0: il blog e gli elenchi sono CollectionPage (con l'ItemList degli articoli).
+    const wp = x.nodi.find(k => k['@type'] === 'WebPage' || k['@type'] === 'CollectionPage');
+    ok(`${nome} pagina ${n}: JSON-LD WebPage o CollectionPage con il suo indirizzo`, wp && wp.url === B + pagina(base, n) && wp['@id'] === B + pagina(base, n) + '#pagina', wp && wp.url);
   }
   const tutte = v.flatMap(x => x.schede);
   ok(`${nome}: gli articoli delle ${M} pagine sono tutti diversi e sono tutti (${N})`, new Set(tutte).size === N && tutte.length === N, [new Set(tutte).size, tutte.length]);

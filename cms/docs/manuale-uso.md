@@ -496,6 +496,28 @@ Quando carichi una foto JPEG o PNG, plumeCMS la sistema da solo:
 
 Tu non devi fare niente: il sito è più veloce e la tua casa non finisce su internet dentro una foto.
 
+### Le misure delle foto
+
+Una foto larga 2560 pixel è giusta per un computer grande, ma su un telefono pesa dieci volte quello che serve. Per questo
+plumeCMS, quando carichi una foto, ne prepara accanto alcune copie più piccole (480, 768, 1200, 1600 e 2560 pixel di
+larghezza, in WebP), e il browser prende da solo quella adatta allo schermo. Le misure più grandi della foto non si
+fanno: una foto di 900 pixel ha solo le copie da 480 e 768.
+
+Le foto caricate prima di questa versione restano come sono finché non prepari le loro misure:
+
+1. Vai in **Media**, scheda **Foto leggere**, e apri il riquadro **Misure create**.
+2. Leggi quante foto hanno già le misure e quante no, e lo spazio che occupano.
+3. Premi **Prepara le misure di tutte le foto**. La pagina lavora a giri e aggiorna i numeri da sola; se la chiudi, il
+   lavoro continua con il controllo automatico del sito (il cron), poche foto alla volta.
+4. Quando compare **Finito**, tutte le foto hanno le loro misure.
+
+Nella scheda di ogni foto (fai clic sulla foto in Media) la riga **Misure create** dice quali misure ci sono. **Pulizia**
+non propone mai di cancellare le misure: vanno via da sole insieme alla foto.
+
+**Checklist**
+
+- [ ] Il riquadro Misure create dice che tutte le foto hanno le misure.
+
 ### Le foto finte del sito su misura
 
 Un sito su misura (capitolo 2) parte con dei disegni al posto delle foto: ognuno dice cosa ritrarre. In Media li trovi
@@ -1156,6 +1178,10 @@ Fai clic dentro la colonna di sinistra (dove c'è scritto "Trascina qui un widge
 
 5. Nella scheda **Modifica** premi **Scegli**, poi **Carica un'immagine** e prendi la foto dal computer (oppure scegline
    una già caricata). Sotto scrivi il **Testo alternativo**: "Gli scaffali del negozio, con i vasi colorati".
+
+La tendina **Caricamento** del widget Immagine di solito resta su **Automatico**: la prima foto della pagina arriva
+subito, le altre solo quando chi legge scorre fino a loro. **Subito** serve per una foto grande in cima alla pagina
+che il sito non riconosce come prima; **Quando serve** per una foto in fondo che non deve mai passare davanti alle altre.
 
 ### Cosa cerchiamo, a destra
 
@@ -3679,6 +3705,27 @@ pagina giusta senza scriverla. Anche gli indirizzi da mandare a Google e IndexNo
 Schema e AEO) si scelgono così.
 
 ![Redirect e 404](immagini/manuale-uso/21-redirect.jpg)
+
+Nella stessa scheda:
+
+- accanto a ogni pagina non trovata, la colonna **Forse cercavi** propone la pagina del sito più simile: premi **Usa** e
+  il rimando è già scritto, controlla e salva;
+- se una pagina non c'è più e non ha un posto dove andare, premi **Eliminata per sempre**: chi la cerca e Google ricevono
+  il codice 410, e Google la toglie prima dai risultati;
+- la colonna **Usato** dice quante volte un rimando è servito e l'ultima data: un rimando mai usato da mesi si può togliere;
+- sopra l'elenco compaiono gli avvisi: le **catene** (A va a B che va a C) con **Accorcia** (A va dritto a C; **Accorcia
+  tutte** le sistema in un colpo), gli **anelli** (A va a B che torna ad A: da correggere a mano, la pagina non si apre)
+  e i rimandi che portano a una pagina che non c'è.
+
+### I motori riescono a leggere il sito?
+
+Nella scheda dei motori il riquadro **I motori riescono a leggere il sito?** prova il tuo sito come lo vedono Google,
+Bing, Apple e le AI (ChatGPT, Claude, Perplexity). Premi **Controlla adesso**: per ognuno dice se legge la home, il file
+robots.txt e la mappa del sito, e se no, cosa fare. Il controllo riguarda solo il tuo sito e si può ripetere sei volte
+ogni dieci minuti.
+
+Se un motore vede una pagina di attesa ("One moment, please") o un divieto, di solito è il firewall dell'hosting: in fondo
+al riquadro c'è il consiglio da girare a chi gestisce il server.
 
 **Checklist**
 

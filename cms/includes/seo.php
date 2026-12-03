@@ -855,6 +855,17 @@ function seo_robots_txt(): string {
     return trim($p) !== '' ? str_replace("\r\n", "\n", rtrim($p)) . "\n" : seo_robots_txt_predefinito();
 }
 
+/**
+ * 2.61.0: il robots che vale davvero per un contenuto: quello della scheda, oppure quello scelto per il suo tipo in SEO e AEO,
+ * Indicizzazione (articoli, pagine, tipi dei moduli). La stessa regola della sitemap (dalla 2.39.2), ora anche per llms.txt e
+ * llms-full.txt (P7 del controllo del 19 novembre). La pagina del blog conta solo la sua scheda.
+ */
+function seo_robots_effettivo(array $c): string {
+    if (defined('SITO_PAGINA_BLOG') && ($c['percorso'] ?? '') === SITO_PAGINA_BLOG) return (string)$c['seo']['robots'];
+    if (!function_exists('sito_robots_chiave') || !function_exists('sito_tipo_seo')) return (string)$c['seo']['robots'];
+    return seo_robots_tipo(sito_robots_chiave(sito_tipo_seo($c)), (string)$c['seo']['robots']);
+}
+
 /** llms.txt: quello scritto nel pannello, altrimenti quello calcolato dagli articoli. */
 function seo_llms(): string {
     $p = seo_cfg()['llms']['personale'];
@@ -865,7 +876,7 @@ function seo_llms(): string {
 /** llms-full.txt: l'indice più il testo intero dei pillar e degli articoli indicizzati, in testo semplice. */
 function seo_llms_full(): string {
     $out = [seo_llms(), '', '---', '', '# Testi completi', ''];
-    $articoli = array_values(array_filter(sito_contenuti_elenco('llms'), fn($c) => $c['tipo'] === 'post' && !$c['rediretto'] && $c['seo']['robots'] === 'index'));
+    $articoli = array_values(array_filter(sito_contenuti_elenco('llms'), fn($c) => $c['tipo'] === 'post' && !$c['rediretto'] && seo_robots_effettivo($c) === 'index'));
     usort($articoli, fn($a, $b) => ($b['pillar'] <=> $a['pillar']) ?: strcmp($b['data'], $a['data']));
     foreach ($articoli as $c) {
         $html = sito_html_contenuto($c);
@@ -953,6 +964,8 @@ function seo_sitemap_tipo(string $tipo): string {
 function seo_registra_404(string $percorso): void {
     try {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || mb_strlen($percorso) > 500) return;
+        // 2.61.0: niente caratteri di controllo né testo non UTF-8 (indirizzi costruiti apposta per sporcare il monitor)
+        if (!mb_check_encoding($percorso, 'UTF-8') || preg_match('/[\x00-\x1F\x7F]/', $percorso)) return;
         // Niente file di sistema e sonde: solo indirizzi che potrebbero essere pagine.
         if (preg_match('~\.(php|env|git|sql|zip|bak|asp|aspx|jsp|cgi|xml|json|txt|ico|png|jpg|jpeg|gif|svg|webp|css|js|map|woff2?|ttf)$~i', $percorso)) return;
         if (preg_match('~^/(wp-admin|wp-login|wp-includes|xmlrpc|\.well-known|cgi-bin|vendor|new/)~', $percorso)) return;
@@ -983,6 +996,87 @@ function seo_redirect_elenco(): array {
     return db()->query('SELECT * FROM ' . tbl('redirect') . ' ORDER BY id DESC')->fetchAll();
 }
 
+/**
+ * 2.61.0: i percorsi veri del sito (pagine, articoli, home, blog, categorie, tag, glossario) per "Forse cercavi" e per
+ * il controllo delle destinazioni dei redirect. Calcolati una volta per richiesta.
+ */
+function seo_percorsi_sito(): array {
+    static $p = null;
+    if ($p !== null) return $p;
+    $p = [];
+    try {
+        require_once __DIR__ . '/sito-dati.php';
+        require_once __DIR__ . '/sito-mappa.php';
+        foreach (sito_mappa() as $k => $v) $p[(string)$k] = (string)($v['genere'] ?? '');
+        if (defined('SITO_PAGINA_BLOG')) $p[SITO_PAGINA_BLOG] = 'blog';
+    } catch (Throwable $e) { error_log('seo_percorsi_sito: ' . $e->getMessage()); }
+    return $p;
+}
+
+/**
+ * 2.61.0: "Forse cercavi" per un 404. La pagina o l'articolo con l'indirizzo più simile (ultimo pezzo dell'indirizzo, con un
+ * punto in più se il primo pezzo è uguale). Null se niente somiglia abbastanza (meno di metà uguale).
+ */
+function seo_forse_cercavi(string $percorso): ?string {
+    static $cand = null;
+    if ($cand === null) {
+        $cand = [];
+        foreach (seo_percorsi_sito() as $k => $g) {
+            if (str_contains($k, '/page/') || preg_match('~^/\d{4}/~', $k)) continue;
+            $pezzi = array_values(array_filter(explode('/', $k), 'strlen'));
+            $cand[] = [$k, mb_strtolower((string)end($pezzi)), mb_strtolower((string)($pezzi[0] ?? ''))];
+        }
+    }
+    $pezzi = array_values(array_filter(explode('/', mb_strtolower(rawurldecode(strtok($percorso, '?') ?: '/'))), 'strlen'));
+    if (!$pezzi) return null;
+    $ultimo = substr((string)end($pezzi), 0, 120); $primo = (string)$pezzi[0];
+    $meglio = null; $punti = 0.0;
+    foreach ($cand as [$k, $u, $f]) {
+        if ($u === '') continue;
+        $max = max(strlen($ultimo), strlen($u));
+        $v = 1 - levenshtein($ultimo, substr($u, 0, 120)) / $max;
+        if (strlen($ultimo) >= 4 && strlen($u) >= 4 && (str_contains($u, $ultimo) || str_contains($ultimo, $u))) $v = max($v, min(strlen($ultimo), strlen($u)) / $max + 0.15);
+        if ($f === $primo && count($pezzi) > 1) $v += 0.1;
+        if ($v > $punti) { $punti = $v; $meglio = $k; }
+    }
+    return $punti >= 0.5 && $meglio !== null && $meglio !== $percorso ? $meglio : null;
+}
+
+/**
+ * 2.61.0: per ogni redirect esatto e attivo, dove porta davvero. Ritorna id => ['catena' => [percorsi], 'anello' => bool,
+ * 'finale' => percorso, 'manca' => bool (la destinazione finale non è fra le pagine del sito)].
+ */
+function seo_redirect_analisi(array $righe): array {
+    $norma = function (string $p): string {
+        $p = strtok($p, '#') ?: '/';
+        if (!str_contains($p, '?') && !preg_match('~\.[a-z0-9]{2,5}$~i', $p)) $p = $p === '/' ? '/' : '/' . trim($p, '/') . '/';
+        return $p;
+    };
+    $mappa = [];
+    foreach ($righe as $r) if ((int)$r['attivo'] === 1 && $r['confronto'] === 'exact' && (int)$r['codice'] !== 410) $mappa[(string)$r['da']] = (string)$r['a'];
+    $sito = seo_percorsi_sito();
+    $out = [];
+    foreach ($righe as $r) {
+        if ((int)$r['codice'] === 410 || $r['confronto'] !== 'exact') continue;
+        $catena = [(string)$r['da']]; $qui = (string)$r['a']; $anello = false;
+        for ($i = 0; $i < 10; $i++) {
+            if (!str_starts_with($qui, '/') || str_starts_with($qui, '//')) break; // indirizzo esterno: fine
+            $n = $norma($qui);
+            if (in_array($n, $catena, true)) { $anello = true; $catena[] = $n; break; }
+            $catena[] = $n;
+            if (!isset($mappa[$n])) break;
+            $qui = $mappa[$n];
+        }
+        $finale = (string)end($catena);
+        // Le pagine dei moduli e degli addon (negozio, eventi, test...) non stanno nella mappa: non si segnalano.
+        $manca = !$anello && str_starts_with($finale, '/') && !str_starts_with($finale, '//') && !str_contains($finale, '?')
+            && !preg_match('~\.[a-z0-9]{2,5}$~i', $finale) && !isset($sito[$finale])
+            && !preg_match('~^/(admin|api|cerca|feed|uploads|temi|newsletter|modulo|scarica|fai-il-test|crm|hubble|preventivo|area|negozio|vetrina|eventi|prenota|corsi|zone)~', $finale);
+        $out[(int)$r['id']] = ['catena' => $catena, 'anello' => $anello, 'finale' => $finale, 'manca' => $manca];
+    }
+    return $out;
+}
+
 // ------------------------------------------------------------
 // JSON-LD: organizzazione e persona dal pannello
 // ------------------------------------------------------------
@@ -1000,7 +1094,8 @@ function seo_jsonld_fissi(): array {
     }
     if (!empty($s['organization'])) {
         $org = ['@type' => preg_match('/^[A-Za-z]+$/', $o['tipo']) ? $o['tipo'] : 'ProfessionalService', '@id' => $id['servizio'], 'name' => $o['nome'], 'url' => SITO_URL . '/',
-            'logo' => ['@type' => 'ImageObject', '@id' => SITO_URL . '/#logo', 'url' => $o['logo']],
+            // 2.61.0: il logo solo se c'è l'indirizzo (prima un ImageObject senza url)
+            'logo' => trim((string)$o['logo']) !== '' ? ['@type' => 'ImageObject', '@id' => SITO_URL . '/#logo', 'url' => $o['logo']] : null,
             'image' => $o['immagine'], 'founder' => ['@id' => $id['persona']],
             'areaServed' => ['@type' => 'Country', 'name' => $o['area']], 'availableLanguage' => $o['lingua'], 'serviceType' => $o['servizio']];
         if ($o['descrizione'] !== '') $org['description'] = $o['descrizione'];
@@ -1038,7 +1133,8 @@ function seo_jsonld_filtra(array $nodi): array {
         if ($t === 'BlogPosting' && empty($s['article'])) continue;
         if ($t === 'FAQPage' && empty($s['faq'])) continue;
         if ($t === 'BreadcrumbList' && empty($s['breadcrumb'])) continue;
-        if ($t === 'WebPage' && !empty($s['speakable'])) $n['speakable'] = ['@type' => 'SpeakableSpecification', 'cssSelector' => ['.tldr', 'h1']];
+        // 2.61.0: il riquadro "In breve" si chiama .in-breve (sito/viste.php): fino alla 2.60.0 il selettore era .tldr, che non c'è.
+        if (in_array($t, ['WebPage', 'CollectionPage'], true) && !empty($s['speakable'])) $n['speakable'] = ['@type' => 'SpeakableSpecification', 'cssSelector' => ['h1', '.in-breve']];
         $out[] = $n;
     }
     return $out;
@@ -1073,19 +1169,28 @@ function seo_jsonld_di(string $percorso): array {
                 $c['servizio'] += sito_servizi_predefiniti()[$c['percorso']] ?? [];
                 // 2.27.0: mainEntity nella pagina di una sede; 2.28.0: Service, mainEntity e briciole nella pagina per zona (includes/zone.php).
                 $extraZona = function_exists('sito_jsonld_extra_zona') ? sito_jsonld_extra_zona($c) : [];
-                $nodi = [sito_jsonld_pagina($c['percorso'], $c['titolo'], $c['seo']['descrizione'], sito_jsonld_extra_sede($c) + $extraZona)];
+                $nodi = [sito_jsonld_pagina($c['percorso'], $c['titolo'], $c['seo']['descrizione'], sito_jsonld_extra_sede($c) + $extraZona + sito_jsonld_pagina_extra($c))];
                 $nodiZona = function_exists('sito_jsonld_zona') ? sito_jsonld_zona($c) : [];
                 if ($nodiZona) $nodi = array_merge($nodi, $nodiZona);
-                elseif (!empty($c['servizio']['tipo'])) $nodi[] = sito_jsonld_servizio($c);
+                else {
+                    if (!empty($c['servizio']['tipo'])) $nodi[] = sito_jsonld_servizio($c);
+                    $nodi[] = sito_jsonld_briciole_pagina($c); // 2.61.0: anche con le pagine figlie
+                }
                 $nodi = seo_schema_applica($nodi, $c); // 2.29.0: Prodotto, How-to, Video scelti nella scheda
                 if (function_exists('media_dati_jsonld')) $nodi = media_dati_jsonld($nodi, $c); // 2.38.0
                 if ($c['faq']) $nodi[] = sito_jsonld_faq($c);
             }
             break;
+        case 'blog':
+            $nodi = sito_jsonld_elenco($percorso, (string)cms_impostazione('blog_nome', 'Blog'), '', (array)($v['articoli'] ?? []), [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]);
+            break;
+        case 'archivio':
+            $nodi = sito_jsonld_elenco($percorso, (string)$v['nome'], '', (array)($v['articoli'] ?? []), [['Home', '/'], [(string)$v['nome'], (string)$v['base']]]);
+            break;
         default:
             $nodi = [sito_jsonld_pagina($percorso, $v['nome'] ?? $v['titolo'] ?? '', '')];
     }
-    return ['@context' => 'https://schema.org', '@graph' => array_merge(sito_jsonld_fissi(), seo_jsonld_filtra($nodi))];
+    return ['@context' => 'https://schema.org', '@graph' => array_values(sito_jsonld_pulisci(array_merge(sito_jsonld_fissi(), seo_jsonld_filtra($nodi))))];
 }
 
 // ------------------------------------------------------------
@@ -1165,26 +1270,26 @@ function seo_analisi(array $c): array {
 
     // Keyword
     if ($kw === '') {
-        $v('keyword', 'attenzione', 'Keyword principale non impostata: i controlli sulla keyword restano in sospeso.', 10);
+        $v('keyword', 'attenzione', 'Parola chiave principale non impostata: i controlli sulla parola chiave restano in sospeso.', 10);
     } else {
-        $v('kw_titolo', $ok(seo_contiene($seoTitolo, $kw)), seo_contiene($seoTitolo, $kw) ? 'La keyword e nel titolo per Google.' : 'La keyword non compare nel titolo per Google.', 10);
-        $v('kw_descrizione', $ok(seo_contiene($descrizione, $kw)), seo_contiene($descrizione, $kw) ? 'La keyword e nella descrizione.' : 'La keyword non compare nella descrizione.', 8);
+        $v('kw_titolo', $ok(seo_contiene($seoTitolo, $kw)), seo_contiene($seoTitolo, $kw) ? 'La parola chiave è nel titolo per Google.' : 'La parola chiave non compare nel titolo per Google.', 10);
+        $v('kw_descrizione', $ok(seo_contiene($descrizione, $kw)), seo_contiene($descrizione, $kw) ? 'La parola chiave è nella descrizione.' : 'La parola chiave non compare nella descrizione.', 8);
         $slugNorm = str_replace('-', ' ', $slug);
-        $v('kw_url', $ok(seo_contiene($slugNorm, $kw)), seo_contiene($slugNorm, $kw) ? "La keyword e nell'indirizzo." : "La keyword non compare nell'indirizzo (/$slug/).", 6);
+        $v('kw_url', $ok(seo_contiene($slugNorm, $kw)), seo_contiene($slugNorm, $kw) ? "La parola chiave è nell'indirizzo." : "La parola chiave non compare nell'indirizzo (/$slug/).", 6);
         $inizio = implode(' ', array_slice($parole, 0, max(100, (int)($nParole * 0.1))));
-        $v('kw_inizio', $ok(seo_contiene($inizio, $kw)), seo_contiene($inizio, $kw) ? "La keyword compare all'inizio del testo." : "La keyword non compare nel primo 10% del testo.", 8);
+        $v('kw_inizio', $ok(seo_contiene($inizio, $kw)), seo_contiene($inizio, $kw) ? "La parola chiave compare all'inizio del testo." : "La parola chiave non compare nel primo 10% del testo.", 8);
         preg_match_all('~<h[23][^>]*>([\s\S]*?)</h[23]>~i', $html, $hh);
         $titoli = implode("\n", array_map('strip_tags', $hh[1] ?? []));
-        $v('kw_h2', count($hh[1] ?? []) ? $ok(seo_contiene($titoli, $kw)) : 'attenzione', !count($hh[1] ?? []) ? 'Il testo non ha sottotitoli (H2, H3).' : (seo_contiene($titoli, $kw) ? 'La keyword e in almeno un sottotitolo.' : 'La keyword non compare nei sottotitoli H2 e H3.'), 6);
+        $v('kw_h2', count($hh[1] ?? []) ? $ok(seo_contiene($titoli, $kw)) : 'attenzione', !count($hh[1] ?? []) ? 'Il testo non ha sottotitoli (H2, H3).' : (seo_contiene($titoli, $kw) ? 'La parola chiave è in almeno un sottotitolo.' : 'La parola chiave non compare nei sottotitoli H2 e H3.'), 6);
         $d = contenuti_kw_density($testo, $kw);
         $stato = $d['density'] >= 1.8 ? 'ok' : ($d['density'] >= 1.0 ? 'attenzione' : 'no');
-        $v('densita', $stato, 'Densita della keyword: ' . $d['density'] . '% (' . $d['exact_count'] . ' volte esatta). Obiettivo 1,8%.' . ($d['density'] > 3.5 ? ' Sopra il 3,5% è troppo.' : ''), 10);
+        $v('densita', $stato, 'Densità della parola chiave: ' . $d['density'] . '% (' . $d['exact_count'] . ' volte esatta). Obiettivo 1,8%.' . ($d['density'] > 3.5 ? ' Sopra il 3,5% è troppo.' : ''), 10);
         if ($d['density'] > 3.5) $voci[count($voci) - 1]['stato'] = 'attenzione';
         if ($correlate !== '') {
             $rk = contenuti_kw_correlate($testo, $correlate);
-            $v('correlate', $rk['density'] >= 1.5 ? 'ok' : ($rk['density'] >= 0.8 ? 'attenzione' : 'no'), 'Densita delle keyword correlate: ' . $rk['density'] . '%. Obiettivo 1,5%.' . ($rk['details'] ? ' (' . implode(', ', $rk['details']) . ')' : ''), 6);
+            $v('correlate', $rk['density'] >= 1.5 ? 'ok' : ($rk['density'] >= 0.8 ? 'attenzione' : 'no'), 'Densità delle parole chiave correlate: ' . $rk['density'] . '%. Obiettivo 1,5%.' . ($rk['details'] ? ' (' . implode(', ', $rk['details']) . ')' : ''), 6);
         } else {
-            $v('correlate', 'attenzione', 'Nessuna keyword correlata impostata.', 6);
+            $v('correlate', 'attenzione', 'Nessuna parola chiave correlata impostata.', 6);
         }
     }
 
@@ -1193,8 +1298,10 @@ function seo_analisi(array $c): array {
     $v('titolo_lunghezza', $lt === 0 ? 'no' : (($lt >= 30 && $lt <= 60 && $pxT <= 580) ? 'ok' : 'attenzione'),
         $lt === 0 ? 'Manca il titolo.' : "Titolo per Google: $lt caratteri, circa $pxT px" . ($pxT > 580 ? ' (Google taglia intorno ai 580 px).' : ($lt < 30 ? ' (corto: sotto i 30 caratteri).' : '.')), 6);
     $ld = mb_strlen($descrizione); $pxD = seo_pixel($descrizione, 7.0);
-    $v('descrizione_lunghezza', $ld === 0 ? 'no' : (($ld >= 120 && $ld <= 160) ? 'ok' : 'attenzione'),
-        $ld === 0 ? 'Manca la descrizione per Google: lo snippet lo decide Google.' : "Descrizione: $ld caratteri, circa $pxD px" . ($ld > 160 ? ' (sopra i 160 Google taglia).' : ($ld < 120 ? ' (sotto i 120: c\'è spazio per dire di più).' : '.')), 6);
+    // 2.61.0: le stesse soglie della Tabella SEO (da 70 a 160 caratteri, includes/seo-tabella.php); prima qui da 120 a 160.
+    $dMin = defined('SEO_TABELLA_DESCR_MIN') ? SEO_TABELLA_DESCR_MIN : 70; $dMax = defined('SEO_TABELLA_DESCR_MAX') ? SEO_TABELLA_DESCR_MAX : 160;
+    $v('descrizione_lunghezza', $ld === 0 ? 'no' : (($ld >= $dMin && $ld <= $dMax) ? 'ok' : 'attenzione'),
+        $ld === 0 ? 'Manca la descrizione per Google: lo snippet lo decide Google.' : "Descrizione: $ld caratteri, circa $pxD px" . ($ld > $dMax ? " (sopra i $dMax Google taglia)." : ($ld < $dMin ? " (sotto i $dMin: c'è spazio per dire di più)." : '.')), 6);
 
     // Immagini
     $v('immagine', $immagine === '' ? 'no' : ($alt === '' ? 'attenzione' : 'ok'), $immagine === '' ? 'Manca l\'immagine in evidenza.' : ($alt === '' ? 'Immagine in evidenza senza testo alternativo (alt).' : 'Immagine in evidenza con testo alternativo.'), 6);
@@ -1226,7 +1333,7 @@ function seo_analisi(array $c): array {
     $soglia = $pillar ? 3500 : 1000;
     $v('lunghezza', $nParole >= $soglia ? 'ok' : ($nParole >= $soglia * 0.6 ? 'attenzione' : 'no'), "$nParole parole" . ($pillar ? ' (pillar: minimo 3500).' : ' (consigliate almeno 1000).'), 8);
 
-    // Leggibilita: frasi lunghe e paragrafi lunghi
+    // Leggibilità: frasi lunghe e paragrafi lunghi
     $frasi = preg_split('/(?<=[.!?])\s+/u', $testo, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     $mediaFrase = $frasi ? $nParole / count($frasi) : 0;
     $lunghe = count(array_filter($frasi, fn($f) => count(seo_parole($f)) > 30));
@@ -1260,7 +1367,7 @@ function seo_analisi_html(array $a, array $opz = []): string {
     $segno = ['ok' => '&#10003;', 'attenzione' => '&#9679;', 'no' => '&#10007;'];
     $cl = ['ok' => 'var(--successo-testo)', 'attenzione' => 'var(--attenzione-testo)', 'no' => 'var(--errore-testo)'];
     $out = '<div class="seo-punteggio" style="display:flex;align-items:center;gap:1rem;margin-bottom:.8rem"><div style="width:58px;height:58px;border-radius:50%;border:4px solid ' . $colore . ';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;color:' . $colore . '">' . $a['punteggio'] . '</div>'
-        . '<div><b>' . $a['ok'] . ' controlli su ' . $a['totale'] . ' a posto</b><div class="hint">' . $a['parole'] . ' parole' . ($a['keyword'] !== '' ? ' &middot; keyword: ' . h($a['keyword']) : ' &middot; nessuna keyword') . '</div></div></div><ul style="list-style:none;padding:0;margin:0;font-size:.86rem">';
+        . '<div><b>' . $a['ok'] . ' controlli su ' . $a['totale'] . ' a posto</b><div class="hint">' . $a['parole'] . ' parole' . ($a['keyword'] !== '' ? ' &middot; parola chiave: ' . h($a['keyword']) : ' &middot; nessuna parola chiave') . '</div></div></div><ul style="list-style:none;padding:0;margin:0;font-size:.86rem">';
     foreach ($a['voci'] as $x) $out .= '<li style="padding:.28rem 0;border-bottom:1px solid var(--border);display:flex;gap:.5rem"><span style="color:' . $cl[$x['stato']] . ';font-weight:700;width:1em">' . $segno[$x['stato']] . '</span><span>' . h($x['testo']) . '</span></li>';
     return $out . '</ul>' . seo_link_html($a['suggeriti'] ?? [], $opz);
 }

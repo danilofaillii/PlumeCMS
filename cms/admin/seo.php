@@ -173,17 +173,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 seo_salva('aeo', ['parole_primo_paragrafo' => max(20, (int)($ae['parole_primo_paragrafo'] ?? 60)), 'tldr_min' => max(10, (int)($ae['tldr_min'] ?? 40)), 'tldr_max' => max(20, (int)($ae['tldr_max'] ?? 60))]);
                 flash('success', 'Dati strutturati e AEO salvati.');
                 break;
+            // ---- 2.61.0: i motori riescono a leggere il sito? (solo il sito stesso, includes/seo-motori.php)
+            case 'motori_controlla':
+                require_once dirname(__DIR__) . '/includes/seo-motori.php';
+                if (!seo_motori_permesso(true)) throw new RuntimeException('Hai già fatto sei controlli negli ultimi dieci minuti: riprova fra poco.');
+                $_e = seo_motori_controlla();
+                flash($_e['riassunto'] === 'ok' ? 'success' : 'info', $_e['riassunto'] === 'ok' ? 'Controllo fatto: i motori leggono il sito.' : 'Controllo fatto: guarda le righe segnate qui sotto.');
+                $dove = $torna('motori', '') . '#leggono';
+                break;
             // ---- Redirect e 404
             case 'redirect_nuovo':
                 $da = trim((string)($_POST['da'] ?? '')); $a = trim((string)($_POST['a'] ?? ''));
+                $codice = in_array((int)($_POST['codice'] ?? 301), [301, 302, 307, 308, 410], true) ? (int)$_POST['codice'] : 301;
+                // 2.61.0: una pagina eliminata per sempre (410) non ha un indirizzo nuovo
+                if ($codice === 410) $a = '/';
                 if ($da === '' || $a === '') throw new RuntimeException('Servono sia il vecchio indirizzo sia quello nuovo.');
+                if (mb_strlen($da) > 500 || mb_strlen($a) > 500) throw new RuntimeException('Indirizzo troppo lungo.');
                 // Audit 2026-11: con un'emoji MySQL rifiutava la riga (tabella a 3 byte) e il pannello mostrava "SQLSTATE[HY000]...".
                 if (preg_match('/[\x{10000}-\x{10FFFF}]/u', $da . $a)) throw new RuntimeException('Gli indirizzi di un redirect non possono contenere emoji: scrivili come compaiono nella barra del browser (per esempio /offerta-estate/).');
-                $codice = in_array((int)($_POST['codice'] ?? 301), [301, 302, 307, 308, 410], true) ? (int)$_POST['codice'] : 301;
                 sito_salva_redirect($da, $a, $codice, 'exact', 'pannello');
                 if (!empty($_POST['da_404'])) { $st = db()->prepare('DELETE FROM ' . tbl('seo_404') . ' WHERE percorso = ?'); $st->execute([$da]); }
                 seo_coda_aggiungi($da, 'redirect');
-                flash('success', "Redirect salvato: $da porta a $a.");
+                flash('success', $codice === 410 ? "Segnata come eliminata per sempre: $da risponde 410." : "Redirect salvato: $da porta a $a.");
+                break;
+            case 'redirect_accorcia':
+                // 2.61.0: un redirect che porta a un altro redirect va dritto alla destinazione finale (un passo solo)
+                $tutti = seo_redirect_elenco();
+                $an = seo_redirect_analisi($tutti);
+                $quali = ($_POST['id'] ?? '') === 'tutti' ? array_keys($an) : [(int)($_POST['id'] ?? 0)];
+                $fatti = 0;
+                foreach ($quali as $id) {
+                    $x = $an[$id] ?? null;
+                    if (!$x || $x['anello'] || count($x['catena']) < 3) continue;
+                    db()->prepare('UPDATE ' . tbl('redirect') . ' SET a = ? WHERE id = ?')->execute([$x['finale'], $id]);
+                    $fatti++;
+                }
+                flash($fatti ? 'success' : 'info', $fatti ? ($fatti === 1 ? 'Catena accorciata: ora il redirect porta dritto alla destinazione.' : "Catene accorciate: $fatti.") : 'Niente da accorciare.');
                 break;
             case 'redirect_stato':
                 db()->prepare('UPDATE ' . tbl('redirect') . ' SET attivo = 1 - attivo WHERE id = ?')->execute([(int)($_POST['id'] ?? 0)]);
@@ -273,10 +298,10 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
 </div>
 <div class="seo-card">
   <h3>Punteggio SEO di ogni contenuto pubblicato</h3>
-  <p class="seo-nota">Il punteggio e lo stesso della scheda di ogni contenuto (riquadro Controllo SEO): keyword nel titolo, nella descrizione, nell'indirizzo, in apertura e nei sottotitoli; densità 1,8% e correlate 1,5%; lunghezza di titolo e descrizione; immagine e alt; link; lunghezza; leggibilita; In breve e domande frequenti. Clicca un'intestazione per ordinare.</p>
-  <div class="seo-filtri"><input type="search" id="seo-cerca" placeholder="Filtra per titolo o keyword"></div>
+  <p class="seo-nota">Il punteggio è lo stesso della scheda di ogni contenuto (riquadro Controllo SEO): parola chiave nel titolo, nella descrizione, nell'indirizzo, in apertura e nei sottotitoli; densità 1,8% e correlate 1,5%; lunghezza di titolo e descrizione; immagine e alt; link; lunghezza; leggibilità; In breve e domande frequenti. Clicca un'intestazione per ordinare.</p>
+  <div class="seo-filtri"><input type="search" id="seo-cerca" placeholder="Filtra per titolo o parola chiave"></div>
   <div style="overflow-x:auto"><table class="seo-tab" id="seo-panoramica">
-    <thead><tr><th data-k="punteggio" data-n="1">Punteggio</th><th data-k="titolo">Titolo</th><th data-k="tipo">Tipo</th><th data-k="keyword">Keyword</th><th data-k="parole" data-n="1">Parole</th><th data-k="robots">Robots</th><th>In breve</th><th>FAQ</th><th>Descr.</th><th>Img</th><th>Apertura</th><th></th></tr></thead>
+    <thead><tr><th data-k="punteggio" data-n="1">Punteggio</th><th data-k="titolo">Titolo</th><th data-k="tipo">Tipo</th><th data-k="keyword">Parola chiave</th><th data-k="parole" data-n="1">Parole</th><th data-k="robots">Robots</th><th>In breve</th><th>FAQ</th><th>Descr.</th><th>Img</th><th>Apertura</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($righe as $r): ?>
     <tr data-punteggio="<?= $r['punteggio'] ?>" data-titolo="<?= h(mb_strtolower($r['titolo'])) ?>" data-tipo="<?= $r['tipo'] ?>" data-keyword="<?= h(mb_strtolower($r['keyword'])) ?>" data-parole="<?= $r['parole'] ?>" data-robots="<?= $r['robots'] ?>">
@@ -311,7 +336,26 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
 })();
 </script>
 
-<?php elseif ($scheda === 'motori'): ?>
+<?php elseif ($scheda === 'motori'): require_once dirname(__DIR__) . '/includes/seo-motori.php'; $_mo = seo_motori_ultimo(); ?>
+<div class="seo-card seo-motori" id="leggono" style="margin-bottom:1rem">
+  <h3>I motori riescono a leggere il sito?</h3>
+  <p class="seo-nota">Il server apre robots.txt, la sitemap e la home come fanno i robot di Google, Bing e delle intelligenze artificiali, e come un browser. Se il firewall dell'hosting mostra ai robot una pagina di verifica ("One moment, please", "Just a moment", un captcha) o un codice diverso da 200, i motori non vedono il sito anche se tu lo vedi bene. Il controllo parte dal tuo server: se il firewall si fida del server stesso, qui può andare tutto bene e da fuori no.</p>
+  <form method="post" style="margin:.6rem 0"><?= csrf_field() ?><input type="hidden" name="azione" value="motori_controlla"><button class="btn btn-primary btn-sm" type="submit">Controlla adesso</button></form>
+  <?php if ($_mo): ?>
+    <p class="hint" style="margin:.4rem 0">Ultimo controllo: <?= h(substr((string)$_mo['quando'], 0, 16)) ?>, su <?= h((string)$_mo['base']) ?>.
+      <?= $_mo['riassunto'] === 'ok' ? '<b class="seo-ok">Tutto leggibile.</b>' : ($_mo['riassunto'] === 'ko' ? '<b class="seo-no">Qualcuno non riesce a leggere il sito.</b>' : '<b class="seo-att">Da controllare.</b>') ?></p>
+    <?php if ($_mo['errore'] !== ''): ?><div class="flash flash-info"><?= h((string)$_mo['errore']) ?></div><?php endif; ?>
+    <?php if ($_mo['voci']): ?>
+    <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Cosa</th><th>Chi</th><th>Esito</th><th>Cosa fare</th></tr></thead><tbody>
+    <?php foreach ($_mo['voci'] as $_v): ?>
+      <tr><td><?= h((string)$_v['cosa']) ?></td><td><?= h((string)$_v['robot']) ?></td>
+        <td><span class="<?= ['ok' => 'seo-ok', 'att' => 'seo-att', 'ko' => 'seo-no'][$_v['esito']] ?? 'seo-att' ?>"><?= ['ok' => 'Va', 'att' => 'Da controllare', 'ko' => 'Non va'][$_v['esito']] ?? '' ?></span>: <?= h((string)$_v['testo']) ?></td>
+        <td style="font-size:.84rem"><?= $_v['consiglio'] === '@firewall' ? 'Protezione dai robot dell\'hosting: guarda il riquadro qui sotto.' : h((string)$_v['consiglio']) ?></td></tr>
+    <?php endforeach; ?></tbody></table></div>
+    <?php if (in_array('@firewall', array_column($_mo['voci'], 'consiglio'), true)): ?><div class="flash flash-info" style="margin-top:.8rem"><b>Cosa fare nel pannello dell'hosting.</b> <?= h(seo_motori_consiglio_firewall()) ?></div><?php endif; ?>
+    <?php endif; ?>
+  <?php endif; ?>
+</div>
 <div class="seo-griglia">
   <div class="seo-card">
     <h3>Verifica della proprietà</h3>
@@ -654,13 +698,15 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
 <div class="seo-griglia">
   <div class="seo-card">
     <h3>Monitor dei 404</h3>
-    <p class="seo-nota">Ogni indirizzo che il sito non trova finisce qui, con quante volte e da dove arrivavano. Sonde e file di sistema restano fuori. Un 404 che arriva da un link vero merita un redirect: il pulsante lo prepara.</p>
+    <p class="seo-nota">Ogni indirizzo che il sito non trova finisce qui, con quante volte e da dove arrivavano. Sonde e file di sistema restano fuori. Un 404 che arriva da un link vero merita un redirect: "Forse cercavi" propone la pagina con l'indirizzo più simile e "Usa" prepara il redirect. Se la pagina non c'è più e non tornerà, "Eliminata per sempre" fa rispondere 410.</p>
     <?php if ($q): ?>
     <form method="post" style="margin-bottom:.6rem"><?= csrf_field() ?><input type="hidden" name="azione" value="svuota_404"><button class="btn btn-secondary btn-sm" type="submit" data-conferma="Svuotare il monitor?">Svuota il monitor</button></form>
-    <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Indirizzo</th><th>Volte</th><th>Da dove</th><th>Ultimo</th><th></th></tr></thead><tbody>
-    <?php foreach ($q as $r): ?>
+    <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Indirizzo</th><th>Volte</th><th>Da dove</th><th>Ultimo</th><th>Forse cercavi</th><th></th></tr></thead><tbody>
+    <?php foreach ($q as $i => $r): $forse = $i < 150 ? seo_forse_cercavi((string)$r['percorso']) : null; ?>
     <tr><td><?= h($r['percorso']) ?></td><td><?= (int)$r['conteggio'] ?></td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="<?= h($r['referer']) ?>"><?= h($r['referer']) ?: '<span class="hint" style="display:inline">diretto</span>' ?></td><td><?= h(substr($r['ultimo'], 0, 16)) ?></td>
+      <td class="seo-forse"><?php if ($forse !== null): ?><a href="<?= h(cms_con_cartella($forse)) ?>" target="_blank" rel="noopener"><?= h($forse) ?></a> <button type="button" class="btn btn-secondary btn-sm" data-al-clic="seoRedirectDa(<?= h(json_encode($r['percorso'])) ?>, <?= h(json_encode($forse)) ?>)">Usa</button><?php else: ?><span class="hint" style="display:inline">nessuna pagina simile</span><?php endif; ?></td>
       <td style="white-space:nowrap"><button type="button" class="btn btn-primary btn-sm" data-al-clic="seoRedirectDa(<?= h(json_encode($r['percorso'])) ?>)">Crea redirect</button>
+      <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_nuovo"><input type="hidden" name="da_404" value="1"><input type="hidden" name="codice" value="410"><input type="hidden" name="da" value="<?= h($r['percorso']) ?>"><input type="hidden" name="a" value=""><button class="btn btn-secondary btn-sm" type="submit" data-conferma="Segnare <?= h($r['percorso']) ?> come pagina eliminata per sempre? I motori di ricerca la toglieranno prima." title="Risponde 410: la pagina non c'è più e non tornerà">Eliminata per sempre</button></form>
       <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="elimina_404"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit">Togli</button></form></td></tr>
     <?php endforeach; ?></tbody></table></div>
     <?php else: ?><p class="hint">Nessun 404 registrato finora.</p><?php endif; ?>
@@ -670,19 +716,30 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
     <p class="seo-nota">Stessa tabella dei redirect dei pacchetti (Aggiornamenti) e di quelli che nascono da soli quando cambia l'indirizzo di un contenuto: una sola lista, nessun doppione.</p>
     <form method="post" id="seo-redirect-form"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_nuovo"><input type="hidden" name="da_404" id="seo-da-404" value="">
       <div class="form-group"><label>Vecchio indirizzo</label><input type="text" name="da" id="seo-redirect-da" placeholder="per esempio /vecchio-articolo/" required data-link-sito></div>
-      <div class="form-group"><label>Nuovo indirizzo</label><input type="text" name="a" id="seo-redirect-a" placeholder="per esempio /articolo-nuovo/" required data-link-sito></div>
-      <div class="form-group"><label>Codice</label><select name="codice"><option value="301">301, spostato per sempre (il normale)</option><option value="302">302, temporaneo</option><option value="307">307, temporaneo (stesso metodo)</option><option value="308">308, permanente (stesso metodo)</option><option value="410">410, pagina eliminata</option></select></div>
+      <div class="form-group"><label>Nuovo indirizzo</label><input type="text" name="a" id="seo-redirect-a" placeholder="per esempio /articolo-nuovo/" required data-link-sito><div class="hint" id="seo-redirect-a-aiuto" hidden>Con il 410 non serve: la pagina risponde "eliminata".</div></div>
+      <div class="form-group"><label>Codice</label><select name="codice" id="seo-redirect-codice"><option value="301">301, spostato per sempre (il normale)</option><option value="302">302, temporaneo</option><option value="307">307, temporaneo (stesso metodo)</option><option value="308">308, permanente (stesso metodo)</option><option value="410">410, pagina eliminata</option></select></div>
       <button class="btn btn-primary" type="submit">Salva il redirect</button>
     </form>
-    <script<?= nonce_attr() ?>>function seoRedirectDa(p){document.getElementById('seo-redirect-da').value=p;document.getElementById('seo-da-404').value='1';document.querySelector('#seo-redirect-form [name=a]').focus();}</script>
+    <script<?= nonce_attr() ?>>function seoRedirectDa(p,a){document.getElementById('seo-redirect-da').value=p;document.getElementById('seo-da-404').value='1';var c=document.querySelector('#seo-redirect-form [name=a]');if(a){c.value=a;}c.focus();}
+(function(){var s=document.getElementById('seo-redirect-codice'),a=document.getElementById('seo-redirect-a'),h=document.getElementById('seo-redirect-a-aiuto');if(!s)return;s.addEventListener('change',function(){var g=s.value==='410';a.required=!g;a.disabled=g;h.hidden=!g;});})();</script>
   </div>
 </div>
-<div class="seo-card" style="margin-top:1rem">
+<?php $_rdTutti = seo_redirect_elenco(); $_rdAn = seo_redirect_analisi($_rdTutti);
+  $_rdCatene = count(array_filter($_rdAn, fn($x) => !$x['anello'] && count($x['catena']) >= 3));
+  $_rdAnelli = count(array_filter($_rdAn, fn($x) => $x['anello'])); $_rdManca = count(array_filter($_rdAn, fn($x) => $x['manca'])); ?>
+<div class="seo-card" style="margin-top:1rem" id="redirect-elenco">
   <h3>Redirect attivi e spenti</h3>
-  <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Da</th><th>A</th><th>Codice</th><th>Confronto</th><th>Origine</th><th>Stato</th><th></th></tr></thead><tbody>
-  <?php foreach (seo_redirect_elenco() as $r): ?>
-  <tr><td><?= h($r['da']) ?></td><td><?= h($r['a']) ?></td><td><?= (int)$r['codice'] ?></td><td><?= h($r['confronto']) ?></td><td><?= h($r['origine']) ?></td><td><?= $r['attivo'] ? '<span class="seo-ok">attivo</span>' : '<span class="seo-att">spento</span>' ?></td>
-    <td style="white-space:nowrap"><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_stato"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit"><?= $r['attivo'] ? 'Spegni' : 'Accendi' ?></button></form>
+  <?php if ($_rdAnelli): ?><div class="flash flash-error" role="alert"><?= $_rdAnelli === 1 ? 'Un redirect gira in tondo' : "$_rdAnelli redirect girano in tondo" ?>: chi apre quell'indirizzo non arriva mai a una pagina. Cambia la destinazione o elimina uno dei redirect segnati.</div><?php endif; ?>
+  <?php if ($_rdCatene): ?><div class="flash flash-info"><?= $_rdCatene === 1 ? 'Un redirect porta' : "$_rdCatene redirect portano" ?> a un altro redirect: i motori seguono pochi passi e ognuno rallenta. <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_accorcia"><input type="hidden" name="id" value="tutti"><button class="btn btn-primary btn-sm" type="submit">Accorcia tutte</button></form></div><?php endif; ?>
+  <?php if ($_rdManca): ?><div class="flash flash-info"><?= $_rdManca === 1 ? 'Un redirect porta' : "$_rdManca redirect portano" ?> a un indirizzo che non trovo fra le pagine e gli articoli del sito: controlla che la destinazione esista ancora.</div><?php endif; ?>
+  <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Da</th><th>A</th><th>Codice</th><th>Usato</th><th>Confronto</th><th>Origine</th><th>Stato</th><th></th></tr></thead><tbody>
+  <?php foreach ($_rdTutti as $r): $_x = $_rdAn[(int)$r['id']] ?? null; ?>
+  <tr><td><?= h($r['da']) ?></td><td><?= (int)$r['codice'] === 410 ? '<span class="hint" style="display:inline">eliminata per sempre</span>' : h($r['a']) ?>
+    <?php if ($_x && $_x['anello']): ?><div class="seo-no">Gira in tondo: <?= implode(' &rarr; ', array_map('h', $_x['catena'])) ?></div>
+    <?php elseif ($_x && count($_x['catena']) >= 3): ?><div class="seo-att">Catena di <?= count($_x['catena']) - 1 ?> passi, arriva a <?= h($_x['finale']) ?></div>
+    <?php endif; ?><?php if ($_x && $_x['manca']): ?><div class="seo-att">Destinazione non trovata fra le pagine del sito</div><?php endif; ?></td>
+    <td><?= (int)$r['codice'] ?></td><td><?= (int)($r['usato'] ?? 0) ?><?= !empty($r['ultimo_uso']) ? '<div class="hint" style="margin:0">ultima ' . h(substr((string)$r['ultimo_uso'], 0, 10)) . '</div>' : '' ?></td><td><?= h($r['confronto']) ?></td><td><?= h($r['origine']) ?></td><td><?= $r['attivo'] ? '<span class="seo-ok">attivo</span>' : '<span class="seo-att">spento</span>' ?></td>
+    <td style="white-space:nowrap"><?php if ($_x && !$_x['anello'] && count($_x['catena']) >= 3): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_accorcia"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-primary btn-sm" type="submit">Accorcia</button></form><?php endif; ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_stato"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit"><?= $r['attivo'] ? 'Spegni' : 'Accendi' ?></button></form>
     <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="redirect_elimina"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit" data-conferma="Eliminare il redirect?">Elimina</button></form></td></tr>
   <?php endforeach; ?></tbody></table></div>
 </div>

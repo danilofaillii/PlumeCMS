@@ -234,7 +234,8 @@ const entra = async (br, utente, password, vp = { width: 1280, height: 900 }) =>
   const eraSpenta = await accendi.count() === 1;
   if (eraSpenta) { await Promise.all([p.waitForNavigation(), accendi.click()]); }
   const prodotto = cli('prodotto', JSON.stringify({ nome: 'Vaso prova SEO', prezzo: '19,90', codice: 'VPS-1', breve: 'Un vaso di prova per il negozio.', foto: [IMG1] }));
-  const gProd = await (async () => { const r = await p.request.get(B + '/negozio/' + prodotto.slug + '/'); const h = await r.text(); const m = h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/); return { status: r.status(), ld: m ? JSON.parse(m[1]) : null }; })();
+  const gProd = await (async () => { const r = await p.request.get(B + '/negozio/' + prodotto.slug + '/'); const h = await r.text(); // 2.61.0: il Product sta nel @graph unico della pagina (prima era uno script a sé).
+    let ld = null; for (const m of h.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) { try { const j = JSON.parse(m[1]); const nodi = j['@graph'] || [j]; ld = ld || nodi.find(x => x['@type'] === 'Product') || null; } catch (e) {} } return { status: r.status(), ld }; })();
   ok('Vetrina accesa: la scheda del prodotto ha il nodo Product con name, image, description, sku e offers (price 19.90, EUR, InStock, url)', gProd.status === 200 && gProd.ld && gProd.ld['@type'] === 'Product' && gProd.ld.name === 'Vaso prova SEO' && gProd.ld.sku === 'VPS-1' && gProd.ld.offers.price === '19.90' && gProd.ld.offers.priceCurrency === 'EUR' && gProd.ld.offers.availability === 'https://schema.org/InStock' && Array.isArray(gProd.ld.image) && gProd.ld.description === 'Un vaso di prova per il negozio.', gProd.ld);
 
   // === 4. Le immagini senza alt
