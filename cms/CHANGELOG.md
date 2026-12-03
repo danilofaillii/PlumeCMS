@@ -14,7 +14,7 @@ le email che non partono, gli accessi al pannello da indirizzi nuovi e lo storic
   c'è posto. Ogni copia fatta da Hubble resta nel registro di Sicurezza del sito.
 - **Copia settimanale**: un interruttore per sito nel dettaglio; la console chiede una copia ogni 7 giorni (una copia più recente,
   anche fatta a mano, vale). Nell'elenco "Ultima copia" per ogni sito, fra i filtri "Senza copia da 14 giorni", nel Riepilogo la
-  tessera; con la copia settimanale accesa e nessuna copia da 14 giorni il sito va fra le cose da sistemare.
+  tessera; con la copia settimanale accesa e nessuna copia da 14 giorni il sito va fra le cose da migliorare.
 - **Sito lento**: il tempo della home che la console misura ogni 5 minuti ora si tiene, con l'andamento delle ultime 24 ore e degli
   ultimi 7 giorni nel dettaglio e la velocità normale del sito. Avviso (semaforo Online giallo ed email) quando per mezz'ora la home
   è molto più lenta del solito, o sopra i 2 secondi.
@@ -31,7 +31,7 @@ le email che non partono, gli accessi al pannello da indirizzi nuovi e lo storic
   fino alla 2.59.0 mostrano "non disponibile" dove serve il dato nuovo e "troppo vecchio: aggiornalo prima" per la copia; il cliente
   in sola lettura vede i dati senza pulsanti; i siti oltre i siti consentiti restano ridotti.
 - Protocollo di Hubble (comando "copia", rapporto con copie, posta e accessi), manuale tecnico, manuale d'uso (capitolo 43). Prove nuove
-  `prove/prova-hubble-260.js` (con il registro finto `prove/rdap-finto.php`) e un gruppo di attacchi (`prove/attacchi-hubble-260.js`).
+  `prove/prova-hubble-260.js` (con il registro finto `prove/rdap-finto.php`) e il gruppo 76 degli attacchi (`prove/attacchi-hubble-260.js`).
 
 ## 2.59.0 (3 dicembre 2026) - Hubble: il peso dei siti e "Pulisci i selezionati"
 
