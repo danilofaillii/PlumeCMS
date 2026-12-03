@@ -206,6 +206,11 @@ require_once __DIR__ . '/includes/admin-header.php';
 .db-k-formazione i:nth-child(2){left:10px;top:10px;width:48%;height:8px;background:var(--mustard)}
 .db-k-formazione i:nth-child(3){left:10px;bottom:5px;width:20%;height:10px;box-shadow:calc(100% + 8px) 0 0 var(--border)}
 .db-k-formazione i:nth-child(4){right:10px;bottom:5px;width:20%;height:10px;background:var(--coral)}
+/* 2.58.0: Dojo, il tatami con il pallino rosso e due righe */
+.db-k-dojo i:nth-child(1){inset:0;border-radius:0;background:var(--mustard-light);box-shadow:inset 0 0 0 3px var(--text)}
+.db-k-dojo i:nth-child(2){left:10px;top:10px;width:18px;height:18px;border-radius:50%;background:var(--coral)}
+.db-k-dojo i:nth-child(3){left:36px;top:13px;width:40%;height:7px;background:var(--text)}
+.db-k-dojo i:nth-child(4){right:10px;bottom:7px;width:24%;height:10px;background:var(--text)}
 .db-k-su-misura i:nth-child(1){inset:0 0 22px 0;border-radius:0;background:repeating-linear-gradient(135deg,var(--border) 0 6px,var(--bg) 6px 12px)}
 .db-k-su-misura i:nth-child(2){left:10px;top:10px;width:44%;height:8px;background:var(--mustard)}
 .db-k-su-misura i:nth-child(3){left:10px;bottom:5px;width:24%;height:10px;background:var(--coral)}

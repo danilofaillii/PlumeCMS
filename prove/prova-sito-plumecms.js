@@ -137,6 +137,7 @@ async function contrastoParole(pg) {
   ok('Funzionalità (1.8.0): la frase in fondo al sito, con il link al sito ufficiale', await v.locator('#firma-sito a[href="https://plumecms.it"]').count() === 1);
   // Regola di Danilo (2 novembre 2026): Funzionalità mostra le 10 caratteristiche principali, non un blocco per versione.
   ok('Funzionalità: dieci caratteristiche, non una per versione', await v.locator('#editor, #partenza, #aspetto, #newsletter, #automazioni, #form, #seo, #social, #addon, #sicurezza').count() === 10 && await v.locator('#report, #test-ab, #firma, #download, #installa-ora, #kit, #versioni').count() === 0);
+  if ((([a, b]) => a > 2 || (a === 2 && b >= 58))(V.split('.').map(Number))) ok('Funzionalità (2.58.0): i temi delle arti marziali sono una riga dell\'aspetto e il Dojo è fra i tipi di sito, niente blocco nuovo', /Dieci temi per le scuole di arti marziali/.test(await v.locator('#aspetto').innerText()) && /arti marziali/.test(await v.locator('#partenza').innerText()) && await v.locator('#arti-marziali, #dojo').count() === 0);
   ok('Funzionalità (2.0.0): più di 500 attacchi respinti, addon compresi', /più di 500 attacchi, addon compresi/.test(await v.locator('#sicurezza').innerText()));
   ok('favicon del sito', await v.locator('link[rel=icon][href*="favicon.png"]').count() === 1);
 
@@ -248,7 +249,8 @@ async function contrastoParole(pg) {
     // 2.53.1: la riga di Hubble con la versione giusta e "Aggiorna comunque"; con sei novità mostrate la 2.48.1 esce dall'elenco.
     if ((([a, b, c]) => a === 2 && ((b === 53 && c >= 1) || (b > 53 && b < 59)))(V.split('.').map(Number))) ok('Scarica (2.53.1): fra le novità la versione giusta in Hubble e Aggiorna comunque', r && r.voci.some(x => /^2\.53\.1: Hubble: la versione giusta e Aggiorna comunque/.test(x)), r && r.voci);
     // 2.53.0: con sei novità mostrate la 2.48.0 esce dall'elenco dalla 2.53.0.
-    if ((([a, b]) => a === 2 && b >= 53 && b < 59)(V.split('.').map(Number))) ok('Scarica (2.53.0): fra le novità il riepilogo di Hubble e più siti aggiornati insieme', r && r.voci.some(x => /^2\.53\.0: Hubble: il riepilogo e più siti aggiornati insieme/.test(x)), r && r.voci);
+    // 2.58.0: con 2.57.0, 2.58.0 e la 2.53.1 nell'elenco di sei la 2.53.0 esce dalla 2.58.0.
+    if ((([a, b]) => a === 2 && b >= 53 && b < 58)(V.split('.').map(Number))) ok('Scarica (2.53.0): fra le novità il riepilogo di Hubble e più siti aggiornati insieme', r && r.voci.some(x => /^2\.53\.0: Hubble: il riepilogo e più siti aggiornati insieme/.test(x)), r && r.voci);
     if ((([a, b]) => a === 2 && b >= 48 && b < 53)(V.split('.').map(Number))) ok('Scarica (2.48.0): fra le novità Hubble che si presenta meglio', r && r.voci.some(x => /^2\.48\.0: Hubble si presenta meglio/.test(x)), r && r.voci);
     // 2.52.0: con sei novità mostrate la 2.47.0 esce dall'elenco dalla 2.52.0.
     if ((([a, b]) => a === 2 && b >= 47 && b < 52)(V.split('.').map(Number))) ok('Scarica (2.47.0): fra le novità Hubble solo su hubble.plumecms.it', r && r.voci.some(x => /^2\.47\.0: Hubble solo su hubble\.plumecms\.it/.test(x)), r && r.voci);
@@ -286,6 +288,8 @@ async function contrastoParole(pg) {
     if ((([a, b]) => a === 2 && b >= 54 && b < 60)(V.split('.').map(Number))) ok('Scarica (2.54.0): fra le novità il CRM dei commerciali sul telefono', r && r.voci.some(x => /^2\.54\.0: Il CRM dei commerciali sul telefono/.test(x)), r && r.voci);
     // 2.55.0: la riga del calendario e dei cinque aspetti dell'area dei commerciali.
     if ((([a, b]) => a === 2 && b >= 55 && b < 61)(V.split('.').map(Number))) ok('Scarica (2.55.0): fra le novità il calendario e i cinque aspetti per i commerciali', r && r.voci.some(x => /^2\.55\.0: Il calendario e cinque aspetti per i commerciali/.test(x)), r && r.voci);
+    // 2.58.0: la riga dei dieci temi delle arti marziali e del tipo di sito Dojo.
+    if ((([a, b]) => a === 2 && b >= 58 && b < 64)(V.split('.').map(Number))) ok('Scarica (2.58.0): fra le novità i dieci temi per le arti marziali e il sito Dojo', r && r.voci.some(x => /^2\.58\.0: Dieci temi per le arti marziali e il sito Dojo/.test(x)), r && r.voci);
     // 2.56.0: la riga della guida a schede dell'area dei commerciali.
     if ((([a, b]) => a === 2 && b >= 56 && b < 62)(V.split('.').map(Number))) ok('Scarica (2.56.0): fra le novità la guida a schede per i commerciali', r && r.voci.some(x => /^2\.56\.0: Una guida a schede per i commerciali/.test(x)), r && r.voci);
     // 2.57.0: la riga dei dieci temi per chi insegna e del sito dei corsi.
@@ -323,7 +327,7 @@ async function contrastoParole(pg) {
   if ((([a, b]) => a > 2 || (a === 2 && b >= 51))(V.split('.').map(Number))) ok('Funzionalità (2.51.0): le email personali del commerciale sono una riga delle automazioni, il CRM usa l\'importazione della newsletter, niente blocco nuovo e niente "compiti"', /email personali del commerciale in testo semplice, che si fermano da sole quando la persona risponde/.test(await v.locator('#automazioni').innerText()) && /importi i contatti dalla newsletter, con le colonne del CRM/.test(await v.locator('#addon').innerText()) && await v.locator('#sequenze, #agenda').count() === 0 && !/trattative a colonne e compiti/.test(await v.locator('body').innerText()));
   ok('Funzionalità (2.50.0): email, calendario e importazione del CRM sono una riga negli addon, non un blocco nuovo', /Dal CRM scrivi ai contatti e leggi le loro risposte/.test(await v.locator('#addon').innerText()) && await v.locator('#crm, #calendario').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 54))(V.split('.').map(Number))) ok('Funzionalità (2.54.0): l\'area dei commerciali sul telefono è una riga negli addon, non un blocco nuovo', /I commerciali lavorano dal telefono, in un'area loro fuori dal pannello/.test(await v.locator('#addon').innerText()) && await v.locator('#area-commerciali, #commerciali').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 57))(V.split('.').map(Number))) ok('Funzionalità (2.57.0): i dieci temi per chi insegna sono una riga dentro i temi, non un blocco nuovo', /Dieci temi per chi insegna/.test(await v.locator('#aspetto').innerText()) && /Ventuno temi pronti/.test(await v.locator('#aspetto').innerText()) && await v.locator('#formatori, #formazione').count() === 0);
+  if ((([a, b]) => a > 2 || (a === 2 && b >= 57))(V.split('.').map(Number))) ok('Funzionalità (2.57.0): i dieci temi per chi insegna sono una riga dentro i temi, non un blocco nuovo', /Dieci temi per chi insegna/.test(await v.locator('#aspetto').innerText()) && /(Ventuno|Trentuno) temi pronti/.test(await v.locator('#aspetto').innerText()) && await v.locator('#formatori, #formazione').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 56))(V.split('.').map(Number))) ok('Funzionalità (2.56.0): la guida a schede dell\'area è una riga negli addon, non un blocco nuovo', /una guida a schede: per ogni cosa da fare/.test(await v.locator('#addon').innerText()) && await v.locator('#guida').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 55))(V.split('.').map(Number))) ok('Funzionalità (2.55.0): il calendario e i cinque aspetti dell\'area sono una riga negli addon, non un blocco nuovo', /calendario del mese con gli appuntamenti passati e futuri/.test(await v.locator('#addon').innerText()) && /cinque aspetti/.test(await v.locator('#addon').innerText()) && await v.locator('#calendario, #aspetti').count() === 0);
   ok('Funzionalità (2.52.0): chi è sul sito e i preventivi sono una riga negli addon, non un blocco nuovo', /chi dei tuoi contatti è sul sito adesso e manda preventivi/.test(await v.locator('#addon').innerText()) && await v.locator('#preventivi, #sul-sito').count() === 0);
@@ -345,10 +349,12 @@ async function contrastoParole(pg) {
   await v.goto(B + '/temi/', { waitUntil: 'networkidle' });
   const tTemi = await v.locator('body').innerText();
   ok('Temi (2.5.0): le quattro stagioni e le tinte piene', /Le quattro stagioni/.test(tTemi) && /Le tinte piene/.test(tTemi) && ['Estate', 'Inverno', 'Autunno', 'Primavera', 'Giallo', 'Rosso', 'Verde', 'Blu'].every(n => tTemi.includes(n)));
-  await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } });
-  const nTemi = (([a, b]) => a > 2 || (a === 2 && b >= 57))(V.split('.').map(Number)) ? 21 : 11;
-  ok('Temi (2.5.0, 2.57.0): le immagini dei temi si vedono (' + nTemi + ')', await v.evaluate(() => [...document.querySelectorAll('img[alt^="Il tema "]')].filter(i => i.complete && i.naturalWidth > 0).length) === nTemi);
-  if (nTemi === 21) ok('Temi (2.57.0): i dieci temi per chi insegna, nel titolo e nei testi "ventuno"', /Dieci temi per chi insegna/.test(tTemi) && ['Aula', 'Palco', 'Bussola', 'Accademia', 'Diploma', 'Quaderno', 'Diretta', 'Cantiere', 'Bacheca', 'Respiro'].every(n => tTemi.includes(n)) && !/undici temi/i.test(tTemi));
+  // 2.58.0: le immagini più in basso si caricano scorrendo: si aspetta ognuna.
+  await v.evaluate(async () => { for (const i of document.querySelectorAll('img[alt^="Il tema "]')) { i.scrollIntoView(); if (!i.complete) await new Promise(r => { i.onload = r; i.onerror = r; setTimeout(r, 4000); }); } });
+  const nTemi = (([a, b]) => a > 2 || (a === 2 && b >= 58))(V.split('.').map(Number)) ? 31 : (([a, b]) => a > 2 || (a === 2 && b >= 57))(V.split('.').map(Number)) ? 21 : 11;
+  ok('Temi (2.5.0, 2.57.0, 2.58.0): le immagini dei temi si vedono (' + nTemi + ')', await v.evaluate(() => [...document.querySelectorAll('img[alt^="Il tema "]')].filter(i => i.complete && i.naturalWidth > 0).length) === nTemi);
+  if (nTemi >= 21) ok('Temi (2.57.0): i dieci temi per chi insegna, e niente più "undici temi"', /Dieci temi per chi insegna/.test(tTemi) && ['Aula', 'Palco', 'Bussola', 'Accademia', 'Diploma', 'Quaderno', 'Diretta', 'Cantiere', 'Bacheca', 'Respiro'].every(n => tTemi.includes(n)) && !/undici temi/i.test(tTemi));
+  if (nTemi === 31) ok('Temi (2.58.0): la sezione delle arti marziali con i dieci temi e il tipo di sito Dojo', /Per le scuole di arti marziali/.test(tTemi) && /Dojo/.test(tTemi) && ['Tatami', 'Inchiostro', 'Rete', 'Ring', 'Cintura', 'Montagna', 'Cerchio', 'Scudo', 'Podio', 'Mosaico'].every(n => tTemi.includes(n)));
   await v.goto(B + '/scarica/', { waitUntil: 'networkidle' });
   await v.goto(B + '/installazione/', { waitUntil: 'networkidle' });
   ok('Installazione (1.4.0): dopo l\'installazione, Primi passi e Controlla il server', /Primi passi/.test(await v.locator('body').innerText()) && /Controlla il server/.test(await v.locator('body').innerText()));
@@ -368,7 +374,7 @@ async function contrastoParole(pg) {
     ok('2.35.0: il resoconto ha SEO e AEO dal pacchetto', /SEO e AEO: titolo \(sito\), meta \(descrizione\), org \(/.test(log), (log.match(/SEO e AEO:[^\n]*/) || [''])[0]);
     const attesi = { '/': ['plumeCMS, il CMS italiano leggero con editor visuale', 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'],
       '/funzionalita/': ['Funzionalità di plumeCMS: editor, newsletter, SEO e AI', 'Editor visuale con 112 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.'],
-      '/temi/': ['Temi di plumeCMS: ventuno pronti e il tuo', 'Ventuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
+      '/temi/': ['Temi di plumeCMS: trentuno pronti e il tuo', 'Trentuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
       '/documentazione/': ['Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
       '/scarica/': ['Scarica plumeCMS: CMS gratuito e open source', null],
       '/domande-frequenti/': ['Domande frequenti su plumeCMS: hosting, AI, sicurezza', 'plumeCMS è gratis? Funziona con ChatGPT e Claude? Che hosting serve? Le risposte alle domande più frequenti, con i requisiti veri.'],

@@ -1,0 +1,50 @@
+/* Ring: crema, rosso guantone, nero e oro. Testata rossa, piede nero a doppia riga come il bordo del ring. */
+html:root{--f-titolo:Impact,"Haettenschweiler","Arial Narrow Bold","Franklin Gothic Bold",var(--g-font-primario)}
+:root{--r:0px;--vetro:#fffaf0;--vetro-2:#efe4cc;--velo-1:#b51e1e;--velo-2:#1b1b1b;--velo-3:#e8b04b}
+body{background:var(--bg)}
+.top,.ed-testata{background:#b51e1e;backdrop-filter:none;border-bottom:4px solid #1b1b1b}
+.ed-testata .marchio,.ed-testata .marchio b,.ed-testata .mn-o .mn-lista>li>a,.ed-testata .mn-h summary{color:#f6efe0}
+.ed-testata .mn-o .mn-lista>li>a:hover{color:#ffffff}
+.ed-testata .mn-ind-linea .mn-attiva>a::after,.ed-testata .mn-ind-punto .mn-attiva>a::after{background:#e8b04b}
+h1,h2,h3,.sez-titolo{letter-spacing:.02em;line-height:.95}
+.btn{letter-spacing:.06em;border-color:#1b1b1b}
+.btn-viola{background:#b51e1e;border-color:#b51e1e;color:#ffffff;box-shadow:none}
+.btn-viola:hover{background:#8f1717}
+.btn-ciano{background:#1b1b1b;box-shadow:none}
+.btn-filo{background:transparent;color:#1b1b1b;border:2px solid #1b1b1b;box-shadow:none}
+.occhiello{color:#8f1717;font-weight:700;letter-spacing:.16em}
+.hero h1 em{background:none;color:#8f1717;-webkit-text-fill-color:currentColor;font-style:normal}
+.card,.servizio,.ew-post{background:#fffaf0;border:2px solid #1b1b1b;box-shadow:6px 6px 0 #b51e1e}
+.card:hover,.ew-post:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 #b51e1e}
+.ed-piede{background:#1b1b1b;color:#f6efe0;border-top:6px double #f6efe0;outline:4px solid #1b1b1b;margin-top:48px}
+.ed-piede a,.ed-piede a:hover,.ed-piede .marchio,.ed-piede .marchio b,.ed-piede .ed-descrizione-sito,.ed-piede .ed-copyright{color:#f6efe0}
+.ed-piede .marchio b{color:#e8b04b}
+.mn-h[open] .mn-h-pannello,.mn-o .mn-sotto{background:#b51e1e;border:2px solid #1b1b1b;box-shadow:none}
+.mn-h[open] .mn-h-pannello a,.mn-o .mn-sotto a{color:#f6efe0}
+
+/* Leggibilità dei widget (uguale nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#8f1717,#1b1b1b);--primario-chiaro:#b51e1e;--primario-scuro:#8f1717;--secondario-chiaro:#8f1717;--secondario-scuro:#6e1111;--su-secondario:#ffffff;
+  --errore:#8f1717;--errore-chiaro:#8f1717;--errore-testo:#8f1717;--errore-rgb:143,23,23;--successo:#2f5d1f;--successo-chiaro:#2f5d1f;--successo-rgb:47,93,31}
+.btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#ffffff)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#ffffff)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#1b1b1b,#5c0f0f)}
+body .ed-hero.ed-hero-copertina{background-color:#1b1b1b;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#1b1b1b,#5c0f0f)}
+body .ed-hdi-fondo{background-color:#1b1b1b;background-image:linear-gradient(120deg,#1b1b1b 0%,#1b1b1b 45%,#5c0f0f 100%)}
+body .ed-hero-diagonale .btn-viola{color:#1b1b1b}
+body .ew-cta-pulsante{color:var(--ew-pc,#ffffff)}
+body .ew-ev-data{color:var(--ew-c1,#ffffff)}
+body .ew-barra-riempi{background:var(--ew-c1,#8f1717);color:var(--ew-ic,#ffffff)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}

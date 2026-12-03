@@ -215,6 +215,18 @@ personalizzati: lettere minuscole, cifre e trattini, fino a 40.
 Una famiglia fuori elenco viene scartata e torna quella di partenza. Ogni voce può avere anche `peso`, `dimensione`,
 `interlinea` eccetera, come la tipografia qui sotto.
 
+**Un carattere di sistema che non è nell'elenco**, per esempio uno stretto e pesante per i titoli: in `stile.json` metti una
+famiglia dell'elenco (sarà la riserva) e in `tema.css` scrivi la pila davanti, con `html:root` (lo Stile del sito scrive il
+suo `:root` dopo il tuo foglio, e `html:root` pesa di più):
+
+```css
+html:root{--f-titolo:Impact,"Arial Narrow Bold",var(--g-font-primario)}
+```
+
+Così fanno tre dei temi delle arti marziali (2.58.0): Rete e Ring con un carattere stretto, Podio con uno nerissimo. Su un
+computer che non ha quei caratteri i titoli escono con il carattere primario dello Stile del sito. Niente caratteri da
+servizi esterni: un tema li carica a ogni visita, e ogni visita diventa una richiesta a quel servizio.
+
 ### 5.3 `tipografia`
 
 Ritocchi per elemento. Ogni voce ha `colore` e `tipografia`; `corpo` ha in più `spazio_paragrafi`.

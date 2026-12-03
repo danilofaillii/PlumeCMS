@@ -2,6 +2,29 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.58.0 (3 dicembre 2026) - Dieci temi per le arti marziali e il sito Dojo
+
+Richiesta di Danilo: dieci temi per le scuole di arti marziali e un tipo di sito pronto all'installazione.
+
+- **Dieci temi nuovi** in Editor > Temi, tutti con i caratteri serviti dal CMS o del sistema (niente caratteri presi da fuori),
+  contrasto di ogni testo almeno 4,5 a 1 misurato su sette pagine a 1280 e 390 px, anteprime in WebP:
+  - **Tatami**: carta, nero e rosso lacca, bordi spessi. Per chi insegna nel dojo tradizionale.
+  - **Inchiostro**: carta di riso, titoli con le grazie e un timbro rosso nel piede (disegnato, senza ideogrammi).
+  - **Rete**: nero con la trama di una rete, giallo acido, titoli stretti in maiuscolo. Per le palestre di sport da combattimento.
+  - **Ring**: crema, rosso guantone e oro, come la locandina di un incontro.
+  - **Cintura**: bianco e blu con i colori delle cinture nel piede. Per i corsi dei bambini.
+  - **Montagna**: ocra e rosso scuro, con il profilo delle montagne sopra il piede.
+  - **Cerchio**: crema e arancio bruciato, forme tonde.
+  - **Scudo**: grafite e verde calmo, per i corsi di autodifesa.
+  - **Podio**: blu elettrico e giallo medaglia, per una squadra agonistica.
+  - **Mosaico**: chiaro con sei pastelli, una tinta per ogni disciplina.
+  Sul giallo e sull'arancio il testo è scuro. I titoli stretti di Rete, Ring e Podio usano i caratteri del sistema
+  (Impact, Arial Black) con il carattere del tema di riserva.
+- **Il tipo di sito Dojo** al passo 4 dell'installatore: Home, Discipline, Orari (una tabella per giorno della settimana, leggibile
+  anche al telefono), Maestri (widget Squadra), Lezione di prova (con il form dei contatti), Gare ed esami (widget Eventi con tre
+  date d'esempio) e Contatti (Mappa e orari della segreteria). Solo widget che esistono già, testi d'esempio senza nomi veri.
+- Manuale d'uso (capitoli 2 e 14, una schermata con i dieci temi), manuale dei temi (i titoli stretti con i caratteri del sistema),
+  manuale tecnico. Prova nuova `prove/prova-temi-marziali.js`; `prove/prova-kit.js` conta le carte dei tipi di sito dai file del kit.
 ## 2.57.0 (3 dicembre 2026) - Dieci temi per chi insegna e il kit Formazione
 
 Richiesta di Danilo: dieci temi nuovi dalle tavole "Temi per formatori" e un kit di partenza per chi fa corsi.

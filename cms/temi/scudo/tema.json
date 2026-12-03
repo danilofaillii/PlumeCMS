@@ -1,0 +1,41 @@
+{
+  "nome": "Scudo",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Grafite e un verde calmo, angoli medi e lo scudo accanto al nome. Per chi insegna autodifesa a chiunque, anche a chi non si è mai allenato: frasi corte, niente paura.",
+  "infografiche": {
+    "sfondo": "#f4f7f5",
+    "bianco": "#ffffff",
+    "bordo": "#d8e2dc",
+    "riga": "#e8efea",
+    "titolo": "#1f2422",
+    "testo": "#3a423f",
+    "muto": "#56605b",
+    "situazione": "#ecf2ee",
+    "su_scuro": "#e6e6e6",
+    "voci": {
+      "rosso": "#b3261e",
+      "oro": "#e0a83a",
+      "verde": "#1f7a4d",
+      "ciano": "#1f5f7a",
+      "viola": "#5d3f8a",
+      "scuro": "#1f2422"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f7ebe8",
+      "verde-chiaro": "#e8f1ec",
+      "ciano-chiaro": "#e7eef5",
+      "viola-chiaro": "#f0edf7",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f7ebe8",
+      "lilla": "#f0edf7"
+    }
+  }
+}

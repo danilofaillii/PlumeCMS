@@ -208,6 +208,14 @@ Cosmo e l'aspetto di base dal pannello.
 3. 2.57.0: i dieci temi per chi insegna si provano allo stesso modo, con il quarto argomento
    `aula,palco,bussola,accademia,diploma,quaderno,diretta,cantiere,bacheca,respiro` (sullo stesso sito col kit Attività).
 
+## prova-temi-marziali.js (i dieci temi della 2.58.0)
+
+Tatami, Inchiostro, Rete, Ring, Cintura, Montagna, Cerchio, Scudo, Podio e Mosaico. Prima i controlli sui file, senza server
+(tema.json con "Per chi", infografiche, caratteri solo del CMS o del sistema, tema.css senza indirizzi esterni e con il blocco
+Leggibilità, niente caratteri a 4 byte, trattini lunghi o ideogrammi, anteprima WebP sotto 80 KB, kit Dojo), poi
+`prova-temi-nuovi.js` sugli stessi dieci (stesso sito: kit Attività, `pagina-widget.php`, `pagina-hero.php`).
+`node prove/prova-temi-marziali.js <base> <utente> <password> [cartella schermate]`; `SOLO_FILE=1` per i soli file (82 su 82).
+
 ## prova-carica-temi.js (temi, fase 6)
 
 Caricare, sostituire, scaricare ed eliminare i temi dalla pagina Temi, e gli zip che devono essere respinti.
@@ -371,14 +379,14 @@ cartella e su un sito aggiornato dalla 2.30.0.
 ## prova-kit.js (1.3.0)
 
 I kit di partenza dell'installatore. Su una cartella appena estratta e un database vuoto (come per `prova-install.js`):
-`DBPASS=... node prove/prova-kit.js <base> <kit> <db> <cartella schermate>`, con `<kit>` fra `vuoto`, `personale`,
+`DBPASS=... node prove/prova-kit.js <base> <kit> <db> <cartella schermate>`, con `<kit>` fra `vuoto`, `personale`, `dojo`,
 `attivita`, `blog`, `portfolio`; `DBHOST=127.0.0.1:3309` per un database su un altro server (MariaDB, MySQL 5.7; di
 partenza `127.0.0.1:3308`), `PREFISSO=cms_b_` per una seconda installazione nello stesso database. Installa scegliendo il kit al passo 4, poi visita ogni pagina del menu dell'header al
 computer e al telefono: 200, un solo h1, niente scorrimento orizzontale, immagini caricate, nessun segnaposto `{...}`
 rimasto, link interni nella cartella del sito; apre la home nell'editor. Con il CMS in una cartella la base è quella con la
 cartella (`http://127.0.0.1:8082/test`, server con `CMS_CARTELLA=/test`). Ogni kit vuole un'installazione nuova.
 Atteso (28 ottobre 2026): attività 34 su 34 in radice e 44 su 44 in cartella, personale 29, blog 29, portfolio 34 (44 in
-cartella), vuoto 28. Lascia `<kit>-installatore.png` e `<kit>-<pagina>-pc.png` / `-tel.png`.
+cartella), vuoto 28. Lascia `<kit>-installatore.png` e `<kit>-<pagina>-pc.png` / `-tel.png`. Dojo (2.58.0): 44 su 44 in radice; le carte dei tipi di sito si contano dai file di `includes/kit/`.
 
 ## prova-sezioni.js (1.3.0)
 

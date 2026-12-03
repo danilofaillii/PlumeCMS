@@ -1,0 +1,43 @@
+/* Cerchio: crema, arancio bruciato, giallo e verde. Forme tonde, bordi scuri, il cerchio tratteggiato della roda. */
+:root{--r:24px;--vetro:#fffaf1;--vetro-2:#ffecc9;--velo-1:#c2410c;--velo-2:#ffd166;--velo-3:#2a1a0e}
+body{background:var(--bg)}
+.top,.ed-testata{background:rgba(255,244,226,.94)}
+.btn{letter-spacing:.03em;text-transform:none;font-weight:800}
+.btn-viola{background:#c2410c;box-shadow:none}
+.btn-viola:hover{background:#9a340a}
+.btn-ciano{background:#2a1a0e;box-shadow:none}
+.btn-filo{background:transparent;color:#2a1a0e;border:2px solid #2a1a0e;box-shadow:none}
+.occhiello{display:inline-block;background:#ffd166;color:#2a1a0e!important;padding:6px 14px;border-radius:999px;letter-spacing:.06em;text-transform:none;font-size:14px;font-weight:800}
+.hero h1 em{background:none;color:#8a2e08;-webkit-text-fill-color:currentColor;font-style:normal}
+.card,.servizio,.ew-post{background:#fffaf1;border:3px solid #2a1a0e;box-shadow:none}
+.card:hover,.ew-post:hover{border-color:#c2410c;transform:none}
+.marchio b::after{content:"";display:inline-block;width:.55em;height:.55em;margin-left:.3em;border-radius:50%;background:#c2410c}
+.ed-piede{position:relative;border-top:4px dashed #2a1a0e;margin-top:48px}
+.mn-h[open] .mn-h-pannello,.mn-o .mn-sotto{background:#fff4e2;border:3px solid #2a1a0e;border-radius:24px}
+
+/* Leggibilità dei widget (uguale nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#a8380a,#2a1a0e);--primario-chiaro:#c2410c;--primario-scuro:#9a340a;--secondario-chiaro:#a8380a;--secondario-scuro:#86300a;--su-secondario:#ffffff;
+  --errore:#a8380a;--errore-chiaro:#a8380a;--errore-testo:#a8380a;--errore-rgb:168,56,10;--successo:#2f6b2f;--successo-chiaro:#2f6b2f;--successo-rgb:47,107,47}
+.btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#ffffff)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#ffffff)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#2a1a0e,#7a2a08)}
+body .ed-hero.ed-hero-copertina{background-color:#2a1a0e;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#2a1a0e,#7a2a08)}
+body .ed-hdi-fondo{background-color:#2a1a0e;background-image:linear-gradient(120deg,#2a1a0e 0%,#2a1a0e 45%,#7a2a08 100%)}
+body .ed-hero-diagonale .btn-viola{color:#2a1a0e}
+body .ew-cta-pulsante{color:var(--ew-pc,#ffffff)}
+body .ew-ev-data{color:var(--ew-c1,#ffffff)}
+body .ew-barra-riempi{background:var(--ew-c1,#a8380a);color:var(--ew-ic,#ffffff)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}
