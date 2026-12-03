@@ -1,0 +1,41 @@
+{
+  "nome": "Tatami",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Carta chiara, nero e rosso lacca, bordi spessi come il bordo di un tatami e il verde paglia del pavimento. Per chi insegna judo, karate o aikido e vuole un dojo ordinato anche sul sito.",
+  "infografiche": {
+    "sfondo": "#fbf9f1",
+    "bianco": "#ffffff",
+    "bordo": "#d6cfae",
+    "riga": "#ece6cc",
+    "titolo": "#1a1a1a",
+    "testo": "#3d3a30",
+    "muto": "#5c574a",
+    "situazione": "#f2eedb",
+    "su_scuro": "#e6e6e6",
+    "voci": {
+      "rosso": "#b3261e",
+      "oro": "#e0a83a",
+      "verde": "#4d6b2a",
+      "ciano": "#25586e",
+      "viola": "#5d3f7a",
+      "scuro": "#1a1a1a"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f7ebe8",
+      "verde-chiaro": "#e8f1ec",
+      "ciano-chiaro": "#e7eef5",
+      "viola-chiaro": "#f0edf7",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f7ebe8",
+      "lilla": "#f0edf7"
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "colori": {
+    "sistema": {
+      "primario": "#7dd6a8",
+      "secondario": "#7dd6a8",
+      "testo": "#f1f3f2",
+      "accento": "#7dd6a8",
+      "sfondo": "#1f2422"
+    },
+    "personalizzati": [
+      {
+        "id": "sfondo-2",
+        "nome": "Sfondo secondario",
+        "valore": "#2a302e"
+      },
+      {
+        "id": "testo-2",
+        "nome": "Testo attenuato",
+        "valore": "#c6ccc9"
+      },
+      {
+        "id": "testo-3",
+        "nome": "Testo discreto",
+        "valore": "#b4bbb7"
+      },
+      {
+        "id": "bordo",
+        "nome": "Bordi",
+        "valore": "rgba(241,243,242,.12)"
+      }
+    ]
+  },
+  "font": {
+    "sistema": {
+      "primario": {
+        "famiglia": "Inter"
+      },
+      "secondario": {
+        "famiglia": "Inter"
+      },
+      "testo": {
+        "famiglia": "Inter"
+      },
+      "accento": {
+        "famiglia": "Inter"
+      }
+    },
+    "personalizzati": []
+  },
+  "sfondo": {
+    "sfumature_sito": false
+  },
+  "tipografia": {
+    "h1": {
+      "colore": "",
+      "tipografia": {
+        "peso": "800",
+        "spaziatura_lettere": "-1px"
+      }
+    },
+    "h2": {
+      "colore": "",
+      "tipografia": {
+        "peso": "800",
+        "spaziatura_lettere": "-0.5px"
+      }
+    }
+  },
+  "pulsanti": {
+    "raggio": "10px",
+    "padding": "16px 26px"
+  },
+  "campi": {
+    "campo": {
+      "sfondo": "#2a302e",
+      "colore": "#f1f3f2",
+      "bordo_colore": "#5c6662",
+      "raggio": "10px",
+      "bordo_larghezza": "1px"
+    },
+    "fuoco": {
+      "bordo_colore": "#7dd6a8",
+      "contorno": "#7dd6a8"
+    },
+    "etichetta": {
+      "colore": "#f1f3f2"
+    }
+  }
+}

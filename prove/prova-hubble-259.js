@@ -113,6 +113,7 @@ async function chiama(corpo, h) {
   ok('la console ha il sito', /^[a-f0-9]{32}$/.test(SID), SID);
   // le misure si rifanno (la semina è appena fatta) e il rapporto parte
   sito('scrivi', 'pulizia_spazio', '');
+  await sleep(1100); // il primo rapporto parte con il collegamento: due rapporti uguali nello stesso secondo sono una ripetizione (409)
   const man = sitoJ(REQ + "return hubble_manda_rapporto('prova', 0, false);");
   ok('il sito manda il rapporto', man && man.ok, man);
   let rap = rapportoSito();

@@ -1,0 +1,41 @@
+{
+  "nome": "Bussola",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Blu notte e oro, titoli con le grazie sottili, linee fini come su una carta nautica. Per chi accompagna le persone in un percorso, dal punto di partenza alla meta.",
+  "infografiche": {
+    "sfondo": "#f7f5ef",
+    "bianco": "#ffffff",
+    "bordo": "#e2dccb",
+    "riga": "#ece7da",
+    "titolo": "#0e1a33",
+    "testo": "#3a4560",
+    "muto": "#58627a",
+    "situazione": "#efece3",
+    "su_scuro": "#dde2ec",
+    "voci": {
+      "rosso": "#a8442f",
+      "oro": "#d6b46b",
+      "verde": "#3d6b4f",
+      "ciano": "#2f5d7a",
+      "viola": "#5b4b8f",
+      "scuro": "#0e1a33"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f6ecea",
+      "verde-chiaro": "#eaf0ec",
+      "ciano-chiaro": "#e8eef2",
+      "viola-chiaro": "#eeecf4",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f6ecea",
+      "lilla": "#eeecf4"
+    }
+  }
+}
