@@ -121,8 +121,8 @@ IN_BREVE = {
     'funzionalita': 'plumeCMS ha già dentro editor visuale con 112 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
                     'addon da accendere solo se servono, fra cui prenotazioni, negozio e statistiche senza cookie. La tua AI si collega '
                     'al sito, lavora in bozza e propone: approvi tu. Niente plugin da installare né da tenere aggiornati.',
-    'temi': 'plumeCMS ha trentuno temi pronti: Cosmo, Aria, Bottega, le quattro stagioni, quattro tinte piene, dieci temi per chi insegna e dieci per le scuole di arti marziali. Un tema cambia colori, '
-            'caratteri, pulsanti, header e footer, mentre pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
+    'temi': 'plumeCMS ha trentuno temi pronti, dalle quattro stagioni ai dieci per chi insegna e ai dieci per le arti marziali. Un tema cambia colori, '
+            'caratteri, pulsanti, header e footer; pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
     'documentazione': 'plumeCMS ha due manuali in PDF, gratuiti. Il manuale d\'uso spiega ogni cosa del pannello con esempi veri, '
                       'schermate e checklist, e ha un capitolo per ognuno degli undici addon. Il manuale dei temi spiega come costruire '
