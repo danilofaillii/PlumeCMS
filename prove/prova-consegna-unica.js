@@ -18,10 +18,12 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
   // 1. Lo zip di consegna.
   const nomi = JSON.parse(py('import sys,json,zipfile;print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))', CONSEGNA)).filter(x => !x.endsWith('/'));
   const unico = `plumecms-${V}-pacchetto-unico.zip`;
-  ok('consegna: il pacchetto unico, lo zip completo, i due manuali, il LEGGIMI (e nient\'altro)',
-    JSON.stringify(nomi.slice().sort()) === JSON.stringify([unico, `cms/plumecms-${V}.zip`, 'manuali/manuale-uso.pdf', 'manuali/manuale-temi.pdf', 'LEGGIMI.txt'].sort()), nomi);
+  // 2.59.0: allineata alla consegna di oggi: dalla 2.47.0 anche i due zip della console Hubble (cartella hubble/).
+  ok('consegna: il pacchetto unico, lo zip completo, i due zip della console, i due manuali, il LEGGIMI (e nient\'altro)',
+    JSON.stringify(nomi.slice().sort()) === JSON.stringify([unico, `cms/plumecms-${V}.zip`, `hubble/hubble.plumecms-${V}.zip`, `hubble/hubble.plumecms-${V}-aggiornamento.zip`, 'manuali/manuale-uso.pdf', 'manuali/manuale-temi.pdf', 'LEGGIMI.txt'].sort()), nomi);
   const leggimi = py('import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read("LEGGIMI.txt").decode())', CONSEGNA);
   ok('LEGGIMI: un pacchetto solo, dove si carica, che versione deve comparire', leggimi.includes(unico) && /Impostazioni > Aggiornamenti/.test(leggimi) && leggimi.includes(`versione ${V}`) && !/parte-\d/.test(leggimi));
+  ok('LEGGIMI: la cartella hubble solo per la console, mai il pacchetto unico lì', leggimi.includes(`hubble/hubble.plumecms-${V}-aggiornamento.zip`) && /solo per la console/.test(leggimi));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'consegna-unica-'));
   py('import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);open(sys.argv[3],"wb").write(z.read(sys.argv[2]))', CONSEGNA, unico, path.join(tmp, unico));
   const pdf = JSON.parse(py('import sys,json,zipfile;z=zipfile.ZipFile(sys.argv[1]);print(json.dumps([z.getinfo(n).file_size for n in ("manuali/manuale-uso.pdf","manuali/manuale-temi.pdf")]))', CONSEGNA));
@@ -29,7 +31,9 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
 
   // 2. Il manifest del pacchetto unico.
   const m = JSON.parse(py('import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read("manifest.json").decode())', path.join(tmp, unico)));
-  const note = ['nome', 'descrizione', 'creato', 'applica_dal', 'sql', 'file', 'redirect', 'elimina', 'articoli', 'test', 'azioni', 'pagine', 'editor', 'editor_ambiti', 'impostazioni', 'note', 'firma', 'seo'];
+  // 2.59.0: anche le voci dei due tempi (2.40.4) e della firma di plumeCMS (2.43.0), che il motore conosce da allora.
+  const note = ['nome', 'descrizione', 'creato', 'applica_dal', 'sql', 'file', 'redirect', 'elimina', 'articoli', 'test', 'azioni', 'pagine', 'editor', 'editor_ambiti', 'impostazioni', 'note', 'firma', 'seo',
+    'file_dopo_motore', 'elimina_dopo_motore', 'impronte_voci', 'firma_plume'];
   // 2.36.0: "seo" la conosce il motore dalla 2.35.0 (consegna.py la mette nel pacchetto unico solo sopra quella versione).
   ok('manifest: solo voci che il motore installato conosce', Object.keys(m).every(k => note.includes(k)), Object.keys(m));
   ok('manifest: azioni conosciute (sito-pagine-e-stile)', (m.azioni || []).every(a => ['attiva-sito-nuovo', 'sito-pagine-e-stile'].includes(a)), m.azioni);
@@ -37,7 +41,10 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
   ok('manifest: nessuna destinazione doppia', new Set(dest).size === dest.length);
   ok('manifest: il codice del CMS (new/, con il motore e VERSIONE)', dest.includes('new/includes/aggiornamenti.php') && dest.includes('new/VERSIONE') && dest.includes('new/admin/assets/pannello.js'));
   ok('manifest: in Download gli zip del CMS e i due manuali, non più quello degli addon', [`uploads/scaricabili/plumecms-${V}.zip`, `uploads/scaricabili/plumecms-${V}-aggiornamento.zip`, 'uploads/scaricabili/manuale-uso.pdf', 'uploads/scaricabili/manuale-temi.pdf'].every(x => dest.includes(x))
-    && !dest.includes('uploads/scaricabili/manuale-uso-addon.pdf') && (m.elimina || []).includes('uploads/scaricabili/manuale-uso-addon.pdf'));
+    && !dest.includes('uploads/scaricabili/manuale-uso-addon.pdf') && (m.elimina || []).concat(m.elimina_dopo_motore || []).includes('uploads/scaricabili/manuale-uso-addon.pdf'));
+  ok('manifest: nel primo tempo solo il ponte del motore (2.41.1), il resto dopo', (m.file || []).every(f => /^new\/moduli\/plume-motore\//.test(f.a)) && (m.file_dopo_motore || []).length > 100, (m.file || []).map(f => f.a));
+  ok('manifest: firmato da plumeCMS (impronte e firma)', !!m.firma_plume && Object.keys(m.impronte_voci || {}).length > 100);
+  ok('manifest: la console Hubble non c\'è (dalla 2.47.0)', !dest.some(x => x.startsWith('new/addon/hubble/')));
   // 2.18.0: costruisci.py --senza-home lascia fuori la home (la hero del sito resta): 6 pagine; con la home 7.
   ok('manifest: pagine, stile e menu del sito', (m.pagine || []).length === ((m.pagine || []).some(x => /(^|\/)pagine\/home\.json$/.test(x)) ? 9 : 8) && !!m.editor); // 2.35.0: la pagina plumecms-wordpress in più; 2.44.0: console-hubble
 
