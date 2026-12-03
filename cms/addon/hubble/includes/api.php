@@ -164,6 +164,8 @@ function hc_api_rapporto(): never {
     // I comandi che il sito dice di aver eseguito.
     $up = $db->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'eseguito\', esito = ?, testo = ?, eseguito = NOW() WHERE id = ? AND sito = ? AND stato <> \'eseguito\'');
     foreach ($r['comandi_eseguiti'] as $c) $up->execute([$c['esito'], $c['testo'], $c['id'], (int)$s['id']]);
+    // 2.60.0: il peso del giorno e gli accessi al pannello (anche per i siti ridotti: i dati restano, le email no).
+    hc_salute_rapporto(hc_sito((int)$s['id']) ?? $s, $r);
     // 2.46.0: un sito oltre i siti consentiti al tecnico manda i rapporti (si salvano, per quando torna completo), ma niente email di
     // eventi e niente comandi nella risposta.
     $ridotto = hc_sito_ridotto($s);
@@ -261,6 +263,10 @@ function hc_rapporto_pulisci(array $j): array {
         // 2.59.0: lo spazio del sito (null per i siti prima della 2.59.0). Solo numeri e nomi corti: id delle voci della pulizia sicura
         // fra quelli noti, nomi delle tabelle in [a-z0-9_].
         'spazio' => hc_spazio_pulisci($j['spazio'] ?? null),
+        // 2.60.0: copie del sito, email non partite, accessi al pannello (null per i siti prima della 2.60.0; includes/salute.php).
+        'copie' => hc_copie_pulisci($j['copie'] ?? null),
+        'posta' => hc_posta_pulisci($j['posta'] ?? null),
+        'accessi' => hc_accessi_pulisci($j['accessi'] ?? null),
         'comandi_eseguiti' => $comandi,
     ];
 }

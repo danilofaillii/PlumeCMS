@@ -188,6 +188,7 @@ function hc_pagina(string $percorso, array $q): void {
         case $percorso === '/hubble/siti/': hc_pagina_siti($q); // 2.53.0: l'elenco dei siti con i filtri
         case $percorso === '/hubble/siti/aggiorna/': hc_pagina_lancia($post); // 2.53.0: l'aggiornamento in blocco
         case $percorso === '/hubble/siti/pulisci/': hc_pagina_pulisci($post); // 2.59.0: la pulizia sicura dei siti selezionati
+        case $percorso === '/hubble/siti/copia/': hc_pagina_copia($post); // 2.60.0: la copia dei siti selezionati
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/$~', $percorso, $m): hc_pagina_lancio_stato((int)$m[1]);
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/riprova/$~', $percorso, $m): hc_pagina_lancio_riprova((int)$m[1], $post);
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/forza/$~', $percorso, $m): hc_pagina_lancio_forza((int)$m[1], $post); // 2.53.1
@@ -244,14 +245,16 @@ function hc_pagina_home(array $q): never {
 function hc_semafori(array $s, ?array $problemi = null): array {
     $problemi = $problemi ?? hc_problemi($s);
     $r = hc_rapporto($s);
+    // 2.60.0: le categorie nuove (dominio, email, copie, spazio) contano nel semaforo di HC_SEMAFORO_DI: i semafori restano sei.
     $peggiore = function (string $cat) use ($problemi): ?array {
-        $p = array_values(array_filter($problemi, fn($x) => $x['cat'] === $cat));
+        $p = array_values(array_filter($problemi, fn($x) => (HC_SEMAFORO_DI[$x['cat']] ?? $x['cat']) === $cat));
         if (!$p) return null;
         $n = count($p);
         return [$p[0]['liv'], $p[0]['breve'] . ($n > 1 ? ' (+' . ($n - 1) . ')' : '')];
     };
     $out = [];
-    foreach (HC_CATEGORIE as $cat => $nome) {
+    foreach (HC_SEMAFORI as $cat) {
+        $nome = HC_CATEGORIE[$cat];
         if ($x = $peggiore($cat)) { $out[] = [$nome, $x[0], $x[1]]; continue; }
         switch ($cat) {
             case 'aggiornamenti': $out[] = $r ? [$nome, 'ok', 'Aggiornato' . ($r['versione'] !== '' ? ' (' . $r['versione'] . ')' : '')] : [$nome, 'neutro', 'In attesa del primo rapporto']; break;
@@ -331,7 +334,7 @@ function hc_scheda_sito(array $s, string $sel = '', string $dopo = ''): string {
     }
     return '<li class="hc-sito hc-sito-' . $liv . '"><div class="hc-sito-testa">' . $sel . '<h3><a href="' . $dett . '">' . h((string)$s['nome']) . '</a></h3>'
         . '<span class="hc-url">' . h((string)$s['sito_url']) . '</span>' . $dopo . ($s['ruolo_qui'] === 'lettura' ? '<span class="hc-etichetta">Sola lettura</span>' : '') . ($pb ? hc_stato_sito($liv, count($pb)) : '') . '</div>'
-        . hc_riga_spazio($s) . $voci . '<ul class="hc-semafori">' . $sem . '</ul></li>';
+        . hc_riga_spazio($s) . hc_riga_copia($s) . $voci . '<ul class="hc-semafori">' . $sem . '</ul></li>';
 }
 
 /** 2.59.0: la riga dello spazio nella scheda di un sito: "Database X · File Y · Si può liberare Z" (niente se il rapporto non lo dice). */
@@ -341,6 +344,13 @@ function hc_riga_spazio(array $s): string {
     $lib = hc_liberabile($s);
     return '<p class="hc-spazio-riga' . ($lib >= HC_SOGLIA_PULIRE ? ' hc-spazio-pulire' : '') . '"><span>Database ' . h(hc_peso((int)$sp['db_byte'])) . '</span> &middot; <span>File ' . h(hc_peso(array_sum(array_map('intval', (array)$sp['file'])))) . '</span>'
         . ' &middot; <span class="hc-spazio-lib">Si può liberare ' . h(hc_peso($lib)) . '</span></p>';
+}
+
+/** 2.60.0: la riga della copia nella scheda di un sito: "Ultima copia: ..." (con "copia settimanale accesa"), dopo il primo rapporto. */
+function hc_riga_copia(array $s): string {
+    if (!hc_rapporto($s)) return '';
+    $g = hc_copia_giorni($s);
+    return '<p class="hc-copia-riga' . ($g !== null && $g >= HC_GIORNI_COPIA ? ' hc-copia-vecchia' : '') . '">Ultima copia: ' . h(hc_copia_frase($s)) . ((int)($s['copia_auto'] ?? 0) === 1 ? ' &middot; copia settimanale accesa' : '') . '</p>';
 }
 
 /**
@@ -380,6 +390,7 @@ function hc_sezione_spazio(array $s, bool $proprietario): string {
     $u = $sp['ultima_pulizia'] ?? null;
     if (is_array($u) && (int)($u['quando'] ?? 0) > 0) $h .= '<p class="hc-sotto" id="hc-ultima-pulizia">Ultima pulizia da qui: il ' . h(date('d/m/Y \a\l\l\e H:i', (int)$u['quando'])) . ', liberati ' . h(hc_peso((int)$u['byte'])) . '.</p>';
     $h .= '<p class="hc-sotto">Misurato il ' . h(date('d/m/Y \a\l\l\e H:i', (int)$sp['quando'])) . ' (il sito rifà il conto una volta al giorno e dopo ogni pulizia).</p>';
+    $h .= '<h3>Spazio nel tempo</h3>' . hc_grafico_pesi((int)$s['id']); // 2.60.0
     if ($proprietario) {
         $no = hc_pulisci_no($s);
         if ($no === '') {
@@ -431,11 +442,20 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
             switch ($azione) {
                 case 'aggiorna':
                 case 'rapporto':
+                case 'copia': // 2.60.0: "Fai una copia adesso"
                     $r = hc_comando($s, $azione, (int)$a['id']);
                     if ($r['motivo'] === 'scollegato') sito_vai('/hubble/siti/?m=scollegato', 303);
                     $msg = $r['diretto']
-                        ? ($azione === 'aggiorna' ? 'Il sito ha ricevuto il comando: controlla la versione ufficiale e la installa se è più nuova. L\'esito arriva con il prossimo rapporto.' : 'Il sito ha ricevuto la richiesta: il rapporto arriva fra pochi secondi. Ricarica la pagina.')
+                        ? ['aggiorna' => 'Il sito ha ricevuto il comando: controlla la versione ufficiale e la installa se è più nuova. L\'esito arriva con il prossimo rapporto.',
+                            'rapporto' => 'Il sito ha ricevuto la richiesta: il rapporto arriva fra pochi secondi. Ricarica la pagina.',
+                            'copia' => 'Il sito ha ricevuto il comando: fa la copia e la tiene in Impostazioni, Copia del sito. L\'esito arriva con il rapporto che segue, di solito in pochi minuti.'][$azione]
                         : 'Il sito non ha risposto alla chiamata diretta (' . $r['motivo'] . '): riceve il comando con il prossimo rapporto, al più tardi domani.';
+                    break;
+                case 'copia-auto': // 2.60.0: la copia settimanale, accesa o spenta per sito
+                    $acc = !empty($_POST['copia_auto']) ? 1 : 0;
+                    if ($acc && ($m = hc_copia_no($s)) !== '') throw new RuntimeException('La copia settimanale non si può accendere: ' . $m . '.');
+                    db()->prepare('UPDATE ' . tbl('hc_siti') . ' SET copia_auto = ? WHERE id = ?')->execute([$acc, (int)$s['id']]);
+                    $msg = $acc ? 'Copia settimanale accesa: la console chiede al sito una copia ogni 7 giorni (se ne ha già una più recente, aspetta).' : 'Copia settimanale spenta.';
                     break;
                 case 'invita':
                     hc_invita($a, $s, hc_post('email', 190));
@@ -511,7 +531,8 @@ function hc_dettaglio(array $s, bool $proprietario): string {
     $h .= '<p class="hc-azioni hc-al-rapporto"><a class="btn btn-filo" href="/hubble/sito/' . $id . '/rapporto/">Rapporto del mese</a></p>';
     if ($proprietario) {
         $h .= '<div class="hc-comandi"><form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="aggiorna"><button class="btn btn-viola" type="submit">Aggiorna ora</button></form>'
-            . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="rapporto"><button class="btn btn-filo" type="submit">Chiedi il rapporto adesso</button></form></div>'
+            . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="rapporto"><button class="btn btn-filo" type="submit">Chiedi il rapporto adesso</button></form>'
+            . (hc_copia_no($s) === '' ? '<form method="post" action="/hubble/sito/' . $id . '/" id="hc-copia-sito">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="copia"><button class="btn btn-filo" type="submit">Fai una copia adesso</button></form>' : '') . '</div>'
             . '<p class="hc-aiuto">"Aggiorna ora" chiede al sito di installare l\'ultima versione ufficiale: il sito la scarica da plumecms.it, controlla la firma, fa la copia, controlla dopo e torna indietro se qualcosa non va. Un sito con moduli suoi non si aggiorna da qui.</p>';
     }
     if (!$r) {
@@ -570,6 +591,7 @@ function hc_dettaglio(array $s, bool $proprietario): string {
             ['Immagini senza testo alternativo', $seo['immagini_senza_alt'], $seo['immagini_senza_alt'] > 0 ? 'attenzione' : 'ok'],
         ]) . ($seo['errori_404_top'] ? hc_barre('Indirizzi non trovati più chiesti', $seo['errori_404_top'], 'percorso', 'volte') : '') . '</section>';
         $h .= hc_sezione_spazio($s, $proprietario); // 2.59.0
+        $h .= hc_sezione_copie($s, $proprietario) . hc_sezione_posta($s) . hc_sezione_accessi($s); // 2.60.0
     }
     // Online e certificato
     $righe = [];
@@ -577,6 +599,9 @@ function hc_dettaglio(array $s, bool $proprietario): string {
     else {
         $righe[] = ['Stato', (int)$s['online'] ? 'online' : 'giù', (int)$s['online'] ? 'ok' : 'errore'];
         $righe[] = ['Risposta della home', ($s['online_codice'] ? 'codice ' . (int)$s['online_codice'] . ', ' : '') . (int)$s['online_ms'] . ' ms'];
+        // 2.60.0: la velocità normale (mediana delle medie per ora dei 7 giorni prima) e lo stato.
+        $righe[] = ['Velocità normale', (int)$s['tempo_normale'] > 0 ? (int)$s['tempo_normale'] . ' ms' : 'si calcola dopo un giorno di misure'];
+        if (($s['lento'] ?? '') !== '') $righe[] = ['Adesso', $s['lento'] === 'molto' ? 'lento, oltre 2 secondi da mezz\'ora' : 'più lento del solito da mezz\'ora', 'attenzione'];
         if (!(int)$s['online']) $righe[] = ['Giù dalle', hc_data($s['giu_dal']) . ($s['online_motivo'] !== '' ? ' (' . $s['online_motivo'] . ')' : ''), 'errore'];
         $righe[] = ['Ultimo controllo', hc_fa($s['online_controllato'])];
     }
@@ -586,7 +611,10 @@ function hc_dettaglio(array $s, bool $proprietario): string {
             $righe[] = ['Certificato HTTPS', ((int)$s['cert_valido'] ? 'valido' : 'non valido') . ', scade il ' . hc_data($s['cert_scade'], false) . ' (fra ' . $g . ' giorni)', !(int)$s['cert_valido'] || $g <= 7 ? 'errore' : ($g <= 30 ? 'attenzione' : 'ok')];
         } else $righe[] = ['Certificato HTTPS', (string)$s['cert_motivo'] ?: 'non letto', (string)$s['cert_motivo'] === 'il sito non usa https' ? 'neutro' : 'errore'];
     } else $righe[] = ['Certificato HTTPS', 'non ancora controllato (una volta al giorno)', 'neutro'];
-    $h .= '<section class="hc-fronte" aria-labelledby="hc-f5"><h2 id="hc-f5">Online e certificato</h2>' . hc_numeri($righe) . '<p class="hc-aiuto">La console apre la home ogni ' . HC_MINUTI_ONLINE . ' minuti e legge il certificato una volta al giorno.' . ($proprietario ? ' Ti scriviamo se il sito resta giù più di ' . HC_MINUTI_GIU . ' minuti, quando torna, e quando il certificato scade fra 30 e fra 7 giorni.' : '') . '</p></section>';
+    $righe[] = hc_riga_dominio($s); // 2.60.0
+    $h .= '<section class="hc-fronte" aria-labelledby="hc-f5" id="online"><h2 id="hc-f5">Online e certificato, velocità e dominio</h2>' . hc_numeri($righe)
+        . ($s['online'] !== null ? '<h3>Quanto ci mette la home</h3>' . hc_grafici_tempi($s) : '')
+        . '<p class="hc-aiuto">La console apre la home ogni ' . HC_MINUTI_ONLINE . ' minuti, legge il certificato una volta al giorno e la scadenza del dominio una volta al giorno, dal registro dei domini (se il registro non la dà, si legge "non disponibile").' . ($proprietario ? ' Ti scriviamo se il sito resta giù più di ' . HC_MINUTI_GIU . ' minuti, quando torna, quando è lento per mezz\'ora, e quando il certificato o il dominio scadono fra 30 e fra 7 giorni.' : '') . '</p></section>';
     if ($proprietario) {
         // Comandi recenti
         $cmd = hc_comandi_recenti((int)$s['id'], 8);
@@ -617,6 +645,71 @@ function hc_dettaglio(array $s, bool $proprietario): string {
             . '<p class="hc-azioni"><button class="btn hc-btn-pericolo" type="submit">Scollega il sito</button></p></form></section>';
     }
     return $h;
+}
+
+/**
+ * 2.60.0: la sezione "Copie del sito": l'ultima copia, quante ce ne sono, l'ultima fatta da Hubble, e (solo per il tecnico) la copia
+ * settimanale da accendere o spegnere. Le copie restano sul sito: la console vede solo le date e i pesi.
+ */
+function hc_sezione_copie(array $s, bool $proprietario): string {
+    $id = h($s['sito_id']);
+    $h = '<section class="hc-fronte" id="copie" aria-labelledby="hc-f-cp"><h2 id="hc-f-cp">Copie del sito</h2>';
+    $c = hc_copie($s);
+    if (!$c) {
+        $no = hc_copia_no($s);
+        return $h . '<p class="hc-vuoto">Copie: non disponibile. Il sito lo dice dalla versione ' . HC_COPIA_DA . ' in su' . ($no !== '' && str_contains($no, 'vecchio') ? ': troppo vecchio, aggiornalo prima' : '') . '.</p></section>';
+    }
+    $g = hc_copia_giorni($s);
+    $h .= hc_numeri([
+        ['Ultima copia', hc_copia_frase($s), $g !== null && $g >= HC_GIORNI_COPIA ? 'attenzione' : 'ok'],
+        ['Copie sul sito', (int)$c['n'] . ' (il sito tiene le ultime 6)'],
+        ['Ultima fatta da Hubble', (int)$c['ultima_hubble'] ? date('d/m/Y H:i', (int)$c['ultima_hubble']) : 'nessuna'],
+        ['Copia settimanale', (int)$s['copia_auto'] ? 'accesa' . ($s['copia_auto_ultima'] ? ', ultima richiesta il ' . hc_data($s['copia_auto_ultima']) : '') : 'spenta'],
+    ]);
+    $h .= '<p class="hc-aiuto">La copia contiene il database, i file caricati, i temi e i moduli. Resta sul sito, in Impostazioni, Copia del sito, da dove si scarica o si rimette: qui non arriva mai.</p>';
+    if ($proprietario) {
+        $h .= '<form method="post" action="/hubble/sito/' . $id . '/" class="hc-azioni" id="hc-copia-auto">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="copia-auto">'
+            . '<label class="spunta"><input type="checkbox" name="copia_auto" value="1"' . ((int)$s['copia_auto'] ? ' checked' : '') . '> <span>Copia settimanale: chiedi al sito una copia ogni 7 giorni</span></label>'
+            . '<button class="btn btn-filo" type="submit">Salva</button></form>'
+            . '<p class="hc-aiuto">Con la copia settimanale accesa, se il sito resta senza copia per ' . HC_GIORNI_COPIA . ' giorni lo trovi fra le cose da sistemare.</p>';
+    }
+    return $h . '</section>';
+}
+
+/** 2.60.0: la sezione "Email": inviate e non partite negli ultimi 7 giorni, i motivi più frequenti e i tipi. */
+function hc_sezione_posta(array $s): string {
+    $h = '<section class="hc-fronte" id="posta" aria-labelledby="hc-f-po"><h2 id="hc-f-po">Email</h2>';
+    $p = hc_posta($s);
+    if (!$p) return $h . '<p class="hc-vuoto">Email non partite: non disponibile. Il sito lo dice dalla versione ' . HC_COPIA_DA . ' in su.</p></section>';
+    $f = (int)$p['fallite_7g'];
+    $h .= hc_numeri([['Partite in 7 giorni', (int)$p['inviate_7g']], ['Non partite in 7 giorni', $f, $f > HC_POSTA_ROSSO ? 'errore' : ($f > 0 ? 'attenzione' : 'ok')]]);
+    if ($p['motivi']) {
+        $h .= '<h3>Perché non sono partite</h3><ul class="hc-elenco hc-posta-motivi">';
+        foreach ($p['motivi'] as $m) $h .= '<li>' . h((string)$m['motivo']) . ' (' . (int)$m['volte'] . ((int)$m['volte'] === 1 ? ' volta' : ' volte') . ')</li>';
+        $h .= '</ul>';
+    }
+    if ($p['tipi']) {
+        $nomi = ['form' => 'avvisi dei form', 'newsletter' => 'newsletter', 'conferma' => 'conferme di iscrizione', 'social' => 'email del mattino', 'password' => 'password dimenticata'];
+        $h .= '<p class="hc-aiuto">Quali email: ' . h(implode(', ', array_map(fn($t) => ($nomi[$t['tipo']] ?? str_replace('_', ' ', $t['tipo'])) . ' ' . (int)$t['volte'], $p['tipi']))) . '.</p>';
+    }
+    return $h . '<p class="hc-aiuto">Dal registro della posta del sito: niente indirizzi, solo quante e perché.</p></section>';
+}
+
+/** 2.60.0: la sezione "Accessi al pannello": gli accessi riusciti degli ultimi 7 giorni, con l'IP accorciato e gli indirizzi nuovi segnati. */
+function hc_sezione_accessi(array $s): string {
+    $h = '<section class="hc-fronte" id="accessi" aria-labelledby="hc-f-ac"><h2 id="hc-f-ac">Accessi al pannello</h2>';
+    $acc = hc_accessi($s);
+    if ($acc === null) return $h . '<p class="hc-vuoto">Accessi al pannello: non disponibile. Il sito li dice dalla versione ' . HC_COPIA_DA . ' in su.</p></section>';
+    if (!$acc) return $h . '<p class="hc-vuoto">Nessun accesso al pannello negli ultimi 7 giorni.</p></section>';
+    $nuovi = [];
+    foreach (hc_json_col($s, 'ingressi_nuovi') as $x) if (is_array($x)) $nuovi[($x['utente'] ?? '') . '|' . ($x['ip'] ?? '') . '|' . (int)($x['quando'] ?? 0)] = true;
+    $h .= '<ul class="hc-elenco hc-accessi">';
+    foreach (array_slice($acc, 0, 15) as $x) {
+        $nuovo = isset($nuovi[$x['utente'] . '|' . $x['ip'] . '|' . (int)$x['quando']]);
+        $h .= '<li><b>' . h((string)$x['utente']) . '</b>, ' . h(date('d/m/Y H:i', (int)$x['quando'])) . ', da ' . h($x['ip'] !== '' ? $x['ip'] : 'indirizzo non noto') . ($nuovo ? ' <span class="hc-etichetta hc-et-nuovo">indirizzo nuovo</span>' : '') . '</li>';
+    }
+    $h .= '</ul>' . (count($acc) > 15 ? '<p class="hc-aiuto">E altri ' . (count($acc) - 15) . ' negli ultimi 7 giorni.</p>' : '');
+    return $h . '<p class="hc-aiuto">L\'indirizzo è accorciato ai primi due gruppi e non dice da dove viene: la console non usa posizioni geografiche né banche dati esterne. Avvisa solo quando un utente entra da un indirizzo che per lui non aveva mai visto.</p></section>';
 }
 
 /** Le barre di un elenco (pagine, sorgenti, 404): CSS, la larghezza in proporzione al più grande. */

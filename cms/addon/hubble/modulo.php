@@ -12,12 +12,15 @@
  * con solo nome e indirizzo (hc_sito_ridotto() in includes/console.php).
  * 2.53.0: il Riepilogo con i grafici come prima pagina dopo l'accesso, la sezione Siti con i filtri e l'aggiornamento in blocco
  * (includes/lanci.php, includes/riepilogo.php).
+ * 2.59.0: lo spazio dei siti e la pulizia sicura a distanza ("Pulisci", anche in blocco).
+ * 2.60.0: la copia del sito a distanza (anche in blocco e settimanale), il sito lento, la scadenza del dominio, le email non partite,
+ * gli accessi al pannello da un indirizzo nuovo e lo spazio nel tempo (includes/salute.php).
  * Il manifesto non fa query.
  */
 $inc = __DIR__ . '/includes/';
 return [
     'etichetta' => 'Hubble, la console',
-    'versione' => '1.5.0',
+    'versione' => '1.6.0',
     'descrizione' => 'Trasforma questo sito nella console Hubble: i tecnici si registrano, collegano fino a 3 siti plumeCMS gratis (anche su hosting diversi) e vedono aggiornamenti, sicurezza, statistiche e motori di ricerca, con il controllo online e del certificato. Serve solo sul sito che fa da console.',
     'installa' => function () use ($inc) { require_once $inc . 'console.php'; return hc_installa(); },
     'pannello' => ['console' => $inc . 'admin-console.php'],
@@ -58,6 +61,8 @@ return [
         'Hubble, siti online' => function () use ($inc) { require_once $inc . 'controlli.php'; return hc_giro_online(); },
         // 2.53.0: la coda dell'aggiornamento in blocco va avanti anche con la pagina chiusa (includes/lanci.php).
         'Hubble, aggiornamenti in blocco' => function () use ($inc) { require_once $inc . 'lanci.php'; return hc_lancio_giro(null, 20, 40); },
+        // 2.60.0: le scadenze dei domini (RDAP) e le copie settimanali, a pochi siti per giro.
+        'Hubble, domini e copie' => function () use ($inc) { require_once $inc . 'controlli.php'; return hc_giro_salute(); },
     ],
     'cron' => [
         'Hubble, certificati e pulizia' => function () use ($inc) { require_once $inc . 'controlli.php'; return hc_giro_quotidiano(); },

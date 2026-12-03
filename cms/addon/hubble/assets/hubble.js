@@ -33,6 +33,10 @@
     var np = caselle().filter(function (c) { return c.checked && c.getAttribute('data-hc-pulibile') === '1'; }).length;
     var sp = form.querySelector('[data-hc-n-pul]'); if (sp) sp.textContent = '(' + np + ')';
     var bp = document.getElementById('hc-pul-sel'); if (bp && caselle().length) bp.disabled = np === 0;
+    // 2.60.0: "Fai una copia dei selezionati" conta i soli siti che la copia da qui la sanno fare (data-hc-copiabile).
+    var nc = caselle().filter(function (c) { return c.checked && c.getAttribute('data-hc-copiabile') === '1'; }).length;
+    var sc = form.querySelector('[data-hc-n-cop]'); if (sc) sc.textContent = '(' + nc + ')';
+    var bc = document.getElementById('hc-cop-sel'); if (bc && caselle().length) bc.disabled = nc === 0;
     var t = document.getElementById('hc-sel-tutti');
     if (t) { var tot = caselle().length; t.checked = tot > 0 && n === tot; t.indeterminate = n > 0 && n < tot; }
   };

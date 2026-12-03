@@ -7,6 +7,8 @@
  * Le email vanno solo al tecnico proprietario del sito, una per evento: lo stato di ciò che è già stato detto sta in hc_siti.avvisi.
  * 2.44.0: ogni controllo online si conta in hc_online_giorni (disponibilità del rapporto mensile) e il giro quotidiano manda, dal
  * giorno 1 del mese, i rapporti mensili accesi dai tecnici (hc_mensile_giro(), includes/mensile.php).
+ * 2.60.0: il tempo di ogni controllo online riuscito va in hc_tempi e decide se il sito è lento (hc_tempi_registra(), includes/salute.php);
+ * il giro quotidiano toglie i tempi, i pesi e gli accessi vecchi (hc_salute_pulisci()).
  * Prove: CMS_HUBBLE_CERT_HOST="127.0.0.1:9765" nel config fa leggere il certificato da quel server (un sito http non ne ha).
  */
 require_once __DIR__ . '/console.php';
@@ -75,6 +77,8 @@ function hc_controlla_online(array $s): array {
     $giuDal = $su ? null : ((string)($s['giu_dal'] ?? '') !== '' ? $s['giu_dal'] : date('Y-m-d H:i:s'));
     db()->prepare('UPDATE ' . tbl('hc_siti') . ' SET online = ?, online_codice = ?, online_ms = ?, online_motivo = ?, online_controllato = NOW(), giu_dal = ? WHERE id = ?')
         ->execute([$su ? 1 : 0, $r['codice'], $r['ms'], hc_testo($motivo, 190), $giuDal, (int)$s['id']]);
+    // 2.60.0: il tempo della home, per l'andamento e il "sito lento" (solo quando risponde: il tempo di un errore non dice niente).
+    if ($su) { try { hc_tempi_registra(hc_sito((int)$s['id']) ?? $s, (int)$r['ms']); } catch (Throwable $e) { error_log('hubble: tempi ' . (int)$s['id'] . ': ' . $e->getMessage()); } }
     // 2.44.0: il conteggio del giorno per la disponibilità del mese (un controllo, e se il sito era su).
     db()->prepare('INSERT INTO ' . tbl('hc_online_giorni') . ' (sito, giorno, controlli, su) VALUES (?, CURDATE(), 1, ?) ON DUPLICATE KEY UPDATE controlli = controlli + 1, su = su + ?')
         ->execute([(int)$s['id'], $su ? 1 : 0, $su ? 1 : 0]);
@@ -187,6 +191,8 @@ function hc_giro_quotidiano(): string {
     // 2.44.0: i rapporti mensili accesi dai tecnici, dal giorno 1 del mese.
     $mens = '';
     try { require_once __DIR__ . '/mensile.php'; $mens = hc_mensile_giro(); } catch (Throwable $e) { error_log('hubble: rapporti mensili: ' . $e->getMessage()); }
+    // 2.60.0: tempi, pesi e accessi vecchi.
+    try { hc_salute_pulisci(); } catch (Throwable $e) { error_log('hubble: pulizia dei tempi e dei pesi: ' . $e->getMessage()); }
     // 2.53.0: i lanci dell'aggiornamento in blocco più vecchi di 90 giorni.
     try { require_once __DIR__ . '/lanci.php'; hc_lanci_pulisci(); } catch (Throwable $e) { error_log('hubble: lanci vecchi: ' . $e->getMessage()); }
     // 2.46.0: le scadenze degli ampliamenti dei siti (applicate anche al volo: qui i promemoria e le scadute di chi non entra).

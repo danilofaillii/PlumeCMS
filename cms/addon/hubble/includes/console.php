@@ -53,7 +53,9 @@ const HC_TENTATIVI_EMAIL = 10;
 const HC_BLOCCO_MINUTI = 15;
 const HC_TENTATIVI_CODICE = 5;     // codici a sei cifre sbagliati prima di tornare alla password
 const HC_STATI = ['da_confermare' => 'Da confermare', 'attivo' => 'Attivo', 'sospeso' => 'Sospeso'];
-const HC_TIPI_COMANDO = ['aggiorna' => 'Aggiorna ora', 'rapporto' => 'Chiedi il rapporto adesso', 'pulisci' => 'Pulisci'];
+const HC_TIPI_COMANDO = ['aggiorna' => 'Aggiorna ora', 'rapporto' => 'Chiedi il rapporto adesso', 'pulisci' => 'Pulisci', 'copia' => 'Fai una copia adesso'];
+// 2.60.0: "Fai una copia adesso" (la copia del sito, che resta sul sito: includes/copia-sito.php del sito). Solo i siti che la conoscono.
+const HC_COPIA_DA = '2.60.0';
 // 2.59.0: "Pulisci" (la pulizia sicura del sito, includes/pulizia.php del sito). Solo i siti che la conoscono; il filtro "Da pulire" oltre
 // questa soglia di spazio liberabile.
 const HC_PULISCI_DA = '2.59.0';
@@ -212,6 +214,33 @@ function hc_tabelle(): array {
             `esclusi` TEXT NULL,
             PRIMARY KEY (`id`), KEY `account` (`account_id`, `creato`)
         ) $c",
+        // 2.60.0: i tempi della home per ora (media = somma / n), per il grafico di 24 ore e 7 giorni e la velocità normale del sito.
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_tempi') . " (
+            `sito` INT NOT NULL,
+            `ora` DATETIME NOT NULL,
+            `n` INT NOT NULL DEFAULT 0,
+            `somma` BIGINT NOT NULL DEFAULT 0,
+            `massimo` INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (`sito`, `ora`), KEY `ora` (`ora`)
+        ) $c",
+        // 2.60.0: gli accessi al pannello dei siti: una riga per utente e IP accorciato (primi due gruppi), per riconoscere un indirizzo nuovo.
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_ingressi') . " (
+            `sito` INT NOT NULL,
+            `utente` VARCHAR(100) NOT NULL,
+            `prefisso` VARCHAR(20) NOT NULL,
+            `primo` DATETIME NOT NULL,
+            `ultimo` DATETIME NOT NULL,
+            `nuovo` TINYINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (`sito`, `utente`, `prefisso`), KEY `ultimo` (`ultimo`)
+        ) $c",
+        // 2.60.0: il peso del database e dei file, uno al giorno, per il grafico di 12 mesi e l'avviso quando raddoppia in 3 mesi.
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_pesi') . " (
+            `sito` INT NOT NULL,
+            `giorno` DATE NOT NULL,
+            `db_byte` BIGINT NOT NULL DEFAULT 0,
+            `file_byte` BIGINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (`sito`, `giorno`), KEY `giorno` (`giorno`)
+        ) $c",
         'CREATE TABLE IF NOT EXISTS ' . tbl('hc_lancio_siti') . " (
             `id` INT NOT NULL AUTO_INCREMENT,
             `lancio` INT NOT NULL,
@@ -254,6 +283,21 @@ function hc_colonne(): array {
             'mensile_auto' => 'TINYINT NOT NULL DEFAULT 0',
             'mensile_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
             'mensile_ultimo' => "VARCHAR(7) NOT NULL DEFAULT ''",
+            // 2.60.0 (includes/salute.php): la copia settimanale, la scadenza del dominio, i tempi recenti e la velocità normale,
+            // la crescita dello spazio, gli accessi da un indirizzo nuovo.
+            'copia_auto' => 'TINYINT NOT NULL DEFAULT 0',
+            'copia_auto_ultima' => 'DATETIME DEFAULT NULL',
+            'dominio' => "VARCHAR(190) NOT NULL DEFAULT ''",
+            'dominio_scade' => 'DATETIME DEFAULT NULL',
+            'dominio_motivo' => "VARCHAR(190) NOT NULL DEFAULT ''",
+            'dominio_controllato' => 'DATETIME DEFAULT NULL',
+            'tempi' => 'TEXT NULL',
+            'tempo_normale' => 'INT NOT NULL DEFAULT 0',
+            'tempo_normale_calc' => 'DATETIME DEFAULT NULL',
+            'lento' => "VARCHAR(10) NOT NULL DEFAULT ''",
+            'pesi' => 'TEXT NULL',
+            'ingressi_nuovi' => 'TEXT NULL',
+            'ingressi_base' => 'TINYINT NOT NULL DEFAULT 0',
         ],
     ];
 }
@@ -869,7 +913,7 @@ function hc_sito_per_account(array $a, string $sitoId): ?array {
 /** Toglie un sito dalla console con tutti i suoi dati. Alla prossima chiamata il sito riceve 410 e cancella il collegamento. */
 function hc_sito_togli(int $id): void {
     hc_schema();
-    foreach (['hc_rapporti' => 'sito', 'hc_comandi' => 'sito', 'hc_accessi' => 'sito', 'hc_online_giorni' => 'sito'] as $t => $c) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE ' . $c . ' = ?')->execute([$id]);
+    foreach (['hc_rapporti' => 'sito', 'hc_comandi' => 'sito', 'hc_accessi' => 'sito', 'hc_online_giorni' => 'sito', 'hc_tempi' => 'sito', 'hc_pesi' => 'sito', 'hc_ingressi' => 'sito'] as $t => $c) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE ' . $c . ' = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_token') . ' WHERE scopo = \'invito\' AND dato LIKE ?')->execute(['{"sito":' . $id . ',%']);
     db()->prepare('DELETE FROM ' . tbl('hc_siti') . ' WHERE id = ?')->execute([$id]);
     hc_siti_completi_azzera(); // 2.46.0: il primo dei siti ridotti torna completo
@@ -908,6 +952,18 @@ function hc_peso(int $b): string {
     if ($b >= 1048576) return number_format($b / 1048576, 1, ',', '.') . ' MB';
     if ($b >= 1024) return number_format($b / 1024, 0, ',', '.') . ' KB';
     return $b . ' byte';
+}
+
+/**
+ * 2.60.0: perché "Fai una copia adesso" non si può mandare a questo sito ('' se si può): troppo vecchio (prima della 2.60.0) o versione
+ * non nota. La stessa frase nel dettaglio, nella conferma delle copie in blocco e nel lancio.
+ */
+function hc_copia_no(array $s): string {
+    $r = hc_rapporto($s);
+    $v = (string)($r['versione'] ?? '') !== '' ? (string)$r['versione'] : (string)($s['versione'] ?? '');
+    if (!hc_versione_valida($v)) return 'la versione del sito non è nota: aspetta il suo primo rapporto';
+    if (version_compare($v, HC_COPIA_DA, '<')) return 'troppo vecchio: aggiornalo prima (ha la ' . $v . ', la copia da qui vuole almeno la ' . HC_COPIA_DA . ')';
+    return '';
 }
 
 /**
@@ -955,6 +1011,12 @@ function hc_comando(array $s, string $tipo, int $chi, bool $forza = false): arra
     if ($tipo === 'pulisci') {
         if (hc_sito_ridotto($s)) throw new RuntimeException('Il sito è oltre i siti consentiti al tuo account: chiedi il rinnovo per pulirlo da qui.');
         $m = hc_pulisci_no($s);
+        if ($m !== '') throw new RuntimeException(ucfirst($m) . '.');
+    }
+    // 2.60.0: "copia" con le stesse regole: solo ai siti che la conoscono, mai a un sito oltre il limite.
+    if ($tipo === 'copia') {
+        if (hc_sito_ridotto($s)) throw new RuntimeException('Il sito è oltre i siti consentiti al tuo account: chiedi il rinnovo per fargli una copia da qui.');
+        $m = hc_copia_no($s);
         if ($m !== '') throw new RuntimeException(ucfirst($m) . '.');
     }
     // Lo stesso comando già in attesa (o consegnato da meno di un'ora e non ancora eseguito): non se ne fa un altro.
@@ -1434,7 +1496,14 @@ function hc_sito_ridotto(array $s): bool {
 // Cosa c'è da sistemare (2.45.0): ogni motivo di un semaforo rosso o giallo, con la categoria e cosa fare
 // ------------------------------------------------------------
 
-const HC_CATEGORIE = ['aggiornamenti' => 'Aggiornamenti', 'sicurezza' => 'Sicurezza', 'online' => 'Online', 'certificato' => 'Certificato', 'seo' => 'Motori di ricerca', 'rapporto' => 'Ultimo rapporto'];
+const HC_CATEGORIE = ['aggiornamenti' => 'Aggiornamenti', 'sicurezza' => 'Sicurezza', 'online' => 'Online', 'certificato' => 'Certificato', 'seo' => 'Motori di ricerca', 'rapporto' => 'Ultimo rapporto',
+    // 2.60.0: le categorie nuove (includes/salute.php). Contano nel grafico dei problemi per categoria e nell'elenco "Cosa c'è da
+    // sistemare"; nei semafori (sempre sei) stanno dentro quello a cui somigliano di più (HC_SEMAFORO_DI).
+    'dominio' => 'Dominio', 'posta' => 'Email', 'copie' => 'Copie', 'spazio' => 'Spazio'];
+/** 2.60.0: i sei semafori, sempre gli stessi. */
+const HC_SEMAFORI = ['aggiornamenti', 'sicurezza', 'online', 'certificato', 'seo', 'rapporto'];
+/** 2.60.0: il semaforo di ogni categoria nuova (le altre sono semafori loro). */
+const HC_SEMAFORO_DI = ['dominio' => 'certificato', 'posta' => 'online', 'copie' => 'sicurezza', 'spazio' => 'online'];
 const HC_GRAVITA = ['errore' => 'Da sistemare', 'attenzione' => 'Da migliorare'];
 const HC_ACCESSI_TROPPI = 20;      // accessi sbagliati in 24 ore che fanno giallo il semaforo della sicurezza
 
@@ -1657,6 +1726,9 @@ function hc_problemi(array $s, ?int $adesso = null): array {
         if ($ore > 72) $add('rapporto', 'errore', 'Nessun rapporto da ' . (int)floor($ore / 24) . ' giorni', 'Nessun rapporto dal sito da ' . (int)floor($ore / 24) . ' giorni: i numeri che vedi sono vecchi.', $cosa);
         elseif ($ore > 36) $add('rapporto', 'attenzione', 'Ultimo rapporto ' . (int)round($ore) . ' ore fa', 'L\'ultimo rapporto è di ' . (int)round($ore) . ' ore fa: ne arriva uno al giorno.', $cosa);
     }
+    // 2.60.0: dominio, email non partite, copie, sito lento, spazio che raddoppia, accessi da un indirizzo nuovo (includes/salute.php).
+    // Solo con i dati che il sito manda dalla 2.60.0 e quelli che la console misura: senza, niente voce.
+    hc_problemi_salute($s, $r, $add, $adesso);
     $ordine = array_flip(array_keys(HC_CATEGORIE));
     usort($v, fn($x, $y) => [$x['liv'] === 'errore' ? 0 : 1, $ordine[$x['cat']]] <=> [$y['liv'] === 'errore' ? 0 : 1, $ordine[$y['cat']]]);
     return $v;
@@ -1668,3 +1740,6 @@ function hc_livello(array $problemi): string {
     foreach ($problemi as $p) { if ($p['liv'] === 'errore') return 'errore'; $l = 'attenzione'; }
     return $l;
 }
+
+// 2.60.0: copie, velocità, dominio, email, accessi, spazio nel tempo.
+require_once __DIR__ . '/salute.php';

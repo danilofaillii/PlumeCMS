@@ -502,3 +502,22 @@
   .hc-gcat-parole{text-align:left}
 }
 @media print{.hc-filtri,.hc-cerca,.hc-lancia-barra,.hc-sel,.hc-dafare form{display:none!important}}
+/* 2.60.0: copie, velocità, dominio, email, accessi, spazio nel tempo */
+.hc-copia-riga{margin:-6px 0 12px;color:var(--testo-2);font-size:15px}
+.hc-copia-riga.hc-copia-vecchia{color:var(--testo)}
+.hc-copia-l{font-weight:700}
+.hc-tempi{margin-top:4px}
+.hc-g-tempi svg{height:110px}
+.hc-g-tempi rect.hc-t-lento{fill:var(--errore)}
+.hc-g-tempi line{stroke-width:2;vector-effect:non-scaling-stroke}
+.hc-g-tempi .hc-t-due{stroke:var(--errore)}
+.hc-g-tempi .hc-t-norm{stroke:var(--testo-2);stroke-dasharray:6 4}
+.hc-g-pesi svg{height:140px}
+.hc-g-pesi rect.hc-p-db{fill:var(--ciano)}
+.hc-g-pesi rect.hc-p-file{fill:var(--viola)}
+.hc-leg{white-space:nowrap}
+.hc-leg::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.hc-leg.hc-p-db::before{background:var(--ciano)}
+.hc-leg.hc-p-file::before{background:var(--viola)}
+.hc-et-nuovo{border-color:rgba(var(--errore-rgb),.7)}
+@media print{#hc-copia-auto,#hc-copia-sito{display:none!important}}
