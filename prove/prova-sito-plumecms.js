@@ -246,6 +246,8 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
+    // 2.59.0: la riga dello spazio e di Pulisci in Hubble; con sei novità mostrate la 2.53.1 esce dall'elenco dalla 2.59.0.
+    if ((([a, b]) => a === 2 && b >= 59 && b < 65)(V.split('.').map(Number))) ok('Scarica (2.59.0): fra le novità quanto pesano i siti e Pulisci in Hubble', r && r.voci.some(x => /^2\.59\.0: Hubble: quanto pesano i siti e Pulisci/.test(x)), r && r.voci);
     // 2.53.1: la riga di Hubble con la versione giusta e "Aggiorna comunque"; con sei novità mostrate la 2.48.1 esce dall'elenco.
     if ((([a, b, c]) => a === 2 && ((b === 53 && c >= 1) || (b > 53 && b < 59)))(V.split('.').map(Number))) ok('Scarica (2.53.1): fra le novità la versione giusta in Hubble e Aggiorna comunque', r && r.voci.some(x => /^2\.53\.1: Hubble: la versione giusta e Aggiorna comunque/.test(x)), r && r.voci);
     // 2.53.0: con sei novità mostrate la 2.48.0 esce dall'elenco dalla 2.53.0.
@@ -341,6 +343,7 @@ async function contrastoParole(pg) {
   ok('Funzionalità (2.34.0): le quattro garanzie sotto la fascia (permesso, bozza, proposte, qualsiasi AI)', await v.evaluate(() => { const t = document.body.innerText; return ['Con il tuo permesso', 'Sempre in bozza', 'Proposte da approvare', 'Qualsiasi AI'].every(x => t.includes(x)); }));
   ok('Funzionalità (2.34.0): nel blocco degli addon la riga AI collegate rimanda alla fascia, senza ripetere tutto', /AI collegate/.test(await v.locator('#addon').innerText()) && await v.locator('#addon a[href$="#ai"]').count() === 1 && !/Impara lo stile|Rivede anche i menu/.test(await v.locator('#addon').innerText()));
   ok('Funzionalità (2.37.0): Cambia database è una riga dentro la sicurezza, non un blocco nuovo (dieci caratteristiche)', /Cambia database/.test(await v.locator('#sicurezza').innerText()) && /database di prima resta intatto/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#cambia-database, #cambia-db').count() === 0);
+  if ((([a, b]) => a > 2 || (a === 2 && b >= 59))(V.split('.').map(Number))) ok('Funzionalità (2.59.0): lo spazio e Pulisci di Hubble sono una riga dentro la sicurezza, non un blocco nuovo', /In Hubble vedi quanto pesa ogni sito/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#hubble-spazio, #spazio').count() === 0);
   ok('Funzionalità (2.38.0): la Pulizia è una riga dentro la sicurezza, non un blocco nuovo (dieci caratteristiche)', /Pulizia: il pannello ti dice quanto pesano/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#pulizia').count() === 0);
   ok('Funzionalità (2.39.0): i popup con l\'editor visuale sono una riga dentro i form, non un blocco nuovo (dieci caratteristiche)', /I popup li costruisci con l'editor visuale/.test(await v.locator('#form').innerText()) && await v.locator('#popup, #popup-editor').count() === 0);
   ok('Funzionalità (2.38.0): la scheda delle foto è una riga dentro la SEO, non un blocco nuovo (dieci caratteristiche)', /Ogni foto ha la sua scheda/.test(await v.locator('#seo').innerText()) && /Google Immagini/.test(await v.locator('#seo').innerText()) && await v.locator('#dati-immagini, #immagini').count() === 0);
@@ -444,6 +447,7 @@ async function contrastoParole(pg) {
     await v.waitForLoadState('networkidle'); await v.waitForTimeout(500);
     const th = await v.locator('.ed-pagina').innerText();
     // 2.53.0: in apertura la schermata del Riepilogo, la prima pagina della console dopo l'accesso (prima era l'elenco dei siti).
+    if ((([a, b]) => a > 2 || (a === 2 && b >= 59))(V.split('.').map(Number))) ok('2.59.0 Hubble: la pagina dice quanto pesa il sito e la pulizia sicura con Pulisci', /quanto pesa il sito e quanto si può liberare: Pulisci fa la pulizia sicura/.test(th));
     const APH = (([a, b]) => a > 2 || (a === 2 && b >= 53))(V.split('.').map(Number)) ? 'console-riepilogo' : 'console-elenco';
     ok('2.44.0 Hubble: l\'apertura è una di quelle del sito (Prospettiva), con la schermata della console (' + APH + ')', await v.locator(`.ed-hero.ed-hero-prospettiva img[src*="${APH}.webp"]`).count() === 1);
     ok('2.44.0 Hubble: pulsante principale "Crea un account gratuito" verso la registrazione della console', await v.locator('.ed-hero a.btn-viola[href="https://hubble.plumecms.it/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() === 1);

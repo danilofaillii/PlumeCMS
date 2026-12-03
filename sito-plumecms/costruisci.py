@@ -348,7 +348,8 @@ def funzionalita():
           '<li>La copia del sito, con un clic: la scarichi, la tieni da parte, e se serve la rimetti al suo posto o su un altro spazio, anche con un database diverso. Se il ripristino non può riuscire, niente si cancella: il sito resta com\'era e il pannello dice perché.</li>'
           '<li>Cambia database: sposti tutto il sito su un altro database, anche su un altro server, con una barra di avanzamento; il pannello conta le righe, passa al nuovo solo se tornano e il database di prima resta intatto.</li>'
           '<li>Pulizia: il pannello ti dice quanto pesano copie vecchie, log, versioni, cestino, registri del database e immagini non usate, e ti fa togliere tutto o solo una parte, dopo un riepilogo.</li>'
-          '<li>Segui più siti? Collegali a <a href="/console-hubble/">Hubble, la console dei siti</a>: aggiornamenti, sicurezza, visite e motori di ricerca di tutti in una pagina, con un\'email quando qualcosa non va.</li></ul>']),
+          '<li>Segui più siti? Collegali a <a href="/console-hubble/">Hubble, la console dei siti</a>: aggiornamenti, sicurezza, visite e motori di ricerca di tutti in una pagina, con un\'email quando qualcosa non va.</li>'
+          '<li>In Hubble vedi quanto pesa ogni sito, database e file, e quanto si può liberare; con Pulisci fai la pulizia sicura di uno o di tanti siti insieme, senza toccare immagini e contenuti.</li></ul>']),
     ]
     for i, (ancora, img, tit, testo) in enumerate(blocchi):
         foto = [immagine(img, 'plumeCMS: ' + tit)]
@@ -734,7 +735,7 @@ def hubble():
             ('cerca', 'Motori di ricerca', 'Sito nascosto per sbaglio, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati.')]
     riq = lambda v: w('riquadro_icona', icona=v[0], titolo=v[1], testo=v[2], livello='h3', vista='impilata', allineamento={'d': 'left'})
     p.sezione([[titolo('Cosa vedi, *per ogni sito.*', 'La console',
-                       'Appena entri, il riepilogo ti dice quanti siti sono da sistemare, da aggiornare o giù, con i grafici e i siti da guardare per primi. Poi, nella sezione Siti, ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio.', centro=True)]],
+                       'Appena entri, il riepilogo ti dice quanti siti sono da sistemare, da aggiornare o giù, con i grafici e i siti da guardare per primi. Poi, nella sezione Siti, ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio, con quanto pesa il sito e quanto si può liberare: Pulisci fa la pulizia sicura di uno o di tanti siti insieme.', centro=True)]],
               ancora='cosa-vedi', **spazi(80, 8))
     p.sezione([[riq(vede[0])], [riq(vede[1])], [riq(vede[2])]], **spazi(24, 0))
     p.sezione([[riq(vede[3])], [riq(vede[4])], [riq(vede[5])]], **spazi(24, 48))
@@ -963,6 +964,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.59.0', 'Hubble: quanto pesano i siti e Pulisci', ['La console dei siti dice quanto pesano database e file di ogni sito e quanto spazio si può liberare; con Pulisci fai la pulizia sicura dei siti che scegli, dopo una conferma con lo spazio di ognuno, senza toccare immagini e contenuti.']),
     ('2.58.0', 'Dieci temi per le arti marziali e il sito Dojo', ['Dieci temi pensati per le scuole di arti marziali, dal dojo tradizionale alla palestra di sport da combattimento, e un tipo di sito nuovo all\'installazione: discipline, orario, maestri, lezione di prova, gare ed esami e contatti già pronti.']),
     ('2.57.0', 'Dieci temi per chi insegna e il sito dei corsi', ['Dieci temi nuovi per formatori, docenti e coach, dalla lavagna ai foglietti appesi, e all\'installazione un sito per i corsi già pronto, con percorsi, calendario, testimonianze e un test di partenza.']),
     ('2.56.0', 'Una guida a schede per i commerciali', ['Dentro l\'area dei commerciali una guida fatta di schede: per ogni cosa da fare pochi passi con la schermata e il punto da toccare, e un pulsante con il punto di domanda che apre quella giusta.']),

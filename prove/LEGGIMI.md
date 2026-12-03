@@ -1203,6 +1203,14 @@ installa solo pacchetti firmati.
    <porta ufficiale finto> <porta smtp> <cartella di lavoro>`: come prova-hubble-sito.js (sito appena installato, server a più processi,
    `releases/cms/plumecms-<V>-aggiornamento.zip` della versione del sito); pacchetto in attesa, modulo del sito, forza fuori dalla firma,
    ritorno indietro, pacchetto senza firma, forza nella risposta al rapporto. Con `VECCHIO=1` su un sito 2.53.0: forza ignorato.
+11. (2.59.0) `node prove/prova-hubble-259.js <base console> <cartella console> <base sito> <cartella sito>`: lo spazio nel rapporto e la
+   pulizia sicura dalla console, con una console vera e un sito vero (tutti e due installati da `prova-install.js`, la console con l'addon
+   hubble acceso e `CMS_HUBBLE_CONSOLE_PROVA`). Scrive da sé `CMS_HUBBLE_LOCALE` e `CMS_HUBBLE_HTTP` nel config della console e
+   `CMS_GIRO_PROVA` in quello del sito, semina il sito con `pulizia-cli.php semina` (pacchetti, snapshot, log, versioni dell'editor, e le
+   cose che non si toccano mai: immagini non usate, cestino, copie, file dei contatti) e controlla che la pulizia tolga solo le prime.
+   Atteso 73 su 73, in radice e in cartella. Gli attacchi sono il gruppo 75 (`prove/attacchi-hubble-259.js`: parte `console` sulla
+   console, parte `sito` su un sito normale). Le schermate 43-spazio e 43-pulisci del manuale d'uso le fa
+   `SOLO_SPAZIO=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>` sulla console di prova-hubble-253.js.
 
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 
