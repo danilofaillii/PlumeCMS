@@ -2,7 +2,7 @@
 
 Decisioni di Danilo (28-29 novembre 2026): console su hubble.plumecms.it (un plumeCMS con l'addon "hubble"; dalla 2.47.0 solo lì, punto 9), per tecnici con più siti
 anche su hosting diversi, gratis fino a 3 siti, cliente in sola lettura, aggiornamenti automatici, controllo online e certificato,
-**niente comandi a distanza oltre a "aggiorna" e "rapporto"**. La console non manda mai codice: dice "aggiorna", e il sito scarica da solo
+**niente comandi a distanza oltre a "aggiorna" e "rapporto"** (dalla 2.59.0 anche "pulisci", la pulizia sicura con voci fisse, punto 5). La console non manda mai codice: dice "aggiorna", e il sito scarica da solo
 la versione ufficiale da plumecms.it, ne controlla dimensione, impronta e firma.
 
 ## 1. Codice di collegamento
@@ -35,9 +35,18 @@ chiede. Contiene solo numeri e dati tecnici, **mai dati di visitatori, iscritti 
   "statistiche": null | {"visite_oggi", "visite_7g", "visite_30g", "pagine_top":[{"percorso","visite"} x5], "sorgenti":[{"nome","visite"} x5]},
   "seo": {"pagine", "senza_descrizione", "titoli_doppi", "immagini_senza_alt", "noindex_sito":bool, "robots_blocca_tutto":bool,
           "sitemap_ok":bool, "errori_404_top":[{"percorso","volte"} x5]},
+  "spazio": {"quando":<unix>, "db_byte", "db_tabelle", "tabelle_top":[{"nome","byte"} x5], "file":{"uploads","aggiornamenti","logs"},
+             "file_finito":bool, "liberabile":{"byte", "voci":[{"id","titolo","byte","n","stima":bool} max 12], "bloccata":"..."},
+             "ultima_pulizia": null | {"quando","byte","voci":[{"id","byte","n"}]}},
   "comandi_eseguiti": [{"id","esito","testo"}] }
 ```
-La console risponde `{"ok":true, "comandi":[{"id":"<16 esadecimali>","tipo":"aggiorna"|"rapporto"}]}` (i comandi in attesa per quel sito).
+**`spazio` (2.59.0).** Il peso del database conta solo le tabelle del prefisso del sito (`pulizia_pesi_tabelle()`, senza quelle di
+un'altra installazione con un prefisso che comincia uguale); `tabelle_top` ha i nomi senza il prefisso. `liberabile` è il piano della
+pulizia sicura (punto 5): `byte` è la somma delle voci senza `stima` (Ottimizza è una stima del server e non entra nel totale). Il sito
+rifà le misure al massimo una volta al giorno (impostazione `pulizia_spazio`) e subito dopo una pulizia: il rapporto quotidiano non
+misura le cartelle a ogni invio. La console accetta solo gli id delle voci che conosce (`HC_VOCI_PULIZIA`), con il titolo suo, e
+nomi di tabella fatti di lettere, cifre e trattini bassi. Un sito prima della 2.59.0 non manda `spazio`.
+La console risponde `{"ok":true, "comandi":[{"id":"<16 esadecimali>","tipo":"aggiorna"|"rapporto"|"pulisci"}]}` (i comandi in attesa per quel sito).
 Dalla 2.53.1 un comando `aggiorna` forzato porta anche `"forza":true` e `"firma":"sha256=<hex>"`, HMAC-SHA256 con il segreto del sito di
 `forza.<id>.<tipo>`: la risposta non è firmata come le chiamate, quindi il campo che allarga quello che il sito fa porta la sua firma, legata a
 quel comando. Senza la firma giusta il sito ignora `forza` (e il comando vale come un `aggiorna` normale).
@@ -47,7 +56,21 @@ quel comando. Senza la firma giusta il sito ignora `forza` (e il comando vale co
 `POST {sito}/api/hubble.php?azione=comando`, firmato con il segreto di quel sito, corpo `{"id","tipo"}`. Il sito risponde subito `202`
 `{"ok":true}` e lavora dopo aver mandato la risposta (finish_request) oppure, se non può, al giro successivo. Tipi ammessi: solo
 `aggiorna` (installa l'ultima versione ufficiale con lo stesso percorso dell'aggiornamento automatico: copia, controllo dopo, ritorno
-indietro; rispetta "una volta per versione" e i siti con moduli suoi, che non si aggiornano) e `rapporto`. Qualsiasi altro tipo: 400.
+indietro; rispetta "una volta per versione" e i siti con moduli suoi, che non si aggiornano), `rapporto` e (2.59.0) `pulisci`.
+Qualsiasi altro tipo: 400.
+
+**`pulisci` (2.59.0, "Pulisci i selezionati").** Il sito fa la sua pulizia sicura (`pulizia_sicura_esegui()` in `includes/pulizia.php`),
+con voci e numeri scritti nel codice del sito e mai presi dal comando: pacchetti di aggiornamento già applicati, snapshot oltre gli
+ultimi 3, log fermi da più di 30 giorni (archiviati; quelli in uso accorciati), file messi da parte dai ripristini, avanzi del cambio
+database, tabelle di lavoro `rip`/`vec` del prefisso, righe dei registri più vecchie di 90 giorni (mai accessi riusciti e blocchi del
+registro di sicurezza, mai i blocchi in corso), versioni dell'editor oltre le ultime 10 per oggetto (mai quelle pubblicate o con una
+nota scritta a mano), poi Ottimizza. Mai immagini, cestino, copie del sito, file dei contatti, contenuti. Campi in più nel corpo
+(voci, scelte, giorni, `forza`) si ignorano: in coda va solo `{id, tipo}`. Lavoro lungo come `aggiorna`: solo dopo la risposta già
+mandata o dal giro. Non si fa durante un ripristino della copia (in corso o rimasto a metà), un cambio del database, un aggiornamento
+che sta lavorando o un pacchetto a metà dei suoi due tempi: esito `saltato`, testo `non pulito: <motivo>`. Esito `ok` con il testo
+`liberati <peso> (<voce> <peso>, ...)`; poi le misure si rifanno, il sito ricorda l'ultima pulizia (`pulizia_ultima_remota`), scrive
+l'evento `pulizia` nel registro di sicurezza e manda il rapporto con l'esito. La console manda `pulisci` solo ai siti dalla 2.59.0 in su
+(dalla versione dell'ultimo rapporto), dentro il limite dell'account, e mai con `forza`.
 Se la chiamata diretta non arriva (firewall), il comando arriva comunque nella risposta al rapporto (punto 4).
 
 **`forza` (2.53.1, "Aggiorna comunque").** Il corpo può avere `"forza":true` (solo con `tipo` `aggiorna`, solo il valore booleano true;

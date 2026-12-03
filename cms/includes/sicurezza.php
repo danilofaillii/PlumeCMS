@@ -211,7 +211,7 @@ const SICUREZZA_EVENTI = [
     '2fa_attivato' => '2FA attivato', '2fa_disattivato' => '2FA disattivato', '2fa_recupero' => 'Codice di recupero usato', 'ip_rifiutato' => 'IP non consentito',
     'csrf_rifiutato' => 'Richiesta rifiutata (CSRF o origine)', 'pacchetto' => 'Pacchetto applicato', 'impostazioni' => 'Impostazioni di sicurezza cambiate',
     'utente' => 'Utente modificato', 'upload_rifiutato' => 'Caricamento rifiutato', 'nuovo_ip' => 'Accesso admin da un IP nuovo',
-    'pulizia' => 'Pulizia sicura (da Hubble)',
+    'pulizia' => 'Pulizia del sito',
 ];
 
 // ------------------------------------------------------------

@@ -7334,6 +7334,30 @@ toglie mai niente (solo `?media=1`, che legge).
 immagini e Ottimizza, con 3 secondi di misure, poi ricordata. La pagina della Pulizia la aggiorna a ogni apertura, l'esecuzione la
 azzera. Oltre `PULIZIA_SOGLIA_AVVISO` (200 MB) un avviso fra gli avvisi della dashboard, solo per l'amministratore. Niente cron.
 
+### 50.7 La pulizia sicura e lo spazio per Hubble (2.59.0)
+
+In fondo a `includes/pulizia.php` (dalla riga 1150 circa), senza un secondo motore: le stesse `pulizia_piano()` e `pulizia_esegui()`.
+
+- `PULIZIA_SICURA` (`:1157`): le sole voci che Hubble può far eseguire, con i parametri fissi: `pacchetti` (scelta null = tutti gli
+  applicati), `snapshot` (tieni 3, mai 0), `log` (30 giorni), `scarto`, `cambiadb`, `lavoro`, `registri` (90 giorni: mai `login` e
+  `blocco` di `sicurezza_log`, mai i blocchi in corso), `versioni` (tieni 10 per oggetto, mai pubblicate o con nota a mano), `ottimizza`
+  per ultima. Fuori per sempre: `media`, `cestino`, `copie`, `contatti`. `pulizia_sicura_scelte()` (`:1168`) le filtra con `pulizia_ids()`.
+- `pulizia_spazio($rifai)` (`:1179`): peso del database (`pulizia_pesi_tabelle()`, solo il prefisso del sito), numero di tabelle, le 5 più
+  pesanti senza prefisso, peso di `uploads`, `aggiornamenti` e `logs` (`pulizia_misura()`), il piano di ogni voce sicura (`liberabile`:
+  `byte` senza Ottimizza, che è `stima`). Memorizzato nell'impostazione `pulizia_spazio`: si rifà se ha più di un giorno
+  (`PULIZIA_SPAZIO_OGNI`) o con `$rifai`; misure delle cartelle con `PULIZIA_SPAZIO_TEMPO` secondi (`CMS_PULIZIA_TEMPO` nelle prove).
+  Mai un errore: ogni parte nel suo `try`, quello che non si misura resta a zero.
+- `pulizia_sicura_motivo()` (`:1224`): `pulizia_motivo_lavoro(true)` (ripristino della copia in corso o a metà, cambio del database),
+  i blocchi `aggiornamenti/.auto.lock` e `.secondo-tempo.lock` presi da un altro (flock non bloccante), un pacchetto `in_attesa` con
+  `secondo_tempo` false (primo tempo fatto, 2.40.4).
+- `pulizia_sicura_esegui($chi)` (`:1249`): con un motivo, esito `saltato` e niente toccato; altrimenti `pulizia_esegui()` delle voci
+  sicure, testo `liberati <peso> (<voce> <peso>, ...)` (solo le voci che hanno liberato qualcosa), impostazione `pulizia_ultima_remota`
+  (`pulizia_ultima_remota()`, `:1271`), riga `pulizia` in `sicurezza_log` con utente "Hubble" (`pulizia_sicura_registra()`, `:1277`), misure
+  rifatte. Esito `errore` solo se qualche voce non è riuscita e non si è liberato niente.
+
+Chi la chiama: solo `hubble_pulisci()` (capitolo 58.5). La pagina Pulizia del pannello resta com'era (voci a scelta, immagini, cestino,
+copie, password per le voci pesanti).
+
 ## 51. I dati delle immagini (dalla 2.38.0)
 
 Richiesta di Danilo: "lavoriamo ai dati per le immagini: alt, descrizione, altro che ti viene in mente". Motore in
@@ -8131,14 +8155,27 @@ l'aggiornamento". Protocollo, punto 5 (`docs-sviluppo/hubble-protocollo.md`).
 - **Siti prima della 2.53.1**: ignorano `forza` (lo tolgono in `hubble_accoda()`) e rifiutano come prima.
 - **Prova**: `prove/prova-hubble-forza.js` (vedi 59.21).
 
+### 58.5 Lo spazio nel rapporto e il comando "pulisci" (2.59.0)
+
+`includes/hubble.php`: `HUBBLE_TIPI` (`:47`) ha anche `pulisci`. `hubble_rapporto_dati()` aggiunge `spazio` (`:411`, `hubble_spazio()` a
+`:420`: le misure memorizzate di `pulizia_spazio()`, voci al massimo 12, più l'ultima pulizia da Hubble); se fallisce, `spazio` è null e il
+resto del rapporto parte lo stesso. `hubble_pulisci()` (`:431`) chiama `pulizia_sicura_esegui('Hubble')` (capitolo 50.7) e rende
+`[esito, testo]`. In `hubble_esegui_attesa()` (`:538`) `pulisci` è un lavoro lungo come `aggiorna`: solo con `$puoiAggiornare` (dopo la
+risposta già mandata, o dal giro), altrimenti "pulisci in attesa del giro". `hubble_accoda()` mette in coda solo `id`, `tipo`, `quando`,
+`da` (e `forza` solo per `aggiorna`): i campi in più del corpo non arrivano mai alla pulizia. `admin/hubble.php` nomina la pulizia sicura
+fra le richieste della console e lo spazio fra le cose del rapporto; `includes/sicurezza.php` dà all'evento `pulizia` il nome "Pulizia del
+sito". Protocollo, punto 4 (`spazio`) e punto 5 (`pulisci`).
+
 ### 58.3 Prove
 
 | Prova | Cosa |
 |---|---|
 | `prove/prova-hubble-sito.js` (con `prove/hubble-finta.php`, la console finta; `prove/finto-ufficiale.php`; `prove/smtp-finto.py`; `prove/hubble-cli.php`, che dalla 2.43.0 rifirma i pacchetti finti con `PLUME_FIRMA_CHIAVE`) | firma valida, firma di un'altra chiave, voce cambiata, voce aggiunta, senza firma (manuale con l'avviso; automatico, Installa ora e comando fermi con il motivo nel registro e nell'email); codici sbagliati, scaduti, verso indirizzi non ammessi (senza chiamate); collegamento, segreto cifrato, rapporto con le voci giuste e senza email o IP; statistiche con l'addon acceso; api/hubble.php con firma, orario, sito, tipo, id, corpo, metodo sbagliati e la ripetizione; comandi diretti e nella risposta al rapporto; aggiorna senza firma, con firma (anche con gli automatici spenti), già all'ultima; eventi gravi (PHP in più, noindex); rapporto dal cron; 410; Scollega; telefono |
+| `prove/prova-hubble-259.js` (2.59.0, console vera e sito vero, semina di `prove/pulizia-cli.php`) | spazio nel rapporto (database del prefisso, tabelle, file, voci, niente immagini, cestino, copie, contatti), misure memorizzate, la console che lo mostra, pulizia lanciata dalla console che toglie davvero e lascia gli intoccabili, registro di sicurezza, rapporto nuovo, sito 2.58.0, oltre il limite, firma falsa, replay, tipo sconosciuto, ripristino in corso (vedi 59.24) |
+| gruppo 75 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-259.js`, parte `sito`) | "pulisci" con firma falsa, con un altro segreto, fuori orario, replay, tipi che gli somigliano, campi in più (voci, scelte, giorni, forza) che non entrano in coda, voci e parametri della pulizia sicura fissi |
 | gruppo 60 di `tools/sicurezza-prova.js` | http senza la costante, chiamate senza intestazioni, firme sbagliate, orari vecchi, sito di un altro, tipi cattivi, corpo non JSON, id con SQL, 413, 405, azioni della console, replay, file delle chiamate viste, pagina solo dell'amministratore e CSRF, codici verso http, IP interni, localhost, numeri, porte, credenziali, schemi, parametri e un nome che porta a 127.0.0.1, pacchetto firmato con una voce cambiata |
 
-## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco; 2.53.1: versione di arrivo vera, Aggiorna comunque)
+## 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0; 2.44.0: home, azzerare il 2FA, marchio, rapporto del mese; 2.45.0: cosa c'è da sistemare, presentazione, versione, più siti; 2.46.0: scadenza dell'ampliamento; 2.48.0: presentazione rifatta; 2.53.0: Riepilogo con i grafici, sezione Siti con i filtri e aggiornamento in blocco; 2.53.1: versione di arrivo vera, Aggiorna comunque; 2.59.0: lo spazio dei siti e Pulisci i selezionati)
 
 **Aggancio con `api/hubble.php` del nucleo** (all'unione dei due rami, 29 novembre 2026): il file del nucleo gestisce `azione=comando`
 (lato sito, capitolo 58) e per ogni altra azione chiama `cms_evento('hubble_api', $azione)`; l'addon registra l'evento `hubble_api` in
@@ -8722,6 +8759,31 @@ controllo di una volta al giorno, `includes/hubble.php` nel rapporto); il comand
   con `firma` (`hc_comandi_da_consegnare()`, `:951`). "Aggiorna ora" del singolo sito non forza mai.
 - **Registro**: "Aggiornamento forzato" nel titolo del lancio, "forzato" sulle righe e nel registro dei lanci.
 
+### 59.24 Lo spazio dei siti e "Pulisci i selezionati" (2.59.0)
+
+- `console.php`: `HC_TIPI_COMANDO` con `pulisci` ("Pulisci", `:56`), `HC_PULISCI_DA` 2.59.0 (`:59`), `HC_SOGLIA_PULIRE` 50 MB (`:60`),
+  `HC_VOCI_PULIZIA` (`:62`, gli id che la console accetta e il loro titolo). `hc_spazio()`, `hc_liberabile()`, `hc_peso()` (`:894`-`:911`),
+  `hc_pulisci_no()` (`:917`: versione non nota o prima della 2.59.0, con la frase "aggiornalo prima"). `hc_comando()` per `pulisci`
+  rifiuta i siti oltre il limite e quelli di `hc_pulisci_no()`, e non manda mai `forza`; `hc_comandi_da_consegnare()` aggiunge `forza` e
+  la sua firma solo ad `aggiorna`. Colonne nuove (`hc_colonne()`): `hc_lanci.tipo` (aggiorna o pulisci) e `hc_lancio_siti.byte_stima`;
+  l'impronta dello schema cambia e una console 2.58.0 le aggiunge alla prima pagina.
+- `api.php`: `hc_rapporto_pulisci()` tiene `spazio` passato da `hc_spazio_pulisci()` (`:269`): numeri interi non negativi, voci solo con
+  gli id di `HC_VOCI_PULIZIA` e il titolo della console, nomi di tabella `[A-Za-z0-9_]{1,64}`, testi corti.
+- `lanci.php`: `hc_breve()` porta `spazio` e `libera`; filtro `pulire` ("Da pulire", `:37`); `hc_riepilogo()` somma liberabile, database e
+  file dei siti che lo dicono; `hc_lancio_prepara(..., $tipo)` con `pulisci` va a `hc_pulizia_prepara()` (`:241`: solo `selezionati`, siti
+  propri dentro il limite, `hc_pulisci_no()`, niente doppioni con un altro lancio in corso, `stima` = liberabile); `hc_lancio_crea(...,
+  $tipo)` scrive `tipo` e `byte_stima`, senza `forza` per le pulizie; il limite di 20 lanci all'ora conta aggiornamenti e pulizie insieme;
+  `hc_lancio_manda()` manda il tipo del lancio; gli esiti dicono "pulito"; `hc_riga_forzabile()` (`:444`) è falsa per le pulizie.
+- `riepilogo.php`: tessera "Spazio liberabile" (`#hc-n-spazio`, solo quando almeno un sito manda `spazio`) e la riga del peso totale;
+  nell'elenco il pulsante "Pulisci i selezionati" (`#hc-pul-sel`, `formaction="/hubble/siti/pulisci/"`, `data-hc-server`: `hubble.js` non
+  apre la finestra degli aggiornamenti e conta solo i siti con `data-hc-pulibile="1"`); `hc_pagina_pulisci()` (`:421`): senza `conferma` la
+  pagina del server con quanto si libera per sito e in totale e gli esclusi, con `conferma` il lancio; il lancio si chiama "Pulizia", le righe
+  dicono "si possono liberare circa X", il registro segna "pulizia".
+- `pagine.php`: la rotta `/hubble/siti/pulisci/` (`:190`); `hc_riga_spazio()` (`:338`) nella scheda di ogni sito (anche per il cliente);
+  `hc_sezione_spazio()` (`:351`) nel dettaglio dopo Motori di ricerca, con il pulsante "Pulisci" (`#hc-pulisci-sito`, alla conferma di
+  `/hubble/siti/pulisci/`) solo per il tecnico proprietario e i siti che lo sanno fare. Il dettaglio ridotto dei siti oltre il limite
+  (2.46.0) non mostra lo spazio. Il cliente vede i pesi e mai i pulsanti; ogni POST suo resta 403.
+
 ### 59.21 Prove
 
 | Prova | Cosa |
@@ -8740,6 +8802,8 @@ controllo di una volta al giorno, `includes/hubble.php` nel rapporto); il comand
 
 | `prove/prova-hubble-2531.js` (2.53.1, con `prove/finto-ufficiale.php` e `hubble-sito-finto.php` con `esito-forza.json`) | il caso della schermata (ufficiale 2.53.0, siti 2.48.1/2.50.0/2.52.0/2.53.0 con disponibile 2.50.0/2.52.0/vuoto/vuoto): riga dell'ultima versione con l'ora, etichette, filtro e conti, Riepilogo e grafico, dettaglio e semaforo, conferma senza JavaScript e finestra con "già aggiornato", una sola domanda al sito ufficiale in 15 minuti con la serie del prodotto e senza conteggio, una fresca alla conferma, ufficiale spento con l'ultima nota e il testo di prima; "Aggiorna comunque" su una riga, "Forza i rifiutati", la spunta, la seconda conferma con rischio e motivi, il comando con forza diretto e nella risposta al rapporto, il sito troppo vecchio escluso e detto, il registro "forzato"; CSRF, cliente 403, altro tecnico 404, oltre il limite |
 | `prove/prova-hubble-forza.js` (2.53.1, lato sito vero con `hubble-finta.php` e `finto-ufficiale.php`; `VECCHIO=1` su un sito 2.53.0) | pacchetto in attesa (rifiuta, poi forzato: aggiornato e pacchetto intatto), modulo del sito (rifiuta; forza nell'indirizzo, in un'intestazione o come testo non vale; firma sbagliata 401; forzato: aggiornato, modulo e addon-attivi.json identici), controllo dopo che non passa (torna indietro), pacchetto senza firma (mai), forza nella risposta al rapporto (senza firma, con la firma di un altro comando, con la sua), registro e pannello "Forzato da Hubble"; sito 2.53.0: forza ignorato |
+| `prove/prova-hubble-259.js` (2.59.0, `<base console> <cartella console> <base sito> <cartella sito>`) | con una console vera e un sito vero collegati sulla stessa macchina (la prova scrive `CMS_HUBBLE_LOCALE`, `CMS_HUBBLE_HTTP` e `CMS_GIRO_PROVA`), il sito seminato da `pulizia-cli.php semina`: spazio nel rapporto, riga, sezione, tessera e filtro nella console, cliente senza pulsanti e POST 403, sito 2.58.0 e oltre il limite rifiutati, firma falsa, tipo sconosciuto, replay, fuori orario, ripristino in corso, conferma con il totale, lancio fino a "fatto", cosa se ne va (pacchetti applicati, snapshot oltre 3, versioni oltre 10, log vecchi) e cosa resta (copie, cestino, immagini, file dei contatti, accessi e blocchi), registro di sicurezza, rapporto con l'ultima pulizia, niente "Forza" sulle pulizie, larghezze 390 e 1280 |
+| gruppo 75 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-259.js`, parte `console`) | "Pulisci i selezionati" senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, su un sito oltre il limite e su un sito 2.58.0, "tutti", come azione del dettaglio, con campi in più (tipo, forza, voci); il comando consegnato con il rapporto con solo id e tipo; il cliente sullo stato del lancio |
 | gruppo 71 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-2531.js`, 2.53.1) | attacchi ad "Aggiorna comunque": senza token, token sbagliato, altra origine, senza accesso; cliente (riga, lancio forzato, pulsanti non visibili); altro tecnico (lancio e siti); oltre il limite; forza aggiunto ad "Aggiorna ora"; campi in più (pacchetto, indirizzo, tipo) che non entrano nel comando; firma di forza nella risposta legata a comando e segreto |
 
 **Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
@@ -8870,6 +8934,14 @@ alla prima pagina `hc_schema()` vede l'impronta nuova e crea `hc_lanci` e `hc_la
 online restano com'erano. Nessuna voce nuova nel protocollo: i siti collegati non vanno aggiornati per il Riepilogo né per l'aggiornamento
 in blocco (rispondono al comando "aggiorna" dalla 2.43.0). Prova: aggiornamento di una console 2.52.0 con siti collegati e dati dentro
 (dati contati prima e dopo, Riepilogo e lancio dopo l'aggiornamento).
+
+### 60.7 Lo spazio e la pulizia arrivano con due pacchetti (2.59.0)
+
+Le parti della console (59.24) stanno solo negli zip della console (`hubble.plumecms-2.59.0.zip` e `-aggiornamento.zip`); la parte del
+sito (58.5, 50.7) sta nel prodotto e arriva con l'aggiornamento normale. Questa volta il protocollo ha voci nuove (`spazio` nel rapporto,
+il tipo `pulisci`): un sito prima della 2.59.0 non manda `spazio` (la console non mostra pesi e non gli manda "Pulisci", "troppo vecchio:
+aggiornalo prima") e rifiuterebbe `pulisci` con 400. Una console 2.58.0 aggiornata aggiunge `hc_lanci.tipo` e `hc_lancio_siti.byte_stima`
+alla prima pagina; i lanci di prima restano aggiornamenti.
 
 ## 61. Il CRM interno: l'addon `crm`, a doppia mandata con la newsletter (dalla 2.49.0)
 

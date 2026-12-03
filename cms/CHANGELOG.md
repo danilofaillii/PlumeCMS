@@ -2,6 +2,33 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.59.0 (3 dicembre 2026) - Hubble: il peso dei siti e "Pulisci i selezionati"
+
+Richieste di Danilo: "In Hubble devi riportare anche il peso del database, e quanto si può pulire", "il pulsante Pulisci siti, che
+procederà a pulire i siti selezionati", e le correzioni rimaste aperte nella 2.58.0.
+
+- **Il peso del sito nel rapporto di Hubble**: il database (solo le tabelle del sito) con il numero di tabelle e le cinque più
+  pesanti, i file (caricati, aggiornamenti e copie, log) e quanto si può liberare con la pulizia sicura, voce per voce. Le misure
+  vengono dalla pagina Pulizia, si rifanno al massimo una volta al giorno e dopo ogni pulizia.
+- **La console lo mostra**: nella scheda di ogni sito "Database, File, Si può liberare", nel dettaglio la sezione Spazio, nel
+  Riepilogo la tessera "Spazio liberabile" con il peso totale, fra i filtri "Da pulire" (più di 50 MB da liberare). Il cliente in
+  sola lettura vede i pesi, non i pulsanti; i siti oltre i siti consentiti restano ridotti.
+- **"Pulisci i selezionati"** accanto ad "Aggiorna i selezionati", e **"Pulisci"** nel dettaglio di un sito. Prima una pagina di
+  conferma con quanto si libera per ogni sito e in totale; poi la pulizia parte con le regole degli aggiornamenti in blocco (pochi
+  siti alla volta, 10 comandi al minuto, 20 lanci all'ora, registro, "Riprova i falliti"). Solo siti dalla 2.59.0 in su: per gli
+  altri "troppo vecchio: aggiornalo prima".
+- **La pulizia sicura**, l'unica che si può chiedere da Hubble, con le voci e i numeri fissi: pacchetti di aggiornamento già
+  applicati, snapshot oltre gli ultimi 3, log fermi da più di 30 giorni, file messi da parte dai ripristini, avanzi del cambio
+  database, tabelle di lavoro rimaste, righe dei registri più vecchie di 90 giorni (mai accessi e blocchi della sicurezza), versioni
+  dell'editor oltre le ultime 10 (mai quelle pubblicate o con una nota), poi Ottimizza. **Mai** immagini, cestino, copie del sito,
+  file dei contatti, contenuti. Non parte durante un ripristino, un cambio del database o un aggiornamento. Il sito risponde con
+  quanto ha liberato e manda un rapporto nuovo; ogni pulizia resta nel registro di Sicurezza ("Pulizia del sito").
+- **Correzioni**: il "Colore del segno" del menu ora arriva alla voce attiva (prima il foglio dei menu lo copriva; i siti che non lo
+  cambiano restano identici, Cantiere non ha più bisogno del suo riparo); l'anteprima di Mosaico mostra i pastelli; la prova della
+  consegna unica segue il manifest di oggi.
+- Protocollo di Hubble (comando "pulisci"), manuale tecnico, manuale d'uso (capitolo 43). Prove nuove `prove/prova-hubble-259.js`
+  e gruppo 75 degli attacchi (`prove/attacchi-hubble-259.js`).
+
 ## 2.58.0 (3 dicembre 2026) - Dieci temi per le arti marziali e il sito Dojo
 
 Richiesta di Danilo: dieci temi per le scuole di arti marziali e un tipo di sito pronto all'installazione.
