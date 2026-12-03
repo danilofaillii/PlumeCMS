@@ -1467,9 +1467,10 @@ in fondo a `tema.css` con i loro colori, `sfumature_sito` a `false`, `anteprima.
 (titoli a mano e stretti con pile di caratteri di sistema che finiscono con `var(--f-titolo)`). `.hero h1` di `sito.css` è
 in maiuscolo: i temi tranne Palco e Cantiere lo rimettono normale. Due ripari in `tema.css`: Accademia e Cantiere
 colorano a mano `.ed-piede .ed-copyright` e `.ed-descrizione-sito` (i due widget del piede prendono il grigio del testo,
-illegibile su un piede pieno di colore scuro); Cantiere scrive `.ed-testata .mn{--mn-ind:#ff6a13}` perché `.mn` di
-`sito/assets/tema.css` ridefinisce `--mn-ind` e il Colore del segno del menu, scritto sul contenitore del widget, non arriva
-alla voce attiva; Accademia e Diploma schiariscono l'oro dove fa da fondo sotto il blu (`.ed-test{--ig-oro:...}`, pulsante del
+illegibile su un piede pieno di colore scuro); fino alla 2.58.0 Cantiere scriveva anche `.ed-testata .mn{--mn-ind:#ff6a13}`
+perché `.mn` di `sito/assets/tema.css` ridefiniva `--mn-ind` e il Colore del segno del menu, scritto sul contenitore del widget, non
+arrivava alla voce attiva: dalla 2.59.0 `.mn` non lo ridefinisce più (le tre regole del segno leggono `var(--mn-ind,var(--ciano))`)
+e la riga di Cantiere è tolta (il suo arancione arriva dal Colore del segno dei suoi modelli); Accademia e Diploma schiariscono l'oro dove fa da fondo sotto il blu (`.ed-test{--ig-oro:...}`, pulsante del
 Riquadro in evidenza) e dove è testo sul blu (`.igx-domanda-testo`). Il blocco comune finisce con `.ed-hero.ed-hero-copertina h1 em` bianca: i temi
 colorano o evidenziano `.hero h1 em` e senza la regola la parte in evidenza della Copertina, che sta sulla foto scura,
 non si leggeva (il contrasto sopra una foto la prova non lo misura). Provati da `prove/prova-temi-nuovi.js` con i dieci nomi come quarto argomento, su un sito col kit Attività.

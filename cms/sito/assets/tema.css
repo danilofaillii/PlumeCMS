@@ -25,7 +25,7 @@
 .ed-nome-sito a{text-decoration:none}
 
 /* menu di navigazione */
-.mn{--mn-ind:var(--ciano)}
+/* 2.59.0: niente --mn-ind ridefinito su .mn (copriva il "Colore del segno" scritto dall'editor sul widget): il ciano è la riserva */
 .mn .mn-lista,.mn .mn-sotto{list-style:none;margin:0;padding:0}
 .mn a{text-decoration:none}
 .mn-titolo{font:600 12px var(--f-testo);letter-spacing:.18em;text-transform:uppercase;color:var(--testo);margin:0 0 14px}
@@ -44,9 +44,9 @@
 .mn-v .mn-freccia{display:none}
 /* segno della voce attiva */
 .mn-ind-linea .mn-lista a{position:relative}
-.mn-ind-linea .mn-attiva>a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--mn-ind);border-radius:2px}
-.mn-ind-sfondo .mn-attiva>a{background:var(--mn-ind);color:var(--bg);padding:8px 12px;border-radius:8px}
-.mn-ind-punto .mn-attiva>a::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mn-ind);margin-right:8px;vertical-align:middle}
+.mn-ind-linea .mn-attiva>a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--mn-ind,var(--ciano));border-radius:2px}
+.mn-ind-sfondo .mn-attiva>a{background:var(--mn-ind,var(--ciano));color:var(--bg);padding:8px 12px;border-radius:8px}
+.mn-ind-punto .mn-attiva>a::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mn-ind,var(--ciano));margin-right:8px;vertical-align:middle}
 /* pulsante del telefono e tendina: come details.menu di sito.css */
 .mn-h{position:static}
 .mn-h>summary{list-style:none;cursor:pointer;border:1px solid var(--bordo);border-radius:10px;padding:9px 12px;font:600 13px var(--f-testo);display:inline-flex;align-items:center;gap:8px;color:var(--testo)}
