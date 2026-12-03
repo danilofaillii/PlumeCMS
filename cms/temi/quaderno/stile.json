@@ -1,8 +1,8 @@
 {
   "colori": {
     "sistema": {
-      "primario": "#1e4fd8",
-      "secondario": "#b8322a",
+      "primario": "#1b47c8",
+      "secondario": "#a52b24",
       "testo": "#1d2230",
       "accento": "#d4f56a",
       "sfondo": "#fbfaf5"
@@ -77,8 +77,8 @@
       "raggio": "8px"
     },
     "fuoco": {
-      "bordo_colore": "#1e4fd8",
-      "contorno": "#1e4fd8"
+      "bordo_colore": "#1b47c8",
+      "contorno": "#1b47c8"
     }
   }
 }

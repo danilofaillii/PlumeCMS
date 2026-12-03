@@ -1447,7 +1447,7 @@ Partono con il prodotto ventuno temi, nessuno con PHP (solo `tema.json`, `stile.
 | Bussola (2.57.0) | blu notte `#0e1a33` e oro `#e2c27f`, titoli Garamond sottili, il punto d'oro sulla linea del piede |
 | Accademia (2.57.0) | bianco e blu `#1d3c78`, titoli Georgia, tabelle con le intestazioni in maiuscoletto, piede blu pieno |
 | Diploma (2.57.0) | bianco e verde petrolio `#0f5257`, bordi doppi, icone dei riquadri come timbri tondi |
-| Quaderno (2.57.0) | carta a quadretti (due `linear-gradient`), inchiostro `#1e4fd8`, evidenziatore verde, schede con ombra piena, riga rossa del margine da 1300 px |
+| Quaderno (2.57.0) | carta a quadretti (due `linear-gradient`), inchiostro `#1b47c8`, evidenziatore verde, schede con ombra piena, riga rossa del margine da 1300 px |
 | Diretta (2.57.0) | studio scuro `#12121a`, rosso `#ff4d4d`, punto "in onda" sull'occhiello (fermo con `prefers-reduced-motion`), numeri a spaziatura fissa |
 | Cantiere (2.57.0) | cemento `#e9e8e4` e nero, arancione `#ff6a13` solo come fondo (fascia a strisce con `border-image`, voce attiva del menu con testo nero), titoli stretti in maiuscolo; colore personalizzato `segnaletica` |
 | Bacheca (2.57.0) | parete chiara, schede come foglietti colorati ruotati con la puntina (`:nth-child`), titoli a mano, colori personalizzati `foglietto-*` |

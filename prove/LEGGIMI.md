@@ -205,6 +205,8 @@ Cosmo e l'aspetto di base dal pannello.
 2. `node prove/prova-temi-nuovi.js <base> <utente> <password> [temi] [cartella schermate]`. Con la cartella salva
    `<tema>.png` (home a 1280 px, tema attivato) e `<tema>-intera.png`. Per lavorare su un tema: `PAGINE=home,widget`,
    `MISURE=1280`, `SOLO_ANTEPRIMA=1`, `TUTTI=1` (ogni testo sotto 4,5).
+3. 2.57.0: i dieci temi per chi insegna si provano allo stesso modo, con il quarto argomento
+   `aula,palco,bussola,accademia,diploma,quaderno,diretta,cantiere,bacheca,respiro` (sullo stesso sito col kit Attività).
 
 ## prova-carica-temi.js (temi, fase 6)
 

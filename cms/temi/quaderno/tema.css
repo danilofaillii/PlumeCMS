@@ -1,5 +1,5 @@
 /* Quaderno: carta a quadretti, inchiostro blu, evidenziatore. I colori stanno in stile.json, qui la carta e le forme. */
-:root{--r:8px;--vetro:#fff;--vetro-2:#f4f6fb;--velo-1:#1e4fd8;--velo-2:#12307f;--velo-3:#0a1a45;--fx-1:#1e4fd8;--fx-2:#d4f56a}
+:root{--r:8px;--vetro:#fff;--vetro-2:#f4f6fb;--velo-1:#1b47c8;--velo-2:#12307f;--velo-3:#0a1a45;--fx-1:#1b47c8;--fx-2:#d4f56a}
 .hero h1{text-transform:none}
 body{background-color:var(--bg);background-image:linear-gradient(#e4e8f2 1px,transparent 1px),linear-gradient(90deg,#e4e8f2 1px,transparent 1px);background-size:28px 28px;background-attachment:fixed}
 /* Il margine rosso del quaderno, solo dove c'è spazio ai lati. */
@@ -8,18 +8,18 @@ body{background-color:var(--bg);background-image:linear-gradient(#e4e8f2 1px,tra
 h1,h2,.sez-titolo{letter-spacing:-.015em}
 /* L'evidenziatore verde sotto la parte in evidenza dei titoli. */
 .hero h1 em,.ed-titolo em,.frase em{font-style:normal;color:#1d2230;-webkit-text-fill-color:#1d2230;background:linear-gradient(transparent 55%,#d4f56a 55%);-webkit-background-clip:border-box;background-clip:border-box;padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.occhiello{color:#1e4fd8;font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",var(--f-testo);text-transform:none;letter-spacing:0;font-size:17px;font-weight:400}
+.occhiello{color:#1b47c8;font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",var(--f-testo);text-transform:none;letter-spacing:0;font-size:17px;font-weight:400}
 .btn{letter-spacing:.02em;text-transform:none;font-size:15px}
 .btn-viola,.btn-ciano{box-shadow:none}
 .btn-filo{border:1.5px solid #1d2230;color:#1d2230;background:#fff;box-shadow:3px 3px 0 #1d2230}
 /* I riquadri come fogli incollati: bordo d'inchiostro e ombra piena. */
 .card,.servizio,.ew-post{background:#fff;border:1.5px solid #1d2230;box-shadow:4px 4px 0 #1d2230}
-.card:hover,.ew-post:hover{border-color:#1d2230;transform:translate(-2px,-2px);box-shadow:6px 6px 0 #1e4fd8}
+.card:hover,.ew-post:hover{border-color:#1d2230;transform:translate(-2px,-2px);box-shadow:6px 6px 0 #1b47c8}
 .ed-piede{border-top:1.5px solid #1d2230;background:rgba(255,255,255,.85)}
 
 /* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
    un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
-:root{--grad:linear-gradient(100deg,#1e4fd8,#163ba3);--primario-chiaro:#2a5be0;--primario-scuro:#1a45c0;--secondario-chiaro:#c43a31;--secondario-scuro:#a12b24;--su-secondario:#ffffff;
+:root{--grad:linear-gradient(100deg,#1b47c8,#163ba3);--primario-chiaro:#2a5be0;--primario-scuro:#1a45c0;--secondario-chiaro:#c43a31;--secondario-scuro:#a12b24;--su-secondario:#ffffff;
   --errore:#b42318;--errore-chiaro:#b42318;--errore-testo:#b42318;--errore-rgb:180,35,24;--successo:#15703d;--successo-chiaro:#15703d;--successo-rgb:21,112,61}
 .btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
 :where(.corpo) a.btn-ciano{color:var(--su-secondario)}
@@ -32,13 +32,13 @@ h1,h2,.sez-titolo{letter-spacing:-.015em}
 .ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
 .ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
 body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
-body .ew-sl{background:linear-gradient(120deg,#12307f,#1e4fd8)}
-body .ed-hero.ed-hero-copertina{background-color:#12307f;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#12307f,#1e4fd8)}
-body .ed-hdi-fondo{background-color:#12307f;background-image:linear-gradient(120deg,#12307f 0%,#12307f 45%,#1e4fd8 100%)}
+body .ew-sl{background:linear-gradient(120deg,#12307f,#1b47c8)}
+body .ed-hero.ed-hero-copertina{background-color:#12307f;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#12307f,#1b47c8)}
+body .ed-hdi-fondo{background-color:#12307f;background-image:linear-gradient(120deg,#12307f 0%,#12307f 45%,#1b47c8 100%)}
 body .ed-hero-diagonale .btn-viola{color:#12307f}
 body .ew-cta-pulsante{color:var(--ew-pc,#ffffff)}
 body .ew-ev-data{color:var(--ew-c1,#ffffff)}
-body .ew-barra-riempi{background:var(--ew-c1,#1e4fd8);color:var(--ew-ic,#ffffff)}
+body .ew-barra-riempi{background:var(--ew-c1,#1b47c8);color:var(--ew-ic,#ffffff)}
 .igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
 body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
 :where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
