@@ -173,6 +173,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 seo_salva('aeo', ['parole_primo_paragrafo' => max(20, (int)($ae['parole_primo_paragrafo'] ?? 60)), 'tldr_min' => max(10, (int)($ae['tldr_min'] ?? 40)), 'tldr_max' => max(20, (int)($ae['tldr_max'] ?? 60))]);
                 flash('success', 'Dati strutturati e AEO salvati.');
                 break;
+            // ---- 2.61.0: i motori riescono a leggere il sito? (solo il sito stesso, includes/seo-motori.php)
+            case 'motori_controlla':
+                require_once dirname(__DIR__) . '/includes/seo-motori.php';
+                if (!seo_motori_permesso(true)) throw new RuntimeException('Hai già fatto sei controlli negli ultimi dieci minuti: riprova fra poco.');
+                $_e = seo_motori_controlla();
+                flash($_e['riassunto'] === 'ok' ? 'success' : 'info', $_e['riassunto'] === 'ok' ? 'Controllo fatto: i motori leggono il sito.' : 'Controllo fatto: guarda le righe segnate qui sotto.');
+                $dove = $torna('motori', '') . '#leggono';
+                break;
             // ---- Redirect e 404
             case 'redirect_nuovo':
                 $da = trim((string)($_POST['da'] ?? '')); $a = trim((string)($_POST['a'] ?? ''));
@@ -328,7 +336,25 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
 })();
 </script>
 
-<?php elseif ($scheda === 'motori'): ?>
+<?php elseif ($scheda === 'motori'): require_once dirname(__DIR__) . '/includes/seo-motori.php'; $_mo = seo_motori_ultimo(); ?>
+<div class="seo-card seo-motori" id="leggono" style="margin-bottom:1rem">
+  <h3>I motori riescono a leggere il sito?</h3>
+  <p class="seo-nota">Il server apre robots.txt, la sitemap e la home come fanno i robot di Google, Bing e delle intelligenze artificiali, e come un browser. Se il firewall dell'hosting mostra ai robot una pagina di verifica ("One moment, please", "Just a moment", un captcha) o un codice diverso da 200, i motori non vedono il sito anche se tu lo vedi bene. Il controllo parte dal tuo server: se il firewall si fida del server stesso, qui può andare tutto bene e da fuori no.</p>
+  <form method="post" style="margin:.6rem 0"><?= csrf_field() ?><input type="hidden" name="azione" value="motori_controlla"><button class="btn btn-primary btn-sm" type="submit">Controlla adesso</button></form>
+  <?php if ($_mo): ?>
+    <p class="hint" style="margin:.4rem 0">Ultimo controllo: <?= h(substr((string)$_mo['quando'], 0, 16)) ?>, su <?= h((string)$_mo['base']) ?>.
+      <?= $_mo['riassunto'] === 'ok' ? '<b class="seo-ok">Tutto leggibile.</b>' : ($_mo['riassunto'] === 'ko' ? '<b class="seo-no">Qualcuno non riesce a leggere il sito.</b>' : '<b class="seo-att">Da controllare.</b>') ?></p>
+    <?php if ($_mo['errore'] !== ''): ?><div class="flash flash-info"><?= h((string)$_mo['errore']) ?></div><?php endif; ?>
+    <?php if ($_mo['voci']): ?>
+    <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Cosa</th><th>Chi</th><th>Esito</th><th>Cosa fare</th></tr></thead><tbody>
+    <?php foreach ($_mo['voci'] as $_v): ?>
+      <tr><td><?= h((string)$_v['cosa']) ?></td><td><?= h((string)$_v['robot']) ?></td>
+        <td><span class="<?= ['ok' => 'seo-ok', 'att' => 'seo-att', 'ko' => 'seo-no'][$_v['esito']] ?? 'seo-att' ?>"><?= ['ok' => 'Va', 'att' => 'Da controllare', 'ko' => 'Non va'][$_v['esito']] ?? '' ?></span>: <?= h((string)$_v['testo']) ?></td>
+        <td style="font-size:.84rem"><?= h((string)$_v['consiglio']) ?></td></tr>
+    <?php endforeach; ?></tbody></table></div>
+    <?php endif; ?>
+  <?php endif; ?>
+</div>
 <div class="seo-griglia">
   <div class="seo-card">
     <h3>Verifica della proprietà</h3>
