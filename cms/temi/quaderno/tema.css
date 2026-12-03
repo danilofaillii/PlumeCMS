@@ -11,7 +11,7 @@ h1,h2,.sez-titolo{letter-spacing:-.015em}
 .occhiello{color:#1b47c8;font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",var(--f-testo);text-transform:none;letter-spacing:0;font-size:17px;font-weight:400}
 .btn{letter-spacing:.02em;text-transform:none;font-size:15px}
 .btn-viola,.btn-ciano{box-shadow:none}
-.btn-filo{border:1.5px solid #1d2230;color:#1d2230;background:#fff;box-shadow:3px 3px 0 #1d2230}
+.btn-filo{border:1.5px solid #1d2230;color:#1d2230;box-shadow:3px 3px 0 #1d2230}
 /* I riquadri come fogli incollati: bordo d'inchiostro e ombra piena. */
 .card,.servizio,.ew-post{background:#fff;border:1.5px solid #1d2230;box-shadow:4px 4px 0 #1d2230}
 .card:hover,.ew-post:hover{border-color:#1d2230;transform:translate(-2px,-2px);box-shadow:6px 6px 0 #1b47c8}
