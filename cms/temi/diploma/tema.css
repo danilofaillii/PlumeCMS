@@ -23,6 +23,8 @@ h1,h2,h3,.sez-titolo{letter-spacing:-.005em}
 .btn-viola,:where(.corpo) a.btn-viola{color:#ffffff}
 :where(.corpo) a.btn-ciano{color:var(--su-secondario)}
 :where(.corpo) a.btn-filo{color:var(--ciano)}
+/* Copertina: il titolo sta sulla foto scura, la parte in evidenza resta bianca anche dove il tema la colora. */
+.ed-hero.ed-hero-copertina h1 em{color:#fff;-webkit-text-fill-color:#fff;background:none;padding:0}
 .ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#ffffff)}
 .ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
 .ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#ffffff)}

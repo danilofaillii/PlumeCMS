@@ -23,6 +23,8 @@ h1,h2,.sez-titolo,.ed-titolo .ed-t,.marchio b{font-family:Impact,Haettenschweile
 .btn-viola,:where(.corpo) a.btn-viola{color:#0b0b0c}
 :where(.corpo) a.btn-ciano{color:var(--su-secondario)}
 :where(.corpo) a.btn-filo{color:var(--ciano)}
+/* Copertina: il titolo sta sulla foto scura, la parte in evidenza resta bianca anche dove il tema la colora. */
+.ed-hero.ed-hero-copertina h1 em{color:#fff;-webkit-text-fill-color:#fff;background:none;padding:0}
 .ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#0b0b0c)}
 .ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
 .ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#0b0b0c)}
