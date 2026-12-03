@@ -253,12 +253,12 @@ function sito_jsonld_glossario(array $termini): array {
 
 /**
  * Lo script JSON-LD. JSON_HEX_TAG: nessun testo può chiudere il tag <script>.
- * 2.61.0: senza campi vuoti ("image":"", "sameAs":[], un indirizzo senza nome: sito_jsonld_pulisci()). Il segno id="pl-grafo"
+ * 2.61.0: senza campi vuoti ("image":"", "sameAs":[], un indirizzo senza nome: sito_jsonld_pulisci()). Il primo script JSON-LD con @graph
  * dice a sito_jsonld_unisci() dove portare i nodi dei widget e degli addon (Orari, Eventi, Menu).
  */
 function sito_jsonld_script(array $nodi): string {
     $g = ['@context' => 'https://schema.org', '@graph' => array_values(sito_jsonld_pulisci(array_merge(sito_jsonld_fissi(), seo_jsonld_filtra($nodi))))];
-    return '<script type="application/ld+json" id="pl-grafo">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
+    return '<script type="application/ld+json">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
 }
 
 /**
@@ -281,7 +281,7 @@ function sito_jsonld_pulisci(array $x): array {
 
 /**
  * 2.61.0: i dati per Google dei widget e degli addon nello stesso grafo della pagina. Uno script con data-pl-grafo (Orari,
- * Eventi, Menu del nucleo) porta i suoi nodi dentro lo script id="pl-grafo": un nodo con lo stesso @id di uno che c'è già
+ * Eventi, Menu del nucleo) porta i suoi nodi dentro il primo script con @graph (quello della pagina, nella testa): un nodo con lo stesso @id di uno che c'è già
  * (per esempio gli orari dell'Organizzazione) si unisce a quello, gli altri si aggiungono. Senza lo script del grafo (una
  * pagina che non lo scrive) gli script restano dove sono, senza il segno. Gli altri script JSON-LD (di un tema, scritti a
  * mano) non si toccano.
@@ -289,7 +289,7 @@ function sito_jsonld_pulisci(array $x): array {
 function sito_jsonld_unisci(string $html): string {
     if (!str_contains($html, ' data-pl-grafo>')) return $html;
     if (!preg_match_all('~<script type="application/ld\+json" data-pl-grafo>(.*?)</script>~s', $html, $mm, PREG_SET_ORDER)) return $html;
-    if (!preg_match('~<script type="application/ld\+json" id="pl-grafo">(.*?)</script>~s', $html, $princ)) return str_replace(' data-pl-grafo>', '>', $html);
+    if (!preg_match('~<script type="application/ld\+json">(\{"@context":"https://schema.org","@graph":.*?)</script>~s', $html, $princ)) return str_replace(' data-pl-grafo>', '>', $html);
     $g = json_decode($princ[1], true);
     if (!is_array($g) || !is_array($g['@graph'] ?? null)) return str_replace(' data-pl-grafo>', '>', $html);
     $indice = [];
@@ -302,6 +302,18 @@ function sito_jsonld_unisci(string $html): string {
             if (!is_array($n)) continue;
             unset($n['@context']);
             $id = is_string($n['@id'] ?? null) ? $n['@id'] : '';
+            // un'attività (LocalBusiness, con gli orari) sull'@id di una Organizzazione generica: gli orari non sono una proprietà
+            // di Organization, quindi diventa un nodo suo (#attivita) che dice di appartenere all'Organizzazione
+            if ($id !== '' && isset($indice[$id]) && ($g['@graph'][$indice[$id]]['@type'] ?? '') === 'Organization' && is_string($n['@type'] ?? null) && $n['@type'] !== 'Organization') {
+                $n['parentOrganization'] = ['@id' => $id];
+                $id = (string)preg_replace('~#[^#/]*$~', '', $id) . '#attivita';
+                $n['@id'] = $id;
+            }
+            if ($id === '') {
+                // lo stesso widget due volte nella pagina: un nodo uguale non si ripete
+                $j = json_encode($n);
+                foreach ($g['@graph'] as $x) if (json_encode($x) === $j) continue 2;
+            }
             if ($id !== '' && isset($indice[$id])) {
                 // stesso @id: il nodo del grafo vince, si aggiunge solo quello che non ha (gli orari, per esempio)
                 foreach ($n as $k => $v) if ($k !== '@type' && !array_key_exists($k, $g['@graph'][$indice[$id]])) $g['@graph'][$indice[$id]][$k] = $v;
@@ -313,7 +325,7 @@ function sito_jsonld_unisci(string $html): string {
         $html = str_replace($m[0], '', $html);
     }
     $g['@graph'] = array_values(sito_jsonld_pulisci($g['@graph']));
-    $nuovo = '<script type="application/ld+json" id="pl-grafo">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
+    $nuovo = '<script type="application/ld+json">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
     return str_replace($princ[0], $nuovo, $html);
 }
 

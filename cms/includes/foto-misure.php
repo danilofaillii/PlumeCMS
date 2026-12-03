@@ -284,6 +284,7 @@ function foto_misure_candidati(): array {
 
 /** Il riquadro "Misure create" di Media: quante foto, quante hanno le misure, peso, giro in corso. */
 function foto_misure_stato(): array {
+    clearstatcache();
     $c = foto_misure_candidati();
     $con = 0; $peso = 0;
     foreach (array_keys($c) as $f) { if (foto_misure_leggi($f)) $con++; $peso += foto_misure_peso($f); }
