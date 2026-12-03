@@ -349,7 +349,8 @@ def funzionalita():
           '<li>Cambia database: sposti tutto il sito su un altro database, anche su un altro server, con una barra di avanzamento; il pannello conta le righe, passa al nuovo solo se tornano e il database di prima resta intatto.</li>'
           '<li>Pulizia: il pannello ti dice quanto pesano copie vecchie, log, versioni, cestino, registri del database e immagini non usate, e ti fa togliere tutto o solo una parte, dopo un riepilogo.</li>'
           '<li>Segui più siti? Collegali a <a href="/console-hubble/">Hubble, la console dei siti</a>: aggiornamenti, sicurezza, visite e motori di ricerca di tutti in una pagina, con un\'email quando qualcosa non va.</li>'
-          '<li>In Hubble vedi quanto pesa ogni sito, database e file, e quanto si può liberare; con Pulisci fai la pulizia sicura di uno o di tanti siti insieme, senza toccare immagini e contenuti.</li></ul>']),
+          '<li>In Hubble vedi quanto pesa ogni sito, database e file, e quanto si può liberare; con Pulisci fai la pulizia sicura di uno o di tanti siti insieme, senza toccare immagini e contenuti.</li>'
+          '<li>Sempre in Hubble chiedi la copia di uno o di tanti siti, anche ogni settimana, e sai quando scade il dominio, se un sito rallenta, se le email non partono e chi entra nel pannello da un indirizzo nuovo.</li></ul>']),
     ]
     for i, (ancora, img, tit, testo) in enumerate(blocchi):
         foto = [immagine(img, 'plumeCMS: ' + tit)]
@@ -735,7 +736,7 @@ def hubble():
             ('cerca', 'Motori di ricerca', 'Sito nascosto per sbaglio, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati.')]
     riq = lambda v: w('riquadro_icona', icona=v[0], titolo=v[1], testo=v[2], livello='h3', vista='impilata', allineamento={'d': 'left'})
     p.sezione([[titolo('Cosa vedi, *per ogni sito.*', 'La console',
-                       'Appena entri, il riepilogo ti dice quanti siti sono da sistemare, da aggiornare o giù, con i grafici e i siti da guardare per primi. Poi, nella sezione Siti, ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio, con quanto pesa il sito e quanto si può liberare: Pulisci fa la pulizia sicura di uno o di tanti siti insieme.', centro=True)]],
+                       'Appena entri, il riepilogo ti dice quanti siti sono da sistemare, da aggiornare o giù, con i grafici e i siti da guardare per primi. Poi, nella sezione Siti, ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio, con quanto pesa il sito e quanto si può liberare: Pulisci fa la pulizia sicura di uno o di tanti siti insieme. Nel dettaglio trovi anche quanto è veloce il sito, quando scade il dominio, le email che non sono partite e chi è entrato nel pannello.', centro=True)]],
               ancora='cosa-vedi', **spazi(80, 8))
     p.sezione([[riq(vede[0])], [riq(vede[1])], [riq(vede[2])]], **spazi(24, 0))
     p.sezione([[riq(vede[3])], [riq(vede[4])], [riq(vede[5])]], **spazi(24, 48))
@@ -746,7 +747,9 @@ def hubble():
                            '<li>file del CMS cambiati, che possono voler dire un attacco;</li>'
                            '<li>il sito nascosto ai motori di ricerca;</li>'
                            '<li>il sito giù da più di 10 minuti, e poi quando torna online;</li>'
-                           '<li>il certificato che scade fra 30 giorni e fra 7.</li></ul>')])],
+                           '<li>il certificato che scade fra 30 giorni e fra 7;</li>'
+                           '<li>il dominio che scade fra 30 giorni e fra 7;</li>'
+                           '<li>il sito più lento del solito, lo spazio che raddoppia, un accesso al pannello da un indirizzo nuovo.</li></ul>')])],
               allineamento_verticale='center', **spazi(48, 72))
     # Come si collega un sito.
     p.sezione([[titolo('Un sito si collega *in tre passi.*', 'Collegare un sito', centro=True),
@@ -757,13 +760,15 @@ def hubble():
                 ricco('<p style="text-align:center">Il sito deve avere plumeCMS 2.43.0 o più nuovo. Si scollega quando si vuole, dalla console o dal pannello del sito.</p>')]],
               ancora='collegare', **tinta(), **spazi(72, 72))
     # Due soli comandi e i pacchetti firmati.
-    p.sezione([(45, [titolo('Due soli comandi. *Il resto lo fa il sito.*', 'Dalla console',
-                            'Dalla console chiedi al sito solo due cose: niente altro può arrivargli da lì.'),
+    p.sezione([(45, [titolo('Pochi comandi. *Il resto lo fa il sito.*', 'Dalla console',
+                            'Dalla console chiedi al sito solo poche cose, sempre le stesse: niente altro può arrivargli da lì.'),
                      ricco('<ul><li><strong>Aggiorna ora</strong>: il sito scarica da solo l\'ultima versione ufficiale da plumecms.it, controlla la firma, '
                            'fa la copia di sicurezza, controlla dopo e, se qualcosa non va, torna com\'era.</li>'
                            '<li><strong>Chiedi il rapporto</strong>: il sito manda subito i numeri aggiornati.</li>'
+                           '<li><strong>Fai una copia adesso</strong>: il sito fa la sua copia, con database, file, temi e moduli, e la tiene nel suo pannello. '
+                           'La copia non lascia mai il sito. Se vuoi, la console la chiede da sola ogni settimana.</li>'
                            '<li><strong>Più siti insieme</strong>: nella sezione Siti filtri quelli da aggiornare, li selezioni e premi <strong>Aggiorna i selezionati</strong>; '
-                           'la console li aggiorna pochi alla volta e ti mostra com\'è andata, sito per sito.</li></ul>',
+                           'la console li aggiorna pochi alla volta e ti mostra com\'è andata, sito per sito. Allo stesso modo li pulisci o fai la copia di tutti.</li></ul>',
                            'La console non cambia pagine, contenuti o impostazioni, e non manda file al sito. Ogni versione di plumeCMS è '
                            'firmata: da solo il sito installa soltanto i pacchetti con la firma giusta.')]),
                (55, [immagine('console-sito.webp', 'Hubble: il dettaglio di un sito con i pulsanti Aggiorna ora e Chiedi il rapporto adesso')])],
@@ -964,6 +969,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.60.0', 'Hubble: copie dei siti, domini e velocità', ['Dalla console chiedi una copia di uno o di tanti siti, anche ogni settimana, e la copia resta sul sito; sai quando scade il dominio, se un sito rallenta, se le email non partono, chi entra nel pannello da un indirizzo nuovo e come cresce lo spazio in un anno.']),
     ('2.59.0', 'Hubble: quanto pesano i siti e Pulisci', ['La console dei siti dice quanto pesano database e file di ogni sito e quanto spazio si può liberare; con Pulisci fai la pulizia sicura dei siti che scegli, dopo una conferma con lo spazio di ognuno, senza toccare immagini e contenuti.']),
     ('2.58.0', 'Dieci temi per le arti marziali e il sito Dojo', ['Dieci temi pensati per le scuole di arti marziali, dal dojo tradizionale alla palestra di sport da combattimento, e un tipo di sito nuovo all\'installazione: discipline, orario, maestri, lezione di prova, gare ed esami e contatti già pronti.']),
     ('2.57.0', 'Dieci temi per chi insegna e il sito dei corsi', ['Dieci temi nuovi per formatori, docenti e coach, dalla lavagna ai foglietti appesi, e all\'installazione un sito per i corsi già pronto, con percorsi, calendario, testimonianze e un test di partenza.']),
