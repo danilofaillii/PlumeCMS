@@ -59,8 +59,16 @@ if (str_starts_with($percorso, '/www.googleapis.com/webmasters/v3/sites/')) {
 
 // ---------------------------------------------------------------- Bing
 if (str_starts_with($percorso, '/ssl.bing.com/webmaster/api.svc/json/')) {
-    if (($_GET['apikey'] ?? '') !== 'abcdef0123456789abcdef0123456789') $json(['ErrorCode' => 3, 'Message' => 'ERROR!!! InvalidApiKey'], 400);
     $m = substr($percorso, strlen('/ssl.bing.com/webmaster/api.svc/json/'));
+    // la chiave "malvagia" (gruppo 82 degli attacchi): risposte con HTML, indirizzi javascript: e numeri strani
+    if (($_GET['apikey'] ?? '') === 'malvagio0123456789malvagio012345') {
+        $x = '<img src=x onerror=alert(82)>';
+        if ($m === 'SubmitFeed') $json(['ErrorCode' => 9, 'Message' => 'Errore ' . $x], 400);
+        if ($m === 'GetUserSites') $json(['d' => [['Url' => 'javascript:alert(82)', 'IsVerified' => true], ['Url' => $x, 'IsVerified' => true]]]);
+        if ($m === 'GetRankAndTrafficStats') $json(['d' => [['Date' => '/Date(' . (time() * 1000) . ')/', 'Clicks' => -5, 'Impressions' => '9e99'], ['Date' => $x, 'Clicks' => 3, 'Impressions' => 3]]]);
+        if ($m === 'GetQueryStats') $json(['d' => [['Query' => $x . '</script>', 'Clicks' => 1, 'Impressions' => 2, 'AvgImpressionPosition' => 'abc', 'Date' => '/Date(' . (time() * 1000) . ')/'], 'non un oggetto', ['Query' => str_repeat('q', 5000), 'Clicks' => 1, 'Impressions' => 1, 'Date' => '/Date(' . (time() * 1000) . ')/']]]);
+    }
+    if (($_GET['apikey'] ?? '') !== 'abcdef0123456789abcdef0123456789') $json(['ErrorCode' => 3, 'Message' => 'ERROR!!! InvalidApiKey'], 400);
     $sito = (string)($sc['bing_sito'] ?? '');
     $data = fn(int $giorni) => '/Date(' . ((time() - $giorni * 86400) * 1000) . ')/';
     switch ($m) {

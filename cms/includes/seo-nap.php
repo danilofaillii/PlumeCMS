@@ -170,7 +170,13 @@ function seo_nap_torna(): bool {
         $set = implode(', ', array_map(fn($k) => "$k = ?", array_keys($cols)));
         db()->prepare('UPDATE ' . tbl($a['tab']) . " SET $set WHERE id = ?")->execute([...array_values($cols), (int)$a['id']]);
     }
-    if (is_array($c['org'] ?? null)) seo_salva('org', $c['org']);
+    if (is_array($c['org'] ?? null)) {
+        // solo i tre campi che la copia può avere, puliti come quelli scritti a mano
+        $o = array_map(fn($v) => is_string($v) ? mb_substr(trim(strip_tags($v)), 0, 200) : '', array_intersect_key($c['org'], ['telefono' => 1, 'email' => 1, 'indirizzo' => 1]));
+        if (isset($o['telefono'])) $o['telefono'] = (string)preg_replace('/[^\d\s+().\/-]/', '', $o['telefono']);
+        if (isset($o['email']) && $o['email'] !== '' && !filter_var($o['email'], FILTER_VALIDATE_EMAIL)) $o['email'] = '';
+        if ($o) seo_salva('org', $o);
+    }
     save_setting('seo_nap_prima', '');
     if (is_file(__DIR__ . '/pagine-pronte.php')) { require_once __DIR__ . '/pagine-pronte.php'; if (function_exists('pp_svuota')) pp_svuota('dati della sede: torna come prima'); }
     return true;

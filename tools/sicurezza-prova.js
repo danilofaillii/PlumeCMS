@@ -4225,6 +4225,15 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'seo-aeo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-265.js'))) {
     await require('../prove/attacchi-seo-265.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   } else console.log('--  2.65.0, versione D del controllo SEO (testo semplice, AI, argomenti, salute dei link): saltato (serve CMS_DIR con la 2.65.0)');
+  // === 82. (2.66.0) Versione E del controllo SEO ("Strumenti di chi lavora"): Search Console con HTML nelle ricerche, gsc_contenuto
+  //          (redattore, senza gettone, tipi e id inventati), storico; Controllo settimanale (redattore, senza gettone, settimo controllo,
+  //          titoli HTML, campo per Hubble senza testi); Bing (chiavi cattive, risposte con HTML e numeri strani, chiave mai nella pagina);
+  //          dati per Google (marca con </script>, GTIN, recensioni legate a prodotti inventati o non approvate, prezzo con HTML, corso
+  //          in bozza, spunte senza gettone e dal redattore); stessi dati dappertutto (senza gettone, redattore, copia contraffatta).
+  //          Accende prove/seo266-finto.php sulla porta SEO266_FINTO (9783). Le prove stanno in prove/attacchi-seo-266.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'seo-audit.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-266.js'))) {
+    await require('../prove/attacchi-seo-266.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  } else console.log('--  2.66.0, versione E del controllo SEO (Search Console, controllo settimanale, Bing, dati per Google, stessi dati): saltato (serve CMS_DIR con la 2.66.0)');
 
   // === 78. (2.62.0) L'organizzazione della console Hubble: note, promemoria, etichette e finestra di manutenzione. Solo lato console (con
   //          l'addon hubble): senza gettone, gettone sbagliato, altra origine, senza accesso, cliente, altro tecnico, sito oltre il limite;
