@@ -10847,9 +10847,10 @@ white_label: `LICENZE_TUTTO`, `:39`). Limiti gratuiti in `:46-49`.
 - Senza `sodium` (`licenze_sodium()`, `:68`) nessuna licenza vale e il sito resta gratis: lo dicono la pagina e Controlla il server
   (`includes/controllo-server.php:60`).
 
-La chiave pubblica nel repository è un **segnaposto**: quella vera si copia dal pannello del sito ufficiale (Licenze vendute >
-Impostazioni, pulsante Copia) in `cms/includes/licenze-pubblica.txt` prima di costruire lo zip. Da fare una volta con Danilo, dopo
-aver acceso l'addon su plumecms.it: finché c'è il segnaposto i siti non accettano nessuna licenza.
+La chiave pubblica sta in `cms/includes/licenze-pubblica.txt`. Fino alla 2.70.0 era un **segnaposto** (nessuna licenza accettata);
+dalla 2.70.1 è la chiave vera, data da Danilo il 4 dicembre 2026 dal pannello di plumecms.it (Licenze vendute > Impostazioni, pulsante
+Copia). La segreta resta solo su plumecms.it, cifrata: se la coppia si rigenera lì, tutte le licenze già date smettono di valere.
+I siti fino alla 2.70.0 hanno il segnaposto e non accettano licenze finché non si aggiornano.
 
 ### 68.2 Il giro e la privacy
 

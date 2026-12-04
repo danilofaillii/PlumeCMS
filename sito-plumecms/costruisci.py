@@ -981,6 +981,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.70.1', 'Licenze attive', ['Da questa versione il sito accetta le licenze comprate su plumecms.it: aggiorna prima di attivarne una.']),
     ('2.70.0', 'Il tuo marchio', ['Per le agenzie: il pannello, la pagina di accesso, le email del pannello e la frase in fondo al sito con il nome, il logo e il colore che scegli tu, i colori che si leggono in tutti gli aspetti e i tuoi recapiti per l\'assistenza.']),
     ('2.69.0', 'Newsletter e CRM: gratis, poi a blocchi', ['Gratis fino a 1.000 contatti, con un\'automazione attiva e un commerciale; quando il sito cresce sblocchi solo i pezzi che ti servono, e chi si iscrive non vede mai un errore.']),
     ('2.68.0', 'Licenze per i blocchi in più', ['plumeCMS resta gratis; i blocchi in più si sbloccano con una licenza per sito, al mese o all\'anno, comprata online con la carta. La licenza arriva da sola al sito, si rinnova da sola e si controlla in Impostazioni, Licenze.']),

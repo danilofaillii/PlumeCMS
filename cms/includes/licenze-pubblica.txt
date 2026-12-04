@@ -1,5 +1,5 @@
-# plumeCMS 2.68.0: la chiave pubblica che controlla le licenze (Ed25519, base64 di 32 byte), su una riga senza # davanti.
-# Questo è un SEGNAPOSTO: con il segnaposto nessuna licenza si accetta e plumeCMS resta gratis.
-# Va sostituito con la chiave pubblica mostrata dall'addon licenze-vendita nel pannello di plumecms.it
-# (Licenze > Impostazioni, riquadro "La chiave delle licenze"). Manuale tecnico, capitolo 70.
-SEGNAPOSTO-CHIAVE-PUBBLICA-DEL-SITO-UFFICIALE
+# plumeCMS: la chiave pubblica che controlla le licenze (Ed25519, base64 di 32 byte), su una riga senza # davanti.
+# Dalla 2.70.1 è la chiave vera del sito ufficiale (addon licenze-vendita di plumecms.it, data da Danilo il 4 dicembre 2026).
+# Se cambia la coppia sul sito ufficiale, tutte le licenze già date smettono di valere: non rigenerarla.
+# Manuale tecnico, capitolo 68.
+WQIu6BGvdV5mUSY81RIN4bMQ4NIKl/+5Yl+r4geNjik=

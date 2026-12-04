@@ -11,8 +11,8 @@
  *   {v:1, id, dominio, blocchi:[...], commerciali_extra, emessa:'AAAA-MM-GG HH:MM:SS', scade:'AAAA-MM-GG', tolleranza_giorni:14}
  *   più, solo per una licenza sospesa o revocata dal registro del sito ufficiale, stato:'sospesa'|'revocata' (e blocchi vuoti).
  * Si salva nell'impostazione licenza_firmata. La chiave pubblica che la verifica sta in includes/licenze-pubblica.txt (diversa da
- * quella dei pacchetti): nel repository c'è un SEGNAPOSTO, e con il segnaposto non si sblocca mai niente. Chi costruisce plumeCMS
- * ci mette la chiave pubblica mostrata dall'addon licenze-vendita nel pannello di plumecms.it.
+ * quella dei pacchetti): fino alla 2.70.0 un SEGNAPOSTO (niente si sblocca), dalla 2.70.1 la chiave pubblica vera mostrata
+ * dall'addon licenze-vendita nel pannello di plumecms.it.
  *
  * Regole: firma giusta, dominio della licenza uguale all'host di sito_url senza www, blocchi tutti conosciuti (uno inventato fa
  * rifiutare la licenza intera), "emessa" non più vecchia di quella già accettata (una licenza vecchia rimessa non torna indietro).

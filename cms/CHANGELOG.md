@@ -2,6 +2,11 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.70.1 (4 dicembre 2026) - Le licenze si possono attivare
+
+- `includes/licenze-pubblica.txt` ha la chiave pubblica vera del sito ufficiale al posto del segnaposto: da questa versione un sito
+  accetta le licenze firmate da plumecms.it. I siti fino alla 2.70.0 non accettano licenze finché non si aggiornano.
+
 ## 2.70.0 (4 dicembre 2026) - Il tuo marchio: plumeCMS con il nome dell'agenzia (white label)
 
 - **Impostazioni > Il tuo marchio** (solo amministratore, pagina `admin/marchio.php`): nome del prodotto, nome dell'agenzia, logo, colore
