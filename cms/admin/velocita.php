@@ -113,7 +113,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <form method="post" class="form-card" id="fogli-leggeri">
   <h3>Fogli leggeri</h3>
   <?= csrf_field() ?><input type="hidden" name="azione" value="salva_fogli">
-  <p class="vel-nota" style="margin-top:0">Ogni pagina carica solo i fogli di stile che usa: il foglio dell'apertura scelta e non gli altri tre, e dei widget solo le regole dei widget che ci sono, scritte dentro la pagina. Il browser comincia a disegnare prima. L'aspetto del sito non cambia.</p>
+  <p class="vel-nota" style="margin-top:0">Ogni pagina carica solo i fogli di stile che usa: il foglio dell'apertura scelta e non gli altri tre, dei widget solo le regole dei widget che ci sono, e del foglio generale del sito solo le regole che la pagina può usare, scritte dentro la pagina quando sono poche. Il browser comincia a disegnare prima. L'aspetto del sito non cambia.</p>
   <label class="vel-spunta" style="margin-top:1rem"><input type="checkbox" name="fogli" value="1" id="fogli-acceso"<?= $fogliAcceso ? ' checked' : '' ?> aria-describedby="fogli-aiuto"> <span>Carica solo il CSS che la pagina usa</span></label>
   <p class="hint" id="fogli-aiuto">Spenta: ogni pagina carica tutti i fogli, come prima. Spegnila solo se un tema fatto a mano mostra qualcosa di diverso.</p>
   <div class="vel-azioni"><button type="submit" class="btn btn-primary">Salva i fogli leggeri</button></div>

@@ -61,6 +61,7 @@ function af_profili(array $o): array {
 /** C'è un link per scrivere (mailto: o WhatsApp) nell'header o nel footer pubblicati, o in una Barra contatti pubblicata? */
 function af_contatti_scritti(): bool {
     require_once __DIR__ . '/editor.php';
+    if (!function_exists('sedi_per_widget') && is_file(__DIR__ . '/sedi.php')) require_once __DIR__ . '/sedi.php';
     $q = db()->query('SELECT struttura FROM ' . tbl('modelli') . " WHERE tipo IN ('header', 'footer') AND status = 'published' AND cestino IS NULL");
     foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $s) if (af_albero_ha_contatti(editor_decodifica((string)$s), true)) return true;
     foreach (['pages', 'articles'] as $t) {

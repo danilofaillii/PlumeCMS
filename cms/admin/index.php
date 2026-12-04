@@ -122,6 +122,16 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/limiti.php')) {
     } catch (Throwable $e) { error_log('dashboard, limiti: ' . $e->getMessage()); }
     unset($_lav);
 }
+// 2.72.0: le cose facili che mancano (includes/avvisi-facili.php): una riga sola verso Controlla il server, finché ne resta
+// una non chiusa con "Ho capito".
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/avvisi-facili.php')) {
+    try {
+        require_once dirname(__DIR__) . '/includes/avvisi-facili.php';
+        $_afa = af_stato()['aperti'];
+        if ($_afa) $avvisi[] = [(count($_afa) === 1 ? 'Una cosa facile manca al sito' : count($_afa) . ' cose facili mancano al sito') . ' (' . implode(', ', array_map(fn($k) => ['hsts' => 'Strict-Transport-Security', 'logo' => 'logo nei dati del sito', 'social' => 'profili social', 'contatti' => 'un modo per scriverti'][$k] ?? $k, array_keys($_afa))) . '): guarda cosa fare.', 'controlla-server.php#facili'];
+    } catch (Throwable $e) { error_log('dashboard, cose facili: ' . $e->getMessage()); }
+    unset($_afa);
+}
 if (!$dbAdmin) $avvisi = [];
 // 1.3.0: c'è una versione nuova di plumeCMS? Solo per l'amministratore, da quello che il pannello sa già (includes/versione-nuova.php).
 $versioneNuova = null; $versioneDaControllare = false;
