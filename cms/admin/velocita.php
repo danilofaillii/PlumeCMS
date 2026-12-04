@@ -76,6 +76,8 @@ require_once __DIR__ . '/includes/admin-header.php';
 .vel-nota{font-size:.85rem;color:var(--text-muted);line-height:1.5;margin:.5rem 0 0}
 .vel-elenco{margin:.4rem 0 0 1.1rem;line-height:1.6;font-size:.92rem}
 .vel-largo select{max-width:16rem}
+.vel-largo > .form-card{margin-bottom:1.4rem}
+.vel-spunta + .hint{margin-top:0}
 </style>
 <div class="vel-largo">
 
@@ -102,13 +104,11 @@ require_once __DIR__ . '/includes/admin-header.php';
   </div>
   <div class="vel-azioni">
     <button type="submit" class="btn btn-primary">Salva le pagine pronte</button>
+    <button type="submit" class="btn btn-secondary" id="pp-svuota" form="pp-svuota-modulo" aria-describedby="pp-svuota-aiuto">Svuota adesso le pagine pronte</button>
   </div>
+  <p class="hint" id="pp-svuota-aiuto">Svuota adesso serve solo se hai cambiato un file a mano sul server: dal pannello si svuotano da sole.</p>
 </form>
-<form method="post" class="vel-azioni" style="margin:-.4rem 0 1.4rem">
-  <?= csrf_field() ?><input type="hidden" name="azione" value="svuota">
-  <button type="submit" class="btn btn-secondary" id="pp-svuota">Svuota adesso le pagine pronte</button>
-  <span class="hint">Serve solo se hai cambiato un file a mano sul server: dal pannello si svuotano da sole.</span>
-</form>
+<form method="post" id="pp-svuota-modulo" hidden><?= csrf_field() ?><input type="hidden" name="azione" value="svuota"></form>
 
 <form method="post" class="form-card" id="fogli-leggeri">
   <h3>Fogli leggeri</h3>
@@ -119,7 +119,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <div class="vel-azioni"><button type="submit" class="btn btn-primary">Salva i fogli leggeri</button></div>
 </form>
 
-<section class="form-card" id="caratteri" style="margin-top:1.4rem">
+<section class="form-card" id="caratteri">
   <h3>Caratteri dal sito</h3>
   <?php if (!$car['famiglie']): ?>
     <p class="vel-nota" style="margin-top:0" id="car-nessuno">Lo Stile del sito usa solo caratteri che il sito ha già (Inter, Space Grotesk o quelli del sistema): nessuna pagina chiede niente a Google. Se in Editor &gt; Stile del sito scegli un carattere di Google, qui potrai scaricarlo sul sito.</p>

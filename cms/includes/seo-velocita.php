@@ -16,7 +16,7 @@
  */
 
 const VEL_MAX_PAGINE = 20;
-const VEL_SOGLIE = ['ttfb_att' => 200, 'ttfb_ko' => 600, 'peso_att' => 1048576, 'peso_ko' => 2621440, 'foto_kb' => 409600, 'foto_px' => 1600, 'fogli_att' => 3];
+const VEL_SOGLIE = ['ttfb_att' => 200, 'ttfb_ko' => 600, 'peso_att' => 1048576, 'peso_ko' => 2621440, 'foto_kb' => 409600, 'foto_px' => 1600, 'fogli_att' => 4];
 const VEL_PAGESPEED = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
 
 /** Le prove possono controllare un sito su 127.0.0.1. */
@@ -147,13 +147,17 @@ function vel_giudica(array $p): array {
     $esito = 'ok'; $note = [];
     $peggio = function (string $e) use (&$esito) { if ($e === 'ko' || ($e === 'att' && $esito === 'ok')) $esito = $e; };
     $t = $p['ttfb2'] ?: $p['ttfb1'];
-    if ($t > VEL_SOGLIE['ttfb_ko']) { $peggio('ko'); $note[] = 'Risponde in ' . $t . ' ms: accendi le pagine pronte (Impostazioni > Velocità) o chiedi all\'hosting un server più veloce.'; }
+    if ($t > VEL_SOGLIE['ttfb_ko']) { $peggio('ko'); $note[] = 'Risponde in ' . $t . ' ms: ' . (!(function_exists('pp_cfg') && pp_cfg()['acceso']) ? 'accendi le pagine pronte (Impostazioni > Velocità) o chiedi' : 'questa pagina non si può preparare prima o il server è lento: chiedi') . ' all\'hosting un server più veloce.'; }
     elseif ($t > VEL_SOGLIE['ttfb_att']) { $peggio('att'); $note[] = 'Risponde in ' . $t . ' ms: sotto i 200 è meglio (pagine pronte accese).'; }
     if ($p['peso'] > VEL_SOGLIE['peso_ko']) { $peggio('ko'); $note[] = 'Pesa ' . vel_peso($p['peso']) . ': troppo per un telefono. Guarda le foto qui sotto.'; }
     elseif ($p['peso'] > VEL_SOGLIE['peso_att']) { $peggio('att'); $note[] = 'Pesa ' . vel_peso($p['peso']) . ': sotto 1 MB è meglio.'; }
     if ($p['senza_misure'] > 0) { $peggio('att'); $note[] = $p['senza_misure'] . ' ' . ($p['senza_misure'] === 1 ? 'foto senza misure' : 'foto senza misure') . ': la pagina salta mentre carica. In Media premi "Prepara le misure di tutte le foto".'; }
     if ($p['troppo_grandi']) { $peggio('att'); $note[] = count($p['troppo_grandi']) . ' ' . (count($p['troppo_grandi']) === 1 ? 'foto troppo grande' : 'foto troppo grandi') . ' per il posto in cui stanno: ' . implode(', ', array_map(fn($x) => $x['file'] . ' (' . vel_peso($x['byte']) . ($x['larga'] ? ', ' . $x['larga'] . ' px' : '') . ')', $p['troppo_grandi'])) . '.'; }
-    if ($p['fogli'] > VEL_SOGLIE['fogli_att']) { $peggio('att'); $note[] = $p['fogli'] . ' fogli di stile bloccano il disegno: accendi i fogli leggeri (Impostazioni > Velocità).'; }
+    if ($p['fogli'] > VEL_SOGLIE['fogli_att']) {
+        $peggio('att');
+        $leggeri = function_exists('sito_css_acceso') ? sito_css_acceso() : (string)get_setting('fogli_leggeri', '1') !== '0';
+        $note[] = $p['fogli'] . ' fogli di stile bloccano il disegno: ' . ($leggeri ? 'i fogli leggeri sono accesi, gli altri li aggiungono il tema o i widget della pagina (ognuno in meno aiuta).' : 'accendi i fogli leggeri (Impostazioni > Velocità).');
+    }
     if ($p['esterni']) { $peggio('att'); $note[] = 'Chiede file ad altri server (' . implode(', ', $p['esterni']) . '): ogni server in più rallenta la prima visita.'; }
     return [$esito, $note];
 }
