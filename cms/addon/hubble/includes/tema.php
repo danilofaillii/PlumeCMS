@@ -16,7 +16,7 @@
  */
 require_once cms_radice() . '/includes/temi.php';
 
-/** I caratteri delle anteprime: soglie di contrasto (WCAG 2.2). */
+/** Le soglie di contrasto (WCAG 2.2): testo e segni grafici. */
 const HC_TEMA_TESTO = 4.5;
 const HC_TEMA_GRAFICO = 3.0;
 
@@ -195,26 +195,38 @@ function hc_tema_colori(string $s): ?array {
     $corretti = [];
     $testoOk = function (array $c, array $fondi, float $min) { return fn($x) => hc_tema_minimo($x, $fondi) >= $min; };
 
-    // I semafori: rosso, giallo e verde della console, scelti per fondi scuri o chiari, poi spostati finché il segno (testo) arriva a
-    // 4,5 a 1 e il bordo più tenue (al 60% sopra lo sfondo) a 3 a 1. Non dipendono dai colori del tema: un tema rosso non li confonde.
+    // I semafori: rosso, giallo e verde della console, scelti per fondi scuri o chiari, poi scuriti o schiariti (la tinta resta) finché
+    // arrivano a 3 a 1 su fondo e superfici: sono segni grafici (il cerchio con la x, il !, la spunta), bordi e archi dei grafici, sempre
+    // accanto a una parola (WCAG 1.4.11). Con un tema i loro bordi sono pieni (--hc-alfa:1). Non dipendono dai colori del tema: un tema
+    // rosso non li confonde. Il testo rosso dei messaggi d'errore ha la sua variante a 4,5 a 1 (--errore-testo).
     $scuro = hc_tema_luce($bg) < 0.18;
     $sem = $scuro ? ['errore' => [248, 113, 113], 'attenzione' => [251, 191, 36], 'successo' => [74, 222, 128]]
                   : ['errore' => [185, 28, 28], 'attenzione' => [180, 83, 9], 'successo' => [21, 128, 61]];
     foreach ($sem as $k => $c) {
-        $x = hc_tema_sposta($c, $base, fn($y) => hc_tema_minimo($y, $base) >= HC_TEMA_TESTO && hc_tema_contrasto(hc_tema_mix($bg, $y, 0.6), $bg) >= HC_TEMA_GRAFICO);
+        $x = hc_tema_sposta($c, $base, fn($y) => hc_tema_minimo($y, $base) >= HC_TEMA_GRAFICO);
         if ($x !== $c) $corretti[] = $k;
         $sem[$k] = $x;
     }
-    // I fondi tinti dei riquadri con un problema (rosso o giallo al 13%) e quelli dei moduli: anche lì il testo si legge.
-    $tinte = [hc_tema_mix($bg, $sem['errore'], 0.13), hc_tema_mix($bg, $sem['attenzione'], 0.13), $modulo, $modulo2];
-    $tutti = array_merge($base, $tinte);
-    $t1 = hc_tema_sposta($testo, $tutti, $testoOk($testo, $tutti, HC_TEMA_TESTO));
+    $fondiErr = array_merge($base, [hc_tema_mix($bg, $sem['errore'], 0.12)]);
+    $erroreTesto = hc_tema_sposta($sem['errore'], $fondiErr, fn($y) => hc_tema_minimo($y, $fondiErr) >= HC_TEMA_TESTO);
+    // Testo e testo attenuato: su fondo, superfici e riquadri dei moduli.
+    $fondi = array_merge($base, [$modulo, $modulo2]);
+    $t1 = hc_tema_sposta($testo, $fondi, $testoOk($testo, $fondi, HC_TEMA_TESTO));
     if ($t1 !== $testo) $corretti[] = 'testo';
-    $t2 = hc_tema_sposta($testo2, $tutti, $testoOk($testo2, $tutti, HC_TEMA_TESTO));
+    $t2 = hc_tema_sposta($testo2, $fondi, $testoOk($testo2, $fondi, HC_TEMA_TESTO));
     if ($t2 !== $testo2) $corretti[] = 'testo-2';
     // L'accento (--ciano) nella console è testo: il nome Hubble, la voce aperta della barra, i pulsanti a filo, il contorno del fuoco.
     $ciano = hc_tema_sposta($sec, $base, $testoOk($sec, $base, HC_TEMA_TESTO));
     if ($ciano !== $sec) $corretti[] = 'accento';
+    // I fondi tinti (riquadri con un problema, avvisi, filtro scelto: il colore al 10-14% sopra lo sfondo): se con un tema il testo ci
+    // scende sotto 4,5 a 1, la tinta si fa più leggera (--hc-tinta, un fattore sulla trasparenza; 1 = come sempre).
+    $tinteCon = fn(float $f) => [hc_tema_mix($bg, $sem['errore'], 0.13 * $f), hc_tema_mix($bg, $sem['attenzione'], 0.13 * $f), hc_tema_mix($bg, $ciano, 0.14 * $f)];
+    $tinta = 0.0;
+    foreach ([1.0, 0.75, 0.5, 0.25] as $f) {
+        if (hc_tema_minimo($t1, $tinteCon($f)) >= HC_TEMA_TESTO && hc_tema_minimo($t2, $tinteCon($f)) >= HC_TEMA_TESTO) { $tinta = $f; break; }
+    }
+    if ($tinta < 1) $corretti[] = 'tinte';
+    $tutti = array_merge($fondi, $tinteCon($tinta));
     // Il primario (--viola) nei grafici (barre dei file): almeno 3 a 1.
     $viola = hc_tema_sposta($prim, $base, $testoOk($prim, $base, HC_TEMA_GRAFICO));
     if ($viola !== $prim) $corretti[] = 'primario';
@@ -254,18 +266,18 @@ function hc_tema_colori(string $s): ?array {
         '--primario-chiaro' => $e($pCh), '--primario-scuro' => $e($pSc),
         '--secondario-chiaro' => $e($sCh), '--secondario-scuro' => $e($sSc), '--su-secondario' => $e($suS),
         '--inchiostro' => $e($ink), '--inchiostro-rgb' => hc_tema_tre($ink),
-        '--errore' => $e($sem['errore']), '--errore-rgb' => hc_tema_tre($sem['errore']), '--errore-chiaro' => $e($sem['errore']), '--errore-testo' => $e($sem['errore']),
+        '--errore' => $e($sem['errore']), '--errore-rgb' => hc_tema_tre($sem['errore']), '--errore-chiaro' => $e($erroreTesto), '--errore-testo' => $e($erroreTesto),
         '--successo' => $e($sem['successo']), '--successo-rgb' => hc_tema_tre($sem['successo']), '--successo-chiaro' => $e($sem['successo']),
         '--hc-attenzione' => $e($sem['attenzione']), '--hc-attenzione-rgb' => hc_tema_tre($sem['attenzione']),
         '--hc-giallo' => $e($sem['attenzione']), '--hc-giallo-rgb' => hc_tema_tre($sem['attenzione']),
         '--hc-su-primario' => $e($suP), '--hc-su-errore' => $e($suErr), '--hc-su-ciano' => $e($suCiano),
-        '--hc-schema' => $chiaro ? 'light' : 'dark',
+        '--hc-schema' => $chiaro ? 'light' : 'dark', '--hc-alfa' => '1', '--hc-tinta' => (string)$tinta,
     ];
     $misure = [
         'testo' => round(hc_tema_minimo($t1, $tutti), 2), 'testo-2' => round(hc_tema_minimo($t2, $tutti), 2), 'accento' => round(hc_tema_minimo($ciano, $base), 2),
         'pulsante' => round(hc_tema_minimo($suP, [$pCh, $pSc]), 2), 'pulsante-2' => round(hc_tema_minimo($suS, [$sCh, $sSc]), 2),
         'errore' => round(hc_tema_minimo($sem['errore'], $base), 2), 'attenzione' => round(hc_tema_minimo($sem['attenzione'], $base), 2), 'successo' => round(hc_tema_minimo($sem['successo'], $base), 2),
-        'su-errore' => round(hc_tema_contrasto($suErr, $sem['errore']), 2),
+        'su-errore' => round(hc_tema_contrasto($suErr, $sem['errore']), 2), 'errore-testo' => round(hc_tema_minimo($erroreTesto, $fondiErr), 2),
     ];
     return $cache[$s] = ['var' => $var, 'misure' => $misure, 'corretti' => array_values(array_unique($corretti)), 'campo' => $campo,
         'campione' => [$e($bg), $e($t1), $e($prim), $e($sec)]];
@@ -293,6 +305,7 @@ function hc_tema_css(string $s): string {
         foreach ($c['var'] as $k => $x) $righe[] = "$k:$x";
         $out .= ':root{' . implode(';', $righe) . '}';
         $out .= '.btn-viola{color:var(--hc-su-primario)}.btn-ciano{color:var(--su-secondario)}';
+        $out .= '.modulo-errore{background:rgba(var(--errore-rgb),calc(var(--hc-tinta,1)*.12))}';
         if ($c['campo'] !== '') $out .= '.modulo-campi input,.modulo-campi textarea,.modulo-campi select{color:' . $c['campo'] . '}';
         return '<style id="hc-tema" data-tema="' . h($s) . '">' . str_replace('</', '<\/', $out) . '</style>';
     } catch (Throwable $e) {
