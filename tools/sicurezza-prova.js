@@ -4290,6 +4290,13 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'licenza-pagine.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-271.js')))
     await require('../prove/attacchi-hubble-271.js')({ browser, BASE, DIR, ok });
   else console.log('--  2.71.0, la licenza di Hubble: saltato (solo sulla console, serve CMS_DIR)');
+  // === 89. (2.72.0) I clic su telefono, email e WhatsApp delle Statistiche (/statistiche-clic/): SQL e HTML nei campi, campi a elenco,
+  //          corpo enorme, JSON, metodi strani, X-Forwarded-For per saltare il limite di 30 l'ora, altri siti, robot, percorsi cattivi,
+  //          Do Not Track, escape nel pannello, addon spento; le cose facili che mancano (Controlla il server): "Ho capito" e "Mostrali
+  //          di nuovo" senza gettone, da un'altra origine, dal redattore, con chiavi inventate. Le prove stanno in prove/attacchi-clic-272.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'avvisi-facili.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-clic-272.js')))
+    await require('../prove/attacchi-clic-272.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  2.72.0, i clic sui contatti e le cose facili: saltato (serve CMS_DIR con la 2.72.0)');
 
 
   // === pulizia: elimina il redattore di prova
