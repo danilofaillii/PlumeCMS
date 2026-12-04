@@ -12,6 +12,8 @@
  *   iscrivi <email> <lista>    form_iscrivi() senza doppia conferma, come un form del sito; lo stato dopo
  *   richiesta <email> <lista>  come una richiesta di doppia conferma, senza l'email: il token del link /newsletter-conferma/?t=...
  *   crea <email>               newsletter_contatto_crea() come dal pannello: {id} o {limite}
+ *   esci <email> | blocca <email>   newsletter_esci() / newsletter_contatto_blocca() come le strade vere (escono anche dalla coda)
+ *   togli <n> [prefisso]       toglie n iscritti seminati (per tornare sotto un numero)
  *   ammessa [id]               limiti_automazioni_ammessa(id escluso)
  *   pulisci <prefisso email>   toglie gli iscritti di prova con quel prefisso (e la loro coda)
  */
@@ -99,8 +101,20 @@ switch ($cmd) {
         $r = newsletter_contatto_crea(['EMAIL' => (string)$arg[0], 'NOME' => 'Prova', 'COGNOME' => 'Pannello']);
         $out = $r;
         break;
+    case 'esci':
+        newsletter_esci(newsletter_id_da_email((string)$arg[0]));
+        $out = limiti_coda_conta();
+        break;
+    case 'blocca':
+        $out = newsletter_contatto_blocca(newsletter_id_da_email((string)$arg[0]), 'adminBlocked');
+        break;
     case 'ammessa':
         $out = limiti_automazioni_ammessa((int)($arg[0] ?? 0));
+        break;
+    case 'togli':
+        $st = db()->prepare('DELETE FROM ' . tbl('newsletter_iscritti') . ' WHERE email LIKE ? ORDER BY id DESC LIMIT ' . max(0, (int)$arg[0]));
+        $st->execute([(string)($arg[1] ?? 'seme') . '-%']);
+        $out = $st->rowCount();
         break;
     case 'pulisci':
         $pre = (string)$arg[0] . '%';

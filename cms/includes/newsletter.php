@@ -607,8 +607,9 @@ function newsletter_conferma_attiva(int $id, int $lista, int $form, array $altre
     if ($conta && !$dalGiro) limiti_lucchetto_prendi();
     try {
         if ($conta && !$dalGiro && !limiti_contatti_ammessi(1)) {
-            // Oltre il limite: niente errore a chi ha cliccato. Il consenso c'è (registro), l'iscrizione aspetta il posto.
-            db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET token_conferma = NULL, conferma_scade = NULL, doi_at = NOW(), opt_in = 1, aggiornato = NOW() WHERE id = ?")->execute([$id]);
+            // Oltre il limite: niente errore a chi ha cliccato. Il consenso c'è (registro), l'iscrizione aspetta il posto. Chi era
+            // uscito o in lista nera e si iscrive di nuovo torna "in attesa": se poi esce o va in lista nera prima di entrare, la coda lo salta.
+            db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'in_attesa', token_conferma = NULL, conferma_scade = NULL, doi_at = NOW(), opt_in = 1, aggiornato = NOW() WHERE id = ?")->execute([$id]);
             try {
                 db()->prepare('INSERT INTO ' . tbl('newsletter_consensi') . " (contatto_id, tipo, testo, form_id, ip, creato) VALUES (?, 'doi', ?, ?, ?, NOW())")
                     ->execute([$id, MODULI_CONSENSO_VERSIONE, $form, function_exists('moduli_ip') ? moduli_ip() : '']);

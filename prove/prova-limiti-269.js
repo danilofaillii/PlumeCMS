@@ -198,7 +198,8 @@ async function prova(br) {
   ok('A12. le impostazioni di "Sul sito adesso" e della casella sono in anteprima spenta (inert)', await p.locator('#crm-sito .pn-sblocca-anteprima[inert]').count() === 1 && await p.locator('#crm-casella .pn-sblocca-anteprima[inert]').count() === 1);
   await foto(p, 'crm-impostazioni');
   const pv0 = +(uno('SELECT COUNT(*) FROM {p}crm_preventivi') || 0);
-  const pvNo = safe(() => execFileSync('php', [path.join(__dirname, 'crm-interno-cli.php'), CMS, 'preventivo', '0', String(+c1 || 1), 'bozza'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+  const pvR = require('child_process').spawnSync('php', [path.join(__dirname, 'crm-interno-cli.php'), CMS, 'preventivo', '0', String(+c1 || 1), 'bozza'], { encoding: 'utf8' });
+  const pvNo = String(pvR.stdout || '') + String(pvR.stderr || '');
   ok('A12. un preventivo nuovo non si crea senza «Vendite» (riga di comando: rifiutato, nessuna riga)', +(uno('SELECT COUNT(*) FROM {p}crm_preventivi') || 0) === pv0 && /Vendite/.test(JSON.stringify(pvNo)), pvNo);
 
   // =============== B. Sbloccato: tutto ===============

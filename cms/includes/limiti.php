@@ -169,6 +169,8 @@ function limiti_coda_giro(int $max = 200): int {
             $st->execute([(int)$r['iscritto_id']]);
             $stato = $st->fetchColumn();
             if ($stato === false || limiti_conta_stato((string)$stato)) continue; // chi è già iscritto, o non c'è più
+            // Chi dopo l'iscrizione è uscito, è rimbalzato o è finito in lista nera (anche da strade che non toccano la coda) non entra.
+            if (in_array((string)$stato, defined('NL_BLOCCATI') ? NL_BLOCCATI : ['uscito', 'rimbalzato', 'spam', 'bloccato'], true)) continue;
             $altre = array_values(array_filter(array_map('intval', explode(',', (string)$r['altre_liste']))));
             try {
                 if ($r['origine'] === 'form') { require_once __DIR__ . '/form.php'; form_iscrivi_attiva((int)$r['iscritto_id'], (int)$r['lista_id'], $altre, true); }

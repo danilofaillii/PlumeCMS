@@ -821,6 +821,7 @@ function form_iscrivi(string $email, string $nome, string $cognome, int $lista, 
         if ($limiti && !limiti_contatti_ammessi(1)) {
             if (!$i) db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, consenso_at, ip, creato, aggiornato) VALUES (?,?,?,'in_attesa','form',?,?,?,?,?)")
                 ->execute([$email, mb_substr($nome, 0, 100), mb_substr($cognome, 0, 100), MODULI_CONSENSO_VERSIONE, $ora, moduli_ip(), $ora, $ora]);
+            else db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'in_attesa', consenso_at = ?, aggiornato = ? WHERE id = ?")->execute([$ora, $ora, $i['id']]); // chi era uscito si è iscritto di nuovo
             $id = newsletter_id_da_email($email);
             limiti_coda_metti($id, 'form', $lista, (int)($m['id'] ?? 0), $altre);
             newsletter_storia_scrivi($id, 'form', 'Ha compilato un form: aspetta il posto (oltre il limite di contatti del piano gratuito), entra da solo quando c\'è', (int)($m['id'] ?? 0));
