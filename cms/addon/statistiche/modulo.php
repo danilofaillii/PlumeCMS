@@ -3,12 +3,14 @@
  * Addon Statistiche (2.0.0): le visite del sito contate sul server, senza cookie e senza salvare l'indirizzo IP.
  * Ascolta l'evento sito_pagina_servita del nucleo (sito/index.php).
  * 2.52.0: un altro addon (il CRM) può dire chi è il visitatore (filtro statistiche_visitatore): quelle visite vanno anche in
- * stat_persone e si leggono con i filtri visite_persona e visite_adesso; le altre restano anonime come prima. Motore in includes/statistiche.php, pagine del
+ * stat_persone e si leggono con i filtri visite_persona e visite_adesso; le altre restano anonime come prima.
+ * 2.72.0 (1.1.0): i clic su telefono, email e WhatsApp (includes/clic.php): uno script in fondo a ogni pagina (filtro del nucleo
+ * sito_piede_script) e la risposta a /statistiche-clic/ (evento sito_percorso). Motore in includes/statistiche.php, pagine del
  * pannello in includes/admin-*.php. Documentazione: docs-sviluppo/addon/statistiche.md e statistiche-uso.md.
  */
 return [
     'etichetta' => 'Statistiche delle visite',
-    'versione' => '1.0.0',
+    'versione' => '1.1.0',
     'descrizione' => 'Quante persone visitano il sito, quali pagine leggono, da dove arrivano e con che dispositivo. Senza cookie, senza servizi esterni e senza salvare l\'indirizzo IP: non serve il banner dei cookie.',
     'installa' => function () {
         require_once __DIR__ . '/includes/statistiche.php';
@@ -28,6 +30,12 @@ return [
         'impostazioni' => __DIR__ . '/includes/admin-impostazioni.php',
     ],
     'eventi' => [
+        // 2.72.0: il clic su un contatto (POST da navigator.sendBeacon): si conta e si risponde 204. Gli altri indirizzi non si toccano.
+        'sito_percorso' => function (string $percorso, array $q) {
+            if ($percorso !== '/statistiche-clic/') return; // ST_CLIC_PERCORSO (includes/clic.php)
+            require_once __DIR__ . '/includes/clic.php';
+            st_clic_rispondi();
+        },
         // Una pagina HTML del sito pubblico è stata servita: si conta (dopo la risposta), se è una visita vera.
         'sito_pagina_servita' => function (int $codice, string $percorso) {
             if ($codice !== 200) return;
@@ -42,6 +50,11 @@ return [
         },
     ],
     'filtri' => [
+        // 2.72.0: lo script dei clic sui contatti in fondo a ogni pagina del sito (con l'addon spento non esce niente).
+        'sito_piede_script' => function (string $html, int $codice = 200) {
+            require_once __DIR__ . '/includes/clic.php';
+            try { return $html . st_clic_script(); } catch (Throwable $e) { error_log('statistiche, script dei clic: ' . $e->getMessage()); return $html; }
+        },
         // 2.52.0: le visite dei contatti riconosciuti (da un altro addon, filtro statistiche_visitatore) per chi le chiede, senza
         // che legga le tabelle delle Statistiche. Con le Statistiche spente il valore resta null: "la funzione non c'è".
         'visite_persona' => function ($v, int $contatto, int $giorni = 90, int $quante = 300) {

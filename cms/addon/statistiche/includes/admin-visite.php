@@ -2,7 +2,7 @@
 /**
  * Statistiche > Visite (addon, 2.0.0): periodo (7, 30, 90 giorni o date scelte), visite e visitatori con il confronto
  * con il periodo prima, il grafico giorno per giorno (SVG disegnato qui, niente librerie), pagine più viste, fonti,
- * campagne, dispositivi, e il CSV. Si apre da admin/addon-pagina.php?a=statistiche&p=visite (solo amministratore).
+ * campagne, dispositivi, i clic su telefono, email e WhatsApp (2.72.0, riquadro "Contatti dal sito") e il CSV. Si apre da admin/addon-pagina.php?a=statistiche&p=visite (solo amministratore).
  */
 require_once __DIR__ . '/statistiche.php';
 
@@ -15,6 +15,12 @@ $pagine = st_classifica('pagina', $dal, $al, 20);
 $fonti = st_classifica('fonte', $dal, $al, 20);
 $campagne = st_classifica('campagna', $dal, $al, 20);
 $dispositivi = st_classifica('dispositivo', $dal, $al, 3);
+// 2.72.0: i clic su telefono, email e WhatsApp (includes/clic.php), nello stesso periodo e con lo stesso confronto.
+require_once __DIR__ . '/clic.php';
+$clicTipi = st_clic_per_tipo($dal, $al);
+$clicPrima = st_clic_per_tipo($pDal, $pAl);
+$clicPagine = st_clic_per_pagina($dal, $al, 20);
+$clicGiorni = st_clic_per_giorno($dal, $al);
 $url = fn(array $q) => 'addon-pagina.php?' . http_build_query(['a' => 'statistiche', 'p' => 'visite'] + $q);
 $data = fn(string $g) => date('d/m/Y', strtotime($g));
 $num = fn(int $n) => number_format($n, 0, ',', '.');
@@ -111,6 +117,25 @@ require CMS_ADMIN . '/includes/admin-header.php';
     <table class="st-tabella" id="st-giorni"><thead><tr><th>Giorno</th><th class="n">Visite</th><th class="n">Visitatori</th></tr></thead><tbody>
     <?php foreach (array_reverse($giorni, true) as $g => $r): ?><tr><td><?= h($data($g)) ?></td><td class="n"><?= $num($r['visite']) ?></td><td class="n"><?= $num($r['visitatori']) ?></td></tr><?php endforeach; ?>
     </tbody></table></details>
+</div>
+<div class="st-scatola" id="st-contatti">
+  <h3>Contatti dal sito</h3>
+  <p class="st-vuoto" style="margin:-.2rem 0 .8rem">Quante volte chi visita ha toccato un link per telefonarti, scriverti un'email o aprire WhatsApp, e da quale pagina. Si conta solo il tipo e la pagina: mai il numero o l'email, mai chi è stato.</p>
+  <div class="st-numeri st-numeri-clic">
+  <?php foreach (ST_CLIC_TIPI as $k => $et): ?>
+    <div><b data-st-clic="<?= h($k) ?>"><?= $num($clicTipi[$k]) ?></b><span>clic su <?= h($et) ?></span><small>prima <?= $num($clicPrima[$k]) ?> &middot; <?= h(st_cambio($clicTipi[$k], $clicPrima[$k])) ?></small></div>
+  <?php endforeach; ?>
+  </div>
+  <?php if (!array_sum($clicTipi)): ?><p class="st-vuoto" id="st-contatti-vuoto">Nessun clic in questo periodo. Se nel sito non ci sono link per telefonare, scrivere o aprire WhatsApp, aggiungili: per esempio con il widget Barra contatti nell'editor, o con un pulsante nell'header.</p>
+  <?php else: ?>
+  <table class="st-tabella" id="st-clic-pagine"><thead><tr><th>Pagina</th><th class="n">Telefono</th><th class="n">Email</th><th class="n">WhatsApp</th><th class="n">In tutto</th></tr></thead><tbody>
+  <?php foreach ($clicPagine as $r): ?><tr><td><a href="<?= h(rtrim(cms_url_sito(), '/') . $r['pagina']) ?>" target="_blank" rel="noopener"><?= h($r['pagina']) ?></a></td><td class="n"><?= $num($r['telefono']) ?></td><td class="n"><?= $num($r['email']) ?></td><td class="n"><?= $num($r['whatsapp']) ?></td><td class="n"><?= $num($r['clic']) ?></td></tr><?php endforeach; ?>
+  </tbody></table>
+  <details style="margin-top:.6rem"><summary style="cursor:pointer;font-size:.85rem">Vedi i clic giorno per giorno</summary>
+    <table class="st-tabella" id="st-clic-giorni"><thead><tr><th>Giorno</th><th class="n">Clic</th></tr></thead><tbody>
+    <?php foreach (array_reverse($clicGiorni, true) as $g => $n): ?><tr><td><?= h($data($g)) ?></td><td class="n"><?= $num($n) ?></td></tr><?php endforeach; ?>
+    </tbody></table></details>
+  <?php endif; ?>
 </div>
 <div class="st-due">
   <div class="st-scatola"><h3>Pagine più viste</h3>

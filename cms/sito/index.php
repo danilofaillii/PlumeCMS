@@ -83,6 +83,15 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     // 2.61.0: i dati per Google dei widget (Orari, Eventi, Menu) nello stesso grafo della pagina (includes/sito-seo.php).
     if (function_exists('sito_jsonld_unisci')) $html = sito_jsonld_unisci($html);
     $html = cms_con_cartella($html);
+    // 2.72.0: gli script che un addon mette in fondo a ogni pagina del sito (filtro sito_piede_script: l'HTML da mettere prima di
+    // </body>, con gli indirizzi già completi della cartella). Le Statistiche contano così i clic su telefono, email e WhatsApp.
+    // Nessun addon che risponde: la pagina esce com'era.
+    if (function_exists('cms_filtro')) {
+        try {
+            $piedeExtra = (string)cms_filtro('sito_piede_script', '', $codice);
+            if ($piedeExtra !== '' && ($pb = strripos($html, '</body>')) !== false) $html = substr($html, 0, $pb) . $piedeExtra . "\n" . substr($html, $pb);
+        } catch (Throwable $e) { error_log('sito_piede_script: ' . $e->getMessage()); }
+    }
     // 1.4.0: le foto con la loro WebP accanto si servono in WebP a chi la accetta; la pagina dipende allora da Accept.
     require_once dirname(__DIR__) . '/includes/foto.php';
     if (is_file(dirname(__DIR__) . '/includes/foto-misure.php')) require_once dirname(__DIR__) . '/includes/foto-misure.php';
@@ -95,6 +104,10 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     }
     // 2.61.0: la prima foto grande della pagina non aspetta (senza lazy, fetchpriority e preload nella testa).
     if (function_exists('foto_prima_nel_html')) $html = foto_prima_nel_html($html);
+    // 2.72.0: le foto di sfondo (sezioni, colonne, widget, Invito all'azione) nella misura giusta per lo schermo, e il preload
+    // dello sfondo della prima sezione (includes/foto-sfondi.php). Senza misure o senza WebP la pagina esce com'era.
+    if (!function_exists('foto_sfondi_nel_html') && is_file(dirname(__DIR__) . '/includes/foto-sfondi.php')) require_once dirname(__DIR__) . '/includes/foto-sfondi.php';
+    if (function_exists('foto_sfondi_nel_html') && function_exists('foto_browser_webp')) $html = foto_sfondi_nel_html($html, foto_browser_webp());
     // 2.63.0: i fogli che la pagina usa davvero (includes/sito-css.php): solo l'apertura scelta, widget.css a pezzi, il necessario
     // in linea e il resto senza bloccare. Con le impostazioni spente la pagina esce com'era.
     if (function_exists('sito_css_dieta')) $html = sito_css_dieta($html);

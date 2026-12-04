@@ -56,6 +56,22 @@ function st_tabelle(): array {
             `fonte` VARCHAR(100) NOT NULL DEFAULT \'\',
             PRIMARY KEY (`id`), KEY `contatto` (`contatto_id`, `quando`), KEY `quando` (`quando`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+        // 2.72.0: i clic sui contatti (includes/clic.php): per giorno, pagina e tipo (telefono, email, whatsapp), mai il numero o
+        // l'email del link. E il limite per impronta (sale del giorno, IP e user agent: mai l'IP) e per ora.
+        'stat_clic' => 'CREATE TABLE IF NOT EXISTS ' . tbl('stat_clic') . ' (
+            `giorno` DATE NOT NULL,
+            `chiave` BINARY(16) NOT NULL,
+            `pagina` VARCHAR(191) NOT NULL,
+            `tipo` VARCHAR(10) NOT NULL,
+            `clic` INT(11) UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (`giorno`, `chiave`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8',
+        'stat_clic_limiti' => 'CREATE TABLE IF NOT EXISTS ' . tbl('stat_clic_limiti') . ' (
+            `ora` DATETIME NOT NULL,
+            `impronta` BINARY(16) NOT NULL,
+            `clic` INT(11) UNSIGNED NOT NULL DEFAULT 1,
+            PRIMARY KEY (`ora`, `impronta`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8',
     ];
 }
 
@@ -271,6 +287,9 @@ function st_pulizia(): string {
     $a->execute([date('Y-m-d', strtotime("-$g days"))]);
     // 2.52.0: le visite dei contatti riconosciuti per lo stesso periodo.
     db()->prepare('DELETE FROM ' . tbl('stat_persone') . ' WHERE quando < ?')->execute([date('Y-m-d 00:00:00', strtotime("-$g days"))]);
+    // 2.72.0: i clic sui contatti per lo stesso periodo; i limiti per ora servono solo per l'ora in corso.
+    db()->prepare('DELETE FROM ' . tbl('stat_clic') . ' WHERE giorno < ?')->execute([date('Y-m-d', strtotime("-$g days"))]);
+    db()->prepare('DELETE FROM ' . tbl('stat_clic_limiti') . ' WHERE ora < ?')->execute([date('Y-m-d H:00:00', time() - 7200)]);
     $b = db()->prepare('DELETE FROM ' . tbl('stat_impronte') . ' WHERE giorno < ?');
     $b->execute([date('Y-m-d')]);
     return $a->rowCount() ? $a->rowCount() . " righe oltre $g giorni tolte" : '';

@@ -740,7 +740,7 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
 </form>
 <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="salva_schema">
 <div class="seo-griglia">
-  <div class="seo-card">
+  <div class="seo-card" id="organizzazione">
     <h3>Organizzazione (JSON-LD)</h3>
     <p class="seo-nota">Il nodo che ogni pagina dichiara su chi pubblica il sito. I valori di partenza sono quelli già in uso.</p>
     <div class="form-group"><label>Tipo di attività (schema.org)</label><input type="text" name="org[tipo]" value="<?= h($o['tipo']) ?>"><div class="hint">ProfessionalService (oggi), Organization, LocalBusiness, Person...</div></div>

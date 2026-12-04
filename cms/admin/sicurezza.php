@@ -201,7 +201,7 @@ $schede = ['stato' => 'Stato', 'impostazioni' => 'Impostazioni', 'registro' => '
     </select></div>
     <?php endforeach; ?>
     <div class="form-group"><label>Sorgenti in più (una per riga: direttiva e indirizzo, per esempio <code>frame-src https://www.google.com</code>)</label><textarea name="cfg[csp_extra]" placeholder="per esempio script-src https://esempio.it"><?= h($cfg['csp_extra']) ?></textarea><div class="hint">Serve se un widget HTML carica uno script o un frame da un sito che la CSP non conosce (lo vedi nei rapporti).</div></div>
-    <div class="form-group"><label><input type="checkbox" name="cfg[hsts]" value="1" <?= $cfg['hsts'] ? 'checked' : '' ?>> Strict-Transport-Security (il browser usa sempre https per sei mesi)</label><div class="hint">Solo quando il certificato funziona bene: se poi https si rompe, i browser non aprono il sito in http.</div></div>
+    <div class="form-group" id="hsts"><label><input type="checkbox" name="cfg[hsts]" value="1" <?= $cfg['hsts'] ? 'checked' : '' ?>> Strict-Transport-Security (il browser usa sempre https per sei mesi)</label><div class="hint">Solo quando il certificato funziona bene: se poi https si rompe, i browser non aprono il sito in http.</div></div>
 
     <h4>Chi può scrivere codice grezzo</h4>
     <div class="form-group"><label>Widget HTML dell'editor e scheda Testo in HTML</label><select name="cfg[html_widget]"><option value="admin" <?= $cfg['html_widget'] === 'admin' ? 'selected' : '' ?>>Solo gli amministratori (i redattori vedono il blocco ma, se lo cambiano, diventa testo pulito)</option><option value="nessuno" <?= $cfg['html_widget'] === 'nessuno' ? 'selected' : '' ?>>Nessuno: anche l'amministratore salva solo testo pulito</option></select></div>
