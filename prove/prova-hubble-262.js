@@ -182,7 +182,7 @@ const cmd = (sid, tipo) => q(`SELECT CONCAT(stato, '|', via, '|', fuori_finestra
 
   // === 3. Etichette
   await vai(p1, '/hubble/etichette/');
-  ok('etichette: la voce nella barra e la pagina', await p1.locator('.hc-barra a[href="/hubble/etichette/"][aria-current=page]').count() === 1 && /Non hai ancora etichette/.test(await testo(p1, 'main')));
+  ok('etichette: la voce nella barra e la pagina', await p1.locator('.hc-barra a[href$="/hubble/etichette/"][aria-current=page]').count() === 1 && /Non hai ancora etichette/.test(await testo(p1, 'main')));
   ok('etichette: nove colori nella tavolozza', await p1.locator('#hc-et-nuova input[name=colore]').count() === 9);
   await p1.fill('#hc-et-nome', 'Negozi'); await p1.check('#hc-cn-verde');
   await invia(p1, '#hc-et-nuova button[type=submit]');
