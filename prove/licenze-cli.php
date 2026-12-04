@@ -7,6 +7,9 @@
  *                                                                     impronta in includes/impronte.json (così il file non risulta modificato)
  *   php prove/licenze-cli.php <cms ufficiale> firma '<json>'           firma un JSON di licenza con la chiave del sito ufficiale
  *   php prove/licenze-cli.php - firma-falsa '<json>'                   firma con una chiave nuova, casuale (attacco: firma falsa)
+ *   php prove/licenze-cli.php - chiave-nuova                           una coppia di prova in JSON {pubblica, segreta} (base64)
+ *   php prove/licenze-cli.php - firma-con <segreta> '<json>'           firma con quella chiave segreta di prova
+ *   php prove/licenze-cli.php <cms sito> salva '<testo>'               licenze_salva() come "Incolla una licenza" (esito in JSON)
  *   php prove/licenze-cli.php <cms ufficiale> rinnovi [AAAA-MM-GG]     il giro dei rinnovi come se oggi fosse quella data
  *   php prove/licenze-cli.php <cms ufficiale> listino '<json>'         scrive il listino (lv_listino)
  *   php prove/licenze-cli.php <cms ufficiale> sumup <chiave> <merchant>   collega SumUp (finto)
@@ -28,6 +31,18 @@ if ($az === 'firma-falsa') {
     echo 'PLUMELIC1.' . b64u($j) . '.' . b64u(sodium_crypto_sign_detached($j, sodium_crypto_sign_secretkey($kp))), "\n";
     exit;
 }
+if ($az === 'chiave-nuova') {
+    $kp = sodium_crypto_sign_keypair();
+    echo json_encode(['pubblica' => base64_encode(sodium_crypto_sign_publickey($kp)), 'segreta' => base64_encode(sodium_crypto_sign_secretkey($kp))]), "\n";
+    exit;
+}
+if ($az === 'firma-con') {
+    $s = base64_decode($a3, true);
+    if ($s === false || strlen($s) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) esci('chiave segreta non valida');
+    $j = json_encode(json_decode($a4, true), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    echo 'PLUMELIC1.' . b64u($j) . '.' . b64u(sodium_crypto_sign_detached($j, $s)), "\n";
+    exit;
+}
 if ($dir === '' || !is_dir($dir)) esci('uso: licenze-cli.php <cartella CMS> <azione> ...', 2);
 if ($az === 'metti-pubblica') {
     if (!preg_match('~^[A-Za-z0-9+/]{43}=$~', $a3)) esci('chiave non valida');
@@ -44,7 +59,6 @@ if ($az === 'metti-pubblica') {
     echo "ok\n";
     exit;
 }
-$_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'plumecms.it';
 require $dir . '/includes/config.php';
 require_once $dir . '/includes/db.php';
 $lv = $dir . '/addon/licenze-vendita/includes/lv.php';
@@ -90,6 +104,11 @@ switch ($az) {
     case 'chiedi':
         require_once $dir . '/includes/licenze.php';
         echo licenze_chiedi('prova'), "\n";
+        break;
+    case 'salva':
+        require_once $dir . '/includes/licenze.php';
+        try { echo json_encode(['ok' => true, 'testo' => licenze_salva($a3, 'prova')], JSON_UNESCAPED_UNICODE), "\n"; }
+        catch (RuntimeException $e) { echo json_encode(['ok' => false, 'testo' => $e->getMessage()], JSON_UNESCAPED_UNICODE), "\n"; }
         break;
     case 'stato':
         require_once $dir . '/includes/licenze.php';

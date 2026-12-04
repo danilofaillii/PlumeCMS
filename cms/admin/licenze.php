@@ -5,23 +5,28 @@
  * (manuale tecnico, capitolo 70). Solo per l'amministratore; ogni POST con il token CSRF.
  */
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/admin-functions.php';
 require_once dirname(__DIR__) . '/includes/licenze.php';
 require_admin();
 
 $adminTitle = 'Licenze';
 $errLicenza = '';
 
+// "Acquista o rinnova" è un link (scheda nuova), non un form: la CSP del pannello (form-action 'self') bloccherebbe il rimando di un
+// form verso il sito ufficiale. Con il token della sessione, da qui in poi e per 30 giorni il giro quotidiano chiede al sito
+// ufficiale se la licenza è arrivata (licenze_attesa); senza token il link porta lo stesso alla pagina d'acquisto, senza segnare niente.
+if (isset($_GET['acquista'])) {
+    if (is_string($_GET['acquista']) && hash_equals(csrf_token(), $_GET['acquista'])) save_setting('licenze_attesa', (string)time());
+    header('Cache-Control: no-store');
+    header('Location: ' . licenze_url_acquisto(), true, 303);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $azione = (string)($_POST['azione'] ?? '');
     @set_time_limit(60);
-    if ($azione === 'acquista') {
-        // Da qui in poi, per 30 giorni, il giro quotidiano chiede al sito ufficiale se la licenza è arrivata.
-        save_setting('licenze_attesa', (string)time());
-        header('Cache-Control: no-store');
-        header('Location: ' . licenze_url_acquisto(), true, 303);
-        exit;
-    } elseif ($azione === 'controlla') {
+    if ($azione === 'controlla') {
         $t = licenze_chiedi('pannello');
         $u = licenze_ultimo_controllo();
         flash(($u['esito'] ?? '') === 'ok' ? 'success' : 'error', ucfirst($t) . (str_ends_with($t, '.') ? '' : '.'));
@@ -90,10 +95,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <?php if ($s['stato'] === 'scaduta'): ?><p class="lc-avviso" role="status">La licenza è scaduta: niente si cancella e quello che c'è continua a funzionare, ma non si può aggiungere oltre i limiti gratuiti (contatti oltre 1.000, automazioni oltre la prima, commerciali oltre il primo). Per riattivarla premi "Acquista o rinnova".</p><?php endif; ?>
   <?php if ($modificato): ?><p class="lc-avviso ko" role="alert">Il controllo dei file ha trovato cambiati i file che controllano le licenze. Il prossimo aggiornamento ufficiale li rimette com'erano; il sito ufficiale lo vede nel suo registro. Modificarli o aggirarli è vietato dalla licenza di plumeCMS.</p><?php endif; ?>
   <div class="lc-azioni">
-    <form method="post" target="_blank">
-      <?= csrf_field() ?><input type="hidden" name="azione" value="acquista">
-      <button class="btn btn-primary" type="submit" id="lc-acquista">Acquista o rinnova<span class="sr-solo"> (si apre il sito ufficiale in una scheda nuova)</span></button>
-    </form>
+    <a class="btn btn-primary" id="lc-acquista" href="licenze.php?acquista=<?= h(csrf_token()) ?>" target="_blank" rel="noopener">Acquista o rinnova<span class="sr-solo"> (si apre il sito ufficiale in una scheda nuova)</span></a>
     <form method="post">
       <?= csrf_field() ?><input type="hidden" name="azione" value="controlla">
       <button class="btn btn-secondary" type="submit" id="lc-controlla">Controlla adesso</button>
