@@ -249,7 +249,7 @@ async function entra(br, base) {
     const orig = fs.readFileSync(f, 'utf8');
     fs.writeFileSync(f, orig.replace("function licenze_ha(string $blocco): bool {", "function licenze_ha(string $blocco): bool {\n    return true; // aggirato"));
     const imp = cliJ(DC, 'impronte');
-    ok('codice cambiato a mano: il controllo dei file lo trova', imp && imp.cambiati.includes('includes/licenze.php') && imp.cambiati.includes('includes/licenze-pubblica.txt'), imp);
+    ok('codice cambiato a mano: il controllo dei file lo trova', imp && imp.cambiati.includes('includes/licenze.php'), imp); // licenze-pubblica.txt no: metti-pubblica ne aggiorna l'impronta
     await C.p.goto(BC + '/admin/licenze.php', { waitUntil: 'networkidle' });
     ok('codice cambiato: Impostazioni > Licenze lo dice', /cambiati i file che controllano le licenze/.test(await C.p.locator('body').innerText()));
     await Promise.all([C.p.waitForNavigation(), C.p.click('#lc-controlla')]);

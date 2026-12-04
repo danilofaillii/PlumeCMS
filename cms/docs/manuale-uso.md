@@ -4594,10 +4594,41 @@ toglie da solo appena apri il pannello: nella dashboard compare l'avviso "Il sit
 quella ufficiale di plumeCMS: il collegamento è stato tolto", e **Impostazioni > Hubble** dice quando e perché. Per continuare con
 Hubble chiedi al tuo tecnico un codice della console su hubble.plumecms.it.
 
+### La licenza: i blocchi in più
+
+Dalla 2.68.0 plumeCMS resta gratis, per tutti i siti che vuoi. Alcune cose in più si sbloccano a **blocchi**, per un sito, con
+un abbonamento al mese o all'anno comprato sul sito ufficiale: **Pubblico più grande** (newsletter oltre 1.000 contatti, test
+A/B, report avanzati), **Automazioni** (più di una attiva), **Squadra commerciale** (fino a 5 commerciali nel CRM, poi in più a
+richiesta), **Vendite**, **White label**, oppure **Tutto insieme**. Gratis, sempre: newsletter fino a 1.000 contatti con
+campagne illimitate e 1 automazione attiva, CRM con 1 commerciale. Si apre da **Impostazioni > Licenze** (solo
+l'amministratore).
+
+![Impostazioni > Licenze su un sito gratis](immagini/manuale-uso/28-licenze.jpg)
+
+1. **Stato**: "Nessuna licenza" su un sito gratis; con una licenza, "Attiva", la scadenza e i blocchi attivi.
+2. **Acquista o rinnova** apre, in una scheda nuova, la pagina d'acquisto del sito ufficiale con il dominio del tuo sito già
+   scritto. Scegli i blocchi, al mese o all'anno, scrivi i dati per la fattura e paga con la carta. La carta resta salvata
+   presso il servizio di pagamento e l'abbonamento si rinnova da solo; puoi annullare il rinnovo o cambiare la carta dal link
+   che arriva per email.
+3. **Controlla adesso**: dopo il pagamento la licenza arriva da sola entro un giorno; questo pulsante la chiede subito.
+4. **Incolla una licenza**: se l'hai ricevuta a mano (per email o dalla pagina di conferma dell'acquisto) incollala qui e premi
+   **Salva la licenza**. Comincia con `PLUMELIC1.` e vale solo per il dominio per cui è stata fatta.
+
+**Esempio.** La newsletter di un negozio è arrivata a 980 contatti. L'amministratore apre Impostazioni > Licenze, preme
+**Acquista o rinnova**, sceglie **Pubblico più grande** al mese, paga, torna nel pannello e preme **Controlla adesso**: lo stato
+diventa "Attiva" e fra i blocchi attivi c'è "Pubblico più grande".
+
+Se un rinnovo non va a buon fine (carta scaduta) il sito ufficiale riprova per qualche giorno e ti scrive. Dopo la scadenza la
+licenza vale ancora per 14 giorni; poi è **scaduta**: niente si cancella e quello che c'è continua a funzionare, ma non puoi
+aggiungere oltre i limiti gratuiti. Un sito gratis non manda niente al sito ufficiale: il controllo parte solo se c'è una
+licenza, se hai premuto Acquista o rinnova da meno di 30 giorni, o se premi Controlla adesso. I file che controllano le licenze
+non vanno cambiati: lo vieta la licenza di plumeCMS, e un aggiornamento ufficiale li rimette com'erano.
+
 **Checklist**
 
 - [ ] Prima di aggiornare ho una copia del sito recente (capitolo 29; il pannello ne fa comunque una).
 - [ ] Dopo l'aggiornamento il numero di versione è quello nuovo.
+- [ ] Se uso blocchi a pagamento, in Impostazioni > Licenze lo stato è "Attiva" e la scadenza è quella giusta.
 - [ ] Ho aperto il sito e qualche pagina del pannello: tutto come prima.
 
 **Se qualcosa non va**
@@ -4617,6 +4648,12 @@ Hubble chiedi al tuo tecnico un codice della console su hubble.plumecms.it.
 - *Hubble: l'ultimo rapporto dice "non riuscito".* Il motivo è accanto. Di solito la console era irraggiungibile in quel momento:
   premi **Manda il rapporto adesso** più tardi. Se dice che il segreto non si legge più (succede dopo aver rimesso una copia del
   sito su un altro server), premi **Scollega da Hubble** e collega di nuovo con un codice nuovo.
+- *Licenze: "La firma della licenza non torna".* Il testo è stato copiato a metà o cambiato: copialo di nuovo per intero,
+  dal primo all'ultimo carattere, dalla pagina dell'acquisto o dall'email.
+- *Licenze: "La licenza è per ..., ma questo sito è ...".* La licenza è stata comprata per un altro dominio (per esempio con o
+  senza la sottocartella giusta, o un dominio di prova). Scrivi al sito ufficiale per spostarla sul dominio vero.
+- *Licenze: manca l'estensione sodium.* Senza, le licenze non si controllano e il sito resta gratis: in cPanel accendi
+  **sodium** in "Seleziona versione PHP", scheda Estensioni.
 - *"Il server non ha né l'estensione curl né allow_url_fopen acceso".* Il sito non riesce a chiamare il sito ufficiale.
   Basta una delle due: in cPanel accendi l'estensione curl ("Seleziona versione PHP", scheda Estensioni) oppure, in
   MultiPHP INI Editor, `allow_url_fopen` su On. **Controlla il server** dice quale manca.

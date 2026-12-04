@@ -10819,3 +10819,139 @@ nel resoconto della consegna.
 - il rinvio di un evento cambiando la data dal pannello (provato scrivendo `inizio_prima` nel database);
 - i validatori di Google su Product con spedizione e resi, Course, Event con offerta e rinvio;
 - un hosting vero, Safari, Firefox, un lettore di schermo.
+
+## 70. Le licenze: blocchi a pagamento, licenze firmate, vendita con SumUp sul sito ufficiale (dalla 2.68.0)
+
+Decisione di Danilo del 4 dicembre 2026: plumeCMS resta gratis; alcuni blocchi in più si sbloccano per sito con un abbonamento
+mensile o annuale venduto su plumecms.it. Il testo della licenza è nuovo (`LICENSE` e `cms/LICENSE`, bozza da rivedere con un legale)
+e non è più la GPL. Questa versione fa il motore, la pagina Licenze del pannello e la vendita; i limiti dentro newsletter e CRM (e la
+loro grafica) li fa un'altra versione, che chiama `licenze_ha()` e `licenze_limite()`.
+
+### 70.1 La licenza
+
+Testo `PLUMELIC1.<JSON in base64url>.<firma Ed25519 in base64url>` (`LICENZE_PREFISSO`, `cms/includes/licenze.php:44`). Il JSON:
+`{v:1, id, dominio, blocchi[], commerciali_extra, emessa "AAAA-MM-GG hh:mm:ss", scade "AAAA-MM-GG", tolleranza_giorni:14[, stato:
+sospesa|revocata]}`. Blocchi (`LICENZE_BLOCCHI`, `:38`): `pubblico` (contatti oltre 1.000, test A/B, report avanzati), `automazioni`
+(oltre la prima), `squadra` (5 commerciali più `commerciali_extra`), `vendite`, `white_label`, `tutto` (i primi quattro, mai
+white_label: `LICENZE_TUTTO`, `:39`). Limiti gratuiti in `:46-49`.
+
+- `licenze_leggi()` (`:95`) controlla forma, lunghezza (8 KB, `:51`), firma con la chiave pubblica di `includes/licenze-pubblica.txt`
+  (`licenze_chiave_pubblica()`, `:55`), versione del formato, blocchi e stato conosciuti (un blocco inventato fa rifiutare tutta la
+  licenza), date. Gli errori sono frasi per l'amministratore.
+- `licenze_valuta()` (`:128`): `attiva`, `tolleranza` (dopo la scadenza, per `tolleranza_giorni`), `scaduta`, `revocata` (anche
+  `sospesa`: nessun blocco), `nessuna`. Una licenza per un altro dominio non vale (`licenze_stato()`, `:151`: calcolato una volta per
+  richiesta, non lancia mai). Il dominio è quello di `sito_url` senza `www.` né porta (`licenze_dominio_sito()`, `:79`).
+- `licenze_salva()` (`:208`) rifiuta una licenza con `emessa` più vecchia di `licenze_emessa_max`: niente replay di una licenza
+  vecchia ancora firmata (una sospensione o una revoca si emettono come licenza nuova). Impostazioni `licenza_firmata`,
+  `licenze_emessa_max`, `licenze_storia`.
+- Senza `sodium` (`licenze_sodium()`, `:68`) nessuna licenza vale e il sito resta gratis: lo dicono la pagina e Controlla il server
+  (`includes/controllo-server.php:60`).
+
+La chiave pubblica nel repository è un **segnaposto**: quella vera si copia dal pannello del sito ufficiale (Licenze vendute >
+Impostazioni, pulsante Copia) in `cms/includes/licenze-pubblica.txt` prima di costruire lo zip. Da fare una volta con Danilo, dopo
+aver acceso l'addon su plumecms.it: finché c'è il segnaposto i siti non accettano nessuna licenza.
+
+### 70.2 Il giro e la privacy
+
+`licenze_giro()` (`:347`), chiamata dal giro quotidiano (`includes/giro.php:140`), chiede al sito ufficiale solo se il sito ha una
+licenza, se l'amministratore ha premuto "Acquista o rinnova" da meno di 30 giorni (`licenze_attesa`, `LICENZE_ATTESA`) o da
+"Controlla adesso". Un sito gratis non manda niente. `licenze_chiedi()` (`:313`) fa un POST JSON a
+`<sito ufficiale>/api/licenze.php?azione=stato` (`licenze_post()`, `:271`, cURL con lo stream di riserva) con `installazione_id` (un
+numero casuale suo, `licenze_installazione()`, `:232`, diverso da quello del conteggio anonimo), dominio, versione, codice della
+licenza e `licenza_codice_modificato`. La risposta porta lo stato e, se c'è, la licenza firmata più recente, che si salva con le
+stesse regole dell'incolla. Se il sito ufficiale non risponde, la licenza salvata resta valida fino alla scadenza più la tolleranza.
+
+Il sito ufficiale è `licenze_sito_ufficiale()` (`:257`): `VERSIONE_SITO_UFFICIALE`, oppure `CMS_AGGIORNAMENTI_URL` per le prove (in
+http solo con `CMS_AGGIORNAMENTI_HTTP_PROVA`). `licenze_url_acquisto()` (`:263`) apre `/licenze/acquista/?dominio=...`.
+
+### 70.3 I file delle licenze riscritti a ogni aggiornamento
+
+`LICENZE_FILE` in `tools/cms-pacchetto.py:153-160`: `includes/licenze.php` e `includes/licenze-pubblica.txt`. Il pacchetto di
+aggiornamento li mette nella voce nuova `sempre_riscrivi` del manifest (`:263`) e il motore li riscrive anche se uguali
+(`includes/aggiornamenti.php:328-335`; `agg_scrivi_file(..., $sempre)` a `:810`; la riga del registro "File delle licenze riscritto
+(sempre)" a `:944`). `includes/impronte.json` li elenca nella chiave `licenze`: `licenze_codice_modificato()` (`:246`) li confronta e
+il sito lo manda al sito ufficiale, che lo scrive nel registro. Il costruttore rifiuta uno zip senza i due file o con l'addon della
+vendita (`tools/cms-pacchetto.py:296-298`). `tools/consegna.py` porta la voce nel pacchetto unico (`:56`, `:131`).
+
+**Trappola**: un motore fino alla 2.67.0 non conosce `sempre_riscrivi` e la salta (e salta i file uguali): la riscrittura forzata
+vale dal primo pacchetto applicato da un motore 2.68.0, cioè dall'aggiornamento alla 2.69.0 in poi. Il controllo dei file cambiati a
+mano vale subito.
+
+### 70.4 La pagina Licenze del pannello
+
+`cms/admin/licenze.php`, Impostazioni > Licenze, solo amministratore (voce in `admin/includes/admin-header.php`): stato con il segno
+(non solo il colore), sito, codice, scadenza, commerciali, blocchi attivi, avvisi (sodium, licenza di un altro dominio, scaduta, file
+cambiati), "Acquista o rinnova", "Controlla adesso", "Incolla una licenza", "Come funzionano le licenze".
+
+**Trappola**: "Acquista o rinnova" è un link GET (`licenze.php?acquista=<token CSRF>`, scheda nuova), non un form. Un form con
+`target=_blank` che rimanda a un altro sito non parte: la CSP del pannello ha `form-action 'self'` e il browser blocca il rimando del
+form. Il token si confronta con `hash_equals(csrf_token(), ...)` prima di scrivere `licenze_attesa`; senza token il link porta lo
+stesso alla pagina d'acquisto, senza segnare niente.
+
+### 70.5 Il sito ufficiale: l'addon `licenze-vendita`
+
+Sorgente in `sito-plumecms/addon/licenze-vendita/`, **mai nello zip del prodotto, nell'aggiornamento o negli zip di Hubble**: arriva
+con il pacchetto del sito di plumeCMS come `new/addon/licenze-vendita/` (`sito-plumecms/costruisci.py:1155-1162`). Fuori dal sito
+ufficiale la carta non compare in Impostazioni > Addon (`includes/addon.php:22`) e il modulo non si carica nelle richieste web
+(`includes/cms.php:224`). Il sito ufficiale si riconosce con `cms_sito_ufficiale_qui()` (`includes/cms.php:307`: host della richiesta
+o di `sito_url` uguale a plumecms.it o www.plumecms.it; `CMS_SITO_UFFICIALE_PROVA` per le prove). Lì il controllo dei file non segna
+l'addon come file estraneo (`includes/impronte.php:45`).
+
+- `modulo.php`: pagine del pannello (registro, licenza, impostazioni, pagamenti), voce "Licenze vendute" dopo Utenti, solo admin;
+  eventi `licenze_api` (da `cms/api/licenze.php`, che su ogni altro sito risponde 404) e `sito_percorso` per `/licenze/...`; rinnovi
+  da `cron_spesso` e `cron` (`lv_rinnovi_giro()`, idempotente).
+- `includes/lv.php`: tabelle `lv_licenze` (`:42`, una per dominio: stato, blocchi, periodo, rinnovo, token della carta,
+  fatturazione, storia), `lv_ordini` (`:83`), `lv_pagamenti` (`:104`, importi in centesimi interi). Chiavi Ed25519 generate al primo
+  uso (`lv_chiavi()`, `:180`), la segreta cifrata con `CMS_SEGRETO` (`lv_cifra()`, `:150`, impostazione `lv_chiave`): mai in chiaro,
+  mai nei log, mai nelle pagine. `lv_firma()` (`:199`); `lv_emetti()` (`:315`: ogni cambio di stato emette una licenza nuova con
+  `emessa` più recente); `lv_prezzo()` (`:243`: listino `lv_listino` in centesimi, con Tutto insieme via i quattro blocchi che
+  comprende, annuale = `mesi_annuale` mesi, 10 di partenza, IVA in aggiunta al 22% di partenza, commerciali in più solo con Squadra o
+  Tutto); `lv_rinnova()` (`:401`); `lv_rinnovi_giro()` (`:423`: promemoria 5 giorni prima, addebito con il token alla scadenza,
+  tentativi a 1, 3 e 7 giorni, poi tolleranza e scaduta; email al cliente e all'indirizzo degli avvisi).
+- `includes/sumup.php`: l'API di SumUp (`lv_sumup_req()`, `:52`; base `CMS_SUMUP_URL` per le prove, `:20`). Chiave API e merchant
+  code cifrati (impostazione `lv_sumup`).
+- `includes/ordini.php`: `lv_modulo_controlla()` (`:29`, dati di fatturazione e accettazioni), `lv_ordine_crea()` (`:60`: il prezzo
+  lo calcola il server, il browser non manda importi; 10 acquisti l'ora per impronta dell'IP, `LV_ORDINI_ORA`), `lv_ordine_conferma()`
+  (`:120`, con `GET_LOCK` e idempotente: rilegge il checkout da SumUp, controlla stato, importo e transazione, poi emette).
+- `includes/pagine.php`: `/licenze/acquista/`, `/licenze/condizioni/`, `/licenze/licenza/` (il testo di `LICENSE`), `/licenze/paga/<rif>/`
+  (l'unica pagina con la CSP allargata agli host di SumUp, `sicurezza_csp_pagina()` di `includes/sicurezza.php:753`: script-src,
+  connect-src e frame-src), il ritorno, riprova, i link firmati per cambiare la carta e annullare il rinnovo (`lv_link()` e
+  `lv_link_ok()`, `lv.php:351-359`, HMAC con scadenza). CSRF con un cookie suo (`lv_csrf()`, `:40`): le pagine pubbliche non hanno
+  sessione.
+- `includes/api.php`: `lv_api('stato')` (`:16`): solo POST JSON fino a 8 KB, 60 richieste l'ora per IP (`CMS_LV_API_LIMITE` per le
+  prove); aggiorna ultimo contatto, versione, installazione (un cambio di installazione si scrive nella storia, non blocca) e file
+  cambiati; risponde stato e licenza; a un dominio vecchio dopo uno spostamento risponde con una licenza di revoca firmata. Mai dati di
+  fatturazione nella risposta.
+
+Scelte fatte qui, da confermare con Danilo: IVA in aggiunta al 22%; prezzi di partenza (`LV_PREZZI`, `lv.php:32`) da cambiare in
+Impostazioni; tentativi a 1, 3 e 7 giorni; giorni di prova solo al primo acquisto di un dominio (0 di partenza); un dominio con una
+licenza attiva, rinnovo acceso e carta salvata non si ricompra (si usa il link per cambiare la carta); domini sospesi o revocati
+rifiutati alla cassa.
+
+### 70.6 SumUp: cosa va verificato con il conto vero
+
+La rete della sessione non raggiunge api.sumup.com: tutto è costruito dalla documentazione pubblica e provato con
+`prove/sumup-finto.php`. Con il conto vero di Danilo, prima di vendere:
+
+1. **La chiave API**: che una chiave segreta (o un token OAuth) con gli scope dei pagamenti e delle carte salvate funzioni con
+   `Authorization: Bearer` sulle chiamate elencate in `sumup.php:7-12`.
+2. **Il checkout con `purpose: SETUP_RECURRING_PAYMENT`**: che il widget `SumUpCard.mount({checkoutId})` (script
+   `https://gateway.sumup.com/gateway/ecom/card/v2/sdk.js`, `lv_sumup_widget()`) salvi la carta e che `GET /v0.1/checkouts/{id}`
+   riporti `payment_instrument.token`. Se con questo scopo SumUp verifica la carta senza addebitare l'importo, `lv_ordine_conferma()`
+   lo gestisce già: carta salvata ma niente incassato, allora addebita subito con il token.
+3. **Gli host della CSP** (`lv_sumup_origini()`, `sumup.php:30`): il widget può caricare altri host (3D Secure della banca, iframe di
+   SumUp). Aprire la pagina di pagamento con la console del browser e aggiungere solo gli host che la CSP blocca.
+4. **L'addebito con il token** (`PUT /v0.1/checkouts/{id}` con `payment_type: card`, `token`, `customer_id`): l'esito, il 3D Secure
+   chiesto dalla banca per un addebito senza cliente presente (in quel caso il rinnovo fallisce e parte il link per pagare a mano), il
+   formato degli errori.
+5. **Gli importi**: SumUp vuole euro con i decimali; il CMS tiene centesimi interi e confronta l'importo della transazione
+   arrotondato.
+6. Rimborsi e contestazioni: non li gestisce il CMS, si fanno dal pannello di SumUp.
+
+### 70.7 Prove
+
+`prove/prova-licenze-268.js` (il sito ufficiale con l'addon e il SumUp finto, un cliente in cartella; con lo zip di aggiornamento anche
+la riscrittura dei file delle licenze), `prove/licenze-cli.php`, `prove/sumup-finto.php`, gruppo 84 degli attacchi
+(`prove/attacchi-licenze-268.js`, da `tools/sicurezza-prova.js`: la parte del sito ufficiale gira solo con l'addon acceso e
+`CMS_SUMUP_URL`). **Mai firmare gli zip con una chiave di prova**: le prove firmano le licenze con la chiave del sito ufficiale di
+prova (`licenze-cli.php firma`) o con chiavi nuove (`chiave-nuova`, `firma-con`), e non toccano mai `PLUME_FIRMA_CHIAVE`.
