@@ -96,7 +96,7 @@ let br;
   // Un titolo in più dalla tavolozza: clic sul widget Titolo, entra sotto quello selezionato.
   await a.click('[data-pannello="widget"]');
   await a.locator('.ed-widget-voce[data-tipo=titolo]').click(); await a.waitForTimeout(800);
-  await a.click('#ed-pubblica');
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(a);
   await a.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent), null, { timeout: 15000 });
   ok('scrivo nel widget Testo, aggiungo un Titolo, Pubblica: «Pubblicata»', true);
   const strL = sqlC("SELECT struttura, struttura_bozza, testo FROM {p}corsi_lezioni WHERE slug = 'la-luce'")[0];
@@ -143,7 +143,7 @@ let br;
   await Promise.all([a.waitForNavigation(), a.click('#le-apri-editor')]);
   await telaPronta();
   ok('una lezione di prima con una tabella: entra intera in un widget HTML (il widget Testo la perderebbe)', await tela().locator('.ed-w-html table td', { hasText: 'ISO' }).count() === 1 && /Esci e scatta/.test(await tela().locator('.ed-w-html').innerText()));
-  await a.click('#ed-pubblica');
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(a);
   await a.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent), null, { timeout: 15000 });
   ok('il testo di prima resta salvato nella sua colonna (niente si perde)', /<table>/.test(sqlC("SELECT testo FROM {p}corsi_lezioni WHERE slug = 'il-primo-scatto'")[0].testo) && sqlC("SELECT video_url FROM {p}corsi_lezioni WHERE slug = 'il-primo-scatto'")[0].video_url === 'https://vimeo.com/76979871');
   // riordinare: con le frecce (la tastiera) e trascinando.

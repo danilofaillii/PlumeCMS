@@ -4208,6 +4208,15 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'pagine-pronte.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-263.js'))) {
     await require('../prove/attacchi-seo-263.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   } else console.log('--  2.63.0, velocità (pagine pronte, fogli leggeri, controllo): saltato (serve CMS_DIR con la 2.63.0)');
+  // === 80. (2.64.0) Versione C del controllo SEO: profilo pubblico dell'autore (senza gettone, dal redattore, HTML e script che escono
+  //          come testo anche nel JSON-LD, profili e foto con javascript:, data:, http://, indirizzo ripulito, già usato), /autore/ con
+  //          indirizzi strani; Tabella SEO: Unisci senza gettone, dal redattore, sulla home, tipi inventati, verso il cestino, Cambia
+  //          parola chiave con HTML e 4 byte; linguetta SEO dell'editor (seo_campi, importante) senza gettone, su un modello, intenzione
+  //          inventata, HTML nei dati per Google; scheda con intenzione e autore cattivi; l'interruttore delle regole delle 1000 parole
+  //          dal redattore e senza gettone. Le prove stanno in prove/attacchi-seo-264.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'autori.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-264.js'))) {
+    await require('../prove/attacchi-seo-264.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  } else console.log('--  2.64.0, versione C del controllo SEO (autori, data vera, concorrenza, linguetta SEO): saltato (serve CMS_DIR con la 2.64.0)');
 
   // === 78. (2.62.0) L'organizzazione della console Hubble: note, promemoria, etichette e finestra di manutenzione. Solo lato console (con
   //          l'addon hubble): senza gettone, gettone sbagliato, altra origine, senza accesso, cliente, altro tecnico, sito oltre il limite;

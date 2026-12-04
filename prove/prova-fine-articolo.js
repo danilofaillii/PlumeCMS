@@ -71,7 +71,7 @@ const foto = async (pg, nome, o = {}) => { if (FOTO) await pg.screenshot({ path:
   // 4. Pubblica dall'editor
   await p.goto(B + '/admin/editor.php?tipo=modelli&id=' + id, { waitUntil: 'networkidle' });
   await p.waitForFunction(() => { const f = document.querySelector('#ed-iframe'); return f && f.contentDocument && f.contentDocument.querySelector('.ed-sezione'); }, null, { timeout: 30000 });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicat/.test(document.querySelector('#ed-stato').textContent), null, { timeout: 20000 });
   for (const u of [ART1, ART2]) {
     const r = await riquadro(u);

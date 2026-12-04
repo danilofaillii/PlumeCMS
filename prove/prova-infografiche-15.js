@@ -240,7 +240,7 @@ async function contrasti(p, cornice = false) {
   await campo('Nome del gradino', 'Richieste di preventivo', 1);
   await campo('Quanti', 170, 1);
   ok('imbuto: voce cambiata e resa ricalcolata nella tela (170 su 1.200: 14%, 85 su 170: 50%)', await tela.locator('.ed-w-ig_imbuto .igs-largo').evaluate(s => { const t = [...s.querySelectorAll('text')].map(x => x.textContent); return t.includes('Richieste di preventivo') && t.includes('14%') && t.includes('50%'); }));
-  await adm.click('#ed-pubblica');
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(adm);
   await adm.waitForFunction(() => /Pubblicat/.test(document.querySelector('#ed-stato').textContent), null, { timeout: 20000 }).catch(() => {});
   ok('pubblicata dall\'editor', /Pubblicata/.test(await adm.locator('#ed-stato').innerText()), await adm.locator('#ed-stato').innerText());
   const vis2 = await nuova(await contesto(1280));

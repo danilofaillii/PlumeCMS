@@ -2,6 +2,36 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.64.0 (4 dicembre 2026) - Contenuti che meritano di salire: controllo del testo, data di modifica vera, autori, linguetta SEO
+
+Dal controllo SEO del sito (versione C: proposte 10, 12, 11, 7 e 24), con la decisione di Danilo del 3 dicembre sul controllo del testo.
+
+- **Controllo del testo per qualunque pagina** (scheda, editor, Tabella SEO): leggibilità con l'indice Gulpease (fatto per
+  l'italiano), parola chiave nel titolo e nell'apertura del testo, lunghezza confrontata con le altre pagine dello stesso sito
+  (niente soglia fissa di 1000 parole, niente densità da raggiungere), paragrafi troppo lunghi, intenzione di ricerca. In SEO e
+  AEO > Schema e AEO l'interruttore **"Usa le regole delle 1000 parole e dell'1,8%"** (spento di partenza): acceso, il controllo è
+  esattamente quello della 2.63.0 (stesse voci, stessi messaggi, stessi punteggi: provato su più di 400 contenuti).
+- **Intenzione di ricerca** nella scheda e nell'editor (informativa, commerciale, locale, navigazionale): il controllo consiglia la
+  forma del testo che serve a chi cerca.
+- **Data di modifica vera**: dateModified e lastmod della sitemap cambiano solo quando cambia la sostanza (titolo, testo, In breve,
+  domande frequenti). Un salvataggio senza cambi, robots, descrizione, header e footer, colori e margini dell'editor, un pacchetto
+  che riscrive le stesse parole non la toccano più. La spunta **"Aggiornamento importante"** (scheda e editor) mostra sotto il
+  titolo dell'articolo "Aggiornato il" con la data di oggi.
+- **Da aggiornare** nella Tabella SEO: contenuti fermi da più di 12 mesi, con un anno passato nel titolo, o (con Search Console
+  collegata) con i clic da Google in calo del 30% o più. I link esterni rotti arrivano con la versione D.
+- **Contenuti che si fanno concorrenza** nella Tabella SEO: stessa parola chiave o testo molto simile (impronta dei gruppi di tre
+  parole). Per ogni coppia **Tieni** (Unisci: l'altra va nel cestino e il suo indirizzo porta qui con un 301, solo
+  l'amministratore), **Cambia parola chiave** e il link per collegarle. Filtro **Mostra** con le tre viste.
+- **Autori**: in Utenti il **profilo pubblico dell'autore** (nome, foto, ruolo, chi è, di cosa si occupa, titoli, profili sul web).
+  Acceso, nasce la pagina `/autore/<nome>/` (ProfilePage con la persona, nella sitemap), e negli articoli scelti dalla scheda esce
+  "Scritto da" con il link, "Rivisto da", il riquadro dell'autore in fondo, author e reviewedBy nei dati per Google. Senza profili il
+  sito è quello di prima.
+- **Linguetta SEO nell'editor**, accanto a Widget e Navigatore: anteprima del risultato di Google al computer e al telefono, titolo e
+  descrizione per Google con i caratteri, parola chiave, intenzione, In breve, domande frequenti, il controllo con i link suggeriti
+  che si aggiorna mentre scrivi. Su **Pubblica**, se mancano titolo per Google, descrizione o immagine, la finestra **"Ti mancano N
+  cose"** con **Sistema adesso** e **Pubblica lo stesso**.
+- Manuale tecnico (capitolo 65), manuale d'uso (capitoli 23 e 24). Prove nuove `prove/prova-seo-264.js` con `prove/seo264-cli.php` e
+  `prove/seo264-classica-263.php` (il controllo della 2.63.0 per il confronto); gruppo 80 degli attacchi (`prove/attacchi-seo-264.js`).
 ## 2.63.0 (4 dicembre 2026) - Pagine pronte, fogli leggeri, caratteri dal sito, la velocità di ogni pagina
 
 Dal controllo SEO del sito (versione B: "sotto i 200 ms").

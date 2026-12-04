@@ -63,7 +63,7 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   ok("Presentazione: l'alone nella tela", await tela.locator('.ritratto.ed-fx-alone').count() === 1);
 
   // Pubblica e guarda il sito.
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(p);
   await p.waitForTimeout(2500);
   const s = await (await br.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   await s.goto(B + PERCORSO, { waitUntil: 'networkidle' });

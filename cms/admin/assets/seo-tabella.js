@@ -11,6 +11,7 @@
   var tb = tab.tBodies[0];
   var righe = Array.prototype.slice.call(tb.rows);
   var cerca = document.getElementById('st-cerca'), tipo = document.getElementById('st-tipo'), ordina = document.getElementById('st-ordina'), solo = document.getElementById('st-solo-problemi');
+  var mostra = document.getElementById('st-mostra'); // 2.64.0: da aggiornare, stessa parola chiave, testo molto simile
   var nessuno = document.getElementById('st-nessuno');
   var SEGNO = { verde: '✓', giallo: '!', rosso: '✗' }, PAROLA = { verde: 'a posto', giallo: 'da migliorare', rosso: 'da sistemare' };
 
@@ -66,9 +67,9 @@
   });
 
   function filtra() {
-    var q = (cerca.value || '').trim().toLowerCase(), t = tipo.value, sp = solo.checked, visibili = 0;
+    var q = (cerca.value || '').trim().toLowerCase(), t = tipo.value, sp = solo.checked, visibili = 0, m = mostra ? mostra.value : '';
     righe.forEach(function (r) {
-      var ok = (!q || r.getAttribute('data-cerca').indexOf(q) >= 0) && (!t || r.getAttribute('data-tipo') === t) && (!sp || +r.getAttribute('data-problemi') > 0);
+      var ok = (!q || r.getAttribute('data-cerca').indexOf(q) >= 0) && (!t || r.getAttribute('data-tipo') === t) && (!sp || +r.getAttribute('data-problemi') > 0) && (!m || r.getAttribute('data-' + m) === '1');
       r.hidden = !ok; if (ok) visibili++;
     });
     if (nessuno) nessuno.hidden = visibili > 0;
@@ -81,6 +82,6 @@
     });
     copia.forEach(function (r) { tb.appendChild(r); });
   }
-  [cerca, tipo, ordina, solo].forEach(function (el) { if (el) el.addEventListener(el.tagName === 'INPUT' && el.type === 'search' ? 'input' : 'change', filtra); });
+  [cerca, tipo, ordina, solo, mostra].forEach(function (el) { if (el) el.addEventListener(el.tagName === 'INPUT' && el.type === 'search' ? 'input' : 'change', filtra); });
   var form = document.getElementById('st-filtri'); if (form) form.addEventListener('submit', function (e) { e.preventDefault(); filtra(); });
 })();

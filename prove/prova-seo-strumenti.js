@@ -163,7 +163,7 @@ const entra = async (br, utente, password, vp = { width: 1280, height: 900 }) =>
   const testoTela = await fr.locator('.ed-widget.ed-w-testo').first().innerHTML();
   ok('nella tela il widget Testo ha il link in fondo (href al percorso, testo il titolo)', testoTela.includes('href="' + percorsoIns + '"') && testoTela.includes(titoloIns), testoTela.slice(-200));
   await p.click('#ed-dialogo-impostazioni [data-chiudi]');
-  await p.click('#ed-pubblica'); await p.waitForTimeout(1500);
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(p); await p.waitForTimeout(1500);
   const artHtml = await html(p, '/prova-seo-vaso/');
   ok('pubblicato: sul sito l\'articolo ha il link alla pagina suggerita', artHtml.includes('href="' + PERCORSO + percorsoIns + '"') && artHtml.includes('>' + titoloIns + '</a>'), (artHtml.match(/href="[^"]*prova-seo-[a-z]+\/"/g) || []).slice(0, 3));
   const sugCli = cli('suggeriti', 'articoli', art.id);

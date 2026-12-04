@@ -10212,3 +10212,178 @@ fogli leggeri spenti il sito esce identico al byte a quello della 2.61.0; con tu
 **Non provato**: Apache e Nginx veri con `fastcgi_finish_request` o LiteSpeed, opcache con `validate_timestamps` spento, un hosting vero con
 molte visite insieme, Google Fonts e PageSpeed Insights veri (rete chiusa: server finti), il widget Prenota e gli altri widget personali degli
 addon dentro una pagina (il segno c'è, la prova non accende gli addon), Safari e Firefox.
+
+## 65. Contenuti che meritano di salire: controllo del testo, data vera, da aggiornare, concorrenza, autori, linguetta SEO (dalla 2.64.0)
+
+Versione C del piano SEO (proposte 10, 12, 11, 7 e 24 del rapporto del 3 dicembre 2026). Tutto passa da due file nuovi,
+`includes/seo-contenuti.php` e `includes/autori.php`. Chi li chiama da un altro file controlla prima `function_exists` o `is_file`, così
+un aggiornamento applicato a metà non rompe niente.
+
+### 65.1 Colonne e tabella (`seo-contenuti.php:37-94`)
+
+- `seo_c_colonne()` (`:37`). Colonne di `articles` e `pages`:
+  - `modificato_il`: la data di modifica vera;
+  - `aggiornato_il`: "Aggiornato il", la data mostrata sul sito;
+  - `sostanza_hash`: sha1 di titolo, testo, In breve e domande frequenti;
+  - `sostanza_vista`: l'`updated_at` dell'ultimo controllo;
+  - `parole`, `impronta_testo` (MinHash) e `intenzione`.
+
+  Solo `articles` ha anche `autore_id` e `revisore_id`.
+- La tabella `<prefisso>autori` (`seo_c_tabella_autori()`, `:54`) ha una riga per utente, con `slug` unico.
+- `seo_c_installa()` (`:75`) aggiunge solo ciò che manca. Una sola lettura dell'impostazione `seo_contenuti_schema` quando è già tutto a
+  posto, e le viste degli articoli si rifanno (`sito_viste()`). La chiamano scheda, editor, Tabella SEO, cron e sitemap.
+
+### 65.2 Il controllo del testo e l'interruttore (proposta 10)
+
+- `seo_analisi()` (`seo.php:1253`) è ora uno smistatore:
+  - con l'interruttore acceso, o senza `seo-contenuti.php`, chiama `seo_analisi_classica()` (`seo.php:1264`), che è il corpo della
+    2.63.0 senza una riga cambiata;
+  - altrimenti chiama `seo_analisi_moderna()` (`seo-contenuti.php:345`).
+- L'interruttore: chiave `aeo.regole_classiche` in `seo_config`, predefinito 0 (`seo.php:149`), letto da `seo_regole_classiche()`
+  (`seo-contenuti.php:270`). Si cambia in SEO e AEO > Schema e AEO, riquadro `#controllo-testo` (`admin/seo.php:177-179` e `:626`),
+  con l'etichetta "Usa le regole delle 1000 parole e dell'1,8%".
+- Le voci del controllo moderno, con la stessa forma di prima (`chiave`, `stato`, `testo`, `peso`, punteggio e `regole: moderne`):
+  - parola chiave nel titolo per Google e nell'apertura (le prime 100 parole);
+  - parola chiave nella descrizione, nell'indirizzo e in un sottotitolo (questi tre sono solo consigli);
+  - parola chiave troppo ripetuta, oltre il 3,5%: un avviso, non una densità da raggiungere;
+  - sinonimi;
+  - lunghezze del titolo e della descrizione;
+  - immagine e alt;
+  - link interni con i suggeriti; link alle fonti solo se nel testo ci sono numeri o studi;
+  - lunghezza confrontata con la mediana del sito (`seo_c_mediana_parole()`, `:296`): ok da 0,6 volte, attenzione da 0,3. Con meno di
+    tre contenuti da confrontare: ok da 150 parole;
+  - leggibilità Gulpease (`seo_gulpease()`, `:278`): da 60 ok, da 40 attenzione, sotto "no"; sotto 20 parole non si misura;
+  - paragrafi oltre 150 parole;
+  - intenzione di ricerca (`SEO_C_INTENZIONI`, `:25`; consigli in `seo_c_intenzione_consiglio()`, `:318`);
+  - primo paragrafo, In breve, domande frequenti.
+
+  Nessuna soglia di 1000 parole, nessuna densità obbligatoria, niente trattini lunghi.
+- L'intenzione si sceglie nella tendina della scheda (`#sc-intenzione`, `admin/contenuto.php:212`) e nella linguetta SEO dell'editor. Si
+  salva in `contenuti_dopo_salva_c()` (`contenuti.php:396`) solo se il valore è fra quelli ammessi.
+- Prova di equivalenza: `prove/seo264-classica-263.php` è la `seo_analisi()` della 2.63.0 copiata e rinominata `seo_analisi_263`. Il
+  comando `equivalenza` di `prove/seo264-cli.php` confronta, su ogni contenuto del sito, l'uscita con l'interruttore acceso e quella
+  della 2.63.0: voci, messaggi e punteggi. Risultato: 406 contenuti su 406 uguali.
+
+### 65.3 La data di modifica vera (proposta 12)
+
+**La regola.** La data che va ai motori (dateModified nel JSON-LD, lastmod nella sitemap) cambia solo quando cambia la sostanza: titolo,
+testo (per i contenuti fatti con l'editor, i testi dei widget senza stili: `seo_c_testo_struttura()`, `:110`), In breve o domande
+frequenti. Non la cambiano:
+- robots, descrizione, titolo per Google, immagine, categoria, autore;
+- un colore o un margine;
+- un pacchetto che riscrive le stesse parole;
+- pubblicare la stessa struttura.
+
+"Aggiornato il" sotto il titolo compare solo con la spunta "Aggiornamento importante" e solo se cade in un giorno dopo l'uscita.
+
+Come funziona:
+- L'impronta della sostanza è `seo_c_sostanza()` (`:140`) su `seo_c_corpo()` (`:130`, che carica `seo.php` se manca, così l'impronta è la
+  stessa da ogni strada).
+- `seo_c_sostanza_controlla($tab, $id, $max)` (`:187`) rilegge le righe con `updated_at` più nuovo di `sostanza_vista` (o la riga $id) e
+  scrive impronta, parole e MinHash con `updated_at = updated_at`, così la data di MySQL non si sposta. `modificato_il` si sposta solo se
+  l'impronta era già registrata ed è diversa. La prima volta che una riga viene vista si registra l'impronta e la data non cambia: sui
+  siti aggiornati le date restano quelle di prima.
+- Chi la chiama:
+  - prima e dopo ogni salvataggio della scheda (`contenuti.php:360-385`, `seo_c_prima_del_salvataggio()` `:223`,
+    `seo_c_dopo_il_salvataggio()` `:236`);
+  - prima e dopo ogni salvataggio dell'editor (`admin/editor-api.php:110`);
+  - il cron, fino a 2000 righe per tipo (`cron.php:90`);
+  - la sitemap, prima di dare le date (`seo.php:910`).
+
+  Così entrano anche i cambi fatti da pacchetti, AI collegate e salvataggio rapido.
+- `seo_c_modificato()` (`:251`) dà la data ai motori: `modificato_il`, mai prima dell'uscita. La usano `sito-dati.php:103-137` (campo
+  `modificato` dei contenuti, da cui dateModified e lastmod).
+- `seo_c_aggiornamento_importante()` (`:242`) scrive `aggiornato_il` e `modificato_il` a adesso. Si chiama dalla spunta
+  `#sc-aggiornamento` della scheda (`admin/contenuto.php:285`) e dall'azione `importante` dell'editor (`editor-api.php:257`).
+  `seo_c_aggiornato_visibile()` (`:259`) decide se mostrarla; la usa `vista_articolo_testa()` (`sito/viste.php:244`).
+- Limite noto: il controllo del cron non svuota le pagine pronte (capitolo 64.1). Una pagina già pronta può tenere la dateModified di
+  prima fino alla sua età massima. Dal pannello lo svuotamento è automatico.
+
+### 65.4 Da aggiornare e contenuti in concorrenza (proposte 12 e 11)
+
+- `seo_c_da_aggiornare()` (`:533`), con i motivi in parole:
+  - più di `SEO_C_MESI_VECCHIO` (12) mesi senza una modifica vera;
+  - un anno passato nel titolo;
+  - con Search Console collegata, clic in calo del `SEO_C_CALO` (30) per cento o più fra i due periodi di 28 giorni
+    (`seo_c_gsc_clic()`, `:507`, in memoria per un giorno). Solo da 10 clic in su.
+- `seo_c_concorrenza()` (`:563`), fino a 60 coppie per tipo:
+  - **stessa parola chiave**: uguale dopo `seo_norm()`, quindi senza differenze di maiuscole e accenti;
+  - **testo molto simile**: MinHash di 48 numeri (`SEO_C_MINHASH`) su gruppi di 3 parole (`seo_c_impronta()`, `:155`), 12 bande da 4 per
+    trovare i candidati senza confrontare tutto con tutto, somiglianza stimata da 0,5 (`SEO_C_SIMILE`, `seo_c_somiglianza()`, `:174`).
+- Tabella SEO (`admin/seo-tabella.php:23-160`, `seo-tabella.js`):
+  - i numeri `#st-n-aggiorna` e `#st-n-conc`;
+  - il filtro `#st-mostra` con Da aggiornare, Stessa parola chiave, Testo molto simile;
+  - i motivi sotto ogni riga (`.st-motivo`);
+  - la sezione `#st-concorrenza`, dove ogni coppia ha:
+    - **Unisci**, solo amministratore: `seo_c_unisci()` (`:601`), con cestino e redirect 301; mai la home, il contenuto che resta
+      deve essere pubblicato;
+    - **Cambia parola chiave**: `seo_c_parola_salva()` (`:616`);
+    - il link Collega.
+
+  Tutte le azioni sono POST con il gettone.
+
+### 65.5 Gli autori (proposta 7, `includes/autori.php`)
+
+- Utenti > Modifica, riquadro `#profilo-autore` (`admin/utenti.php:36` azione `profilo`, `:132` riquadro). Campi:
+  - spunta "Pagina pubblica";
+  - nome e indirizzo (dal nome se vuoto);
+  - ruolo, foto dai Media, biografia;
+  - competenze (`knowsAbout`), credenziali (`hasCredential`) e profili sul web (solo `https://`, `sameAs` e `rel="me"`).
+
+  `autori_salva()` (`:66`) toglie l'HTML, rifiuta i link che non cominciano con https:// e i caratteri a 4 byte. Cancellare l'utente
+  cancella anche il profilo.
+- Scheda dell'articolo: le tendine "Profilo dell'autore" e "Rivisto da" (`admin/contenuto.php:276`). Mostrano solo i profili accesi
+  (`autori_scelte()`, `:100`). Il revisore non può essere l'autore (`autori_articolo_salva()`, `:108`).
+- Sul sito, con un profilo acceso:
+  - "Scritto da" con il link e "Rivisto da" (`autori_meta_html()`, `:137`);
+  - il riquadro in fondo all'articolo, dentro `<article>` (`autori_box_html()`, `:146`, `sito/viste.php:334`, `sito/index.php:402`);
+  - la pagina `/autore/<nome>/` (`sito/index.php:303`, `autori_pagina()` `:167`). Senza la barra finale c'è un 301; un profilo spento o
+    sconosciuto dà 404. La pagina ha ProfilePage con `mainEntity` la Person, gli articoli dell'autore e le briciole.
+- JSON-LD (`sito-seo.php:194`):
+  - `author` dell'articolo diventa la Person dell'autore (`autori_jsonld()`, `:125`), senza campi vuoti;
+  - la pagina ha `reviewedBy` se c'è il revisore.
+- La sitemap ha le pagine degli autori accesi con almeno un articolo (`seo.php:932`). Il robots per tipo è `autore`.
+- Senza un profilo acceso il sito esce come prima: autore predefinito, nessun riquadro.
+
+### 65.6 La linguetta SEO dell'editor (proposta 24)
+
+- `admin/editor.php:119` (dati `seoPannello`, solo articoli e pagine), `:224` (pannello `#ed-pannello-seo`), `:284` (finestra
+  `#ed-dialogo-mancano`). Logica in `editor.js:1277` e seguenti; stile `.ed-pseo-*` in `editor.css`.
+- Contenuto del pannello:
+  - l'anteprima del risultato di Google, da computer e da telefono (`editor_seo_anteprima()`, `editor-api.php:52`): titolo come lo
+    scrive il sito, indirizzo in briciole, descrizione;
+  - titolo e descrizione per Google, con contatori;
+  - parola chiave, intenzione, In breve, domande frequenti (una per riga, "Domanda? Risposta");
+  - il controllo con i link suggeriti;
+  - "Segna come aggiornamento importante".
+- Azioni di `editor-api.php`:
+  - `seo` (`:231`) ricontrolla e risponde con `anteprima` e `mancano`;
+  - `seo_campi` (`:238`) salva, solo le colonne che esistono;
+  - `importante` (`:257`).
+- Pubblica (`editor.js:1183`): se mancano titolo per Google (da 15 a 70 caratteri), descrizione o immagine (`editor_seo_mancano()`,
+  `editor-api.php:66`), si apre "Ti manca 1 cosa / Ti mancano N cose" con due pulsanti:
+  - "Sistema adesso" porta sul campo nella linguetta;
+  - "Pubblica lo stesso".
+
+  Se non manca niente compare la conferma di sempre.
+
+### 65.7 Prove
+
+| Prova | Esito |
+|---|---|
+| `prove/prova-seo-264.js` (con `seo264-cli.php`, `seo264-classica-263.php`; sito servito con `PHP_CLI_SERVER_WORKERS=4`) | 92 su 92 sul sito di sviluppo col kit Attività (equivalenza 406 su 406) |
+| attacchi, gruppo 80 (`prove/attacchi-seo-264.js`) | 44 su 44 sul sito di sviluppo |
+
+Le prove che premono Pubblica nell'editor su un articolo o una pagina passano da `prove/pubblica-editor.js`: se si apre "Ti mancano N
+cose" sceglie "Pubblica lo stesso" (senza, `prova-install.js` si fermava con la pagina in bozza). Lo usano anche
+`tools/manuale-uso-schermate.js` e tredici prove.
+
+La batteria sullo zip (radice, cartella, sito 2.63.0 aggiornato, aggiornamento con le foto, pacchetto unico, attacchi interi) è nel
+resoconto della consegna.
+
+**Non provato**:
+- Search Console vera (i clic in calo sono provati con dati finti);
+- validatori di Google su ProfilePage, Person e reviewedBy;
+- Safari, Firefox, un lettore di schermo sulla linguetta SEO;
+- un hosting vero;
+- Gulpease su testi scritti da persone (provato su testi di prova).

@@ -326,6 +326,7 @@
   function apriPannello(nome) {
     $$('.ed-schede-pannello button').forEach(function (b) { var si = b.dataset.pannello === nome; b.classList.toggle('attivo', si); b.setAttribute('aria-selected', si ? 'true' : 'false'); b.tabIndex = si ? 0 : -1; });
     $$('.ed-pannello-vista').forEach(function (v) { v.hidden = v.id !== 'ed-pannello-' + nome; });
+    if (nome === 'seo') pseoApri(); // 2.64.0
   }
   $$('.ed-schede-pannello button').forEach(function (b) { b.addEventListener('click', function () { apriPannello(b.dataset.pannello); }); });
   // 2.5.x: le frecce da tastiera fra le schede (il modello delle schede ARIA): la scheda raggiunta si apre subito.
@@ -1177,9 +1178,11 @@
   });
 
   // ------------------------------------------------------------ salvataggio
-  function salva(pubblica) {
+  function salva(pubblica, giaChiesto) {
     if (salvando) return Promise.resolve();
-    if (pubblica && !confirm('Pubblicare questa versione? Chi visita il sito la vede subito.')) return Promise.resolve();
+    // 2.64.0 (proposta 24): prima di pubblicare un articolo o una pagina, "Ti mancano N cose" (titolo, descrizione, immagine).
+    if (pubblica && !giaChiesto && D.seoPannello) return pseoPrimaDiPubblicare();
+    if (pubblica && !giaChiesto && !confirm('Pubblicare questa versione? Chi visita il sito la vede subito.')) return Promise.resolve();
     salvando = true;
     var istantanea = JSON.stringify(albero);
     stato(pubblica ? 'Pubblico…' : 'Salvo…');
@@ -1265,10 +1268,127 @@
       D.titolo = campi.titolo; D.slug = j.slug; D.percorso = j.percorso; D.stato = campi.stato;
       if (fImp.header_id) { D.headerId = Number(campi.header_id); D.footerId = Number(campi.footer_id); disegna(); }
       D.seo = { titolo: campi.seo_titolo, descrizione: campi.seo_descrizione, robots: campi.robots };
+      if (pseoAperta) { pseoCampo('seo-titolo').value = campi.seo_titolo; pseoCampo('seo-descrizione').value = campi.seo_descrizione; pseoConta(); } // 2.64.0
       $('#ed-titolo-pagina').textContent = D.titolo; if (!D.modello) $('#ed-percorso').textContent = D.percorso; if (!D.contenitore) $('#ed-vedi').href = D.percorso + (D.pubblicato === false ? '?preview=1' : '');
       dImp.close();
     }).catch(function (er) { var p = $('#ed-impostazioni-errore'); p.textContent = er.message; p.hidden = false; });
   });
+
+  // ------------------------------------------------------------ linguetta SEO (2.64.0, proposta 24)
+  // Anteprima del risultato di Google (computer e telefono), dati per Google, parola chiave, In breve, domande frequenti,
+  // intenzione di ricerca; il controllo e i link suggeriti si aggiornano mentre si scrive (editor-api.php, azione seo).
+  var PS = D.seoPannello || null, pseoAperta = false, pseoTimer = null;
+  var pseoCampo = function (n) { return document.getElementById('ed-pseo-' + n); };
+  function pseoValori() {
+    return {
+      seo_titolo: pseoAperta ? pseoCampo('seo-titolo').value : D.seo.titolo,
+      seo_descrizione: pseoAperta ? pseoCampo('seo-descrizione').value : D.seo.descrizione,
+      keyword: pseoAperta ? pseoCampo('keyword').value : PS.keyword,
+      tldr: pseoAperta ? pseoCampo('tldr').value : PS.tldr,
+      faq_testo: pseoAperta ? pseoCampo('faq').value : PS.faq,
+      intenzione: pseoAperta && pseoCampo('intenzione') ? pseoCampo('intenzione').value : PS.intenzione
+    };
+  }
+  function pseoRichiesta() {
+    var v = pseoValori();
+    return { albero: JSON.stringify(albero), titolo: D.titolo, slug: D.slug, seo_titolo: v.seo_titolo, seo_descrizione: v.seo_descrizione, keyword: v.keyword, tldr: v.tldr, faq_testo: v.faq_testo, intenzione: v.intenzione };
+  }
+  function pseoConta() {
+    var t = pseoCampo('seo-titolo'), d = pseoCampo('seo-descrizione');
+    var nd = d.value.trim().length;
+    pseoCampo('conta-desc').textContent = nd + ' caratteri (da 70 a 160)' + (nd === 0 ? ': vuota, Google sceglie da solo un pezzo del testo' : nd > 160 ? ': troppo lunga, Google la taglia' : '');
+    pseoCampo('conta-titolo').textContent = t.value.trim() === '' ? 'Vuoto: si usa il titolo della pagina.' : t.value.trim().length + ' caratteri (da 30 a 60)';
+    var desc = d.value.trim() || '';
+    pseoCampo('desc').textContent = desc !== '' ? (desc.length > 160 ? desc.slice(0, 157) + '...' : desc) : 'Senza descrizione: Google mostra un pezzo del testo della pagina.';
+  }
+  function pseoAnteprima(a) {
+    if (!a) return;
+    pseoCampo('sito').textContent = a.briciole || a.sito || '';
+    var t = a.titolo || '';
+    var mis = $('#ed-pseo-google').getAttribute('data-misura') === 'telefono' ? 75 : 60;
+    pseoCampo('titolo').textContent = t.length > mis ? t.slice(0, mis - 3) + '...' : t;
+    pseoCampo('titolo').title = t;
+  }
+  function pseoControlla(subito) {
+    clearTimeout(pseoTimer);
+    pseoTimer = setTimeout(function () {
+      var box = pseoCampo('controllo');
+      api('seo', pseoRichiesta()).then(function (j) { box.innerHTML = j.html || ''; pseoAnteprima(j.anteprima); pseoUltima = j.anteprima; })
+        .catch(function (e) { box.innerHTML = '<p class="ed-errore">' + escapeHtml(e.message) + '</p>'; });
+    }, subito ? 0 : 450);
+  }
+  var pseoUltima = null;
+  function pseoApri() {
+    if (!PS) return;
+    if (!pseoAperta) {
+      pseoCampo('seo-titolo').value = D.seo.titolo || ''; pseoCampo('seo-descrizione').value = D.seo.descrizione || PS.descrizione || '';
+      pseoCampo('keyword').value = PS.keyword || ''; pseoCampo('tldr').value = PS.tldr || ''; pseoCampo('faq').value = PS.faq || '';
+      if (pseoCampo('intenzione')) pseoCampo('intenzione').value = PS.intenzione || '';
+      pseoAperta = true;
+    }
+    pseoConta();
+    pseoControlla(true);
+  }
+  if (PS) {
+    ['seo-titolo', 'seo-descrizione', 'keyword', 'tldr', 'faq', 'intenzione'].forEach(function (n) {
+      var c = pseoCampo(n); if (!c) return;
+      c.addEventListener(c.tagName === 'SELECT' ? 'change' : 'input', function () { pseoConta(); pseoControlla(); pseoCampo('esito').textContent = 'Modifiche da salvare'; });
+    });
+    $$('[data-pseo-misura]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $('#ed-pseo-google').setAttribute('data-misura', b.getAttribute('data-pseo-misura'));
+        $$('[data-pseo-misura]').forEach(function (x) { var si = x === b; x.classList.toggle('attivo', si); x.setAttribute('aria-pressed', si ? 'true' : 'false'); });
+        pseoAnteprima(pseoUltima);
+      });
+    });
+    pseoCampo('salva').addEventListener('click', function () {
+      var v = pseoValori(), b = pseoCampo('salva');
+      b.disabled = true; pseoCampo('esito').textContent = 'Salvo...';
+      api('seo_campi', v).then(function (j) {
+        D.seo.titolo = j.seo.titolo; D.seo.descrizione = j.seo.descrizione;
+        PS.keyword = v.keyword; PS.tldr = v.tldr; PS.faq = v.faq_testo; PS.intenzione = v.intenzione;
+        pseoCampo('esito').textContent = 'Salvato';
+      }).catch(function (e) { pseoCampo('esito').textContent = 'Non salvato: ' + e.message; }).then(function () { b.disabled = false; });
+    });
+    var bImp = pseoCampo('importante');
+    if (bImp) bImp.addEventListener('click', function () {
+      if (!confirm('Segnare questa modifica come aggiornamento importante? Sul sito esce "Aggiornato il" con la data di oggi e Google vede la data nuova. Usalo solo se hai cambiato davvero il contenuto.')) return;
+      bImp.disabled = true;
+      api('importante', {}).then(function (j) { pseoCampo('aggiornato').textContent = 'Fatto: aggiornato il ' + j.quando + '.'; })
+        .catch(function (e) { pseoCampo('aggiornato').textContent = e.message; }).then(function () { bImp.disabled = false; });
+    });
+    pseoCampo('controllo').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-copia-link]');
+      if (!b) return;
+      e.preventDefault();
+      copiaNegliAppunti(b.getAttribute('data-copia-link')).then(function () { var t = b.textContent; b.textContent = 'Copiato'; setTimeout(function () { b.textContent = t; }, 1800); }).catch(function () {});
+    });
+  }
+  // "Ti mancano N cose": la finestra con Pubblica lo stesso e Sistema adesso. Se manca niente, la conferma di sempre.
+  var dMancano = $('#ed-dialogo-mancano'), mancanoPrimo = '';
+  function pseoPrimaDiPubblicare() {
+    stato('Controllo prima di pubblicare…');
+    return api('seo', pseoRichiesta()).then(function (j) {
+      var m = j.mancano || {}, chiavi = Object.keys(m);
+      aggiornaStato();
+      if (!chiavi.length || !dMancano) { if (confirm('Pubblicare questa versione? Chi visita il sito la vede subito.')) return salva(true, true); return; }
+      $('#ed-mancano-titolo').textContent = chiavi.length === 1 ? 'Ti manca 1 cosa' : 'Ti mancano ' + chiavi.length + ' cose';
+      var ul = $('#ed-mancano-elenco'); ul.innerHTML = '';
+      chiavi.forEach(function (k) { var li = document.createElement('li'); li.textContent = m[k].charAt(0).toUpperCase() + m[k].slice(1); li.setAttribute('data-manca', k); ul.appendChild(li); });
+      mancanoPrimo = chiavi[0];
+      dMancano.showModal();
+    }).catch(function () { aggiornaStato(); if (confirm('Pubblicare questa versione? Chi visita il sito la vede subito.')) return salva(true, true); });
+  }
+  if (dMancano) {
+    $('#ed-mancano-pubblica').addEventListener('click', function () { dMancano.close(); salva(true, true); });
+    $('#ed-mancano-sistema').addEventListener('click', function () {
+      dMancano.close();
+      apriPannello('seo');
+      var f = mancanoPrimo === 'descrizione' ? pseoCampo('seo-descrizione') : mancanoPrimo === 'titolo' ? pseoCampo('seo-titolo') : null;
+      if (f) f.focus();
+      else { pseoCampo('esito').textContent = 'Aggiungi un\'immagine nella pagina (widget Immagine o la foto dell\'Apertura), o l\'immagine in evidenza nella scheda del contenuto.'; }
+    });
+  }
 
   // ------------------------------------------------------------ revisioni (versioni: pannello laterale, stessa tabella della pagina Versioni)
   var pRev = $('#ed-revisioni');

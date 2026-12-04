@@ -225,7 +225,7 @@ const contrasto = (p, el) => p.evaluate((el) => {
     for (let i = 0; i < 8; i++) { await p2.locator('.ed-voce').last().locator('[data-az=elimina]').click(); await p.waitForTimeout(100); }
     await p.waitForTimeout(800);
     if (SCH) { await p.screenshot({ path: `${SCH}/08-scorri-editor.jpg`, type: 'jpeg', quality: 55 }); }
-    await p.click('#ed-pubblica'); await p.waitForTimeout(1800);
+    await require(require('path').join(__dirname, 'pubblica-editor.js'))(p); await p.waitForTimeout(1800);
     ok('editor: Pubblica', /Pubblicata/.test(await p.locator('#ed-stato').innerText()), await p.locator('#ed-stato').innerText());
     const s = await p.context().newPage();
     await s.setViewportSize({ width: 1280, height: 820 });

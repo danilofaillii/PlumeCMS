@@ -22,6 +22,8 @@ require_once dirname(__DIR__) . '/includes/newsletter.php';
 if (is_file(dirname(__DIR__) . '/includes/media-dati.php')) require_once dirname(__DIR__) . '/includes/media-dati.php';
 // 2.63.0: i fogli leggeri (includes/sito-css.php, Impostazioni > Velocità): solo il CSS che la pagina usa.
 if (is_file(dirname(__DIR__) . '/includes/sito-css.php')) require_once dirname(__DIR__) . '/includes/sito-css.php';
+// 2.64.0: gli autori veri (Scritto da, riquadro in fondo agli articoli, pagina /autore/<nome>/, Person nel JSON-LD).
+if (is_file(dirname(__DIR__) . '/includes/autori.php')) require_once dirname(__DIR__) . '/includes/autori.php';
 const NEWSLETTER_PREFERENZE_SITO = '/newsletter-preferenze/'; // 2.11.0, come NEWSLETTER_PREFERENZE di includes/newsletter-campagne.php
 const NEWSLETTER_WEB_SITO = '/newsletter-web/';
 
@@ -298,6 +300,21 @@ try {
         sito_non_trovato();
     }
 
+    // 2.64.0: la pagina dell'autore (/autore/<nome>/, includes/autori.php), solo per un profilo acceso. Senza la barra finale 301.
+    if (preg_match('~^/autore/([a-z0-9-]{1,100})(/?)$~', $percorso, $mau) && is_file(dirname(__DIR__) . '/includes/autori.php')) {
+        require_once dirname(__DIR__) . '/includes/autori.php';
+        if (function_exists('autori_per_slug') && ($aut = autori_per_slug($mau[1]))) {
+            if ($mau[2] === '') sito_vai(autori_url($aut));
+            [$corpoA, $nodiA] = autori_pagina($aut);
+            $descA = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$aut['bio'])), 0, 160);
+            $urlA = SITO_URL . autori_url($aut);
+            $GLOBALS['sito_percorso'] = autori_url($aut); $GLOBALS['sito_genere'] = 'altro';
+            $metaA = ['titolo' => seo_titolo((string)$aut['nome'], 'altro'), 'descrizione' => $descA, 'robots' => seo_robots_tipo('autore', 'index'), 'canonical' => $urlA];
+            $metaA['og'] = ['og:type' => 'profile'] + sito_og_elenco($metaA, autori_foto_assoluta((string)$aut['foto']));
+            sito_html(200, $metaA, $corpoA, sito_jsonld_script(array_merge($nodiA, [sito_jsonld_briciole([['Home', '/'], [(string)$aut['nome'], autori_url($aut)]])])));
+        }
+    }
+
     // Pagina di ringraziamento dei form costruiti dal pannello.
     if ($percorso === '/grazie/' && !empty($_GET['f'])) {
         require_once dirname(__DIR__) . '/includes/form.php';
@@ -382,6 +399,8 @@ try {
                     } else {
                         $corpo = vista_articolo($c);
                     }
+                    // 2.64.0: il riquadro dell'autore, se l'articolo ha un autore con il profilo pubblico acceso.
+                    if (function_exists('vista_autore_articolo')) $corpo = vista_autore_articolo($corpo, $c);
                     // 1.6.0: il riquadro "Aggiungi sempre alla fine", se è acceso.
                     [$corpo, $cssFine] = vista_fine_articolo($corpo);
                     $testa .= $cssFine;

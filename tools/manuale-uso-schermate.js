@@ -403,7 +403,7 @@ capitoli['09'] = async () => {
   await foto('09-telefono', { clip: { x: 0, y: 0, width: 1200, height: 800 }, segni: [{ sel: '.ed-misure button[data-misura="m"]', n: 10 }] });
   await p.click('.ed-misure button[data-misura="d"]'); await dorme(600);
   // Pubblica
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
   await foto('09-pubblicata', { clip: { x: 500, y: 0, width: 700, height: 54 }, segni: [{ sel: '#ed-stato', n: 11 }] });
   await p.goto(B + '/lavora-con-noi/', { waitUntil: 'networkidle' });
@@ -448,7 +448,7 @@ capitoli['10'] = async () => {
   await p.locator('.ed-sezione-voce:visible').first().click(); await dorme(1200);
   await tela().locator('#ed-pagina .ed-sezione').last().scrollIntoViewIfNeeded(); await dorme(500);
   await foto('10-inserita', { clip: { x: 0, y: 0, width: 1200, height: 800 } });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
 };
 
@@ -560,7 +560,7 @@ capitoli['15f'] = async () => {
   await voce(0, { Testo: 'Prenota una visita', Link: '/contatti/' });
   await dorme(800);
   await foto('15f-editor', { clip: { x: 0, y: 0, width: 1200, height: 700 }, segni: [{ sel: '#ed-controlli .ed-voce-corpo', n: 5 }, { sel: '#ed-pubblica', n: 6 }] });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
   // Indietro: la pagina del riquadro dice Acceso
   await Promise.all([p.waitForNavigation(), p.click('a.ed-indietro')]);
@@ -640,7 +640,7 @@ capitoli['17'] = async () => {
   const val = await q.locator('option', { hasText: 'Candidature' }).getAttribute('value');
   await q.locator('select').selectOption(val); await dorme(1500);
   await foto('17-widget', { clip: { x: 0, y: 0, width: 1200, height: 700 }, segni: [{ sel: '#ed-controlli .ed-controllo select', n: 6 }] });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
   // Una persona compila il form
   const v = await ctx.newPage();
@@ -1340,7 +1340,7 @@ capitoli['23z'] = async () => {
   await foto('23-zone-elenco', { sel: '#zn-elenco', segni: [{ sel: '#zn-tabella tbody tr:nth-child(2) a[href*="editor.php"]', n: 6, lato: 'destra' }] });
   const idZona = await p.locator('#zn-tabella tbody tr:nth-child(2) a[href*="editor.php"]').getAttribute('href');
   await apriEditor(idZona);
-  await p.click('#ed-pubblica'); await dorme(2500); // la conferma e l'avviso li accetta pnConferme: resta il messaggio nello stato
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p); await dorme(2500); // la conferma e l'avviso li accetta pnConferme: resta il messaggio nello stato
   if (!/riquadri da scrivere/.test(await p.locator('#ed-stato').innerText())) throw new Error('23z: Pubblica non è stato rifiutato: ' + await p.locator('#ed-stato').innerText());
   await foto('23-zone-editor', { clip: { x: 0, y: 0, width: 1200, height: 800 }, segni: [{ sel: '#ed-pubblica', n: 7 }, { sel: '#ed-stato', n: 8, lato: 'destra' }] });
 };
@@ -1414,6 +1414,36 @@ capitoli['23v'] = async () => {
   await Promise.all([p.waitForNavigation({ timeout: 90000 }), p.click('#vel-controlla')]);
   if (!/Controllo fatto/.test(await flash())) throw new Error('23v: il controllo non è partito: ' + await flash());
   await foto('23-seo-velocita', { clip: { x: 240, y: 56, width: 960, height: 1000 }, segni: [{ sel: '#vel-controlla', n: 1 }, { sel: '#vel-ttfb', n: 2 }, { sel: '#vel-tabella thead', n: 3 }, { sel: '#google h3', n: 4 }] });
+};
+
+// 2.64.0: la linguetta SEO dell'editor, le coppie che si fanno concorrenza nella Tabella SEO, il profilo pubblico dell'autore
+// (23c, tre foto). SOLO_CAPITOLI=23c con CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota. Toglie quello che crea.
+capitoli['23c'] = async () => {
+  const DIRM = process.env.CMS_DIR_MANUALE; if (!DIRM) throw new Error('23c: serve CMS_DIR_MANUALE');
+  const cli = (...a) => JSON.parse(require('child_process').execFileSync('php', [path.join(__dirname, '..', 'prove', 'seo264-cli.php'), DIRM, ...a.map(String)], { encoding: 'utf8' }).trim().split('\n').pop());
+  cli('pulisci');
+  const pag = cli('pagina', 's264-caldaia', 'Come scegliere la caldaia a condensazione', 'caldaia a condensazione');
+  await apriEditor('editor.php?tipo=pagine&id=' + pag.id);
+  await p.click('#ed-scheda-seo');
+  await p.waitForFunction(() => { const c = document.querySelector('#ed-pseo-controllo'); return c && /Leggibilit/.test(c.innerText); }, null, { timeout: 30000 });
+  await p.fill('#ed-pseo-seo-descrizione', 'Condensazione o tradizionale, potenza giusta, incentivi e manutenzione: come scegliere la caldaia senza spendere più del necessario.');
+  await p.dispatchEvent('#ed-pseo-seo-descrizione', 'input'); await dorme(400);
+  const vp = p.viewportSize(); await p.setViewportSize({ width: vp.width, height: 1500 }); await dorme(300);
+  await foto('23-linguetta-seo', { sel: '#ed-pannello-seo', margine: 8, altezza: 1100, segni: [{ sel: '#ed-pseo-google', n: 1 }, { sel: '#ed-pseo-seo-descrizione', n: 2 }, { sel: '#ed-pseo-keyword', n: 3 }, { sel: '#ed-pseo-controllo', n: 4 }] });
+  await p.setViewportSize(vp);
+  cli('simili');
+  await vai('seo-tabella.php');
+  await p.evaluate(() => scrollTo(0, 0));
+  const h = await p.locator('#st-concorrenza').boundingBox(); const fine = await p.locator('ul.st-coppie').last().boundingBox();
+  await foto('23-concorrenza', { clip: { x: 240, y: h.y - 12, width: 960, height: Math.min(900, fine.y + fine.height - h.y + 24) }, segni: [{ sel: '.st-coppia form button[type=submit]', n: 1 }, { sel: '.st-coppia form.st-parola', n: 2 }, { sel: '.st-coppia .st-collega', n: 3 }] });
+  const uid = cli('utente', UTENTE).id;
+  await vai('utenti.php?modifica=' + uid);
+  await p.check('#profilo-autore [name=attivo]');
+  await p.fill('#pa-nome', 'Giulia Ferri'); await p.fill('#pa-ruolo', 'Termotecnica da quindici anni');
+  await p.fill('#pa-bio', 'Progetta e controlla impianti di riscaldamento per case e piccole aziende.');
+  await p.fill('#pa-comp', 'caldaie, pompe di calore, impianti a pavimento');
+  await foto('24-profilo-autore', { sel: '#profilo-autore', margine: 8, segni: [{ sel: '#profilo-autore [name=attivo]', n: 1 }, { sel: '#pa-ruolo', n: 2 }, { sel: '#pa-comp', n: 3 }, { sel: '#profilo-autore .btn-primary', n: 4 }] });
+  cli('pulisci');
 };
 
 // 22. Utenti e ruoli: un redattore
@@ -1691,7 +1721,7 @@ async function paginaConWidget(titolo, slug, tipo, imposta, testo) {
   return id;
 }
 async function pubblica() {
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
 }
 // Compila un form del sito (tutti i campi visibili), con la privacy e "Sono una persona".

@@ -116,6 +116,19 @@ if ($albero === null): ?>
 </body></html>
 <?php exit; endif;
 
+// 2.64.0 (proposta 24): la linguetta SEO accanto alla tela, per articoli e pagine (includes/seo-contenuti.php per l'intenzione).
+$seoPannello = null;
+if (!$modello && !$contenitore && in_array($tipo, ['articoli', 'pagine'], true) && function_exists('seo_analisi')) {
+    if (is_file(dirname(__DIR__) . '/includes/seo-contenuti.php')) { require_once dirname(__DIR__) . '/includes/seo-contenuti.php'; seo_c_installa(); }
+    require_once __DIR__ . '/includes/admin-functions.php';
+    $conInt = function_exists('seo_c_pronto') && seo_c_pronto();
+    $seoPannello = [
+        'keyword' => (string)($pagina['keyword_target'] ?? ''), 'tldr' => (string)($pagina['tldr'] ?? ''), 'faq' => admin_faq_a_testo((string)($pagina['faq'] ?? '')),
+        'intenzione' => (string)($pagina['intenzione'] ?? ''), 'intenzioni' => $conInt ? SEO_C_INTENZIONI : null,
+        'descrizione' => trim((string)$pagina['seo_description']) !== '' ? (string)$pagina['seo_description'] : (string)($pagina['meta_description'] ?? ''),
+        'importante' => $conInt && $pagina['status'] === 'published', 'aggiornato' => !empty($pagina['aggiornato_il']) ? date('d/m/Y', strtotime((string)$pagina['aggiornato_il'])) : '',
+    ];
+}
 $dati = [
     'id' => $id, 'tipo' => $tipo, 'titolo' => $pagina['title'], 'slug' => $pagina['slug'], 'percorso' => $percorso, 'home' => $home, 'pubblicato' => $pagina['status'] === 'published',
     'stato' => $pagina['status'], 'slugFisso' => $modello || $contenitore, 'modello' => $modello,
@@ -124,6 +137,7 @@ $dati = [
     'headerId' => (int)($pagina['header_id'] ?? 0), 'footerId' => (int)($pagina['footer_id'] ?? 0), 'opzioniModelli' => $opzioniModelli,
     'globali' => editor_globali(), 'icone' => editor_icone_set(), 'seo' => ['titolo' => (string)$pagina['seo_title'], 'descrizione' => (string)$pagina['seo_description'], 'robots' => $pagina['robots'] === 'noindex' ? 'noindex' : ''],
     'controlloSeo' => !$modello && !$contenitore && function_exists('seo_analisi'),
+    'seoPannello' => $seoPannello, // 2.64.0
     'albero' => $albero, 'bozza' => $bozza !== null && $pubblica !== null, 'pubblicata' => $pubblica !== null,
     'haHtml' => trim((string)($tipo !== 'pagine' ? $pagina['content'] : $pagina['html'])) !== '' && (!$contenitore || is_callable($contenitore['togli'] ?? null)),
     'definizioni' => editor_definizioni(), 'csrf' => csrf_token(), 'temi' => editor_temi_infografica(), 'temiCampi' => editor_temi_campi(),
@@ -181,6 +195,7 @@ $dati = [
       <?php if ($dati['sezioniPronte']): ?><button type="button" role="tab" id="ed-scheda-sezioni" aria-controls="ed-pannello-sezioni" data-pannello="sezioni" aria-selected="false" tabindex="-1">Sezioni</button><?php endif; ?>
       <button type="button" role="tab" id="ed-scheda-modifica" aria-controls="ed-pannello-modifica" data-pannello="modifica" aria-selected="false" tabindex="-1">Modifica</button>
       <button type="button" role="tab" id="ed-scheda-navigatore" aria-controls="ed-pannello-navigatore" data-pannello="navigatore" aria-selected="false" tabindex="-1">Navigatore</button>
+      <?php if ($seoPannello): ?><button type="button" role="tab" id="ed-scheda-seo" aria-controls="ed-pannello-seo" data-pannello="seo" aria-selected="false" tabindex="-1">SEO</button><?php endif; ?>
     </nav>
     <section class="ed-pannello-vista" id="ed-pannello-widget" role="tabpanel" aria-labelledby="ed-scheda-widget">
       <input type="search" id="ed-cerca-widget" placeholder="Cerca un widget…" aria-label="Cerca un widget">
@@ -206,6 +221,25 @@ $dati = [
       <div id="ed-navigatore"></div>
       <button type="button" class="ed-b" id="ed-aggiungi-sezione">+ Aggiungi una sezione</button>
     </section>
+    <?php if ($seoPannello): // 2.64.0 (proposta 24): anteprima di Google, dati per Google, controllo e link suggeriti, mentre scrivi ?>
+    <section class="ed-pannello-vista ed-pseo" id="ed-pannello-seo" role="tabpanel" aria-labelledby="ed-scheda-seo" hidden>
+      <div class="ed-pseo-google" id="ed-pseo-google" data-misura="computer">
+        <div class="ed-pseo-misure" role="group" aria-label="Anteprima di Google"><button type="button" class="ed-b ed-b-piccolo attivo" data-pseo-misura="computer" aria-pressed="true">Computer</button><button type="button" class="ed-b ed-b-piccolo" data-pseo-misura="telefono" aria-pressed="false">Telefono</button></div>
+        <div class="ed-pseo-risultato"><span class="ed-pseo-sito" id="ed-pseo-sito"></span><span class="ed-pseo-titolo" id="ed-pseo-titolo"></span><span class="ed-pseo-desc" id="ed-pseo-desc"></span></div>
+      </div>
+      <label>Titolo per Google (vuoto = il titolo)<input type="text" id="ed-pseo-seo-titolo" maxlength="255"></label>
+      <small class="ed-pseo-conta" id="ed-pseo-conta-titolo"></small>
+      <label>Descrizione per Google<textarea id="ed-pseo-seo-descrizione" rows="3" maxlength="1000"></textarea></label>
+      <small class="ed-pseo-conta" id="ed-pseo-conta-desc"></small>
+      <label>Parola chiave principale<input type="text" id="ed-pseo-keyword" maxlength="255" placeholder="per esempio: idraulico a Bologna"></label>
+      <?php if ($seoPannello['intenzioni']): ?><label>Intenzione di ricerca<select id="ed-pseo-intenzione"><option value="">Non scelta</option><?php foreach ($seoPannello['intenzioni'] as $k => $n): ?><option value="<?= h($k) ?>"><?= h($n) ?></option><?php endforeach; ?></select></label><?php endif; ?>
+      <label>In breve (da 40 a 60 parole)<textarea id="ed-pseo-tldr" rows="3" maxlength="2000"></textarea></label>
+      <label>Domande frequenti<textarea id="ed-pseo-faq" rows="4" placeholder="Prima riga la domanda, sotto la risposta. Una riga vuota fra una domanda e l'altra."></textarea></label>
+      <div class="ed-pseo-azioni"><button type="button" class="ed-b ed-b-primo" id="ed-pseo-salva">Salva i dati per Google</button><span class="ed-aiuto" id="ed-pseo-esito" role="status"></span></div>
+      <?php if ($seoPannello['importante']): ?><div class="ed-pseo-importante"><button type="button" class="ed-b" id="ed-pseo-importante">Segna come aggiornamento importante</button><small id="ed-pseo-aggiornato"><?= $seoPannello['aggiornato'] !== '' ? 'Ultimo: ' . h($seoPannello['aggiornato']) . '.' : 'Sul sito esce "Aggiornato il" con la data di oggi: usalo solo quando hai cambiato davvero il contenuto.' ?></small></div><?php endif; ?>
+      <div class="ed-seo ed-pseo-controllo" id="ed-pseo-controllo"><p class="ed-aiuto">Il controllo parte quando apri questa linguetta.</p></div>
+    </section>
+    <?php endif; ?>
   </aside>
   <main class="ed-tela-cornice">
     <div class="ed-tela" id="ed-tela" data-misura="d">
@@ -242,9 +276,19 @@ $dati = [
     <?php endif; ?>
     <p class="ed-errore" id="ed-impostazioni-errore" hidden></p>
     <?php if ($dati['controlloSeo']): ?><div class="ed-seo" id="ed-seo"></div><?php endif; ?>
+    <?php if ($seoPannello): ?><p class="ed-aiuto">Parola chiave, In breve e anteprima di Google stanno nella linguetta SEO accanto alla tela.</p><?php endif; ?>
     <div class="ed-dialogo-azioni"><button type="button" class="ed-b" value="chiudi" data-chiudi>Annulla</button><button type="submit" class="ed-b ed-b-primo">Salva impostazioni</button></div>
   </form>
 </dialog>
+
+<?php if ($seoPannello): // 2.64.0: "Ti mancano N cose" al clic su Pubblica ?>
+<dialog id="ed-dialogo-mancano" class="ed-dialogo">
+  <h2 id="ed-mancano-titolo">Ti mancano alcune cose</h2>
+  <p class="ed-aiuto">Prima di pubblicare, per farti trovare meglio su Google e sui social:</p>
+  <ul id="ed-mancano-elenco" class="ed-mancano-elenco"></ul>
+  <div class="ed-dialogo-azioni"><button type="button" class="ed-b" id="ed-mancano-pubblica">Pubblica lo stesso</button><button type="button" class="ed-b ed-b-primo" id="ed-mancano-sistema">Sistema adesso</button></div>
+</dialog>
+<?php endif; ?>
 
 <dialog id="ed-dialogo-media" class="ed-dialogo ed-dialogo-largo">
   <h2 id="ed-media-titolo">Immagini</h2>

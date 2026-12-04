@@ -44,7 +44,7 @@ async function pubblicaDallEditor(p, id) {
   await p.waitForFunction(() => { const f = document.querySelector('#ed-iframe'); return f && f.contentDocument && f.contentDocument.querySelector('.ed-sezione'); }, null, { timeout: 20000 });
   const fin = []; const ascolta = d => { if (d.type() === 'alert') fin.push(d.message()); d.accept().catch(() => {}); };
   p.on('dialog', ascolta);
-  await p.click('#ed-pubblica'); await p.waitForTimeout(2500);
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(p); await p.waitForTimeout(2500);
   p.off('dialog', ascolta);
   return { avvisi: fin, stato: await p.locator('#ed-stato').innerText().catch(() => '') };
 }

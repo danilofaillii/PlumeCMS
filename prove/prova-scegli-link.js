@@ -179,7 +179,7 @@ const D = 'dialog.pn-link';
     const r2 = await scegli(p, p.locator('#ed-controlli .ql-toolbar .ql-link').first(), 'contatti', 'Contatti');
     ok('editor, Testo: senza niente selezionato scrive il titolo della pagina come link', r2.trovata && await ed.locator('a[href="/contatti/"]').innerText().catch(() => '') === 'Contatti', await ed.innerHTML());
   }
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicat/.test(document.querySelector('#ed-stato').textContent), null, { timeout: 20000 });
   {
     const r1 = await clic(sito, '/sl-pulsanti/', '.ed-w-hero a.btn:has-text("Prenota")');

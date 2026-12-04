@@ -100,7 +100,8 @@ function sito_contenuti(): array {
             'id' => (int)($a['wp_id'] ?: 2000000 + $a['id']),
             'slug' => $a['slug'], 'percorso' => $percorso, 'titolo' => $a['title'],
             'data' => sito_iso($a['publish_date'], $a['publish_time']),
-            'modificato' => str_replace(' ', 'T', (string)$a['updated_at']),
+            // 2.64.0: la data di modifica vera (includes/seo-contenuti.php): cambia solo con la sostanza, mai prima dell'uscita.
+            'modificato' => function_exists('seo_c_modificato') ? seo_c_modificato($a, sito_iso($a['publish_date'], $a['publish_time'])) : str_replace(' ', 'T', (string)$a['updated_at']),
             'estratto' => sito_4byte_veri(strip_tags((string)($a['excerpt'] ?? ''))), // audit 2026-11: le emoji salvate come entità
             'categorie' => array_values(sito_lista($a['categorie'] ?? '') ?: array_filter([$a['category']])),
             'tag' => array_values(sito_lista($a['tag_slugs'] ?? '') ?: array_map('sito_slug', sito_lista($a['tags'] ?? ''))),
@@ -133,7 +134,7 @@ function sito_contenuti(): array {
             'id' => (int)($p['wp_id'] ?: 3000000 + $p['id']),
             'slug' => $p['slug'], 'percorso' => $percorso, 'titolo' => $p['title'],
             'data' => str_replace(' ', 'T', (string)($p['publish_at'] ?: $p['created_at'])),
-            'modificato' => str_replace(' ', 'T', (string)$p['updated_at']),
+            'modificato' => function_exists('seo_c_modificato') ? seo_c_modificato($p, str_replace(' ', 'T', (string)($p['publish_at'] ?: $p['created_at']))) : str_replace(' ', 'T', (string)$p['updated_at']), // 2.64.0
             'estratto' => '', 'categorie' => [], 'tag' => [],
             'immagine' => sito_immagine((string)$p['immagine_url']),
             'seo' => [

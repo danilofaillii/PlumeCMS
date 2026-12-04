@@ -128,7 +128,7 @@ if (process.argv[2] === 'impronta') {
   await p.reload({ waitUntil: 'networkidle' });
   await p.waitForFunction(() => { const f = document.querySelector('#ed-iframe'); return f && f.contentDocument && f.contentDocument.querySelector('.ed-w-modulo'); }, null, { timeout: 30000 });
   await foto(p, 'popup-editor-disegno', { clip: { x: 0, y: 0, width: 1360, height: 900 } });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicat/.test(document.querySelector('#ed-stato').textContent), null, { timeout: 20000 });
   ok('Pubblica dall\'editor: il disegno è pubblicato', uno(`SELECT status FROM {p}modelli WHERE id = ${M}`) === 'published' && uno(`SELECT struttura IS NOT NULL FROM {p}modelli WHERE id = ${M}`) === '1');
   await p.goto(B + '/admin/popup.php?id=' + P, { waitUntil: 'networkidle' });
