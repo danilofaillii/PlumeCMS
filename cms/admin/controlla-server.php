@@ -63,6 +63,29 @@ require_once __DIR__ . '/includes/admin-header.php';
 </div>
 
 
+<?php if ($risultati): ?>
+<div class="cs-somma" role="status">
+<?php foreach ($conta as $k => $n): if (!$n) continue; ?>  <span class="<?= $k ?>" data-conta="<?= $k ?>"><?= $n ?> <?= h($parole[$k]) ?></span>
+<?php endforeach; ?>
+</div>
+<?php foreach ($risultati as $gruppo => $voci): ?>
+<section class="cs-gruppo">
+  <h2><?= h($gruppo) ?></h2>
+<?php foreach ($voci as $x): ?>
+  <div class="cs-voce cs-<?= h($x['esito']) ?>" data-esito="<?= h($x['esito']) ?>">
+    <span class="cs-segno" aria-hidden="true"></span>
+    <div>
+      <b><?= h($x['titolo']) ?></b> <span class="sr-only">(<?= h($parole[$x['esito']]) ?>)</span>
+      <p><?= h($x['detto']) ?></p>
+      <?php if ($x['fare'] !== ''): ?><p class="cs-fare">Cosa fare: <?= h($x['fare']) ?></p><?php endif; ?>
+      <?php if ($x['link'] !== '' && $x['esito'] !== 'ok'): ?><a href="<?= h($x['link']) ?>">Vai alla pagina</a><?php endif; ?>
+    </div>
+  </div>
+<?php endforeach; ?>
+</section>
+<?php endforeach; ?>
+<?php endif; ?>
+<?php /* 2.72.0: dopo i risultati del controllo (senza controllo, subito sotto la testa) */ ?>
 <section class="cs-gruppo" id="facili" aria-labelledby="facili-titolo">
   <h2 id="facili-titolo">Cose facili che mancano</h2>
 <?php if (!$afStato['aperti']): ?>
@@ -90,28 +113,5 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php endif; ?>
   <p class="cs-facile-nota">Il pannello non accende niente da solo: ogni voce porta alla pagina dove sistemarla.</p>
 </section>
-
-<?php if ($risultati): ?>
-<div class="cs-somma" role="status">
-<?php foreach ($conta as $k => $n): if (!$n) continue; ?>  <span class="<?= $k ?>" data-conta="<?= $k ?>"><?= $n ?> <?= h($parole[$k]) ?></span>
-<?php endforeach; ?>
-</div>
-<?php foreach ($risultati as $gruppo => $voci): ?>
-<section class="cs-gruppo">
-  <h2><?= h($gruppo) ?></h2>
-<?php foreach ($voci as $x): ?>
-  <div class="cs-voce cs-<?= h($x['esito']) ?>" data-esito="<?= h($x['esito']) ?>">
-    <span class="cs-segno" aria-hidden="true"></span>
-    <div>
-      <b><?= h($x['titolo']) ?></b> <span class="sr-only">(<?= h($parole[$x['esito']]) ?>)</span>
-      <p><?= h($x['detto']) ?></p>
-      <?php if ($x['fare'] !== ''): ?><p class="cs-fare">Cosa fare: <?= h($x['fare']) ?></p><?php endif; ?>
-      <?php if ($x['link'] !== '' && $x['esito'] !== 'ok'): ?><a href="<?= h($x['link']) ?>">Vai alla pagina</a><?php endif; ?>
-    </div>
-  </div>
-<?php endforeach; ?>
-</section>
-<?php endforeach; ?>
-<?php endif; ?>
 <style>.cs-voce .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}</style>
 <?php require_once __DIR__ . '/includes/admin-footer.php'; ?>

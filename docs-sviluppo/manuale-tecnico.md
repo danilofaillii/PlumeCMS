@@ -11545,8 +11545,8 @@ leggeri spento e con le Statistiche spente il sito esce identico alla 2.71.1.
 
 ### 73.3 Le cose facili che mancano (`includes/avvisi-facili.php`)
 
-- Dove: **Controlla il server** (`admin/controlla-server.php`), riquadro `#facili` sempre visibile, sopra i controlli che partono col
-  pulsante. Scelta: Controlla il server è la pagina che "guarda e dice cosa sistemare" (verde, giallo, rosso con cosa fare); Velocità ha
+- Dove: **Controlla il server** (`admin/controlla-server.php`), riquadro `#facili` sempre visibile, dopo i risultati dei controlli che partono col
+  pulsante (senza controllo, subito sotto la testa della pagina). Scelta: Controlla il server è la pagina che "guarda e dice cosa sistemare" (verde, giallo, rosso con cosa fare); Velocità ha
   solo interruttori di velocità e nessuno dei quattro controlli riguarda la velocità. Più una riga nella dashboard (`admin/index.php:125`)
   verso `controlla-server.php#facili` finché resta un avviso aperto, solo per l'amministratore.
 - `af_controlli()` (`:16`): `hsts` (indirizzo del sito in https e `sicurezza_cfg()['hsts']` spenta; link `sicurezza.php?scheda=impostazioni#hsts`,

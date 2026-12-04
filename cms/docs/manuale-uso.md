@@ -5041,8 +5041,8 @@ un'autorità che il server non conosce) oppure se il sito non risponde.
 
 ### Le cose facili che mancano
 
-In cima alla pagina, sempre, anche senza premere niente, il riquadro **Cose facili che mancano** guarda quattro cose che si
-sistemano in pochi minuti e che Google, gli strumenti che danno i voti ai siti e chi visita notano:
+Sempre, anche senza premere niente (subito sotto la testa della pagina, oppure in fondo, dopo i risultati, se hai premuto
+**Controlla adesso**), il riquadro **Cose facili che mancano** guarda quattro cose che si sistemano in pochi minuti e che Google, gli strumenti che danno i voti ai siti e chi visita notano:
 
 - **Strict-Transport-Security spenta**, solo se il sito è in https: dice ai browser di usare sempre https;
 - **il logo nei dati del sito** (SEO e AEO, Organizzazione): Google lo mostra accanto al nome del sito;
