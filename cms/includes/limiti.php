@@ -269,6 +269,7 @@ function limiti_prezzo(string $blocco): string {
  *   testo      cosa è bloccato qui, in una o due frasi (testo semplice)
  *   anteprima  HTML già pulito di un'anteprima della funzione, mostrata spenta (inert) sotto il testo
  *   finestra   true: un <dialog> del pannello invece del riquadro; aperta true: si apre da sola al caricamento
+ *   dentro     true: dentro un riquadro che ha già la sua fascia (niente fascia sua, pulsante piccolo)
  *   id         l'id dell'elemento (predefinito: sblocca-<blocco>)
  * Il pulsante porta alla pagina Licenze con il blocco scelto. Il prezzo c'è solo se il motore lo dà.
  */
@@ -284,6 +285,11 @@ function limiti_sblocca(string $blocco, array $o = []): string {
         . '<p class="pn-sblocca-cosa"><b>' . h($nome) . '</b>: ' . h(LIMITI_COSA[$blocco]) . ($prezzo !== '' ? ' <span class="pn-sblocca-prezzo">' . h($prezzo) . '.</span>' : '') . '</p>'
         . ($stato !== '' ? '<p class="hint">' . h($stato) . '</p>' : '');
     $url = h(limiti_url_licenze($blocco));
+    if (!empty($o['dentro'])) {
+        // Dentro un riquadro che ha già la sua fascia: senza titolo in fascia, con il lucchetto e il pulsante.
+        return '<div class="pn-sblocca pn-sblocca-dentro" id="' . $id . '" data-blocco="' . h($blocco) . '" role="note"><p class="pn-sblocca-titolo"><span aria-hidden="true">&#128274;</span> <b>' . h($titolo) . '</b></p>'
+            . $corpo . '<p class="pn-sblocca-azioni"><a class="btn btn-primary btn-sm" href="' . $url . '">Sblocca</a></p></div>';
+    }
     if (!empty($o['finestra'])) {
         return '<dialog class="pn-conferma pn-sblocca-finestra" id="' . $id . '" aria-labelledby="' . $id . '-t"' . (!empty($o['aperta']) ? ' data-apri-subito' : '') . '>'
             . '<h2 id="' . $id . '-t"><span aria-hidden="true">&#128274;</span> ' . h($titolo) . '</h2>' . $corpo

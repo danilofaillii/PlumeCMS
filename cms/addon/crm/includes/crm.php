@@ -38,6 +38,22 @@ function crm_crea_tabelle(): string {
     return 'tabelle del CRM a posto';
 }
 
+/** 2.69.0: i limiti del piano gratuito e i blocchi della licenza (includes/limiti.php del nucleo), caricati quando servono. */
+function crm_limiti(): void {
+    if (!function_exists('limiti_ha') && is_file(cms_radice() . '/includes/limiti.php')) require_once cms_radice() . '/includes/limiti.php';
+}
+
+/** 2.69.0: il messaggio (iniziale minuscola, dopo "Non fatto: ") quando una funzione di «Vendite» non è sbloccata. */
+function crm_vendite_messaggio(): string {
+    return 'questa funzione fa parte di «Vendite» (preventivi accettati online, "Sul sito adesso", casella di posta collegata): l\'amministratore la sblocca in Impostazioni, Licenze. I dati che ci sono restano.';
+}
+
+/** 2.69.0: il blocco è attivo? Senza il file dei limiti: no (mai sbloccato per sbaglio). */
+function crm_sbloccato(string $blocco): bool {
+    crm_limiti();
+    return function_exists('limiti_ha') && limiti_ha($blocco);
+}
+
 function crm_tabelle_ok(bool $forza = false): void {
     static $fatto = false;
     if ($fatto && !$forza) return;

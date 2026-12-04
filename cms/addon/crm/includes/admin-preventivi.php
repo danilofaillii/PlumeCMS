@@ -59,6 +59,7 @@ if ($id) {
     $adminTitle = 'CRM, preventivo ' . crm_prev_numero($p);
     require CMS_ADMIN . '/includes/admin-header.php';
     crm_testa('preventivi');
+    if ($bozza && !crm_sbloccato('vendite')) echo limiti_sblocca('vendite', ['id' => 'crm-pv-chiuso', 'titolo' => 'Per mandare il preventivo serve «Vendite»', 'testo' => 'La bozza resta qui e puoi modificarla; mandarla al cliente, che la accetta online, si sblocca con «Vendite».']); // 2.69.0
     $nome = crm_nome_persona($p); ?>
 <p class="crm-briciole"><a href="<?= h(crm_url('trattative', ['id' => (int)$p['trattativa_id']])) ?>">&larr; La trattativa «<?= h(crm_vedi($p['trattativa'])) ?>»</a> &middot; <a href="<?= h($base) ?>">Tutti i preventivi</a></p>
 <section class="form-card" id="crm-pv">
@@ -167,7 +168,9 @@ $link = crm_prev_link('CODICE'); ?>
 $stato = is_string($_GET['stato'] ?? null) && isset(CRM_PREV_STATI[$_GET['stato']]) ? $_GET['stato'] : '';
 $el = crm_preventivi_elenco($stato);
 require CMS_ADMIN . '/includes/admin-header.php';
-crm_testa('preventivi'); ?>
+crm_testa('preventivi');
+// 2.69.0: senza «Vendite» i preventivi già mandati si vedono e restano accettabili; i nuovi non partono (includes/limiti.php del nucleo).
+if (!crm_sbloccato('vendite')) echo limiti_sblocca('vendite', ['id' => 'crm-pv-chiusi', 'titolo' => 'Preventivi che il cliente accetta online', 'testo' => 'Crei il preventivo dalla trattativa, lo mandi con un link e il cliente lo accetta dal telefono, con la prova dell\'accettazione. Si sblocca con «Vendite»: i preventivi già mandati restano accettabili anche senza.']); ?>
 <div class="crm-testa-elenco"><p class="hint">I preventivi <?= crm_admin() ? 'di tutte le trattative' : 'delle tue trattative' ?>. Un preventivo nuovo si crea dalla scheda di una trattativa, con "Crea un preventivo".</p></div>
 <nav class="crm-viste" aria-label="Stato dei preventivi"><a href="<?= h($base) ?>"<?= $stato === '' ? ' aria-current="page"' : '' ?>>Tutti</a><?php foreach (CRM_PREV_STATI as $k => $v): ?> <a href="<?= h(crm_url('preventivi', ['stato' => $k])) ?>"<?= $stato === $k ? ' aria-current="page"' : '' ?>><?= h($v) ?></a><?php endforeach; ?></nav>
 <?php if (!$el): ?>

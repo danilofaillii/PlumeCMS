@@ -34,12 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     flash($ok ? 'success' : 'error', ($ok ? 'Casella salvata. ' : 'Casella salvata, ma la prova non riesce: ') . $msg . (!$c['acceso'] && $ok ? ' Per leggerla davvero spunta "Leggi le risposte da questa casella".' : ''));
                 } else flash('success', 'Casella salvata. Per collegarla servono server, utente e password.');
                 $ancora = 'crm-casella'; break;
-            case 'casella_prova': [$ok, $msg] = crm_imap_prova(); flash($ok ? 'success' : 'error', $msg); $ancora = 'crm-casella'; break;
+            case 'casella_prova': if (!crm_sbloccato('vendite')) throw new InvalidArgumentException(crm_vendite_messaggio()); [$ok, $msg] = crm_imap_prova(); flash($ok ? 'success' : 'error', $msg); $ancora = 'crm-casella'; break;
             case 'casella_leggi': $r = crm_imap_giro(); flash(str_contains($r, 'ERRORE') ? 'error' : 'success', ucfirst($r) . '.'); $ancora = 'crm-casella'; break;
             case 'casella_togli': save_setting('crm_imap', ''); flash('success', 'Casella scollegata: il CRM non la legge più. Le email già arrivate restano nelle schede.'); $ancora = 'crm-casella'; break;
             // 2.52.0: "Chi è sul sito adesso" e le pagine importanti; le Statistiche accese da qui; i dati dei preventivi.
             case 'sito':
                 $acceso = !empty($_POST['riconosci']);
+                if ($acceso && !crm_sbloccato('vendite')) throw new InvalidArgumentException(crm_vendite_messaggio()); // 2.69.0
                 crm_imp_salva(['riconosci' => $acceso]);
                 [$n, $scartate] = crm_pagine_salva($_POST['pagine'] ?? '');
                 flash($scartate ? 'error' : 'success', 'Salvato: "Chi è sul sito adesso" ' . ($acceso ? 'acceso' : 'spento') . ', ' . ($n === 1 ? '1 pagina importante' : $n . ' pagine importanti') . '.' . ($scartate ? ' Non sono indirizzi di questo sito, e non li ho tenuti: ' . implode(', ', array_slice($scartate, 0, 5)) . '.' : '') . ($acceso && !crm_statistiche_accese() ? ' Accendi anche le Statistiche, qui sotto: senza, non si riconosce nessuno.' : ''));
@@ -96,6 +97,7 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
 
 <?php $areaInd = crm_area_indirizzo_pannello(); if (!function_exists('sicurezza_qr_svg')) require_once cms_radice() . '/includes/sicurezza-qr.php'; ?>
 <section class="form-card" id="crm-area"><h3>Area dei commerciali fuori dal pannello</h3>
+  <?php if (!crm_sbloccato('squadra')) echo limiti_sblocca('squadra', ['dentro' => true, 'id' => 'crm-area-chiusa', 'titolo' => 'L\'area dei commerciali si sblocca con «Squadra commerciale»', 'testo' => 'Puoi accenderla e prepararla: finché il blocco non è attivo, a /crm/ i commerciali trovano una pagina gentile che li manda al pannello, dove lavorano come sempre.']); // 2.69.0 ?>
   <p>I commerciali gestiscono le loro attività, i contatti, le trattative e i preventivi da un'area loro, all'indirizzo qui sotto: pensata per il telefono, si installa sulla schermata Home come un'app. Entrano con lo stesso nome utente e la stessa password del sito (e il secondo fattore, se ce l'hanno). Con l'area accesa un commerciale che apre il pannello viene portato lì.</p>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="area">
     <label class="crm-spunta"><input type="checkbox" name="area" value="1"<?= $cfg['area'] ? ' checked' : '' ?>> Area dei commerciali fuori dal pannello</label>
@@ -116,6 +118,8 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
 
 <?php $stAccese = crm_statistiche_accese(); ?>
 <section class="form-card" id="crm-sito"><h3>Chi è sul sito adesso</h3>
+  <?php $vendChiusa = !crm_sbloccato('vendite'); if ($vendChiusa) echo limiti_sblocca('vendite', ['dentro' => true, 'id' => 'crm-sito-chiuso', 'titolo' => '"Sul sito adesso" si sblocca con «Vendite»']); // 2.69.0 ?>
+  <?= $vendChiusa ? '<div class="pn-sblocca-anteprima" inert aria-hidden="true">' : '' ?>
   <p>Quando un contatto clicca un link di una campagna o di un'automazione della newsletter, il sito può riconoscerlo sulle pagine che legge dopo: in <b>Oggi</b> vedi chi dei tuoi contatti è sul sito, nella scheda del contatto le <b>Pagine visitate</b>. Le email scritte dalla scheda di un contatto non riconoscono nessuno (non hanno link tracciati).</p>
   <ul class="crm-lista-semplice">
     <li>Si riconosce solo chi è <b>iscritto alla newsletter</b> e ha il <b>consenso al tracciamento</b> (l'attributo "Consenso al tracciamento" del contatto: di partenza è sì, e il contatto lo toglie dal centro preferenze). Chi si disiscrive o toglie il consenso smette subito di essere riconosciuto.</li>
@@ -133,10 +137,12 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
       <p class="hint" id="crm-pagine-a">Quando un contatto riconosciuto ne visita una, nasce un'attività per il suo commerciale (una sola per contatto e pagina in 24 ore), il suo punteggio cresce e parte l'innesco delle automazioni "CRM: visita una pagina importante del sito". Al massimo <?= CRM_PAGINE_MAX ?> pagine.</p></div>
     <button type="submit" class="btn btn-primary btn-sm">Salva</button>
   </form>
+  <?= $vendChiusa ? '</div>' : '' ?>
 </section>
 
 <?php $em = crm_emittente(); $emImp = $cfg['emittente']; ?>
 <section class="form-card" id="crm-preventivi"><h3>I preventivi</h3>
+  <?php if ($vendChiusa) echo limiti_sblocca('vendite', ['dentro' => true, 'id' => 'crm-prev-chiuso', 'titolo' => 'I preventivi online si sbloccano con «Vendite»', 'testo' => 'Puoi preparare qui i dati di chi emette i preventivi; per mandarli al cliente, che li accetta online, serve il blocco. I preventivi già mandati restano accettabili.']); // 2.69.0 ?>
   <?php if ($em['fonte'] === 'vetrina'): ?><p class="crm-stato-consenso crm-si" role="status"><span aria-hidden="true">&#10003;</span> I dati di chi emette i preventivi vengono dalla Vetrina (Impostazioni del negozio): <b><?= h($em['nome']) ?></b><?= $em['piva'] !== '' ? ', P. IVA ' . h($em['piva']) : '' ?>. I campi qui sotto valgono solo se la Vetrina è spenta o non ha il nome dell'attività.</p>
   <?php else: ?><p class="hint">Il nome, l'indirizzo e la partita IVA in testa ai preventivi. Con l'addon Vetrina acceso e il nome dell'attività scritto nelle Impostazioni del negozio, valgono quelli del negozio.</p><?php endif; ?>
   <form method="post" class="crm-modulo"><?= csrf_field() ?><input type="hidden" name="azione" value="preventivi">
@@ -157,6 +163,8 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
 
 <?php $cas = crm_imap_cfg(); ?>
 <section class="form-card" id="crm-casella"><h3>La casella di posta per le risposte</h3>
+  <?php if ($vendChiusa) echo limiti_sblocca('vendite', ['dentro' => true, 'id' => 'crm-casella-chiusa', 'titolo' => 'La casella collegata si sblocca con «Vendite»', 'testo' => 'Senza il blocco il CRM non legge la casella: le risposte arrivano comunque nella tua posta di sempre, e quelle già lette restano nelle schede.']); // 2.69.0 ?>
+  <?= $vendChiusa ? '<div class="pn-sblocca-anteprima" inert aria-hidden="true">' : '' ?>
   <p>Quando un commerciale manda un'email dalla scheda di un contatto, la risposta arriva nella casella di posta del mittente. Collega qui quella casella: il CRM la legge da solo (ogni pochi minuti, con il cron del sito) e mette le risposte nella scheda del contatto, da leggere. La legge <b>in sola lettura</b>: non cancella, non sposta e non segna niente.</p>
   <?php if ($cas['ultimo_giro'] !== ''): ?><p class="crm-stato-consenso <?= $cas['esito'] === 'ok' ? 'crm-si' : 'crm-no' ?>" role="status"><span aria-hidden="true"><?= $cas['esito'] === 'ok' ? '&#10003;' : '&#10007;' ?></span> Ultima lettura: <?= h(date('d/m/Y H:i', strtotime($cas['ultimo_giro']))) ?>, <?= $cas['esito'] === 'ok' ? 'riuscita' : 'non riuscita: ' . h($cas['errore']) ?>. Risposte trovate finora: <?= (int)$cas['trovate'] ?>.</p><?php endif; ?>
   <form method="post" class="crm-modulo" autocomplete="off"><?= csrf_field() ?><input type="hidden" name="azione" value="casella">
@@ -178,6 +186,7 @@ $etP = ['apertura' => 'Ogni apertura di un\'email', 'clic' => 'Ogni clic in un\'
     <?php if ($cas['acceso']): ?><button class="btn btn-secondary btn-sm" name="azione" value="casella_leggi">Leggi adesso</button><?php endif; ?>
     <button class="btn btn-danger btn-sm" name="azione" value="casella_togli" data-conferma="Scollegare la casella? Il CRM smette di leggere le risposte; quelle già arrivate restano." data-conferma-ok="Scollega la casella" data-conferma-pericolo>Scollega la casella</button>
   </form><?php endif; ?>
+  <?= $vendChiusa ? '</div>' : '' ?>
 </section>
 
 <section class="form-card" id="crm-fasi"><h3>Le fasi delle trattative</h3>

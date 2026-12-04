@@ -347,6 +347,21 @@ function crm_area_sw(): never {
 }
 
 /** La pagina "senza rete": senza sessione, senza dati, la tiene in memoria il service worker. */
+/** 2.69.0: l'area dei commerciali si può usare (blocco «Squadra commerciale»)? Senza il motore delle licenze: no. */
+function crm_area_sbloccata(): bool {
+    return crm_sbloccato('squadra');
+}
+
+/** 2.69.0: la pagina gentile dell'area senza il blocco «Squadra commerciale» (200, niente sessione, niente dati). */
+function crm_area_chiusa(): never {
+    header('Cache-Control: no-store');
+    $pannello = function_exists('cms_url_pannello') ? cms_url_pannello() : cms_base() . '/admin/';
+    crm_area_html('Il CRM è nel pannello', '<section class="ca-riquadro ca-centro" id="ca-chiusa"><h1>Il CRM si usa dal pannello</h1>'
+        . '<p>L\'area dei commerciali fuori dal pannello per ora non è attiva su questo sito. Puoi lavorare con i tuoi contatti, le trattative e le attività di sempre entrando nel pannello, con lo stesso nome utente e la stessa password.</p>'
+        . '<p><a class="ca-btn" href="' . h($pannello) . '">Entra nel pannello</a></p>'
+        . '<p class="ca-aiuto">Sei l\'amministratore? L\'area si sblocca con «Squadra commerciale», in Impostazioni, Licenze.</p></section>');
+}
+
 function crm_area_senza_rete(): never {
     crm_area_html('Senza rete', '<section class="ca-riquadro ca-centro"><h1>Sei senza rete</h1><p>Il telefono adesso non raggiunge il sito. Il CRM non tiene i dati dei clienti nella memoria del telefono: quando torna la connessione, riprova.</p><p><a class="ca-btn" href="' . h(crm_area_url()) . '">Riprova</a></p></section>');
 }
@@ -417,6 +432,9 @@ function crm_area_pagina(string $percorso): void {
     if (!crm_area_accesa()) return;
     $GLOBALS['sito_percorso_404'] = '/crm/'; // alle Statistiche e al registro dei 404 mai i numeri delle schede
     $GLOBALS['crm_area_percorso'] = $percorso;
+    // 2.69.0: l'area fuori dal pannello fa parte di «Squadra commerciale» (includes/limiti.php del nucleo). Senza il blocco una pagina
+    // gentile: i commerciali lavorano dal pannello, come prima della 2.54.0; i dati restano tutti.
+    if (!crm_area_sbloccata()) crm_area_chiusa();
     if ($percorso === '/crm') crm_area_vai(crm_area_url(), 301);
     $metodo = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
     // I file senza sessione e senza dati.

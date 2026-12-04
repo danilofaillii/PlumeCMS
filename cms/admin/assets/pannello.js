@@ -10,6 +10,7 @@
 //   data-vai-al-valore           select: va all'indirizzo scelto
 //   data-invia-al-cambio         select o casella: invia il suo form
 //   data-chiudi-dialogo="#id"    pulsante: chiude quel <dialog>
+//   <dialog data-apri-subito>    si apre da sola al caricamento (2.69.0, le finestre "Sblocca")
 //   data-rimuovi-genitore        pulsante: toglie l'elemento che lo contiene
 //   data-copia-se-stesso         campo: al clic seleziona il testo e lo copia
 //   data-nascondi="#id"          pulsante: nasconde quell'elemento
@@ -202,6 +203,13 @@
     for (var d = t; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apriDaIndirizzo); else apriDaIndirizzo();
+
+  // ------------------------------------------------------------ 2.69.0: le finestre "Sblocca" (includes/limiti.php)
+  // <dialog data-apri-subito> si apre da sola al caricamento (dopo un'azione rifiutata dal limite del piano gratuito).
+  function apriSubito() {
+    document.querySelectorAll('dialog[data-apri-subito]').forEach(function (d) { if (d.showModal && !d.open) { try { d.showModal(); } catch (e) {} } });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apriSubito); else apriSubito();
   window.addEventListener('hashchange', apriDaIndirizzo);
 
   // ------------------------------------------------------------ UX 2026-11: le tabelle diventano schede al telefono
