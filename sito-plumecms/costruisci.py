@@ -130,7 +130,7 @@ IN_BREVE = {
     'installazione': 'plumeCMS si installa in circa cinque minuti su un normale hosting con PHP 8.2 e MySQL 8 o MariaDB 10.6. Carichi '
                      'lo zip nella cartella del sito, apri l\'indirizzo nel browser e l\'installatore ti guida in cinque passi: '
                      'requisiti, database, sito e amministratore, tipo di sito, fine. Funziona anche in una cartella del dominio.',
-    'scarica': 'plumeCMS si scarica e si usa gratis, per tutti i siti che vuoi; solo alcuni blocchi in più si sbloccano con una licenza. Lo zip completo '
+    'scarica': 'plumeCMS si scarica e si usa gratis; solo alcuni blocchi in più si sbloccano con una licenza. Lo zip completo '
                'serve per un sito nuovo; il pacchetto di aggiornamento è per chi ha già plumeCMS e si carica dal pannello, con la '
                'copia di sicurezza prima. Con lo zip ci sono anche i due manuali in PDF.',
     'domande-frequenti': 'Le risposte alle domande più frequenti su plumeCMS: quanto costa (niente, con blocchi in più a pagamento), che hosting '
