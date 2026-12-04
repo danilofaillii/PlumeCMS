@@ -140,7 +140,7 @@ const D = 'dialog.pn-link';
     await p.locator('#ed-controlli .ed-voce-testa').first().click(); await dorme(250);
     await p.locator('#ed-controlli .ed-voce-corpo .pn-link-campo input').first().fill(cattivi[0]);
     await dorme(300);
-    await p.click('#ed-pubblica');
+    await require(require('path').join(__dirname, 'pubblica-editor.js'))(p);
     await p.waitForFunction(() => /Pubblicat/.test(document.querySelector('#ed-stato').textContent), null, { timeout: 20000 });
     const html = await (await p.request.get(B + '/sl-pulsanti/')).text();
     const href = (html.match(/<a[^>]*class="btn[^"]*"[^>]*href="([^"]*)"[^>]*>Prenota/) || html.match(/href="([^"]*)"[^>]*>Prenota/) || [0, ''])[1];

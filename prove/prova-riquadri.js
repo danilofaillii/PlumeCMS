@@ -56,7 +56,7 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   await (await controllo(/^Allineamento(?! verticale)/)).locator('button[title="Sinistra"]').first().click(); await p.waitForTimeout(500);
   await scegli('pulsante_fisso', 0);
   await (await tendina(/^Angolo/)).selectOption('sinistra'); await p.waitForTimeout(500);
-  await p.click('#ed-pubblica'); await p.waitForTimeout(2500);
+  await require(require('path').join(__dirname, 'pubblica-editor.js'))(p); await p.waitForTimeout(2500);
   ok('pubblicato', /pubblicat/i.test(await p.locator('#ed-stato').innerText()), await p.locator('#ed-stato').innerText());
 
   // 3.

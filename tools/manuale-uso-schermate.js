@@ -403,7 +403,7 @@ capitoli['09'] = async () => {
   await foto('09-telefono', { clip: { x: 0, y: 0, width: 1200, height: 800 }, segni: [{ sel: '.ed-misure button[data-misura="m"]', n: 10 }] });
   await p.click('.ed-misure button[data-misura="d"]'); await dorme(600);
   // Pubblica
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
   await foto('09-pubblicata', { clip: { x: 500, y: 0, width: 700, height: 54 }, segni: [{ sel: '#ed-stato', n: 11 }] });
   await p.goto(B + '/lavora-con-noi/', { waitUntil: 'networkidle' });
@@ -448,7 +448,7 @@ capitoli['10'] = async () => {
   await p.locator('.ed-sezione-voce:visible').first().click(); await dorme(1200);
   await tela().locator('#ed-pagina .ed-sezione').last().scrollIntoViewIfNeeded(); await dorme(500);
   await foto('10-inserita', { clip: { x: 0, y: 0, width: 1200, height: 800 } });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
 };
 
@@ -560,7 +560,7 @@ capitoli['15f'] = async () => {
   await voce(0, { Testo: 'Prenota una visita', Link: '/contatti/' });
   await dorme(800);
   await foto('15f-editor', { clip: { x: 0, y: 0, width: 1200, height: 700 }, segni: [{ sel: '#ed-controlli .ed-voce-corpo', n: 5 }, { sel: '#ed-pubblica', n: 6 }] });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
   // Indietro: la pagina del riquadro dice Acceso
   await Promise.all([p.waitForNavigation(), p.click('a.ed-indietro')]);
@@ -640,7 +640,7 @@ capitoli['17'] = async () => {
   const val = await q.locator('option', { hasText: 'Candidature' }).getAttribute('value');
   await q.locator('select').selectOption(val); await dorme(1500);
   await foto('17-widget', { clip: { x: 0, y: 0, width: 1200, height: 700 }, segni: [{ sel: '#ed-controlli .ed-controllo select', n: 6 }] });
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
   // Una persona compila il form
   const v = await ctx.newPage();
@@ -1340,7 +1340,7 @@ capitoli['23z'] = async () => {
   await foto('23-zone-elenco', { sel: '#zn-elenco', segni: [{ sel: '#zn-tabella tbody tr:nth-child(2) a[href*="editor.php"]', n: 6, lato: 'destra' }] });
   const idZona = await p.locator('#zn-tabella tbody tr:nth-child(2) a[href*="editor.php"]').getAttribute('href');
   await apriEditor(idZona);
-  await p.click('#ed-pubblica'); await dorme(2500); // la conferma e l'avviso li accetta pnConferme: resta il messaggio nello stato
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p); await dorme(2500); // la conferma e l'avviso li accetta pnConferme: resta il messaggio nello stato
   if (!/riquadri da scrivere/.test(await p.locator('#ed-stato').innerText())) throw new Error('23z: Pubblica non è stato rifiutato: ' + await p.locator('#ed-stato').innerText());
   await foto('23-zone-editor', { clip: { x: 0, y: 0, width: 1200, height: 800 }, segni: [{ sel: '#ed-pubblica', n: 7 }, { sel: '#ed-stato', n: 8, lato: 'destra' }] });
 };
@@ -1721,7 +1721,7 @@ async function paginaConWidget(titolo, slug, tipo, imposta, testo) {
   return id;
 }
 async function pubblica() {
-  await p.click('#ed-pubblica');
+  await require(require('path').join(__dirname, '..', 'prove', 'pubblica-editor.js'))(p);
   await p.waitForFunction(() => /Pubblicata alle/.test(document.querySelector('#ed-stato').textContent));
 }
 // Compila un form del sito (tutti i campi visibili), con la privacy e "Sono una persona".

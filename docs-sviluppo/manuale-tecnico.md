@@ -10374,6 +10374,10 @@ Come funziona:
 | `prove/prova-seo-264.js` (con `seo264-cli.php`, `seo264-classica-263.php`; sito servito con `PHP_CLI_SERVER_WORKERS=4`) | 92 su 92 sul sito di sviluppo col kit Attività (equivalenza 406 su 406) |
 | attacchi, gruppo 80 (`prove/attacchi-seo-264.js`) | 44 su 44 sul sito di sviluppo |
 
+Le prove che premono Pubblica nell'editor su un articolo o una pagina passano da `prove/pubblica-editor.js`: se si apre "Ti mancano N
+cose" sceglie "Pubblica lo stesso" (senza, `prova-install.js` si fermava con la pagina in bozza). Lo usano anche
+`tools/manuale-uso-schermate.js` e tredici prove.
+
 La batteria sullo zip (radice, cartella, sito 2.63.0 aggiornato, aggiornamento con le foto, pacchetto unico, attacchi interi) è nel
 resoconto della consegna.
 
