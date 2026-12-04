@@ -1,0 +1,49 @@
+/* Diretta: lo studio scuro e la luce rossa "dal vivo". I colori stanno in stile.json, qui le forme. */
+:root{--r:14px;--vetro:#1d1d29;--vetro-2:#232333;--velo-1:#ff4d4d;--velo-2:#2a0f14;--velo-3:#12121a;--fx-1:#ff4d4d;--fx-2:#ff9a9a}
+.hero h1{text-transform:none}
+.top,.ed-testata{background:rgba(18,18,26,.9);border-bottom:1px solid #2a2a3b}
+h1,h2,.sez-titolo{letter-spacing:-.02em}
+.hero h1 em,.ed-titolo em,.frase em{background:none;color:#ff6b6b;-webkit-text-fill-color:#ff6b6b}
+/* L'occhiello è la spia "dal vivo": un punto rosso che pulsa piano (fermo per chi chiede meno movimento). */
+.occhiello{color:#f2f2f7;letter-spacing:.12em;font-weight:700}
+.occhiello::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff4d4d;margin-right:10px;vertical-align:.08em;box-shadow:0 0 0 4px rgba(255,77,77,.25);animation:diretta-spia 1.6s ease-in-out infinite}
+@keyframes diretta-spia{50%{box-shadow:0 0 0 8px rgba(255,77,77,0)}}
+@media (prefers-reduced-motion:reduce){.occhiello::before{animation:none}}
+/* Le cifre a spaziatura fissa: conti alla rovescia, contatori, numeri grandi. */
+.ew-conto-num,.ew-contatore-numero{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}
+.btn{letter-spacing:.02em;text-transform:none;font-size:15px}
+.btn-viola{box-shadow:0 0 0 0 rgba(255,77,77,0),0 10px 28px rgba(255,77,77,.25)}
+.btn-ciano{box-shadow:none}
+.btn-filo{border:1.5px solid #f2f2f7;color:#f2f2f7;box-shadow:none}
+.card,.servizio,.ew-post{background:#1d1d29;border:1px solid #33334a;box-shadow:none}
+.card:hover,.ew-post:hover{border-color:#ff4d4d}
+.ed-piede{border-top:1px solid #2a2a3b}
+
+/* Leggibilità dei widget (come nei temi della 2.5.0, cambiano solo i colori): testo dei pulsanti, pulsanti dentro
+   un articolo (.corpo colora i link), messaggi, mappa, slider, infografiche su testata scura. */
+:root{--grad:linear-gradient(100deg,#ff6b6b,#ff9a9a);--primario-chiaro:#ff5c5c;--primario-scuro:#f03e3e;--secondario-chiaro:#f2f2f7;--secondario-scuro:#dcdce6;--su-secondario:#12121a;
+  --errore:#ff9a9a;--errore-chiaro:#ff9a9a;--errore-testo:#ff9a9a;--errore-rgb:255,154,154;--successo:#8fdca8;--successo-chiaro:#8fdca8;--successo-rgb:143,220,168}
+.btn-viola,:where(.corpo) a.btn-viola{color:#12121a}
+:where(.corpo) a.btn-ciano{color:var(--su-secondario)}
+:where(.corpo) a.btn-filo{color:var(--ciano)}
+/* Copertina: il titolo sta sulla foto scura, la parte in evidenza resta bianca anche dove il tema la colora. */
+.ed-hero.ed-hero-copertina h1 em{color:#fff;-webkit-text-fill-color:#fff;background:none;padding:0}
+.ew-btn.btn-viola,:where(.corpo) a.ew-btn.btn-viola{color:var(--ew-bc,#12121a)}
+.ew-btn.btn-ciano,:where(.corpo) a.ew-btn.btn-ciano{color:var(--ew-bc,var(--su-secondario))}
+.ew-prezzo-pulsante.btn-viola,:where(.corpo) a.ew-prezzo-pulsante{color:var(--ew-btc,#12121a)}
+:where(.corpo) a.ew-cond-voce{color:var(--ew-c2,#fff)}
+.ew-col-ufficiali .ew-social-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-social-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-social-voce.ew-social-telegram{--ew-uff:#1a6fa0}
+.ew-col-ufficiali .ew-social-voce.ew-social-spotify{--ew-uff:#137a3a}.ew-col-ufficiali .ew-social-voce.ew-social-telefono{--ew-uff:#15803d}.ew-col-ufficiali .ew-social-voce.ew-social-rss{--ew-uff:#b8460f}.ew-col-ufficiali .ew-social-voce.ew-social-facebook{--ew-uff:#1465d0}
+.ew-col-ufficiali .ew-cond-voce.ew-social-whatsapp{--ew-uff:#0f7a3c}.ew-col-ufficiali .ew-cond-voce.ew-social-youtube{--ew-uff:#cc0000}.ew-col-ufficiali .ew-cond-voce.ew-social-telegram{--ew-uff:#1a6fa0}.ew-col-ufficiali .ew-cond-voce.ew-social-facebook{--ew-uff:#1465d0}
+body .ew-mappa-avvia{background:var(--bg-2);color:var(--testo)}
+body .ew-sl{background:linear-gradient(120deg,#2a0f14,#12121a)}
+body .ed-hero.ed-hero-copertina{background-color:#2a0f14;background-image:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),transparent 60%),linear-gradient(160deg,#2a0f14,#12121a)}
+body .ed-hdi-fondo{background-color:#2a0f14;background-image:linear-gradient(120deg,#2a0f14 0%,#2a0f14 45%,#12121a 100%)}
+body .ed-hero-diagonale .btn-viola{color:#2a0f14}
+body .ew-cta-pulsante{color:var(--ew-pc,#12121a)}
+body .ew-ev-data{color:var(--ew-c1,#12121a)}
+body .ew-barra-riempi{background:var(--ew-c1,#ff4d4d);color:var(--ew-ic,#12121a)}
+.igx .igx-c-oro{--c:var(--ig-oro-scuro);--c2:var(--ig-oro-scuro-2)}
+body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
+:where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
+.igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}

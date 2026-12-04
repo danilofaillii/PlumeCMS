@@ -1,0 +1,41 @@
+{
+  "nome": "Palco",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Il buio della sala e la luce calda dall'alto: nero, ambra, titoli enormi in maiuscolo e pulsanti a pillola. Per chi parla in pubblico e vuole che il sito si accenda come un palco.",
+  "infografiche": {
+    "sfondo": "#faf6ef",
+    "bianco": "#ffffff",
+    "bordo": "#e9dcc6",
+    "riga": "#f2e8d8",
+    "titolo": "#1a1612",
+    "testo": "#4a4038",
+    "muto": "#685c51",
+    "situazione": "#f4ece0",
+    "su_scuro": "#e7ddcf",
+    "voci": {
+      "rosso": "#b23a2a",
+      "oro": "#e0a83a",
+      "verde": "#3f6b3a",
+      "ciano": "#2f6578",
+      "viola": "#6d4b8f",
+      "scuro": "#1a1612"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f6eae8",
+      "verde-chiaro": "#ebf0ea",
+      "ciano-chiaro": "#e8eff2",
+      "viola-chiaro": "#f0ebf4",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f6eae8",
+      "lilla": "#f0ebf4"
+    }
+  }
+}

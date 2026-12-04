@@ -1,0 +1,41 @@
+{
+  "nome": "Podio",
+  "versione": "1.0",
+  "autore": "plumeCMS",
+  "anteprima": "anteprima.webp",
+  "css": "tema.css",
+  "stile": "stile.json",
+  "modelli": "modelli.json",
+  "descrizione": "Blu elettrico, bianco e il giallo delle medaglie, titoli pesanti in maiuscolo. Per una squadra agonistica: convocazioni, risultati e calendario delle gare in primo piano.",
+  "infografiche": {
+    "sfondo": "#ffffff",
+    "bianco": "#ffffff",
+    "bordo": "#d5ddf7",
+    "riga": "#e8edfb",
+    "titolo": "#0f1f6b",
+    "testo": "#26346b",
+    "muto": "#4a5585",
+    "situazione": "#eef2fd",
+    "su_scuro": "#e6e6e6",
+    "voci": {
+      "rosso": "#c0262b",
+      "oro": "#e5b70b",
+      "verde": "#1f7a3a",
+      "ciano": "#1739d6",
+      "viola": "#5d3f9a",
+      "scuro": "#0f1f6b"
+    },
+    "variabili": {
+      "rosso-chiaro": "#f7ebe8",
+      "verde-chiaro": "#e8f1ec",
+      "ciano-chiaro": "#e7eef5",
+      "viola-chiaro": "#f0edf7",
+      "oro-chiaro": "#f7e9ce",
+      "oro-scuro": "#7f5900",
+      "oro-scuro-2": "#6b4b00",
+      "oro-scuro-chiaro": "#f6ecd6",
+      "mattone-chiaro": "#f7ebe8",
+      "lilla": "#f0edf7"
+    }
+  }
+}

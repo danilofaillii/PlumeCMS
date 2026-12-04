@@ -1,0 +1,53 @@
+/* CRM 2.52.0: la pagina pubblica del preventivo (/preventivo/<codice>/). Testo e bordi dal tema del sito (variabili del sito,
+   con un ripiego); i campi e i pulsanti hanno colori fissi (fisso: leggibili su qualsiasi tema, contrasti sopra 4,5:1);
+   stampa pulita su A4 (niente testata, piede, moduli e pulsanti). */
+.pv{max-width:900px;margin:2rem auto 3rem;font-size:1rem;line-height:1.55}
+.pv h1{font-size:1.7rem;margin:0 0 .3rem}
+.pv h2{font-size:1.05rem;margin:1.4rem 0 .5rem;letter-spacing:.02em}
+.pv-testa{display:flex;flex-wrap:wrap;gap:1.5rem;justify-content:space-between;align-items:flex-start;border-bottom:2px solid currentColor;padding-bottom:1rem}
+.pv-chi p,.pv-dati p{margin:.2rem 0}
+.pv-logo{display:block;max-width:220px;max-height:80px;width:auto;height:auto;margin-bottom:.6rem}
+.pv-dati{text-align:right}
+.pv-stato{display:inline-block;padding:.15rem .6rem;border-radius:999px;border:1px solid currentColor;font-size:.85rem;font-weight:600}
+.pv-titolo{font-weight:700;font-size:1.15rem}
+.pv-tabella-avvolta{overflow-x:auto}
+.pv-righe{width:100%;border-collapse:collapse;margin:1rem 0}
+.pv-righe th,.pv-righe td{padding:.55rem .5rem;border-bottom:1px solid rgba(127,127,127,.55);vertical-align:top;text-align:left}
+.pv-righe th{font-size:.85rem}
+.pv-num{text-align:right!important;white-space:nowrap}
+.pv-totali{display:grid;grid-template-columns:1fr auto;gap:.3rem 1.2rem;max-width:420px;margin:0 0 0 auto}
+.pv-totali dt{text-align:right}
+.pv-totali dd{margin:0;text-align:right;white-space:nowrap}
+.pv-totali .pv-totale{font-weight:700;font-size:1.2rem;border-top:2px solid currentColor;padding-top:.3rem}
+.pv-azioni{margin-top:2rem;padding:1.2rem 1.4rem;border:2px solid currentColor;border-radius:12px}
+.pv-azioni h2{margin-top:0}
+.pv-modulo label{display:block;font-weight:600;margin-bottom:.3rem}
+.pv-modulo input[type=text],.pv-modulo textarea{width:100%;max-width:520px;box-sizing:border-box;padding:.65rem .75rem;font:inherit;border:1px solid #6b7385;border-radius:8px;background:#fff;color:#1d2433}
+.pv-modulo input:focus,.pv-modulo textarea:focus,.pv-btn:focus-visible,.pv-spunta input:focus-visible,.pv-rifiuto summary:focus-visible{outline:2px solid #2348c9;outline-offset:2px}
+.pv-spunta{display:flex;gap:.5rem;align-items:flex-start}
+.pv-spunta input{width:22px;height:22px;margin-top:.15rem;flex:none}
+.pv-spunta label{font-weight:600;margin:0}
+.pv-piccolo{font-size:.85rem}
+.pv-btn{display:inline-block;min-height:44px;padding:.65rem 1.2rem;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.pv-primario{background:#1f6f43;color:#fff;border:2px solid #1f6f43}
+.pv-secondario{background:#fff;color:#1d2433;border:2px solid #6b7385}
+.pv-rifiuto{margin-top:1rem}
+.pv-rifiuto summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline}
+.pv-msg{padding:.8rem 1rem;border-radius:8px;border:1px solid #2e7d4f;background:#e9f6ee;color:#17663a;font-weight:600}
+.pv-errore{border-color:#b33a3a;background:#fbeaea;color:#8f2424}
+.pv [hidden]{display:none!important}
+@media (max-width:640px){
+  .pv-dati{text-align:left}
+  .pv-righe thead{display:none}
+  .pv-righe tr{display:block;border-bottom:1px solid rgba(127,127,127,.55);padding:.4rem 0}
+  .pv-righe td{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.2rem 0;text-align:right}
+  .pv-righe td::before{content:attr(data-etichetta);font-weight:600;text-align:left}
+  .pv-totali{max-width:none}
+}
+@media print{
+  body>header,body>footer,.site-header,.site-footer,header.testata,footer.piede,.pv-modulo,.pv-rifiuto,.pv-stampa-riga,.pv-msg,#seo-consenso{display:none!important}
+  .pv{margin:0;max-width:none;font-size:11pt;color:#000}
+  .pv-azioni{border:1px solid #999;page-break-inside:avoid}
+  .pv-righe tr{page-break-inside:avoid}
+  a{color:#000;text-decoration:none}
+}
