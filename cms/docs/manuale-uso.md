@@ -4666,11 +4666,36 @@ aggiungere oltre i limiti gratuiti. Un sito gratis non manda niente al sito uffi
 licenza, se hai premuto Acquista o rinnova da meno di 30 giorni, o se premi Controlla adesso. I file che controllano le licenze
 non vanno cambiati: lo vieta la licenza di plumeCMS, e un aggiornamento ufficiale li rimette com'erano.
 
+**Provare un blocco prima di comprarlo (dalla 2.71.0).** Nella stessa pagina c'è **Chiedi una prova**: apre, in una scheda nuova,
+la pagina delle prove del sito ufficiale con il dominio del tuo sito già scritto. Se arrivi da un pulsante **Sblocca**, il pulsante
+dice anche quale blocco (per esempio "Chiedi una prova di Automazioni") e la pagina lo ha già scelto.
+
+1. Nella pagina delle prove controlla il dominio, scegli uno o più blocchi, scrivi la tua email e in poche parole perché vuoi
+   provarlo, metti la spunta del consenso e premi **Manda la richiesta**. Compare "la richiesta di prova è arrivata".
+2. Il sito ufficiale decide e ti scrive: se la richiesta è approvata, nell'email c'è la licenza di prova e quanti giorni dura.
+3. Nel pannello premi **Controlla adesso** (o aspetta un giorno: arriva da sola). Lo stato diventa "Licenza di prova fino al
+   18/12/2026" e i blocchi provati sono attivi.
+4. Alla fine dei giorni i blocchi di prova si fermano da soli, senza tolleranza e senza cancellare niente: lo stato dice "Prova
+   finita". Per continuare premi **Acquista o rinnova**.
+
+Una prova per blocco su ogni sito. Se hai già una licenza pagata, la prova aggiunge solo i blocchi che mancano: lo stato dice
+"Attiva, con una prova fino al ..." e la riga **In prova** elenca i blocchi in prova. La licenza pagata resta com'era.
+
+**La licenza omaggio.** Il sito ufficiale può regalare una licenza (per esempio a un socio o a un cliente storico). Arriva come le
+altre, con Controlla adesso o da sola, e lo stato dice **Licenza omaggio** (senza data se non scade) oppure "Licenza omaggio fino
+al ...". Non si rinnova e non si paga; se avevi un abbonamento, l'omaggio lo comprende e il rinnovo a pagamento si ferma.
+
+**Esempio.** Un'agenzia vuole vedere le automazioni prima di comprarle. Nella newsletter trova il riquadro con il lucchetto e
+preme **Sblocca**; in Impostazioni > Licenze preme **Chiedi una prova di Automazioni**, scrive "provo i messaggi di benvenuto per
+un cliente" e manda. Il giorno dopo arriva l'email con la licenza di prova di 14 giorni: preme **Controlla adesso** e le
+automazioni si accendono. Dopo due settimane decide di tenerle e preme **Acquista o rinnova**.
+
 **Checklist**
 
 - [ ] Prima di aggiornare ho una copia del sito recente (capitolo 29; il pannello ne fa comunque una).
 - [ ] Dopo l'aggiornamento il numero di versione è quello nuovo.
 - [ ] Se uso blocchi a pagamento, in Impostazioni > Licenze lo stato è "Attiva" e la scadenza è quella giusta.
+- [ ] Se ho una prova, so fino a quando dura (Impostazioni > Licenze, riga Licenza di prova o In prova).
 - [ ] Ho aperto il sito e qualche pagina del pannello: tutto come prima.
 
 **Se qualcosa non va**
@@ -4694,6 +4719,10 @@ non vanno cambiati: lo vieta la licenza di plumeCMS, e un aggiornamento ufficial
   dal primo all'ultimo carattere, dalla pagina dell'acquisto o dall'email.
 - *Licenze: "La licenza è per ..., ma questo sito è ...".* La licenza è stata comprata per un altro dominio (per esempio con o
   senza la sottocartella giusta, o un dominio di prova). Scrivi al sito ufficiale per spostarla sul dominio vero.
+- *Licenze: "Questa è la licenza di un account Hubble".* Hai incollato la licenza della console Hubble del tuo tecnico: vale lì,
+  non in un sito. Per il sito serve una licenza del sito (Acquista o rinnova, o Chiedi una prova).
+- *Licenze: "Prova finita".* I giorni di prova sono passati: niente si è cancellato. Per continuare compra il blocco con Acquista
+  o rinnova; una seconda prova dello stesso blocco la dà solo il sito ufficiale, se lo ritiene giusto.
 - *Licenze: manca l'estensione sodium.* Senza, le licenze non si controllano e il sito resta gratis: in cPanel accendi
   **sodium** in "Seleziona versione PHP", scheda Estensioni.
 - *"Il server non ha né l'estensione curl né allow_url_fopen acceso".* Il sito non riesce a chiamare il sito ufficiale.

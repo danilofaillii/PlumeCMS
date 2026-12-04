@@ -1356,6 +1356,45 @@ Gli attacchi del gruppo 84 in `prove/attacchi-licenze-268.js`, da `tools/sicurez
 2.68.0 (cambia per un momento `includes/licenze-pubblica.txt` e lo rimette com'era); la parte del sito ufficiale solo se l'addon è acceso e
 il config ha `CMS_SUMUP_URL` (accende un SumUp finto suo sulla porta del config se non risponde).
 
+## prova-licenze-271.js (prove, omaggi e licenze Hubble della 2.71.0)
+
+Licenze di prova, licenze omaggio e licenze dell'account Hubble, nel browser. Si prepara come `prova-licenze-268.js`, con due differenze.
+
+1. I due siti si installano con lo zip 2.71.0. Il **sito ufficiale di prova** sta in radice. Il suo config ha, oltre alle costanti della 268:
+   - `CMS_LV_CONSOLE_PROVA` = `console.prova.it`, la console Hubble ammessa nelle prove;
+   - `CMS_AGGIORNAMENTI_URL` verso sé stesso, per il caso "il sito ufficiale si dà un omaggio".
+
+   Il **sito cliente** sta in cartella.
+2. Due server finti accesi a mano:
+   - il SumUp finto, come per la 268;
+   - il server di posta finto: `python3 -I prove/smtp-finto.py <porta> <cartella>`. La prova lo mette in Impostazioni del sito
+     ufficiale, con l'indirizzo degli avvisi `danilo-avvisi@esempio.it`.
+3. Si lancia così: `node prove/prova-licenze-271.js <base ufficiale> <cartella ufficiale> <base cliente> <cartella cliente> <porta SumUp> <porta smtp> <cartella posta>`.
+4. Atteso (2.71.0): 89 su 89. La prova dura qualche minuto: le richieste pubbliche aspettano i 3 secondi minimi del modulo.
+
+Che cosa prova:
+- "Chiedi una prova", anche partendo da un blocco;
+- una richiesta pubblica approvata e una rifiutata, con le email;
+- la fine della prova;
+- l'acquisto dopo la prova;
+- una prova sopra la licenza pagata (anche il motore che toglie da solo i blocchi di prova finiti);
+- una prova per blocco;
+- l'omaggio sopra la licenza pagata: rinnovo fermato, "Licenza omaggio", Cambia l'omaggio, revoca, di nuovo omaggio;
+- il sito ufficiale che si dà l'omaggio da solo;
+- la prova, l'acquisto e l'omaggio di un account Hubble, con l'azione `hubble` e `licenze_leggi_hubble`;
+- il sito che rifiuta la licenza Hubble;
+- la parte `licenza` del rapporto a Hubble.
+
+Comandi nuovi di `prove/licenze-cli.php`:
+- sul sito ufficiale: `prova-scade <chiave> <data>`, `richieste`, `prove`;
+- sul sito: `leggi-hubble`, `valuta-hubble`, `valuta-sito`, `hubble-licenza`.
+
+Gli attacchi del gruppo 87 stanno in `prove/attacchi-licenze-271.js` e partono da `tools/sicurezza-prova.js`.
+- **La parte del sito** gira su ogni sito 2.71.0. Cambia per un momento la chiave pubblica e poi la rimette com'era.
+- **La parte del sito ufficiale** gira solo se l'addon licenze-vendita 2.71.0 è acceso. Va lanciata dopo almeno 3 secondi dalla
+  pagina e consuma le 5 richieste pubbliche l'ora dell'IP 127.0.0.1. Quindi `prova-licenze-271.js` va lanciata **prima**, oppure
+  su un altro sito ufficiale.
+
 ## Il motore delle licenze finto e le prove vecchie (dalla 2.69.0)
 
 Dalla 2.69.0 newsletter e CRM hanno i limiti del piano gratuito (`cms/includes/limiti.php`):
