@@ -187,6 +187,7 @@ function vt_pagina_prodotto(array $p): never {
                 'returnFees' => $s['resi_spese'] === 'negozio' ? 'https://schema.org/FreeReturn' : 'https://schema.org/ReturnFeesCustomerResponsibility']
             : ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'IT', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted'];
     }
+    if (!function_exists('rec_jsonld_per') && function_exists('cms_modulo') && cms_modulo('recensioni') !== null && is_file(cms_modulo_dir('recensioni') . '/includes/recensioni.php')) require_once cms_modulo_dir('recensioni') . '/includes/recensioni.php'; // 2.66.0: il voto dalle Recensioni, se acceso
     if (function_exists('rec_jsonld_per')) { $rv = rec_jsonld_per('prodotto', (int)$p['id']); if ($rv) $ld += $rv; }
     $jsonld = '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
     $descr = mb_substr($p['breve'] !== '' ? $p['breve'] : preg_replace('/\s+/', ' ', $desc), 0, 160);

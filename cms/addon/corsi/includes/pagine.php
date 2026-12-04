@@ -171,6 +171,7 @@ function corsi_jsonld(array $corso, string $url, string $img): array {
         'hasCourseInstance' => ['@type' => 'CourseInstance', 'courseMode' => 'Online', 'courseWorkload' => 'PT' . max(1, count(corsi_lezioni((int)$corso['id']))) . 'H'],
     ];
     if ($img !== '') $ld['image'] = str_starts_with($img, 'http') ? $img : rtrim(cms_url_sito(), '/') . $img;
+    if (!function_exists('rec_jsonld_per') && function_exists('cms_modulo') && cms_modulo('recensioni') !== null && is_file(cms_modulo_dir('recensioni') . '/includes/recensioni.php')) require_once cms_modulo_dir('recensioni') . '/includes/recensioni.php'; // 2.66.0: il voto dalle Recensioni, se acceso
     if (function_exists('rec_jsonld_per')) $ld += rec_jsonld_per('corso', (int)$corso['id']);
     return $ld;
 }

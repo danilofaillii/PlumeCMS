@@ -11,6 +11,7 @@ require_once dirname(__DIR__) . '/includes/sito-seo.php';
 require_once dirname(__DIR__) . '/includes/menu-nav.php';
 require_once dirname(__DIR__) . '/sito/viste.php';
 require_once dirname(__DIR__) . '/includes/seo-audit.php';
+require_once dirname(__DIR__) . '/includes/posta.php';
 require_admin();
 
 $adminTitle = 'Controllo settimanale';
