@@ -50,6 +50,14 @@ function ewx_orari_chiusure(array $v): array {
 function ewx_orari_stato(array $v, DateTimeImmutable $ora): array {
     $chiavi = array_keys(EWX_GIORNI);
     $oggi = $ora->format('Y-m-d');
+    // 2.63.0: la frase cambia al prossimo orario di apertura o chiusura di oggi; fin lì vale la pagina pronta (includes/pagine-pronte.php).
+    if (function_exists('pp_scade')) {
+        $gq = (int)$ora->format('N') - 1; $mq = (int)$ora->format('G') * 60 + (int)$ora->format('i'); $bordi = [];
+        foreach (ewx_orari_intervalli((string)($v[$chiavi[($gq + 6) % 7]] ?? '')) as [, $aq]) if ($aq > 1440) $bordi[] = $aq - 1440;
+        foreach (ewx_orari_intervalli((string)($v[$chiavi[$gq]] ?? '')) as [$dq, $aq]) { $bordi[] = $dq; $bordi[] = min($aq, 1440); }
+        $bordi = array_filter($bordi, fn($b) => $b > $mq && $b < 1440);
+        if ($bordi) pp_scade($ora->setTime(0, 0)->getTimestamp() + min($bordi) * 60);
+    }
     foreach (ewx_orari_chiusure($v) as [$da, $a, $motivo]) {
         if ($oggi >= $da && $oggi <= $a) return [false, trim(($v['testo_chiuso'] ?: 'Chiuso') . ($motivo !== '' ? ': ' . $motivo : '') . ($a > $oggi ? ', fino al ' . DateTimeImmutable::createFromFormat('Y-m-d', $a)->format('d/m') : ''))];
     }

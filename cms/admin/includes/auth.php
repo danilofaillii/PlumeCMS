@@ -294,6 +294,12 @@ function csrf_field(): string {
 function csrf_ok(?string $token = null): bool {
     $token = $token ?? (string)($_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF'] ?? ''));
     $ok = $token !== '' && hash_equals((string)($_SESSION['csrf_token'] ?? ''), $token) && sicurezza_origine_ok();
+    // 2.63.0: una richiesta del pannello che passa il controllo cambia il sito (salvataggi, menu, stile, impostazioni...): le pagine
+    // pronte si svuotano subito e di nuovo a fine richiesta (includes/pagine-pronte.php). Le richieste che leggono e basta no.
+    if ($ok) {
+        if (!function_exists('pp_pannello_cambio') && is_file(dirname(__DIR__, 2) . '/includes/pagine-pronte.php')) require_once dirname(__DIR__, 2) . '/includes/pagine-pronte.php';
+        if (function_exists('pp_pannello_cambio')) { try { pp_pannello_cambio(); } catch (Throwable $e) { error_log('pagine pronte: ' . $e->getMessage()); } }
+    }
     if (!$ok) sicurezza_log('csrf_rifiutato', (string)($_SESSION['admin_username'] ?? ''), (int)($_SESSION['admin_user_id'] ?? 0), basename((string)$_SERVER['SCRIPT_NAME']));
     return $ok;
 }

@@ -71,6 +71,8 @@ function addon_scrivi(array $attivi): void {
     if (@file_put_contents($tmp, $json, LOCK_EX) === false || !@rename($tmp, $f)) { @unlink($tmp); throw new RuntimeException('Non riesco a scrivere moduli/addon-attivi.json: controlla i permessi della cartella moduli/.'); }
     @chmod($f, 0644);
     if (function_exists('opcache_invalidate')) @opcache_invalidate($f, true);
+    // 2.63.0: un addon acceso o spento cambia le pagine del sito: le pagine pronte si rifanno.
+    if (!function_exists('pp_svuota') && is_file(__DIR__ . '/pagine-pronte.php')) require_once __DIR__ . '/pagine-pronte.php'; if (function_exists('pp_svuota')) pp_svuota('addon accesi o spenti');
 }
 
 /** L'indirizzo di una pagina del pannello di un addon. */
