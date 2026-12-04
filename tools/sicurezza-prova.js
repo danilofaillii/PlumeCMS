@@ -4242,6 +4242,13 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'organizza.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-262.js')))
     await require('../prove/attacchi-hubble-262.js')({ browser, BASE, DIR, ok });
   else console.log('--  2.62.0, l\'organizzazione della console Hubble: saltato (serve la console 2.62.0)');
+  // === 83. (2.67.0) Il tema del tecnico nella console Hubble: salvare senza gettone, con il gettone sbagliato, da un'altra origine,
+  //          senza accesso, dal cliente; nomi di tema inventati, con percorsi, SQL, HTML, elenchi, una cartella senza tema.json; campi
+  //          inventati per toccare un altro account; ?prova= cattivo; presentazione pubblica senza tema. Le prove stanno in
+  //          prove/attacchi-hubble-267.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'tema.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-267.js')))
+    await require('../prove/attacchi-hubble-267.js')({ browser, BASE, DIR, ok });
+  else console.log('--  2.67.0, il tema del tecnico nella console Hubble: saltato (serve la console 2.67.0)');
 
 
   // === pulizia: elimina il redattore di prova
