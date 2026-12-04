@@ -97,7 +97,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   Dalla 1.2.5 il numero di versione nelle pagine è automatico (`{versione:plumecms-ultima}`): per una versione del CMS
   senza pagine nuove Danilo carica solo i due zip da Download; le parti del sito servono quando cambiano le pagine.
   Ordine dei comandi: `python3 tools/cms-pacchetto.py --aggiornamento`, `node tools/manuali-pdf.js`,
-  `python3 sito-plumecms/costruisci.py`, `python3 tools/consegna.py` (con `--uno` se il motore dei pacchetti è cambiato senza voci
+  `python3 sito-plumecms/costruisci.py`, `python3 tools/consegna.py`, `python3 tools/ver.py` (consegna con `--uno` se il motore dei pacchetti è cambiato senza voci
   nuove del manifest). A Danilo si consegna il pacchetto unico `releases/consegna/plumecms-<versione>-pacchetto-unico.zip` (regola
   del 31 ottobre, sotto), più lo zip completo del CMS e il PDF del manuale da conservare.
 - **Regola di Danilo (2 dicembre 2026): lo zip si dà sempre, senza che lo chieda.** "Devi sempre darmi lo zip, non devo chiedertelo."
@@ -120,6 +120,10 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Regola di Danilo (4 dicembre 2026): un solo ramo, `Progetto`, nel repository `danilofaillii/PlumeCMS`.** "Da oggi voglio che crei un solo
   branch Progetto dentro il repo PlumeCMS e non utilizzi altro." Ogni commit e ogni push vanno su `Progetto` (nato da f66961a, la 2.67.0); i rami
   `claude/*` vecchi non si usano più. Le copie di lavoro degli agenti restano locali e non si pubblicano mai: il loro lavoro entra in `Progetto`.
+- **Regola di Danilo (4 dicembre 2026): a ogni versione gli zip vanno in `_Ver/` del ramo `Progetto`, al massimo gli ultimi 10.** Scelti da
+  lui: il pacchetto unico di plumeCMS e l'aggiornamento della console Hubble (`hubble.plumecms-<v>-aggiornamento.zip`), quindi 5 versioni.
+  Dopo `tools/consegna.py`: `python3 tools/ver.py` (copia e toglie i più vecchi oltre 10), poi `git add -A _Ver`, commit e push su `Progetto`.
+  Git conserva nella storia anche gli zip tolti: il repository cresce di circa 50 MB a versione (detto a Danilo).
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
