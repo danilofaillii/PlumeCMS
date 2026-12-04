@@ -120,7 +120,7 @@ async function entra(br, base) {
   await Promise.all([C.p.waitForNavigation(), C.p.click('#lc-incolla button[type=submit]')]);
   ok('cliente: incollare la stessa licenza dice che è già questa', /già questa/.test(await C.p.locator('body').innerText()));
   reg = cliJ(DU, 'licenza', DOM);
-  ok('registro: ultimo contatto, versione 2.68.0 e installazione del sito', reg && reg.ultimo_contatto && reg.versione === '2.68.0' && /^[0-9a-f]{32}$/.test(reg.installazione_id || ''), reg && [reg.ultimo_contatto, reg.versione]);
+  ok('registro: ultimo contatto, versione del sito e installazione del sito', reg && reg.ultimo_contatto && reg.versione === fs.readFileSync(path.join(DC, 'VERSIONE'), 'utf8').trim() && /^[0-9a-f]{32}$/.test(reg.installazione_id || ''), reg && [reg.ultimo_contatto, reg.versione]);
   await U.p.goto(LV + 'registro', { waitUntil: 'networkidle' });
   ok('registro nel pannello: il sito, il cliente, Attiva', /127\.0\.0\.1/.test(await U.p.locator('#lv-registro').innerText()) && /Bottega di Prova Srl/.test(await U.p.locator('#lv-registro').innerText()) && /Attiva/.test(await U.p.locator('#lv-registro').innerText()));
 
