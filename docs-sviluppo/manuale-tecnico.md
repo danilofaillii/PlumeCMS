@@ -10118,9 +10118,11 @@ fogli leggeri spenti il sito esce identico al byte a quello della 2.61.0; con tu
 
 | Prova | Esito |
 |---|---|
-| `prove/prova-seo-263.js` (con `seo263-cli.php`, `caratteri-finto.php`, `pagespeed-finto.php`) | PROVA_263 |
-| attacchi, gruppo 79 (`prove/attacchi-seo-263.js`) | ATTACCHI_263 |
-| foto prima e dopo (`prove/foto-sito.js`, 141 pagine, computer e telefono) | FOTO_263 |
-| ALTRE_263 | |
+| `prove/prova-seo-263.js` (con `seo263-cli.php`, `caratteri-finto.php`, `pagespeed-finto.php`) | 95 su 95 in radice e in cartella col kit Attività, in cartella senza kit, su un sito 2.61.0 aggiornato (sito servito con `PHP_CLI_SERVER_WORKERS=4`: con un solo processo Controlla adesso aspetta per sempre il sito stesso) |
+| attacchi, gruppo 79 (`prove/attacchi-seo-263.js`) | 58 su 58; batteria intera 1200 su 1200 su un sito appena installato |
+| foto prima e dopo (`prove/foto-sito.js`, 141 pagine, computer e telefono) | 302 foto (141 pagine più quelle di sempre, computer e telefono) con pagine pronte e fogli leggeri spenti e poi accesi: diverse solo quelle con il conto alla rovescia, più 2 pixel di livello 5 in una |
+| install, kit Attività, seo 261, aggiornamento da 2.61.0, pacchetto unico su 2.61.0 | 38 radice e cartella, 34 e 44, 73 radice e cartella, 13 su 13 con le 20 foto uguali (pagine pronte e fogli leggeri accesi dopo l'aggiornamento), 210 su 210 |
 
-**Non provato**: NON_PROVATO_263
+**Non provato**: Apache e Nginx veri con `fastcgi_finish_request` o LiteSpeed, opcache con `validate_timestamps` spento, un hosting vero con
+molte visite insieme, Google Fonts e PageSpeed Insights veri (rete chiusa: server finti), il widget Prenota e gli altri widget personali degli
+addon dentro una pagina (il segno c'è, la prova non accende gli addon), Safari e Firefox.

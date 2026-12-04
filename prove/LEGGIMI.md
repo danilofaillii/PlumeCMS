@@ -1272,3 +1272,22 @@ nel nome, "non contattare"); "Esce se risponde" con l'attività "Ha risposto"; i
 2. `node prove/prova-crm-251.js <base> <cartella CMS> <porta smtp> <cartella posta> <porta imap> <cartella imap> [cartella foto]`.
 3. Atteso (2.51.0): 105 su 105, in radice, in cartella e su un sito 2.50.0 aggiornato. Su una copia di un sito (file e database) il
    link personale del calendario ha l'indirizzo del sito di partenza: la prova lo legge con il suo percorso.
+
+## prova-seo-263.js (la velocità della 2.63.0)
+
+Pagine pronte (salvata e servita, ETag, Last-Modified e 304, nonce che cambia a ogni risposta e uguale a quello degli script, parametri
+di tracciamento sì e gli altri no, cookie della sessione, sconosciuti e del CRM no, POST, HEAD, anteprima, Host e schema falsi, 404,
+WebP, segnaposto del nonce nella pagina, chi è dentro il pannello, cambio fatto a mano nel database che resta fino allo svuotamento,
+Aggiorna nella scheda che svuota, Svuota adesso, età massima, interruttore, scadenza dell'orario di apertura, la dashboard che non
+svuota), fogli leggeri (mappa delle aperture, solo il foglio della disposizione usata, regole dei widget in linea e più leggere, la
+Copertina uguale al pixel con e senza, spenti come prima), caratteri dal sito (server finto di Google, solo latino ed esteso, foglio
+cattivo, Google che non risponde, carattere nuovo nello Stile, Torna ai caratteri), SEO e AEO > Velocità (Controlla adesso, tabella,
+risposta media sotto 200 ms, limite di sei controlli, chiave non valida, sbagliata, giusta, solo dati del sito, risposta con codice
+dentro, chiave tolta), 390 px, nessun errore JavaScript.
+
+1. Un sito installato con `prova-install.js` (meglio col kit Attività), servito con `PHP_CLI_SERVER_WORKERS=4` (il controllo della
+   velocità apre il sito stesso). La prova scrive in fondo al config `CMS_CARATTERI_URL`, `CMS_PAGESPEED_URL` e `CMS_VELOCITA_PROVA` e li
+   toglie alla fine; accende da sola `prove/caratteri-finto.php` e `prove/pagespeed-finto.php` sulla porta data e la successiva.
+2. `node prove/prova-seo-263.js <base> <cartella CMS> <utente> <password> [cartella foto] [porta, 9781]`.
+3. Atteso (2.63.0): 95 su 95. Comandi di appoggio in `prove/seo263-cli.php`; gli attacchi del gruppo 79 in `prove/attacchi-seo-263.js`
+   (con `SIC_VELOCITA`, predefinita 9795, la porta di un ascoltatore che non deve ricevere niente).
