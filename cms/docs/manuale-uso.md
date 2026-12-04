@@ -3374,6 +3374,73 @@ Nella scheda di ogni articolo e di ogni pagina (e nelle Impostazioni dell'editor
 - **In breve**: da 40 a 60 parole che rispondono subito alla domanda principale. Le intelligenze artificiali le
   usano volentieri.
 - **Domande frequenti**: una domanda per blocco, con la risposta sotto. Diventano dati per Google.
+- **Intenzione di ricerca** (dalla 2.64.0): cosa vuole chi cerca. Le scelte sono:
+  - *Informativa*: vuole capire.
+  - *Commerciale*: vuole confrontare prima di scegliere o comprare.
+  - *Locale*: cerca qualcuno vicino.
+  - *Navigazionale*: cerca proprio te.
+
+  Il controllo ti dà un consiglio adatto. Per esempio, con l'intenzione locale ti chiede la città nel titolo, l'indirizzo e gli orari.
+- **Aggiornamento importante** (dalla 2.64.0, solo per i contenuti già usciti): la spunta da mettere quando hai cambiato davvero il
+  contenuto. Sotto il titolo dell'articolo compare "Aggiornato il" con la data di oggi.
+
+### Il controllo del testo
+
+Dalla 2.64.0 il controllo vale per qualunque pagina, anche corta. Non chiede un numero fisso di parole né una percentuale di parola
+chiave. Guarda queste cose:
+
+- **Parola chiave nel titolo per Google e nelle prime righe del testo**. Nella descrizione, nell'indirizzo e in un sottotitolo è solo
+  un consiglio. Se la ripeti troppo, ti avvisa.
+- **Leggibilità**, con l'indice Gulpease (da 0 a 100, fatto per l'italiano). Sopra 60 il testo si legge bene. Sotto 40 è da
+  semplificare: frasi più corte, parole più comuni.
+- **Lunghezza rispetto alle altre pagine del sito**. Un articolo molto più corto degli altri tuoi articoli esce giallo o rosso; una
+  pagina dei servizi corta come le altre va bene.
+- Il resto come prima: titolo e descrizione della lunghezza giusta, immagine con il testo alternativo, link ad altre pagine del sito,
+  paragrafi non troppo lunghi, In breve e domande frequenti.
+
+**Se preferisci le regole di prima** (almeno 1000 parole, 3500 per un pillar, parola chiave all'1,8% del testo), vai in **SEO e AEO >
+Schema e AEO**, riquadro **Controllo del testo**. Accendi **Usa le regole delle 1000 parole e dell'1,8%** e premi **Salva il controllo del testo**. Il
+controllo torna identico a quello delle versioni fino alla 2.63.0. Spegnilo per tornare al controllo nuovo.
+
+### La linguetta SEO nell'editor
+
+**A cosa serve.** Vedere come esce la pagina su Google mentre la costruisci, senza uscire dall'editor. Per articoli e pagine,
+accanto a Elementi e Navigatore, c'è la linguetta **SEO**.
+
+![La linguetta SEO nell'editor](immagini/manuale-uso/23-linguetta-seo.jpg)
+
+1. **L'anteprima di Google**: titolo, indirizzo e descrizione come li vede chi cerca. Con **Telefono** la vedi stretta come sul
+   cellulare. Cambia subito, mentre scrivi.
+2. **Titolo e descrizione per Google**, con il conto dei caratteri e la misura giusta accanto.
+3. **Parola chiave principale**, **Intenzione di ricerca**, **In breve** e **Domande frequenti**. Per le domande: una riga con la
+   domanda, sotto la risposta, una riga vuota fra una domanda e l'altra. Premi **Salva i dati per Google**.
+4. **Il controllo**: il punteggio, cosa è a posto e cosa no, e i link ad altre pagine del sito da mettere nel testo.
+
+Quando premi **Pubblica** e manca qualcosa (il titolo per Google troppo corto o troppo lungo, la descrizione, l'immagine), si apre la
+finestra **Ti manca 1 cosa** o **Ti mancano 2 cose**. Ha due pulsanti:
+- **Sistema adesso**: ti porta sul campo da riempire;
+- **Pubblica lo stesso**: pubblica senza cambiare niente.
+
+Se non manca niente, compare la solita domanda di conferma.
+
+### La data di modifica e "Aggiornato il"
+
+Google vuole sapere quando una pagina è cambiata davvero. Dalla 2.64.0 la data che il sito gli dà (nei dati per Google e nella mappa
+del sito) cambia **solo quando cambi la sostanza**: il titolo, il testo, In breve o le domande frequenti.
+
+Non la cambiano:
+- la descrizione o il titolo per Google;
+- l'immagine, la categoria, l'autore;
+- un colore o un margine nell'editor;
+- salvare o pubblicare di nuovo senza toccare il testo.
+
+Così una pagina non sembra nuova ogni volta che la apri.
+
+**"Aggiornato il"** sotto il titolo di un articolo è un'altra cosa: compare solo se lo chiedi tu. Nella scheda metti la spunta
+**Aggiornamento importante** e salva, oppure nella linguetta SEO premi **Segna come aggiornamento importante**. Usalo quando hai
+riscritto una parte, aggiunto dati nuovi o corretto un errore, non per un refuso. La data di uscita resta quella di prima.
+
+- [ ] Ho messo la spunta solo sui contenuti cambiati davvero.
 
 ### Il file per le intelligenze artificiali (llms.txt)
 
@@ -3467,6 +3534,34 @@ voce del gruppo SEO e AEO). Per il resto del controllo SEO (keyword, In breve, d
 - [ ] Nessuna riga rossa: ogni contenuto ha titolo e descrizione, e nessun doppione.
 - [ ] I titoli stanno fra 30 e 60 caratteri, le descrizioni fra 70 e 160.
 - [ ] La colonna "Immagini senza alt" è a 0 sulle pagine importanti.
+
+#### Da aggiornare e contenuti in concorrenza
+
+Dalla 2.64.0 in alto ci sono altri due numeri: quanti contenuti sono **da aggiornare** e quante **coppie si fanno concorrenza**. La
+tendina **Mostra** li lascia da soli: Da aggiornare, Stessa parola chiave, Testo molto simile. Sotto ogni riga c'è il motivo.
+
+Un contenuto è **da aggiornare** in tre casi:
+- non è cambiato da più di 12 mesi;
+- nel titolo c'è un anno passato ("Le novità del 2024");
+- con Search Console collegata, prende da Google il 30% di clic in meno rispetto alle quattro settimane prima.
+
+Due contenuti **si fanno concorrenza** in due casi:
+- hanno la stessa parola chiave;
+- hanno quasi lo stesso testo.
+
+Google non sa quale mostrare e spesso li mette tutti e due più in basso. Le coppie stanno in fondo alla pagina, in **Contenuti che si
+fanno concorrenza**.
+
+![Le coppie che si fanno concorrenza](immagini/manuale-uso/23-concorrenza.jpg)
+
+1. **Tieni «...»** (solo l'amministratore) unisce i due. Quello che non tieni va nel cestino. Chi apre il suo indirizzo arriva
+   all'altro: il redirect 301 parte da solo. Prima, se nel testo che togli c'è qualcosa di buono, copialo nell'altro.
+2. **Cambia parola chiave** dà al secondo contenuto una parola chiave sua. Scrivila e premi il pulsante: la coppia sparisce.
+3. **Collega** apre il primo contenuto nell'editor. Metti un link verso il secondo: così Google capisce quale dei due è quello
+   principale.
+
+- [ ] Nessuna coppia con la stessa parola chiave.
+- [ ] I contenuti da aggiornare più visitati li ho ripresi in mano.
 
 ### I link interni suggeriti
 
@@ -3798,6 +3893,29 @@ email; al primo accesso potrà cambiarla da **Password**.
 Nell'elenco, **Ultimo accesso** lo dice in parole: "oggi alle 9:12", "ieri alle 18:40", "lunedì alle 10:05", poi la data.
 **esci da tutti**, in rosso nella colonna Sessioni, chiude tutte le sessioni aperte di quell'utente (dopo una conferma):
 usalo se una persona ha perso il telefono o il computer con il pannello aperto.
+
+### Il profilo pubblico dell'autore
+
+**A cosa serve.** Far vedere ai lettori e a Google chi scrive gli articoli e perché ne sa. Dalla 2.64.0 ogni utente può avere un
+profilo pubblico. Apri **Utenti**, premi **Modifica** accanto alla persona e scendi al riquadro **Profilo pubblico dell'autore**.
+
+![Il profilo pubblico dell'autore](immagini/manuale-uso/24-profilo-autore.jpg)
+
+1. **Mostra il profilo sul sito** lo accende. Spento, non esce niente.
+2. **Nome**, **Ruolo o mestiere**, **Foto** (dai Media) e **Chi è**: poche righe vere, non uno slogan.
+3. **Di cosa si occupa** (argomenti separati da virgole), **Titoli e attestati** e **Profili sul web**. Per i profili scrivi uno per
+   riga, con l'indirizzo che comincia con `https://` (per esempio la pagina di LinkedIn).
+4. **Salva il profilo**.
+
+Poi, nella scheda di ogni articolo, scegli il **Profilo dell'autore** e, se qualcuno l'ha controllato, **Rivisto da**. Il revisore
+deve essere un'altra persona.
+
+Sul sito l'articolo mostra "Scritto da" con il link alla pagina dell'autore e, in fondo, un riquadro con foto, ruolo e due righe. La
+pagina dell'autore è `/autore/nome-cognome/` e ha tutti i suoi articoli. Se spegni il profilo, la pagina sparisce e gli articoli
+tornano come prima.
+
+- [ ] Chi scrive gli articoli ha il profilo acceso, con foto e ruolo.
+- [ ] Gli articoli tecnici hanno anche "Rivisto da".
 
 **Checklist**
 
