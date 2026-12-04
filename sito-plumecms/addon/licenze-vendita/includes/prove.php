@@ -88,6 +88,7 @@ function lv_prova_dai(array $p, string $origine = 'pannello', bool $forza = fals
         $gia = lv_prove_gia($b['chiave'], $blocchi);
         if ($gia && !$forza) throw new RuntimeException(($tipo === 'hubble' ? 'Questo account Hubble' : 'Il sito ' . $b['dominio']) . ' ha già avuto una prova di: ' . implode(', ', array_map('lv_nome_blocco', $gia)) . '. Una prova per blocco; per darla lo stesso spunta "Dai la prova anche se l\'ha già avuta".');
         $al = date('Y-m-d', strtotime($oggi . ' +' . $giorni . ' days'));
+        $nuovi = $blocchi; // in lv_prove solo i blocchi dati adesso, non quelli della prova già in corso
         if ($es && lv_prova_in_corso($es, $oggi)) {
             // Una prova già in corso: i blocchi si sommano, la fine è la più lontana.
             $blocchi = array_values(array_unique(array_merge(array_filter(explode(',', (string)$es['prova_blocchi'])), $blocchi)));
@@ -111,8 +112,8 @@ function lv_prova_dai(array $p, string $origine = 'pannello', bool $forza = fals
             db()->prepare('UPDATE ' . tbl('lv_licenze') . " SET $set WHERE id = ?")->execute(array_merge(array_values($agg), [$id]));
         }
         $ins = db()->prepare('INSERT INTO ' . tbl('lv_prove') . ' (chiave, blocco, licenza_id, giorni, dal, al, origine, forzata, quando) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())');
-        foreach ($blocchi as $bl) $ins->execute([$b['chiave'], $bl, $id, $giorni, $oggi, $al, $origine === 'richiesta' ? 'richiesta' : 'pannello', $gia && in_array($bl, $gia, true) ? 1 : 0]);
-        lv_storia($id, 'Prova di ' . $giorni . ' giorni (fino al ' . date('d/m/Y', strtotime($al)) . '): ' . lv_blocchi_testo(implode(',', $blocchi), 0, $siti)
+        foreach ($nuovi as $bl) $ins->execute([$b['chiave'], $bl, $id, $giorni, $oggi, $al, $origine === 'richiesta' ? 'richiesta' : 'pannello', $gia && in_array($bl, $gia, true) ? 1 : 0]);
+        lv_storia($id, 'Prova di ' . $giorni . ' giorni (fino al ' . date('d/m/Y', strtotime($al)) . '): ' . lv_blocchi_testo(implode(',', $nuovi), 0, $siti)
             . ($origine === 'richiesta' ? ', da una richiesta' : '') . ($chi !== '' ? ', data da ' . $chi : '') . ($gia ? ', forzata' : '') . ($nota !== '' ? '. Nota: ' . $nota : '') . '.');
         $testo = lv_emetti($id, 'prova fino al ' . date('d/m/Y', strtotime($al)));
         $l = lv_licenza($id);

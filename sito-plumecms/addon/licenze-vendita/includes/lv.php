@@ -467,7 +467,8 @@ function lv_dati_firma(array $l, ?string $oggi = null): array {
         $pagataViva = true;
         $prova = ['omaggio' => true];
     }
-    if ($provaViva && !$pagataViva) {
+    // Una riga di sola prova (nessun blocco pagato) esce sempre come prova, anche finita: il sito dice "Prova finita".
+    if ($provaB && !$pagataViva && ($provaViva || !$pagati)) {
         $blocchi = $provaB;
         $scade = (string)$l['prova_scade'];
         $toll = 0;
