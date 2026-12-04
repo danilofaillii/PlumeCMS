@@ -23,6 +23,7 @@ require_once dirname(__DIR__) . '/includes/editor-temi.php';
 require_once dirname(__DIR__) . '/includes/versioni.php'; // versioni
 require_once dirname(__DIR__) . '/includes/media.php';
 if (is_file(dirname(__DIR__) . '/includes/seo.php')) require_once dirname(__DIR__) . '/includes/seo.php';
+if (is_file(dirname(__DIR__) . '/includes/seo-contenuti.php')) require_once dirname(__DIR__) . '/includes/seo-contenuti.php'; // 2.64.0: data di modifica vera, linguetta SEO
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -46,6 +47,33 @@ if (!in_array($azione, ['carica', 'media', 'markdown', 'carica_video', 'video'],
 $contenitore = editor_contenitore($tipo);
 if ($contenitore && !editor_contenitore_permesso($tipo)) api_esci(['errore' => 'Questo contenuto lo modifica solo un amministratore.'], 403);
 $percorso = $pagina ? editor_percorso_pagina($pagina) : '/';
+
+/**
+ * 2.64.0 (proposta 24): l'anteprima del risultato di Google per la linguetta SEO: titolo come lo scrive il sito (formato di Globale
+ * SEO), indirizzo in briciole e descrizione. Le misure del taglio (60 e 160 caratteri) sono quelle del controllo.
+ */
+function editor_seo_anteprima(string $tipo, array $riga, string $percorso): array {
+    $titolo = trim((string)($riga['seo_title'] ?? '')) ?: trim((string)($riga['title'] ?? ''));
+    if (is_file(dirname(__DIR__) . '/includes/seo-tabella.php')) {
+        try { require_once dirname(__DIR__) . '/includes/seo-tabella.php'; if (function_exists('seo_tabella_titolo_effettivo')) $titolo = seo_tabella_titolo_effettivo($tipo, $riga); } catch (Throwable $e) {}
+    }
+    $desc = trim((string)($riga['seo_description'] ?? '')) ?: trim((string)($riga['meta_description'] ?? ''));
+    $host = (string)parse_url(SITO_URL, PHP_URL_HOST);
+    $parti = array_values(array_filter(explode('/', trim((string)parse_url(SITO_URL, PHP_URL_PATH) . $percorso, '/'))));
+    return ['titolo' => $titolo, 'descrizione' => $desc, 'sito' => $host, 'briciole' => $host . ($parti ? ' > ' . implode(' > ', $parti) : ''), 'url' => SITO_URL . $percorso];
+}
+
+/** 2.64.0: cosa manca per pubblicare bene: titolo per Google (da 15 a 70 caratteri), descrizione, immagine. [chiave => frase]. */
+function editor_seo_mancano(array $riga, string $html, array $anteprima): array {
+    $m = [];
+    $nt = mb_strlen($anteprima['titolo']);
+    if ($nt < 15) $m['titolo'] = 'il titolo per Google: ' . ($nt === 0 ? 'manca' : 'è troppo corto (' . $nt . ' caratteri, ne servono almeno 15)');
+    elseif ($nt > 70) $m['titolo'] = 'il titolo per Google è troppo lungo (' . $nt . ' caratteri: Google lo taglia dopo circa 60)';
+    if ($anteprima['descrizione'] === '') $m['descrizione'] = 'la descrizione per Google (le due righe sotto il titolo nei risultati)';
+    $img = trim((string)($riga['immagine_url'] ?? '')) ?: trim((string)($riga['featured_image'] ?? ''));
+    if ($img === '' && !preg_match('/<img\b/i', $html)) $m['immagine'] = 'un\'immagine (per i social e per i risultati di Google)';
+    return $m;
+}
 
 function api_albero(): array {
     global $pagina;
@@ -79,6 +107,9 @@ switch ($azione) {
         $pubblica = !empty($_POST['pubblica']);
         if ($pubblica && !editor_puo_pubblicare()) api_esci(['errore' => 'Solo un amministratore può pubblicare dall\'editor (Editor > Impostazioni dell\'editor). La bozza resta salvata.'], 403); // menu
         // 2.28.0: una pagina per zona con i riquadri [DA SCRIVERE] non si pubblica: il messaggio arriva nella tela, la bozza resta com'era.
+        // 2.64.0: la data di modifica vera cambia solo se cambia la sostanza (includes/seo-contenuti.php).
+        $seoC = !$contenitore && in_array($tipo, ['articoli', 'pagine'], true) && function_exists('seo_c_prima_del_salvataggio');
+        if ($seoC) seo_c_prima_del_salvataggio($tipo, $id);
         try { editor_salva($id, $a, $pubblica, (string)(current_user()['username'] ?? ''), (string)($_POST['nota'] ?? ''), $tipo); }
         catch (RuntimeException $e) { api_esci(['errore' => $e->getMessage()], 409); }
         if ($contenitore) {
@@ -90,6 +121,7 @@ switch ($azione) {
             if ($tipo === 'pagine') db()->prepare('UPDATE ' . $tab . " SET status = 'published', publish_at = COALESCE(publish_at, NOW()) WHERE id = ?")->execute([$id]);
             else db()->prepare('UPDATE ' . $tab . " SET status = 'published', publish_date = COALESCE(publish_date, CURDATE()) WHERE id = ?")->execute([$id]);
         }
+        if ($seoC) seo_c_dopo_il_salvataggio($tipo, $id);
         api_esci(['ok' => true, 'quando' => date('H:i'), 'pubblicata' => $pubblica, 'h1' => editor_ha_h1($a)]);
 
     case 'revisioni':
@@ -196,7 +228,36 @@ switch ($azione) {
         $riga['seo_description'] = (string)($_POST['seo_descrizione'] ?? $pagina['seo_description']);
         if (!empty($_POST['slug'])) $riga['slug'] = (string)$_POST['slug'];
         $riga['tipo_contenuto'] = $tipo; // 2.29.0: i link interni suggeriti escludono il contenuto stesso (includes/seo-link.php)
-        try { api_esci(['html' => seo_analisi_html(seo_analisi($riga), ['editor' => true, 'inserisci' => true])]); } catch (Throwable $e) { api_esci(['html' => '<p class="ed-aiuto">Controllo SEO non disponibile: ' . h($e->getMessage()) . '</p>']); }
+        // 2.64.0: la linguetta SEO dell'editor manda anche parola chiave, In breve, domande frequenti e intenzione come sono nei campi.
+        foreach (['keyword' => 'keyword_target', 'tldr' => 'tldr', 'intenzione' => 'intenzione'] as $k => $col) if (isset($_POST[$k]) && is_string($_POST[$k])) $riga[$col] = $_POST[$k];
+        if (isset($_POST['faq_testo']) && is_string($_POST['faq_testo'])) { require_once __DIR__ . '/includes/admin-functions.php'; $riga['faq'] = admin_faq_da_testo($_POST['faq_testo']); }
+        $anteprima = editor_seo_anteprima($tipo, $riga, $percorso);
+        try { api_esci(['html' => seo_analisi_html(seo_analisi($riga), ['editor' => true, 'inserisci' => true]), 'anteprima' => $anteprima, 'mancano' => editor_seo_mancano($riga, $h, $anteprima)]); } catch (Throwable $e) { api_esci(['html' => '<p class="ed-aiuto">Controllo SEO non disponibile: ' . h($e->getMessage()) . '</p>']); }
+
+    case 'seo_campi':
+        // 2.64.0 (proposta 24): i dati per Google dalla linguetta SEO dell'editor. Solo articoli e pagine.
+        if ($contenitore || !in_array($tipo, ['articoli', 'pagine'], true)) api_esci(['errore' => 'Questi dati si scrivono solo per articoli e pagine.'], 400);
+        require_once __DIR__ . '/includes/admin-functions.php';
+        $pulito = fn($v, $n) => mb_substr(sito_senza_4byte(trim(str_replace("\r\n", "\n", (string)$v))), 0, $n);
+        $faq = admin_faq_da_testo(is_string($_POST['faq_testo'] ?? null) ? $_POST['faq_testo'] : '');
+        $campi = [
+            'seo_title' => $pulito($_POST['seo_titolo'] ?? '', 255), 'seo_description' => $pulito($_POST['seo_descrizione'] ?? '', 1000),
+            'keyword_target' => $pulito($_POST['keyword'] ?? '', 255), 'tldr' => $pulito($_POST['tldr'] ?? '', 2000),
+            'faq' => $faq,
+        ];
+        $colonne = array_column(db()->query('SHOW COLUMNS FROM ' . $tab)->fetchAll(), 'Field');
+        if (function_exists('seo_c_installa')) { seo_c_installa(); if (seo_c_pronto()) $campi['intenzione'] = isset(SEO_C_INTENZIONI[$_POST['intenzione'] ?? '']) ? (string)$_POST['intenzione'] : ''; }
+        $campi = array_intersect_key($campi, array_flip($colonne));
+        if (function_exists('seo_c_prima_del_salvataggio')) seo_c_prima_del_salvataggio($tipo, $id);
+        db()->prepare('UPDATE ' . $tab . ' SET ' . implode(', ', array_map(fn($c) => "`$c` = ?", array_keys($campi))) . ' WHERE id = ?')->execute(array_merge(array_values($campi), [$id]));
+        if (function_exists('seo_c_dopo_il_salvataggio')) seo_c_dopo_il_salvataggio($tipo, $id);
+        api_esci(['ok' => true, 'seo' => ['titolo' => $campi['seo_title'] ?? '', 'descrizione' => $campi['seo_description'] ?? '']]);
+
+    case 'importante':
+        // 2.64.0 (proposta 12): "Segna come aggiornamento importante": sul sito "Aggiornato il" con la data di oggi.
+        if ($contenitore || !in_array($tipo, ['articoli', 'pagine'], true) || !function_exists('seo_c_aggiornamento_importante')) api_esci(['errore' => 'Non disponibile per questo contenuto.'], 400);
+        seo_c_aggiornamento_importante($tipo, $id);
+        api_esci(['ok' => true, 'quando' => date('d/m/Y')]);
 
     case 'togli':
         if ($contenitore) { // 2.1: il contenitore torna al testo di prima, se il modulo lo sa fare

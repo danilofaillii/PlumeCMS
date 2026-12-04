@@ -855,3 +855,25 @@ hr.ed-divisore-linea{background:var(--bordo)}
 .cerca-niente ul a:hover{border-color:var(--viola)}
 /* 2.61.0: foto con le misure naturali aggiunte dal server (srcset): l altezza segue la larghezza, come prima */
 :where(img[data-pl-dim]){height:auto}
+/* 2.64.0: autori (includes/autori.php) e "Aggiornato il". Classi nuove: le pagine senza profili restano come prima */
+.art-autore a,.art-revisore a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.art-aggiornato{color:var(--testo-2)}
+.autore-box{display:flex;gap:20px;align-items:flex-start;margin:2.4em 0 0;padding:22px 24px;border-radius:var(--r);background:var(--bg-2);border:1px solid var(--bordo)}
+.autore-box .autore-foto{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:none}
+.autore-occhiello{display:block;font:600 12px var(--f-testo);letter-spacing:.12em;text-transform:uppercase;color:var(--testo-3)}
+.autore-nome{display:block;font:700 20px var(--f-titolo);margin:4px 0 2px}
+.autore-nome a{color:var(--testo);text-decoration:none}
+.autore-ruolo{display:block;color:var(--testo-2);font-size:15px}
+.autore-box p{margin:.6em 0 0;color:var(--testo-2);font-size:16px;line-height:1.6}
+.autore-competenze{font-size:14px!important}
+.autore-tutti{display:inline-block;margin-top:.7em;color:var(--testo);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.autore-testa{display:flex;gap:28px;align-items:center;margin:2em 0 1.4em}
+.autore-testa .autore-foto{width:140px;height:140px;border-radius:50%;object-fit:cover;flex:none}
+.autore-testa h1{margin:.1em 0}
+.autore-testa .autore-ruolo{font-size:18px;margin:0}
+.autore-corpo{max-width:760px;margin:0 0 3em}
+.autore-corpo h2{font:700 22px var(--f-titolo);margin:1.6em 0 .5em}
+.autore-corpo ul{padding-left:1.2em;line-height:1.8}
+.autore-articoli time{color:var(--testo-3);font-size:14px;margin-left:.4em}
+.autore-profili a,.autore-corpo a{color:var(--testo);text-underline-offset:3px}
+@media (max-width:640px){.autore-box{flex-direction:column;padding:18px}.autore-testa{flex-direction:column;align-items:flex-start;gap:16px}}

@@ -25,7 +25,7 @@
     var fd = new FormData();
     fd.append('_csrf', form.elements['_csrf'].value);
     fd.append('azione', 'analisi');
-    ['title', 'slug', 'seo_title', 'meta_description', 'seo_description', 'keyword_target', 'keywords_secondarie', 'immagine', 'immagine_alt', 'tldr', 'faq_testo', 'type', 'content_format'].forEach(function (k) { fd.append(k, valore(k)); });
+    ['title', 'slug', 'seo_title', 'meta_description', 'seo_description', 'keyword_target', 'keywords_secondarie', 'immagine', 'immagine_alt', 'tldr', 'faq_testo', 'type', 'content_format', 'intenzione'].forEach(function (k) { fd.append(k, valore(k)); });
     fd.append('tipo_contenuto', qs.get('tipo') || ''); fd.append('id', qs.get('id') || '0');
     var c = testo();
     fd.append('contenuto', window.campiProtetti ? window.campiProtetti.codifica(c) : c);

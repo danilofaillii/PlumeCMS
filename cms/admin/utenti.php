@@ -6,6 +6,7 @@
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
 require_admin();
+if (is_file(dirname(__DIR__) . '/includes/autori.php')) require_once dirname(__DIR__) . '/includes/autori.php'; // 2.64.0: profilo pubblico dell'autore
 $adminTitle = 'Utenti';
 $io = current_user();
 $sonoAdmin = ($io['role'] ?? 'admin') === 'admin';
@@ -31,12 +32,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('UPDATE ' . tbl('users') . ' SET totp_segreto = \'\', totp_attivo = 0, totp_recupero = NULL WHERE id = ?')->execute([$id]);
             sicurezza_log('2fa_disattivato', (string)$io['username'], (int)$io['id'], "azzerato dall'amministratore per l'utente $id");
             flash('success', 'Secondo fattore azzerato: al prossimo accesso basta la password (e, se obbligatorio, dovra riattivarlo).');
+        } elseif (($_POST['azione'] ?? '') === 'profilo') {
+            // 2.64.0: il profilo pubblico dell'autore (includes/autori.php): pagina /autore/<nome>/, "Scritto da" negli articoli.
+            if (!function_exists('autori_salva')) throw new RuntimeException('Questa funzione non c\'è ancora: completa l\'aggiornamento.');
+            $ue = db()->prepare('SELECT COUNT(*) FROM ' . tbl('users') . ' WHERE id = ?'); $ue->execute([$id]);
+            if (!$ue->fetchColumn()) throw new RuntimeException('Utente non trovato.');
+            autori_salva($id, $_POST);
+            sicurezza_log('utente', (string)$io['username'], (int)$io['id'], "profilo pubblico dell'autore salvato per l'utente $id");
+            flash('success', 'Profilo dell\'autore salvato.');
+            header('Location: utenti.php?modifica=' . $id . '#profilo-autore');
+            exit;
         } elseif (($_POST['azione'] ?? '') === 'elimina') {
             if ($id === (int)$io['id']) throw new RuntimeException('Non puoi eliminare il tuo stesso accesso.');
             $admin = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('users') . " WHERE role = 'admin' AND id <> " . $id)->fetchColumn();
             if ($admin === 0) throw new RuntimeException('Deve restare almeno un amministratore.');
             db()->prepare('DELETE FROM ' . tbl('users') . ' WHERE id = ?')->execute([$id]);
             sicurezza_sessioni_chiudi($id);
+            try { db()->prepare('DELETE FROM ' . tbl('autori') . ' WHERE utente_id = ?')->execute([$id]); } catch (Throwable $e) {} // 2.64.0
             sicurezza_log('utente', (string)$io['username'], (int)$io['id'], "eliminato l'utente $id");
             flash('success', 'Utente eliminato.');
         } else {
@@ -72,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (RuntimeException $e) {
         flash('error', $e->getMessage());
     }
-    header('Location: utenti.php');
+    header('Location: utenti.php' . (($_POST['azione'] ?? '') === 'profilo' && $id ? '?modifica=' . $id . '#profilo-autore' : ''));
     exit;
 }
 
@@ -117,6 +129,31 @@ require_once __DIR__ . '/includes/admin-header.php';
       <div style="display:flex;gap:.5rem;margin-top:.8rem"><button class="btn btn-primary btn-sm" <?= $sonoAdmin ? '' : 'disabled' ?>><?= $modifica ? 'Salva' : 'Aggiungi' ?></button><?php if ($modifica): ?><a class="btn btn-secondary btn-sm" href="utenti.php">Annulla</a><?php endif; ?></div>
     </form>
   </div>
+  <?php if ($modifica && function_exists('autori_tutti')): // 2.64.0: il profilo pubblico dell'autore (includes/autori.php)
+    $pa = autori_tutti()[(int)$modifica['id']] ?? [];
+    $paSlug = (string)($pa['slug'] ?? '');
+    if (preg_match('/^u\d+$/', $paSlug) && empty($pa['attivo'])) $paSlug = ''; ?>
+  <div class="sc-scatola" id="profilo-autore">
+    <h3>Profilo pubblico dell'autore</h3>
+    <form method="post" class="sc-corpo">
+      <?= csrf_field() ?>
+      <input type="hidden" name="azione" value="profilo">
+      <input type="hidden" name="id" value="<?= (int)$modifica['id'] ?>">
+      <div class="hint">Chi scrive gli articoli, con nome, foto e competenze: Google lo usa per capire se chi scrive sa di cosa parla. Acceso, esce la pagina dell'autore e negli articoli scelti "Scritto da" con il riquadro in fondo.</div>
+      <label style="display:flex;gap:.45rem;align-items:center;margin-top:.6rem"><input type="checkbox" name="attivo" value="1" <?= !empty($pa['attivo']) ? 'checked' : '' ?>> Mostra il profilo sul sito</label>
+      <label for="pa-nome">Nome che i lettori vedono</label><input type="text" id="pa-nome" name="nome" maxlength="150" value="<?= h((string)($pa['nome'] ?? ($modifica['display_name'] ?: ''))) ?>">
+      <label for="pa-slug">Indirizzo della pagina (vuoto = dal nome)</label><input type="text" id="pa-slug" name="slug" maxlength="100" value="<?= h($paSlug) ?>" placeholder="mario-rossi">
+      <div class="hint">La pagina sarà <?= h(cms_sito_base()) ?>/autore/<?= h($paSlug !== '' ? $paSlug : 'nome-cognome') ?>/<?php if (!empty($pa['attivo']) && $paSlug !== ''): ?> · <a href="<?= h(cms_sito_base() . '/autore/' . $paSlug . '/') ?>" target="_blank">Apri la pagina</a><?php endif; ?></div>
+      <label for="pa-ruolo">Ruolo o mestiere</label><input type="text" id="pa-ruolo" name="ruolo" maxlength="150" value="<?= h((string)($pa['ruolo'] ?? '')) ?>" placeholder="per esempio: idraulico da vent'anni">
+      <label for="pa-foto">Foto</label><input type="text" id="pa-foto" name="foto" maxlength="500" data-immagine value="<?= h((string)($pa['foto'] ?? '')) ?>">
+      <label for="pa-bio">Chi è (poche righe)</label><textarea id="pa-bio" name="bio" rows="4" maxlength="3000"><?= h((string)($pa['bio'] ?? '')) ?></textarea>
+      <label for="pa-comp">Di cosa si occupa (separate da virgole)</label><input type="text" id="pa-comp" name="competenze" maxlength="1000" value="<?= h((string)($pa['competenze'] ?? '')) ?>" placeholder="impianti idraulici, caldaie, risparmio energetico">
+      <label for="pa-cred">Titoli e attestati (uno per riga)</label><textarea id="pa-cred" name="credenziali" rows="3" maxlength="1000"><?= h((string)($pa['credenziali'] ?? '')) ?></textarea>
+      <label for="pa-prof">Profili sul web (uno per riga, con https://)</label><textarea id="pa-prof" name="profili" rows="3" maxlength="6000" placeholder="https://www.linkedin.com/in/..."><?= h((string)($pa['profili'] ?? '')) ?></textarea>
+      <div style="margin-top:.8rem"><button class="btn btn-primary btn-sm" <?= $sonoAdmin ? '' : 'disabled' ?>>Salva il profilo</button></div>
+    </form>
+  </div>
+  <?php endif; ?>
   <div class="admin-table-wrap ct-tabella">
     <table>
       <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Ultimo accesso</th><th>2FA</th><th>Sessioni</th></tr></thead>

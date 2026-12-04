@@ -11,11 +11,14 @@ require_once dirname(__DIR__) . '/includes/contenuti.php';
 require_once dirname(__DIR__) . '/includes/editor.php';
 require_once dirname(__DIR__) . '/includes/social.php'; // 1.5.0: il riquadro Social
 require_once dirname(__DIR__) . '/includes/seo-schema.php'; // 2.29.0: i dati per Google in più (Prodotto, How-to, Video)
+if (is_file(dirname(__DIR__) . '/includes/autori.php')) require_once dirname(__DIR__) . '/includes/autori.php'; // 2.64.0: autori, intenzione, data vera
 require_login();
 // Un contenuto nuovo nasce nell'editor visuale: la scheda classica serve solo ai contenuti che esistono già.
 if (empty($_GET['id']) && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['scheda'])) { header('Location: editor.php?nuova=1&tipo=' . (isset(contenuti_tipi()[$_GET['tipo'] ?? '']) && ($_GET['tipo'] ?? '') !== 'pagine' ? $_GET['tipo'] : 'pagine')); exit; }
 
 sito_schema_aggiorna();
+if (function_exists('seo_c_installa')) seo_c_installa(); // 2.64.0
+$seoC = function_exists('seo_c_pronto') && seo_c_pronto();
 
 $tipo = isset(contenuti_tipi()[$_GET['tipo'] ?? '']) ? $_GET['tipo'] : 'articoli';
 $T = contenuti_tipo($tipo);
@@ -86,6 +89,7 @@ $sc = [
     'type' => $r['type'] ?? 'cluster', 'keyword_target' => $r['keyword_target'] ?? '', 'keywords_secondarie' => $r['keywords_secondarie'] ?? '',
     'cta' => $r['cta'] ?? '', 'pillar_ref' => $r['pillar_ref'] ?? '', 'pillar_title' => $r['pillar_title'] ?? '', 'author_quote' => $r['author_quote'] ?? '',
     'content_format' => $r['content_format'] ?? 'html',
+    'intenzione' => (string)($r['intenzione'] ?? ''), // 2.64.0
 ];
 $quando = $r && !empty($r['id']) ? contenuti_quando($tipo, $r) : '';
 $sc['data'] = $r['data'] ?? (substr($quando, 0, 10) ?: date('Y-m-d'));
@@ -205,6 +209,11 @@ require_once __DIR__ . '/includes/admin-header.php';
           <?php elseif ($tipo === 'pagine'): // 2.35.0: la parola chiave anche per le pagine ?>
           <label for="sc-keyword">Parola chiave principale</label><input type="text" name="keyword_target" id="sc-keyword" value="<?= h($sc['keyword_target']) ?>" maxlength="255" placeholder="per esempio: idraulico a Bologna">
           <?php endif; ?>
+          <?php if ($seoC && in_array($tipo, ['articoli', 'pagine'], true)): // 2.64.0: l'intenzione di ricerca (includes/seo-contenuti.php) ?>
+          <label for="sc-intenzione">Intenzione di ricerca</label>
+          <select name="intenzione" id="sc-intenzione"><option value="">Non scelta</option><?php foreach (SEO_C_INTENZIONI as $k => $n): ?><option value="<?= h($k) ?>" <?= $sc['intenzione'] === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
+          <div class="hint">Cosa vuole chi cerca la parola chiave. Il Controllo SEO ti consiglia la forma del testo che gli serve.</div>
+          <?php endif; ?>
           <label>Indicizzazione</label>
           <select name="robots"><option value="" <?= $sc['robots'] === '' ? 'selected' : '' ?>>Automatica (visibile a Google)</option><option value="index" <?= $sc['robots'] === 'index' ? 'selected' : '' ?>>Sempre visibile</option><option value="noindex" <?= $sc['robots'] === 'noindex' ? 'selected' : '' ?>>Nascosto a Google (noindex)</option></select>
           <?php if ($id && seo_schema_per_tipo($tipo)): // 2.29.0: Prodotto, How-to, Video (includes/seo-schema.php, admin/assets/seo-schema.js) ?>
@@ -221,7 +230,7 @@ require_once __DIR__ . '/includes/admin-header.php';
         <h3>Controllo SEO: <?= $seoAnalisi['punteggio'] ?>/100</h3>
         <div class="sc-corpo">
           <div id="seo-controllo-corpo"><?= seo_analisi_html($seoAnalisi) ?></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.6rem;gap:.5rem;flex-wrap:wrap"><span class="hint">Le soglie (densità 1,8% e 1,5%, parole del primo paragrafo, In breve) stanno in <a href="seo.php?scheda=schema">SEO e AEO</a>.</span><button type="button" class="btn btn-secondary btn-sm" id="seo-ricontrolla">Ricontrolla</button></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.6rem;gap:.5rem;flex-wrap:wrap"><span class="hint"><?php if (($seoAnalisi['regole'] ?? '') === 'moderne'): ?>Leggibilità, parola chiave nel titolo e nell'apertura, lunghezza rispetto alle altre pagine del sito. Per le regole delle 1000 parole e dell'1,8%: <a href="seo.php?scheda=schema#controllo-testo">SEO e AEO</a>.<?php else: ?>Le soglie (densità 1,8% e 1,5%, parole del primo paragrafo, In breve) stanno in <a href="seo.php?scheda=schema">SEO e AEO</a>.<?php endif; ?></span><button type="button" class="btn btn-secondary btn-sm" id="seo-ricontrolla">Ricontrolla</button></div>
         </div>
       </div>
       <script src="<?= pannello_file('assets/seo-controllo.js') ?>" defer></script>
@@ -264,6 +273,18 @@ require_once __DIR__ . '/includes/admin-header.php';
           <div class="sc-riga"><input type="date" name="data" value="<?= h($sc['data']) ?>"><input type="time" name="ora" value="<?= h($sc['ora']) ?>" step="60"></div>
           <div class="hint">Pubblicato con una data futura = programmato: esce da solo a quell'ora, al minuto.</div>
           <label>Autore</label><input type="text" name="author" value="<?= h($sc['author']) ?>" maxlength="100">
+          <?php // 2.64.0: i profili pubblici degli autori (includes/autori.php, Utenti > Profilo pubblico dell'autore)
+          $scAutori = ($seoC && $tipo === 'articoli' && function_exists('autori_scelte')) ? autori_scelte() : [];
+          if ($scAutori): ?>
+          <label for="sc-autore-id">Profilo dell'autore</label>
+          <select name="autore_id" id="sc-autore-id"><option value="0">Nessuno (si vede il nome scritto sopra)</option><?php foreach ($scAutori as $k => $n): ?><option value="<?= (int)$k ?>" <?= (int)($r['autore_id'] ?? 0) === (int)$k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
+          <label for="sc-revisore-id">Rivisto da</label>
+          <select name="revisore_id" id="sc-revisore-id"><option value="0">Nessuno</option><?php foreach ($scAutori as $k => $n): ?><option value="<?= (int)$k ?>" <?= (int)($r['revisore_id'] ?? 0) === (int)$k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
+          <div class="hint">Con un profilo, sotto il titolo esce "Scritto da" con il link alla sua pagina e in fondo il riquadro dell'autore.</div>
+          <?php endif; ?>
+          <?php if ($seoC && !$nuovo && in_array($tipo, ['articoli', 'pagine'], true)): // 2.64.0: la data "Aggiornato il" solo quando lo dici tu ?>
+          <label class="sc-check" style="display:flex;gap:.45rem;align-items:flex-start;margin-top:.6rem"><input type="checkbox" name="aggiornamento_importante" value="1" id="sc-aggiornamento"> <span>Aggiornamento importante<span class="hint" style="display:block">Spunta solo se hai cambiato davvero il contenuto: sul sito esce "Aggiornato il" con la data di oggi.<?php if (!empty($r['aggiornato_il'])): ?> Ultimo: <?= h(date('d/m/Y', strtotime((string)$r['aggiornato_il']))) ?>.<?php endif; ?></span></span></label>
+          <?php endif; ?>
           <div class="sc-pubblica-azioni">
             <div style="display:flex;gap:.4rem;flex-wrap:wrap">
               <?php if (!$home): ?><button type="submit" class="btn btn-secondary btn-sm" data-campo-id="sc-invio" data-valore="bozza">Salva bozza</button><?php endif; ?>

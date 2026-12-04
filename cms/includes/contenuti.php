@@ -358,7 +358,7 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
     }
 
     // 2.64.0: la data di modifica vera (includes/seo-contenuti.php): l'impronta della sostanza com'era prima, se non c'è ancora.
-    if ($prima && function_exists('seo_c_prima_del_salvataggio')) seo_c_prima_del_salvataggio($tipo, $id);
+    if ($prima && contenuti_seo_c_carica()) seo_c_prima_del_salvataggio($tipo, $id);
     if ($prima) {
         contenuti_revisione($tipo, $id, $prima, $autore, 'prima della modifica');
         $set = implode(', ', array_map(fn($k) => "`$k` = :$k", array_keys($v)));
@@ -386,13 +386,19 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
     return $id;
 }
 
+/** 2.64.0: carica includes/seo-contenuti.php se c'è (un aggiornamento a metà non deve rompere il salvataggio). */
+function contenuti_seo_c_carica(): bool {
+    if (!function_exists('seo_c_installa') && is_file(__DIR__ . '/seo-contenuti.php')) require_once __DIR__ . '/seo-contenuti.php';
+    return function_exists('seo_c_installa') && function_exists('seo_c_dopo_il_salvataggio');
+}
+
 /**
  * 2.64.0 (versione C del controllo SEO): dopo un salvataggio dalla scheda, l'intenzione di ricerca, autore e revisore
  * (includes/autori.php), la spunta "Aggiornamento importante" e il controllo della sostanza (la data di modifica vera). Ogni
  * campo solo se il modulo lo manda: il salvataggio rapido non li tocca. Mai un errore da qui.
  */
 function contenuti_dopo_salva_c(string $tipo, int $id, array $d): void {
-    if (!in_array($tipo, ['articoli', 'pagine'], true) || !function_exists('seo_c_installa')) return;
+    if (!in_array($tipo, ['articoli', 'pagine'], true) || !contenuti_seo_c_carica()) return;
     try {
         seo_c_installa();
         if (!seo_c_pronto()) return;
