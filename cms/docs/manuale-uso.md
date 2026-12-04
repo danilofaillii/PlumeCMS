@@ -4089,7 +4089,9 @@ dice quanto è veloce ogni pagina.
    dice quanto dura una pagina (di partenza sei ore; in ogni caso si rifà a mezzanotte e quando esce un articolo programmato).
    **Svuota adesso le pagine pronte** serve solo se qualcuno ha cambiato un file a mano sul server.
 2. **Fogli leggeri**: ogni pagina carica solo lo stile che usa (il foglio dell'apertura scelta, le sole regole dei widget che ci
-   sono). L'aspetto non cambia; spegnilo solo se un tema fatto a mano mostra qualcosa di diverso.
+   sono e, dalla 2.72.0, del foglio generale del sito solo le regole che la pagina può usare, scritte dentro la pagina quando sono
+   poche). Sul sito d'esempio lo stile da scaricare prima di vedere la pagina scende da circa 110 KB a circa 52 KB. L'aspetto non
+   cambia; spegnilo solo se un tema fatto a mano mostra qualcosa di diverso.
 3. **Caratteri dal sito**: se in Editor > Stile del sito hai scelto un carattere di Google, premi **Scarica i caratteri e servili
    dal sito**: i file arrivano sul tuo sito e le pagine non chiedono più niente a Google (più veloce e niente dati ai server di
    Google). Se poi cambi carattere nello Stile, il sito torna a prenderlo da Google finché non premi di nuovo il pulsante.
@@ -4111,6 +4113,12 @@ dice quanto è veloce ogni pagina.
    veri: allora compare solo il punteggio del laboratorio.
 
 Si possono fare sei controlli ogni dieci minuti. La chiave resta sul sito, cifrata, e non si vede più dopo averla salvata.
+
+**Le foto di sfondo (dalla 2.72.0).** Una foto messa come sfondo di una sezione, di una colonna o di un widget, o come copertina
+dell'Invito all'azione, arriva della misura giusta per lo schermo: il telefono scarica una foto piccola (sul sito d'esempio 7 KB
+invece di 668 KB), il computer una più grande. Non devi fare niente: vale per le foto caricate nei Media, che il sito prepara in più
+misure (per le foto caricate prima della 2.61.0: Media, scheda Foto leggere, "Le misure delle foto" nel capitolo 7). La foto della prima sezione arriva
+prima delle altre.
 
 **Checklist**
 
@@ -5031,11 +5039,40 @@ ricerca (capitolo 23):
 Anche **Sito degli aggiornamenti** ora dice se il problema è il certificato HTTPS (scaduto, per un altro nome o di
 un'autorità che il server non conosce) oppure se il sito non risponde.
 
+### Le cose facili che mancano
+
+In cima alla pagina, sempre, anche senza premere niente, il riquadro **Cose facili che mancano** guarda quattro cose che si
+sistemano in pochi minuti e che Google, gli strumenti che danno i voti ai siti e chi visita notano:
+
+- **Strict-Transport-Security spenta**, solo se il sito è in https: dice ai browser di usare sempre https;
+- **il logo nei dati del sito** (SEO e AEO, Organizzazione): Google lo mostra accanto al nome del sito;
+- **almeno due profili social** (SEO e AEO, Chi sei sul web, o i profili dell'Organizzazione);
+- **un modo per scriverti**: un link per l'email o per WhatsApp nell'header, nel footer o in una Barra contatti pubblicata.
+
+![Le cose facili che mancano](immagini/manuale-uso/28-facili.jpg)
+
+1. Leggi il titolo dell'avviso e, sotto, perché conta.
+2. Premi il link (per esempio **Vai a SEO e AEO, Organizzazione**): si apre la pagina giusta, nel punto giusto. Sistemi lì e salvi:
+   tornando qui l'avviso non c'è più.
+3. Se hai deciso di non farlo, premi **Ho capito**: l'avviso si chiude per tutti gli amministratori del sito. Torna da solo se la
+   situazione cambia (per esempio togli il logo dopo averlo messo, o aggiungi un profilo ma restano meno di due). **Mostrali di nuovo**
+   riapre quelli chiusi.
+
+Il pannello non accende niente da solo. Per Strict-Transport-Security vale la cautela di Sicurezza: accendila solo quando il
+certificato funziona bene, perché se poi https si rompe i browser per sei mesi non aprono il sito in http.
+
+Finché resta un avviso aperto, nella **Dashboard** c'è una riga sola che lo dice, con il link a questo riquadro:
+
+![La riga della dashboard](immagini/manuale-uso/28-facili-dashboard.jpg)
+
+1. **Apri** porta a Controlla il server, al riquadro delle cose facili.
+
 **Checklist**
 
 - [ ] Nessuna voce "da sistemare".
 - [ ] Le voci "da sapere" le ho lette e capite.
 - [ ] Se uso Search Console o IndexNow, il gruppo Google e IndexNow è verde.
+- [ ] Il riquadro Cose facili che mancano è vuoto, oppure ho chiuso con Ho capito solo quello che ho deciso di non fare.
 
 ---
 
@@ -5855,6 +5892,29 @@ con **Mostra**. Sotto, il periodo scelto e quello prima, con cui si confronta. P
 1. **Scarica il CSV** salva tutti i numeri del periodo in un file che si apre con Excel.
 
 In **Dashboard**, nel riquadro **Richieste e form**, ci sono anche **visite oggi** e **visite, 7 giorni**.
+
+### Contatti dal sito: chi ti chiama, ti scrive o apre WhatsApp
+
+Dalla 2.72.0 il riquadro **Contatti dal sito**, in Statistiche > Visite, conta quante volte chi visita ha toccato un link per
+telefonarti, per scriverti un'email o per aprire WhatsApp, e da quale pagina. Vale per tutti i link di questo tipo: la Barra
+contatti, i pulsanti dell'header e del footer, i link nei testi.
+
+**Esempio.** Anna vuole sapere se la pagina Contatti funziona o se le persone la chiamano già dalla home.
+
+![Contatti dal sito](immagini/manuale-uso/37-contatti.jpg)
+
+1. In alto i tre numeri del periodo scelto (gli stessi 7, 30 o 90 giorni della pagina): **clic su Telefono**, **su Email** e **su
+   WhatsApp**, ognuno con il numero del periodo prima.
+2. Sotto, la tabella **per pagina**: da dove sono partiti i clic, con i tre tipi in colonna.
+3. **Vedi i clic giorno per giorno** apre la tabella dei giorni.
+
+Si conta solo il tipo e la pagina: mai il numero o l'email del link, mai chi è stato. Niente cookie: non serve cambiare il banner.
+Come per le visite non contano i robot, chi è entrato nel pannello e chi ha chiesto Do Not Track (se l'hai acceso); due clic di
+fila sullo stesso link contano uno, e la stessa persona conta al massimo 30 clic in un'ora. Un clic non vuol dire una telefonata
+fatta: dice che la persona ci ha provato.
+
+Se il riquadro dice **Nessun clic in questo periodo** e nel sito non ci sono link per chiamare o scrivere, aggiungili: per esempio
+con il widget Barra contatti nell'editor, o con un pulsante nell'header.
 
 ### Quanto rende una newsletter o un post: i link con le etichette utm
 

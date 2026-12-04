@@ -1453,3 +1453,15 @@ lascia gratis.
    Con la cartella delle foto salva `limiti269-riquadro.png` e `limiti269-finestra.png`, quelle del manuale d'uso.
 4. Atteso (2.69.0): 57 su 57. Comandi di appoggio in `prove/limiti-cli.php`. Gli attacchi del gruppo 85 sono in
    `prove/attacchi-limiti-269.js`; si lancia da solo anche su un sito con meno di 1.000 contatti, con il CRM.
+
+## prova-272.js (2.72.0, fogli leggeri per sito.css, sfondi, cose facili, clic sui contatti)
+
+1. Un sito installato da `prova-install.js` con il kit Attività (amministratore `prova`), servito con `PHP_CLI_SERVER_WORKERS=4` (le
+   pagine con le foto chiedono le misure mentre la pagina è aperta).
+2. `node prove/prova-272.js <base> <utente> <password> <cartella CMS>`: A fogli leggeri (sito.css dentro la pagina, sotto 30 KB, stessi
+   stili calcolati accesi e spenti), B foto di sfondo (una foto caricata con `seo261-cli.php foto`, la pagina di `sfondi272-cli.php`:
+   preload, image-set, il telefono scarica la misura 480 e meno di un decimo, una foto senza misure come prima), C cose facili
+   (`facili-cli.php stato [https]`, chiusura con Ho capito, ritorno, ancore, dashboard), D clic sui contatti (accende le Statistiche dal
+   pannello, tre clic veri da un telefono, richieste a mano da robot e altri siti, il limite di 30 l'ora, il riquadro, addon spento).
+   Atteso 64 su 64, in radice e in cartella. Alla fine le Statistiche restano spente, le pagine `s272-*` tolte, nessun avviso chiuso.
+3. Gli attacchi sono il gruppo 89 di `tools/sicurezza-prova.js` (`prove/attacchi-clic-272.js`, serve `CMS_DIR`).

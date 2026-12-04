@@ -2,6 +2,32 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.72.0 (5 dicembre 2026) - Fogli più leggeri, sfondi alla misura giusta, cose facili che mancano, clic sui contatti
+
+- **Fogli leggeri anche per il foglio generale del sito** (`sito.css`, Impostazioni > Velocità, "Carica solo il CSS che la pagina
+  usa", stesso interruttore della 2.63.0). Come per `widget.css`: di `sito.css` restano solo le regole che possono servire alla pagina
+  (una classe che c'è nell'HTML, o che uno script del sito, di un addon, di un tema o di un modulo può aggiungere); se il risultato sta
+  sotto i 30 KB va dentro la pagina (`<style data-pl-foglio="sito">`), altrimenti resta il link di sempre. Sul sito col kit Attività il
+  CSS che blocca il disegno passa in media da 109,6 KB (99,2 di fogli più 10,4 dentro la pagina) a 52,1 KB (22,9 più 29,2): la home da
+  114,2 a 50,2 KB e un foglio in meno da chiedere. Sito uguale al pixel: 350 schermate a 1280 e 390 px, senza tema, Cosmo, Aria e
+  Bottega, uguali tranne il conto alla rovescia che cambia da solo. Interruttore spento: HTML identico al byte alla 2.71.1 (150 pagine).
+- **Foto di sfondo alla misura giusta**: sezioni, colonne e widget dell'editor (gruppo Sfondo) e la copertina dell'Invito all'azione.
+  Con le misure WebP della foto (2.61.0) lo sfondo usa per ogni larghezza dello schermo la misura giusta (`image-set()` per gli schermi
+  ad alta densità, con la riga `url()` per i browser vecchi); la foto della prima sezione ha il preload con `fetchpriority="high"`, uno
+  per fascia di schermo, mai due insieme, e mai se la pagina ne ha già uno. Il telefono scarica 7,5 KB invece di 668 KB. Senza misure
+  (foto vecchie, segnaposto) tutto come prima.
+- **Cose facili che mancano** (Impostazioni > Controlla il server, riquadro nuovo sempre visibile, e una riga nella dashboard): HSTS
+  spenta su un sito in https, logo dell'Organizzazione vuoto, meno di due profili social, nessun link per scrivere (email o WhatsApp)
+  nell'header, nel footer o in una Barra contatti pubblicata. Ogni avviso dice perché conta e porta alla voce giusta; niente si accende
+  da solo (per HSTS la stessa cautela di Sicurezza). "Ho capito" lo chiude per tutto il sito; torna se la situazione cambia.
+- **Clic sui contatti nelle Statistiche** (addon 1.1.0): quante volte chi visita tocca un link per telefonare, scrivere un'email o
+  aprire WhatsApp, e da quale pagina. Riquadro "Contatti dal sito" in Statistiche > Visite (per tipo, per pagina, giorno per giorno, con
+  il periodo scelto). Senza cookie, con `navigator.sendBeacon`, solo il tipo e la pagina (mai il numero o l'email), robot e altri siti
+  esclusi, al massimo 30 clic l'ora per persona. Con l'addon spento nessuno script nella pagina. Filtro nuovo del nucleo
+  `sito_piede_script` per gli script in fondo alla pagina.
+- Prove: `prove/prova-272.js` (64, radice e cartella), gruppo 89 degli attacchi (`prove/attacchi-clic-272.js`, 39), comandi
+  `prove/facili-cli.php`, `prove/sfondi272-cli.php` e `prove/statistiche-cli.php clic`.
+
 ## 2.71.1 (4 dicembre 2026) - Il nome del prodotto accanto al logo
 
 - **Il nome del prodotto si vede anche con il logo** (segnalazione di Danilo: "non si vede il nome del prodotto"). Con il White label

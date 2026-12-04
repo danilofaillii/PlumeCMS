@@ -38,6 +38,8 @@
 // 2.38.0: il capitolo 27p (Pulizia, una foto): SOLO_CAPITOLI=27p con CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota.
 // 2.39.0: il capitolo 18e (popup costruito con l'editor, due foto) dopo il 18 (che rifà 18-popup e 19-popup-scegli con le carte nuove):
 //   SOLO_CAPITOLI=18,18e su un sito col kit appena installato, TMPDIR vuota.
+// 2.72.0: i capitoli 28f (le cose facili che mancano, due foto) e 36c (Contatti dal sito, una foto): SOLO_CAPITOLI=28,28f,36c su
+//   un sito col kit appena installato, TMPDIR vuota.
 // 2.63.0: il capitolo 23v (Velocità, due foto): SOLO_CAPITOLI=23v su un sito col kit appena installato, TMPDIR vuota.
 // 2.65.0: il capitolo 23d (Chi sei sul web, Le AI e il tuo sito, Gruppi di argomenti, Salute dei link): SOLO_CAPITOLI=23d con
 //   CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota.
@@ -1633,6 +1635,20 @@ im.save(o)
   console.log('28-server');
 };
 
+// 2.72.0: le cose facili che mancano (capitolo 30, due foto: il riquadro di Controlla il server e la riga della dashboard).
+// SOLO_CAPITOLI=28,28f su un sito col kit appena installato (logo, profili e un modo per scriverti mancano), TMPDIR vuota.
+// Chiude e riapre l'avviso del logo: alla fine nessun avviso resta chiuso.
+capitoli['28f'] = async () => {
+  await vai('index.php');
+  const riga = p.locator('a[href="controlla-server.php#facili"]').first();
+  if (!(await riga.count())) throw new Error('28f: nella dashboard manca la riga delle cose facili');
+  const r = await riga.locator('xpath=..').boundingBox();
+  await foto('28-facili-dashboard', { clip: { x: 240, y: Math.max(56, r.y - 60), width: 960, height: r.height + 120 }, segni: [{ sel: 'a[href="controlla-server.php#facili"]', n: 1, lato: 'destra' }] });
+  await vai('controlla-server.php');
+  if (!(await p.locator('#facili [data-facile=logo]').count())) throw new Error('28f: manca l\'avviso del logo');
+  await foto('28-facili', { sel: '#facili', margine: 16, segni: [{ sel: '#facili [data-facile=logo] b', n: 1 }, { sel: '#facili [data-facile=logo] .cs-facile-azioni a', n: 2 }, { sel: '#facili [data-facile=logo] .cs-facile-azioni button', n: 3, lato: 'destra' }] });
+};
+
 // 1.10.0: i widget per le attività, sul sito (foto del capitolo 8). La pagina /widget-nuovi/ la crea prove/pagina-widget-nuovi.php
 // nella cartella del sito delle schermate (CMS_DIR_MANUALE; senza, la foto si salta). Si fa dopo tutti i capitoli: creata prima,
 // prenderebbe il numero di pagina che il capitolo 17 si aspetta per "Lavora con noi".
@@ -2371,6 +2387,21 @@ capitoli['37'] = async () => {
   await foto('37-visite', { clip: { x: 240, y: 56, width: 960, height: 1250 }, segni: [{ sel: '#st-csv', n: 1, lato: 'destra' }] });
   await addonPag('statistiche', 'impostazioni');
   await foto('37-impostazioni', { clip: { x: 240, y: 56, width: 960, height: 760 }, segni: [{ sel: '#st-impostazioni select', n: 1 }, { sel: '#st-impostazioni input[name=dnt]', n: 2 }] });
+};
+
+// 2.72.0: il riquadro "Contatti dal sito" delle Statistiche (capitolo 36, una foto). Gira dopo il 36 o da solo (SOLO_CAPITOLI=36c):
+// accende le Statistiche e manda alcuni clic come li manda il browser (sendBeacon), da persone diverse.
+capitoli['36c'] = async () => {
+  await accendi('statistiche');
+  const clic = [['telefono', '/contatti/'], ['telefono', '/contatti/'], ['whatsapp', '/contatti/'], ['email', '/contatti/'], ['telefono', '/'], ['whatsapp', '/'], ['whatsapp', '/servizi/'], ['email', '/chi-siamo/']];
+  for (const [i, [t, pg]] of clic.entries()) {
+    await fetch(B + '/statistiche-clic/', { method: 'POST', body: new URLSearchParams({ t, p: new URL(B).pathname.replace(/\/$/, '') + pg }), headers: {
+      'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1 P' + i,
+      'Accept-Language': 'it-IT', 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/x-www-form-urlencoded' } });
+  }
+  await vai('addon-pagina.php?a=statistiche&p=visite');
+  if (!(await p.locator('#st-clic-pagine').count())) throw new Error('36c: il riquadro Contatti dal sito è vuoto');
+  await foto('37-contatti', { sel: '#st-contatti', margine: 12, segni: [{ sel: '#st-contatti .st-numeri-clic', n: 1 }, { sel: '#st-clic-pagine thead', n: 2 }, { sel: '#st-contatti summary', n: 3 }] });
 };
 
 // 38. Area riservata (membri): lo studio di yoga "Yoga Ponte" a Bologna riserva ai soci le sequenze da fare a casa e il calendario.

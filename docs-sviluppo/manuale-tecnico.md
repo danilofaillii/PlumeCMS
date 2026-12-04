@@ -10087,6 +10087,8 @@ il conto alla rovescia; HTML diverso solo nel JSON-LD e nei `?v=` dei fogli).
   Solo l'amministratore (403 per il redattore), con il gettone. Il riquadro "Misure create" di Media (`foto_misure_stato()`, `:290`): foto,
   con le misure, da preparare, spazio, giro in corso; la scheda della foto (`admin/includes/media-scheda.php`) la riga "Misure create".
 
+- 2.72.0: le stesse misure servono anche le foto di sfondo (sezioni, colonne, widget, copertina dell'Invito all'azione): 73.2.
+
 ### 62.2 Il grafo JSON-LD (`includes/sito-seo.php`, `includes/seo.php`)
 
 - `sito_jsonld_script()` passa i nodi da `sito_jsonld_pulisci()` (`sito-seo.php:269`): via testi vuoti, null, elenchi vuoti, oggetti
@@ -10199,17 +10201,18 @@ fogli leggeri spenti il sito esce identico al byte a quello della 2.61.0; con tu
 
 ### 64.2 I fogli leggeri (`includes/sito-css.php`)
 
-- Interruttore `fogli_leggeri` (`sito_css_acceso()`, `:31`; senza impostazione acceso). `sito_css_dieta()` (`:39`), da `sito_html()`
-  (`sito/index.php:91`) prima delle pagine pronte: ogni errore lascia la pagina com'era.
-- Aperture (`sito_css_aperture()`, `:57`): `SITO_CSS_APERTURE` (`:21`) dice quali disposizioni stanno in `hero-a.css`..`hero-d.css`; il
+- Interruttore `fogli_leggeri` (`sito_css_acceso()`, `:45`; senza impostazione acceso). `sito_css_dieta()` (`:53`), da `sito_html()`
+  (`sito/index.php:113`) prima delle pagine pronte: ogni errore lascia la pagina com'era.
+- Aperture (`sito_css_aperture()`, `:72`): `SITO_CSS_APERTURE` (`:21`) dice quali disposizioni stanno in `hero-a.css`..`hero-d.css`; il
   `<link>` di un foglio resta solo se la pagina ha una `ed-hero-<id>` del suo gruppo. Ogni regola di quei fogli nomina solo le sue
   disposizioni (controllato a mano e dalla prova: `seo263-cli.php mappa`). Una disposizione nuova va messa in questa mappa.
-- Widget (`sito_css_in_linea()`, `:69`): il `<link>` di `widget.css` diventa `<style data-pl-foglio="widget">` con le sole regole che
-  possono valere (`sito_css_filtra()`, `:146`): una regola resta se almeno un suo selettore non ha classi `ew-*` assenti dalla pagina e non
-  messe dagli script (`sito_css_classi_dinamiche()`, `:120`, lette da `sito/assets/*.js`); restano sempre le regole con `:not`, `:is`,
+- Widget (`sito_css_in_linea()`, `:84`): il `<link>` di `widget.css` diventa `<style data-pl-foglio="widget">` con le sole regole che
+  possono valere (`sito_css_filtra()`, `:288`): una regola resta se almeno un suo selettore non ha classi `ew-*` assenti dalla pagina e non
+  messe dagli script (`sito_css_classi_dinamiche()`, `:262`, lette da `sito/assets/*.js`); restano sempre le regole con `:not`, `:is`,
   `:where`, `:has` e le @ diverse da `@media` e `@supports` (che si filtrano dentro). Se il CSS filtrato contiene un `url(` relativo il
   `<link>` resta. Il risultato si ricorda in `aggiornamenti/pagine-pronte/fogli/` (chiave: nome, data del file, classi presenti). Con tutte
   le classi presenti il filtro restituisce ogni foglio di `sito/assets/` uguale (a meno degli spazi).
+- 2.72.0, il foglio generale (`sito.css`): vedi 73.1.
 
 ### 64.3 I caratteri dal sito (`includes/caratteri.php`)
 
@@ -11489,3 +11492,103 @@ addon `licenze-vendita`, motore dei siti, capitolo 71) emette le licenze di tipo
   prova): istruzioni in `prove/LEGGIMI.md`. Gli attacchi sono il gruppo 88 (`prove/attacchi-hubble-271.js`, solo sulla console).
 - La chiave pubblica di prova si scrive solo nella console di prova (`prove/licenze-cli.php <cartella> metti-pubblica`): mai nel
   repository, mai negli zip.
+
+## 73. Fogli leggeri per sito.css, sfondi alla misura giusta, cose facili che mancano, clic sui contatti (dalla 2.72.0)
+
+Quattro lavori della versione B del rapporto sulla velocità e sulla SEO. Nessuna tabella del nucleo nuova; due tabelle nuove
+dell'addon Statistiche; un filtro nuovo del nucleo (`sito_piede_script`). Senza misure delle foto, con l'interruttore dei fogli
+leggeri spento e con le Statistiche spente il sito esce identico alla 2.71.1.
+
+### 73.1 I fogli leggeri per `sito.css` (`includes/sito-css.php`)
+
+- `SITO_CSS_GENERALI` (`:37`) = `['sito.css']`; da `sito_css_dieta()` (`:53`), dopo i widget, `sito_css_generale_in_linea()` (`:101`).
+  Lo stesso interruttore `fogli_leggeri` di 64.2.
+- Quali classi "ci sono" (`sito_css_parole_html()`, `:123`, e `sito_css_parole()`, `:129`): ogni parola intera dell'HTML finito tolto il
+  contenuto dei `<style>` (attributi, testi, script in linea compresi: una parola nel testo tiene una regola in più, mai una in meno), più
+  i pezzi che finiscono con "-" (una classe costruita a pezzi, `'ed-hero-' + id`). Più le parole di tutti i file JS del sito, degli addon,
+  dei temi e dei moduli (`sito_css_file_js()`, `:141`, ricorsivo, con la firma di nomi, date e misure; `sito_css_parole_js()`, `:160`):
+  una classe che uno script può aggiungere non si perde. `sito_css_parola_c_e()` (`:173`).
+- Il filtro è quello dei widget (`sito_css_filtra()`, `:288`, e `sito_css_regola_serve()`, `:308`) con l'espressione `SITO_CSS_RE_TUTTE`
+  (`:42`, tutte le classi) al posto di `SITO_CSS_RE_EW` (`:41`); con tutte le classi un selettore con `\` (classi con caratteri protetti)
+  resta sempre e i selettori di attributo (`[class*=...]`) si svuotano prima di leggere le classi. Tag, id, `:root`, `*` e le regole senza
+  classi restano sempre; le @ diverse da `@media` e `@supports` restano intere.
+- Dentro la pagina solo se il CSS filtrato, con gli `url()` relativi resi assoluti verso `<cartella>/sito/assets/` (i caratteri: lo stesso
+  file del preload), è al massimo `SITO_CSS_IN_LINEA_MAX` (`:39`, 30 KB): `<style data-pl-foglio="sito">` al posto del `<link>`, nello stesso
+  punto (l'ordine delle regole non cambia). Oltre i 30 KB (la pagina con tutti i widget) il `<link>` resta com'era.
+- Memoria in `aggiornamenti/pagine-pronte/fogli/` (`sito_css_generale_filtra_file()`, `:197`), chiave `g2|` più foglio, data, firma dei JS e
+  classi presenti; la cartella si svuota con le pagine pronte.
+- Misure (sito col kit Attività, 9 pagine): CSS che blocca il disegno da 109,6 KB in media (99,2 di fogli, 10,4 dentro la pagina) a 52,1 KB
+  (22,9 più 29,2); la home da 114,2 a 50,2 KB e da 4 a 3 fogli. Foto uguali al pixel in 340 schermate su 350 (1280 e 390 px, senza tema,
+  Cosmo, Aria, Bottega, 141 pagine con un widget ciascuna): le altre 10 differiscono solo nelle cifre del conto alla rovescia.
+
+### 73.2 Le foto di sfondo alla misura giusta (`includes/foto-sfondi.php`)
+
+- `foto_sfondi_nel_html()` (`:26`), da `sito_html()` (`sito/index.php:110`) dopo `foto_prima_nel_html()`, con `function_exists` (opcache) e
+  `foto_browser_webp()`. Lavora sull'HTML finito, prima dei fogli leggeri e delle pagine pronte.
+- Due fonti:
+  1. le regole di primo livello nei `<style>` della pagina (non quelli `data-pl-*`) con `background` o `background-image` che hanno **un solo**
+     `url()` di `uploads/`, `cover` o `contain`, senza `!important`, e un selettore che compare in una sola regola di sfondo
+     (`foto_sfondi_regole_sfondo()`, `:110`): sezioni (`editor.php:390`, scorciatoia `background`), colonne e widget (gruppo Sfondo,
+     `editor-controlli.php:600`);
+  2. l'attributo `style` di `.ew-cta-sfondo` (Invito all'azione a copertina, `editor-widget-extra-c.php:121`) e `.ed-video`: l'elemento prende
+     `data-pl-sf="<n>"` e le regole vanno in un `<style data-pl-sfondi>` con `!important` (vincono sull'attributo).
+- Per ogni foto con misure (`foto_sfondi_foto()`, `:41`, da `foto_misure_leggi()`; serve WebP) le fasce (`foto_sfondi_fasce()`, `:54`): una
+  `@media (max-width:<N>px)` per misura, dalla più grande, e dentro, dopo la riga `url()` (browser vecchi), `-webkit-image-set` e
+  `image-set` con 1x e 2x (la misura del doppio, o la compagna intera). I veli (`linear-gradient`) restano davanti
+  (`foto_sfondi_dichiarazioni()`, `:72`). Fuori dalle fasce la regola di prima, che dalla 2.61.0 punta già alla compagna `.webp`.
+- Preload (`foto_sfondi_preload()`, `:87`, e `foto_sfondi_della_prima()`, `:186`): solo la foto della prima sezione della pagina (o del
+  primo sfondo in linea, se viene prima), un `<link rel="preload" as="image" fetchpriority="high">` per fascia con `media` che non si
+  toccano (`(max-width: 480px)`, `(min-width: 480.02px) and (max-width: 768px)`...) e `imagesrcset` 1x/2x: il browser ne scarica uno. Mai
+  se la testa ha già un preload d'immagine (l'apertura della 2.61.0).
+- Misure: foto 2400x1600 (JPEG 920 KB, compagna WebP 668 KB) come sfondo della prima sezione: il telefono a 390 px scarica 7,5 KB (la misura
+  480), a 390 px con densità 2 64 KB (1200), il computer a 1280 px 126 KB (1600), sempre un file solo.
+
+### 73.3 Le cose facili che mancano (`includes/avvisi-facili.php`)
+
+- Dove: **Controlla il server** (`admin/controlla-server.php`), riquadro `#facili` sempre visibile, sopra i controlli che partono col
+  pulsante. Scelta: Controlla il server è la pagina che "guarda e dice cosa sistemare" (verde, giallo, rosso con cosa fare); Velocità ha
+  solo interruttori di velocità e nessuno dei quattro controlli riguarda la velocità. Più una riga nella dashboard (`admin/index.php:125`)
+  verso `controlla-server.php#facili` finché resta un avviso aperto, solo per l'amministratore.
+- `af_controlli()` (`:16`): `hsts` (indirizzo del sito in https e `sicurezza_cfg()['hsts']` spenta; link `sicurezza.php?scheda=impostazioni#hsts`,
+  `admin/sicurezza.php:204`, con la cautela dei sei mesi ripetuta), `logo` (`seo_cfg()['org']['logo']` vuoto; `seo.php?scheda=schema#organizzazione`),
+  `social` (meno di due indirizzi diversi fra `sameas` e i profili di "Chi sei sul web", `af_profili()`, `:52`; `#chi-sei`), `contatti`
+  (`af_contatti_scritti()`, `:62`: header e footer pubblicati, non nel cestino, con un valore qualunque `mailto:` o WhatsApp nei loro widget,
+  oppure una Barra contatti pubblicata con WhatsApp, email o una sede con l'email, in header, footer, pagine o articoli pubblicati;
+  `af_albero_ha_contatti()`, `:80`). Ogni controllo nel suo `try`: un errore non rompe la pagina.
+- Chiusura per tutto il sito: impostazione `avvisi_facili_chiusi` = `{chiave: impronta}` (`af_chiudi()`, `:120`, solo le chiavi degli avvisi
+  aperti oggi). L'impronta cambia con la situazione (per i profili lo sha256 dell'elenco): un profilo in più ma sempre meno di due fa tornare
+  l'avviso. `af_stato()` (`:109`) dimentica le chiusure dei controlli a posto: se il logo si mette e poi si toglie, l'avviso torna.
+  `af_riapri()` (`:130`) le toglie tutte. POST con il gettone, `require_admin()`, poi 303 a `#facili`.
+
+### 73.4 I clic su telefono, email e WhatsApp (addon Statistiche 1.1.0, `addon/statistiche/includes/clic.php`)
+
+- Filtro nuovo del nucleo `sito_piede_script` (`sito/index.php:86`): l'HTML che gli addon mettono prima di `</body>` delle pagine del sito.
+  Le Statistiche (`modulo.php:54`) ci mettono `st_clic_script()` (`:25`): `<script src=".../addon/statistiche/assets/contatti.js?v=<data>"
+  data-api="<cartella>/statistiche-clic/" defer>`, mai nell'anteprima. Addon spento: niente filtro, niente script.
+- `assets/contatti.js`: un ascoltatore `click` e `auxclick` (rotella) sul documento; un link `tel:`, `mailto:` o WhatsApp (`wa.me`,
+  `api.whatsapp.com`, `whatsapp.com/send`) manda con `navigator.sendBeacon` un POST `t=<tipo>&p=<location.pathname>`; due clic entro 800 ms
+  contano uno. Il link si apre come sempre. Niente cookie, niente archivio del browser.
+- `/statistiche-clic/` (evento `sito_percorso`, `modulo.php:35`) chiama `st_clic_rispondi()` (`:69`): 405 a tutto quello che non è POST,
+  poi sempre 204 senza corpo (anche quando non conta). `st_clic_conta()` (`:86`) conta solo se: corpo fino a 600 byte, tipo fra i tre,
+  pagina che è un percorso del sito (`st_clic_pagina()`, `:34`: niente `//`, `..`, caratteri di controllo, `< > " ' \`, al massimo 191
+  caratteri, la cartella del sito tolta, i caratteri a 4 byte tolti), Sec-Fetch-Site `same-origin` e Origin del sito quando il browser li
+  manda (`st_clic_stesso_sito()`, `:45`), un browser e non un robot (`st_clic_robot()`, `:58`: lo stesso elenco delle visite, Accept-Language
+  non vuoto), Do Not Track se acceso nelle impostazioni delle Statistiche, non chi è entrato nel pannello, al massimo `ST_CLIC_ORA` (30) clic
+  in un'ora per impronta (sha256 di sale del giorno, IP e user agent, 16 byte, tabella `stat_clic_limiti`; X-Forwarded-For vale solo con
+  `CMS_PROXY_FIDATO`).
+- Tabelle (`includes/statistiche.php:61` e `:69`): `stat_clic` (giorno, chiave = md5 di pagina e tipo, pagina, tipo, clic) e
+  `stat_clic_limiti` (ora, impronta, clic). La pulizia quotidiana (`:291`) toglie i clic oltre i giorni tenuti e i limiti oltre 2 ore. Mai
+  l'IP, mai il numero o l'email del link.
+- Pannello: riquadro "Contatti dal sito" (`#st-contatti`, `includes/admin-visite.php:121`) con il periodo della pagina: i tre numeri con
+  il confronto, la tabella per pagina e, aperta a richiesta, quella giorno per giorno; vuoto, dice cosa fare.
+
+### 73.5 Prove
+
+- `prove/prova-272.js <base> <utente> <password> <cartella del CMS>` (64, su un sito col kit Attività, radice e cartella): A fogli
+  leggeri (dentro la pagina, sotto 30 KB, stessi stili calcolati accesi e spenti), B sfondi (preload, image-set, il telefono scarica la
+  misura 480 e meno di un decimo, foto senza misure come prima), C cose facili (HSTS con `facili-cli.php stato https`, chiusura, ritorno,
+  link e ancore, dashboard), D clic (beacon, conteggi, niente cookie né dati personali, robot, altri siti, limite, riquadro, addon spento).
+  Comandi: `prove/facili-cli.php`, `prove/sfondi272-cli.php`, `prove/statistiche-cli.php clic|azzera-clic`.
+- Attacchi: gruppo 89 (`prove/attacchi-clic-272.js`), 39 con il redattore.
+- Foto: `prove/foto-sito.js` e `prove/quanto-foto.py` prima e dopo, sul sito col kit, con la pagina di tutti i widget e le 141 pagine di
+  `seo263-cli.php singole`.
