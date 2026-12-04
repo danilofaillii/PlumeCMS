@@ -266,7 +266,7 @@ async function contrastoParole(pg) {
     // 2.64.0: contenuti che meritano di salire.
     if ((([a, b]) => a === 2 && b >= 64 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.64.0): fra le novità i contenuti che meritano di salire', r && r.voci.some(x => /^2\.64\.0: Contenuti che meritano di salire/.test(x)), r && r.voci);
     // 2.63.0: pagine pronte e un sito piu veloce.
-    if ((([a, b]) => a === 2 && b >= 63 && b < 69)(V.split('.').map(Number))) ok('Scarica (2.63.0): fra le novità le pagine pronte e il sito più veloce', r && r.voci.some(x => /^2\.63\.0: Pagine pronte e un sito più veloce/.test(x)), r && r.voci);
+    if ((([a, b]) => a === 2 && b >= 63 && b < 67)(V.split('.').map(Number))) ok('Scarica (2.63.0): fra le novità le pagine pronte e il sito più veloce', r && r.voci.some(x => /^2\.63\.0: Pagine pronte e un sito più veloce/.test(x)), r && r.voci);
     // 2.53.1: la riga di Hubble con la versione giusta e "Aggiorna comunque"; con sei novità mostrate la 2.48.1 esce dall'elenco.
     if ((([a, b, c]) => a === 2 && ((b === 53 && c >= 1) || (b > 53 && b < 59)))(V.split('.').map(Number))) ok('Scarica (2.53.1): fra le novità la versione giusta in Hubble e Aggiorna comunque', r && r.voci.some(x => /^2\.53\.1: Hubble: la versione giusta e Aggiorna comunque/.test(x)), r && r.voci);
     // 2.53.0: con sei novità mostrate la 2.48.0 esce dall'elenco dalla 2.53.0.
