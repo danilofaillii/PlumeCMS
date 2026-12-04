@@ -10387,3 +10387,226 @@ resoconto della consegna.
 - Safari, Firefox, un lettore di schermo sulla linguetta SEO;
 - un hosting vero;
 - Gulpease su testi scritti da persone (provato su testi di prova).
+
+## 66. AEO misurata: testo semplice, llms-full completo, citabilità, Chi sei sul web, video, le AI, gruppi di argomenti, salute dei link (dalla 2.65.0)
+
+Versione D del piano SEO (proposte 16, 19, 20, 17, 13, 14 e 9 del rapporto del 3 dicembre 2026). Il punto (c) della 17, "il firewall
+ferma i robot?", c'era già dalla 2.61.0: è "I motori riescono a leggere il sito?" (`includes/seo-motori.php`, capitolo 62), e la
+pagina nuova delle AI ci rimanda. File nuovi:
+
+| File | Cosa fa |
+|---|---|
+| `includes/seo-aeo.php` | Markdown, llms-full, citabilità, In breve nell'editor, Chi sei sul web, video |
+| `includes/seo-ai.php` | il registro dei robot e degli assistenti AI |
+| `includes/seo-argomenti.php` | i gruppi di argomenti (guida e approfondimenti) |
+| `includes/seo-link-salute.php` | la salute dei link |
+| `admin/seo-ai.php`, `admin/seo-argomenti.php`, `admin/seo-link.php` | le tre pagine nuove del gruppo SEO e AEO, solo amministratore |
+
+Come per le versioni B e C, chi chiama queste funzioni da un altro file controlla prima `function_exists` o `is_file`. Senza accendere
+niente a mano, un sito aggiornato è quello di prima, con due sole differenze visibili ai motori: la riga
+`<link rel="alternate" type="text/markdown">` nella testa delle pagine indicizzabili e il llms-full.txt più completo.
+
+### 66.1 La pagina in testo semplice (proposta 16)
+
+- Indirizzo: la pagina stessa con `?formato=md` (`sito/index.php:372-378`). Non `/index.md`, perché il `.htaccess` di serie e
+  l'esempio di Nginx chiudono i file `.md` (sono documenti del CMS). `formato` non è un parametro di tracciamento, quindi la
+  risposta non va fra le pagine pronte.
+- Si dà solo se `seo_aeo_md_ammesso()` (`seo-aeo.php:171`) dice sì:
+  - interruttore `llms.markdown` acceso (predefinito 1, `seo.php:153`; casella nel riquadro llms.txt di SEO e AEO > Schema e AEO);
+  - articolo, pagina o termine del glossario, non rimandato altrove;
+  - robots effettivo `index` (scheda e robots per tipo);
+  - presente in `sito_contenuti_elenco('llms')`, che già esclude bozze e "solo per i membri".
+
+  Altrimenti 404, come un indirizzo sbagliato. Il filtro `contenuto_riservato` è ricontrollato in più.
+- Risposta `text/markdown` con `nosniff`, `Link: <indirizzo>; rel="canonical"` e `X-Robots-Tag: noindex, follow`: la versione testuale
+  non fa concorrenza alla pagina.
+- `seo_aeo_md_pagina()` (`:197`) scrive, nell'ordine:
+  - il titolo (`# ...`), solo se il testo non ha già un h1;
+  - "> In breve:";
+  - il testo convertito;
+  - le domande frequenti che il testo non contiene già;
+  - una riga `---` con Indirizzo, Pubblicato (articoli), Aggiornato e Fonte.
+- `seo_aeo_md_da_html()` (`:59`) converte senza librerie (DOMDocument; senza, testo semplice con i titoli).
+  - Converte titoli, paragrafi, elenchi anche annidati, grassetti, corsivi, citazioni, tabelle e `summary`.
+  - I link diventano assoluti, mai `javascript:` o `data:` (`seo_aeo_assoluto()` `:37`).
+  - Script, stili, moduli, SVG, iframe e quello che è `hidden` o `aria-hidden` non escono.
+  - Il `<` scritto come testo esce come `&lt;` (`seo_aeo_riga()` `:50` e i nodi di testo): nessun tag passa nel Markdown, anche se
+    qualcuno lo mostra come HTML.
+- `seo_aeo_md_link()` (`:189`) mette la riga `<link rel="alternate" type="text/markdown">` in `$GLOBALS['sito_md_link']`. Poi
+  `sito_rispondi()` la inserisce prima di `</head>` nelle risposte 200 (`sito/index.php:78`).
+
+### 66.2 llms-full.txt completo (proposta 16)
+
+`seo_llms_full()` (`seo.php:892`) passa a `seo_aeo_llms_full()` (`seo-aeo.php:262`), che scrive in quest'ordine:
+
+1. in testa lo stesso indice di llms.txt;
+2. `# Testi completi`;
+3. `# Pagine`: la home per prima, poi le altre pagine indicizzabili (servizi, prezzi, domande frequenti), ognuna in Markdown;
+4. `# Sedi`: nome, indirizzo, telefono, orari (`seo_aeo_sedi_testo()` `:236`, dalle sedi della 2.27.0);
+5. `# Articoli`: le guide (pillar) per prime.
+
+Note:
+- I titoli dentro i testi scendono di due livelli: la struttura del file resta leggibile.
+- Con più di 60 pagine, le pagine per zona restano fuori (sono tante e tutte simili).
+- Valgono le stesse regole di 66.1: niente noindex, niente bozze, niente "solo per i membri".
+
+### 66.3 Citabilità, In breve nell'editor, widget Risposta (proposta 19)
+
+- `seo_aeo_citabilita()` (`seo-aeo.php:306`), chiamata da `seo_analisi_moderna()` (`seo-contenuti.php:462`), aggiunge tre voci con
+  **peso 0**: il punteggio e il conto delle voci con peso restano quelli della 2.64.0.
+  - `cit_domande`: sotto ogni sottotitolo h2 o h3 che finisce con `?` deve esserci subito un paragrafo da 25 a 80 parole (il consiglio
+    dice 40-60). Senza sottotitoli a domanda il consiglio compare solo da 300 parole in su.
+  - `cit_definizione`: vale con una parola chiave e almeno 80 parole. Nelle prime 120 parole serve una frase che contiene la parola
+    chiave e ha un verbo di definizione (`SEO_AEO_DEFINIZIONE` `:18`: è, sono, significa, si intende...).
+  - `cit_elenco`: da 400 parole, almeno una tabella o tre voci di elenco.
+- **In breve nelle pagine dell'editor**: interruttore `aeo.in_breve_editor` (predefinito 0, `seo.php:159`; casella in SEO e AEO >
+  Schema e AEO).
+  - Acceso, `vista_pagina_editor()` (`sito/viste.php:374`) chiama `seo_aeo_in_breve_editor()` (`seo-aeo.php:362`).
+  - Il riquadro "In breve" della scheda (`vista_in_breve()`) va dentro `<div class="wrap in-breve-editor">`, prima della prima sezione
+    dopo l'h1 (di solito subito dopo l'apertura).
+  - Spento, le pagine dell'editor sono identiche al byte.
+- **Widget Risposta** (`editor-widget.php:359`, render `:723`; 113 widget):
+  - domanda (h2 o h3) e risposta breve (40-60 parole, in `p.ed-risposta-r`);
+  - approfondimento facoltativo;
+  - interruttore "Metti anche fra le domande frequenti" (`nelle_faq`, acceso): `editor_faq()` (`editor.php:494`) la raccoglie con le
+    domande del widget Domande frequenti, quindi esce nel FAQPage e nel Markdown.
+
+  I testi passano sempre da `h()`.
+
+### 66.4 Chi sei sul web e video (proposte 20 e 9)
+
+**Chi sei sul web**: riquadro `#chi-sei` in SEO e AEO > Schema e AEO (`admin/seo.php:708`), azione `salva_entita` (`:180`).
+
+- Campi in `seo_config.org` (`seo.php:166-167`): `nome_legale`, `piva` e i profili di `SEO_AEO_PROFILI` (`seo-aeo.php:21`):
+  - LinkedIn, Facebook, Instagram, YouTube, Wikidata;
+  - il profilo dell'attività su Google;
+  - l'albo o ordine professionale;
+  - la Camera di commercio.
+- `seo_aeo_profilo_valida()` (`:389`): solo `https://`, niente spazi, virgolette o `<>`. Per i primi sei l'host deve essere quello del
+  servizio (sottodomini compresi).
+- `seo_aeo_piva()` (`:378`): 11 cifre (anche con IT davanti) diventano `IT` più le cifre; un numero europeo con la sigla del paese
+  resta com'è.
+- Al salvataggio i campi giusti si salvano lo stesso; quelli sbagliati restano come prima, e l'avviso dice quali e perché.
+  `salva_schema` non tocca più questi campi.
+- Nel nodo Organizzazione (`seo.php:1142`) `seo_aeo_entita_jsonld()` (`:426`) aggiunge `legalName`, `vatID` e `sameAs`, unito ai
+  profili social di sempre senza doppioni. Senza niente scritto il nodo è quello di prima.
+- `seo_aeo_entita_mancano()` (`:412`) elenca quello che manca, per l'avviso nel riquadro.
+
+**Video**: nel widget Video, sezione "Dati per Google", l'interruttore "Fai conoscere il video ai motori di ricerca" (`video_google`,
+**spento**) con descrizione, data (AAAA-MM-GG) e durata (`editor-widget.php:379-382`).
+
+- Acceso, il render aggiunge uno script JSON-LD con `data-pl-grafo` e il nodo di `seo_video_nodo()` (`seo-aeo.php:466`).
+- `seo_video_da_url()` (`:440`) riconosce solo indirizzi `http(s)` di YouTube (anche `youtu.be`, `shorts`, `nocookie`) e di Vimeo.
+  Scritti senza `https://` si completano; un altro schema (`javascript:`) non è un video.
+- La miniatura è quella di YouTube o la copertina del widget.
+- La data esce solo se è una data vera (`checkdate`).
+- La durata diventa ISO 8601 da "3:25", "1:02:10" o dai secondi, fino a 24 ore.
+- `sito_jsonld_unisci()` chiama `seo_video_completa()` (`sito-seo.php:333`, `seo-aeo.php:486`):
+  - ogni video prende `@id` = indirizzo della pagina + `#video-` + otto caratteri dell'md5 del lettore, e `isPartOf` la pagina;
+  - nome, descrizione e data mancanti vengono dalla pagina;
+  - senza nome o data il nodo si toglie;
+  - lo stesso video due volte resta un nodo solo.
+- Sitemap: con `sitemap.video` acceso (predefinito 1, casella nel riquadro della sitemap) le voci delle pagine con video hanno
+  `<video:video>` e il namespace video (`seo.php:969`; i dati vengono da `seo_video_di_contenuto()` `:522`). Senza video la sitemap è
+  identica.
+
+### 66.5 Le AI e il tuo sito (proposta 17)
+
+- `seo_ai_registra($percorso, $codice)` (`seo-ai.php:73`) è chiamata dopo l'invio della risposta, da `sito_rispondi()`
+  (`sito/index.php:55`) e dalle pagine pronte (`pagine-pronte.php:312`). Per le richieste che non sono di un'AI costa un'espressione
+  regolare.
+- Robot: `seo_ai_bot()` (`:41`) cerca nello User-Agent (al massimo 800 caratteri) i nomi di `SEO_AI_BOT` (`:17`), fra cui:
+  - GPTBot, OAI-SearchBot, ChatGPT-User;
+  - ClaudeBot, Claude-SearchBot, Claude-User;
+  - PerplexityBot, Perplexity-User;
+  - Google-Extended, Applebot, Amazonbot, CCBot;
+  - Googlebot e bingbot, per confronto.
+- Persone: `seo_ai_assistente()` (`:51`) le riconosce in due modi:
+  - dall'host della provenienza, che deve essere uguale a uno di `SEO_AI_ASSISTENTI` o un suo sottodominio (quindi
+    `chatgpt.com.altro.it` non conta);
+  - da `utm_source` (`SEO_AI_UTM`).
+
+  Si contano solo le GET con risposta 200, e mai se lo User-Agent sembra un programma (bot, crawl, preview, curl...).
+- Tabella `<prefisso>seo_ai` (`seo_ai_installa()` `:61`, creata al primo uso), con una riga per giorno, tipo (`bot` o `visita`) e nome:
+  - colonne: conteggio, ultima pagina (250 caratteri, senza caratteri di controllo né a 4 byte), ora;
+  - niente IP, niente cookie, niente dati della persona;
+  - le righe oltre 400 giorni si tolgono (una richiesta su 300).
+- Impostazione `seo_ai_spento` = 1: non si registra niente.
+- Pagina `admin/seo-ai.php`, "Le AI e il tuo sito" (voce del gruppo SEO e AEO, `admin-header.php:75`):
+  - periodo 7, 30 o 90 giorni;
+  - i totali `#ai-tot-bot` e `#ai-tot-visite` e il grafico a barre in CSS;
+  - le tabelle `#ai-tab-robot` (azienda, a cosa serve, richieste, giorni, ultima pagina) e `#ai-tab-visite`;
+  - i rimandi a "I motori riescono a leggere il sito?" (`seo.php?scheda=motori#leggono`), al robots.txt (`#robots-txt`) e a Chi sei
+    sul web;
+  - Spegni o riaccendi il registro, e Svuota il registro (POST con gettone).
+- robots.txt: Claude-SearchBot, Claude-User, Perplexity-User e Amazonbot entrano fra gli agenti che si possono fermare
+  (`SEO_CRAWLER_AI`, `seo.php:47-56`).
+
+### 66.6 Gruppi di argomenti (proposta 13)
+
+- Un gruppo è una guida (articolo `pillar`) con i suoi approfondimenti (`cluster` con `pillar_ref` = slug della guida, colonna di
+  sempre).
+- Nella scheda dell'articolo "Fa parte della guida" ora è una tendina con le guide del sito (`admin/contenuto.php:373-383`).
+  `pillar_title` si riempie dal titolo della guida al salvataggio (`contenuti.php:349`).
+- `arg_mappa()` (`seo-argomenti.php:46`) dà, per ogni guida:
+  - gli approfondimenti, con "La guida lo linka" e "Torna alla guida" (link cercati nell'HTML disegnato);
+  - a parte, gli articoli che dicono di far parte di una guida che non c'è o non è pubblicata.
+- Riquadro "Fa parte della guida" sul sito (`arg_riquadro_html()` `:75`, `nav.gruppo-argomenti`):
+  - mostra la guida e gli altri approfondimenti, in fondo al corpo dell'articolo (`arg_riquadro_nel_corpo()` `:99`);
+  - `sito/index.php:422` lo chiama solo se l'impostazione `argomenti_riquadro` non è vuota;
+  - si accende gruppo per gruppo: `argomenti_riquadro` è l'elenco JSON degli slug delle guide accese, e `arg_riquadro_salva()` (`:30`)
+    tiene solo guide che esistono;
+  - gli articoli in Markdown hanno già "Leggi anche" con guida e approfondimenti: lì il riquadro non esce.
+- Pagina `admin/seo-argomenti.php`: una sezione per guida (`#guida-<slug>`) con Aggiungi o Togli i collegamenti del gruppo, e l'elenco
+  degli approfondimenti senza guida.
+
+### 66.7 Salute dei link (proposta 14)
+
+`sl_analisi()` (`seo-link-salute.php:50`) legge l'HTML disegnato dei contenuti pubblicati (articoli e pagine non rimandati) e dà:
+
+- **rotti**: link interni che non portano a niente, o che portano a una bozza (con il titolo della bozza). Restano fuori gli indirizzi
+  speciali (`SL_SPECIALI`: feed, sitemap, newsletter, scarica, moduli, test...), gli archivi per data e i file che esistono;
+- **redirect**: link verso un indirizzo con un redirect esatto (non i 410);
+- **orfane**: pagine senza link dalle altre e fuori dai menu (la home esclusa);
+- **entrata**: i link in entrata di ogni pagina;
+- **ancore**: testi che non dicono niente (`SL_ANCORE_VUOTE`: "clicca qui", "leggi di più"...);
+- **esterni**: gli indirizzi esterni e dove stanno.
+
+**Correggi tutti** (`sl_correggi_redirect()` `:126`) scrive l'indirizzo d'arrivo al posto di quello vecchio in `content`, `html`,
+`struttura` e `struttura_bozza`.
+
+- Lo fa solo con arrivi `/...` o `http(s)://` senza spazi, virgolette o `<>`: un redirect verso `javascript:` non si scrive mai nel
+  testo.
+- `sl_sostituisci_html()` e `sl_sostituisci_json()` cambiano solo gli `href` e i campi link.
+
+**Link esterni** (`sl_esterni_controlla()` `:168`): solo a richiesta, con il pulsante, al massimo sei volte ogni dieci minuti
+(impostazione `seo_link_volte`).
+
+- Fino a `SL_ESTERNI_MAX` (60) per volta, i meno recenti per primi, con curl_multi: una GET dei primi 2 KB, senza seguire i rimandi.
+- L'host si risolve prima. Un indirizzo interno o privato (`sicurezza_ip_privato()`) non si apre ("Porta a un indirizzo interno: non
+  controllato"), salvo la costante di prova `CMS_LINK_PROVA`. L'IP controllato si fissa con `CURLOPT_RESOLVE`.
+- L'esito va nell'impostazione `seo_link_esterni`.
+- Rotto vuol dire: nessuna risposta, 404, 410, oppure 500 e oltre (`sl_esterno_rotto()` `:225`). 401, 403 e 429 no: il sito c'è.
+- Le pagine con link esterni rotti entrano fra i "Da aggiornare" della Tabella SEO con il motivo "link esterni non funzionano più"
+  (`seo-contenuti.php:541-544`).
+
+Pagina `admin/seo-link.php`: sezioni `#rotti`, `#redirect` (pulsante `#sl-correggi`), `#orfane`, `#entrata`, `#ancore`, `#esterni`
+(pulsante `#sl-esterni-vai`).
+
+### 66.8 Prove
+
+| Prova | Esito |
+|---|---|
+| `prove/prova-seo-265.js` (con `seo265-cli.php` e il sito esterno finto `link-finto.php`; `LINK_FINTO=<porta>`, `CMS_LINK_PROVA` nel config, sito servito con `PHP_CLI_SERVER_WORKERS=4`) | 73 su 73 sul sito di sviluppo col kit Attività |
+| attacchi, gruppo 81 (`prove/attacchi-seo-265.js`) | 33 su 33 sul sito di sviluppo (il controllo dei link verso indirizzi interni si salta sui siti con `CMS_LINK_PROVA`) |
+
+La batteria sullo zip (radice, cartella, sito 2.64.0 aggiornato, aggiornamento con le foto, pacchetto unico, attacchi interi) è nel
+resoconto della consegna.
+
+**Non provato**:
+- i robot e gli assistenti veri (provati con User-Agent e provenienze scritti a mano);
+- i validatori di Google su VideoObject, legalName e vatID;
+- link esterni verso siti veri (provati con il sito finto);
+- un client che legge davvero il Markdown o llms-full.txt;
+- Safari, Firefox, un lettore di schermo sulle tre pagine nuove;
+- un hosting vero.

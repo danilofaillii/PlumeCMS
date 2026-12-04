@@ -2,6 +2,37 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.65.0 (4 dicembre 2026) - Farsi leggere e citare dalle AI: testo semplice, chi sei sul web, le AI che passano, gruppi di argomenti, salute dei link
+
+Dal controllo SEO del sito (versione D, "AEO misurata": proposte 16, 19, 20, 17, 13, 14 e 9).
+
+- **Ogni pagina anche in testo semplice**: aggiungendo `?formato=md` all'indirizzo di una pagina o di un articolo indicizzabile esce la
+  sua versione in Markdown (titolo, In breve, testo, domande frequenti, indirizzo e date), che le AI leggono senza menu e grafica. La
+  testa della pagina la annuncia. Bozze, pagine noindex e contenuti "solo per i membri" rispondono 404. Si spegne in SEO e AEO >
+  Schema e AEO, riquadro llms.txt.
+- **llms-full.txt completo**: oltre agli articoli, la home, le pagine indicizzabili (servizi, prezzi, domande frequenti) e le sedi con
+  indirizzo, telefono e orari.
+- **Consigli di citabilità** nel controllo del testo: sottotitoli a domanda con la risposta breve subito sotto, una definizione chiara
+  nelle prime righe, un elenco o una tabella nei testi lunghi. Sono consigli: il punteggio non cambia.
+- **Widget Risposta** (113 widget): una domanda con la risposta in 40-60 parole subito sotto e un approfondimento; entra anche fra le
+  domande frequenti per Google. **In breve anche nelle pagine dell'editor**, con un interruttore (spento di partenza).
+- **Chi sei sul web** (SEO e AEO > Schema e AEO): nome legale, Partita IVA e i profili ufficiali (LinkedIn, Facebook, Instagram,
+  YouTube, Wikidata, il profilo su Google, l'albo professionale, la Camera di commercio). Ogni indirizzo è controllato; motori e AI
+  ritrovano gli stessi dati in ogni pagina.
+- **Video per Google**: nel widget Video l'interruttore "Fai conoscere il video ai motori di ricerca" (spento di partenza), con
+  descrizione, data e durata; il video entra nei dati della pagina e nella sitemap.
+- **Le AI e il tuo sito** (nuova voce di SEO e AEO): quali robot delle intelligenze artificiali leggono il sito e quali pagine, e
+  quante persone arrivano dagli assistenti, giorno per giorno. Niente indirizzi IP, niente cookie. Rimanda a "I motori riescono a
+  leggere il sito?" (dalla 2.61.0) per sapere se il firewall li ferma. Nel robots.txt si possono fermare anche i robot nuovi (ricerca
+  di Claude, pagine chieste da una persona a Claude o a Perplexity).
+- **Gruppi di argomenti** (nuova voce): ogni guida con i suoi approfondimenti, i collegamenti che mancano nel testo e gli
+  approfondimenti senza guida. "Aggiungi i collegamenti del gruppo" mette in fondo agli articoli il riquadro "Fa parte della guida",
+  gruppo per gruppo. Nella scheda dell'articolo "Fa parte della guida" ora è una tendina.
+- **Salute dei link** (nuova voce): link interni rotti o verso una bozza, link che passano da un redirect con **Correggi tutti**, pagine
+  orfane, link in entrata di ogni pagina, testi dei link che non dicono niente, e il controllo dei link esterni a richiesta (mai verso
+  indirizzi interni). Le pagine con link esterni rotti finiscono fra i "Da aggiornare" della Tabella SEO.
+- Manuale tecnico (capitolo 66), manuale d'uso (capitolo 23). Prove nuove `prove/prova-seo-265.js` con `prove/seo265-cli.php` e
+  `prove/link-finto.php`; gruppo 81 degli attacchi (`prove/attacchi-seo-265.js`).
 ## 2.64.0 (4 dicembre 2026) - Contenuti che meritano di salire: controllo del testo, data di modifica vera, autori, linguetta SEO
 
 Dal controllo SEO del sito (versione C: proposte 10, 12, 11, 7 e 24), con la decisione di Danilo del 3 dicembre sul controllo del testo.
