@@ -1298,3 +1298,13 @@ dentro, chiave tolta), 390 px, nessun errore JavaScript.
 2. `node prove/prova-seo-263.js <base> <cartella CMS> <utente> <password> [cartella foto] [porta, 9781]`.
 3. Atteso (2.63.0): 95 su 95. Comandi di appoggio in `prove/seo263-cli.php`; gli attacchi del gruppo 79 in `prove/attacchi-seo-263.js`
    (con `SIC_VELOCITA`, predefinita 9795, la porta di un ascoltatore che non deve ricevere niente).
+
+## prova-seo-266.js (gli strumenti di chi lavora della 2.66.0)
+
+1. Un sito col kit Attività (`prova-kit.js`), servito con `PHP_CLI_SERVER_WORKERS=4`. Google e Bing sono finti: la prova accende da sola
+   `prove/seo266-finto.php` sulla porta `FINTO` (9781 di partenza) e `prove/smtp-finto.py` sulla porta `SMTP_FINTO` (9782), scrive in fondo
+   al config `CMS_SEO_FINTO` (e per un passo `CMS_AUDIT_CERT_GIORNI`) e li toglie alla fine. Usa la posta del sito (imposta l'SMTP finto).
+2. `node prove/prova-seo-266.js <base> <cartella CMS> <utente> <password> [cartella foto]`.
+3. Atteso (2.66.0): 83 su 83. Accende e alla fine spegne Vetrina, Recensioni, Membri, Corsi ed Eventi con iscrizione. Comandi di appoggio
+   in `prove/seo266-cli.php`; la pulizia della console di Hubble si prova dal repository (`cms/addon/hubble`). Gli attacchi del gruppo 82
+   in `prove/attacchi-seo-266.js` (accende `seo266-finto.php` sulla porta `SEO266_FINTO`, predefinita 9783).

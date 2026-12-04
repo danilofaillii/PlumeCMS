@@ -2,6 +2,35 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.66.0 (4 dicembre 2026) - Vedere i risultati e farsi trovare: Search Console a fondo, controllo settimanale, Bing, dati per Google di prodotti, corsi ed eventi, stessi dati dappertutto
+
+Dal controllo SEO del sito (versione E: proposte 21, 25, 8, 23 e 22).
+
+- **Search Console più a fondo** (SEO e AEO > Prestazioni): periodi di 7, 28, 90 giorni e 16 mesi, ognuno a confronto con il periodo
+  uguale subito prima (clic, impressioni, CTR e posizione con la differenza in percentuale). Elenco **Opportunità**: ricerche in
+  posizione 5-20 con molte impressioni ("riscrivi il titolo", per le domande "aggiungi una domanda frequente"), CTR basso per la
+  posizione, pagine che perdono clic. **Storico** salvato ogni giorno nel sito, mese per mese, anche oltre i 16 mesi di Google.
+  Nella scheda di ogni pagina e articolo pubblicato il riquadro **Su Google** con le sue ricerche, clic e posizione. Usa il service
+  account già collegato: niente account nuovi.
+- **Controllo settimanale** (nuova voce SEO e AEO > Controllo settimanale): una volta a settimana il sito controlla da solo robot dei
+  motori bloccati, pagine diventate noindex, certificato HTTPS in scadenza, pagine uscite dalla sitemap, link interni verso pagine che
+  non ci sono, clic da Google in calo, errori nei dati per Google, catene di redirect. Riquadro in dashboard **"Il tuo sito questa
+  settimana"** con le tre cose da fare, storico degli ultimi controlli, **email della settimana** (spenta di partenza).
+  **Hubble** riceve solo il numero per voce e lo mostra fra i problemi del sito, con il "Cosa fare".
+- **Bing Webmaster Tools** (SEO e AEO > Motori di ricerca): chiave API salvata cifrata, Prova la chiave, Manda la sitemap, clic,
+  impressioni e ricerche degli ultimi 28 giorni.
+- **Dati per Google completi**: nella Vetrina marca e codice a barre (GTIN, controllato) del prodotto e, con una spunta, spedizione e
+  resi; nell'addon Recensioni ogni recensione si lega a un prodotto o a un corso e, con una spunta, voto medio e recensioni entrano nei
+  dati di quel prodotto o corso (mai dell'attività in generale, che Google non mostra); nell'addon Corsi le pagine dei corsi pubblicati
+  possono diventare visibili ai motori, con il Corso e la sua edizione online e la sitemap; negli Eventi prezzo come offerta (anche
+  "Gratis", e "esaurito" a posti finiti) ed evento rinviato con la data di prima. Tutto spento di partenza.
+- **Gli stessi dati dappertutto** (SEO e AEO > Sedi): il sito confronta la sede principale con i dati per Google e con i widget Mappa,
+  Orari di apertura e Barra contatti scritti a mano, e dice dove nome, indirizzo o telefono sono diversi. **Usa i dati della sede
+  dappertutto** li allinea in un clic, con **Torna come prima**. Nelle Recensioni il link "Scrivi una recensione su Google" si prende
+  dalla sede principale se il campo è vuoto, e può andare anche nell'email dell'invito.
+- Manuale tecnico (capitolo 67), protocollo di Hubble (campo `audit` del rapporto), manuale d'uso (capitoli 23 e degli addon). Prove
+  nuove `prove/prova-seo-266.js` con `prove/seo266-cli.php` e `prove/seo266-finto.php` (Google e Bing finti); gruppo 82 degli attacchi
+  (`prove/attacchi-seo-266.js`).
 ## 2.65.0 (4 dicembre 2026) - Farsi leggere e citare dalle AI: testo semplice, chi sei sul web, le AI che passano, gruppi di argomenti, salute dei link
 
 Dal controllo SEO del sito (versione D, "AEO misurata": proposte 16, 19, 20, 17, 13, 14 e 9).
