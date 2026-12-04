@@ -120,7 +120,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 2.61.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 2.63.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -180,6 +180,8 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 2.62.0 e 2.63.0 (4 dicembre, 23:58-02:34). Il contenitore si è riavviato verso l'01:00: agenti rilanciati alle 01:08 dai loro commit. **2.62.0** (Hubble: note e promemoria per sito, etichette con filtro e azioni sul gruppo, finestra di manutenzione nel fuso del tecnico con "Ignora la finestra"; `addon/hubble/includes/organizza.php`, `prove/prova-hubble-262.js` 116, gruppo 78). I KO di prima erano della prova (href senza cartella) e di uno script dell'agente che firmava gli zip con la chiave di PROVA (`/tmp/hs-chiave`): gli zip consegnati si firmano solo con la chiave vera dell'ambiente. **2.63.0** (SEO versione B: pagine pronte `includes/pagine-pronte.php`, fogli leggeri `includes/sito-css.php`, caratteri dal sito `includes/caratteri.php`, Impostazioni > Velocità, SEO e AEO > Velocità con PageSpeed facoltativo; `prove/prova-seo-263.js` 95 con W=4, gruppo 79, capitolo 64). Prove mie (`$S/v55`, `$S/v56`): install 38/38 radice e cartella, kit 34/34, seo261 73/73, seo263 95/95, pacchetto unico su 2.61.0 212/212 e su 2.62.0 213/213, attacchi 1142/1142 e 1200/1200, console 260 115/115, 262 116/116 radice e cartella, 253 126/126, console 146/146, 2531 58/58, attacchi console 1490/1508 (gli stessi 18 KO di ambiente della 2.60.0), zero fatali. PDF 16138 KB su 16384. mariadbprova e mysql57prova sparite col riavvio (da ricreare quando servono). In corso: 2.64.0 (SEO C, gruppo 80, capitolo 65).
 
 Fatto: plumeCMS 2.59.0, 2.60.0, 2.61.0 (3-4 dicembre, 21:09-00:40). **2.59.0** (agente, 21:10-22:35): peso del database e dei file e
 spazio liberabile nel rapporto a Hubble, "Pulisci i selezionati" con la pulizia sicura (pacchetti applicati, snapshot oltre 3, log oltre 30 giorni,
