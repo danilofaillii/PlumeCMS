@@ -308,6 +308,8 @@ function pp_dopo_aver_servito(string $percorso): void {
         require_once __DIR__ . '/db.php';
         require_once __DIR__ . '/functions.php';
         if (function_exists('cms_evento')) cms_evento('sito_pagina_servita', 200, $percorso);
+        // 2.65.0: anche le pagine pronte contano per "Le AI e il tuo sito" (includes/seo-ai.php)
+        if (is_file(__DIR__ . '/seo-ai.php')) { require_once __DIR__ . '/seo-ai.php'; if (function_exists('seo_ai_registra')) seo_ai_registra($percorso, 200); }
         if (is_file(__DIR__ . '/giro.php')) { require_once __DIR__ . '/giro.php'; if (function_exists('giro_da_visite')) giro_da_visite(); }
     } catch (Throwable $e) {
         error_log('pagine pronte, dopo: ' . $e->getMessage());

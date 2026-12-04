@@ -355,29 +355,19 @@ function seo_aeo_in_breve_editor_acceso(): bool {
 }
 
 /**
- * Il riquadro "In breve" in una pagina fatta con l'editor: dopo la sezione che contiene il titolo principale (h1), o in cima
- * se la pagina non ha un h1. Con l'interruttore spento o senza In breve il corpo resta com'è.
+ * Il riquadro "In breve" in una pagina fatta con l'editor (HTML del disegno, prima del contenitore ed-pagina): subito prima
+ * della prima sezione che comincia dopo il titolo principale (h1), quindi sotto l'apertura; in fondo se dopo l'h1 non ci sono
+ * altre sezioni; in cima se la pagina non ha un h1. Con l'interruttore spento o senza In breve il disegno resta com'è.
  */
-function seo_aeo_in_breve_editor(string $corpo, string $tldr): string {
-    if (!seo_aeo_in_breve_editor_acceso() || trim($tldr) === '' || !function_exists('vista_in_breve') || str_contains($corpo, 'class="in-breve"')) return $corpo;
-    $box = '<div class="wrap ed-stretta in-breve-editor">' . vista_in_breve(trim($tldr)) . '</div>';
-    $h1 = strpos($corpo, '<h1');
-    if ($h1 !== false && preg_match_all('~<(/?)section\b~i', $corpo, $mm, PREG_OFFSET_CAPTURE)) {
-        $livello = 0; $inizio = null;
-        foreach ($mm[0] as $k => $m) {
-            $chiude = $mm[1][$k][0] === '/';
-            if (!$chiude) { if ($livello === 0) $inizio = $m[1]; $livello++; }
-            else {
-                $livello--;
-                if ($livello === 0 && $inizio !== null && $inizio < $h1 && $m[1] > $h1) {
-                    $fine = strpos($corpo, '>', $m[1]);
-                    if ($fine !== false) return substr($corpo, 0, $fine + 1) . $box . substr($corpo, $fine + 1);
-                }
-            }
-        }
+function seo_aeo_in_breve_editor(string $html, string $tldr): string {
+    if (!seo_aeo_in_breve_editor_acceso() || trim($tldr) === '' || !function_exists('vista_in_breve') || str_contains($html, 'class="in-breve"')) return $html;
+    $box = '<div class="wrap in-breve-editor">' . vista_in_breve(trim($tldr)) . '</div>';
+    $h1 = strpos($html, '<h1');
+    if ($h1 === false) return $box . $html;
+    if (preg_match('~<(?:section|div|header|footer|article|aside|main)\b[^>]*\bclass="ed-sezione ~', $html, $m, PREG_OFFSET_CAPTURE, $h1)) {
+        return substr($html, 0, $m[0][1]) . $box . substr($html, $m[0][1]);
     }
-    $p = strpos($corpo, '<div class="ed-pagina">');
-    return $p !== false ? substr($corpo, 0, $p + 23) . $box . substr($corpo, $p + 23) : $box . $corpo;
+    return $html . $box;
 }
 
 // ------------------------------------------------------------
@@ -468,8 +458,8 @@ function seo_video_durata(string $d): string {
 
 /**
  * Il VideoObject di un widget Video (valori dell'editor). Solo con una miniatura (quella di YouTube, o la copertina scelta):
- * senza, Google non mostra il video. Nome, data e descrizione mancanti li completa il grafo della pagina
- * (seo_video_completa, da sito_jsonld_unisci). Null se il video non si riconosce.
+ * senza, Google non mostra il video. Senza @id: lo mette seo_video_completa (da sito_jsonld_unisci) con l'indirizzo della
+ * pagina, insieme a nome, data e descrizione mancanti. Null se il video non si riconosce.
  */
 function seo_video_nodo(array $v): ?array {
     $d = seo_video_da_url((string)($v['url'] ?? ''));
@@ -479,7 +469,7 @@ function seo_video_nodo(array $v): ?array {
     if ($mini === '' || !preg_match('~^https?://~', $mini)) return null;
     $data = trim((string)($v['data_video'] ?? ''));
     return array_filter([
-        '@type' => 'VideoObject', '@id' => 'video-' . $d[0] . '-' . $d[1],
+        '@type' => 'VideoObject',
         'name' => trim((string)($v['titolo'] ?? '')), 'description' => trim((string)($v['descrizione_video'] ?? '')),
         'thumbnailUrl' => $mini, 'embedUrl' => $d[2], 'uploadDate' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) ? $data : '',
         'duration' => seo_video_durata((string)($v['durata'] ?? '')),
@@ -487,7 +477,7 @@ function seo_video_nodo(array $v): ?array {
 }
 
 /**
- * Nel grafo della pagina: i VideoObject dei widget (segnati con un @id provvisorio "video-...") prendono l'@id vero
+ * Nel grafo della pagina: i VideoObject dei widget (senza @id, con embedUrl) prendono l'@id
  * (indirizzo della pagina#video-...), e il nome, la descrizione e la data della pagina se non li hanno. Senza nome e data
  * il nodo non serve a Google e si toglie.
  */
@@ -496,9 +486,9 @@ function seo_video_completa(array $grafo): array {
     foreach ($grafo as $n) if (is_array($n) && in_array($n['@type'] ?? '', ['WebPage', 'CollectionPage', 'ProfilePage'], true)) { $pagina = $n; break; }
     $out = [];
     foreach ($grafo as $n) {
-        if (!is_array($n) || ($n['@type'] ?? '') !== 'VideoObject' || !str_starts_with((string)($n['@id'] ?? ''), 'video-')) { $out[] = $n; continue; }
+        if (!is_array($n) || ($n['@type'] ?? '') !== 'VideoObject' || isset($n['@id']) || !is_string($n['embedUrl'] ?? null)) { $out[] = $n; continue; }
         $url = (string)($pagina['url'] ?? SITO_URL . '/');
-        $n['@id'] = $url . '#' . $n['@id'];
+        $n['@id'] = $url . '#video-' . substr(md5($n['embedUrl']), 0, 8);
         if (($n['name'] ?? '') === '') $n['name'] = (string)($pagina['name'] ?? '');
         if (($n['description'] ?? '') === '') $n['description'] = (string)($pagina['description'] ?? ($n['name'] ?? ''));
         if (($n['uploadDate'] ?? '') === '') $n['uploadDate'] = (string)($pagina['datePublished'] ?? '');
@@ -533,6 +523,7 @@ function seo_video_di_contenuto(array $c): array {
     if (!$albero) return [];
     $out = [];
     foreach (seo_video_widget_albero($albero['elementi'] ?? []) as $v) {
+        if (empty($v['video_google'])) continue;
         $n = seo_video_nodo($v);
         if (!$n) continue;
         $titolo = (string)($n['name'] ?? '') ?: (string)$c['titolo'];

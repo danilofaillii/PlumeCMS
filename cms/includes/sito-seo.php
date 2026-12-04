@@ -329,6 +329,8 @@ function sito_jsonld_unisci(string $html): string {
         }
         $html = str_replace($m[0], '', $html);
     }
+    // 2.65.0: i video del widget Video prendono l'@id, il nome e la data della pagina (includes/seo-aeo.php)
+    if (function_exists('seo_video_completa')) $g['@graph'] = seo_video_completa($g['@graph']);
     $g['@graph'] = array_values(sito_jsonld_pulisci($g['@graph']));
     $nuovo = '<script type="application/ld+json">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
     return str_replace($princ[0], $nuovo, $html);

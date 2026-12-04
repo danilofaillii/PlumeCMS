@@ -370,6 +370,8 @@ function vista_pagina_generica(array &$c): string {
  */
 function vista_pagina_editor(array &$c): array {
     [$html, $css] = sito_pagina_editor($c);
+    // 2.65.0: "In breve" anche nelle pagine fatte con l'editor, se acceso in SEO e AEO (includes/seo-aeo.php). Spento: com'era.
+    if (function_exists('seo_aeo_in_breve_editor') && ($c['tldr'] ?? '') !== '') $html = seo_aeo_in_breve_editor($html, (string)$c['tldr']);
     $testa = $css !== '' ? '<style id="ed-css">' . str_replace('</', '<\\/', $css) . '</style>' : '';
     // controlli: editor-pagina.js serve per i video, le animazioni all'ingresso e gli elementi sticky (editor_serve_script).
     if (function_exists('editor_serve_script') ? editor_serve_script($html) : str_contains($html, 'class="ed-video"')) $html .= '<script src="' . sito_versione_asset('editor-pagina.js') . '" defer></script>';

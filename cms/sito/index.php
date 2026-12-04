@@ -49,6 +49,11 @@ function sito_rispondi(int $codice, string $tipo, string $corpo, array $intestaz
         try { cms_evento('sito_pagina_servita', $codice, (string)($GLOBALS['sito_percorso_404'] ?? '')); } catch (Throwable $e) { error_log('sito_pagina_servita: ' . $e->getMessage()); }
     }
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $corpo;
+    // 2.65.0: i robot delle AI e le persone che arrivano dagli assistenti (includes/seo-ai.php): una riga al giorno per nome,
+    // scritta dopo la risposta; per tutte le altre richieste solo un'espressione regolare.
+    if (is_file(dirname(__DIR__) . '/includes/seo-ai.php')) {
+        try { require_once dirname(__DIR__) . '/includes/seo-ai.php'; if (function_exists('seo_ai_registra')) seo_ai_registra((string)($GLOBALS['sito_percorso_404'] ?? '/'), $codice); } catch (Throwable $e) { error_log('seo_ai: ' . $e->getMessage()); }
+    }
     // 2.42.0: il giro quotidiano dalle visite (includes/giro.php), per i siti senza cron: solo dopo aver mandato la pagina
     // (litespeed_finish_request o fastcgi_finish_request), al massimo una volta al giorno. Il visitatore non aspetta mai.
     if ($tipo === 'text/html' && is_file(dirname(__DIR__) . '/includes/giro.php')) {
@@ -69,6 +74,8 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     // Il pannello SEO e AEO aggiunge i suoi tag (verifica, statistiche, codice libero) al documento finito.
     // {versione:<serie>} nei testi (titolo della scheda compreso) diventa l'ultima versione caricata in Download (1.2.5).
     $html = seo_inietta_html(vista_pagina($meta, $corpo, $jsonld, $attivo));
+    // 2.65.0: la versione in testo semplice annunciata nella testa (solo le pagine che si possono dare, vedi sopra).
+    if (!empty($GLOBALS['sito_md_link']) && $codice === 200 && ($p = stripos($html, '</head>')) !== false) $html = substr($html, 0, $p) . $GLOBALS['sito_md_link'] . "\n" . substr($html, $p);
     // 2.29.0: l'alt scritto nella libreria dei Media entra nelle <img> con l'alt vuoto (includes/media-alt.php); senza alt salvati niente cambia.
     if (!function_exists('media_alt_applica') && is_file(dirname(__DIR__) . '/includes/media-alt.php')) require_once dirname(__DIR__) . '/includes/media-alt.php';
     if (function_exists('media_alt_applica')) $html = media_alt_applica($html);
@@ -362,6 +369,14 @@ try {
     $mappa = sito_mappa();
     $v = $mappa[$percorso] ?? null;
     if ($v) {
+        // 2.65.0: la versione in testo semplice (Markdown) di una pagina indicizzabile, con ?formato=md (includes/seo-aeo.php).
+        // Un contenuto che non si può dare (noindex, solo per i membri, interruttore spento) risponde 404 come un indirizzo sbagliato.
+        if (($_GET['formato'] ?? null) === 'md' && in_array($v['genere'], ['home', 'contenuto'], true) && function_exists('seo_aeo_md_ammesso')) {
+            $cmd = $v['c'];
+            if (!seo_aeo_md_ammesso($cmd) || cms_filtro('contenuto_riservato', null, $cmd) !== null) { $GLOBALS['sito_percorso_404'] = $percorso; sito_non_trovato(); }
+            sito_rispondi(200, 'text/markdown', seo_aeo_md_pagina($cmd), ['Link: <' . SITO_URL . $cmd['percorso'] . '>; rel="canonical"', 'X-Robots-Tag: noindex, follow']);
+        }
+        if (function_exists('seo_aeo_md_ammesso') && in_array($v['genere'], ['home', 'contenuto'], true) && seo_aeo_md_ammesso($v['c'])) $GLOBALS['sito_md_link'] = seo_aeo_md_link($v['c']['percorso']);
         // 2.63.0: da qui escono le pagine che si possono salvare fra le pagine pronte (home, contenuti, blog, archivi, glossario).
         if (function_exists('pp_pagina_della_mappa') && in_array($v['genere'], ['home', 'contenuto', 'blog', 'glossario', 'archivio'], true)) pp_pagina_della_mappa();
         $meta = sito_meta($percorso, $v);

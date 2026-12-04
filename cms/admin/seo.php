@@ -156,11 +156,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', trim($p) !== '' ? 'robots.txt personalizzato salvato: il sito lo serve subito.' : 'robots.txt: si usa il predefinito' . (array_filter($ai) ? ' con i crawler AI scelti fermati.' : '.'));
                 break;
             case 'salva_llms':
-                seo_salva('llms', ['personale' => !empty($_POST['ripristina']) ? '' : (string)($_POST['llms_txt'] ?? ''), 'full' => !empty($_POST['llms_full']) ? 1 : 0]);
+                // 2.65.0: anche la versione in testo semplice delle pagine (interruttore llms.markdown)
+                seo_salva('llms', ['personale' => !empty($_POST['ripristina']) ? '' : (string)($_POST['llms_txt'] ?? ''), 'full' => !empty($_POST['llms_full']) ? 1 : 0, 'markdown' => !empty($_POST['llms_markdown']) ? 1 : 0]);
                 flash('success', 'llms.txt salvato.');
                 break;
             case 'salva_sitemap':
-                seo_salva('sitemap', seo_form_interruttori(['pagine', 'categorie', 'immagini', 'divisa'], 'sitemap'));
+                seo_salva('sitemap', seo_form_interruttori(['pagine', 'categorie', 'immagini', 'divisa', 'video'], 'sitemap'));
                 flash('success', 'Sitemap salvata. Google la rilegge da solo; Bing e Yandex la ricevono via IndexNow.');
                 break;
             // ---- Schema e AEO
@@ -168,11 +169,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 seo_salva('schema', seo_form_interruttori(['article', 'faq', 'breadcrumb', 'website', 'searchaction', 'speakable', 'organization', 'person'], 'schema'));
                 $o = $_POST['org'] ?? []; $p = $_POST['persona'] ?? []; $ae = $_POST['aeo'] ?? [];
                 if (!preg_match('/^[A-Za-z]+$/', (string)($o['tipo'] ?? ''))) throw new RuntimeException('Il tipo di attività è una sola parola di schema.org, per esempio ProfessionalService o Organization.');
-                seo_salva('org', array_intersect_key($o, seo_predefiniti()['org']));
+                // 2.65.0: i campi di "Chi sei sul web" si salvano solo dal loro riquadro, con i controlli (azione salva_entita)
+                seo_salva('org', array_diff_key(array_intersect_key($o, seo_predefiniti()['org']), array_flip(array_merge(['nome_legale', 'piva'], array_keys(defined('SEO_AEO_PROFILI') ? SEO_AEO_PROFILI : [])))));
                 seo_salva('persona', array_intersect_key($p, seo_predefiniti()['persona']));
-                seo_salva('aeo', ['parole_primo_paragrafo' => max(20, (int)($ae['parole_primo_paragrafo'] ?? 60)), 'tldr_min' => max(10, (int)($ae['tldr_min'] ?? 40)), 'tldr_max' => max(20, (int)($ae['tldr_max'] ?? 60))]);
+                seo_salva('aeo', ['parole_primo_paragrafo' => max(20, (int)($ae['parole_primo_paragrafo'] ?? 60)), 'tldr_min' => max(10, (int)($ae['tldr_min'] ?? 40)), 'tldr_max' => max(20, (int)($ae['tldr_max'] ?? 60)),
+                    'in_breve_editor' => !empty($ae['in_breve_editor']) ? 1 : 0]); // 2.65.0
                 flash('success', 'Dati strutturati e AEO salvati.');
                 break;
+            // ---- 2.65.0: Chi sei sul web (nome legale, Partita IVA, profili ufficiali: legalName, vatID, sameAs)
+            case 'salva_entita':
+                $e = is_array($_POST['entita'] ?? null) ? $_POST['entita'] : [];
+                $val = ['nome_legale' => mb_substr(trim((string)($e['nome_legale'] ?? '')), 0, 160)];
+                $errori = [];
+                $piva = trim((string)($e['piva'] ?? ''));
+                if ($piva !== '' && seo_aeo_piva($piva) === '') $errori[] = 'Partita IVA: scrivi le 11 cifre (anche con IT davanti) o il numero europeo con la sigla del paese.';
+                $val['piva'] = $piva === '' ? '' : seo_aeo_piva($piva);
+                foreach (array_keys(SEO_AEO_PROFILI) as $k) {
+                    [$u, $err] = seo_aeo_profilo_valida($k, (string)($e[$k] ?? ''));
+                    if ($err !== '') $errori[] = $err; else $val[$k] = $u;
+                }
+                if ($errori) throw new RuntimeException('Non salvato. ' . implode(' ', $errori));
+                seo_salva('org', $val);
+                flash('success', 'Chi sei sul web: salvato. I motori e le AI ritrovano gli stessi dati in ogni pagina (legalName, vatID e sameAs dell\'Organizzazione).');
+                header('Location: seo.php?scheda=schema#chi-sei');
+                exit;
             // ---- 2.64.0: il controllo del testo (moderno, oppure le regole delle 1000 parole e dell'1,8%)
             case 'salva_controllo':
                 $classiche = !empty($_POST['aeo']['regole_classiche']) ? 1 : 0;
@@ -260,6 +280,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .seo-schede a{padding:.55rem .9rem;border-radius:8px 8px 0 0;font-size:.86rem;color:var(--text-muted);text-decoration:none;border:1px solid transparent;border-bottom:0}
 .seo-schede a.attiva{background:var(--surface);color:var(--text);border-color:var(--border);font-weight:600}
 .seo-griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem;align-items:start}
+.seo-griglia-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 1rem} /* 2.65.0 */
 .seo-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem}
 .seo-card h3{font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.8rem}
 .seo-card .form-group textarea{min-height:90px;font-family:var(--font)}
@@ -584,7 +605,7 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
     </form>
   </div>
 
-  <div class="seo-card">
+  <div class="seo-card" id="robots-txt">
     <h3>robots.txt</h3>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="salva_robots_txt">
       <p class="seo-nota">Il predefinito e quello di oggi (pannello, cron, log, api, feed e ricerca chiusi; due sitemap dichiarate). Se scrivi qui sotto, il sito serve esattamente il tuo testo. Vuoto = predefinito più i crawler AI fermati qui sotto.</p>
@@ -608,6 +629,7 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
         <label><input type="checkbox" name="sitemap[pagine]" value="1" <?= $chk($cfg['sitemap']['pagine']) ?>><span>Pagine (oltre agli articoli)</span></label>
         <label><input type="checkbox" name="sitemap[categorie]" value="1" <?= $chk($cfg['sitemap']['categorie']) ?>><span>Categorie indicizzabili con articoli</span></label>
         <label><input type="checkbox" name="sitemap[immagini]" value="1" <?= $chk($cfg['sitemap']['immagini']) ?>><span>Immagine in evidenza di ogni contenuto (sitemap immagini)</span></label>
+        <label><input type="checkbox" name="sitemap[video]" value="1" <?= $chk($cfg['sitemap']['video'] ?? 1) ?>><span>Video dei widget Video (sitemap video)<small>Solo i video con "Fai conoscere il video ai motori di ricerca" acceso nel widget.</small></span></label>
         <label><input type="checkbox" name="sitemap[divisa]" value="1" <?= $chk($cfg['sitemap']['divisa']) ?>><span>Sitemap divise per tipo con indice<small>/sitemap.xml diventa un indice che punta a sitemap-articoli.xml, sitemap-pagine.xml, sitemap-categorie.xml. Oggi: una sola sitemap.</small></span></label>
       </div>
       <p class="hint" style="margin-top:.6rem">Adesso: <?= count(seo_sitemap_voci()) ?> indirizzi, aggiornata a ogni richiesta (ultima modifica <?= h(substr((string)(seo_sitemap_voci()[0]['lastmod'] ?? ''), 0, 10)) ?>). Dentro vanno solo pagine che rispondono 200 e sono index; i redirect restano fuori.</p>
@@ -671,11 +693,34 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
     <p class="hint" style="margin-top:.6rem">HowTo: non c'è un interruttore perché nessun contenuto ha passi strutturati come dati; se un giorno servira, si aggiunge un widget "passi" con i dati e il nodo si emette da li.</p>
     <h3 style="margin-top:1rem">Risposte dirette (AEO)</h3>
     <p class="seo-nota">I motori di risposta (ChatGPT, Perplexity, le AI Overview di Google) pescano la frase che risponde subito. Nella scheda di ogni contenuto ci sono già <b>In breve</b> (diventa <code>abstract</code> nell'Article e il riquadro in cima) e le <b>Domande frequenti</b> (FAQPage). Qui le soglie dei controlli.</p>
+    <div class="seo-interruttori" style="margin-bottom:.8rem"><label><input type="checkbox" name="aeo[in_breve_editor]" value="1" <?= $chk($ae['in_breve_editor'] ?? 0) ?>><span>Mostra "In breve" anche nelle pagine fatte con l'editor<small>Il riquadro esce sotto l'apertura, se la pagina ha il suo In breve nella scheda. Spento di partenza: le pagine restano come sono.</small></span></label></div>
     <div class="seo-inline"><div class="form-group"><label>Primo paragrafo: massimo parole</label><input type="number" name="aeo[parole_primo_paragrafo]" value="<?= (int)$ae['parole_primo_paragrafo'] ?>" min="20"></div><div class="form-group"><label>In breve: da</label><input type="number" name="aeo[tldr_min]" value="<?= (int)$ae['tldr_min'] ?>" min="10"></div><div class="form-group"><label>a parole</label><input type="number" name="aeo[tldr_max]" value="<?= (int)$ae['tldr_max'] ?>" min="20"></div></div>
     <div style="margin-top:1rem"><button class="btn btn-primary" type="submit">Salva schema e AEO</button></div>
   </div>
 </div>
 </form>
+<?php if (function_exists('seo_aeo_entita_mancano')): $manca = seo_aeo_entita_mancano($o); ?>
+<form method="post" id="chi-sei" style="margin-top:1rem"><?= csrf_field() ?><input type="hidden" name="azione" value="salva_entita">
+  <div class="seo-card">
+    <h3>Chi sei sul web</h3>
+    <p class="seo-nota">Motori e AI decidono di chi fidarsi mettendo insieme quello che trovano su di te in posti diversi. Scrivi qui il nome legale, la Partita IVA e gli indirizzi dei profili ufficiali: entrano in ogni pagina come dati per Google (<code>legalName</code>, <code>vatID</code>, <code>sameAs</code>), così il sito, il profilo su Google e i social risultano la stessa attività.</p>
+    <?php if ($manca): ?><div class="flash flash-info" role="status">Manca ancora: <?= h(implode(', ', $manca)) ?>.</div><?php else: ?><div class="flash flash-success" role="status">I dati principali ci sono tutti.</div><?php endif; ?>
+    <div class="seo-inline">
+      <div class="form-group"><label for="ent-nome">Nome legale (ragione sociale)</label><input type="text" id="ent-nome" name="entita[nome_legale]" value="<?= h($o['nome_legale'] ?? '') ?>" maxlength="160" placeholder="Per esempio Rossi Servizi srl"></div>
+      <div class="form-group"><label for="ent-piva">Partita IVA</label><input type="text" id="ent-piva" name="entita[piva]" value="<?= h($o['piva'] ?? '') ?>" maxlength="20" placeholder="IT01234567890" inputmode="text"></div>
+    </div>
+    <h4 style="margin:1rem 0 .4rem">Profili ufficiali</h4>
+    <p class="hint">Copia l'indirizzo dalla barra del browser, aperto sulla pagina del profilo. Lascia vuoto quello che non hai.</p>
+    <div class="seo-griglia-2">
+    <?php foreach (SEO_AEO_PROFILI as $k => [$nomeP, $esempio]): ?>
+      <div class="form-group"><label for="ent-<?= h($k) ?>"><?= h($nomeP) ?></label><input type="url" id="ent-<?= h($k) ?>" name="entita[<?= h($k) ?>]" value="<?= h($o[$k] ?? '') ?>" placeholder="<?= h($esempio) ?>" maxlength="500"></div>
+    <?php endforeach; ?>
+    </div>
+    <p class="hint">I profili social scritti nel riquadro Organizzazione restano: si sommano a questi, senza doppioni.</p>
+    <div style="margin-top:.8rem"><button class="btn btn-primary" type="submit">Salva chi sei sul web</button></div>
+  </div>
+</form>
+<?php endif; ?>
 <div class="seo-griglia" style="margin-top:1rem">
   <div class="seo-card">
     <h3>Anteprima del JSON-LD di un indirizzo</h3>
@@ -687,9 +732,10 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
   <div class="seo-card">
     <h3>llms.txt e llms-full.txt (AEO)</h3>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="salva_llms">
-      <p class="seo-nota"><a href="<?= SITO_URL ?>/llms.txt" target="_blank">/llms.txt</a> e l'indice del sito per le IA (formato llmstxt.org): servizi, pillar, articoli, glossario, calcolato dal database. Se scrivi qui sotto, il sito serve il tuo testo. <a href="<?= SITO_URL ?>/llms-full.txt" target="_blank">/llms-full.txt</a> aggiunge il testo intero dei pillar e degli articoli indicizzati.</p>
+      <p class="seo-nota"><a href="<?= SITO_URL ?>/llms.txt" target="_blank">/llms.txt</a> e l'indice del sito per le IA (formato llmstxt.org): servizi, pillar, articoli, glossario, calcolato dal database. Se scrivi qui sotto, il sito serve il tuo testo. <a href="<?= SITO_URL ?>/llms-full.txt" target="_blank">/llms-full.txt</a> aggiunge il testo intero di pagine, sedi e articoli indicizzati.</p>
       <div class="form-group"><label>llms.txt personalizzato (vuoto = calcolato)</label><textarea name="llms_txt" class="codice" rows="8" placeholder="<?= h(mb_substr(extra_llms(), 0, 600)) ?>..."><?= h($cfg['llms']['personale']) ?></textarea></div>
-      <div class="seo-interruttori"><label><input type="checkbox" name="llms_full" value="1" <?= $chk($cfg['llms']['full']) ?>><span>Servi anche /llms-full.txt con i testi interi</span></label></div>
+      <div class="seo-interruttori"><label><input type="checkbox" name="llms_full" value="1" <?= $chk($cfg['llms']['full']) ?>><span>Servi anche /llms-full.txt con i testi interi<small>Pagine, sedi con indirizzo e orari, articoli: tutto quello che è indicizzato.</small></span></label>
+        <label><input type="checkbox" name="llms_markdown" value="1" <?= $chk($cfg['llms']['markdown'] ?? 1) ?>><span>Versione in testo semplice di ogni pagina<small>Le AI leggono la pagina senza menu e grafica aggiungendo ?formato=md all'indirizzo (per esempio <a href="<?= SITO_URL ?>/?formato=md" target="_blank">/?formato=md</a>). Solo le pagine indicizzate.</small></span></label></div>
       <div style="display:flex;gap:.5rem;margin-top:.8rem"><button class="btn btn-primary btn-sm" type="submit">Salva</button><button class="btn btn-secondary btn-sm" type="submit" name="ripristina" value="1">Torna al calcolato</button></div>
     </form>
   </div>

@@ -23,6 +23,7 @@ require_once __DIR__ . '/sedi.php'; // 2.27.0: le sedi (gruppo "sedi" della conf
 require_once __DIR__ . '/zone.php'; // 2.28.0: le pagine per zona (gruppo "zone" della configurazione, nodo Service, briciole)
 require_once __DIR__ . '/seo-link.php'; // 2.29.0: i link interni suggeriti (seo_link_suggeriti), nella voce link_interni dell'analisi
 require_once __DIR__ . '/seo-schema.php'; // 2.29.0: i dati per Google in più (Prodotto, How-to, Video) di un contenuto
+if (is_file(__DIR__ . '/seo-aeo.php')) require_once __DIR__ . '/seo-aeo.php'; // 2.65.0: testo semplice, llms-full completo, citabilità, entità, video
 
 const SEO_INDEXNOW_API = 'https://api.indexnow.org/indexnow';
 const SEO_GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
@@ -50,6 +51,12 @@ const SEO_CRAWLER_AI = [
     'Bytespider' => ['ByteDance (TikTok)', 'Crawler aggressivo di ByteDance. Nessun beneficio di visibilita: molti lo bloccano.'],
     'Applebot-Extended' => ['Apple Intelligence', 'Come Google-Extended: dice ad Apple di non usare le pagine per addestrare i suoi modelli. Applebot e Siri non cambiano.'],
     'meta-externalagent' => ['Meta (Llama)', 'Raccoglie pagine per addestrare i modelli di Meta.'],
+    // 2.65.0: gli agenti che leggono una pagina quando una persona lo chiede o per la ricerca dell'assistente (spenti di partenza:
+    // il robots.txt cambia solo se li spunti). Fermarli toglie il sito dalle risposte con ricerca di quell'assistente.
+    'Claude-SearchBot' => ['Anthropic, ricerca', 'Serve a Claude per cercare e citare pagine. Lasciarlo passare aiuta a essere citati.'],
+    'Claude-User' => ['Anthropic, su richiesta', 'Apre una pagina quando un utente di Claude la chiede.'],
+    'Perplexity-User' => ['Perplexity, su richiesta', 'Apre una pagina quando un utente di Perplexity la chiede.'],
+    'Amazonbot' => ['Amazon (Alexa)', 'Raccoglie pagine per le risposte di Alexa e i modelli di Amazon.'],
 ];
 
 // ------------------------------------------------------------
@@ -882,6 +889,8 @@ function seo_llms(): string {
 
 /** llms-full.txt: l'indice più il testo intero dei pillar e degli articoli indicizzati, in testo semplice. */
 function seo_llms_full(): string {
+    // 2.65.0: anche le pagine indicizzabili e le sedi (includes/seo-aeo.php, manuale tecnico 66.2)
+    if (function_exists('seo_aeo_llms_full')) return seo_aeo_llms_full();
     $out = [seo_llms(), '', '---', '', '# Testi completi', ''];
     $articoli = array_values(array_filter(sito_contenuti_elenco('llms'), fn($c) => $c['tipo'] === 'post' && !$c['rediretto'] && seo_robots_effettivo($c) === 'index'));
     usort($articoli, fn($a, $b) => ($b['pillar'] <=> $a['pillar']) ?: strcmp($b['data'], $a['data']));
@@ -926,8 +935,11 @@ function seo_sitemap_voci(): array {
     foreach ($attivi as $c) {
         if ($rob($c) !== 'index' || $c['percorso'] === '/') continue;
         if ($c['tipo'] === 'page' && empty($s['pagine'])) continue;
-        $voci[] = ['loc' => SITO_URL . $c['percorso'], 'lastmod' => $c['modificato'], 'tipo' => $c['tipo'] === 'post' ? 'articoli' : 'pagine',
+        $v = ['loc' => SITO_URL . $c['percorso'], 'lastmod' => $c['modificato'], 'tipo' => $c['tipo'] === 'post' ? 'articoli' : 'pagine',
             'immagine' => !empty($s['immagini']) && $c['immagine'] ? $c['immagine']['url'] : ''];
+        // 2.65.0: i video dei widget Video (proposta 9); solo le pagine che ne hanno uno riconosciuto con la miniatura
+        if (!empty($s['video'] ?? 1) && function_exists('seo_video_di_contenuto') && ($vid = seo_video_di_contenuto($c))) $v['video'] = $vid;
+        $voci[] = $v;
     }
     if (!empty($s['categorie'])) {
         foreach (sito_categorie() as $c) {
@@ -946,13 +958,21 @@ function seo_sitemap_voci(): array {
 }
 
 function seo_sitemap_xml(array $voci): string {
-    $conImmagini = (bool)array_filter($voci, fn($v) => $v['immagine'] !== '');
-    $righe = array_map(function ($v) {
-        $x = '<url><loc>' . htmlspecialchars($v['loc'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>' . ($v['lastmod'] ? '<lastmod>' . substr($v['lastmod'], 0, 10) . '</lastmod>' : '');
-        if ($v['immagine'] !== '') $x .= '<image:image><image:loc>' . htmlspecialchars($v['immagine'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</image:loc></image:image>';
+    $conImmagini = (bool)array_filter($voci, fn($v) => ($v['immagine'] ?? '') !== '');
+    $conVideo = (bool)array_filter($voci, fn($v) => !empty($v['video']));
+    $x8 = fn($t) => htmlspecialchars((string)$t, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $righe = array_map(function ($v) use ($x8) {
+        $x = '<url><loc>' . $x8($v['loc']) . '</loc>' . ($v['lastmod'] ? '<lastmod>' . substr($v['lastmod'], 0, 10) . '</lastmod>' : '');
+        if (($v['immagine'] ?? '') !== '') $x .= '<image:image><image:loc>' . $x8($v['immagine']) . '</image:loc></image:image>';
+        // 2.65.0: i video (sitemap video di Google: miniatura, titolo, descrizione e indirizzo del lettore sono obbligatori)
+        foreach ((array)($v['video'] ?? []) as $vd) {
+            $x .= '<video:video><video:thumbnail_loc>' . $x8($vd['miniatura']) . '</video:thumbnail_loc><video:title>' . $x8($vd['titolo']) . '</video:title>'
+                . '<video:description>' . $x8($vd['descrizione']) . '</video:description><video:player_loc>' . $x8($vd['lettore']) . '</video:player_loc>'
+                . ($vd['data'] !== '' ? '<video:publication_date>' . $x8($vd['data']) . '</video:publication_date>' : '') . '</video:video>';
+        }
         return $x . '</url>';
     }, $voci);
-    return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' . ($conImmagini ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : '') . '>' . "\n" . implode("\n", $righe) . "\n</urlset>\n";
+    return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' . ($conImmagini ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : '') . ($conVideo ? ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"' : '') . '>' . "\n" . implode("\n", $righe) . "\n</urlset>\n";
 }
 
 /** /sitemap.xml: unica (come oggi) oppure indice delle sitemap per tipo. */
@@ -1118,6 +1138,8 @@ function seo_jsonld_fissi(): array {
         if ($o['email'] !== '') $org['email'] = $o['email'];
         if ($o['indirizzo'] !== '') $org['address'] = ['@type' => 'PostalAddress', 'streetAddress' => $o['indirizzo'], 'addressCountry' => 'IT'];
         if (seo_righe($o['sameas'])) $org['sameAs'] = seo_righe($o['sameas']);
+        // 2.65.0: "Chi sei sul web" (nome legale, Partita IVA, profili ufficiali). Senza niente scritto il nodo resta quello di prima.
+        if (function_exists('seo_aeo_entita_jsonld')) $org = array_merge($org, seo_aeo_entita_jsonld($o, seo_righe($o['sameas'])));
         // 2.27.0: le sedi come location (LocalBusiness o sottotipo, una per sede). Senza sedi il nodo resta quello di prima.
         $sedi = sedi_jsonld_elenco();
         if ($sedi) $org['location'] = $sedi;

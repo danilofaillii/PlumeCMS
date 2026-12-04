@@ -458,6 +458,8 @@ function seo_analisi_moderna(array $c): array {
     $nTldr = count(seo_parole($tldr));
     $v('tldr', $nTldr === 0 ? 'no' : (($nTldr >= (int)$cfg['tldr_min'] && $nTldr <= (int)$cfg['tldr_max'] + 10) ? 'ok' : 'attenzione'), $nTldr === 0 ? 'Manca "In breve" (la risposta diretta per motori e AI).' : "\"In breve\" di $nTldr parole (da {$cfg['tldr_min']} a {$cfg['tldr_max']}).", 5);
     $v('faq', count($faq) >= 3 ? 'ok' : (count($faq) ? 'attenzione' : 'no'), count($faq) ? count($faq) . ' domande frequenti (FAQPage).' : 'Nessuna domanda frequente: senza, niente FAQPage nei dati strutturati.', 4);
+    // 2.65.0: i consigli di citabilità per le AI (includes/seo-aeo.php): peso 0, non cambiano il punteggio.
+    if (function_exists('seo_aeo_citabilita')) foreach (seo_aeo_citabilita($html, $testo, $kw, $nParole) as [$ck, $cs, $ct]) $v($ck, $cs, $ct, 0);
 
     $totale = 0; $preso = 0.0;
     foreach ($voci as $x) { $totale += $x['peso']; $preso += $x['stato'] === 'ok' ? $x['peso'] : ($x['stato'] === 'attenzione' ? $x['peso'] / 2 : 0); }

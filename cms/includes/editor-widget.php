@@ -362,6 +362,11 @@ function editor_definizioni(): array {
             // 2.1: parte da solo (senza audio, come vogliono i browser) e si ripete.
             ec('da_solo', 'interruttore', 'Parte da solo, senza audio', false, 'contenuto', ['sezione' => 'Riproduzione', 'aiuto' => 'Il video si carica subito con la pagina, senza il clic: YouTube o Vimeo ricevono la visita (scrivilo nella privacy). Sul telefono alcuni browser non lo fanno partire da soli per risparmiare dati.']),
             ec('ripeti', 'interruttore', 'Si ripete', false, 'contenuto', ['sezione' => 'Riproduzione', 'aiuto' => 'Quando finisce, ricomincia dall\'inizio.']),
+            // 2.65.0: il video ai motori di ricerca (VideoObject nel grafo della pagina e voce nella sitemap video). Spento di partenza.
+            ec('video_google', 'interruttore', 'Fai conoscere il video ai motori di ricerca', false, 'contenuto', ['sezione' => 'Dati per Google', 'aiuto' => 'Google e le AI capiscono che nella pagina c\'è un video e possono mostrarlo nei risultati. La miniatura è quella di YouTube o la copertina scelta sopra.']),
+            ec('descrizione_video', 'testolungo', 'Di cosa parla il video (una o due frasi)', '', 'contenuto', ['sezione' => 'Dati per Google', 'condizione' => ['video_google' => true], 'aiuto' => 'Vuoto: si usa la descrizione della pagina.']),
+            ec('data_video', 'testo', 'Data di pubblicazione del video (AAAA-MM-GG)', '', 'contenuto', ['sezione' => 'Dati per Google', 'condizione' => ['video_google' => true], 'aiuto' => 'Per esempio 2026-11-30. Vuoto: la data della pagina.']),
+            ec('durata', 'testo', 'Durata (per esempio 3:25)', '', 'contenuto', ['sezione' => 'Dati per Google', 'condizione' => ['video_google' => true]]),
             ec('proporzioni', 'scelta', 'Proporzioni', '', 'stile', ['sezione' => 'Video', 'opzioni' => ['' => '16:9', '4/3' => '4:3', '1/1' => 'Quadrato', '9/16' => 'Verticale 9:16', '21/9' => 'Cinema 21:9'], 'selettore' => ' .ed-video', 'proprieta' => 'aspect-ratio']),
             es_bor('bordo', 'Bordo', ' .ed-video', 'Video', [], false),
             es_omb('ombra', 'Ombra', ' .ed-video', 'Video', [], false),
@@ -705,14 +710,19 @@ function editor_disegna_widget(string $tipo, array $v): string {
         case 'video':
             $emb = editor_video_incorporato((string)$v['url']);
             if (!$emb) return '<div class="ed-vuoto">Incolla l\'indirizzo di un video YouTube o Vimeo</div>';
+            // 2.65.0: con "Fai conoscere il video ai motori di ricerca" il VideoObject entra nel grafo della pagina (data-pl-grafo)
+            $ldVideo = '';
+            if (!empty($v['video_google']) && empty($GLOBALS['editor_ctx']['anteprima']) && function_exists('seo_video_nodo') && ($nv = seo_video_nodo($v))) {
+                $ldVideo = '<script type="application/ld+json" data-pl-grafo>' . json_encode(['@context' => 'https://schema.org'] + $nv, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+            }
             // Facciata: prima del clic nessuna richiesta a YouTube o Vimeo (niente cookie di terzi).
             // 2.1: "si ripete" e "parte da solo, senza audio". Parte da solo: il lettore si carica subito (niente facciata).
             if (!empty($v['ripeti']) || !empty($v['da_solo'])) $emb = editor_video_opzioni($emb, !empty($v['da_solo']), !empty($v['ripeti']));
             if (!empty($v['da_solo']) && empty($GLOBALS['editor_ctx']['anteprima'])) {
-                return '<div class="ed-video ed-video-solo"><iframe src="' . h($emb) . '" title="' . h($v['titolo'] !== '' ? $v['titolo'] : 'Video') . '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>';
+                return '<div class="ed-video ed-video-solo"><iframe src="' . h($emb) . '" title="' . h($v['titolo'] !== '' ? $v['titolo'] : 'Video') . '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>' . $ldVideo;
             }
             return '<div class="ed-video" data-src="' . h($emb) . '"' . ($v['copertina'] !== '' ? ' style="background-image:url(\'' . h($v['copertina']) . '\')"' : '') . '>'
-                . '<button type="button" aria-label="Guarda il video ' . h($v['titolo']) . '"><span>▶</span>' . ($v['titolo'] !== '' ? '<b>' . h($v['titolo']) . '</b>' : '') . '<small>Il video si apre da ' . (str_contains($emb, 'vimeo') ? 'Vimeo' : 'YouTube') . '</small></button></div>';
+                . '<button type="button" aria-label="Guarda il video ' . h($v['titolo']) . '"><span>▶</span>' . ($v['titolo'] !== '' ? '<b>' . h($v['titolo']) . '</b>' : '') . '<small>Il video si apre da ' . (str_contains($emb, 'vimeo') ? 'Vimeo' : 'YouTube') . '</small></button></div>' . $ldVideo;
         case 'articoli':
             // 2.40.0: nella pagina del blog fatta con l'editor, il primo widget che elenca tutti gli articoli mostra la pagina N del
             // blog, con la paginazione page/N/ (sito_blog_elenco_prendi). Altrove, gli ultimi articoli come sempre.

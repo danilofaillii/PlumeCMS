@@ -62,7 +62,7 @@ $menu = [
     ]))],
     // seo: Search Console, Bing, IndexNow, statistiche, robots, sitemap, redirect e 404, dati strutturati, llms.txt. Solo amministratore.
     // 2.29.0: il gruppo esiste anche per il redattore: il filtro dei ruoli (sotto) gli lascia solo la Tabella SEO, che può aprire.
-    ['SEO e AEO', 'seo.php', 'cerca', in_array($qui, ['seo.php', 'sedi.php', 'zone.php', 'seo-tabella.php', 'seo-velocita.php'], true), [
+    ['SEO e AEO', 'seo.php', 'cerca', in_array($qui, ['seo.php', 'sedi.php', 'zone.php', 'seo-tabella.php', 'seo-velocita.php', 'seo-ai.php', 'seo-argomenti.php', 'seo-link.php'], true), array_values(array_filter([
         ['Panoramica', 'seo.php?scheda=panoramica', $qui === 'seo.php' && in_array($_GET['scheda'] ?? 'panoramica', ['panoramica'], true)],
         ['Tabella SEO', 'seo-tabella.php', $qui === 'seo-tabella.php'], // 2.29.0: titoli, descrizioni e semafori di tutto il sito (admin/seo-tabella.php)
         ['Motori di ricerca', 'seo.php?scheda=motori', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'motori'],
@@ -71,10 +71,14 @@ $menu = [
         ['Analisi e tag', 'seo.php?scheda=analisi', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'analisi'],
         ['Globale SEO', 'seo.php?scheda=globale', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'globale'],
         ['Schema e AEO', 'seo.php?scheda=schema', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'schema'],
+        // 2.65.0 (versione D del piano SEO): robot e visite delle AI, gruppi di argomenti, salute dei link (manuale tecnico 66)
+        is_file(__DIR__ . '/../seo-ai.php') ? ['Le AI e il tuo sito', 'seo-ai.php', $qui === 'seo-ai.php'] : null,
+        is_file(__DIR__ . '/../seo-argomenti.php') ? ['Gruppi di argomenti', 'seo-argomenti.php', $qui === 'seo-argomenti.php'] : null,
+        is_file(__DIR__ . '/../seo-link.php') ? ['Salute dei link', 'seo-link.php', $qui === 'seo-link.php'] : null,
         ['Redirect e 404', 'seo.php?scheda=redirect', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'redirect'],
         ['Sedi', 'sedi.php', $qui === 'sedi.php'], // 2.27.0: le sedi e la SEO geografica (admin/sedi.php)
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)
-    ]],
+    ]))],
     // Il gruppo Impostazioni è dell'amministratore: per il redattore il filtro dei ruoli qui sotto lo toglie tutto (anche Log cron, cron-log.php è solo admin).
     ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php'], true), array_values(array_filter([
         $sonoAdminMenu ? ['Configurazione email', 'impostazioni.php', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') !== 'sito'] : null,

@@ -877,3 +877,8 @@ hr.ed-divisore-linea{background:var(--bordo)}
 .autore-articoli time{color:var(--testo-3);font-size:14px;margin-left:.4em}
 .autore-profili a,.autore-corpo a{color:var(--testo);text-underline-offset:3px}
 @media (max-width:640px){.autore-box{flex-direction:column;padding:18px}.autore-testa{flex-direction:column;align-items:flex-start;gap:16px}}
+/* 2.65.0: "In breve" nelle pagine fatte con l'editor (includes/seo-aeo.php, acceso da SEO e AEO) e il riquadro del gruppo di argomenti */
+.in-breve-editor{max-width:820px;margin:36px auto 0}.in-breve-editor .in-breve{margin:0}
+.gruppo-argomenti{margin:2.5em 0 0;padding:22px 24px;border-radius:var(--r);background:var(--bg-2);border:1px solid var(--bordo)}
+.gruppo-argomenti h2{font-size:18px;margin:0 0 10px}.gruppo-argomenti ul{margin:0;padding-left:1.2em}.gruppo-argomenti li{margin:.35em 0}
+.gruppo-argomenti a{color:var(--testo);text-underline-offset:3px}.gruppo-argomenti [aria-current]{font-weight:700;text-decoration:none}
