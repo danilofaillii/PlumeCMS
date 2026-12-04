@@ -118,7 +118,7 @@ IN_BREVE = {
     'home': 'plumeCMS è un CMS italiano gratuito e open source (licenza GPL 3) scritto in PHP e MySQL. Ha dentro editor visuale, temi, '
             'newsletter con automazioni, SEO e AEO, undici addon e il collegamento con le AI come Claude e ChatGPT. Si installa su un '
             'normale hosting in cinque minuti, dal browser.',
-    'funzionalita': 'plumeCMS ha già dentro editor visuale con 112 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
+    'funzionalita': 'plumeCMS ha già dentro editor visuale con 113 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
                     'addon da accendere solo se servono, fra cui prenotazioni, negozio e statistiche senza cookie. La tua AI si collega '
                     'al sito, lavora in bozza e propone: approvi tu. Niente plugin da installare né da tenere aggiornati.',
     'temi': 'plumeCMS ha trentuno temi pronti, dalle quattro stagioni ai dieci per chi insegna e ai dieci per le arti marziali. Un tema cambia colori, '
@@ -206,7 +206,7 @@ def home():
               **tinta(), **spazi(56, 56))
     # Le armi del viaggio: cosa c'è dentro.
     funzioni = [
-        ('pennello', 'Editor visuale', 'Sezioni, colonne e 112 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
+        ('pennello', 'Editor visuale', 'Sezioni, colonne e 113 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
         ('tavolozza', 'Temi', 'Trentuno temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
         ('storia', 'Versioni', 'Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.', '/funzionalita/#editor'),
         ('grafico-su', 'SEO e AEO', 'Sitemap, robots, dati strutturati, llms.txt, IndexNow e Search Console. Per Google e per le intelligenze artificiali.', '/funzionalita/#seo'),
@@ -276,7 +276,7 @@ def funzionalita():
     blocchi = [
         ('editor', 'editor.webp', 'L\'editor visuale: vedi quello che fai mentre lo fai',
          ['Costruisci le pagine trascinando sezioni, colonne e widget. Ogni elemento ha le sue tre schede: <strong>Contenuto</strong>, <strong>Stile</strong> e <strong>Avanzate</strong>. Al computer, al tablet e al telefono, con misure diverse per ognuno.',
-          '<ul><li>112 widget: titoli, testi, foto, gallerie, prezzi, domande frequenti, orari di apertura, recensioni, eventi, menu del ristorante, le sedi, 30 infografiche (anche le barre a confronto, per i numeri uno accanto all\'altro) e Scorri di lato, le pagine che scorrono di lato come nei siti dei grandi marchi.</li>'
+          '<ul><li>113 widget: titoli, testi, foto, gallerie, prezzi, domande frequenti, orari di apertura, recensioni, eventi, menu del ristorante, le sedi, 30 infografiche (anche le barre a confronto, per i numeri uno accanto all\'altro) e Scorri di lato, le pagine che scorrono di lato come nei siti dei grandi marchi.</li>'
           '<li>26 aperture fra cui scegliere con una tendina, e 30 sezioni pronte per riempire una pagina in un minuto.</li>'
           '<li>Anche il blog si disegna con l\'editor: gli articoli si dividono in pagine da soli, con un indirizzo per ogni pagina.</li>'
           '<li>Ogni parte si allinea per conto suo: occhiello al centro, testo a sinistra, e un altro allineamento sul telefono.</li>'
@@ -323,6 +323,7 @@ def funzionalita():
           '<li>Il controllo del testo vale per ogni pagina: leggibilità, parola chiave nel titolo e nelle prime righe, lunghezza confrontata con il resto del sito; nell\'editor la linguetta SEO mostra il risultato su Google mentre scrivi, gli autori hanno la loro pagina e la Tabella SEO trova i contenuti da aggiornare e quelli che si fanno concorrenza.</li>'
           '<li>Le pagine arrivano già pronte in pochi millesimi di secondo, ognuna con il solo stile che usa e i caratteri serviti dal sito; un controllo dice quanto è veloce ogni pagina e cosa sistemare.</li>'
           '<li>Le foto escono nella misura adatta a ogni schermo, la prima della pagina arriva subito; i rimandi suggeriscono la pagina giusta e accorciano le catene, e un controllo dice se Google, Bing e le AI riescono a leggere il sito.</li>'
+          '<li>Per le intelligenze artificiali: ogni pagina anche in testo semplice, chi sei sul web con nome legale, Partita IVA e profili ufficiali, i consigli per farsi citare, e una pagina che dice quali AI leggono il sito e quante persone ne arrivano; in più i gruppi di argomenti, guida e approfondimenti collegati, e la salute dei link, con link rotti, pagine orfane e link esterni da controllare.</li>'
           '<li>Ogni foto ha la sua scheda: testo alternativo, titolo, didascalia, descrizione, autore e licenza, che diventano i dati della foto principale per Google Immagini; e l\'elenco delle foto a cui manca qualcosa.</li></ul>']),
         ('social', 'social.webp', 'Social ogni mattina: i post sono già pronti',
          ['Scrivi il testo nel riquadro Social dell\'articolo. Il giorno in cui esce ti arriva un\'email con il testo pronto per ogni canale, il link, i tuoi hashtag e le immagini nelle misure giuste, una orizzontale e una verticale.',
@@ -369,7 +370,7 @@ def funzionalita():
               larghezza='stretta', **spazi(72, 80))
     return dict(slug='funzionalita', titolo='Funzionalità', struttura=p.albero(),
                 seo_titolo='Funzionalità di plumeCMS: editor, newsletter, SEO e AI',
-                seo_descrizione='Editor visuale con 112 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.',
+                seo_descrizione='Editor visuale con 113 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.',
                 **seo_pagina('funzionalita'))
 
 
@@ -655,7 +656,7 @@ def confronto():
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["plumecms-wordpress"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     righe = [{'celle': 'Cosa | plumeCMS | WordPress'},
              {'celle': 'Licenza e prezzo | GNU GPL 3, gratuito | GNU GPL 2 o successiva, gratuito'},
-             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 112 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
+             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 113 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
              {'celle': 'Newsletter e automazioni | Già dentro, con i contatti nel tuo database | Con un plugin o un servizio esterno'},
              {'celle': 'Form e consenso | Già dentro | Con un plugin'},
              {'celle': 'SEO e AEO | Già dentro: sitemap, dati strutturati, llms.txt, avvisi ai motori | Sitemap di base già dentro; il resto con un plugin'},
@@ -975,6 +976,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.65.0', 'Farsi leggere e citare dalle AI', ['Ogni pagina anche in testo semplice per le intelligenze artificiali e un file con tutti i testi del sito; chi sei sul web, con nome legale, Partita IVA e profili ufficiali; quali AI leggono il sito e quante persone ne arrivano; i gruppi di argomenti e la salute dei link, con i link rotti da correggere in un colpo.']),
     ('2.64.0', 'Contenuti che meritano di salire', ['Il controllo del testo vale per ogni pagina, con la leggibilità e la parola chiave al posto giusto; la data di modifica cambia solo quando cambi davvero il testo, gli autori hanno la loro pagina, e la Tabella SEO trova i contenuti da aggiornare e quelli che si fanno concorrenza.']),
     ('2.63.0', 'Pagine pronte e un sito più veloce', ['Le pagine arrivano già pronte in pochi millesimi di secondo, con il solo stile che usano e i caratteri serviti dal sito; un controllo misura le pagine più visitate e dice cosa sistemare, con i dati veri degli utenti se vuoi.']),
     ('2.62.0', 'Hubble: note, promemoria, gruppi e orari', ['Nella console scrivi note e promemoria per ogni sito, raggruppi i siti con etichette colorate e lavori su un gruppo alla volta, e scegli in quali giorni e a che ora aggiornamenti, pulizie e copie possono partire.']),
