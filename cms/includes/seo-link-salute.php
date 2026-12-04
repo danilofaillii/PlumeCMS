@@ -184,13 +184,13 @@ function sl_esterni_controlla(): array {
         $sch = strtolower((string)($p['scheme'] ?? ''));
         $porta = (int)($p['port'] ?? ($sch === 'https' ? 443 : 80));
         $base = ['codice' => 0, 'errore' => '', 'quando' => time(), 'pagine' => array_slice($pagine, 0, 10)];
-        if (!$mh) { $voci[$u] = $base + ['errore' => 'Manca l\'estensione PHP curl.']; continue; }
-        if (!in_array($sch, ['http', 'https'], true) || $host === '' || !empty($p['user']) || strlen($u) > 1000) { $voci[$u] = $base + ['errore' => 'Indirizzo non valido.']; continue; }
+        if (!$mh) { $voci[$u] = array_merge($base, ['errore' => 'Manca l\'estensione PHP curl.']); continue; }
+        if (!in_array($sch, ['http', 'https'], true) || $host === '' || !empty($p['user']) || strlen($u) > 1000) { $voci[$u] = array_merge($base, ['errore' => 'Indirizzo non valido.']); continue; }
         $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (@gethostbynamel($host) ?: []);
-        if (!$ips) { $voci[$u] = $base + ['errore' => 'Il nome non esiste più (dominio scaduto o scritto male).']; continue; }
+        if (!$ips) { $voci[$u] = array_merge($base, ['errore' => 'Il nome non esiste più (dominio scaduto o scritto male).']); continue; }
         $interno = false;
         foreach ($ips as $ip) if (sicurezza_ip_privato($ip)) $interno = true;
-        if ($interno && !$prova) { $voci[$u] = $base + ['errore' => 'Porta a un indirizzo interno: non controllato.']; continue; }
+        if ($interno && !$prova) { $voci[$u] = array_merge($base, ['errore' => 'Porta a un indirizzo interno: non controllato.']); continue; }
         $ch = curl_init($u);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_NOBODY => false, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_RANGE => '0-2047', CURLOPT_MAXFILESIZE => 2000000, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
