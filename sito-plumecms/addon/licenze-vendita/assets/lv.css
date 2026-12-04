@@ -36,3 +36,6 @@
 .lv-art ol{padding-left:1.4em;color:var(--testo-2)}
 .lv-art ol li{margin:0 0 6px}
 @media (max-width:600px){.lv-tabella th{width:auto}.lv-tabella th,.lv-tabella td{display:block;padding:6px 0;border:0}.lv-tabella tr{display:block;border-bottom:1px solid var(--bordo);padding:6px 0}}
+/* 2.71.0: il campo esca della richiesta di prova (le persone non lo vedono, i robot lo riempiono) e il testo lungo */
+.lv-esca{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+.lv-modulo textarea{width:100%;min-height:110px}

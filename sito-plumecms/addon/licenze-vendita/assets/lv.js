@@ -28,7 +28,10 @@
       var n = squadra ? Math.max(0, Math.min(100, parseInt(extra && extra.value, 10) || 0)) : 0;
       if (extra) extra.disabled = !squadra;
       var imp = 0;
-      scelti.forEach(function (b) { imp += ((L.prezzi || {})[b] || 0) * mesi; });
+      var pac = document.getElementById('lv-pacchetti');
+      var npac = Math.max(1, Math.min(40, parseInt(pac && pac.value, 10) || 1));
+      if (pac) pac.disabled = scelti.indexOf('hubble_siti') < 0;
+      scelti.forEach(function (b) { imp += ((L.prezzi || {})[b] || 0) * mesi * (b === 'hubble_siti' ? npac : 1); });
       imp += n * (L.extra || 0) * mesi;
       if (!tot) return;
       if (!scelti.length) { tot.textContent = ''; return; }

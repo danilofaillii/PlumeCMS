@@ -30,11 +30,22 @@ function lv_modulo_controlla(array $p): array {
     $e = [];
     $t = fn(string $k, int $max) => mb_substr(trim((string)preg_replace('/[\x00-\x1F\x7F]/u', ' ', is_string($p[$k] ?? null) ? $p[$k] : '')), 0, $max);
     $d = [];
-    $d['dominio'] = lv_dominio($t('dominio', 200));
-    if ($d['dominio'] === '') $e['dominio'] = 'Scrivi il dominio del sito, per esempio esempio.it (senza https:// e senza www).';
-    $d['blocchi'] = lv_blocchi_puliti(is_array($p['blocchi'] ?? null) ? $p['blocchi'] : []);
+    // 2.71.0: tipo hubble (account del tecnico + console) oltre al sito.
+    $d['tipo'] = ($p['tipo'] ?? '') === 'hubble' ? 'hubble' : 'sito';
+    if ($d['tipo'] === 'hubble') {
+        $d['account'] = lv_account($t('account', 190));
+        $d['console'] = lv_console($t('console', 200) !== '' ? $t('console', 200) : lv_console_ammessa());
+        if ($d['account'] === '') $e['account'] = 'Scrivi l\'email con cui entri nella console Hubble.';
+        if ($d['console'] === '') $e['account'] = 'La console Hubble è solo ' . lv_console_ammessa() . '.';
+        $d['dominio'] = $d['account'] !== '' && $d['console'] !== '' ? lv_chiave_hubble($d['account'], $d['console']) : '';
+        $d['pacchetti'] = max(1, min(40, (int)($p['pacchetti'] ?? 1)));
+    } else {
+        $d['dominio'] = lv_dominio($t('dominio', 200));
+        if ($d['dominio'] === '') $e['dominio'] = 'Scrivi il dominio del sito, per esempio esempio.it (senza https:// e senza www).';
+    }
+    $d['blocchi'] = lv_blocchi_puliti(is_array($p['blocchi'] ?? null) ? $p['blocchi'] : [], $d['tipo']);
     if (!$d['blocchi']) $e['blocchi'] = 'Scegli almeno un blocco.';
-    $d['extra'] = max(0, min(100, (int)($p['extra'] ?? 0)));
+    $d['extra'] = $d['tipo'] === 'hubble' ? 0 : max(0, min(100, (int)($p['extra'] ?? 0)));
     $d['periodo'] = ($p['periodo'] ?? '') === 'annuale' ? 'annuale' : 'mensile';
     $d['ragione'] = $t('ragione', 150);
     if (mb_strlen($d['ragione']) < 2) $e['ragione'] = 'Scrivi la ragione sociale, oppure nome e cognome.';
@@ -70,17 +81,21 @@ function lv_ordine_crea(array $d, string $tipo = 'acquisto', ?array $lic = null)
     $oggi = date('Y-m-d');
     if ($tipo === 'acquisto') {
         $es = lv_licenza_dominio($d['dominio']);
-        if ($es && in_array($es['stato'], ['sospesa', 'revocata'], true)) throw new RuntimeException('Per questo dominio la licenza è ' . $es['stato'] . ': scrivi al sito ufficiale di plumeCMS per riattivarla.');
+        $hubble = ($d['tipo'] ?? 'sito') === 'hubble';
+        $chi = $hubble ? 'Questo account Hubble' : 'Il dominio ' . $d['dominio'];
+        if ($es && in_array($es['stato'], ['sospesa', 'revocata'], true)) throw new RuntimeException('Per ' . ($hubble ? 'questo account Hubble' : 'questo dominio') . ' la licenza è ' . $es['stato'] . ': scrivi al sito ufficiale di plumeCMS per riattivarla.');
+        if ($es && (int)($es['omaggio'] ?? 0) === 1 && $es['scade'] >= $oggi) throw new RuntimeException($chi . ' ha una licenza omaggio: non serve comprarla.');
         if ($es && (int)$es['rinnovo'] === 1 && $es['scade'] >= $oggi && trim((string)$es['sumup_token']) !== '')
-            throw new RuntimeException('Il dominio ' . $d['dominio'] . ' ha già una licenza attiva fino al ' . date('d/m/Y', strtotime($es['scade'])) . ', che si rinnova da sola. Per cambiare i blocchi scrivi al sito ufficiale di plumeCMS.');
-        $prezzo = lv_prezzo($d['blocchi'], $d['extra'], $d['periodo'], $l);
+            throw new RuntimeException($chi . ' ha già una licenza attiva fino al ' . date('d/m/Y', strtotime($es['scade'])) . ', che si rinnova da sola. Per cambiare i blocchi scrivi al sito ufficiale di plumeCMS.');
+        $prezzo = $hubble ? lv_prezzo_hubble($d['blocchi'], (int)$d['pacchetti'], $d['periodo'], $l) : lv_prezzo($d['blocchi'], $d['extra'], $d['periodo'], $l);
+        $netto = $prezzo;
         $prova = !$es && $l['prova_giorni'] > 0;
         if ($prova) $prezzo = ['imponibile' => 0, 'iva' => 0, 'totale' => 0] + $prezzo;
         $cliente = $es && $es['sumup_cliente'] !== '' ? (string)$es['sumup_cliente'] : 'plume-' . bin2hex(random_bytes(8));
-        $descr = 'Licenza plumeCMS ' . $d['dominio'] . ' (' . $d['periodo'] . ')' . ($prova ? ', prova gratuita di ' . $l['prova_giorni'] . ' giorni' : '');
+        $descr = 'Licenza plumeCMS ' . ($hubble ? 'Hubble ' . $d['account'] : $d['dominio']) . ' (' . $d['periodo'] . ')' . ($prova ? ', prova gratuita di ' . $l['prova_giorni'] . ' giorni' : '');
         $d['prova_giorni'] = $prova ? $l['prova_giorni'] : 0;
         $d['prezzo_righe'] = $prezzo['righe'];
-        $d['prezzo_netto'] = ['imponibile' => lv_prezzo($d['blocchi'], $d['extra'], $d['periodo'], $l)['imponibile'], 'iva_perc' => $l['iva']];
+        $d['prezzo_netto'] = ['imponibile' => $netto['imponibile'], 'iva_perc' => $l['iva']];
         $licId = $es ? (int)$es['id'] : null;
     } else {
         // Cambio di carta: se la licenza è già scaduta (in tolleranza o oltre) si paga subito il rinnovo, altrimenti solo la carta.
@@ -163,9 +178,13 @@ function lv_ordine_conferma(string $ref): array {
             $es = lv_licenza_dominio((string)$d['dominio']);
             $periodo = (string)$d['periodo'];
             if (!empty($d['prova_giorni'])) $scade = date('Y-m-d', strtotime($oggi . ' +' . (int)$d['prova_giorni'] . ' days'));
-            else $scade = lv_dopo($es && $es['scade'] >= $oggi ? (string)$es['scade'] : $oggi, $periodo);
-            $netto = lv_prezzo((array)$d['blocchi'], (int)$d['extra'], $periodo);
-            $campi = ['blocchi' => implode(',', lv_blocchi_puliti((array)$d['blocchi'])), 'commerciali_extra' => (int)$netto['extra'], 'periodo' => $periodo,
+            // 2.71.0: dopo una riga di sola prova (niente di pagato) il periodo pagato parte da oggi; la prova resta fino alla sua fine.
+            else $scade = lv_dopo($es && trim((string)$es['blocchi']) !== '' && (int)($es['omaggio'] ?? 0) !== 1 && $es['scade'] >= $oggi ? (string)$es['scade'] : $oggi, $periodo);
+            $hubble = ($d['tipo'] ?? 'sito') === 'hubble';
+            $netto = $hubble ? lv_prezzo_hubble((array)$d['blocchi'], (int)($d['pacchetti'] ?? 1), $periodo) : lv_prezzo((array)$d['blocchi'], (int)$d['extra'], $periodo);
+            $campi = ['blocchi' => implode(',', lv_blocchi_puliti((array)$d['blocchi'], $hubble ? 'hubble' : 'sito')), 'commerciali_extra' => (int)$netto['extra'], 'periodo' => $periodo,
+                'tipo' => $hubble ? 'hubble' : 'sito', 'account' => $hubble ? (string)$d['account'] : '', 'console' => $hubble ? (string)$d['console'] : '',
+                'siti_extra' => (int)($netto['siti_extra'] ?? 0), 'omaggio' => 0,
                 'imponibile_cent' => (int)$netto['imponibile'], 'iva_cent' => (int)$netto['iva'], 'stato' => 'attiva', 'rinnovo' => 1, 'scade' => $scade, 'tentativi' => 0,
                 'prossimo_tentativo' => null, 'promemoria_per' => null, 'scaduta_avvisata' => null, 'ragione' => (string)$d['ragione'], 'piva_cf' => (string)$d['piva_cf'],
                 'indirizzo' => (string)$d['indirizzo'], 'sdi_pec' => (string)$d['sdi_pec'], 'email' => (string)$d['email'], 'sumup_cliente' => (string)$o['cliente'],
@@ -182,7 +201,7 @@ function lv_ordine_conferma(string $ref): array {
             }
             $l = lv_licenza($id);
             if ($tot > 0) lv_pagamento($l, 'acquisto', 'riuscito', ['imponibile' => (int)$o['imponibile_cent'], 'iva' => (int)$o['iva_cent'], 'totale' => $tot], $oggi, $scade, (string)$o['checkout_id'], $trans, 'pagamento riuscito');
-            lv_storia($id, ($es ? 'Riacquistata' : 'Acquistata') . ' online: ' . lv_blocchi_testo($l['blocchi'], (int)$l['commerciali_extra']) . ', ' . $periodo . (!empty($d['prova_giorni']) ? ', prova gratuita di ' . (int)$d['prova_giorni'] . ' giorni' : ', ' . lv_euro($tot)));
+            lv_storia($id, ($es ? 'Riacquistata' : 'Acquistata') . ' online: ' . lv_blocchi_testo($l['blocchi'], (int)$l['commerciali_extra'], (int)$l['siti_extra']) . ', ' . $periodo . (!empty($d['prova_giorni']) ? ', prova gratuita di ' . (int)$d['prova_giorni'] . ' giorni' : ', ' . lv_euro($tot)));
             $testo = lv_emetti($id, $es ? 'riacquisto' : 'acquisto');
             lv_email_evento(lv_licenza($id), 'acquisto', ['totale' => $tot, 'licenza' => $testo]);
         } else {

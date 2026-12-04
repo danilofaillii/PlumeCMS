@@ -57,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $msg = 'Licenza firmata di nuovo.';
                 break;
             case 'sposta':
+                if (($l['tipo'] ?? 'sito') === 'hubble') throw new RuntimeException('Una licenza dell\'account Hubble non si sposta su un dominio.');
                 $nuovo = lv_dominio(is_string($_POST['dominio'] ?? null) ? $_POST['dominio'] : '');
                 if ($nuovo === '') throw new RuntimeException('Scrivi il dominio nuovo, per esempio esempio.it.');
                 if ($nuovo === $l['dominio']) throw new RuntimeException('Il dominio nuovo è uguale a quello di adesso.');
@@ -88,7 +89,13 @@ $pag = db()->prepare('SELECT * FROM ' . tbl('lv_pagamenti') . ' WHERE licenza_id
 $pag->execute([$id]);
 $pagamenti = $pag->fetchAll();
 $storia = json_decode((string)$l['storia'], true) ?: [];
-$adminTitle = 'Licenza ' . $l['dominio'];
+$hubble = ($l['tipo'] ?? 'sito') === 'hubble';
+$omaggio = (int)$l['omaggio'] === 1;
+$adminTitle = 'Licenza ' . ($hubble ? 'Hubble ' . $l['account'] : $l['dominio']);
+// 2.71.0: "Cambia l'omaggio" apre il modulo dell'omaggio già compilato con i valori di adesso.
+$cambiaOmaggio = 'addon-pagina.php?a=licenze-vendita&p=omaggio' . ($hubble ? '&tipo=hubble&account=' . rawurlencode((string)$l['account']) : '&dominio=' . rawurlencode((string)$l['dominio']))
+    . implode('', array_map(fn($b) => '&blocchi[]=' . rawurlencode($b), array_filter(explode(',', (string)$l['blocchi']))));
+$daiProva = 'addon-pagina.php?a=licenze-vendita&p=prova' . ($hubble ? '&tipo=hubble&account=' . rawurlencode((string)$l['account']) : '&dominio=' . rawurlencode((string)$l['dominio']));
 require CMS_ADMIN . '/includes/admin-header.php';
 $d = fn($x) => $x ? date('d/m/Y', strtotime((string)$x)) : '-';
 ?>
@@ -98,11 +105,21 @@ $d = fn($x) => $x ? date('d/m/Y', strtotime((string)$x)) : '-';
 <div class="sc-scatola"><h3>La licenza</h3><div class="sc-corpo">
   <p><span class="lv-stato lv-s-<?= h($st[0]) ?>" id="lv-stato"><?= h($st[1]) ?></span></p>
   <dl class="lv-dati">
+    <?php if ($hubble): ?>
+    <dt>Tipo</dt><dd id="lv-tipo">Licenza dell'account Hubble</dd>
+    <dt>Account Hubble</dt><dd><?= h($l['account']) ?> <small>(console <?= h($l['console']) ?>)</small></dd>
+    <?php else: ?>
+    <dt>Tipo</dt><dd id="lv-tipo">Licenza di un sito</dd>
     <dt>Sito</dt><dd><?= h($l['dominio']) ?><?= $l['dominio_vecchio'] ? ' <small>(prima ' . h($l['dominio_vecchio']) . ')</small>' : '' ?></dd>
+    <?php endif; ?>
     <dt>Codice</dt><dd><?= h($l['codice']) ?></dd>
-    <dt>Blocchi</dt><dd><?= h(lv_blocchi_testo((string)$l['blocchi'], (int)$l['commerciali_extra'])) ?></dd>
+    <dt>Blocchi</dt><dd id="lv-blocchi"><?= h(lv_blocchi_riga($l)) ?></dd>
+    <?php if ($omaggio): ?><dt>Omaggio</dt><dd id="lv-omaggio"><?= $l['scade'] >= LV_OMAGGIO_SEMPRE ? 'senza scadenza' : 'fino al ' . h($d($l['scade'])) ?><?= (string)$l['nota'] !== '' ? ', nota: ' . h($l['nota']) : '' ?></dd><?php endif; ?>
+    <?php if (!$omaggio && !lv_solo_prova($l)): ?>
     <dt>Periodo e importo</dt><dd><?= $l['periodo'] === 'annuale' ? 'annuale' : 'mensile' ?>, <?= h(lv_euro((int)$l['imponibile_cent'])) ?> + IVA <?= h(lv_euro((int)$l['iva_cent'])) ?></dd>
     <dt>Scade</dt><dd><?= h($d($l['scade'])) ?> (tolleranza fino al <?= h($d(date('Y-m-d', strtotime($l['scade'] . ' +' . LV_TOLLERANZA . ' days')))) ?>)</dd>
+    <?php endif; ?>
+    <?php if (trim((string)$l['prova_blocchi']) !== ''): ?><dt>Prova</dt><dd id="lv-prova"><?= h(lv_blocchi_testo((string)$l['prova_blocchi'], 0, (int)$l['prova_siti_extra'])) ?>, fino al <?= h($d($l['prova_scade'])) ?><?= lv_prova_in_corso($l) ? '' : ' (finita)' ?></dd><?php endif; ?>
     <dt>Rinnovo automatico</dt><dd><?= (int)$l['rinnovo'] === 1 ? 'acceso' : 'annullato' ?><?= (int)$l['tentativi'] > 0 ? ', ' . (int)$l['tentativi'] . ' tentativi non riusciti' . ($l['prossimo_tentativo'] ? ', prossimo il ' . h($d($l['prossimo_tentativo'])) : '') : '' ?></dd>
     <dt>Carta</dt><dd><?= h($l['carta'] ?: (trim((string)$l['sumup_token']) !== '' ? 'salvata' : 'nessuna')) ?></dd>
     <dt>Ultimo contatto del sito</dt><dd><?= $l['ultimo_contatto'] ? h(date('d/m/Y H:i', strtotime((string)$l['ultimo_contatto']))) : 'mai' ?><?= $l['versione'] ? ', plumeCMS ' . h($l['versione']) : '' ?><?= (int)$l['codice_modificato'] === 1 ? ', <b>codice delle licenze modificato</b>' : '' ?></dd>
@@ -125,8 +142,15 @@ $d = fn($x) => $x ? date('d/m/Y', strtotime((string)$x)) : '-';
   <form method="post" data-conferma="Regalare un mese a <?= h($l['dominio']) ?>? La scadenza va avanti di un mese." data-conferma-ok="Regala un mese"><?= csrf_field() ?><input type="hidden" name="azione" value="regala"><button class="btn btn-secondary" type="submit">Regala un mese</button></form>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="rinnovo"><input type="hidden" name="acceso" value="<?= (int)$l['rinnovo'] === 1 ? '' : '1' ?>"><button class="btn btn-secondary" type="submit"><?= (int)$l['rinnovo'] === 1 ? 'Annulla il rinnovo automatico' : 'Riaccendi il rinnovo automatico' ?></button></form>
   <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="firma"><button class="btn btn-secondary" type="submit">Firma di nuovo</button></form>
+<?php if ($omaggio): ?>
+  <a class="btn btn-primary" id="lv-cambia-omaggio" href="<?= h($cambiaOmaggio) ?>">Cambia l'omaggio</a>
+<?php else: ?>
+  <a class="btn btn-secondary" href="<?= h($daiProva) ?>">Dai una prova</a> <a class="btn btn-secondary" href="<?= h($cambiaOmaggio) ?>">Trasforma in omaggio</a>
+<?php endif; ?>
+<?php if (!$hubble): ?>
   <form method="post" class="lv-sposta" data-conferma="Spostare la licenza su un altro dominio? Il sito vecchio ferma i blocchi al suo prossimo controllo." data-conferma-ok="Sposta"><?= csrf_field() ?><input type="hidden" name="azione" value="sposta">
     <label for="lv-dominio-nuovo">Sposta su un altro dominio</label><input id="lv-dominio-nuovo" name="dominio" type="text" placeholder="esempio.it" required><button class="btn btn-secondary" type="submit">Sposta</button></form>
+<?php endif; ?>
 </div></div>
 <div class="sc-scatola"><h3>La licenza firmata</h3><div class="sc-corpo">
   <p class="hint">Il sito la prende da solo. Se serve, mandala al cliente: la incolla in Impostazioni &gt; Licenze.</p>

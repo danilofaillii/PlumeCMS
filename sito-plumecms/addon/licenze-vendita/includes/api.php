@@ -10,10 +10,18 @@
  *     smette di usare i blocchi anche se la sua licenza non è ancora scaduta;
  *   - altrimenti nessuna (licenza null).
  * Nessun dato di fatturazione esce di qui. Al massimo 60 richieste all'ora per indirizzo IP (impronta, mai l'IP).
+ *
+ * 2.71.0, azione "hubble" (la console Hubble, giro quotidiano e "Controlla adesso" del portale del tecnico), POST JSON fino a 8 KB:
+ *   {console, account, installazione_id} -> {ok, stato, licenza: "PLUMELIC1..." | ""}.
+ *   console deve essere l'host della console Hubble (hubble.plumecms.it; nelle prove CMS_LV_CONSOLE_PROVA): un'altra console riceve
+ *   400 e niente licenza (Hubble è solo di plumeCMS). account è l'email del tecnico (minuscola). stato: nessuna | attiva | prova |
+ *   omaggio | tolleranza | scaduta | sospesa | revocata. Stesso limite di richieste di "stato". Ultimo contatto e installazione
+ *   si scrivono nel registro (un cambio di installazione va nella storia, non blocca).
  */
 require_once __DIR__ . '/lv.php';
 
 function lv_api(string $azione): never {
+    if ($azione === 'hubble') lv_api_hubble();
     if ($azione !== 'stato') { http_response_code(404); echo json_encode(['ok' => false, 'errore' => 'azione sconosciuta']); exit; }
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); header('Allow: POST'); echo json_encode(['ok' => false, 'errore' => 'serve POST']); exit; }
     $lim = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
@@ -69,4 +77,30 @@ function lv_api_limite(): bool {
     } finally {
         db()->prepare('SELECT RELEASE_LOCK(?)')->execute([$nome]);
     }
+}
+
+/** 2.71.0: l'azione "hubble" (vedi in cima). */
+function lv_api_hubble(): never {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); header('Allow: POST'); echo json_encode(['ok' => false, 'errore' => 'serve POST']); exit; }
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) { http_response_code(413); echo json_encode(['ok' => false, 'errore' => 'richiesta troppo grande']); exit; }
+    $j = json_decode((string)file_get_contents('php://input', false, null, 0, 8192), true);
+    if (!is_array($j)) { http_response_code(400); echo json_encode(['ok' => false, 'errore' => 'richiesta non valida']); exit; }
+    lv_schema();
+    if (!lv_api_limite()) { http_response_code(429); header('Retry-After: 3600'); echo json_encode(['ok' => false, 'errore' => 'troppe richieste: riprova fra un\'ora']); exit; }
+    $console = lv_console(is_string($j['console'] ?? null) ? $j['console'] : '');
+    $account = lv_account(is_string($j['account'] ?? null) ? $j['account'] : '');
+    $inst = is_string($j['installazione_id'] ?? null) && preg_match('/^[0-9a-f]{32}$/D', $j['installazione_id']) ? $j['installazione_id'] : null;
+    if ($console === '') { http_response_code(400); echo json_encode(['ok' => false, 'errore' => 'console non ammessa']); exit; }
+    if ($account === '') { http_response_code(400); echo json_encode(['ok' => false, 'errore' => 'account non valido']); exit; }
+    $l = lv_licenza_dominio(lv_chiave_hubble($account, $console));
+    if (!$l || ($l['tipo'] ?? '') !== 'hubble') { echo json_encode(['ok' => true, 'stato' => 'nessuna', 'licenza' => '']); exit; }
+    if ($inst !== null && (string)$l['installazione_id'] !== '' && (string)$l['installazione_id'] !== $inst) lv_storia((int)$l['id'], 'La console si presenta con un\'altra installazione (reinstallata o copiata).');
+    db()->prepare('UPDATE ' . tbl('lv_licenze') . ' SET ultimo_contatto = NOW(), installazione_id = COALESCE(?, installazione_id) WHERE id = ?')->execute([$inst, (int)$l['id']]);
+    $l = lv_licenza((int)$l['id']);
+    $testo = (string)$l['licenza'];
+    if ($testo === '') { try { $testo = lv_emetti((int)$l['id'], 'chiesta dalla console'); } catch (Throwable $e) { $testo = ''; } }
+    $st = lv_stato($l)[0];
+    $stato = in_array($st, ['scadenza', 'modificato'], true) ? 'attiva' : $st;
+    echo json_encode(['ok' => true, 'stato' => $stato, 'licenza' => $testo], JSON_UNESCAPED_SLASHES);
+    exit;
 }
