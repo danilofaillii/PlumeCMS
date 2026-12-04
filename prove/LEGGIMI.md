@@ -1234,6 +1234,20 @@ installa solo pacchetti firmati.
    (`prove/attacchi-hubble-267.js`, solo sulla console: account `@hubble-attacco83.it`). La schermata 43-tema del manuale d'uso la fa
    `SOLO_TEMA=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>`.
 
+## prova-white-label-270.js (2.70.0, Il tuo marchio)
+
+1. Un sito installato da `prova-install.js` (amministratore `prova`) e `smtp-finto.py` acceso sulla porta data con la posta del sito
+   puntata lì (`posta_smtp`), come per le altre prove delle email.
+2. `node prove/prova-white-label-270.js <base> <cartella CMS> <porta smtp> [cartella foto]`: la licenza si finge con
+   `prove/marchio-cli.php <cartella> licenza attiva|tolleranza|scaduta|nessuna|via [blocchi]`, che copia `prove/licenze-finte/modulo.php`
+   in `moduli/licenze-finte/` del sito (mai nel prodotto). Senza blocco: pagina visibile, valori salvati, HTML delle pagine identico prima
+   e dopo; con il blocco: nome, logo ridisegnato, colore misurato nei quattro aspetti, Informazioni, accesso, frase del sito, tre email,
+   390 e 768 px; tolleranza, scaduta (torna plumeCMS con i valori tenuti), Togli il marchio. Atteso 56 su 56. Alla fine toglie licenza e
+   marchio.
+3. `CATTURA=<cartella>` scrive solo le pagine normalizzate: con il codice della versione prima sullo stesso sito si confrontano con
+   `diff -r` (differenza attesa: la voce del menu "Il tuo marchio").
+4. Gli attacchi sono il gruppo 86 di `tools/sicurezza-prova.js` (`prove/attacchi-white-label-270.js`, serve `CMS_DIR`).
+
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 
 1. Gli zip: `python3 tools/cms-pacchetto.py --aggiornamento` (scrive anche i due zip della console in `releases/hubble/`).

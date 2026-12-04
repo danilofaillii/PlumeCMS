@@ -2,6 +2,30 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.70.0 (4 dicembre 2026) - Il tuo marchio: plumeCMS con il nome dell'agenzia (white label)
+
+- **Impostazioni > Il tuo marchio** (solo amministratore, pagina `admin/marchio.php`): nome del prodotto, nome dell'agenzia, logo, colore
+  principale del pannello, indirizzo e email dell'assistenza, frase in fondo al sito. La pagina si vede sempre, anche senza il blocco
+  **White label** della licenza: i valori si salvano e si vedono nell'anteprima dei quattro aspetti, ma si applicano solo quando il
+  blocco è attivo e il nome del prodotto è scritto. Senza il blocco il pannello resta plumeCMS, identico a prima tranne la voce nuova
+  del menu.
+- Con il marchio attivo: il nome e il logo in alto a sinistra con la versione accanto ("v. 2.70.0", per l'assistenza), il nome nel
+  titolo delle pagine del pannello e nella pagina di accesso (con il logo), il colore negli aspetti Aria, Bottega, Cosmo e Lavagna
+  (pulsanti, link, voce attiva del menu, fuoco), corretto da solo finché testi e pulsanti stanno sopra 4,5 a 1. La dashboard non mostra
+  più "Visita il sito ufficiale plumeCMS": resta solo "Nuova versione disponibile" con Installa ora, senza il nome di plumeCMS.
+  Informazioni mostra il nome del prodotto e il riquadro dell'assistenza dell'agenzia al posto dei manuali, della licenza e delle
+  novità per versione. Aggiornamenti, Sicurezza, Controlla il server, Copia del sito, Cambia database e Addon dicono il nome del prodotto.
+- La frase in fondo al sito ("Un nuovo sito plumeCMS") diventa quella dell'agenzia, oppure sparisce.
+- Le email del CMS (password dimenticata, avvisi di sicurezza, aggiornamento automatico, rapporto SEO della settimana) partono con il
+  nome del prodotto come mittente, rispondono all'email dell'assistenza e finiscono con il nome dell'agenzia e i suoi recapiti.
+- Logo: PNG, JPG o WebP fino a 1 MB, ridisegnato con GD (via il codice nascosto), oppure SVG ripulito (via script, eventi, link
+  esterni); salvato in `uploads/marchio/` con un nome a caso. Il marchio sta nelle impostazioni e in `uploads/`: gli aggiornamenti
+  non lo toccano.
+- Licenza scaduta (oltre la tolleranza) o tolta: il sito torna plumeCMS al primo caricamento e i valori restano salvati per la volta dopo.
+- Il controllo della licenza passa solo da `licenze_ha('white_label')` (motore delle licenze della 2.68.0): senza il motore, niente marchio.
+- Prove: `prove/prova-white-label-270.js` (con la licenza finta `prove/licenze-finte/` e `prove/marchio-cli.php`, solo nelle prove);
+  attacchi: gruppo 86 (`prove/attacchi-white-label-270.js`).
+
 ## 2.67.0 (4 dicembre 2026) - Hubble: il tecnico sceglie il tema della sua console
 
 - **Il tuo tema** (Account > Il tuo tema > "Scegli il tema", pagina `/hubble/tema/`): le carte di tutti i temi di plumeCMS presenti nella

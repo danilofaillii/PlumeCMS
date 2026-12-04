@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <?php require_once dirname(__DIR__) . '/includes/marchio.php'; /* 2.70.0: il white label */ ?>
   <title><?= marchio_attivo() ? 'Accesso a ' . htmlspecialchars(marchio_nome()) : 'Accesso al pannello' ?></title>
-  <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>"><?= marchio_stile() ?>
+  <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>"><?= marchio_stile() . "\n" /* 2.70.0: l'a capo che PHP mangia */ ?>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; padding: 1.5rem 1rem; }
