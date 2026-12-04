@@ -112,6 +112,16 @@ if ($dbAdmin) {
     } catch (Throwable $e) { error_log('dashboard, avviso di Hubble: ' . $e->getMessage()); }
     unset($_hav);
 }
+// 2.69.0: il limite di contatti del piano gratuito (includes/limiti.php): prima entra chi aspetta in coda, poi l'avviso con "Sblocca".
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/limiti.php')) {
+    try {
+        require_once dirname(__DIR__) . '/includes/newsletter.php';
+        newsletter_schema();
+        limiti_coda_giro();
+        if ($_lav = limiti_contatti_avviso()) $avvisi[] = $_lav;
+    } catch (Throwable $e) { error_log('dashboard, limiti: ' . $e->getMessage()); }
+    unset($_lav);
+}
 if (!$dbAdmin) $avvisi = [];
 // 1.3.0: c'è una versione nuova di plumeCMS? Solo per l'amministratore, da quello che il pannello sa già (includes/versione-nuova.php).
 $versioneNuova = null; $versioneDaControllare = false;
@@ -330,7 +340,7 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
 
 <?php if ($avvisi): ?>
 <div class="db-avvisi">
-  <?php foreach ($avvisi as [$t, $l]): ?><div>⚠ <?= h($t) ?> <a href="<?= h($l) ?>">Apri</a></div><?php endforeach; ?>
+  <?php foreach ($avvisi as $_av): [$t, $l] = $_av; /* 2.69.0: terzo elemento facoltativo, il nome del link (Sblocca) */ ?><div>⚠ <?= h($t) ?> <a href="<?= h($l) ?>"><?= h((string)($_av[2] ?? 'Apri')) ?></a></div><?php endforeach; ?>
 </div>
 <?php endif; ?>
 

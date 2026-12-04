@@ -296,7 +296,15 @@ require_once __DIR__ . '/includes/admin-header.php';
   $nomeSeg = array_column(array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => newsletter_4byte_fuori((string)$x['nome'])], $segmenti), 'nome', 'id');
   $regoleF = $f['f'] !== '' ? (newsletter_regole_valida($f['f'])['regole'] ?? null) : null;
   $modificabili = array_filter($attributi, fn($a) => !(int)$a['sistema'] && in_array($a['tipo'], ['date', 'boolean', 'category'], true));
+  // 2.69.0: il limite di contatti del piano gratuito (includes/limiti.php): le iscrizioni in coda entrano se c'è posto, poi l'avviso.
+  limiti_coda_giro();
+  $limMax = limiti_max('contatti'); $limN = limiti_contatti_contati(); $limCoda = limiti_coda_conta();
 ?>
+<?php if ($limMax !== null && ($limN >= $limMax || $limCoda)): ?>
+<?= limiti_sblocca('pubblico', ['titolo' => 'Hai raggiunto i contatti del piano gratuito', 'testo' => 'Hai ' . number_format($limN, 0, ',', '.') . ' contatti su ' . number_format($limMax, 0, ',', '.') . ' (contano gli iscritti e quelli solo nel CRM; chi è in attesa, disiscritto o in lista nera no): quelli nuovi non entrano, da nessuna strada.' . ($limCoda ? ' ' . ($limCoda === 1 ? '1 persona ha' : number_format($limCoda, 0, ',', '.') . ' persone hanno') . ' confermato l\'iscrizione e aspetta il posto: entra da sola, nell\'ordine d\'arrivo, quando sblocchi.' : '') . ' I contatti che hai restano tutti.']) ?>
+<?php elseif ($limMax !== null && $limN >= $limMax * 0.9): ?>
+<p class="nl-avviso" role="status" id="limiti-quasi">Hai <b><?= number_format($limN, 0, ',', '.') ?></b> contatti su <?= number_format($limMax, 0, ',', '.') ?> del piano gratuito: oltre, quelli nuovi non entrano. <a href="<?= h(limiti_url_licenze('pubblico')) ?>">Sblocca</a></p>
+<?php endif; ?>
 <nav class="nlv-viste" aria-label="Viste dei contatti">
   <a href="newsletter-contatti.php"<?= !$vistaId ? ' class="attiva" aria-current="page"' : '' ?>>Tutti i contatti</a>
   <?php foreach ($viste as $vid => $v): ?><a href="newsletter-contatti.php?vista=<?= (int)$vid ?>"<?= $vistaId === (int)$vid ? ' class="attiva" aria-current="page"' : '' ?>><?= h(newsletter_4byte_fuori($v['nome'])) ?></a><?php endforeach; ?>

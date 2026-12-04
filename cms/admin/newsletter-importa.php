@@ -141,7 +141,10 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php if ($passo === 1):
   $limite = pannello_limite_caricamento();
   $modo = ($errore1['campo'] ?? '') === 'incolla' ? 'incolla' : 'file';
-  $recenti = db()->query('SELECT * FROM ' . tbl('newsletter_importazioni') . " WHERE stato <> 'bozza' ORDER BY id DESC LIMIT 10")->fetchAll(); ?>
+  $recenti = db()->query('SELECT * FROM ' . tbl('newsletter_importazioni') . " WHERE stato <> 'bozza' ORDER BY id DESC LIMIT 10")->fetchAll();
+  $limPosti = limiti_contatti_posti(); // 2.69.0 ?>
+<?php if ($limPosti === 0): ?><?= limiti_sblocca('pubblico', ['titolo' => 'Hai raggiunto i contatti del piano gratuito', 'testo' => 'Puoi ancora importare per aggiornare i contatti che hai (attributi, liste, tag, lista nera); i contatti nuovi del file non entrano e finiscono fra le righe scartate.']) ?>
+<?php elseif ($limPosti !== null && $limPosti < 200): ?><p class="nl-avviso" role="status" id="nli-posti">Nel piano gratuito puoi aggiungere ancora <b><?= (int)$limPosti ?></b> <?= $limPosti === 1 ? 'contatto nuovo' : 'contatti nuovi' ?>: quelli in più del file finiscono fra le righe scartate. <a href="<?= h(limiti_url_licenze('pubblico')) ?>">Sblocca</a></p><?php endif; ?>
 <form method="post" enctype="multipart/form-data" class="form-card nli-largo" id="nli-carica">
   <?= csrf_field() ?><input type="hidden" name="azione" value="carica">
   <h3>Passo 1: carica i contatti</h3>
@@ -362,6 +365,7 @@ require_once __DIR__ . '/includes/admin-header.php';
     <?php if ((int)($d['bloccati'] ?? 0)): ?><li><?= (int)$d['bloccati'] === 1 ? '1 fra gli invariati è' : (int)$d['bloccati'] . ' fra gli invariati sono' ?> in lista nera: <?= (int)$d['bloccati'] === 1 ? 'resta fuori dalle liste e non torna iscritto' : 'restano fuori dalle liste e non tornano iscritti' ?>.</li><?php endif; ?>
     <?php if ((int)($d['non_valide'] ?? 0)): ?><li><?= (int)$d['non_valide'] === 1 ? '1 riga' : (int)$d['non_valide'] . ' righe' ?> senza un'email valida.</li><?php endif; ?>
     <?php if ((int)($d['soppressi'] ?? 0)): ?><li><?= (int)$d['soppressi'] === 1 ? '1 persona aveva' : (int)$d['soppressi'] . ' persone avevano' ?> chiesto di cancellare i loro dati: non si importano.</li><?php endif; ?>
+    <?php if ((int)($d['oltre_limite'] ?? 0)): /* 2.69.0 */ ?><li class="nli-avviso-extra" id="nli-oltre-limite"><?= (int)$d['oltre_limite'] === 1 ? '1 contatto nuovo non è entrato' : (int)$d['oltre_limite'] . ' contatti nuovi non sono entrati' ?>: oltre il limite di contatti del piano gratuito. Li trovi nelle righe scartate: dopo aver sbloccato «<?= h(LIMITI_BLOCCHI['pubblico']) ?>» importa di nuovo quel file. <a href="<?= h(limiti_url_licenze('pubblico')) ?>">Sblocca</a></li><?php endif; ?>
     <?php if ((int)($d['ext'] ?? 0)): ?><li><?= (int)$d['ext'] === 1 ? '1 riga' : (int)$d['ext'] . ' righe' ?> con un identificativo esterno già di un altro contatto.</li><?php endif; ?>
     <?php if ($imp['opzioni']['nera']): ?><li>Tutti i contatti del file sono in lista nera (motivo: importazione).</li><?php endif; ?>
     <?php foreach ((array)($d['avvisi'] ?? []) as $av => $quante): /* 2.51.0: gli avvisi delle funzioni in più (il CRM) */ ?><li class="nli-avviso-extra"><?= (int)$quante === 1 ? '1 riga' : (int)$quante . ' righe' ?>: <?= h((string)$av) ?>.</li><?php endforeach; ?>

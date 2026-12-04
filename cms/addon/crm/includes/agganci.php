@@ -215,8 +215,15 @@ function crm_da_form(array $d): void {
     $id = (int)$ce->fetchColumn();
     if (!$id) {
         $ora = date('Y-m-d H:i:s');
-        db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'crm', '', ?, ?)")
-            ->execute([$email, crm_pulito($ct['nome'] ?? '', 100), crm_pulito($ct['cognome'] ?? '', 100), $ora, $ora]);
+        // 2.69.0: oltre il limite di contatti del piano gratuito (includes/limiti.php) il form non crea il contatto del CRM: il
+        // visitatore non vede niente di diverso e la compilazione resta in Invii dei form; l'avviso è nella dashboard.
+        $lim = function_exists('limiti_lucchetto_prendi');
+        if ($lim && !limiti_lucchetto_prendi()) return;
+        try {
+            if ($lim && !limiti_contatti_ammessi(1)) return;
+            db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'crm', '', ?, ?)")
+                ->execute([$email, crm_pulito($ct['nome'] ?? '', 100), crm_pulito($ct['cognome'] ?? '', 100), $ora, $ora]);
+        } finally { if ($lim) limiti_lucchetto_lascia(); }
         $ce->execute([$email]);
         $id = (int)$ce->fetchColumn();
         if (!$id) return;

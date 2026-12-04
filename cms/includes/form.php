@@ -813,17 +813,39 @@ function form_iscrivi(string $email, string $nome, string $cognome, int $lista, 
             'email' => is_array($m['conferma_email'] ?? null) ? $m['conferma_email'] : nl_email_da_json((string)($m['conferma_email'] ?? ''))]
             + ($altre ? ['altre_liste' => $altre] : []) + ((int)($m['doi_modello_id'] ?? 0) > 0 ? ['modello' => (int)$m['doi_modello_id']] : []));
     }
-    if (!$i) {
-        db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, consenso_at, ip, creato, aggiornato) VALUES (?,?,?,'attivo','form',?,?,?,?,?)")
-            ->execute([$email, mb_substr($nome, 0, 100), mb_substr($cognome, 0, 100), MODULI_CONSENSO_VERSIONE, $ora, moduli_ip(), $ora, $ora]);
-    } else {
-        db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', consenso_at = ?, uscito_at = NULL, rimbalzato_at = NULL, errori_di_fila = 0, aggiornato = ? WHERE id = ?")->execute([$ora, $ora, $i['id']]);
-    }
-    $id = newsletter_id_da_email($email);
-    newsletter_in_lista($id, $lista);
-    newsletter_flussi_innesco('lista', $lista, $id);
-    foreach ($altre as $l) { newsletter_in_lista($id, $l); newsletter_flussi_innesco('lista', $l, $id); }
+    // 2.69.0: un iscritto in più conta per il limite del piano gratuito (includes/limiti.php). Oltre il limite il visitatore non vede
+    // niente di diverso: la persona resta in attesa, con il consenso, nella coda che entra da sola quando c'è posto.
+    $limiti = function_exists('limiti_lucchetto_prendi') && (!$i || !limiti_conta_stato((string)$i['stato']));
+    if ($limiti) limiti_lucchetto_prendi();
+    try {
+        if ($limiti && !limiti_contatti_ammessi(1)) {
+            if (!$i) db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, consenso_at, ip, creato, aggiornato) VALUES (?,?,?,'in_attesa','form',?,?,?,?,?)")
+                ->execute([$email, mb_substr($nome, 0, 100), mb_substr($cognome, 0, 100), MODULI_CONSENSO_VERSIONE, $ora, moduli_ip(), $ora, $ora]);
+            $id = newsletter_id_da_email($email);
+            limiti_coda_metti($id, 'form', $lista, (int)($m['id'] ?? 0), $altre);
+            newsletter_storia_scrivi($id, 'form', 'Ha compilato un form: aspetta il posto (oltre il limite di contatti del piano gratuito), entra da solo quando c\'è', (int)($m['id'] ?? 0));
+            return '';
+        }
+        if (!$i) {
+            db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, consenso_at, ip, creato, aggiornato) VALUES (?,?,?,'attivo','form',?,?,?,?,?)")
+                ->execute([$email, mb_substr($nome, 0, 100), mb_substr($cognome, 0, 100), MODULI_CONSENSO_VERSIONE, $ora, moduli_ip(), $ora, $ora]);
+        } else {
+            db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', consenso_at = ?, uscito_at = NULL, rimbalzato_at = NULL, errori_di_fila = 0, aggiornato = ? WHERE id = ?")->execute([$ora, $ora, $i['id']]);
+        }
+    } finally { if ($limiti) limiti_lucchetto_lascia(); }
+    form_iscrivi_attiva(newsletter_id_da_email($email), $lista, $altre);
     return '';
+}
+
+/**
+ * 2.69.0: l'iscritto di un form senza conferma entra nelle liste (e partono le automazioni). Con $dalGiro arriva dalla coda
+ * oltre il limite (limiti_coda_giro(), che ha il lucchetto e il posto): prima diventa attivo.
+ */
+function form_iscrivi_attiva(int $id, int $lista, array $altre = [], bool $dalGiro = false): void {
+    if (!$id) return;
+    if ($dalGiro) db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', uscito_at = NULL, rimbalzato_at = NULL, errori_di_fila = 0, aggiornato = NOW() WHERE id = ?")->execute([$id]);
+    if ($lista > 0) { newsletter_in_lista($id, $lista); newsletter_flussi_innesco('lista', $lista, $id); }
+    foreach ($altre as $l) { newsletter_in_lista($id, $l); newsletter_flussi_innesco('lista', $l, $id); }
 }
 
 /** Pagina di ringraziamento di un form (dopo l'invio). $o e $k: come va il file del form (form_ultimo_omaggio, nell'indirizzo). */

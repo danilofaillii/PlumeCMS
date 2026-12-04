@@ -100,6 +100,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $n = newsletter_campagna_conta($c);
             $quandoScelto = is_string($_POST['quando'] ?? null) ? $_POST['quando'] : 'subito';
             if ($quandoScelto === 'migliore' && $isAb) { flash('error', 'L\'invio all\'orario migliore non c\'è nel test A/B: scegli «Invia subito» o «Programma».'); $vai = '#nlr-invio'; break; }
+            // 2.69.0: test A/B e orario migliore sono di «Pubblico più grande» (includes/limiti.php); una campagna già partita continua.
+            if ($isAb && !limiti_ha('pubblico')) { flash('error', 'Il test A/B fa parte di «' . LIMITI_BLOCCHI['pubblico'] . '»: sbloccalo in Impostazioni, Licenze, oppure duplica la campagna come campagna normale.'); $vai = '#nlr-invio'; break; }
+            if ($quandoScelto === 'migliore' && !limiti_ha('pubblico')) { flash('error', 'L\'invio all\'orario migliore fa parte di «' . LIMITI_BLOCCHI['pubblico'] . '»: sbloccalo in Impostazioni, Licenze, oppure scegli «Invia subito» o «Programma».'); $vai = '#nlr-invio'; break; }
             if ($quandoScelto === 'migliore') {
                 // 2.14.0: all'orario migliore. La campagna parte all'inizio del giorno scelto (o adesso, se è oggi) e ogni
                 // email aspetta in coda l'ora del suo contatto (nl_orario_applica).
@@ -525,7 +528,9 @@ require_once __DIR__ . '/includes/admin-header.php';
       <label><input type="radio" name="quando" value="subito" <?= $c['stato'] !== 'programmata' && !$omSi ? 'checked' : '' ?>> Invia subito (parte entro 5 minuti)</label>
       <label><input type="radio" name="quando" value="programma" <?= $c['stato'] === 'programmata' && !$omSi ? 'checked' : '' ?>> Programma per giorno e ora</label>
       <div class="form-group" style="margin:.3rem 0 0"><label for="nlr-quando">Giorno e ora (ora di <?= h(date_default_timezone_get()) ?>)</label><input type="datetime-local" id="nlr-quando" name="invio_at" value="<?= h($c['invio_at'] && !$omSi ? date('Y-m-d\TH:i', strtotime((string)$c['invio_at'])) : date('Y-m-d\TH:i', strtotime('+1 day 09:00'))) ?>"></div>
-      <?php if (!$isAb): ?>
+      <?php if (!$isAb && !limiti_ha('pubblico')): /* 2.69.0: anteprima bloccata */ ?>
+      <p class="pn-sblocca-scelta" id="nlr-migliore-chiuso"><span aria-hidden="true">&#128274;</span> All'orario migliore: a ognuno all'ora in cui di solito apre. Si sblocca con «<?= h(LIMITI_BLOCCHI['pubblico']) ?>». <a href="<?= h(limiti_url_licenze('pubblico')) ?>">Sblocca</a></p>
+      <?php elseif (!$isAb): ?>
       <label style="margin-top:.6rem"><input type="radio" name="quando" value="migliore" <?= $omSi ? 'checked' : '' ?>> All'orario migliore: a ognuno all'ora in cui di solito apre</label>
       <div class="nlr-colonne" id="nlr-migliore">
         <div class="form-group" style="margin:.3rem 0 0"><label for="nlr-om-giorno">Giorno</label><input type="date" id="nlr-om-giorno" name="orario_giorno" min="<?= date('Y-m-d') ?>" value="<?= h($omSi && $c['invio_at'] ? date('Y-m-d', strtotime((string)$c['invio_at'])) : date('Y-m-d', strtotime('+1 day'))) ?>"></div>
