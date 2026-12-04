@@ -366,6 +366,9 @@ function pp_prova(int $codice, string $html): array {
         }
         if (($GLOBALS['pp_g_inizio'] ?? '') !== $s['g']) return [];
         $origine = pp_origine();
+        // L'indirizzo del sito scritto (installatore o pannello): senza, cms_url_sito() lo prenderebbe dalla richiesta stessa e il
+        // confronto non proverebbe niente. Allora niente cache.
+        if ((string)(function_exists('cms_impostazione') ? cms_impostazione('sito_url', '') : '') === '') return [];
         $sito = strtolower((string)preg_replace('~^(https?://[^/]+).*$~i', '$1', function_exists('cms_url_sito') ? cms_url_sito() : ''));
         if ($origine === '' || $origine !== $sito) return [];
         if (preg_match(PP_SEGNI_NO, $html)) return [];
@@ -446,6 +449,8 @@ function pp_pannello_sola_lettura(): bool {
     $pag = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
     $azione = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : (is_string($_GET['azione'] ?? null) ? $_GET['azione'] : '');
     if ($pag === 'link-api.php') return true;
+    // Il controllo della versione nuova che la dashboard fa da sola a ogni apertura: legge e basta.
+    if ($pag === 'aggiornamenti.php' && ($_POST['action'] ?? '') === 'versione_controlla') return true;
     if ($pag === 'editor-api.php') {
         if (in_array($azione, ['disegna', 'revisioni', 'revisione', 'confronta', 'markdown', 'media', 'video'], true)) return true;
         if ($azione === 'salva' && empty($_POST['pubblica'])) return pp_bozza_davvero((int)($_POST['id'] ?? 0), (string)($_POST['tipo'] ?? ''));

@@ -62,10 +62,11 @@ $menu = [
     ]))],
     // seo: Search Console, Bing, IndexNow, statistiche, robots, sitemap, redirect e 404, dati strutturati, llms.txt. Solo amministratore.
     // 2.29.0: il gruppo esiste anche per il redattore: il filtro dei ruoli (sotto) gli lascia solo la Tabella SEO, che può aprire.
-    ['SEO e AEO', 'seo.php', 'cerca', in_array($qui, ['seo.php', 'sedi.php', 'zone.php', 'seo-tabella.php'], true), [
+    ['SEO e AEO', 'seo.php', 'cerca', in_array($qui, ['seo.php', 'sedi.php', 'zone.php', 'seo-tabella.php', 'seo-velocita.php'], true), [
         ['Panoramica', 'seo.php?scheda=panoramica', $qui === 'seo.php' && in_array($_GET['scheda'] ?? 'panoramica', ['panoramica'], true)],
         ['Tabella SEO', 'seo-tabella.php', $qui === 'seo-tabella.php'], // 2.29.0: titoli, descrizioni e semafori di tutto il sito (admin/seo-tabella.php)
         ['Motori di ricerca', 'seo.php?scheda=motori', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'motori'],
+        ['Velocità', 'seo-velocita.php', $qui === 'seo-velocita.php'], // 2.63.0: quanto sono veloci le pagine (includes/seo-velocita.php)
         ['Copertura e prestazioni', 'seo.php?scheda=copertura', $qui === 'seo.php' && in_array($_GET['scheda'] ?? '', ['copertura', 'prestazioni'], true)],
         ['Analisi e tag', 'seo.php?scheda=analisi', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'analisi'],
         ['Globale SEO', 'seo.php?scheda=globale', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'globale'],
@@ -75,10 +76,11 @@ $menu = [
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)
     ]],
     // Il gruppo Impostazioni è dell'amministratore: per il redattore il filtro dei ruoli qui sotto lo toglie tutto (anche Log cron, cron-log.php è solo admin).
-    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php'], true), array_values(array_filter([
+    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php'], true), array_values(array_filter([
         $sonoAdminMenu ? ['Configurazione email', 'impostazioni.php', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') !== 'sito'] : null,
         $sonoAdminMenu ? ['Sito', 'impostazioni.php?scheda=sito', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') === 'sito'] : null, // UX 2026-11: indirizzo e frase in fondo al sito
         $sonoAdminMenu ? ['Consegna delle email', 'consegna.php', $qui === 'consegna.php'] : null, // 2.1.0: dominio, servizi, mittenti, rimbalzi, riscaldamento
+        $sonoAdminMenu ? ['Velocità', 'velocita.php', $qui === 'velocita.php'] : null, // 2.63.0: pagine pronte, fogli leggeri, caratteri dal sito
         $sonoAdminMenu ? ['Sicurezza', 'sicurezza.php', $qui === 'sicurezza.php'] : null, // sicurezza: checklist, 2FA, blocchi, CSP, registro
         $sonoAdminMenu ? ['Addon', 'addon.php', $qui === 'addon.php'] : null, // 2.0.0: le funzioni in più, da accendere
         $sonoAdminMenu ? ['Aggiornamenti', 'aggiornamenti.php', $qui === 'aggiornamenti.php'] : null,

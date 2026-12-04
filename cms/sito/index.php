@@ -20,6 +20,8 @@ require_once dirname(__DIR__) . '/includes/moduli.php';
 require_once dirname(__DIR__) . '/includes/newsletter.php';
 // 2.38.0: i dati delle immagini della libreria (alt, didascalie, ImageObject nel JSON-LD); senza dati nessuna query.
 if (is_file(dirname(__DIR__) . '/includes/media-dati.php')) require_once dirname(__DIR__) . '/includes/media-dati.php';
+// 2.63.0: i fogli leggeri (includes/sito-css.php, Impostazioni > Velocità): solo il CSS che la pagina usa.
+if (is_file(dirname(__DIR__) . '/includes/sito-css.php')) require_once dirname(__DIR__) . '/includes/sito-css.php';
 const NEWSLETTER_PREFERENZE_SITO = '/newsletter-preferenze/'; // 2.11.0, come NEWSLETTER_PREFERENZE di includes/newsletter-campagne.php
 const NEWSLETTER_WEB_SITO = '/newsletter-web/';
 

@@ -875,6 +875,9 @@ function design_head(): string {
         $v = design_valori();
         $link = design_google_link($v);
         $out = '';
+        // 2.63.0: i caratteri di Google scaricati sul sito (Impostazioni > Velocità, includes/caratteri.php): le @font-face in linea, niente Google.
+        if ($link !== '' && !function_exists('caratteri_locali_validi') && is_file(__DIR__ . '/caratteri.php')) require_once __DIR__ . '/caratteri.php';
+        if ($link !== '' && function_exists('caratteri_locali_validi') && ($loc = caratteri_locali_validi($link)) && ($fc = caratteri_css($loc)) !== '') { $out .= '<style id="g-fonts-sito">' . str_replace('</', '<\/', $fc) . '</style>'; $link = ''; }
         if ($link !== '') $out .= '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link id="g-fonts" rel="stylesheet" href="' . htmlspecialchars($link, ENT_QUOTES) . '">';
         $out .= '<style id="g-css">' . str_replace('</', '<\/', design_css($v)) . '</style>';
         return $out;
