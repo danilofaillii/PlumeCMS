@@ -42,8 +42,8 @@ const PP_SEGNAPOSTO_NONCE = '{{PP_NONCE_9c41}}';
 const PP_ETA_PARTENZA = 21600;            // sei ore
 const PP_ETA_SCELTE = [900 => '15 minuti', 3600 => 'un\'ora', 21600 => 'sei ore', 86400 => 'un giorno'];
 const PP_QUERY_TRACCIAMENTO = '~^(utm_[a-z_]{1,20}|fbclid|gclid|gbraid|wbraid|msclkid|dclid|mc_cid|mc_eid|igshid|_ga|_gl|yclid|twclid|ttclid|li_fat_id)$~';
-/** Cookie che non cambiano la pagina: consenso del banner, contatto riconosciuto del CRM (solo le statistiche), strumenti di analisi. */
-const PP_COOKIE_INNOCUI = '~^(plume_rifiuta|plume_contatto|_ga[A-Za-z0-9_-]*|_gid|_gat[A-Za-z0-9_-]*|_gcl_[a-z]+|_fbp|_fbc|_clck|_clsk|_uet[a-z]+|_pk_[a-z]+[A-Za-z0-9._-]*|_hj[A-Za-z0-9_-]*|cookieyes-consent|cookie_consent)$~';
+/** Cookie che non cambiano la pagina: consenso del banner e strumenti di analisi. Il contatto riconosciuto del CRM (plume_contatto) no: la sua visita si registra costruendo la pagina. */
+const PP_COOKIE_INNOCUI = '~^(plume_rifiuta|_ga[A-Za-z0-9_-]*|_gid|_gat[A-Za-z0-9_-]*|_gcl_[a-z]+|_fbp|_fbc|_clck|_clsk|_uet[a-z]+|_pk_[a-z]+[A-Za-z0-9._-]*|_hj[A-Za-z0-9_-]*|cookieyes-consent|cookie_consent)$~';
 /** Segni nell'HTML di una pagina che non va in cache: gettoni nella pagina e widget con dati personali o che cambiano a ogni visita. */
 const PP_SEGNI_NO = '~name="(?:domanda|gettone|_csrf|_mt|_ht|_crm|pt)"|\bed-w-(?:prenota|evento_iscrizione|eventi_iscrizione|vetrina_prodotti|vetrina_carrello|membri_accesso)\b|data-pp-no~';
 /** Le intestazioni che una pagina salvata si porta dietro (le altre le manda già config.php a ogni richiesta). */
@@ -372,6 +372,8 @@ function pp_prova(int $codice, string $html): array {
         $sito = strtolower((string)preg_replace('~^(https?://[^/]+).*$~i', '$1', function_exists('cms_url_sito') ? cms_url_sito() : ''));
         if ($origine === '' || $origine !== $sito) return [];
         if (preg_match(PP_SEGNI_NO, $html)) return [];
+        // Il segnaposto del nonce scritto nella pagina (un testo, un commento): servendola diventerebbe il nonce vero. Niente cache.
+        if (str_contains($html, PP_SEGNAPOSTO_NONCE)) return [];
         foreach (headers_list() as $x) {
             if (stripos($x, 'Set-Cookie:') === 0) return [];
             if (stripos($x, 'Cache-Control:') === 0 && preg_match('/no-store|private/i', $x)) return [];

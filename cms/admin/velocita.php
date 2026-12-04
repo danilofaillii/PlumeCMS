@@ -5,8 +5,10 @@
  * azione è un POST con il gettone (che già da solo svuota le pagine pronte: admin/includes/auth.php, csrf_ok).
  */
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/admin-functions.php';
 require_once dirname(__DIR__) . '/includes/pagine-pronte.php';
 require_once dirname(__DIR__) . '/includes/caratteri.php';
+require_once dirname(__DIR__) . '/includes/seo-velocita.php'; // vel_peso()
 require_admin();
 
 $adminTitle = 'Velocità';
@@ -56,11 +58,6 @@ $fogli = function_exists('get_setting') ? (string)get_setting('fogli_leggeri', '
 $fogliAcceso = $fogli === '' || $fogli === '1';
 $car = caratteri_stato();
 
-/** Un peso leggibile. */
-function vel_peso(int $b): string {
-    if ($b >= 1048576) return number_format($b / 1048576, 1, ',', '.') . ' MB';
-    return number_format(max(0, $b) / 1024, $b >= 10240 ? 0 : 1, ',', '.') . ' KB';
-}
 
 require_once __DIR__ . '/includes/admin-header.php';
 ?>
