@@ -272,7 +272,7 @@ function hc_licenza_chiedi(array $a): array {
         }
     } catch (Throwable $e) {
         $esito = 'errore';
-        $testo = 'Il controllo non è riuscito: ' . $e->getMessage() . '. La licenza che hai resta valida fino alla scadenza.';
+        $testo = 'Il controllo non è riuscito: ' . rtrim($e->getMessage(), '.') . '. La licenza che hai resta valida fino alla scadenza.';
     }
     try { hc_licenza_controllo_salva((int)$a['id'], ['quando' => time(), 'esito' => $esito, 'testo' => mb_substr($testo, 0, 300)] + hc_licenza_controllo($a)); }
     catch (Throwable $e) { error_log('hubble: controllo licenza: ' . $e->getMessage()); }
