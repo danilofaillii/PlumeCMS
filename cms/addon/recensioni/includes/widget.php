@@ -45,7 +45,7 @@ editor_registra_widget('recensioni_sito', [
     } elseif (!empty($ctx['anteprima'])) {
         $out .= '<div class="ed-vuoto">Ancora nessuna recensione approvata: le approvi nel pannello, in Recensioni.</div>';
     }
-    $google = trim((string)rec_impostazioni()['google_link']);
+    $google = function_exists('rec_google_link') ? rec_google_link() : trim((string)rec_impostazioni()['google_link']); // 2.66.0
     if ($v['pulsante_google'] && preg_match('~^https://~', $google) && trim((string)$v['pulsante_testo']) !== '') {
         $out .= '<p class="ew-rec-azione"><a class="btn btn-viola" href="' . h($google) . '" target="_blank" rel="noopener">' . icona_svg('stella-piena') . ' ' . h((string)$v['pulsante_testo']) . '</a></p>';
     }

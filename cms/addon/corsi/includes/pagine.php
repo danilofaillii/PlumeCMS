@@ -23,9 +23,9 @@ function corsi_css(): string {
     return '<link rel="stylesheet" href="' . h(cms_modulo_url('corsi') . '/assets/corsi.css?v=' . (int)@filemtime(dirname(__DIR__) . '/assets/corsi.css')) . '">';
 }
 
-function corsi_html(string $titolo, string $corpo, int $codice = 200, string $descrizione = '', string $testa = ''): never {
+function corsi_html(string $titolo, string $corpo, int $codice = 200, string $descrizione = '', string $testa = '', array $extra = []): never {
     header('Cache-Control: private, no-store');
-    $meta = ['titolo' => $titolo . ' - ' . SITO_NOME, 'descrizione' => $descrizione, 'robots' => 'noindex', 'canonical' => '', 'og' => []];
+    $meta = $extra + ['titolo' => $titolo . ' - ' . SITO_NOME, 'descrizione' => $descrizione, 'robots' => 'noindex', 'canonical' => '', 'og' => []];
     sito_html($codice, $meta, $corpo, corsi_testa() . $testa);
 }
 
@@ -148,7 +148,31 @@ function corsi_pagina_corso(array $corso): never {
         . ($corso['descrizione'] !== '' ? '<p class="corsi-descrizione">' . nl2br(h((string)$corso['descrizione'])) . '</p>' : '') . '</header>'
         . ($img !== '' ? '<img class="corsi-copertina" src="' . h($img) . '" alt="">' : '')
         . '<div class="corsi-stato">' . $stato . '</div><div class="corsi-programma"><h2 class="visually-hidden">Programma</h2>' . ($prog ?: '<p>Le lezioni arrivano presto.</p>') . '</div></div>';
+    // 2.66.0: con "Pagine dei corsi visibili ai motori" (spento di partenza) la pagina del corso pubblicato è indicizzabile, con il
+    // Corso e la sua edizione online nei dati per Google; le lezioni restano sempre nascoste.
+    if (corsi_motori() && $corso['stato'] === 'pubblicato' && !corsi_anteprima()) {
+        $url = rtrim(cms_url_sito(), '/') . '/corsi/' . $corso['slug'] . '/';
+        $ld = corsi_jsonld($corso, $url, $img);
+        $testa = function_exists('sito_jsonld_script') && function_exists('sito_jsonld_pagina') && function_exists('sito_jsonld_briciole')
+            ? sito_jsonld_script([sito_jsonld_pagina($url, (string)$corso['titolo'], mb_strimwidth((string)$corso['descrizione'], 0, 160, '…'), ['mainEntity' => ['@id' => $url . '#corso']]), $ld, sito_jsonld_briciole([['Home', '/'], ['Corsi', '/corsi/'], [(string)$corso['titolo'], '/corsi/' . $corso['slug'] . '/']])])
+            : '<script type="application/ld+json">' . json_encode(['@context' => 'https://schema.org'] + $ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
+        corsi_html((string)$corso['titolo'], $corpo, 200, mb_strimwidth((string)$corso['descrizione'], 0, 160, '…'), $testa,
+            ['robots' => 'index', 'canonical' => $url, 'og' => array_filter(['og:title' => (string)$corso['titolo'], 'og:type' => 'website', 'og:url' => $url, 'og:image' => $img !== '' ? (str_starts_with($img, 'http') ? $img : rtrim(cms_url_sito(), '/') . $img) : ''])]);
+    }
     corsi_html((string)$corso['titolo'], $corpo, 200, mb_strimwidth((string)$corso['descrizione'], 0, 160, '…'));
+}
+
+/** 2.66.0: il nodo Course con l'edizione online (CourseInstance) e il voto dalle recensioni legate al corso (addon Recensioni). */
+function corsi_jsonld(array $corso, string $url, string $img): array {
+    $ld = ['@type' => 'Course', '@id' => $url . '#corso', 'name' => (string)$corso['titolo'], 'url' => $url,
+        'description' => mb_substr(trim((string)$corso['descrizione']) !== '' ? trim((string)$corso['descrizione']) : (string)$corso['titolo'], 0, 500),
+        'provider' => function_exists('seo_jsonld_id') ? ['@id' => seo_jsonld_id('servizio')] : ['@type' => 'Organization', 'name' => SITO_NOME, 'url' => rtrim(cms_url_sito(), '/') . '/'],
+        'inLanguage' => 'it',
+        'hasCourseInstance' => ['@type' => 'CourseInstance', 'courseMode' => 'Online', 'courseWorkload' => 'PT' . max(1, count(corsi_lezioni((int)$corso['id']))) . 'H'],
+    ];
+    if ($img !== '') $ld['image'] = str_starts_with($img, 'http') ? $img : rtrim(cms_url_sito(), '/') . $img;
+    if (function_exists('rec_jsonld_per')) $ld += rec_jsonld_per('corso', (int)$corso['id']);
+    return $ld;
 }
 
 /** Chi apre una lezione, un video o un materiale deve poter seguire il corso. Ritorna il membro (null in anteprima). */

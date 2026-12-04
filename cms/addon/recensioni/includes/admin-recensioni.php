@@ -19,6 +19,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 db()->prepare('UPDATE ' . tbl('rec_recensioni') . ' SET risposta = ?, risposta_at = ?, aggiornato = ? WHERE id = ?')->execute([$t, $t !== '' ? $ora : null, $ora, (int)$r['id']]);
                 flash('success', $t !== '' ? 'Risposta salvata' . ($r['stato'] === 'approvata' ? ': si vede sul sito sotto la recensione.' : ': si vedrà quando approvi la recensione.') : 'Risposta tolta.');
                 break;
+            case 'oggetto': // 2.66.0: il prodotto o il corso a cui è legata (rec_oggetti(), rec_jsonld_per())
+                $o = (string)($_POST['oggetto'] ?? '');
+                if ($o !== '' && !isset(rec_oggetti()[$o])) { flash('error', 'Prodotto o corso non trovato.'); break; }
+                db()->prepare('UPDATE ' . tbl('rec_recensioni') . ' SET oggetto = ?, aggiornato = ? WHERE id = ?')->execute([$o, $ora, (int)$r['id']]);
+                flash('success', $o !== '' ? 'Recensione legata a «' . rec_oggetti()[$o] . '».' : 'Recensione non più legata a un prodotto o a un corso.');
+                break;
             case 'elimina': db()->prepare('DELETE FROM ' . tbl('rec_recensioni') . ' WHERE id = ?')->execute([(int)$r['id']]); flash('success', 'Recensione eliminata.'); break;
         }
     }
@@ -30,6 +36,7 @@ $st = db()->prepare('SELECT r.*, i.email FROM ' . tbl('rec_recensioni') . ' r LE
 $st->execute($filtro !== 'tutte' ? [$filtro] : []);
 $elenco = $st->fetchAll();
 [, $media, $quante] = rec_approvate(1);
+$oggetti = rec_oggetti(); // 2.66.0
 require CMS_ADMIN . '/includes/admin-header.php';
 rec_admin_schede('recensioni');
 ?>
@@ -48,6 +55,9 @@ rec_admin_schede('recensioni');
     <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="filtro" value="<?= h($filtro) ?>"><button class="btn <?= $cl ?> btn-sm" name="azione" value="<?= $az ?>"<?= $az === 'elimina' ? ' data-conferma="Eliminare la recensione? Non si torna indietro."' : '' ?>><?= $et ?></button></form>
     <?php endforeach; ?>
   </div>
+  <?php if ($oggetti): ?><form method="post" class="pa-azioni rec-oggetto" style="margin:.4rem 0;align-items:flex-end"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="filtro" value="<?= h($filtro) ?>">
+    <label class="pa-campo" style="margin:0">Parla di<select name="oggetto"><option value="">l'attività in generale</option><?php foreach ($oggetti as $ok => $on): ?><option value="<?= h($ok) ?>"<?= (string)($r['oggetto'] ?? '') === $ok ? ' selected' : '' ?>><?= h($on) ?></option><?php endforeach; ?></select></label>
+    <button class="btn btn-secondary btn-sm" name="azione" value="oggetto">Salva</button></form><?php endif; ?>
   <form method="post" class="rec-rispondi"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="filtro" value="<?= h($filtro) ?>">
     <label class="pa-campo">La tua risposta (esce sul sito sotto la recensione)<textarea name="risposta" rows="2" maxlength="2000" placeholder="Grazie Giulia, ti aspettiamo!"><?= h((string)$r['risposta']) ?></textarea></label>
     <p><button class="btn btn-secondary btn-sm" name="azione" value="rispondi">Salva la risposta</button></p>

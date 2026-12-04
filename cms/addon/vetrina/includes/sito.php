@@ -168,6 +168,26 @@ function vt_pagina_prodotto(array $p): never {
     if ($foto) $ld['image'] = array_map($assoluta, $foto);
     if ($desc !== '' || $p['breve'] !== '') $ld['description'] = mb_substr($p['breve'] !== '' ? $p['breve'] : $desc, 0, 500);
     if ($p['codice'] !== '') $ld['sku'] = $p['codice'];
+    // 2.66.0: marca, codice a barre, spedizione e resi (impostazione spenta di partenza), voto dalle recensioni legate al prodotto
+    if (trim((string)($p['marca'] ?? '')) !== '') $ld['brand'] = ['@type' => 'Brand', 'name' => (string)$p['marca']];
+    if (preg_match('/^\d{8,14}$/', (string)($p['gtin'] ?? ''))) $ld['gtin'] = (string)$p['gtin'];
+    if (!empty($s['dati_google'])) {
+        if (!empty($s['spedizione'])) {
+            $sped = (int)$s['spedizione_cent'];
+            $ld['offers']['shippingDetails'] = ['@type' => 'OfferShippingDetails',
+                'shippingRate' => ['@type' => 'MonetaryAmount', 'value' => number_format(((int)$s['gratis_oltre_cent'] > 0 && min($prezzi) >= (int)$s['gratis_oltre_cent']) ? 0 : $sped / 100, 2, '.', ''), 'currency' => 'EUR'],
+                'shippingDestination' => ['@type' => 'DefinedRegion', 'addressCountry' => 'IT'],
+                'deliveryTime' => ['@type' => 'ShippingDeliveryTime',
+                    'handlingTime' => ['@type' => 'QuantitativeValue', 'minValue' => 0, 'maxValue' => 1, 'unitCode' => 'DAY'],
+                    'transitTime' => ['@type' => 'QuantitativeValue', 'minValue' => (int)$s['spedizione_giorni_min'], 'maxValue' => (int)$s['spedizione_giorni_max'], 'unitCode' => 'DAY']]];
+        }
+        $ld['offers']['hasMerchantReturnPolicy'] = (int)$s['resi_giorni'] > 0
+            ? ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'IT', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                'merchantReturnDays' => (int)$s['resi_giorni'], 'returnMethod' => 'https://schema.org/ReturnByMail',
+                'returnFees' => $s['resi_spese'] === 'negozio' ? 'https://schema.org/FreeReturn' : 'https://schema.org/ReturnFeesCustomerResponsibility']
+            : ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'IT', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted'];
+    }
+    if (function_exists('rec_jsonld_per')) { $rv = rec_jsonld_per('prodotto', (int)$p['id']); if ($rv) $ld += $rv; }
     $jsonld = '<script type="application/ld+json">' . json_encode($ld, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
     $descr = mb_substr($p['breve'] !== '' ? $p['breve'] : preg_replace('/\s+/', ' ', $desc), 0, 160);
     // 2.61.0: il Prodotto nello stesso grafo della pagina, con la sua WebPage, le briciole e il venditore = l'Organizzazione del

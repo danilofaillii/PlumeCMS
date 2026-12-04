@@ -14,7 +14,8 @@ const EVI_STATI = ['confermata' => 'Iscritto', 'attesa' => 'In lista d\'attesa',
 const EVI_LIMITE_ORA = 6;
 const EVI_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const EVI_GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
-const EVI_PREDEFINITE = ['avviso_a' => '', 'avvisa_iscrizioni' => true, 'nota_email' => '', 'privacy' => '/privacy-policy/', 'promemoria' => true];
+const EVI_PREDEFINITE = ['avviso_a' => '', 'avvisa_iscrizioni' => true, 'nota_email' => '', 'privacy' => '/privacy-policy/', 'promemoria' => true,
+    'dati_google' => false]; // 2.66.0: prezzo (offerta) e rinvii nei dati per Google, spento di partenza
 
 function evi_tabelle(): array {
     return [
@@ -36,6 +37,7 @@ function evi_tabelle(): array {
             `attesa` TINYINT(1) NOT NULL DEFAULT 1,
             `stato` VARCHAR(20) NOT NULL DEFAULT 'bozza',
             `svolto_at` DATETIME NULL DEFAULT NULL,
+            `inizio_prima` BIGINT NOT NULL DEFAULT 0,
             `creato` DATETIME NOT NULL,
             `aggiornato` DATETIME NOT NULL,
             PRIMARY KEY (`id`),
@@ -82,9 +84,24 @@ function evi_colonne_nuove(): void {
     $tab = tbl('evi_eventi');
     $ci = [];
     foreach (db()->query('SHOW COLUMNS FROM ' . $tab)->fetchAll() as $c) $ci[$c['Field']] = true;
-    if (isset($ci['svolto_at'])) return;
-    db()->exec('ALTER TABLE ' . $tab . ' ADD COLUMN `svolto_at` DATETIME NULL DEFAULT NULL AFTER `stato`');
-    db()->prepare('UPDATE ' . $tab . ' SET svolto_at = ? WHERE GREATEST(inizio_ts, fine_ts) < ?')->execute([date('Y-m-d H:i:s'), time()]);
+    if (!isset($ci['svolto_at'])) {
+        db()->exec('ALTER TABLE ' . $tab . ' ADD COLUMN `svolto_at` DATETIME NULL DEFAULT NULL AFTER `stato`');
+        db()->prepare('UPDATE ' . $tab . ' SET svolto_at = ? WHERE GREATEST(inizio_ts, fine_ts) < ?')->execute([date('Y-m-d H:i:s'), time()]);
+    }
+    // 2.66.0: l'inizio di prima di un evento pubblicato e poi spostato (EventRescheduled con previousStartDate)
+    if (!isset($ci['inizio_prima'])) db()->exec('ALTER TABLE ' . $tab . ' ADD COLUMN `inizio_prima` BIGINT NOT NULL DEFAULT 0 AFTER `svolto_at`');
+}
+
+/**
+ * 2.66.0: il prezzo scritto a mano ("15 € a persona", "Gratis", "ingresso libero") come offerta per Google: ['price' => '15.00']
+ * oppure null se non si capisce (allora l'offerta non si scrive).
+ */
+function evi_prezzo_offerta(string $t): ?array {
+    $t = mb_strtolower(trim($t));
+    if ($t === '') return null;
+    if (preg_match('/\b(gratis|gratuit[oa]|ingresso libero|libero|offerta libera)\b/u', $t) && !preg_match('/\d/', $t)) return ['price' => '0'];
+    if (!preg_match('/(\d{1,6})(?:[.,](\d{1,2}))?/', $t, $m)) return null;
+    return ['price' => number_format((float)($m[1] . '.' . ($m[2] ?? '0')), 2, '.', '')];
 }
 
 /** Quando finisce un evento: la fine scritta, oppure due ore dopo l'inizio (come nel file .ics). */
@@ -456,6 +473,20 @@ function evi_jsonld(array $e): string {
     if (trim((string)$e['descrizione']) !== '') $ld['description'] = mb_substr(trim((string)$e['descrizione']), 0, 500);
     if ($e['foto'] !== '') $ld['image'] = str_starts_with((string)$e['foto'], '/') ? preg_replace('~^(https?://[^/]+).*$~', '$1', cms_url_sito()) . $e['foto'] : (string)$e['foto'];
     if ((int)$e['posti'] > 0) $ld['maximumAttendeeCapacity'] = (int)$e['posti'];
+    // 2.66.0: con "Prezzo e rinvii nei dati per Google" (Eventi, Impostazioni; spento di partenza): l'offerta dal prezzo scritto a
+    // mano e l'evento rinviato con l'inizio di prima.
+    if (!empty(evi_impostazioni()['dati_google'])) {
+        if ($e['stato'] !== 'annullato' && (int)($e['inizio_prima'] ?? 0) > 0 && (int)$e['inizio_prima'] !== (int)$e['inizio_ts']) {
+            $ld['eventStatus'] = 'https://schema.org/EventRescheduled';
+            $ld['previousStartDate'] = $iso((int)$e['inizio_prima']);
+        }
+        $of = evi_prezzo_offerta((string)$e['prezzo']);
+        if ($of) {
+            $pieno = function_exists('evi_liberi') && evi_liberi($e) === 0;
+            $ld['offers'] = ['@type' => 'Offer', 'price' => $of['price'], 'priceCurrency' => 'EUR', 'url' => $ld['url'],
+                'availability' => 'https://schema.org/' . ($pieno ? 'SoldOut' : 'InStock')];
+        }
+    }
     // 2.61.0: l'Evento nello stesso grafo della pagina, con la sua WebPage e chi organizza = l'Organizzazione del sito (il suo @id,
     // non un'altra Organization con lo stesso nome).
     if (function_exists('sito_jsonld_script') && function_exists('sito_jsonld_pagina') && function_exists('seo_jsonld_id') && function_exists('sito_jsonld_pulisci')) {

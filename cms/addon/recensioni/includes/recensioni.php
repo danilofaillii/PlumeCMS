@@ -12,6 +12,9 @@ require_once dirname(__DIR__, 3) . '/includes/moduli.php';
 
 const REC_STATI = ['da_approvare' => 'Da approvare', 'approvata' => 'Approvata', 'rifiutata' => 'Rifiutata'];
 const REC_PREDEFINITE = ['giorni_dopo' => 2, 'validita' => 30, 'da_prenotazioni' => true, 'da_eventi' => true, 'eventi_chi' => 'presenti', 'google_link' => '', 'google_da' => 4, 'avviso_a' => '', 'avvisa' => true,
+    // 2.66.0: voto e recensioni nei dati per Google dei prodotti e dei corsi a cui sono legate; link di Google preso dalla sede
+    // principale quando il campo è vuoto; il link anche nell'email dell'invito. Tutto spento di partenza.
+    'dati_google' => false, 'google_da_sede' => false, 'google_in_email' => false,
     'oggetto' => 'Com\'è andata?', 'testo' => 'Grazie di essere passato da noi. Ci diresti com\'è andata? Bastano un clic sulle stelle e due righe: ci aiuta a migliorare, e a chi ci cerca a sceglierci.'];
 const REC_MAX_A_MANO = 200;
 
@@ -46,6 +49,7 @@ function rec_tabelle(): array {
             `servizio` VARCHAR(150) NOT NULL DEFAULT '',
             `stato` VARCHAR(20) NOT NULL DEFAULT 'da_approvare',
             `risposta` VARCHAR(2000) NOT NULL DEFAULT '',
+            `oggetto` VARCHAR(40) NOT NULL DEFAULT '',
             `risposta_at` DATETIME NULL DEFAULT NULL,
             `ip` VARCHAR(45) NOT NULL DEFAULT '',
             `creato` DATETIME NOT NULL,
@@ -64,6 +68,9 @@ function rec_tabelle(): array {
 
 function rec_installa(): string {
     foreach (rec_tabelle() as $sql) db()->exec($sql);
+    // 2.66.0: a quale prodotto o corso è legata la recensione ("prodotto:12", "corso:3"), anche sulle tabelle nate prima
+    if (!in_array('oggetto', array_column(db()->query('SHOW COLUMNS FROM ' . tbl('rec_recensioni'))->fetchAll(), 'Field'), true))
+        db()->exec('ALTER TABLE ' . tbl('rec_recensioni') . " ADD COLUMN `oggetto` VARCHAR(40) NOT NULL DEFAULT '' AFTER `risposta`, ADD KEY `oggetto` (`oggetto`, `stato`)");
     save_setting('rec_schema_impronta', md5(serialize(rec_tabelle()) . DB_NAME));
     return 'tabelle a posto';
 }
@@ -294,6 +301,49 @@ function rec_approvate(int $quante = 6, int $minimo = 1): array {
     return [$st->fetchAll(), (float)($tot['m'] ?? 0), (int)($tot['n'] ?? 0)];
 }
 
+/** 2.66.0: i prodotti e i corsi a cui si può legare una recensione: ["prodotto:12" => "Prodotto: Tazza"]. */
+function rec_oggetti(): array {
+    $out = [];
+    try { if (cms_modulo('vetrina') !== null && function_exists('tbl')) foreach (db()->query('SELECT id, nome FROM ' . tbl('vetrina_prodotti') . ' ORDER BY nome LIMIT 500')->fetchAll() as $r) $out['prodotto:' . (int)$r['id']] = 'Prodotto: ' . $r['nome']; } catch (Throwable $e) {}
+    try { if (cms_modulo('corsi') !== null) foreach (db()->query('SELECT id, titolo FROM ' . tbl('corsi') . ' ORDER BY titolo LIMIT 500')->fetchAll() as $r) $out['corso:' . (int)$r['id']] = 'Corso: ' . $r['titolo']; } catch (Throwable $e) {}
+    return $out;
+}
+
+/**
+ * 2.66.0: voto medio e recensioni per i dati per Google di un prodotto o di un corso (mai dell'attività: Google non mostra le
+ * stelle che un'attività raccoglie su sé stessa). Solo con l'impostazione accesa e almeno una recensione approvata legata.
+ * Ritorna ['aggregateRating' => ..., 'review' => [...]] oppure [].
+ */
+function rec_jsonld_per(string $tipo, int $id): array {
+    if (!in_array($tipo, ['prodotto', 'corso'], true) || $id < 1 || empty(rec_impostazioni()['dati_google'])) return [];
+    try {
+        rec_schema();
+        $st = db()->prepare('SELECT nome, stelle, testo, creato FROM ' . tbl('rec_recensioni') . " WHERE stato = 'approvata' AND oggetto = ? ORDER BY creato DESC, id DESC");
+        $st->execute([$tipo . ':' . $id]);
+        $righe = $st->fetchAll();
+    } catch (Throwable $e) { return []; }
+    if (!$righe) return [];
+    $media = array_sum(array_map(fn($r) => (int)$r['stelle'], $righe)) / count($righe);
+    $out = ['aggregateRating' => ['@type' => 'AggregateRating', 'ratingValue' => round($media, 1), 'reviewCount' => count($righe), 'bestRating' => 5, 'worstRating' => 1], 'review' => []];
+    foreach (array_slice($righe, 0, 5) as $r) {
+        $out['review'][] = array_filter(['@type' => 'Review', 'author' => ['@type' => 'Person', 'name' => rec_nome_breve((string)$r['nome']) ?: 'Cliente'],
+            'reviewRating' => ['@type' => 'Rating', 'ratingValue' => (int)$r['stelle'], 'bestRating' => 5, 'worstRating' => 1],
+            'reviewBody' => mb_substr(trim((string)$r['testo']), 0, 500), 'datePublished' => substr((string)$r['creato'], 0, 10)], fn($v) => $v !== '');
+    }
+    return $out;
+}
+
+/** 2.66.0: il link per lasciare una recensione su Google: quello scritto qui, oppure (con la spunta) quello della sede principale. */
+function rec_google_link(): string {
+    $imp = rec_impostazioni();
+    $g = trim((string)$imp['google_link']);
+    if ($g === '' && !empty($imp['google_da_sede'])) {
+        if (!function_exists('sedi_principale') && is_file(dirname(__DIR__, 3) . '/includes/sedi.php')) require_once dirname(__DIR__, 3) . '/includes/sedi.php';
+        if (function_exists('sedi_principale')) { $sp = sedi_principale(); $g = trim((string)($sp['google_recensione'] ?? '')); }
+    }
+    return preg_match('~^https://[^\s"<>]+$~', $g) ? $g : '';
+}
+
 // ------------------------------------------------------------
 // Email
 // ------------------------------------------------------------
@@ -313,7 +363,9 @@ function rec_email_invito(array $i): bool {
     $corpo = '<p>Ciao ' . h(strtok((string)$i['nome'], ' ') ?: 'e grazie') . ',</p><p>' . nl2br(h((string)$imp['testo'])) . '</p>'
         . ($i['servizio'] !== '' ? '<p style="color:#555">Il servizio: <b>' . h((string)$i['servizio']) . '</b></p>' : '')
         . '<p style="margin:22px 0 6px">Quante stelle ci dai?</p><p style="margin:0 0 6px">' . $stelle . '</p>'
-        . '<p style="font-size:13px;color:#888">Il link vale ' . (int)$imp['validita'] . ' giorni ed è solo tuo: con questo si lascia una recensione sola.</p>';
+        . '<p style="font-size:13px;color:#888">Il link vale ' . (int)$imp['validita'] . ' giorni ed è solo tuo: con questo si lascia una recensione sola.</p>'
+        // 2.66.0: con la spunta, anche il link per lasciare due righe su Google (spento di partenza)
+        . (!empty($imp['google_in_email']) && ($gl = rec_google_link()) !== '' ? '<p style="font-size:14px">Se ti va, puoi lasciare due righe anche su Google: <a href="' . h($gl) . '">Scrivi una recensione su Google</a>.</p>' : '');
     $fondo = '<p style="font-size:12px;color:#888;margin-top:26px">Non vuoi ricevere altre email come questa? <a href="' . h(rec_url($i, 'esci')) . '" style="color:#888">Non scrivermi più</a>.</p>';
     $html = str_replace('</td></tr></table></td></tr></table></body>', $fondo . '</td></tr></table></td></tr></table></body>', moduli_email_html((string)$imp['oggetto'], $corpo, 'Lascia la tua recensione', rec_url($i)));
     $ok = posta_invia((string)$i['email'], rec_riga((string)$imp['oggetto'] . ' - ' . $sito), $html, moduli_intestazioni(rec_indirizzo_attivita()) . 'List-Unsubscribe: <' . rec_url($i, 'esci') . ">\r\n", 'recensione');

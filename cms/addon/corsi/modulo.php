@@ -40,6 +40,13 @@ return [
             }
             return $voci;
         },
+        // 2.66.0: con "Pagine dei corsi visibili ai motori" (spento di partenza) le pagine dei corsi pubblicati nella sitemap.
+        'sitemap_voci' => function (array $voci) {
+            require_once __DIR__ . '/includes/corsi.php';
+            if (!corsi_motori()) return $voci;
+            foreach (corsi_tutti(true) as $c) $voci[] = ['loc' => rtrim(SITO_URL, '/') . '/corsi/' . $c['slug'] . '/', 'lastmod' => (string)$c['aggiornato'], 'tipo' => 'pagine', 'immagine' => ''];
+            return $voci;
+        },
         // La sezione "I miei corsi" nell'area riservata del membro.
         'membri_area' => function (array $sezioni, array $membro) {
             require_once __DIR__ . '/includes/pagine.php';

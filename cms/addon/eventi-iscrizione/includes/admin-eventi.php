@@ -52,6 +52,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     // 2.1: un evento rinviato (la fine torna nel futuro) o annullato non è più "svolto": gli inviti "Com'è andata?" non
     // ancora partiti si annullano (Raccolta recensioni ascolta evento_cambiato) e, se si svolge, ripartono alla fine nuova.
+    // 2.66.0: un evento già pubblicato che cambia giorno o ora è un rinvio: si tiene l'inizio di prima (il primo, se rinviato più volte)
+    if ($prima && $prima['stato'] === 'pubblicato' && (int)$prima['inizio_ts'] !== $inizio && $stato !== 'annullato')
+        db()->prepare('UPDATE ' . tbl('evi_eventi') . ' SET inizio_prima = ? WHERE id = ?')->execute([(int)($prima['inizio_prima'] ?? 0) ?: (int)$prima['inizio_ts'], $id]);
     $dopo = evi_evento($id);
     if ($prima && $dopo && ($stato === 'annullato' || evi_fine($dopo) !== evi_fine($prima))) {
         if ($prima['svolto_at'] !== null && ($stato === 'annullato' || evi_fine($dopo) > time())) db()->prepare('UPDATE ' . tbl('evi_eventi') . ' SET svolto_at = NULL WHERE id = ?')->execute([$id]);

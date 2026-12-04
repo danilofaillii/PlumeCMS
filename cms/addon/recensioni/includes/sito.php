@@ -61,7 +61,7 @@ function rec_sito_modulo(array $q, bool $post): never {
             $r = rec_salva($i, $stelle, $testo, $nome);
             if (is_string($r)) rec_pagina(200, $r === 'scaduto' ? 'Questo link è scaduto' : 'Grazie, l\'hai già lasciata', '<p>' . ($r === 'scaduto' ? 'Il link non vale più.' : 'Con questo link la recensione è già arrivata.') . '</p>');
             $imp = rec_impostazioni();
-            $google = trim((string)$imp['google_link']);
+            $google = function_exists('rec_google_link') ? rec_google_link() : trim((string)$imp['google_link']); // 2.66.0: anche dalla sede principale
             $alGoogle = $google !== '' && preg_match('~^https://~', $google) && $stelle >= max(1, min(5, (int)$imp['google_da']));
             rec_pagina(200, 'Grazie!', '<p class="rec-ok" role="status">La tua recensione è arrivata. La leggiamo e la pubblichiamo presto sul sito.</p>'
                 . ($alGoogle ? '<div class="rec-google"><p><b>Ti va di lasciarla anche su Google?</b> Ci aiuta tantissimo: chi ci cerca la vede subito. Puoi copiare lo stesso testo.</p>'

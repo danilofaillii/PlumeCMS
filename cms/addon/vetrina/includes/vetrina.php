@@ -54,6 +54,8 @@ function vt_tabelle(): array {
             `evidenza` TINYINT(1) NOT NULL DEFAULT 0,
             `pubblicato` TINYINT(1) NOT NULL DEFAULT 1,
             `codice` VARCHAR(60) NOT NULL DEFAULT \'\',
+            `marca` VARCHAR(80) NOT NULL DEFAULT \'\',
+            `gtin` VARCHAR(14) NOT NULL DEFAULT \'\',
             `ordine` INT(11) NOT NULL DEFAULT 0,
             `creato` DATETIME NOT NULL,
             `aggiornato` DATETIME NOT NULL,
@@ -106,6 +108,10 @@ function vt_tabelle(): array {
 /** Crea le tabelle (accensione dell'addon). Ritorna una riga per il log. */
 function vt_installa(): string {
     foreach (vt_tabelle() as $sql) db()->exec($sql);
+    // 2.66.0: marca e GTIN (codice a barre) per i dati per Google, anche sulle tabelle nate prima
+    $col = array_column(db()->query('SHOW COLUMNS FROM ' . tbl('vetrina_prodotti'))->fetchAll(), 'Field');
+    if (!in_array('marca', $col, true)) db()->exec('ALTER TABLE ' . tbl('vetrina_prodotti') . " ADD COLUMN `marca` VARCHAR(80) NOT NULL DEFAULT '' AFTER `codice`");
+    if (!in_array('gtin', $col, true)) db()->exec('ALTER TABLE ' . tbl('vetrina_prodotti') . " ADD COLUMN `gtin` VARCHAR(14) NOT NULL DEFAULT '' AFTER `marca`");
     save_setting('vetrina_schema', md5(serialize(vt_tabelle())));
     return 'tabelle della vetrina a posto';
 }
@@ -166,6 +172,8 @@ function vt_impostazioni_predefinite(): array {
         'attivita_nome' => '', 'attivita_indirizzo' => '', 'attivita_piva' => '', 'attivita_email' => '', 'attivita_telefono' => '',
         'email_avvisi' => '',
         'aliquota' => 22,
+        // 2.66.0: spedizione e resi nei dati per Google (shippingDetails, hasMerchantReturnPolicy). Spento di partenza.
+        'dati_google' => 0, 'spedizione_giorni_min' => 2, 'spedizione_giorni_max' => 4, 'resi_giorni' => 14, 'resi_spese' => 'cliente',
     ];
 }
 
@@ -408,6 +416,16 @@ function vt_foto_ammessa(string $u): bool {
  * Salva un prodotto dal pannello. $d: i campi del form già letti. Ritorna l'id oppure un errore da mostrare.
  * Varianti: righe [id, valore1, valore2, prezzo, scorta, togli]; quelle vuote si ignorano.
  */
+/** 2.66.0: un GTIN (EAN-8, UPC-A, EAN-13, GTIN-14) con la cifra di controllo giusta. */
+function vt_gtin_valido(string $g): bool {
+    if (!preg_match('/^(\d{8}|\d{12}|\d{13}|\d{14})$/', $g)) return false;
+    $cifre = array_map('intval', str_split($g));
+    $controllo = array_pop($cifre);
+    $somma = 0;
+    foreach (array_reverse($cifre) as $i => $c) $somma += $c * ($i % 2 === 0 ? 3 : 1);
+    return (10 - $somma % 10) % 10 === $controllo;
+}
+
 function vt_prodotto_salva(int $id, array $d): int|string {
     vt_schema();
     $nome = vt_testo($d['nome'] ?? '', 200);
@@ -421,6 +439,8 @@ function vt_prodotto_salva(int $id, array $d): int|string {
     if ($scorta === -1) return 'Le scorte sono un numero intero (0 o più), oppure vuoto se non le conti.';
     $aliquota = (float)str_replace(',', '.', (string)($d['aliquota'] ?? vt_impostazioni()['aliquota']));
     if ($aliquota < 0 || $aliquota > 50) return 'L\'aliquota IVA va da 0 a 50.';
+    $gtin = preg_replace('/[\s-]+/', '', (string)($d['gtin'] ?? ''));
+    if ($gtin !== '' && !vt_gtin_valido($gtin)) return 'Il codice a barre (GTIN/EAN) non è giusto: sono 8, 12, 13 o 14 cifre e l\'ultima è di controllo. Copialo dalla confezione o lascialo vuoto.';
     $slug = vt_slug(trim((string)($d['slug'] ?? '')) !== '' ? (string)$d['slug'] : $nome);
     if (in_array($slug, VT_RISERVATI, true)) $slug .= '-1';
     $base = $slug; $k = 2;
@@ -436,7 +456,7 @@ function vt_prodotto_salva(int $id, array $d): int|string {
         'prezzo_cent' => $prezzo, 'scontato_cent' => $sc, 'aliquota' => $aliquota, 'foto' => json_encode(array_slice($foto, 0, 12), JSON_UNESCAPED_SLASHES),
         'opzione1' => vt_testo($d['opzione1'] ?? '', 40), 'opzione2' => vt_testo($d['opzione2'] ?? '', 40), 'scorta' => $scorta,
         'esaurito' => empty($d['esaurito']) ? 0 : 1, 'evidenza' => empty($d['evidenza']) ? 0 : 1, 'pubblicato' => empty($d['pubblicato']) ? 0 : 1,
-        'codice' => vt_testo($d['codice'] ?? '', 60), 'ordine' => max(-9999, min(9999, (int)($d['ordine'] ?? 0))),
+        'codice' => vt_testo($d['codice'] ?? '', 60), 'marca' => vt_testo($d['marca'] ?? '', 80), 'gtin' => $gtin, 'ordine' => max(-9999, min(9999, (int)($d['ordine'] ?? 0))),
     ];
     $pdo = db();
     $pdo->beginTransaction();

@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'giorni_dopo' => max(0, min(60, (int)($_POST['giorni_dopo'] ?? 2))), 'validita' => max(1, min(365, (int)($_POST['validita'] ?? 30))),
         'da_prenotazioni' => !empty($_POST['da_prenotazioni']), 'da_eventi' => !empty($_POST['da_eventi']), 'eventi_chi' => ($_POST['eventi_chi'] ?? '') === 'tutti' ? 'tutti' : 'presenti', 'google_link' => $google, 'google_da' => max(1, min(5, (int)($_POST['google_da'] ?? 4))),
         'avviso_a' => $avviso, 'avvisa' => !empty($_POST['avvisa']),
+        'dati_google' => !empty($_POST['dati_google']), 'google_da_sede' => !empty($_POST['google_da_sede']), 'google_in_email' => !empty($_POST['google_in_email']), // 2.66.0
         'oggetto' => rec_riga(rec_testo($_POST['oggetto'] ?? '', 120)) ?: REC_PREDEFINITE['oggetto'], 'testo' => rec_testo($_POST['testo'] ?? '', 1000, true) ?: REC_PREDEFINITE['testo'],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     flash('success', 'Impostazioni salvate.');
@@ -45,6 +46,12 @@ rec_admin_schede('impostazioni');
   <div class="pa-campi">
     <label class="pa-largo">Il link per lasciare una recensione su Google (facoltativo)<input name="google_link" maxlength="500" value="<?= h((string)$imp['google_link']) ?>" placeholder="https://g.page/r/.../review"><span class="pa-aiuto">Lo trovi nel Profilo dell'attività su Google, "Chiedi recensioni". Dopo una recensione buona il sito propone di lasciarla anche lì.</span></label>
     <label>Proponilo a chi dà almeno<select name="google_da"><?php foreach ([5, 4, 3] as $n): ?><option value="<?= $n ?>"<?= (int)$imp['google_da'] === $n ? ' selected' : '' ?>><?= $n ?> stelle</option><?php endforeach; ?></select></label>
+    <label class="pa-spunta pa-largo"><input type="checkbox" name="google_da_sede" value="1"<?= !empty($imp['google_da_sede']) ? ' checked' : '' ?>> Se il campo è vuoto, usa il link "Scrivi una recensione su Google" della sede principale <span class="pa-aiuto">(SEO e AEO, Sedi)</span></label>
+    <label class="pa-spunta pa-largo"><input type="checkbox" name="google_in_email" value="1"<?= !empty($imp['google_in_email']) ? ' checked' : '' ?>> Metti il link di Google anche nell'email "Com'è andata?"</label>
+  </div>
+  <h3 style="margin-top:1.2rem" id="rec-dati-google">Dati per Google</h3>
+  <div class="pa-campi">
+    <label class="pa-spunta pa-largo"><input type="checkbox" name="dati_google" value="1"<?= !empty($imp['dati_google']) ? ' checked' : '' ?>> Metti voto medio e recensioni nei dati per Google dei prodotti e dei corsi <span class="pa-aiuto">Solo le recensioni approvate che hai legato a un prodotto della Vetrina o a un corso (lo scegli nell'elenco delle recensioni). Le stelle dell'attività in generale non vanno nei dati: Google non le mostra per le recensioni raccolte sul proprio sito.</span></label>
   </div>
   <h3 style="margin-top:1.2rem">Avvisi</h3>
   <div class="pa-campi">
@@ -53,5 +60,5 @@ rec_admin_schede('impostazioni');
   </div>
   <p class="pa-azioni" style="margin-top:1rem"><button class="btn btn-primary">Salva</button></p>
 </form>
-<p class="pa-aiuto" style="max-width:52rem">Sul sito le recensioni approvate escono con il widget <b>Recensioni dal sito</b> (gruppo Marketing dell'editor). Le stelle non vanno nei dati per Google: Google non le mostra per le recensioni raccolte sul proprio sito.</p>
+<p class="pa-aiuto" style="max-width:52rem">Sul sito le recensioni approvate escono con il widget <b>Recensioni dal sito</b> (gruppo Marketing dell'editor). Nei dati per Google vanno solo quelle legate a un prodotto o a un corso, con la spunta qui sopra.</p>
 <?php require CMS_ADMIN . '/includes/admin-footer.php';

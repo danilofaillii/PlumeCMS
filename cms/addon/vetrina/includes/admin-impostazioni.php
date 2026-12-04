@@ -36,6 +36,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($g === null) $errori[] = 'La soglia della spedizione gratis si scrive in euro, per esempio 60,00 (vuoto: mai gratis).'; else $n['gratis_oltre_cent'] = $g;
     $n['spedizione_testo'] = vt_testo($_POST['spedizione_testo'] ?? '', 300);
     $n['ritiro_testo'] = vt_testo($_POST['ritiro_testo'] ?? '', 300);
+    // 2.66.0: spedizione e resi nei dati per Google
+    $n['dati_google'] = empty($_POST['dati_google']) ? 0 : 1;
+    $n['spedizione_giorni_min'] = max(0, min(60, (int)($_POST['spedizione_giorni_min'] ?? 2)));
+    $n['spedizione_giorni_max'] = max($n['spedizione_giorni_min'], min(90, (int)($_POST['spedizione_giorni_max'] ?? 4)));
+    $n['resi_giorni'] = max(0, min(365, (int)($_POST['resi_giorni'] ?? 14)));
+    $n['resi_spese'] = ($_POST['resi_spese'] ?? '') === 'negozio' ? 'negozio' : 'cliente';
     $n['bonifico'] = empty($_POST['bonifico']) ? 0 : 1;
     $iban = strtoupper(preg_replace('/\s+/', '', (string)($_POST['iban'] ?? '')));
     if ($iban !== '' && !preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $iban)) $errori[] = 'L\'IBAN non sembra giusto: controlla lettere e numeri (per esempio IT60X0542811101000000123456).';
@@ -90,6 +96,16 @@ $spunta = fn(string $k, string $et) => '<label class="vt-a-spunta"><input type="
     <?= $campo('spedizione_testo', 'Frase sulla spedizione', 'Corriere in 2-4 giorni lavorativi', 'text', 300) ?>
     <?= $spunta('ritiro', 'Ritiro in negozio (gratis)') ?>
     <?= $campo('ritiro_testo', 'Frase sul ritiro', 'Via Roma 1, dal martedì al sabato', 'text', 300) ?>
+  </div>
+  <div class="form-card" style="margin-top:1rem" id="vt-dati-google"><h3>Spedizione e resi per Google</h3>
+    <p class="hint" style="margin-top:0">Con la spunta, i dati per Google di ogni prodotto dicono quanto costa la spedizione in Italia, in quanti giorni arriva e come funzionano i resi. Google li mostra nei risultati accanto al prezzo.</p>
+    <?= $spunta('dati_google', 'Metti spedizione e resi nei dati per Google') ?>
+    <div class="vt-a-campi">
+      <div class="form-group"><label for="vt-sgmin">Arriva in almeno (giorni lavorativi)</label><input type="number" id="vt-sgmin" name="spedizione_giorni_min" min="0" max="60" value="<?= (int)$s['spedizione_giorni_min'] ?>"></div>
+      <div class="form-group"><label for="vt-sgmax">Arriva al massimo in (giorni lavorativi)</label><input type="number" id="vt-sgmax" name="spedizione_giorni_max" min="0" max="90" value="<?= (int)$s['spedizione_giorni_max'] ?>"></div>
+      <div class="form-group"><label for="vt-resig">Giorni per rendere (0 = niente resi)</label><input type="number" id="vt-resig" name="resi_giorni" min="0" max="365" value="<?= (int)$s['resi_giorni'] ?>"></div>
+      <div class="form-group"><label for="vt-resis">La spedizione del reso la paga</label><select id="vt-resis" name="resi_spese"><option value="cliente"<?= $s['resi_spese'] === 'cliente' ? ' selected' : '' ?>>il cliente</option><option value="negozio"<?= $s['resi_spese'] === 'negozio' ? ' selected' : '' ?>>il negozio (reso gratis)</option></select></div>
+    </div>
   </div>
   <div class="form-card" style="margin-top:1rem"><h3>Pagamento</h3>
     <p class="hint" style="margin-top:0">Nessun pagamento passa dal sito: il cliente paga con il metodo scelto e tu segni l'ordine come «Pagato» quando vedi i soldi.</p>

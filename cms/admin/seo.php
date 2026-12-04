@@ -120,6 +120,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', 'Prestazioni aggiornate da Search Console.');
                 $dove = $torna('prestazioni', 'periodo=' . $pgG);
                 break;
+            // ---- 2.66.0: Bing Webmaster Tools (includes/seo-bing.php)
+            case 'bing_chiave':
+            case 'bing_togli':
+            case 'bing_prova':
+            case 'bing_sitemap':
+            case 'bing_aggiorna':
+                require_once dirname(__DIR__) . '/includes/seo-bing.php';
+                $dove = $torna('motori') . '#bing';
+                if ($azione === 'bing_chiave') { $e = seo_bing_chiave_salva((string)($_POST['chiave'] ?? '')); flash($e === '' ? 'success' : 'error', $e === '' ? 'Chiave di Bing salvata. Premi "Prova la chiave".' : $e); }
+                elseif ($azione === 'bing_togli') { seo_bing_chiave_salva(''); flash('success', 'Chiave di Bing tolta.'); }
+                elseif ($azione === 'bing_aggiorna') { $b = seo_bing_prestazioni(true); flash(isset($b['errore']) ? 'error' : 'success', $b['errore'] ?? 'Dati di Bing riletti.'); }
+                else { $b = $azione === 'bing_prova' ? seo_bing_prova() : seo_bing_sitemap(); flash($b['ok'] ? 'success' : 'error', $b['testo']); }
+                break;
             case 'gsc_storico':
                 require_once dirname(__DIR__) . '/includes/seo-gsc.php';
                 $n = seo_gsc_storico_aggiorna(true);
@@ -493,6 +506,33 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
       <?php if (empty($sm['dati']['sitemap'])): ?><tr><td colspan="4">Nessuna sitemap inviata per questa proprietà.</td></tr><?php endif; ?>
       </tbody></table>
     <?php endif; endif; ?>
+  </div>
+
+  <?php require_once dirname(__DIR__) . '/includes/seo-bing.php'; $_bk = seo_bing_chiave() !== ''; ?>
+  <div class="seo-card" id="bing">
+    <?php /* 2.66.0: Bing Webmaster Tools con la chiave API (includes/seo-bing.php, manuale tecnico 67.3) */ ?>
+    <h3>Bing Webmaster Tools</h3>
+    <p class="seo-nota">Con la chiave API di Bing il sito manda la sitemap e legge clic, impressioni e ricerche da Bing (che passa i dati anche ad altri motori e assistenti). La chiave si prende in Bing Webmaster Tools: Impostazioni (la rotella in alto), Accesso API, Chiave API, Genera.</p>
+    <?php if (!$_bk): ?>
+    <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="bing_chiave">
+      <div class="form-group"><label for="seo-bing-chiave">Chiave API di Bing</label><input type="password" name="chiave" id="seo-bing-chiave" autocomplete="off" placeholder="32 lettere e cifre"><div class="hint">Si salva cifrata e non si mostra più.</div></div>
+      <button class="btn btn-primary btn-sm" type="submit">Salva la chiave</button></form>
+    <?php else: $_bp = seo_bing_prestazioni(); ?>
+    <p class="seo-ok" style="font-size:.86rem">Chiave salvata.<?php $_bq = (int)get_setting('seo_bing_sitemap_quando', '0'); if ($_bq): ?> Sitemap mandata il <?= h(date('d/m/Y', $_bq)) ?>.<?php endif; ?></p>
+    <?php if (isset($_bp['errore'])): ?><p class="seo-no" style="font-size:.86rem" id="bing-errore"><?= h($_bp['errore']) ?></p>
+    <?php else: ?>
+    <p class="seo-nota" id="bing-numeri">Ultimi 28 giorni su Bing: <b><?= (int)$_bp['clic'] ?></b> clic, <b><?= (int)$_bp['impressioni'] ?></b> impressioni.</p>
+    <?php if ($_bp['ricerche']): ?><table class="seo-tab" id="bing-ricerche"><thead><tr><th>Ricerca</th><th>Clic</th><th>Impr.</th><th>Pos.</th></tr></thead><tbody>
+    <?php foreach (array_slice($_bp['ricerche'], 0, 10) as $q): ?><tr><td><?= h($q['ricerca']) ?></td><td><?= (int)$q['clic'] ?></td><td><?= (int)$q['impressioni'] ?></td><td><?= h((string)$q['posizione']) ?></td></tr><?php endforeach; ?>
+    </tbody></table><?php endif; ?>
+    <?php endif; ?>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="bing_prova"><button class="btn btn-secondary btn-sm" type="submit">Prova la chiave</button></form>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="bing_sitemap"><button class="btn btn-secondary btn-sm" type="submit">Manda la sitemap a Bing</button></form>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="bing_aggiorna"><button class="btn btn-secondary btn-sm" type="submit">Rileggi i dati</button></form>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="bing_togli"><button class="btn btn-secondary btn-sm" type="submit" data-conferma="Togliere la chiave di Bing? I dati non si leggono più finché non la rimetti.">Togli la chiave</button></form>
+    </div>
+    <?php endif; ?>
   </div>
 </div>
 

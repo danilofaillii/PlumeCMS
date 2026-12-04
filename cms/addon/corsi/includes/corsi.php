@@ -106,6 +106,11 @@ function corsi_slug(string $t): string {
 // Corsi
 // ------------------------------------------------------------
 
+/** 2.66.0: le pagine dei corsi pubblicati sono visibili ai motori? (Corsi, riquadro "Motori di ricerca"; spento di partenza) */
+function corsi_motori(): bool {
+    return (string)get_setting('corsi_motori', '') === '1';
+}
+
 function corsi_tutti(bool $soloPubblicati = false): array {
     corsi_schema();
     return db()->query('SELECT * FROM ' . tbl('corsi') . ($soloPubblicati ? " WHERE stato = 'pubblicato'" : '') . ' ORDER BY ordine, id')->fetchAll();

@@ -73,7 +73,10 @@ $categorie = vt_categorie();
         <div class="form-group"><label for="vt-scontato">Prezzo scontato (€, facoltativo)</label><input type="text" id="vt-scontato" name="scontato" inputmode="decimal" value="<?= h($d !== null ? $val('scontato') : vt_cent_campo($p['scontato_cent'] ?? null)) ?>" placeholder="19,90"></div>
         <div class="form-group"><label for="vt-aliquota">IVA compresa (%)</label><input type="text" id="vt-aliquota" name="aliquota" inputmode="decimal" value="<?= h($val('aliquota', (string)vt_impostazioni()['aliquota'])) ?>"></div>
         <div class="form-group"><label for="vt-codice">Codice (facoltativo)</label><input type="text" id="vt-codice" name="codice" maxlength="60" value="<?= h($val('codice')) ?>" placeholder="TZ-01"></div>
+        <div class="form-group"><label for="vt-marca">Marca (facoltativa)</label><input type="text" id="vt-marca" name="marca" maxlength="80" value="<?= h($val('marca')) ?>" placeholder="Bottega Rossi"></div>
+        <div class="form-group"><label for="vt-gtin">Codice a barre GTIN/EAN (facoltativo)</label><input type="text" id="vt-gtin" name="gtin" maxlength="20" inputmode="numeric" value="<?= h($val('gtin')) ?>" placeholder="8001234567890"></div>
       </div>
+      <p class="hint">Marca e codice a barre finiscono nei dati per Google del prodotto: aiutano a comparire nei risultati con il prezzo.</p>
     </div>
 
     <div class="form-card" style="margin-top:1rem">
