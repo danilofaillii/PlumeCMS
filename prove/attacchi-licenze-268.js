@@ -33,9 +33,14 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   imp('licenza_firmata', ''); imp('licenza_emessa_max', '');
   const lic = (o) => cli('-', 'firma-con', k.segreta, JSON.stringify(Object.assign({ v: 1, id: 'PL-ATTACCO84', dominio: dom, blocchi: ['automazioni'], commerciali_extra: 0, emessa: ora(-3600), scade: giorno(30), tolleranza_giorni: 14 }, o)));
   const LIC = ADMIN + '/licenze.php';
+  // post() di tools/sicurezza-prova.js taglia la risposta a 4000 caratteri e l'errore sotto il campo sta più in basso: qui la pagina intera.
+  const postIntero = async (chi, url, dati) => {
+    const r = await chi.ctx.request.post(url, { form: dati, headers: { Origin: U.origin }, maxRedirects: 0 });
+    return { status: r.status(), body: await r.text() };
+  };
   const incolla = async (testo, chi = admin, extra = {}) => {
     const t = await tokenDi(chi.p, LIC);
-    return post(chi.p, LIC, form(Object.assign({ _csrf: t, azione: 'incolla', licenza: testo }, extra)), F);
+    return postIntero(chi, LIC, Object.assign({ _csrf: t, azione: 'incolla', licenza: testo }, extra));
   };
   const stato = () => cliJ(DIR, 'stato') || {};
   try {
@@ -110,7 +115,8 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     const anon = await browser.newContext(); const a = await anon.newPage();
     const ACQ = SITO + '/licenze/acquista/';
     const tokLv = async () => { await a.goto(ACQ, { waitUntil: 'networkidle' }); return a.inputValue('input[name=_lt]'); };
-    const dati = (o = {}) => Object.assign({ dominio: 'attacco84.it', 'blocchi[]': 'pubblico', extra: '0', periodo: 'mensile', ragione: 'Prova Attacchi', piva_cf: '01234567890', indirizzo: 'Via Prova 1, 00100 Roma RM', sdi_pec: 'ABC1234', email: 'attacchi@esempio.it', accetto_licenza: '1', accetto_condizioni: '1' }, o);
+    const D84 = 'attacco84-' + Date.now().toString(36) + '.it'; // un dominio nuovo a ogni giro: lo stesso dominio con una licenza attiva non si ricompra
+    const dati = (o = {}) => Object.assign({ dominio: D84, 'blocchi[]': 'pubblico', extra: '0', periodo: 'mensile', ragione: 'Prova Attacchi', piva_cf: '01234567890', indirizzo: 'Via Prova 1, 00100 Roma RM', sdi_pec: 'ABC1234', email: 'attacchi@esempio.it', accetto_licenza: '1', accetto_condizioni: '1' }, o);
     const manda = async (o, headers = { Origin: new URL(SITO).origin }) => {
       const rx = await anon.request.post(ACQ, { form: o, headers, maxRedirects: 0 });
       return { status: rx.status(), loc: rx.headers()['location'] || '', body: await rx.text() };
@@ -131,16 +137,16 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     ok('licenze (84), ufficiale: importi mandati dal browser ignorati (Pubblico più grande 9 euro + IVA = 10,98)', r.status === 303 && co && co.amount === 10.98, co && co.amount);
     const ref = (r.loc.match(/\/licenze\/paga\/([a-f0-9]{32})\//) || [])[1];
     let rr = await anon.request.get(SITO + '/licenze/ritorno/' + ref + '/');
-    let reg = cliJ(DIR, 'licenza', 'attacco84.it');
+    let reg = cliJ(DIR, 'licenza', D84);
     ok('licenze (84), ufficiale: ritorno senza pagare: nessuna licenza', !/la licenza è attiva/.test(await rr.text()) && !reg, reg && reg.stato);
     // il "browser" dice che è pagato ma SumUp no
     rr = await anon.request.get(SITO + '/licenze/ritorno/' + ref + '/?status=PAID&transaction_code=FINTO&success=1');
-    reg = cliJ(DIR, 'licenza', 'attacco84.it');
+    reg = cliJ(DIR, 'licenza', D84);
     ok('licenze (84), ufficiale: ritorno con parametri "pagato" inventati: nessuna licenza', !/la licenza è attiva/.test(await rr.text()) && !reg);
     // pagamento rifiutato dalla carta
     await sumup('/_widget/paga', 'POST', { checkoutId: co.id, esito: 'rifiuta' });
     rr = await anon.request.get(SITO + '/licenze/ritorno/' + ref + '/');
-    reg = cliJ(DIR, 'licenza', 'attacco84.it');
+    reg = cliJ(DIR, 'licenza', D84);
     ok('licenze (84), ufficiale: carta rifiutata: "non riuscito", nessuna licenza', /Pagamento non riuscito/.test(await rr.text()) && !reg);
     rr = await anon.request.get(SITO + '/licenze/ritorno/' + 'f'.repeat(32) + '/');
     ok('licenze (84), ufficiale: riferimento d\'ordine inventato: 404', rr.status() === 404, rr.status());
@@ -156,7 +162,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     const co2 = Object.values((await sumup('/_prova/stato')).checkout).pop();
     await sumup('/_widget/paga', 'POST', { checkoutId: co2.id, esito: 'ok' });
     rr = await anon.request.get(SITO + '/licenze/ritorno/' + ref2 + '/');
-    reg = cliJ(DIR, 'licenza', 'attacco84.it');
+    reg = cliJ(DIR, 'licenza', D84);
     ok('licenze (84), ufficiale: (preparazione) acquisto pagato con il widget finto', reg && reg.stato === 'attiva', reg && reg.stato);
     const tA = await tokenDi(admin.p, ADMIN + '/addon-pagina.php?a=licenze-vendita&p=registro');
     const pag = await admin.p.content();
@@ -177,7 +183,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     ok('licenze (84), ufficiale: link scaduto: 403', rr.status() === 403, rr.status());
     const linkAnn = await admin.p.locator('a:has-text("annulla il rinnovo")').getAttribute('href');
     const pa = await anon.request.post(linkAnn, { form: {}, headers: { Origin: new URL(SITO).origin }, maxRedirects: 0 });
-    reg = cliJ(DIR, 'licenza', 'attacco84.it');
+    reg = cliJ(DIR, 'licenza', D84);
     ok('licenze (84), ufficiale: "annulla il rinnovo" senza gettone: 403, rinnovo ancora acceso', pa.status() === 403 && reg.rinnovo === 1, pa.status());
     // registro e azioni
     for (const p of ['registro', 'licenza&id=' + reg.id, 'impostazioni', 'pagamenti', 'pagamenti&csv=1']) {
@@ -186,16 +192,16 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     }
     const trd = await tokenDi(red.p, ADMIN + '/index.php');
     let x = await post(red.p, ADMIN + '/addon-pagina.php?a=licenze-vendita&p=licenza&id=' + reg.id, form({ _csrf: trd, azione: 'revoca' }), F);
-    reg = cliJ(DIR, 'licenza', 'attacco84.it');
+    reg = cliJ(DIR, 'licenza', D84);
     ok('licenze (84), ufficiale: il redattore non revoca una licenza', reg.stato === 'attiva', x.status);
     x = await post(admin.p, ADMIN + '/addon-pagina.php?a=licenze-vendita&p=licenza&id=' + reg.id, form({ azione: 'regala' }), F);
-    const reg2 = cliJ(DIR, 'licenza', 'attacco84.it');
+    const reg2 = cliJ(DIR, 'licenza', D84);
     ok('licenze (84), ufficiale: "regala un mese" senza gettone: 403, scadenza uguale', x.status === 403 && reg2.scade === reg.scade, x.status);
     const tI = await tokenDi(admin.p, ADMIN + '/addon-pagina.php?a=licenze-vendita&p=impostazioni');
-    x = await post(admin.p, ADMIN + '/addon-pagina.php?a=licenze-vendita&p=impostazioni', form({ _csrf: tI, azione: 'listino', prezzo_pubblico: '<script>', prezzo_automazioni: '-5', prezzo_squadra: '15', prezzo_vendite: '12', prezzo_white_label: '6', prezzo_tutto: '39', extra: '3', mesi_annuale: '99', iva: '22', prova_giorni: '0', attivo: '1' }), F);
+    x = await postIntero(admin, ADMIN + '/addon-pagina.php?a=licenze-vendita&p=impostazioni', ({ _csrf: tI, azione: 'listino', prezzo_pubblico: '<script>', prezzo_automazioni: '-5', prezzo_squadra: '15', prezzo_vendite: '12', prezzo_white_label: '6', prezzo_tutto: '39', extra: '3', mesi_annuale: '99', iva: '22', prova_giorni: '0', attivo: '1' }));
     ok('licenze (84), ufficiale: listino con prezzi cattivi: non salvato', /Non ho salvato/.test(x.body) && JSON.parse(imp('lv_listino') || '{}').prezzi?.pubblico !== 0);
     x = await post(admin.p, ADMIN + '/addon-pagina.php?a=licenze-vendita&p=licenza&id=' + reg.id, form({ _csrf: tA, azione: 'sposta', dominio: 'javascript:alert(1)' }), F);
-    ok('licenze (84), ufficiale: "sposta" verso un dominio non valido: niente spostato', cliJ(DIR, 'licenza', 'attacco84.it') !== null);
+    ok('licenze (84), ufficiale: "sposta" verso un dominio non valido: niente spostato', cliJ(DIR, 'licenza', D84) !== null);
     // API
     const API = SITO + '/api/licenze.php?azione=stato';
     let ap = await anon.request.get(API);
@@ -208,11 +214,11 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     ok('licenze (84), ufficiale: API con SQL nel dominio: 400', ap.status() === 400, ap.status());
     ap = await anon.request.post(SITO + '/api/licenze.php?azione=registro', { data: {} });
     ok('licenze (84), ufficiale: API con un\'azione inventata: 404', ap.status() === 404, ap.status());
-    ap = await anon.request.post(API, { data: { dominio: 'attacco84.it', installazione_id: 'a'.repeat(32), versione: '2.68.0' } });
+    ap = await anon.request.post(API, { data: { dominio: D84, installazione_id: 'a'.repeat(32), versione: '2.68.0' } });
     const aj = await ap.json().catch(() => ({}));
     ok('licenze (84), ufficiale: la risposta dell\'API non ha dati di fatturazione', ap.status() === 200 && typeof aj.licenza === 'string' && !/attacchi@esempio|01234567890|ABC1234|Ditta/.test(JSON.stringify(aj)), Object.keys(aj));
     // pulizia
-    cli(DIR, 'scade', 'attacco84.it', giorno(30));
+    cli(DIR, 'scade', D84, giorno(30));
     await anon.close();
   } finally {
     if (figlio) { try { process.kill(-figlio.pid); } catch (e) {} }
