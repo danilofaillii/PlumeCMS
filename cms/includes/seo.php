@@ -142,17 +142,23 @@ function seo_predefiniti(): array {
         // Robots per tipo: 'auto' = la regola di oggi (quella del contratto). Si cambia solo con cognizione di causa.
         'robots' => ['articoli' => 'auto', 'pagine' => 'auto', 'categorie' => 'auto', 'tag' => 'auto', 'autore' => 'auto', 'cerca' => 'auto', 'paginazione' => 'auto', 'data' => 'auto'],
         'robots_txt' => ['personale' => '', 'ai' => []],
-        'llms' => ['personale' => '', 'full' => 1],
-        'sitemap' => ['pagine' => 1, 'categorie' => 1, 'immagini' => 0, 'divisa' => 0],
+        // 2.65.0: markdown = ogni pagina indicizzabile anche in testo semplice (/<pagina>/index.md), annunciata nella testa.
+        'llms' => ['personale' => '', 'full' => 1, 'markdown' => 1],
+        // 2.65.0: video = i video del widget Video nella sitemap (Google Video).
+        'sitemap' => ['pagine' => 1, 'categorie' => 1, 'immagini' => 0, 'divisa' => 0, 'video' => 1],
         'schema' => ['article' => 1, 'faq' => 1, 'breadcrumb' => 1, 'website' => 1, 'searchaction' => 0, 'speakable' => 0, 'organization' => 1, 'person' => 1],
         // 2.64.0: regole_classiche = l'interruttore "Usa le regole delle 1000 parole e dell'1,8%" (spento: il controllo moderno).
-        'aeo' => ['parole_primo_paragrafo' => 60, 'tldr_min' => 40, 'tldr_max' => 60, 'regole_classiche' => 0],
+        // 2.65.0: in_breve_editor = il riquadro "In breve" anche nelle pagine fatte con l'editor (spento: le pagine restano come prima).
+        'aeo' => ['parole_primo_paragrafo' => 60, 'tldr_min' => 40, 'tldr_max' => 60, 'regole_classiche' => 0, 'in_breve_editor' => 0],
         // Organizzazione e persona: valori generici dal nome del sito; il modulo del sito li completa (filtro seo_predefiniti).
         'org' => [
             'tipo' => 'Organization', 'nome' => (string)cms_impostazione('sito_nome', CMS_NOME), 'nome_sito' => (string)cms_impostazione('sito_titolo', cms_impostazione('sito_nome', CMS_NOME)),
             'logo' => '', 'immagine' => '',
             'descrizione' => '', 'lingua' => (string)cms_impostazione('sito_lingua', 'it'), 'area' => 'Italia', 'servizio' => '',
             'telefono' => '', 'email' => '', 'indirizzo' => '', 'sameas' => '',
+            // 2.65.0: "Chi sei sul web" (includes/seo-aeo.php): nome legale, Partita IVA e i profili ufficiali, in legalName, vatID e sameAs.
+            'nome_legale' => '', 'piva' => '', 'p_linkedin' => '', 'p_facebook' => '', 'p_instagram' => '', 'p_youtube' => '', 'p_wikidata' => '',
+            'p_google' => '', 'p_ordine' => '', 'p_camera' => '',
         ],
         'persona' => [
             'nome' => (string)cms_impostazione('autore_predefinito', ''), 'ruolo' => (string)cms_impostazione('sito_sottotitolo', ''),
