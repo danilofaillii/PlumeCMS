@@ -342,6 +342,17 @@ foreach ($riquadriModuli as $_rq) echo $_rq;
 unset($_rq);
 ?>
 <div class="db-griglia">
+<?php // 2.66.0: le tre cose da fare del controllo settimanale (includes/seo-audit.php), solo per l'amministratore e solo se c'è un controllo
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo-audit.php')) {
+    try { require_once dirname(__DIR__) . '/includes/seo-audit.php'; $_sa = seo_audit_ultimo(); } catch (Throwable $e) { $_sa = null; }
+    if ($_sa): $_saf = seo_audit_da_fare($_sa); ?>
+  <div class="db-scatola" id="db-settimana">
+    <h3>Il tuo sito questa settimana <a href="seo-audit.php">tutto</a></h3>
+    <?php if (!$_saf): ?><p class="sa-ok" style="font-size:.88rem">Tutto a posto: niente da fare questa settimana.</p>
+    <?php else: ?><ol class="sa-voci"><?php foreach ($_saf as $_v): ?><li><b class="<?= $_v['liv'] === 'ko' ? 'sa-no' : 'sa-att' ?>"><?= h($_v['titolo']) ?></b><?= h($_v['testo']) ?><?php if ($_v['link'] !== ''): ?> <a href="<?= h($_v['link']) ?>">Apri</a><?php endif; ?></li><?php endforeach; ?></ol><?php endif; ?>
+    <p class="hint" style="margin-top:.4rem">Controllo del <?= h(date('d/m/Y', strtotime((string)$_sa['quando']))) ?>.</p>
+  </div>
+<?php endif; unset($_sa, $_saf, $_v); } ?>
   <div class="db-scatola">
     <h3>Contenuti <a href="contenuti.php?tipo=articoli">tutti</a></h3>
     <div class="db-numeri">

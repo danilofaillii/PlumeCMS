@@ -9,6 +9,7 @@
  *   tabella_salva tipo, id, seo_title, descrizione -> la Tabella SEO salva titolo per Google e descrizione di un contenuto (2.29.0,
  *             anche il redattore: passa da contenuti_salva_rapido come la scheda); risponde con le righe ricalcolate
  *   media_alt_salva url, alt -> l'alt di un'immagine della libreria (2.29.0, Media > Senza alt; anche il redattore)
+ *   gsc_contenuto tipo, id -> il riquadro "Su Google" della scheda (2.66.0, solo amministratore, includes/seo-gsc.php)
  *   media_dato_salva url, campo, valore -> un campo dei dati di un'immagine (2.38.0, Media > Dati delle immagini; anche il redattore)
  * Usata dalla scheda del contenuto (assets/seo-controllo.js) e dall'editor visuale (Impostazioni della pagina).
  */
@@ -68,6 +69,21 @@ try {
             unset($r['grezzo']);
             $r['copertura_it'] = seo_copertura_italiano($r['copertura']);
             seo_api_esci($r);
+
+        case 'gsc_contenuto':
+            // 2.66.0: il riquadro "Su Google" della scheda del contenuto (includes/seo-gsc.php). Solo amministratore: usa la quota
+            // del service account. Il percorso si prende dal contenuto vero (tipo e id), mai dal testo mandato.
+            if (!is_admin()) seo_api_esci(['errore' => 'Riservato all\'amministratore.'], 403);
+            require_once dirname(__DIR__) . '/includes/seo-gsc.php';
+            require_once dirname(__DIR__) . '/includes/contenuti.php';
+            $gt = (string)($_POST['tipo'] ?? ''); $gid = (int)($_POST['id'] ?? 0);
+            if (!isset(contenuti_tipi()[$gt]) || $gid < 1) seo_api_esci(['errore' => 'Contenuto non valido.'], 422);
+            $griga = contenuti_leggi($gt, $gid);
+            if (!$griga) seo_api_esci(['errore' => 'Contenuto non trovato.'], 404);
+            $gp = contenuti_percorso($gt, $griga);
+            $g = seo_gsc_contenuto($gp, !empty($_POST['forza']));
+            if (isset($g['errore'])) seo_api_esci(['errore' => $g['errore']], 200);
+            seo_api_esci(['html' => seo_gsc_contenuto_html($g)]);
 
         case 'tabella_salva':
             // 2.29.0: la Tabella SEO (admin/seo-tabella.php, includes/seo-tabella.php). Il redattore salva i contenuti come dalla scheda:

@@ -265,12 +265,28 @@ function hc_rapporto_pulisci(array $j): array {
         // 2.59.0: lo spazio del sito (null per i siti prima della 2.59.0). Solo numeri e nomi corti: id delle voci della pulizia sicura
         // fra quelli noti, nomi delle tabelle in [a-z0-9_].
         'spazio' => hc_spazio_pulisci($j['spazio'] ?? null),
+        // 2.66.0: il controllo settimanale (null per i siti prima della 2.66.0): solo id conosciuti, livello e numero.
+        'audit' => hc_audit_pulisci($j['audit'] ?? null),
         // 2.60.0: copie del sito, email non partite, accessi al pannello (null per i siti prima della 2.60.0; includes/salute.php).
         'copie' => hc_copie_pulisci($j['copie'] ?? null),
         'posta' => hc_posta_pulisci($j['posta'] ?? null),
         'accessi' => hc_accessi_pulisci($j['accessi'] ?? null),
         'comandi_eseguiti' => $comandi,
     ];
+}
+
+/** 2.66.0: la parte "audit" del rapporto (il controllo settimanale del sito), o null. */
+function hc_audit_pulisci(mixed $v): ?array {
+    if (!is_array($v) || array_is_list($v)) return null;
+    $out = ['quando' => is_numeric($v['quando'] ?? null) ? (int)max(0, min(4102444800, (float)$v['quando'])) : 0, 'voci' => []];
+    $visti = [];
+    foreach (array_slice(is_array($v['voci'] ?? null) ? array_values($v['voci']) : [], 0, 12) as $x) {
+        if (!is_array($x) || !is_string($x['id'] ?? null) || !isset(HC_AUDIT_VOCI[$x['id']]) || isset($visti[$x['id']])) continue;
+        if (!in_array($x['liv'] ?? '', ['ok', 'att', 'ko', 'no'], true)) continue;
+        $visti[$x['id']] = true;
+        $out['voci'][] = ['id' => $x['id'], 'liv' => $x['liv'], 'n' => is_numeric($x['n'] ?? null) ? (int)max(0, min(100000, (float)$x['n'])) : 0];
+    }
+    return $out;
 }
 
 /** 2.59.0: la parte "spazio" del rapporto, ridotta ai campi del protocollo (punto 4), o null. */

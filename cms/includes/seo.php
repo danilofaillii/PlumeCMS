@@ -173,6 +173,8 @@ function seo_predefiniti(): array {
         ],
         // 2.27.0: le sedi dell'attività (includes/sedi.php): un elenco JSON, vuoto di partenza. Senza sedi il sito esce come prima.
         'sedi' => ['elenco' => []],
+        // 2.66.0: il controllo settimanale (includes/seo-audit.php): email "Il tuo sito questa settimana" spenta di partenza.
+        'audit' => ['email' => 0],
         // 2.28.0: le pagine per zona (includes/zone.php): il registro e i modelli del titolo e della descrizione.
         'zone' => function_exists('zone_predefiniti') ? zone_predefiniti() : ['elenco' => [], 'titolo' => '%servizio% a %zona%', 'descrizione' => '', 'migrato' => 0, 'voci' => 0], // 2.36.0: il registro nella tabella <prefisso>zone
     ];
@@ -255,6 +257,18 @@ function seo_log_elenco(int $n = 100, string $servizio = ''): array {
 function seo_http(string $url, string $metodo = 'GET', ?string $corpo = null, array $intestazioni = [], int $timeout = 12, string $agente = '', array $hostExtra = []): array {
     // 2.27.0: $agente (lo User-Agent, per i servizi che lo chiedono: Nominatim) e $hostExtra (host ammessi oltre a quelli di base).
     $out = ['codice' => 0, 'corpo' => '', 'errore' => ''];
+    // 2.66.0: solo per le prove (rete chiusa). CMS_SEO_FINTO nel config, solo verso 127.0.0.1, porta le chiamate a Google e Bing a
+    // un server finto (prove/seo266-finto.php) come /<host>/<percorso>. Senza la costante non cambia niente.
+    if (defined('CMS_SEO_FINTO') && is_string(CMS_SEO_FINTO) && preg_match('~^http://127\.0\.0\.1:\d{2,5}$~', CMS_SEO_FINTO) && function_exists('curl_init')
+        && in_array((string)parse_url($url, PHP_URL_HOST), ['oauth2.googleapis.com', 'www.googleapis.com', 'searchconsole.googleapis.com', 'ssl.bing.com'], true)) {
+        $ch = curl_init(CMS_SEO_FINTO . '/' . parse_url($url, PHP_URL_HOST) . (string)parse_url($url, PHP_URL_PATH) . (parse_url($url, PHP_URL_QUERY) ? '?' . parse_url($url, PHP_URL_QUERY) : ''));
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CUSTOMREQUEST => $metodo, CURLOPT_HTTPHEADER => $intestazioni]);
+        if ($corpo !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, $corpo);
+        $r = curl_exec($ch);
+        if ($r === false) $out['errore'] = seo_errore_rete(curl_error($ch)); else { $out['codice'] = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $out['corpo'] = (string)$r; }
+        curl_close($ch);
+        return $out;
+    }
     // sicurezza: solo host consentiti, mai verso indirizzi privati, nessun redirect seguito, solo http e https.
     require_once __DIR__ . '/sicurezza-html.php';
     $ctrl = sicurezza_uscita_controlla($url, $hostExtra);

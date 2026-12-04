@@ -234,6 +234,14 @@ require_once __DIR__ . '/includes/admin-header.php';
         </div>
       </div>
       <script src="<?= pannello_file('assets/seo-controllo.js') ?>" defer></script>
+      <?php if ($id && is_admin() && seo_google_sa() && $stato === 'pubblicato'): // 2.66.0: i dati di Search Console della pagina (includes/seo-gsc.php, assets/seo-google.js) ?>
+      <div class="sc-scatola" id="seo-google" data-tipo="<?= h($tipo) ?>" data-id="<?= (int)$id ?>">
+        <h3>Su Google</h3>
+        <div class="sc-corpo"><div id="seo-google-corpo"><p class="hint">Leggo i dati di Search Console...</p></div>
+          <div style="margin-top:.5rem"><button type="button" class="btn btn-secondary btn-sm" id="seo-google-rileggi">Rileggi da Search Console</button> <a class="hint" href="seo.php?scheda=prestazioni#opportunita">Tutte le opportunità</a></div></div>
+      </div>
+      <script src="<?= pannello_file('assets/seo-google.js') ?>" defer></script>
+      <?php endif; ?>
 
       <div class="sc-scatola">
         <h3>Risposte dirette (motori di ricerca e IA)</h3>

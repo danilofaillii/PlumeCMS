@@ -415,6 +415,8 @@ function hubble_rapporto_dati(): array {
     // SEO
     try { $r['seo'] = hubble_seo(); } catch (Throwable $e) { $r['seo'] = null; error_log('hubble, rapporto (seo): ' . $e->getMessage()); }
     // 2.59.0: lo spazio (peso del database e dei file, quanto libera la pulizia sicura), misurato al massimo una volta al giorno.
+    // 2.66.0: il controllo settimanale, solo il conteggio per voce (includes/seo-audit.php, seo_audit_hubble())
+    try { if (is_file(__DIR__ . '/seo-audit.php')) { require_once __DIR__ . '/seo-audit.php'; $r['audit'] = function_exists('seo_audit_hubble') ? seo_audit_hubble() : null; } } catch (Throwable $e) { $r['audit'] = null; error_log('hubble, rapporto (audit): ' . $e->getMessage()); }
     try { $r['spazio'] = hubble_spazio(); } catch (Throwable $e) { $r['spazio'] = null; error_log('hubble, rapporto (spazio): ' . $e->getMessage()); }
     // 2.60.0: le copie del sito, le email non partite, gli accessi al pannello. Ognuna da sola: un errore lascia null.
     try { $r['copie'] = hubble_copie(); } catch (Throwable $e) { $r['copie'] = null; error_log('hubble, rapporto (copie): ' . $e->getMessage()); }

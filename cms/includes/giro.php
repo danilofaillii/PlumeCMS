@@ -130,6 +130,13 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
             try { $righe[] = 'Aggiornamento automatico: ' . agg_auto_giro($da); }
             catch (Throwable $e) { $righe[] = 'Aggiornamento automatico: errore, ' . $e->getMessage(); error_log('aggiornamento automatico: ' . $e->getMessage()); }
         }
+        // 2.66.0: lo storico di Search Console ogni giorno e il controllo settimanale (includes/seo-audit.php), prima di Hubble che lo riporta.
+        if ($completo && is_file(__DIR__ . '/seo-audit.php')) {
+            try {
+                require_once __DIR__ . '/seo-audit.php';
+                if (function_exists('seo_audit_giro')) foreach (seo_audit_giro($da) as $x) $righe[] = 'SEO: ' . $x;
+            } catch (Throwable $e) { $righe[] = 'SEO: errore, ' . $e->getMessage(); }
+        }
         // 2.43.0: Hubble, se il sito è collegato a una console: i comandi rimasti in attesa e il rapporto del giorno.
         if (is_file(__DIR__ . '/hubble.php')) {
             try {

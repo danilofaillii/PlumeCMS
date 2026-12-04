@@ -847,3 +847,15 @@ details.nlx-riquadro > summary:focus-visible { outline: 2px solid var(--coral); 
 .av-cornice{display:block;width:100%;height:520px;border:1px solid var(--border);border-radius:8px;background:#f4f4f6 /* fisso: il fondo delle email */}
 @media (max-width:640px){.av-cornice{height:460px}#avvisi .btn{min-height:44px;justify-content:center}}
 #avvisi_pulsante_pannello{width:20px;height:20px;flex:0 0 auto}
+
+/* 2.66.0: "Su Google" nella scheda del contenuto, opportunità e controllo settimanale (includes/seo-gsc.php, includes/seo-audit.php) */
+.sg-nums{display:flex;gap:.6rem;flex-wrap:wrap;margin:.4rem 0 .8rem}
+.sg-num{border:1px solid var(--border);border-radius:10px;padding:.45rem .7rem;min-width:7rem;font-size:.8rem;color:var(--text-muted)}
+.sg-num b{display:block;font-size:1.15rem;color:var(--text)}
+.sg-num em{font-style:normal;font-weight:600;margin-left:.3rem}
+#seo-google .seo-tab,.sa-tab{width:100%;border-collapse:collapse;font-size:.84rem}
+#seo-google .seo-tab th,#seo-google .seo-tab td,.sa-tab th,.sa-tab td{padding:.4rem .5rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+#seo-google .seo-ok,.sa-ok{color:var(--successo-testo)}#seo-google .seo-no,.sa-no{color:var(--errore-testo)}.sa-att{color:var(--attenzione-testo)}
+.sa-voci{list-style:none;padding:0;margin:0}
+.sa-voci li{padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.88rem;line-height:1.45}
+.sa-voci li b{display:block}

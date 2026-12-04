@@ -112,8 +112,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
             // ---- Prestazioni
             case 'prestazioni_aggiorna':
-                foreach (['date', 'page', 'query'] as $d) { $r = seo_gsc_prestazioni($d, 28, 50, true); if (isset($r['errore'])) { flash('error', $r['errore']); break 2; } }
+                // 2.66.0: anche i periodi e le opportunità (includes/seo-gsc.php): si svuota la cache e si rilegge il periodo scelto
+                require_once dirname(__DIR__) . '/includes/seo-gsc.php';
+                seo_gsc_svuota_cache();
+                $pgG = seo_gsc_giorni($_POST['periodo'] ?? 28);
+                foreach (['date', 'page', 'query'] as $d) { $r = seo_gsc_prestazioni($d, $pgG, 50, true); if (isset($r['errore'])) { flash('error', $r['errore']); break 2; } }
                 flash('success', 'Prestazioni aggiornate da Search Console.');
+                $dove = $torna('prestazioni', 'periodo=' . $pgG);
+                break;
+            case 'gsc_storico':
+                require_once dirname(__DIR__) . '/includes/seo-gsc.php';
+                $n = seo_gsc_storico_aggiorna(true);
+                flash($n >= 0 ? 'success' : 'error', $n >= 0 ? 'Storico aggiornato: ' . $n . ' righe salvate nel sito.' : 'Serve il service account Google.');
                 break;
             // ---- Analisi e tag
             case 'salva_analisi':
@@ -521,30 +531,63 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
     </tbody></table></div>
 </div>
 
-<?php elseif ($scheda === 'prestazioni'): ?>
+<?php elseif ($scheda === 'prestazioni'): require_once dirname(__DIR__) . '/includes/seo-gsc.php'; $pg = seo_gsc_giorni($_GET['periodo'] ?? 28); ?>
+<?php /* 2.66.0: periodi a confronto, opportunità e storico (includes/seo-gsc.php, manuale tecnico 67.1) */ ?>
 <div class="seo-card" style="margin-bottom:1rem">
-  <h3>Prestazioni degli ultimi 28 giorni (Search Console)</h3>
+  <h3>Prestazioni su Google (Search Console)</h3>
   <?php if (!$sa): ?><p class="seo-att" style="font-size:.86rem">Serve il service account Google: scheda <a href="?scheda=motori">Motori di ricerca</a>.</p>
-  <?php else: $pd = seo_gsc_prestazioni('date'); ?>
+  <?php else: $pd = seo_gsc_prestazioni('date', $pg); $cf = isset($pd['errore']) ? $pd : seo_gsc_confronto($pg); ?>
+    <nav class="seo-filtri" id="periodo" aria-label="Periodo"><?php foreach (SEO_GSC_PERIODI as $k => $nome): ?><a class="btn btn-sm <?= (int)$k === $pg ? 'btn-primary' : 'btn-secondary' ?>" href="?scheda=prestazioni&amp;periodo=<?= $k ?>"<?= (int)$k === $pg ? ' aria-current="true"' : '' ?>><?= h($nome) ?></a><?php endforeach; ?></nav>
     <?php if (isset($pd['errore'])): ?><p class="seo-no" style="font-size:.86rem"><?= h($pd['errore']) ?></p>
-    <?php else: $tc = array_sum(array_column($pd['righe'], 'clic')); $ti = array_sum(array_column($pd['righe'], 'impressioni')); ?>
-    <p class="seo-nota">Dal <?= h($pd['inizio']) ?> al <?= h($pd['fine']) ?> (Google consegna i dati con 2-3 giorni di ritardo). <b><?= $tc ?></b> clic, <b><?= $ti ?></b> impressioni, CTR <b><?= $ti ? round($tc / $ti * 100, 1) : 0 ?>%</b>. <?= isset($pd['cache']) ? 'Letto alle ' . h($pd['cache']) . ', in cache per un\'ora.' : '' ?></p>
+    <?php elseif (isset($cf['errore'])): ?><p class="seo-no" style="font-size:.86rem"><?= h($cf['errore']) ?></p>
+    <?php else: $tt = $cf['totali']; $dl = function ($v, $p, bool $menoMeglio = false) { $d = seo_gsc_delta((float)$p, (float)$v); return $d === '' ? '' : ' <span class="' . ((str_starts_with($d, '-') xor $menoMeglio) ? 'seo-no' : 'seo-ok') . '">' . h($d) . '</span>'; }; ?>
+    <p class="seo-nota">Dal <?= h(date('d/m/Y', strtotime($cf['date']['inizio']))) ?> al <?= h(date('d/m/Y', strtotime($cf['date']['fine']))) ?>, a confronto con il periodo uguale subito prima (dal <?= h(date('d/m/Y', strtotime($cf['date']['prima_inizio']))) ?> al <?= h(date('d/m/Y', strtotime($cf['date']['prima_fine']))) ?>). Google consegna i dati con 2-3 giorni di ritardo. <?= isset($pd['cache']) ? 'Letto alle ' . h($pd['cache']) . ', in cache per un\'ora.' : '' ?></p>
+    <div class="seo-numeri" id="gsc-totali">
+      <a><b><?= (int)$tt['clic'] ?><?= $dl($tt['clic'], $tt['clic_prima']) ?></b>clic (prima <?= (int)$tt['clic_prima'] ?>)</a>
+      <a><b><?= (int)$tt['impressioni'] ?><?= $dl($tt['impressioni'], $tt['impressioni_prima']) ?></b>impressioni (prima <?= (int)$tt['impressioni_prima'] ?>)</a>
+      <a><b><?= h((string)$tt['ctr']) ?>%<?= $dl($tt['ctr'], $tt['ctr_prima']) ?></b>CTR (prima <?= h((string)$tt['ctr_prima']) ?>%)</a>
+      <a><b><?= h((string)$tt['posizione']) ?><?= $dl($tt['posizione'], $tt['posizione_prima'], true) ?></b>posizione media (prima <?= h((string)$tt['posizione_prima']) ?>)</a>
+    </div>
     <?= seo_grafico_svg($pd['righe']) ?>
-    <form method="post" style="margin-top:.8rem"><?= csrf_field() ?><input type="hidden" name="azione" value="prestazioni_aggiorna"><button class="btn btn-secondary btn-sm" type="submit">Rileggi adesso da Search Console</button></form>
+    <form method="post" style="margin-top:.8rem"><?= csrf_field() ?><input type="hidden" name="azione" value="prestazioni_aggiorna"><input type="hidden" name="periodo" value="<?= $pg ?>"><button class="btn btn-secondary btn-sm" type="submit">Rileggi adesso da Search Console</button></form>
     <?php endif; ?>
   <?php endif; ?>
 </div>
-<?php if ($sa && !isset($pd['errore'])): ?>
+<?php if ($sa && !isset($pd['errore']) && !isset($cf['errore'])): $op = seo_gsc_opportunita($pg); ?>
+<div class="seo-card" style="margin-bottom:1rem" id="opportunita">
+  <h3>Opportunità: cosa conviene sistemare</h3>
+  <p class="seo-nota">Le ricerche in posizione da 5 a 20 con molte impressioni (basta poco per salire), quelle dove ti vedono ma cliccano poco rispetto alla posizione e le pagine che perdono clic. Le più promettenti prima.</p>
+  <?php if (isset($op['errore'])): ?><p class="seo-no" style="font-size:.86rem"><?= h($op['errore']) ?></p>
+  <?php elseif (!$op['voci']): ?><p class="seo-ok" style="font-size:.86rem">Nessuna opportunità evidente in questo periodo.</p>
+  <?php else: ?>
+  <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Che cosa</th><th>Pagina</th><th>Impr.</th><th>Pos.</th><th>CTR</th><th>Cosa fare</th></tr></thead><tbody>
+  <?php foreach ($op['voci'] as $o): ?><tr data-opp="<?= h($o['tipo']) ?>">
+    <td><?= $o['tipo'] === 'posizione' ? 'Quasi in prima pagina' : ($o['tipo'] === 'ctr' ? 'Pochi clic' : 'Clic in calo') ?><?= $o['ricerca'] !== '' ? '<br><b>' . h($o['ricerca']) . '</b>' : '' ?></td>
+    <td><?= $o['contenuto'] ? '<a href="' . h($o['contenuto']['modifica']) . '">' . h($o['contenuto']['titolo']) . '</a>' : h($o['percorso']) ?></td>
+    <td><?= (int)$o['impressioni'] ?></td><td><?= h((string)$o['posizione']) ?></td><td><?= h((string)$o['ctr']) ?>%</td><td><?= h($o['consiglio']) ?></td></tr>
+  <?php endforeach; ?></tbody></table></div>
+  <?php endif; ?>
+</div>
 <div class="seo-griglia">
-  <?php foreach (['page' => 'Per pagina', 'query' => 'Per ricerca (query)'] as $dim => $nome): $pp = seo_gsc_prestazioni($dim); ?>
+  <?php foreach (['pagine' => 'Per pagina', 'ricerche' => 'Per ricerca (query)'] as $dim => $nome): $pp = array_slice($cf[$dim], 0, 50); ?>
   <div class="seo-card"><h3><?= $nome ?></h3>
-    <?php if (isset($pp['errore'])): ?><p class="seo-no" style="font-size:.86rem"><?= h($pp['errore']) ?></p><?php else: ?>
-    <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th><?= $dim === 'page' ? 'Pagina' : 'Ricerca' ?></th><th>Clic</th><th>Impr.</th><th>CTR</th><th>Pos.</th></tr></thead><tbody>
-    <?php foreach ($pp['righe'] as $r): ?><tr><td><?= $dim === 'page' ? '<a href="' . h($r['chiave']) . '" target="_blank">' . h(str_replace(SITO_URL, '', $r['chiave'])) . '</a>' : h($r['chiave']) ?></td><td><?= $r['clic'] ?></td><td><?= $r['impressioni'] ?></td><td><?= $r['ctr'] ?>%</td><td><?= $r['posizione'] ?></td></tr><?php endforeach; ?>
-    <?php if (!$pp['righe']): ?><tr><td colspan="5">Nessun dato.</td></tr><?php endif; ?>
-    </tbody></table></div><?php endif; ?>
+    <div style="overflow-x:auto"><table class="seo-tab" id="gsc-<?= $dim ?>"><thead><tr><th><?= $dim === 'pagine' ? 'Pagina' : 'Ricerca' ?></th><th>Clic</th><th>Prima</th><th>Impr.</th><th>CTR</th><th>Pos.</th></tr></thead><tbody>
+    <?php foreach ($pp as $r): ?><tr><td><?= $dim === 'pagine' ? '<a href="' . h($r['chiave']) . '" target="_blank" rel="noopener">' . h(str_replace(SITO_URL, '', $r['chiave'])) . '</a>' : h($r['chiave']) ?></td><td><?= (int)$r['clic'] ?><?= $dl($r['clic'], $r['clic_prima']) ?></td><td><?= (int)$r['clic_prima'] ?></td><td><?= (int)$r['impressioni'] ?></td><td><?= h((string)$r['ctr']) ?>%</td><td><?= h((string)$r['posizione']) ?></td></tr><?php endforeach; ?>
+    <?php if (!$pp): ?><tr><td colspan="6">Nessun dato.</td></tr><?php endif; ?>
+    </tbody></table></div>
   </div>
   <?php endforeach; ?>
+</div>
+<?php endif; ?>
+<?php if ($sa): $sm = seo_gsc_storico_mesi(); ?>
+<div class="seo-card" style="margin-top:1rem" id="storico">
+  <h3>Storico salvato nel sito</h3>
+  <p class="seo-nota">Ogni giorno il sito salva i clic e le impressioni di Search Console. Google tiene solo gli ultimi 16 mesi: qui restano anche quelli prima.</p>
+  <?php if (!$sm): ?><p class="hint">Ancora vuoto: si riempie dal giro di ogni giorno.</p><?php else: ?>
+  <div style="overflow-x:auto"><table class="seo-tab"><thead><tr><th>Mese</th><th>Clic</th><th>Impressioni</th><th>Giorni salvati</th></tr></thead><tbody>
+  <?php foreach ($sm as $m): ?><tr><td><?= h($m['mese']) ?></td><td><?= (int)$m['clic'] ?></td><td><?= (int)$m['impressioni'] ?></td><td><?= (int)$m['giorni'] ?></td></tr><?php endforeach; ?>
+  </tbody></table></div><?php endif; ?>
+  <form method="post" style="margin-top:.8rem"><?= csrf_field() ?><input type="hidden" name="azione" value="gsc_storico"><button class="btn btn-secondary btn-sm" type="submit">Aggiorna lo storico adesso</button></form>
 </div>
 <?php endif; ?>
 
