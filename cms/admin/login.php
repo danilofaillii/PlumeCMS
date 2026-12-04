@@ -50,8 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Accesso al pannello</title>
-  <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>">
+<?php require_once dirname(__DIR__) . '/includes/marchio.php'; /* 2.70.0: il white label */ ?>
+  <title><?= marchio_attivo() ? 'Accesso a ' . htmlspecialchars(marchio_nome()) : 'Accesso al pannello' ?></title>
+  <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>"><?= marchio_stile() . "\n" /* 2.70.0: l'a capo che PHP mangia */ ?>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem; padding: 1.5rem 1rem; }
@@ -74,7 +75,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </style>
 </head>
 <body>
+<?php if (marchio_attivo()): $_mcLogo = marchio_logo_url(); /* 2.70.0: il logo o il nome del prodotto dell'agenzia */ ?>
+<div class="marchio" id="marchio-accesso"><?= $_mcLogo !== '' ? '<img src="' . htmlspecialchars($_mcLogo) . '" alt="' . htmlspecialchars(marchio_nome()) . '">' : htmlspecialchars(marchio_nome()) ?></div>
+<?php else: ?>
 <div class="marchio" aria-hidden="true"><strong>plume</strong>CMS</div>
+<?php endif; ?>
 <div class="box">
   <h1><?= htmlspecialchars((string)cms_impostazione('sito_nome', CMS_NOME)) ?></h1>
   <p><?= $passo2 ? 'Secondo passo: il codice della tua app di autenticazione.' : 'Pannello di amministrazione' ?></p>

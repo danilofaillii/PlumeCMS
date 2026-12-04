@@ -1234,6 +1234,20 @@ installa solo pacchetti firmati.
    (`prove/attacchi-hubble-267.js`, solo sulla console: account `@hubble-attacco83.it`). La schermata 43-tema del manuale d'uso la fa
    `SOLO_TEMA=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>`.
 
+## prova-white-label-270.js (2.70.0, Il tuo marchio)
+
+1. Un sito installato da `prova-install.js` (amministratore `prova`) e `smtp-finto.py` acceso sulla porta data con la posta del sito
+   puntata lì (`posta_smtp`), come per le altre prove delle email.
+2. `node prove/prova-white-label-270.js <base> <cartella CMS> <porta smtp> [cartella foto]`: la licenza si finge con
+   `prove/marchio-cli.php <cartella> licenza attiva|tolleranza|scaduta|nessuna|via [blocchi]`, che scrive una licenza firmata
+   con la chiave di prova di `prove/licenza-prova.php` (mai nel prodotto). Senza blocco: pagina visibile, valori salvati, HTML delle pagine identico prima
+   e dopo; con il blocco: nome, logo ridisegnato, colore misurato nei quattro aspetti, Informazioni, accesso, frase del sito, tre email,
+   390 e 768 px; tolleranza, scaduta (torna plumeCMS con i valori tenuti), Togli il marchio. Atteso 56 su 56. Alla fine toglie licenza e
+   marchio.
+3. `CATTURA=<cartella>` scrive solo le pagine normalizzate: con il codice della versione prima sullo stesso sito si confrontano con
+   `diff -r` (differenza attesa: la voce del menu "Il tuo marchio").
+4. Gli attacchi sono il gruppo 86 di `tools/sicurezza-prova.js` (`prove/attacchi-white-label-270.js`, serve `CMS_DIR`).
+
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 
 1. Gli zip: `python3 tools/cms-pacchetto.py --aggiornamento` (scrive anche i due zip della console in `releases/hubble/`).
@@ -1352,28 +1366,29 @@ Dalla 2.69.0 newsletter e CRM hanno i limiti del piano gratuito (`cms/includes/l
 - niente area `/crm/`;
 - niente preventivi online, "Sul sito adesso" o casella collegata.
 
-Molte prove vecchie usano queste funzioni, quindi si lanciano con il motore finto "tutto sbloccato". Per esempio:
+Molte prove vecchie usano queste funzioni, quindi si lanciano con la licenza di prova "tutto". Per esempio:
 - `prova-importa.js` esporta 20.000 righe;
 - `prova-automazioni.js` attiva più flussi;
 - le prove del CRM 250-256 usano preventivi, casella e area.
 
-Il motore finto è `prove/licenze-finte.php`, una copia minima delle quattro funzioni del motore 2.68.0. Va **solo** nei siti di
-prova, mai nel prodotto. Su un sito appena installato:
+Dalla 2.70.0 non c'è più un motore finto: le prove usano il motore vero (`includes/licenze.php`) con licenze firmate da una chiave
+di prova (`prove/licenza-prova.php`, solo prove, mai nel prodotto: la coppia sta in una cartella temporanea fuori dal sito, la pubblica
+va in `includes/licenze-pubblica.txt` del sito di prova con la sua impronta aggiornata). Su un sito appena installato:
 
 ```
-php prove/limiti-cli.php <cartella CMS> motore <cartella CMS>/../licenze.json
+php prove/limiti-cli.php <cartella CMS> motore
 php prove/limiti-cli.php <cartella CMS> licenza '{"blocchi":["tutto"],"stato":"attiva"}'
 ```
 
-Il primo comando aggiunge in fondo al `config.local.php` `LICENZE_FINTE_FILE` e il `require_once` del motore finto; il secondo scrive
-il file. `licenza gratis` cancella il file e torna il piano gratuito. `{"stato":"scaduta"}` imita la licenza scaduta oltre la
-tolleranza. Senza il motore finto le prove vecchie di newsletter e CRM falliscono dove toccano un blocco: è voluto.
-`tools/sicurezza-prova.js` va lanciato su un sito con il motore finto "tutto". Il gruppo 85 cambia il file da solo e alla fine lo
+Il primo comando mette la chiave pubblica di prova; il secondo scrive nel database una licenza firmata per il dominio del sito.
+`licenza gratis` la toglie e torna il piano gratuito; `"stato":"tolleranza"` la fa scadere da 3 giorni, `"scaduta"` da 30 (oltre la
+tolleranza). Senza licenza le prove vecchie di newsletter e CRM falliscono dove toccano un blocco: è voluto.
+`tools/sicurezza-prova.js` va lanciato su un sito con la licenza "tutto". Il gruppo 85 cambia la licenza da solo e alla fine lo
 lascia gratis.
 
 ## prova-limiti-269.js (i limiti del piano gratuito, 2.69.0)
 
-1. Un sito appena installato (`prova-install.js`, amministratore `prova`). La prova aggiunge da sola il motore finto (file
+1. Un sito appena installato (`prova-install.js`, amministratore `prova`). La prova mette da sola la chiave di prova e scrive le licenze firmate (file
    `licenze-prova-269.json` accanto alla cartella del CMS), accende il CRM e crea contatti seminati, automazioni "Limiti 269",
    utenti `comm269a` e `comm269b`: è un sito da buttare.
 2. `node prove/prova-limiti-269.js <base> <cartella CMS> [cartella foto]`.

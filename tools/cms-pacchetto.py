@@ -152,12 +152,38 @@ IMPRONTE_FUORI = ('README.md', 'INSTALLA.md')
 
 # 2.68.0: i file delle licenze, in un punto solo (decisione di Danilo: "gli aggiornamenti ufficiali riportano allo stato originale i
 # file delle licenze"). Il pacchetto di aggiornamento li mette nella voce "sempre_riscrivi" del manifest e il motore (dalla 2.68.0) li
-# riscrive anche se sul disco sono uguali; includes/impronte.json li elenca nella chiave "licenze", e il sito, se il controllo dei
+# rimette com'erano se non sono identici; includes/impronte.json li elenca nella chiave "licenze", e il sito, se il controllo dei
 # file li trova cambiati o mancanti, lo dice al sito ufficiale (licenza_codice_modificato, includes/licenze.php). Chi aggiunge un
 # file che controlla le licenze (i limiti di newsletter e CRM) lo scrive qui, percorso relativo alla cartella cms/.
 LICENZE_FILE = [
     'includes/licenze.php',
     'includes/licenze-pubblica.txt',
+    'admin/licenze.php',
+    'api/licenze.php',
+    # 2.69.0: i limiti del piano gratuito e chi li controlla
+    'includes/limiti.php',
+    'includes/form.php',
+    'includes/newsletter.php',
+    'includes/newsletter-campagne.php',
+    'includes/newsletter-contatti.php',
+    'includes/newsletter-flussi.php',
+    'includes/newsletter-importa.php',
+    'admin/index.php',
+    'admin/newsletter.php',
+    'admin/newsletter-campagna.php',
+    'admin/newsletter-contatti.php',
+    'admin/newsletter-contatto.php',
+    'admin/newsletter-flussi.php',
+    'admin/newsletter-importa.php',
+    'admin/utenti.php',
+    'addon/crm/includes/crm.php',
+    'addon/crm/includes/agganci.php',
+    'addon/crm/includes/sito.php',
+    'addon/crm/includes/admin-impostazioni.php',
+    'addon/crm/includes/admin-preventivi.php',
+    # 2.70.0: il white label
+    'includes/marchio.php',
+    'admin/marchio.php',
 ]
 
 

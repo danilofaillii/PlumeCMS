@@ -245,6 +245,8 @@ require_once __DIR__ . '/includes/admin-header.php';
       <label for="firma_url">Indirizzo del link</label>
       <input type="url" id="firma_url" name="firma_url" value="<?= h($firma['url']) ?>" placeholder="<?= h(FIRMA_URL) ?>">
       <small style="display:block;color:var(--text-muted);font-size:.8rem;margin-top:.3rem">Vuoto: la frase esce senza link. Di partenza: il sito ufficiale di plumeCMS.</small>
+<?php if (function_exists('marchio_attivo') && marchio_attivo()): /* 2.70.0: con il marchio vale la frase dell'agenzia */ ?>      <p class="hint" id="firma-marchio">Adesso vale la frase di <a href="marchio.php">Il tuo marchio</a>: questa torna quando il marchio non si applica.</p>
+<?php endif; ?>
     </div>
     <button type="submit" class="btn btn-primary" id="firma-salva">Salva la frase</button>
   </form>

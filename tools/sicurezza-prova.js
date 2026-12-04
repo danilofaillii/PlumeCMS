@@ -4260,11 +4260,18 @@ echo json_encode($o);
   // === 85. (2.69.0) I limiti del piano gratuito (includes/limiti.php): corse al confine dei 1.000 (conferme, form, contatti dal
   //          pannello in parallelo), la coda con più giri insieme, disiscritti e lista nera fuori dalla coda; richieste a mano per
   //          contatti, Commerciali, test A/B, preventivi, casella, "Sul sito adesso"; automazioni attivate in parallelo; /crm/ senza
-  //          «Squadra commerciale»; licenze finte. Aggiunge al config del sito il motore finto prove/licenze-finte.php (solo prove).
+  //          «Squadra commerciale»; licenze vere firmate con la chiave di prova (prove/licenza-prova.php, solo prove).
   //          Le prove stanno in prove/attacchi-limiti-269.js. Serve CMS_DIR e il CRM.
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'limiti.php')) && fs.existsSync(path.join(DIR, 'addon', 'crm', 'modulo.php')) && !fs.existsSync(path.join(DIR, 'addon', 'hubble')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-limiti-269.js')))
     await require('../prove/attacchi-limiti-269.js')({ browser, BASE, ADMIN, DIR, ok, admin, tokenDi, post });
   else console.log('--  2.69.0, i limiti del piano gratuito: saltato (serve CMS_DIR con la 2.69.0 e il CRM, non sulla console)');
+  // === 86. (2.70.0) Il white label (Impostazioni > Il tuo marchio): redattore, senza accesso, senza gettone, gettone sbagliato, altra
+  //          origine; logo con codice PHP, travestito, poliglotta, SVG con script, eventi, foreignObject, XXE, oltre 1 MB; nomi con HTML,
+  //          virgolette, 4 byte e a capo; colori assurdi; indirizzi javascript: e data:; email con intestazioni; logo con un percorso
+  //          nel database; il blocco "tutto" e la licenza assente non sbloccano. Le prove stanno in prove/attacchi-white-label-270.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'marchio.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-white-label-270.js')))
+    await require('../prove/attacchi-white-label-270.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  2.70.0, il white label: saltato (serve CMS_DIR con la 2.70.0)');
 
 
   // === pulizia: elimina il redattore di prova

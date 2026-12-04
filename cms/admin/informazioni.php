@@ -8,6 +8,8 @@ require_once __DIR__ . '/includes/admin-functions.php';
 require_admin(); // sicurezza (ruoli): solo amministratore
 require_once dirname(__DIR__) . '/includes/sito.php';
 require_once dirname(__DIR__) . '/includes/contenuti.php';
+require_once dirname(__DIR__) . '/includes/marchio.php';
+$assistenza = marchio_assistenza(); // 2.70.0: con il marchio attivo l'assistenza dell'agenzia al posto di manuali, licenza e novità
 
 $adminTitle = 'Informazioni';
 $ok = fn(bool $b) => $b ? '<span class="badge badge-published">ok</span>' : '<span class="badge badge-draft">no</span>';
@@ -56,11 +58,16 @@ require_once __DIR__ . '/includes/admin-header.php';
 <style>.info-griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}.info-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem}.info-card h2{font-size:1rem;margin:0 0 .6rem}.info-card table{width:100%;font-size:.88rem;border-collapse:collapse}.info-card td{padding:.3rem .2rem;border-bottom:1px solid var(--border);vertical-align:top}.info-card td:last-child{text-align:right;white-space:nowrap}.info-card h3{font-size:.95rem;margin:.9rem 0 .3rem}.info-card ul{margin:0 0 .4rem 1.1rem;font-size:.9rem}.info-card p{font-size:.9rem;margin:.3rem 0}.info-ver{font-size:2rem;font-weight:700}</style>
 <div class="info-griglia">
   <div class="info-card">
-    <h2><?= h(CMS_NOME) ?></h2>
+    <h2><?= h(marchio_nome()) ?></h2>
     <div class="info-ver"><?= h(cms_versione()) ?></div>
     <p>Installato in <code><?= h(cms_radice()) ?></code><?= cms_base() !== '' ? ', sottocartella <code>' . h(cms_base()) . '</code>' : ', nella radice del dominio' ?>.<br>Sito: <code><?= h(cms_url_sito()) ?></code>. Prefisso delle tabelle: <code><?= h(DB_PREFIX) ?></code>.</p>
+<?php if ($assistenza): ?>
+    <p>Pacchetti di aggiornamento: voce <a href="aggiornamenti.php">Aggiornamenti</a>.</p>
+    <div id="info-assistenza"><h3>Assistenza</h3><p><?= h($assistenza['nome']) ?><?php if ($assistenza['email'] !== ''): ?><br>Email: <a href="mailto:<?= h($assistenza['email']) ?>"><?= h($assistenza['email']) ?></a><?php endif; ?><?php if ($assistenza['url'] !== ''): ?><br>Sito: <a href="<?= h($assistenza['url']) ?>" target="_blank" rel="noopener"><?= h($assistenza['url']) ?></a><?php endif; ?><?php if ($assistenza['email'] === '' && $assistenza['url'] === ''): ?><br>I contatti si scrivono in Impostazioni &gt; <a href="marchio.php">Il tuo marchio</a>.<?php endif; ?></p></div>
+<?php else: ?>
     <p>Pacchetti di aggiornamento: voce <a href="aggiornamenti.php">Aggiornamenti</a>. Manuali: <code>docs/manuale-uso.md</code>, <code>docs/manuale-temi.md</code>.</p>
     <p>Gratuito, con i blocchi in più sbloccati da una licenza (<a href="licenze.php">Impostazioni &gt; Licenze</a>). Il testo della licenza d'uso è nel file <code>LICENSE</code>; le versioni fino alla 2.67.0 erano con la GNU GPL 3.</p>
+<?php endif; ?>
     <h3>Moduli attivi</h3>
     <?php if (!cms_moduli()): ?><p style="color:var(--text-muted)">Nessun modulo: il CMS gira con il solo nucleo.</p><?php else: ?>
     <table><?php foreach (cms_moduli() as $nome => $m): ?><tr><td><b><?= h($m['etichetta'] ?? $nome) ?></b> <span style="color:var(--text-muted)">(<?= h($nome) ?>)</span><br><small><?= h($m['descrizione'] ?? '') ?></small></td><td><?= h($m['versione'] ?? '') ?></td></tr><?php endforeach; ?></table>
@@ -85,9 +92,11 @@ require_once __DIR__ . '/includes/admin-header.php';
     <h2>Widget dell'editor (<?= array_sum(array_map('count', $widget)) ?>)</h2>
     <?php foreach ($widget as $gruppo => $voci): ?><h3><?= h($gruppo) ?> (<?= count($voci) ?>)</h3><p style="color:var(--text-muted)"><?= h(implode(', ', $voci)) ?></p><?php endforeach; ?>
   </div>
+<?php if (!$assistenza): /* 2.70.0: le novità parlano del prodotto originale: con il marchio non si mostrano */ ?>
   <div class="info-card" style="grid-column:1/-1">
     <h2>Novità per versione</h2>
     <?= $changelog !== '' ? $changelog : '<p style="color:var(--text-muted)">Manca CHANGELOG.md.</p>' ?>
   </div>
+<?php endif; ?>
 </div>
 <?php require_once __DIR__ . '/includes/admin-footer.php'; ?>

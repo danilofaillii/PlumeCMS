@@ -23,8 +23,8 @@ Una parola sui nomi. **Il pannello** è la parte riservata, dove lavori tu. **Il
 **Pubblicare** vuol dire rendere visibile sul sito quello che hai preparato nel pannello.
 
 Il manuale ha due parti. La **prima** (capitoli 1-30) è il CMS di sempre: c'è su ogni sito. La **seconda**
-(capitoli 31-44; il 42 non c'è più) racconta gli **addon**, le funzioni in più che accendi solo se ti servono: prenotazioni, eventi,
-recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, il CRM. Tutte e due stanno nello stesso PDF,
+(capitoli 31-45; il 42 non c'è più) racconta gli **addon**, le funzioni in più che accendi solo se ti servono: prenotazioni, eventi,
+recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, il CRM, e il marchio per le agenzie (capitolo 45, con la licenza). Tutte e due stanno nello stesso PDF,
 `manuale-uso.pdf`.
 
 Questo manuale racconta come si usa plumeCMS. Per costruire un tema c'è il manuale dei temi. Per installarlo c'è il file
@@ -1573,6 +1573,7 @@ Per costruirne uno tuo c'è il **Manuale dei temi**.
 
 Sotto il footer, in piccolo, ogni pagina ha una riga: **Un nuovo sito plumeCMS**, con il link al sito ufficiale. La
 cambi o la spegni da **Impostazioni > Sito**, riquadro **La frase in fondo al sito**.
+Con il marchio dell'agenzia attivo (capitolo 45) vale invece la frase scritta in **Impostazioni > Il tuo marchio**.
 
 ![La frase in fondo al sito](immagini/manuale-uso/15-frase.jpg)
 
@@ -5030,6 +5031,7 @@ gli serve, e il pannello resta semplice.
 | 41 | AI collegate | chi usa un'AI e vuole che legga il sito, faccia l'audit SEO e prepari bozze |
 | 43 | Hubble, la console dei siti | chi segue più siti: si usa su hubble.plumecms.it, non si accende sul proprio sito |
 | 44 | CRM | chi segue clienti e trattative, da solo o con dei commerciali, insieme alla newsletter |
+| 45 | Il tuo marchio | agenzie che danno il sito ai clienti con il proprio nome: non è un addon, serve il blocco White label della licenza |
 
 Il capitolo 42 (CRM Ads Evolution) è stato tolto con la 2.49.0: il numero resta vuoto, così i rimandi agli altri capitoli non cambiano.
 
@@ -8464,6 +8466,78 @@ spegne e toglie i suoi dati; i form ora possono finire in questo CRM.
 
 ---
 
+## 45. Il tuo marchio
+
+**A cosa serve.** Se sei un'agenzia e dai il sito ai tuoi clienti, puoi farlo arrivare con **il tuo nome**: il pannello, la
+pagina di accesso, le email del pannello e la frase in fondo al sito portano il nome del prodotto che scegli tu, il tuo logo e il
+tuo colore, e chi ha bisogno di aiuto trova i tuoi recapiti. È il **white label**.
+
+**Serve il blocco White label della licenza.** La pagina **Impostazioni > Il tuo marchio** la vedi sempre (se sei
+amministratore): puoi scrivere tutto e guardare l'anteprima. Finché il blocco non è attivo, però, il pannello resta plumeCMS: in cima
+alla pagina leggi **Si applica con lo sblocco White label** e il pulsante **Sblocca** porta alla pagina della licenza. Quando lo
+sblocchi, quello che hai salvato si applica subito, senza rifare niente.
+
+### Esempio: l'agenzia Faro mette il suo nome
+
+L'agenzia Faro fa siti per i negozi della sua città e vuole che i clienti vedano "Studio Faro".
+
+1. Apri **Impostazioni > Il tuo marchio**.
+2. In **Nome del prodotto** scrivi `Studio Faro` (fino a 40 caratteri). Senza questo nome il marchio non si applica.
+3. In **Nome dell'agenzia** scrivi `Agenzia Faro`: si legge nell'assistenza e in fondo alle email.
+4. In **Logo** scegli il file del logo: PNG, JPG, WebP o SVG, al massimo 1 MB. Va bene largo e basso, con lo sfondo trasparente: nel
+   pannello sta alto 40 pixel.
+5. In **Colore principale del pannello** scegli il colore (o scrivilo, per esempio `#0f766e`). Il pannello lo schiarisce o lo scurisce
+   da solo quanto serve perché i testi si leggano in tutti e quattro gli aspetti: l'**Anteprima nei quattro aspetti** accanto mostra
+   come viene.
+6. In **L'assistenza** scrivi il sito e l'email dove i tuoi clienti chiedono aiuto.
+7. In **La frase in fondo al sito** scegli se mostrarla, con quale testo (per esempio `Sito realizzato da Agenzia Faro`) e verso quale
+   indirizzo. Togli la spunta per non mostrare nessuna frase.
+8. Premi **Salva**. In cima leggi **Il marchio è attivo** (oppure, senza il blocco, **Salvato. I valori si applicano quando sblocchi
+   il White label.**).
+
+![Impostazioni > Il tuo marchio con il marchio attivo: logo e versione in alto a sinistra, i campi e l'anteprima nei quattro aspetti](immagini/manuale-uso/45-marchio.jpg)
+
+1. In alto a sinistra il logo (o il nome) e, sotto, la versione installata: serve quando chiami l'assistenza.
+2. Lo stato del marchio: attivo, oppure "Si applica con lo sblocco White label" con **Sblocca**.
+3. I campi del prodotto: nome, agenzia, logo, colore.
+4. L'**Anteprima nei quattro aspetti**: Aria, Bottega, Cosmo e Lavagna, con pulsanti, link e voce del menu nel tuo colore.
+
+Se un campo non va (un colore scritto male, un indirizzo che non comincia con `https://`, un'email sbagliata), resta segnato in
+rosso con il motivo sotto: gli altri campi sono salvati lo stesso.
+
+### Cosa vedono i tuoi clienti
+
+- **Nel pannello**: il tuo logo (o il nome) con la versione in alto a sinistra, il nome nel titolo di ogni pagina, il tuo colore.
+- **Nella pagina di accesso**: "Accesso a Studio Faro" con il tuo logo.
+- **Nella dashboard**: niente più "Visita il sito ufficiale plumeCMS". Quando c'è una versione nuova resta il riquadro **Nuova
+  versione disponibile** con **Installa ora**, senza il nome di plumeCMS.
+- **In Informazioni**: il nome del prodotto e il riquadro **Assistenza** con i tuoi recapiti.
+- **Nelle email del pannello** (password dimenticata, avvisi di sicurezza, aggiornamento automatico, rapporto della settimana): il
+  nome del prodotto come mittente, la risposta che arriva alla tua email dell'assistenza e, in fondo, il nome dell'agenzia con i recapiti.
+- **In fondo al sito**: la tua frase, oppure nessuna.
+
+Gli aggiornamenti non toccano il marchio: resta com'è a ogni versione nuova.
+
+### Togliere il marchio, o se la licenza scade
+
+- **Togli il marchio** (riquadro in fondo alla pagina) cancella nome, logo, colore, assistenza e frase: il pannello torna come di partenza.
+- Se la licenza scade (dopo i giorni di tolleranza) o il blocco White label viene tolto, il pannello torna plumeCMS **ma i valori
+  restano salvati**: quando la rinnovi, il marchio torna da solo. La frase in fondo al sito può restare quella vecchia per qualche ora,
+  finché le pagine pronte del sito si rinnovano (capitolo 23).
+- **Attenzione**: un amministratore vede questa pagina e può cambiare il marchio. Se il tuo cliente non deve toccarlo, dagli un accesso
+  da **Redattore** (capitolo 24).
+
+### Checklist
+
+- [ ] Il nome del prodotto è scritto e in cima alla pagina leggo **Il marchio è attivo**.
+- [ ] Il logo si legge sulla barra del pannello e nella pagina di accesso (l'ho guardata da un'altra finestra in incognito).
+- [ ] Ho guardato l'anteprima nei quattro aspetti e mi va bene il colore.
+- [ ] Ho chiesto una password nuova da **Password dimenticata** e l'email porta il mio nome e i miei recapiti.
+- [ ] La frase in fondo al sito è la mia, o non c'è.
+- [ ] Il mio cliente entra come Redattore, se non deve toccare il marchio.
+
+---
+
 ## Problemi frequenti degli addon
 
 | Problema | Cosa fare |
@@ -8485,6 +8559,7 @@ spegne e toglie i suoi dati; i form ora possono finire in questo CRM.
 | Nella console Hubble un tecnico ha perso il telefono e i codici di recupero | Nel pannello, **Hubble**, **Azzera il secondo fattore** sulla sua riga: gli arriva un link da confermare (capitolo 43) |
 | Il rapporto del mese dice "Disponibilità: non misurata" | Per quel mese la console non aveva ancora i controlli online (si contano dalla 2.44.0), oppure il cron di ogni 5 minuti non gira (capitolo 43) |
 | Ho chiesto all'AI di pubblicare ma la pagina è ancora in bozza | È la regola: l'AI scrive solo bozze. Apri la bozza e premi **Pubblica** tu (capitolo 41) |
+| Ho salvato Il tuo marchio ma il pannello è ancora plumeCMS | Manca il blocco White label della licenza, oppure il nome del prodotto è vuoto: guarda lo stato in cima alla pagina (capitolo 45) |
 
 ---
 

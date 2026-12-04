@@ -293,7 +293,8 @@ def funzionalita():
           '<li>Stile del sito: colori, caratteri, logo e pulsanti in un posto solo. Cambi il colore principale e cambia ovunque.</li>'
           '<li>Header, footer e menu li costruisci con lo stesso editor delle pagine.</li>'
           '<li>Dieci temi per chi insegna, dalla lavagna di Aula ai foglietti di Bacheca, e un sito per i corsi già pronto all\'installazione.</li>'
-          '<li>Vuoi un tema tutto tuo? C\'è il manuale dei temi, con un tema d\'esempio da cui partire.</li></ul>']),
+          '<li>Vuoi un tema tutto tuo? C\'è il manuale dei temi, con un tema d\'esempio da cui partire.</li>'
+          '<li>Sei un\'agenzia? Con Il tuo marchio il pannello, la pagina di accesso e le email portano il nome, il logo e il colore che scegli tu, con i tuoi recapiti per l\'assistenza.</li></ul>']),
         ('newsletter', 'campagne.webp', 'Newsletter: contatti, campagne e report, a casa tua',
          ['I contatti stanno nel tuo database, non in quello di qualcun altro. Ognuno ha la sua scheda, con la storia di quello che ha ricevuto, aperto e cliccato.',
           '<ul><li>Importi i contatti da un file in quattro passi, li dividi in liste e in segmenti con i filtri che vuoi.</li>'
@@ -980,6 +981,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.70.0', 'Il tuo marchio', ['Per le agenzie: il pannello, la pagina di accesso, le email del pannello e la frase in fondo al sito con il nome, il logo e il colore che scegli tu, i colori che si leggono in tutti gli aspetti e i tuoi recapiti per l\'assistenza.']),
     ('2.69.0', 'Newsletter e CRM: gratis, poi a blocchi', ['Gratis fino a 1.000 contatti, con un\'automazione attiva e un commerciale; quando il sito cresce sblocchi solo i pezzi che ti servono, e chi si iscrive non vede mai un errore.']),
     ('2.68.0', 'Licenze per i blocchi in più', ['plumeCMS resta gratis; i blocchi in più si sbloccano con una licenza per sito, al mese o all\'anno, comprata online con la carta. La licenza arriva da sola al sito, si rinnova da sola e si controlla in Impostazioni, Licenze.']),
     ('2.67.0', 'Hubble con i tuoi colori', ['Nella console scegli il tema fra quelli di plumeCMS, con l\'anteprima di ognuno: lo vedono anche i tuoi clienti, i semafori restano rosso, giallo e verde e i colori che si leggono poco si correggono da soli.']),

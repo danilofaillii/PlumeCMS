@@ -1,5 +1,5 @@
 // Gruppo 85 di tools/sicurezza-prova.js (2.69.0): i limiti del piano gratuito (includes/limiti.php). Ogni OK è un attacco respinto.
-// Serve il motore delle licenze finto (prove/licenze-finte.php, mai nel prodotto): lo aggiunge al config.local.php prove/limiti-cli.php.
+// Usa licenze vere firmate con la chiave di prova (prove/licenza-prova.php, mai nel prodotto) tramite prove/limiti-cli.php.
 //  - corse al confine dei 1.000: 20 conferme dell'email in parallelo (HTTP, senza sessione), 25 iscrizioni da form in parallelo (processi
 //    PHP separati), 20 contatti creati in parallelo come dal pannello: entra sempre e solo chi ci sta, mai 1.001;
 //  - la coda con 3 posti e 4 giri in parallelo: entrano 3, gli altri restano in coda; chi si disiscrive o va in lista nera esce dalla coda;

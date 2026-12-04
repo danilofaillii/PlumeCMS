@@ -1,6 +1,6 @@
 // La 2.69.0 provata nel browser: i limiti del piano gratuito di newsletter e CRM e il riquadro "Sblocca" (includes/limiti.php).
-// Tre giri sullo stesso sito, con il motore delle licenze finto (prove/licenze-finte.php: la copia minima del motore 2.68.0, mai nel
-// prodotto) che prove/limiti-cli.php aggiunge al config.local.php:
+// Tre giri sullo stesso sito, con il motore delle licenze vero e licenze firmate da una chiave di prova (prove/licenza-prova.php, mai
+// nel prodotto), scritte da prove/limiti-cli.php:
 //   A. gratis: 1.000 contatti, poi niente di nuovo da pannello, importazione e form; il visitatore non vede errori e la sua iscrizione
 //      va in coda; avvisi in dashboard e Contatti con "Sblocca"; un'automazione attiva; niente A/B; un commerciale; /crm/ con la pagina
 //      gentile; Vendite in anteprima spenta; il riquadro nei quattro aspetti e a 390 px.
@@ -65,7 +65,7 @@ async function prova(br) {
   const lista = L('lista', 'Limiti 269');
   L('sql', `UPDATE {p}moduli SET lista_id = ${lista}, lista_conferma = 0 WHERE id = 1`);
   const base = L('conta').contati;
-  ok('preparazione: motore finto caricato, piano gratuito, limite 1.000', L('conta').max === 1000 && fs.existsSync(path.join(CMS, 'includes', 'config.local.php')), L('conta'));
+  ok('preparazione: chiave di prova messa, piano gratuito, limite 1.000', L('conta').max === 1000 && fs.existsSync(path.join(CMS, 'includes', 'config.local.php')), L('conta'));
 
   const p = await C.pagina(br, err);
   await C.entra(p, B);

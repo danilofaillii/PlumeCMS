@@ -417,20 +417,23 @@ function agg_auto_email(array $v): void {
         if ($a === '' || !filter_var($a, FILTER_VALIDATE_EMAIL)) return;
         $sito = (string)cms_impostazione('sito_nome', '') ?: (string)parse_url(cms_url_sito(), PHP_URL_HOST);
         $quando = date('d/m/Y \a\l\l\e H:i', (int)$v['quando']);
+        // 2.70.0: con il White label il nome del prodotto dell'agenzia, il mittente e il piede con l'assistenza (includes/marchio.php).
+        if (!function_exists('marchio_nome') && is_file(__DIR__ . '/marchio.php')) require_once __DIR__ . '/marchio.php';
+        $prodotto = function_exists('marchio_nome') ? marchio_nome() : CMS_NOME;
         if ($v['esito'] === 'ok') {
-            $oggetto = '[' . $sito . '] Aggiornato a ' . CMS_NOME . ' ' . $v['a'];
-            $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' si è aggiornato da solo alla versione ' . $v['a'] . ' di ' . CMS_NOME . ' (prima ' . $v['da'] . "), il $quando.\n"
+            $oggetto = '[' . $sito . '] Aggiornato a ' . $prodotto . ' ' . $v['a'];
+            $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' si è aggiornato da solo alla versione ' . $v['a'] . ' di ' . $prodotto . ' (prima ' . $v['da'] . "), il $quando.\n"
                 . ($v['controllo'] !== '' ? ucfirst($v['controllo']) . ".\n" : '')
                 . "\nPrima di aggiornare il pannello ha fatto una copia di sicurezza (snapshot). Se qualcosa non ti torna, in Impostazioni > Aggiornamenti trovi lo snapshot e il pulsante Ripristina.\n"
                 . "\nGli aggiornamenti automatici si spengono in Impostazioni > Aggiornamenti: " . giro_url_pannello() . "aggiornamenti.php#auto\n";
         } else {
             $oggetto = '[' . $sito . '] Aggiornamento automatico non riuscito';
-            $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' ha provato ad aggiornarsi da solo alla versione ' . $v['a'] . ' di ' . CMS_NOME . ", il $quando, ma non ci è riuscito.\n"
+            $testo = "Ciao,\n\nil sito " . cms_url_sito() . ' ha provato ad aggiornarsi da solo alla versione ' . $v['a'] . ' di ' . $prodotto . ", il $quando, ma non ci è riuscito.\n"
                 . 'Motivo: ' . $v['motivo'] . ".\n\n"
                 . (!empty($v['tornato']) ? "Il sito è tornato com'era: resta alla versione " . $v['da'] . ".\n" : "Il ripristino automatico ha avuto problemi: apri Impostazioni > Aggiornamenti e guarda il registro.\n")
                 . "\nNon riprova da solo questa versione. Quando vuoi, in Impostazioni > Aggiornamenti premi Riprova: " . giro_url_pannello() . "aggiornamenti.php#auto\n";
         }
-        if (!posta_invia($a, $oggetto, $testo, '', 'aggiornamento')) error_log('aggiornamento automatico: email non partita: ' . posta_errore());
+        if (!posta_invia($a, $oggetto, $testo . (function_exists('marchio_email_piede') ? marchio_email_piede() : ''), function_exists('marchio_email_intestazioni') ? marchio_email_intestazioni() : '', 'aggiornamento')) error_log('aggiornamento automatico: email non partita: ' . posta_errore());
     } catch (Throwable $e) {
         error_log('aggiornamento automatico, email: ' . $e->getMessage());
     }

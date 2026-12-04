@@ -2,6 +2,38 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.70.0 (4 dicembre 2026) - Il tuo marchio: plumeCMS con il nome dell'agenzia (white label)
+
+- **Impostazioni > Il tuo marchio** (solo amministratore, pagina `admin/marchio.php`): nome del prodotto, nome dell'agenzia, logo, colore
+  principale del pannello, indirizzo e email dell'assistenza, frase in fondo al sito. La pagina si vede sempre, anche senza il blocco
+  **White label** della licenza: i valori si salvano e si vedono nell'anteprima dei quattro aspetti, ma si applicano solo quando il
+  blocco è attivo e il nome del prodotto è scritto. Senza il blocco il pannello resta plumeCMS, identico a prima tranne la voce nuova
+  del menu.
+- Con il marchio attivo: il nome e il logo in alto a sinistra con la versione accanto ("v. 2.70.0", per l'assistenza), il nome nel
+  titolo delle pagine del pannello e nella pagina di accesso (con il logo), il colore negli aspetti Aria, Bottega, Cosmo e Lavagna
+  (pulsanti, link, voce attiva del menu, fuoco), corretto da solo finché testi e pulsanti stanno sopra 4,5 a 1. La dashboard non mostra
+  più "Visita il sito ufficiale plumeCMS": resta solo "Nuova versione disponibile" con Installa ora, senza il nome di plumeCMS.
+  Informazioni mostra il nome del prodotto e il riquadro dell'assistenza dell'agenzia al posto dei manuali, della licenza e delle
+  novità per versione. Aggiornamenti, Sicurezza, Controlla il server, Copia del sito, Cambia database e Addon dicono il nome del prodotto.
+- La frase in fondo al sito ("Un nuovo sito plumeCMS") diventa quella dell'agenzia, oppure sparisce.
+- Le email del CMS (password dimenticata, avvisi di sicurezza, aggiornamento automatico, rapporto SEO della settimana) partono con il
+  nome del prodotto come mittente, rispondono all'email dell'assistenza e finiscono con il nome dell'agenzia e i suoi recapiti.
+- Logo: PNG, JPG o WebP fino a 1 MB, ridisegnato con GD (via il codice nascosto), oppure SVG ripulito (via script, eventi, link
+  esterni); salvato in `uploads/marchio/` con un nome a caso. Il marchio sta nelle impostazioni e in `uploads/`: gli aggiornamenti
+  non lo toccano.
+- Licenza scaduta (oltre la tolleranza) o tolta: il sito torna plumeCMS al primo caricamento e i valori restano salvati per la volta dopo.
+- Il controllo della licenza passa solo da `licenze_ha('white_label')` (motore delle licenze della 2.68.0): senza il motore, niente marchio.
+- Insieme alla 2.68.0 e alla 2.69.0:
+  - i file che controllano le licenze (motore, limiti di newsletter e CRM, white label: 28 file) stanno tutti nell'elenco
+    `LICENZE_FILE`: un aggiornamento ufficiale li rimette com'erano se qualcuno li ha cambiati, e il controllo dei file lo segnala;
+  - un file delle licenze già identico all'originale non si riscrive più (sugli hosting che rifiutano i PHP scritti di fila era
+    solo un rischio);
+  - il white label chiede solo al motore vero: un modulo non può più dare un motore delle licenze suo;
+  - le prove di limiti e white label usano licenze vere firmate da una chiave di prova (`prove/licenza-prova.php`), non più due motori
+    finti che si scontravano con quello vero.
+- Prove: `prove/prova-white-label-270.js` (con licenze vere firmate da una chiave di prova, `prove/licenza-prova.php` e `prove/marchio-cli.php`, solo nelle prove);
+  attacchi: gruppo 86 (`prove/attacchi-white-label-270.js`).
+
 ## 2.69.0 (4 dicembre 2026) - Newsletter e CRM: i limiti del piano gratuito e i blocchi da sbloccare
 
 Si appoggia al motore delle licenze della 2.68.0 (`includes/licenze.php`). Se il motore non c'è, vale il piano gratuito: nessuna
@@ -29,7 +61,7 @@ funzione si sblocca per sbaglio. Tutti i limiti stanno in un file, `includes/lim
 - Un solo disegno per il riquadro e la finestra "Sblocca", nello stile del pannello e nei quattro aspetti. Contiene cosa si sblocca
   e il prezzo solo se il motore lo dà; il pulsante porta a Impostazioni, Licenze.
 - Le corse al confine dei 1.000 (iscrizioni e contatti insieme) le ferma un lucchetto del database: mai un contatto di troppo.
-- Prove: `prove/prova-limiti-269.js` (gratis, sbloccato, scaduta), con il motore finto `prove/licenze-finte.php` (solo prove);
+- Prove: `prove/prova-limiti-269.js` (gratis, sbloccato, scaduta), con licenze vere firmate da una chiave di prova (`prove/licenza-prova.php`, solo prove);
   attacchi: gruppo 85 (`prove/attacchi-limiti-269.js`). Le prove vecchie di newsletter e CRM si lanciano con il motore finto
   "tutto sbloccato" (`prove/LEGGIMI.md`).
 
@@ -48,7 +80,7 @@ funzione si sblocca per sbaglio. Tutti i limiti stanno in un file, `includes/lim
   "Acquista o rinnova" è stato aperto negli ultimi 30 giorni o con "Controlla adesso": dominio, versione, un numero casuale per le
   licenze (diverso da quello del conteggio anonimo) e se i file delle licenze sono stati cambiati. Salva solo licenze firmate bene.
 - **I file delle licenze** (`includes/licenze.php`, `includes/licenze-pubblica.txt`, elenco unico `LICENZE_FILE` in
-  `tools/cms-pacchetto.py`) vanno nella voce nuova `sempre_riscrivi` del pacchetto: il motore li riscrive anche se uguali. Vale dal
+  `tools/cms-pacchetto.py`) vanno nella voce nuova `sempre_riscrivi` del pacchetto: il motore li rimette com'erano ogni volta che non sono identici all'originale. Vale dal
   motore 2.68.0 in poi (la 2.68.0 la applica il motore di prima). Il controllo dei file li segnala come cambiati e il giro lo dice al
   sito ufficiale.
 - **La vendita, solo sul sito ufficiale** (addon `licenze-vendita`, in `sito-plumecms/addon/`, arriva SOLO con il pacchetto del sito

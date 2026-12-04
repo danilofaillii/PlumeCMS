@@ -196,7 +196,7 @@ require_once __DIR__ . '/includes/admin-header.php';
     <?php foreach ($copie as $c): $m = $c['manifest']; ?>
     <tr<?= $c['file'] === $pronta ? ' class="cs-nuova"' : '' ?>>
       <td><strong><?= h(date('d/m/Y H:i', $c['data'])) ?></strong><br><span class="cs-note"><?= h($c['file']) ?>, <?= h(agg_fmt_bytes($c['peso'])) ?></span></td>
-      <td><?php if ($m): ?><?= (int)$m['tabelle'] ?> tabelle, <?= number_format((int)$m['righe'], 0, ',', '.') ?> righe, <?= (int)$m['file'] ?> file<br><span class="cs-note"><?= h(CMS_NOME . ' ' . ($m['cms_versione'] ?? '?')) ?></span><?php else: ?><span class="cs-note">Non si legge: non è una copia valida.</span><?php endif; ?></td>
+      <td><?php if ($m): ?><?= (int)$m['tabelle'] ?> tabelle, <?= number_format((int)$m['righe'], 0, ',', '.') ?> righe, <?= (int)$m['file'] ?> file<br><span class="cs-note"><?= h(marchio_nome() . ' ' . ($m['cms_versione'] ?? '?')) ?></span><?php else: ?><span class="cs-note">Non si legge: non è una copia valida.</span><?php endif; ?></td>
       <td><?php if ($m): ?><?= $c['firmata'] ? '<span class="cs-tag si">questo sito</span>' : '<span class="cs-tag no">altro sito</span>' ?><br><span class="cs-note"><?= h((string)($m['sito'] ?? '')) ?></span><?php endif; ?></td>
       <td>
         <div class="cs-azioni">

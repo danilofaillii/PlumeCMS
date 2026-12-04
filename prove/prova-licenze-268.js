@@ -10,7 +10,7 @@
 //  5. la licenza arriva al sito con "Controlla adesso" (il giro), e incollata a mano dice "è già questa"
 //  6. registro: attiva, ultimo contatto, versione; rinnovo alla scadenza; rifiuto e tentativi; tolleranza; scaduta; regala un mese;
 //     sospendi e riattiva; revoca; cambia carta con il link firmato; annulla il rinnovo; CSV dei pagamenti
-//  7. (con lo zip) i file delle licenze cambiati a mano tornano com'erano con un pacchetto: "File delle licenze riscritto (sempre)"
+//  7. (con lo zip) i file delle licenze cambiati a mano tornano com'erano con un pacchetto: "File delle licenze rimesso com'era"
 const { chromium } = require('playwright');
 const pnConferme = require('./conferme-pannello');
 const { execFileSync } = require('child_process');
@@ -270,7 +270,7 @@ async function entra(br, base) {
     }
     log = (stp && stp.log || []).join('\n');
     ok('pacchetto: applicato', stp && stp.stato === 'applicato', stp && stp.stato);
-    ok('pacchetto: i file delle licenze riscritti (sempre), anche se uguali', /File delle licenze riscritto \(sempre\): new\/includes\/licenze\.php/.test(log) && /File delle licenze riscritto \(sempre\): new\/includes\/licenze-pubblica\.txt/.test(log), log.split('\n').filter(x => /licenze/.test(x)));
+    ok('pacchetto: i file delle licenze cambiati rimessi com\'erano', /File delle licenze rimesso com.era: new\/includes\/licenze\.php/.test(log) && /File delle licenze rimesso com.era: new\/includes\/licenze-pubblica\.txt/.test(log), log.split('\n').filter(x => /licenze/.test(x)));
     ok('pacchetto: licenze.php è di nuovo quello originale', !fs.readFileSync(f, 'utf8').includes('aggirato'));
     const imp2 = cliJ(DC, 'impronte');
     ok('pacchetto: il controllo dei file non trova più niente di cambiato nelle licenze', imp2 && !imp2.cambiati.some(x => /licenze/.test(x)), imp2);

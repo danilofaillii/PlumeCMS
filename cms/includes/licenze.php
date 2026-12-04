@@ -28,7 +28,7 @@
  * Se il sito ufficiale non risponde, la licenza salvata resta valida fino alla scadenza più la tolleranza.
  *
  * I file delle licenze (questo, licenze-pubblica.txt e quelli che tools/cms-pacchetto.py elenca in LICENZE_FILE) li riscrive ogni
- * aggiornamento ufficiale anche se uguali (voce sempre_riscrivi del manifest), e il controllo dei file (includes/impronte.php) li
+ * aggiornamento ufficiale se non sono identici all'originale (voce sempre_riscrivi del manifest), e il controllo dei file (includes/impronte.php) li
  * segnala se cambiano: il giro lo dice al sito ufficiale (licenza_codice_modificato), che lo mostra nel registro.
  *
  * API per chi la usa fuori da questo file (sempre con function_exists('licenze_ha') e la riserva "gratis"):

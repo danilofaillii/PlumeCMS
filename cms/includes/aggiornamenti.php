@@ -291,7 +291,7 @@ function agg_leggi_manifest(string $zipPath): array {
         'editor_ambiti' => ['stile', 'modelli', 'menu'],
         'impostazioni' => [],
         'seo'         => [],
-        'sempre'      => [], // 2.68.0: i file da riscrivere anche se uguali (voce sempre_riscrivi: i file delle licenze)
+        'sempre'      => [], // 2.68.0: i file delle licenze da rimettere com'erano (voce sempre_riscrivi: i file delle licenze)
         'note'        => trim((string)($m['note'] ?? '')),
         'firmato'     => $firma !== '',
         'firma_plume' => $firmaPlume, // 2.43.0: 'valida', 'assente' o 'non_verificabile'
@@ -326,7 +326,7 @@ function agg_leggi_manifest(string $zipPath): array {
         $out['file'][] = ['da' => (string)$f['da'], 'a' => (string)$f['a']];
     }
     // 2.68.0: "sempre_riscrivi" (tools/cms-pacchetto.py, LICENZE_FILE): i file delle licenze si riscrivono a ogni aggiornamento
-    // ufficiale anche se sul disco sono uguali, così un pacchetto riporta sempre allo stato originale il codice che controlla le
+    // ufficiale quando sul disco non sono identici (dalla 2.70.0 un file identico si lascia), così un pacchetto riporta sempre allo stato originale il codice che controlla le
     // licenze. Solo destinazioni che sono anche fra i file del pacchetto. Un motore fino alla 2.67.0 non conosce la voce e la salta
     // (salta i file uguali come sempre): la riscrittura forzata vale dal pacchetto applicato da questo motore in poi.
     $dest = array_column($out['file'], 'a');
@@ -808,8 +808,10 @@ function agg_split_sql(string $sql): array {
  * Restituisce 'scritto', 'uguale' o il motivo dell'errore in parole (con il messaggio di PHP).
  */
 function agg_scrivi_file(string $abs, string $data, bool $sempre = false): string {
-    // 2.68.0: $sempre (i file delle licenze, voce sempre_riscrivi) non salta i file uguali.
-    if (!$sempre && is_file($abs) && filesize($abs) === strlen($data) && hash_file('sha256', $abs) === hash('sha256', $data)) return 'uguale';
+    // 2.68.0: $sempre = un file delle licenze (voce sempre_riscrivi). Dalla 2.70.0 anche lui si salta se e gia identico al byte a
+    // quello del pacchetto (e gia originale): riscriverlo uguale non cambia niente e sugli hosting che rifiutano i PHP scritti di fila
+    // (2.40.2) e solo un rischio. Se e stato cambiato, la differenza lo fa riscrivere come ogni altro file.
+    if (is_file($abs) && filesize($abs) === strlen($data) && hash_file('sha256', $abs) === hash('sha256', $data)) return 'uguale';
     $dir = dirname($abs);
     $pause = defined('CMS_AGG_PAUSE') ? (array)CMS_AGG_PAUSE : [1, 2, 3, 4, 5];
     $motivo = '';
@@ -941,7 +943,7 @@ function agg_applica(string $id): array {
             $esito = agg_scrivi_file($abs, $data, $sempre);
             if ($esito !== 'scritto' && $esito !== 'uguale') throw new RuntimeException('Impossibile scrivere ' . $f['a'] . ': ' . $esito);
             if ($esito === 'uguale') $log[] = 'File uguale, lasciato com\'era: ' . $f['a'];
-            else { agg_opcache_dimentica($abs); $log[] = ($sempre ? 'File delle licenze riscritto (sempre): ' : 'File scritto: ') . $f['a'] . ' (' . agg_fmt_bytes(strlen($data)) . ')'; }
+            else { agg_opcache_dimentica($abs); $log[] = ($sempre ? 'File delle licenze rimesso com\'era: ' : 'File scritto: ') . $f['a'] . ' (' . agg_fmt_bytes(strlen($data)) . ')'; }
             agg_progresso($id, ++$passo, $totale, 'Copio i file: ' . basename($f['a']));
         }
 

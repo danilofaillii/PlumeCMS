@@ -53,7 +53,7 @@ VOCI_NOTE = {'nome', 'descrizione', 'creato', 'applica_dal', 'sql', 'file', 'red
              # 2.43.0: le impronte delle voci e la firma di plumeCMS. Un motore fino alla 2.42.0 le ignora (non sono obbligatorie);
              # le scrive tools/pacchetto.py su ogni pacchetto, e la firma c'è solo con PLUME_FIRMA_CHIAVE nell'ambiente.
              'impronte_voci', 'firma_plume',
-             # 2.68.0: i file delle licenze da riscrivere anche se uguali (tools/cms-pacchetto.py, LICENZE_FILE). Un motore fino alla
+             # 2.68.0: i file delle licenze da rimettere com'erano (tools/cms-pacchetto.py, LICENZE_FILE). Un motore fino alla
              # 2.67.0 la ignora senza danni (scrive quei file come gli altri, se cambiano): conta dal motore 2.68.0 in poi.
              'sempre_riscrivi'}
 AZIONI_NOTE = {'attiva-sito-nuovo', 'sito-pagine-e-stile'}

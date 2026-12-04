@@ -10867,7 +10867,7 @@ http solo con `CMS_AGGIORNAMENTI_HTTP_PROVA`). `licenze_url_acquisto()` (`:263`)
 ### 68.3 I file delle licenze riscritti a ogni aggiornamento
 
 `LICENZE_FILE` in `tools/cms-pacchetto.py:153-160`: `includes/licenze.php` e `includes/licenze-pubblica.txt`. Il pacchetto di
-aggiornamento li mette nella voce nuova `sempre_riscrivi` del manifest (`:263`) e il motore li riscrive anche se uguali
+aggiornamento li mette nella voce nuova `sempre_riscrivi` del manifest (`:263`) e il motore li rimette com'erano ogni volta che non sono identici all'originale (dalla 2.70.0 quelli già identici si lasciano: sugli hosting severi riscriverli è solo un rischio)
 (`includes/aggiornamenti.php:328-335`; `agg_scrivi_file(..., $sempre)` a `:810`; la riga del registro "File delle licenze riscritto
 (sempre)" a `:944`). `includes/impronte.json` li elenca nella chiave `licenze`: `licenze_codice_modificato()` (`:246`) li confronta e
 il sito lo manda al sito ufficiale, che lo scrive nel registro. Il costruttore rifiuta uno zip senza i due file o con l'addon della
@@ -11090,14 +11090,104 @@ CRM:
 
 ### 69.7 Prove
 
-Il motore delle licenze per le prove è `prove/licenze-finte.php`, la copia minima delle quattro funzioni del contratto (mai nel
-prodotto). `prove/limiti-cli.php <cms> motore <file.json>` lo aggiunge al `config.local.php`; `licenza <json>|gratis` cambia lo stato.
+Dalla 2.70.0 le prove usano il motore vero con licenze firmate da una chiave di prova (`prove/licenza-prova.php`, mai nel prodotto:
+`lp_chiave()` mette la pubblica nel sito di prova, `lp_metti()` scrive una licenza firmata per il suo dominio). `prove/limiti-cli.php
+<cms> motore` mette la chiave; `licenza <json>|gratis` cambia lo stato (attiva, tolleranza, scaduta, nessuna). Il motore finto di
+prima (`prove/licenze-finte.php`) è tolto: caricato dal config prima del motore vero dava "Cannot redeclare licenze_ha".
 
 | Prova | Esito |
 |---|---|
 | `prove/prova-limiti-269.js <base> <cms> [foto]` (gratis, tutto sbloccato, scaduta; quattro aspetti; 390 px) | 57 su 57 |
 | attacchi, gruppo 85 (`prove/attacchi-limiti-269.js`) | 27 su 27 |
-| le prove vecchie di newsletter e CRM con il motore finto "tutto" | nel resoconto della consegna |
+| le prove vecchie di newsletter e CRM con la licenza di prova "tutto" | nel resoconto della consegna |
 
 **Non provato**: il motore vero della 2.68.0 (le prove usano la copia finta), la pagina Licenze, un hosting vero, Safari, Firefox,
 un lettore di schermo.
+
+## 70. Il tuo marchio: il white label di plumeCMS (dalla 2.70.0)
+
+Un'agenzia dà plumeCMS ai suoi clienti con il suo nome, il suo logo e il suo colore. Il motore sta in `includes/marchio.php`, la pagina
+in `admin/marchio.php` (Impostazioni > Il tuo marchio, solo amministratore).
+
+### 70.1 Il controllo della licenza
+
+Il marchio si applica solo con il blocco `white_label` della licenza (motore delle licenze della 2.68.0, che qui non si scrive):
+
+- `marchio_sbloccato()` (`includes/marchio.php:46`) carica `includes/licenze.php` se c'è (dalla 2.70.0 niente più
+  `cms_moduli()` come riserva: un modulo non può dare un motore suo), e vale `function_exists('licenze_ha') && licenze_ha('white_label') === true`.
+  Un'eccezione del motore vale "no". Il risultato resta per la richiesta.
+- `marchio_attivo()` (`:127`) = sbloccato **e** nome del prodotto scritto. Tutto il resto chiede solo `marchio_attivo()` (o le funzioni
+  che lo chiamano, che danno `null` o `''` quando è spento).
+- File con il controllo della licenza: solo `includes/marchio.php` (`marchio_sbloccato`) e `admin/marchio.php` (stato della pagina e
+  link "Sblocca", `marchio_sblocca_url()` `:60`: `licenze.php` se esiste). I file che usano il marchio chiamano le funzioni
+  `marchio_*` con `function_exists` dove possono essere caricati da un motore vecchio (`includes/firma.php:44-46`,
+  `includes/giro.php:413-415`, `includes/sicurezza.php:228-231`, `includes/seo-audit.php:280-281`).
+- Licenza scaduta oltre la tolleranza o revocata: `licenze_ha()` dice no, il marchio non si applica alla richiesta dopo e i valori
+  restano nell'impostazione.
+
+### 70.2 I valori
+
+Un'impostazione sola, `marchio` (JSON, `MARCHIO_IMPOSTAZIONE`): `nome`, `agenzia`, `colore`, `assistenza_url`, `assistenza_email`,
+`logo`, `firma_mostra`, `firma_testo`, `firma_url` (`marchio_vuoto()` `:66`). `marchio_valori()` (`:71`) la legge una volta per
+richiesta e scarta un logo che non è `logo-<16 esadecimali>.(png|jpg|webp|svg)` (un percorso scritto a mano nel database non si usa mai).
+
+`marchio_pulisci()` (`:95`) ritorna `[valori, errori per campo]`; un campo sbagliato tiene il valore di prima, gli altri si salvano:
+- testi con `marchio_testo()` (`:82`): niente tag, `<` e `>`, caratteri a 4 byte, a capo e caratteri di controllo; nome 40, agenzia 80,
+  frase 120 caratteri;
+- colore solo `#rgb` o `#rrggbb`;
+- indirizzi: `https://` aggiunto se manca, solo http e https, `FILTER_VALIDATE_URL`, niente virgolette e `< >`;
+- email: `FILTER_VALIDATE_EMAIL`, niente a capo, 120 caratteri.
+
+### 70.3 Il logo
+
+`marchio_logo_salva()` (`:175`): 1 MB al massimo (`MARCHIO_LOGO_MAX`), tipo letto dal contenuto. PNG, JPG e WebP: rifiutati se il
+file contiene `<?php`, `<?=`, `<script`, `<svg`, `<html`; poi ridisegnati con GD (PNG resta PNG, WebP diventa PNG, JPG resta JPG; oltre
+800 px di larghezza si rimpiccioliscono, oltre 4000 px per lato si rifiutano). Senza GD solo SVG. SVG: `sicurezza_svg_pulito()`
+(`includes/sicurezza-html.php`), rifiutato se resta `<script` o codice PHP, o se il pulitore non lo legge (entità esterne).
+`marchio_logo_scrivi()` (`:229`) scrive in `uploads/marchio/` con un nome a caso, temporaneo e rinomina, e cancella il logo di prima.
+
+### 70.4 Il colore
+
+`marchio_colori($esa, $aspetto)` (`:321`) calcola per ogni aspetto (`MARCHIO_ASPETTI` `:29`: fondi, testo e barra di Aria, Bottega,
+Cosmo, Lavagna) le variabili `--coral`, `--coral-hover`, `--coral-light`, `--su-accento`, `--accento-testo`, `--link`, `--fuoco`,
+`--sidebar-attivo`, `--sidebar-su-attivo`, `--logo-accento`. Il pieno dei pulsanti (`marchio_pieno()` `:304`) sceglie testo bianco o
+scuro e si sposta verso il nero o il bianco a passi del 4% finché il testo sta sopra 4,5 a 1 e il colore sopra 3 a 1 sui fondi; i
+link e il testo d'accento (`marchio_per_testo()` `:293`) sopra 4,5 sui fondi; il fondo chiaro (`--coral-light`) si alleggerisce finché il
+testo dell'aspetto ci sta sopra 4,5; la voce attiva del menu si misura sulla barra. `marchio_colori_css()` (`:346`) scrive le regole
+(`:root,[data-pannello="aria"]` per Aria, `[data-pannello="x"]` per gli altri; con un prefisso, per l'anteprima della pagina).
+
+### 70.5 Dove si vede
+
+- `marchio_stile()` (`:361`): il `<style id="marchio-stile">` con i colori e le regole del logo, `''` se il marchio è spento.
+  Chiamato in `admin/includes/admin-header.php:143`, `admin/editor.php:160`, `admin/login.php:55`, `admin/password-dimenticata.php:46`,
+  `admin/password-reimposta.php:41` (con l'a capo che PHP mangerebbe dopo `?>`: senza marchio l'HTML resta identico al byte).
+- `marchio_barra_html()` (`:373`): logo o nome più `#admin-versione` "v. X" in `.admin-logo` (`admin-header.php:151-155`); il titolo
+  delle pagine `admin-header.php:138`. La voce del menu "Il tuo marchio" (`admin-header.php:87`) c'è sempre per l'amministratore.
+- Accesso: titolo "Accesso a NOME" e `#marchio-accesso` con il logo o il nome (`admin/login.php:54`, `:78-81`).
+- Dashboard (`admin/index.php:245`): con il marchio il banner "Visita il sito ufficiale plumeCMS" non c'è; `#db-ufficiale` resta nascosto
+  e si mostra solo con "Nuova versione disponibile v. X" e Installa ora.
+- Informazioni (`admin/informazioni.php:11-12`, `:61`, `:66`, `:95`): nome del prodotto, riquadro `#info-assistenza` (`marchio_assistenza()`
+  `:386`) al posto di manuali e licenza; "Novità per versione" nascosta.
+- `CMS_NOME` sostituito con `marchio_nome()` (`:132`) in Aggiornamenti, Sicurezza, Controlla il server, Copia del sito, Cambia database,
+  Addon. Impostazioni > Sito: suggerimento `#firma-marchio` (`admin/impostazioni.php:248`).
+- Sito: `firma_html()` (`includes/firma.php:44-46`) usa `marchio_firma()` (`:395`): frase e link dell'agenzia, o niente.
+  Le pagine pronte (capitolo 64) si svuotano a ogni salvataggio del pannello; se la licenza scade da sola la frase vecchia può restare
+  nelle pagine pronte fino al loro rinnovo (a mezzanotte, al massimo 6 ore).
+- Email: `marchio_email_intestazioni()` (`:414`) aggiunge `From:` con il nome del prodotto e l'indirizzo del mittente del sito (per la
+  consegna) e `Reply-To:` con l'email dell'assistenza; `marchio_email_piede()` (`:402`) il piede di testo con agenzia e recapiti. Nelle
+  email della password (`admin/password-dimenticata.php:30-32`), degli avvisi di sicurezza (`includes/sicurezza.php:228-231`),
+  dell'aggiornamento automatico (`includes/giro.php:413-429`) e del rapporto SEO (`includes/seo-audit.php:280-281`). Gli avvisi dei
+  form no: hanno il Reply-To del visitatore.
+
+### 70.6 Cosa resta plumeCMS (scelte)
+
+Hubble (sua fase a parte), l'installatore, i testi del motore degli aggiornamenti ("Firma di plumeCMS", `includes/aggiornamenti.php`
+non toccato), `CMS_NOME` negli addon, il suggerimento della frase in Impostazioni > Sito. L'amministratore del cliente vede la pagina
+Il tuo marchio e può cambiare o togliere il marchio: chi deve tenerlo dà al cliente un utente Redattore.
+
+### 70.7 Prove
+
+`prove/prova-white-label-270.js <base> <cartella CMS> <porta smtp> [foto]` (56 controlli: senza blocco HTML identico, con blocco nome,
+logo, colore nei quattro aspetti, email, frase, accesso, telefono, tolleranza, scaduta); `CATTURA=<cartella>` scrive le pagine
+normalizzate per il confronto con un'altra versione. `prove/marchio-cli.php` scrive licenze vere firmate
+con la chiave di prova di `prove/licenza-prova.php` (mai nel prodotto). Attacchi: gruppo 86, `prove/attacchi-white-label-270.js`.

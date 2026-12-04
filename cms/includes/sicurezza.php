@@ -225,7 +225,10 @@ function sicurezza_avvisa(string $oggetto, string $testo): void {
         $a = posta_notifica_email();
         if ($a === '') return;
         $sito = (string)cms_impostazione('sito_nome', CMS_NOME);
-        posta_invia($a, "[$sito] $oggetto", $testo . "\n\nIP: " . sicurezza_ip() . "\nBrowser: " . sicurezza_user_agent() . "\nQuando: " . date('d/m/Y H:i') . "\n\nRegistro: " . cms_url_pannello() . 'sicurezza.php?scheda=registro');
+        if (!function_exists('marchio_email_piede') && is_file(__DIR__ . '/marchio.php')) require_once __DIR__ . '/marchio.php'; // 2.70.0
+        $piede = function_exists('marchio_email_piede') ? marchio_email_piede() : '';
+        posta_invia($a, "[$sito] $oggetto", $testo . "\n\nIP: " . sicurezza_ip() . "\nBrowser: " . sicurezza_user_agent() . "\nQuando: " . date('d/m/Y H:i') . "\n\nRegistro: " . cms_url_pannello() . 'sicurezza.php?scheda=registro' . $piede,
+            function_exists('marchio_email_intestazioni') ? marchio_email_intestazioni() : '');
     } catch (Throwable $e) {
         error_log('sicurezza_avvisa: ' . $e->getMessage());
     }

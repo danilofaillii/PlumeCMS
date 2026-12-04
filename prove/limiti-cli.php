@@ -2,8 +2,8 @@
 /**
  * Aiuti da riga di comando per prova-limiti-269.js e attacchi-limiti-269.js (limiti del piano gratuito, 2.69.0). Mai nel prodotto.
  * uso: php prove/limiti-cli.php <cartella CMS> <comando> [argomenti]
- *   motore <file json>         aggiunge al config.local.php il motore finto (prove/licenze-finte.php) che legge quel file (una volta)
- *   licenza <json>|gratis      scrive il file del motore finto: {"blocchi":[...],"stato":"attiva|scaduta",...}; gratis lo cancella
+ *   motore [ignorato]          mette nel sito la chiave pubblica di prova (prove/licenza-prova.php): le licenze sono vere, firmate
+ *   licenza <json>|gratis      scrive una licenza firmata: {"blocchi":[...],"stato":"attiva|tolleranza|scaduta|nessuna","commerciali_extra":0}
  *   sql "<query>"              righe in JSON ({p} diventa il prefisso delle tabelle)
  *   semina <n> [stato] [prefisso]   n iscritti nuovi in un colpo (stato attivo di partenza); il numero di quelli che contano
  *   conta                      {contati, posti, coda, max}
@@ -22,15 +22,10 @@ $arg = array_slice($argv, 3);
 if ($dir === '' || $cmd === '') { fwrite(STDERR, "uso: limiti-cli.php <cartella CMS> <comando>\n"); exit(2); }
 $cfgLocale = $dir . '/includes/config.local.php';
 
+require_once __DIR__ . '/licenza-prova.php';
 if ($cmd === 'motore') {
-    $json = (string)($arg[0] ?? '');
-    $c = (string)file_get_contents($cfgLocale);
-    if (strpos($c, 'LICENZE_FINTE_FILE') === false) {
-        $c = rtrim($c);
-        if (substr($c, -2) === '?>') $c = rtrim(substr($c, 0, -2));
-        $c .= "\n// Solo per le prove della 2.69.0: il motore delle licenze finto.\ndefine('LICENZE_FINTE_FILE', " . var_export($json, true) . ");\nrequire_once " . var_export(__DIR__ . '/licenze-finte.php', true) . ";\n";
-        file_put_contents($cfgLocale, $c);
-    }
+    // Dalla 2.70.0 niente motore finto: la chiave pubblica di prova nel sito, poi licenze vere firmate (lp_metti).
+    lp_chiave($dir);
     echo json_encode(true), "\n";
     exit;
 }
@@ -48,11 +43,11 @@ newsletter_schema();
 $out = null;
 switch ($cmd) {
     case 'licenza':
-        $f = defined('LICENZE_FINTE_FILE') ? LICENZE_FINTE_FILE : '';
-        if ($f === '') { $out = ['errore' => 'motore finto non caricato']; break; }
-        if (($arg[0] ?? '') === 'gratis') { @unlink($f); $out = 'gratis'; break; }
-        file_put_contents($f, (string)$arg[0]);
-        $out = function_exists('licenze_blocchi') ? licenze_blocchi() : [];
+        if (($arg[0] ?? '') === 'gratis') { lp_metti($dir, [], 'nessuna'); $out = 'gratis'; break; }
+        $d = json_decode((string)$arg[0], true);
+        if (!is_array($d)) { $out = ['errore' => 'JSON non valido']; break; }
+        $s = lp_metti($dir, (array)($d['blocchi'] ?? []), (string)($d['stato'] ?? 'attiva'), (int)($d['commerciali_extra'] ?? 0));
+        $out = $s['blocchi'];
         break;
     case 'sql':
         $st = db()->query(str_replace('{p}', DB_PREFIX, (string)$arg[0]));
