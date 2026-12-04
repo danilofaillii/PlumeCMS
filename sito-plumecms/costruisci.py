@@ -115,7 +115,7 @@ def tinta():
 # "In breve" (40-60 parole, la frase che definisce: le AI citano le definizioni) e la parola chiave di ogni pagina. Vanno nei
 # campi della pagina (tldr, keyword: sito_importa_pagina dalla 2.35.0); la home mostra il suo anche sotto l'apertura.
 IN_BREVE = {
-    'home': 'plumeCMS è un CMS italiano gratuito e open source (licenza GPL 3) scritto in PHP e MySQL. Ha dentro editor visuale, temi, '
+    'home': 'plumeCMS è un CMS italiano gratuito scritto in PHP e MySQL, con blocchi in più a pagamento solo se servono. Ha dentro editor visuale, temi, '
             'newsletter con automazioni, SEO e AEO, undici addon e il collegamento con le AI come Claude e ChatGPT. Si installa su un '
             'normale hosting in cinque minuti, dal browser.',
     'funzionalita': 'plumeCMS ha già dentro editor visuale con 113 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
@@ -130,10 +130,10 @@ IN_BREVE = {
     'installazione': 'plumeCMS si installa in circa cinque minuti su un normale hosting con PHP 8.2 e MySQL 8 o MariaDB 10.6. Carichi '
                      'lo zip nella cartella del sito, apri l\'indirizzo nel browser e l\'installatore ti guida in cinque passi: '
                      'requisiti, database, sito e amministratore, tipo di sito, fine. Funziona anche in una cartella del dominio.',
-    'scarica': 'plumeCMS si scarica gratis: è software libero con licenza GNU GPL 3, da usare per tutti i siti che vuoi. Lo zip completo '
+    'scarica': 'plumeCMS si scarica e si usa gratis, per tutti i siti che vuoi; solo alcuni blocchi in più si sbloccano con una licenza. Lo zip completo '
                'serve per un sito nuovo; il pacchetto di aggiornamento è per chi ha già plumeCMS e si carica dal pannello, con la '
                'copia di sicurezza prima. Con lo zip ci sono anche i due manuali in PDF.',
-    'domande-frequenti': 'Le risposte alle domande più frequenti su plumeCMS: quanto costa (niente, licenza GNU GPL 3), che hosting '
+    'domande-frequenti': 'Le risposte alle domande più frequenti su plumeCMS: quanto costa (niente, con blocchi in più a pagamento), che hosting '
                          'serve (PHP 8.2 e MySQL), come si collega la tua AI, come si aggiorna senza rischi, cosa succede ai contenuti '
                          'quando cambi tema e che differenza c\'è con WordPress. Risposte brevi, con i requisiti veri.',
     'plumecms-wordpress': 'plumeCMS e WordPress sono due CMS gratuiti in PHP e MySQL. plumeCMS ha già dentro editor visuale, newsletter '
@@ -144,7 +144,7 @@ IN_BREVE = {
                       'quando qualcosa non va. Il sito si collega con un codice e manda solo numeri tecnici, mai i dati dei visitatori.',
 }
 # La descrizione generale del sito e dell'Organizzazione (SEO e AEO), la stessa della home.
-IN_BREVE_SITO = 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'
+IN_BREVE_SITO = 'plumeCMS è un CMS italiano gratuito in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'
 PAROLA_CHIAVE = {'home': 'CMS italiano', 'funzionalita': 'funzionalità CMS', 'temi': 'temi CMS', 'documentazione': 'manuale CMS',
                  'installazione': 'installare un CMS', 'scarica': 'CMS gratuito', 'domande-frequenti': 'plumeCMS',
                  'plumecms-wordpress': 'alternativa a WordPress', 'console-hubble': 'console per più siti'}
@@ -241,11 +241,11 @@ def home():
     # tieni_apertura il pannello (dalla 2.18.0) tiene la prima sezione della home del sito, se ha un'Apertura e la home viene da un pacchetto.
     return dict(slug='home', titolo='plumeCMS', tieni_apertura=True, struttura=p.albero(),
                 seo_titolo='plumeCMS, il CMS italiano leggero con editor visuale',
-                seo_descrizione='plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.',
+                seo_descrizione='plumeCMS è un CMS italiano gratuito in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.',
                 # 2.35.0: i dati per Google "Programma" (SoftwareApplication). La versione la scrive il sito dall'ultimo zip del Download.
                 **seo_pagina('home', seo_schema={'tipo': 'programma', 'programma': {
                     'nome': 'plumeCMS', 'versione': VU, 'categoria': 'WebApplication', 'sistema': 'Server web con PHP 8.2 e MySQL',
-                    'prezzo': '0', 'valuta': 'EUR', 'licenza': 'https://www.gnu.org/licenses/gpl-3.0.html', 'download': f'/scarica/{SERIE}/',
+                    'prezzo': '0', 'valuta': 'EUR', 'licenza': '/licenze/licenza/', 'download': f'/scarica/{SERIE}/',
                     'requisiti': 'PHP 8.2 o più nuovo, MySQL 8 oppure MariaDB 10.6, limite di caricamento di almeno 8 MB'}}))
 
 
@@ -579,10 +579,11 @@ def scarica(note):
     p.sezione([(50, [titolo('Cosa serve', livello='h2'), w('tabella', intestazione=True, righe=REQUISITI),
                      pulsanti(('Guida all\'installazione', '/installazione/', 'filo'))]),
                (50, [titolo(f'Novità', livello='h2'), ricco(note)])], **tinta(), **spazi(64, 64))
-    p.sezione([[titolo('Software libero', livello='h3'),
-                ricco('plumeCMS si scarica e si usa senza pagare, con la licenza <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL versione 3</a>: '
-                      'per tutti i siti che vuoi, da modificare come ti serve. Chi lo ridistribuisce lo fa con la stessa licenza. '
-                      'Il testo completo è nel file LICENSE, dentro lo zip.')]],
+    p.sezione([[titolo('Gratis, con blocchi in più se servono', livello='h3'),
+                ricco('plumeCMS si scarica e si usa senza pagare, per tutti i siti che vuoi, e puoi modificare temi e moduli come ti serve. '
+                      'Alcuni blocchi in più (pubblico più grande della newsletter, automazioni, squadra commerciale, vendite) si sbloccano con una '
+                      '<a href="/licenze/acquista/">licenza</a>, al mese o all\'anno. Il testo della licenza è nel file LICENSE, dentro lo zip, e '
+                      '<a href="/licenze/licenza/">qui</a>.')]],
               larghezza='stretta', **spazi(56, 0))
     p.sezione([[titolo('Un consiglio, prima di aggiornare', livello='h3'),
                 ricco('Il pacchetto di aggiornamento è fatto per i siti nati con lo zip di plumeCMS. Se il tuo sito ha moduli suoi, '
@@ -591,7 +592,7 @@ def scarica(note):
     p.sezione([leggi_anche(('Come si installa', '/installazione/'), ('Cosa sa fare', '/funzionalita/'), ('Domande frequenti', '/domande-frequenti/'))],
               larghezza='stretta', **spazi(32, 80))
     return dict(slug='scarica', titolo='Scarica', struttura=p.albero(), **seo_pagina('scarica'),
-                seo_titolo='Scarica plumeCMS: CMS gratuito e open source',
+                seo_titolo='Scarica plumeCMS: il CMS italiano gratuito',
                 seo_descrizione=f'Scarica plumeCMS {VU}: lo zip completo per un sito nuovo o il pacchetto di aggiornamento per chi lo usa già.')
 
 
@@ -601,7 +602,7 @@ def faq():
               larghezza='stretta', **spazi(72, 24))
     voci = [
         # 2.35.0 (audit): la domanda come la scrive chi cerca, "plumeCMS è gratis?"; e le nuove subito sotto.
-        ('plumeCMS è gratis? A quali condizioni lo uso?', 'Sì: plumeCMS è software libero, con licenza GNU GPL versione 3, e paghi solo il dominio e l\'hosting. Lo usi per tutti i siti che vuoi, tuoi o dei tuoi clienti, lo modifichi e lo ridistribuisci. Una sola regola: chi lo ridistribuisce, anche modificato, lo fa con la stessa licenza. I tuoi siti, i contenuti e i temi che disegni restano tuoi.'),
+        ('plumeCMS è gratis? A quali condizioni lo uso?', 'Sì: plumeCMS si scarica e si usa gratis, e paghi solo il dominio e l\'hosting. Lo usi per tutti i siti che vuoi, tuoi o dei tuoi clienti, e puoi modificare temi e moduli. Alcuni blocchi in più (newsletter oltre 1.000 contatti, automazioni oltre la prima, più commerciali nel CRM, vendite) si sbloccano con una licenza per sito, al mese o all\'anno. Non si può togliere il controllo delle licenze né ridistribuire il codice modificato. I tuoi siti, i contenuti e i temi che disegni restano tuoi.'),
         ('Devo saper programmare?', 'No. Installi dal browser, costruisci le pagine trascinando i widget, cambi colori e caratteri da una pagina sola. Il codice serve solo se vuoi costruire un tema o un modulo tuo.'),
         ('Devo partire da una pagina bianca?', 'No. All\'installazione scegli che sito vuoi fare (personale, attività, blog, portfolio) e plumeCMS parte con la home, le pagine e il menu già fatti. Poi, nell\'editor, la linguetta Sezioni ti dà trenta sezioni pronte da aggiungere con un clic.'),
         ('Che hosting serve?', 'Un hosting con PHP 8.2 o più nuovo (con PDO MySQL, mbstring, openssl e json) e MySQL 8 oppure MariaDB 10.6. Il limite di caricamento dei file deve essere di almeno 8 MB, per caricare gli aggiornamenti. Va bene un normale hosting condiviso con cPanel: non servono server dedicati. Il primo passo dell\'installatore controlla tutto e ti dice cosa manca.'),
@@ -656,7 +657,7 @@ def confronto():
                        'appena installato, e quello che c\'è intorno.', livello='h1', centro=True)]], larghezza='stretta', **spazi(72, 24))
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["plumecms-wordpress"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     righe = [{'celle': 'Cosa | plumeCMS | WordPress'},
-             {'celle': 'Licenza e prezzo | GNU GPL 3, gratuito | GNU GPL 2 o successiva, gratuito'},
+             {'celle': 'Licenza e prezzo | gratuito, blocchi in più con una licenza | GNU GPL 2 o successiva, gratuito'},
              {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 113 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
              {'celle': 'Newsletter e automazioni | Già dentro, con i contatti nel tuo database | Con un plugin o un servizio esterno'},
              {'celle': 'Form e consenso | Già dentro | Con un plugin'},
@@ -685,7 +686,7 @@ def confronto():
         ('Posso spostare un sito da WordPress a plumeCMS?', 'Non c\'è un\'importazione automatica. Pagine e articoli si ricostruiscono con l\'editor visuale; il kit di partenza dell\'installatore ti dà già home, pagine e menu da riempire.'),
         ('Con plumeCMS servono plugin?', 'No. Quello che di solito chiede un plugin è già dentro, e le funzioni in più (prenotazioni, eventi, negozio, statistiche, area riservata, corsi, AI collegate) sono addon che accendi in Impostazioni > Addon.'),
         ('Posso usare un tema di WordPress?', 'No: i temi di plumeCMS sono fatti in un altro modo. Ci sono trentuno temi pronti e il manuale dei temi spiega come costruirne uno tuo.'),
-        ('Quanto costa passare a plumeCMS?', 'plumeCMS è gratuito, con licenza GNU GPL 3. Servono solo un dominio e un hosting con PHP 8.2 e MySQL, come per WordPress.')]
+        ('Quanto costa passare a plumeCMS?', 'plumeCMS è gratuito: solo alcuni blocchi in più si sbloccano con una licenza. Servono un dominio e un hosting con PHP 8.2 e MySQL, come per WordPress.')]
     p.sezione([[titolo('Le domande sul confronto', livello='h2', centro=True),
                 w('faq', voci=[{'domanda': d, 'risposta': r} for d, r in domande], prima_aperta=True)]],
               larghezza='stretta', **tinta(), **spazi(64, 64))
@@ -978,6 +979,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.68.0', 'Licenze per i blocchi in più', ['plumeCMS resta gratis; i blocchi in più si sbloccano con una licenza per sito, al mese o all\'anno, comprata online con la carta. La licenza arriva da sola al sito, si rinnova da sola e si controlla in Impostazioni, Licenze.']),
     ('2.67.0', 'Hubble con i tuoi colori', ['Nella console scegli il tema fra quelli di plumeCMS, con l\'anteprima di ognuno: lo vedono anche i tuoi clienti, i semafori restano rosso, giallo e verde e i colori che si leggono poco si correggono da soli.']),
     ('2.66.2', 'Aggiornamento dalla console', ['Stesso contenuto della 2.66.1, con un numero nuovo per poterla installare dalla console.']),
     ('2.66.1', 'Il manuale con le schermate nuove', ['Il manuale d\'uso mostra anche le pagine nuove della SEO: chi sei sul web, le AI, gli argomenti, i link, le prestazioni e il controllo settimanale.']),
@@ -1150,6 +1152,14 @@ def main():
     for nome, lato in (('favicon.png', 64), ('marchio.png', 128)):
         favicon(os.path.join(out, 'file', nome), lato)
         file.append({'da': 'file/' + nome, 'a': 'uploads/plumecms/' + nome})
+    # 2.68.0: l'addon della vendita delle licenze, SOLO per il sito ufficiale (mai nello zip del prodotto, nell'aggiornamento o in quello
+    # di Hubble: lo controlla tools/cms-pacchetto.py). Arriva con il pacchetto del sito come new/addon/licenze-vendita/; si accende da
+    # Impostazioni > Addon, e fuori da plumecms.it non si accende (cms_sito_ufficiale_qui() nel nucleo).
+    lv = os.path.join(QUI, 'addon', 'licenze-vendita')
+    for radice, _, nomi in sorted(os.walk(lv)):
+        for n in sorted(nomi):
+            rel = os.path.relpath(os.path.join(radice, n), lv).replace(os.sep, '/')
+            metti(os.path.join(radice, n), 'addon-licenze-vendita-' + rel.replace('/', '-'), 'new/addon/licenze-vendita/' + rel)
 
     # --senza-home: la home non va nel pacchetto. Serve finché il sito che lo riceve è sotto la 2.18.0: lì il pacchetto lo applica il
     # motore vecchio, che non conosce tieni_apertura e rimpiazzerebbe anche la hero.

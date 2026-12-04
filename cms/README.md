@@ -26,14 +26,17 @@ versione ha: un numero casuale del sito, la versione di plumeCMS e quella di PHP
 
 ## Licenza
 
-plumeCMS è software libero: puoi usarlo, studiarlo, modificarlo e ridistribuirlo secondo i termini della
-GNU General Public License, versione 3 o (a tua scelta) una versione successiva, pubblicata dalla Free Software
-Foundation. Il testo completo è nel file `LICENSE`.
+plumeCMS si scarica e si usa gratis, per tutti i siti che vuoi, anche per i tuoi clienti; temi e moduli si possono
+modificare e creare. Alcuni blocchi in più (newsletter oltre 1.000 contatti, automazioni oltre la prima, più commerciali nel
+CRM, vendite) si sbloccano con una licenza per dominio, comprata su plumecms.it e controllata dal CMS da sé (Impostazioni >
+Licenze). Non si può togliere o aggirare il controllo delle licenze, né ridistribuire il codice modificato o sbloccato.
+Il testo completo è nel file `LICENSE` (una bozza da far rivedere a un legale).
 
-Chi ridistribuisce plumeCMS, anche modificato, deve farlo con la stessa licenza e con il codice sorgente. I siti fatti
-con plumeCMS, i loro contenuti e i temi e moduli che non ne copiano il codice restano di chi li fa.
+Le librerie di terzi restano sotto la loro licenza: Quill (BSD), SortableJS (MIT). Le versioni fino alla 2.67.0 sono state
+distribuite con la GNU General Public License, versione 3 o successiva, e chi le ha le tiene con quella licenza.
 
-plumeCMS è distribuito sperando che sia utile, ma SENZA ALCUNA GARANZIA, nemmeno implicita di COMMERCIABILITÀ o di
-IDONEITÀ A UNO SCOPO PARTICOLARE. Per i dettagli, la GNU General Public License.
+I siti fatti con plumeCMS, i loro contenuti e i temi e moduli che ci costruisci restano di chi li fa.
+
+plumeCMS è fornito così com'è, senza garanzie (vedi `LICENSE`).
 
 Copyright (C) 2026 Danilo Failli.
