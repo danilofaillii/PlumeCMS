@@ -1117,6 +1117,13 @@ L'effetto vero (la sezione che si ferma e scorre di lato) si vede sul sito e con
   corsivo, `[Vedi i colori](/colori/)` per un link. Niente HTML.
 - **Ultimi articoli e Griglia di contenuti**: **Solo una categoria** si sceglie da una tendina (prima si scriveva a mano).
   Nella Griglia di contenuti anche il tag.
+- **Risposta** (dalla 2.65.0, gruppo Contenuto). Una domanda come sottotitolo, sotto la **Risposta breve** (40-60 parole) e, se
+  vuoi, un **Approfondimento**. È la forma che le intelligenze artificiali citano più volentieri. Con **Metti anche fra le domande
+  frequenti** acceso (di partenza) la domanda entra anche nei dati per Google, come quelle del widget Domande frequenti.
+- **Video: "Fai conoscere il video ai motori di ricerca"** (dalla 2.65.0). Nel widget **Video**, sezione **Dati per Google**. Accendi
+  l'interruttore e scrivi **Di cosa parla il video** (una o due frasi), la **Data di pubblicazione del video** (per esempio
+  2026-11-30) e la **Durata** (3:25). Il video entra nei dati della pagina e nella mappa del sito, e Google può mostrarlo fra i
+  risultati. Funziona con i video di YouTube e di Vimeo. Spento (di partenza) la pagina resta com'era.
 
 **Checklist dei widget nuovi**
 
@@ -3397,6 +3404,12 @@ chiave. Guarda queste cose:
   pagina dei servizi corta come le altre va bene.
 - Il resto come prima: titolo e descrizione della lunghezza giusta, immagine con il testo alternativo, link ad altre pagine del sito,
   paragrafi non troppo lunghi, In breve e domande frequenti.
+- **Citabilità** (dalla 2.65.0): tre consigli per farsi citare dalle intelligenze artificiali. Sono solo consigli, il punteggio non
+  cambia.
+  - I **sottotitoli a domanda** ("Quanto costa un idraulico?") hanno subito sotto la risposta breve, in 40-60 parole. Poi si
+    approfondisce. Il widget **Risposta** dell'editor ha già questa forma.
+  - Nelle prime righe c'è una **definizione** della parola chiave ("Il rinvaso è...").
+  - Nei testi lunghi c'è almeno un **elenco o una tabella** (passi, caratteristiche, un confronto).
 
 **Se preferisci le regole di prima** (almeno 1000 parole, 3500 per un pillar, parola chiave all'1,8% del testo), vai in **SEO e AEO >
 Schema e AEO**, riquadro **Controllo del testo**. Accendi **Usa le regole delle 1000 parole e dell'1,8%** e premi **Salva il controllo del testo**. Il
@@ -3455,6 +3468,24 @@ Schema e AEO**, riquadro llms.txt e llms-full.txt, il tuo testo prende il posto 
 automatico.
 
 - [ ] Apri `/llms.txt` del tuo sito: ci sono le pagine importanti, ognuna con due righe che dicono cosa contiene.
+
+**llms-full.txt** (all'indirizzo `/llms-full.txt`) contiene i testi interi. Dalla 2.65.0 ci sono anche la home, le pagine dei servizi,
+dei prezzi e delle domande frequenti, e le sedi con indirizzo, telefono e orari, non solo gli articoli.
+
+**Ogni pagina anche in testo semplice** (dalla 2.65.0). Aggiungi `?formato=md` all'indirizzo di una pagina o di un articolo, per
+esempio `https://tuosito.it/servizi/?formato=md`. Esce la stessa pagina senza menu, colori e foto: il titolo, l'In breve, il testo, le
+domande frequenti e in fondo l'indirizzo e la data. È il formato che le intelligenze artificiali leggono meglio. Il sito lo annuncia da
+solo nella testa di ogni pagina; Google continua a mostrare la pagina normale.
+
+- Le bozze, le pagine nascoste a Google e quelle "solo per i membri" non hanno la versione in testo semplice.
+- Per spegnerla: **SEO e AEO > Schema e AEO**, riquadro llms.txt e llms-full.txt, togli la spunta **Versione in testo semplice di
+  ogni pagina** e premi **Salva**.
+
+**In breve anche nelle pagine fatte con l'editor** (dalla 2.65.0). Nelle pagine scritte nella scheda, l'In breve compare sotto il
+titolo. Nelle pagine fatte con l'editor visuale compare solo se lo accendi: **SEO e AEO > Schema e AEO**, riquadro dell'AEO, spunta
+**Mostra "In breve" anche nelle pagine fatte con l'editor** e salva. Il riquadro esce subito dopo l'apertura. Spento (di partenza) le pagine restano come sono.
+
+- [ ] Apri una pagina importante con `?formato=md`: il testo si legge tutto, nell'ordine giusto.
 
 ### Il pannello SEO e AEO
 
@@ -3822,6 +3853,81 @@ ogni dieci minuti.
 Se un motore vede una pagina di attesa ("One moment, please") o un divieto, di solito è il firewall dell'hosting: in fondo
 al riquadro c'è il consiglio da girare a chi gestisce il server.
 
+### Chi sei sul web
+
+**A cosa serve.** I motori di ricerca e le intelligenze artificiali si fidano di più di chi riconoscono: un nome legale, una Partita IVA,
+gli stessi profili ufficiali in ogni pagina. Dalla 2.65.0 li scrivi una volta sola.
+
+1. Apri **SEO e AEO > Schema e AEO** e scendi al riquadro **Chi sei sul web**.
+2. Scrivi il **Nome legale** (la ragione sociale, "Studio Rossi S.r.l.") e la **Partita IVA** (le 11 cifre, anche con IT davanti).
+3. Incolla gli indirizzi dei **profili ufficiali** che hai: LinkedIn, Facebook, Instagram, YouTube, Wikidata, il profilo
+   dell'attività su Google, la pagina dell'albo o dell'ordine professionale, la visura della Camera di commercio. Copia ogni
+   indirizzo dalla barra del browser: deve cominciare con `https://`.
+4. Premi **Salva chi sei sul web**. Compare "Chi sei sul web: salvato".
+
+Se un indirizzo non va (non comincia con https, oppure il profilo di Instagram non è su instagram.com), il messaggio rosso dice
+quale: gli altri campi si salvano lo stesso, quello sbagliato no. Sopra i campi il riquadro ricorda cosa manca ancora.
+
+- [ ] Nome legale e Partita IVA sono scritti come in fattura.
+- [ ] Ci sono tutti i profili ufficiali che ho, e nessuno che non uso più.
+
+### Le AI e il tuo sito
+
+**A cosa serve.** Sapere quali intelligenze artificiali leggono il sito e quante persone arrivano da un assistente (ChatGPT,
+Perplexity, Gemini, Copilot, Claude...). Dalla 2.65.0 è una voce del menu **SEO e AEO**.
+
+1. Apri **SEO e AEO > Le AI e il tuo sito**.
+2. In alto scegli il periodo: **Ultimi 7 giorni**, **Ultimi 30 giorni**, **Ultimi 3 mesi** o **Ultimo anno**.
+3. Nel riquadro **Chi legge il sito** i numeri dicono quante **pagine lette dai robot** e quante **visite arrivate dagli
+   assistenti**. Il grafico le mostra giorno per giorno.
+4. La tabella **I robot delle AI** dice per ogni robot di chi è, a cosa serve (addestramento, ricerca, una pagina chiesta da una
+   persona), quante pagine ha letto e l'ultima. La tabella **Le persone che arrivano dagli assistenti** fa lo stesso per le
+   visite.
+
+Il registro tiene solo il nome del robot o dell'assistente, il giorno, il numero e l'ultima pagina: niente indirizzi IP, niente
+cookie, niente dati di chi visita. **Spegni il registro** lo ferma; **Svuota il registro** cancella i numeri raccolti.
+
+Se un robot che ti interessa non compare mai, guarda il riquadro **Possono leggerlo davvero?** in fondo alla pagina. Il link **I
+motori riescono a leggere il sito?** apre il controllo qui sopra, che dice se il firewall dell'hosting lo ferma; il link **robots.txt**
+dice quali robot delle AI fermi tu.
+
+### I gruppi di argomenti
+
+**A cosa serve.** Una **guida** completa su un tema (un articolo di tipo pillar) con gli articoli che ne approfondiscono una parte. Se
+la guida porta agli approfondimenti e ogni approfondimento torna alla guida, Google e le AI capiscono che sul tema sei esperto.
+
+1. Nella scheda di ogni approfondimento, riquadro **Attributi dell'articolo**, lascia il Tipo **Cluster** e scegli la guida nella
+   tendina **Fa parte della guida**, poi salva. La tendina mostra gli articoli di tipo Pillar del sito.
+2. Apri **SEO e AEO > Gruppi di argomenti**. Per ogni guida c'è l'elenco dei suoi approfondimenti con due colonne: **La guida lo
+   linka** (la guida ha un link verso l'approfondimento?) e **Torna alla guida** (l'approfondimento ha un link verso la guida?).
+3. Dove c'è "no", aggiungi il link nel testo. Oppure premi **Aggiungi i collegamenti del gruppo**: in fondo a ogni articolo del
+   gruppo compare il riquadro **Fa parte della guida**, con la guida e gli altri approfondimenti. **Togli il riquadro del gruppo**
+   lo leva.
+4. In fondo alla pagina, **Articoli con una guida che non c'è**: articoli che dicono di far parte di una guida che non c'è più o non è
+   pubblicata. Apri la scheda e scegli la guida giusta.
+
+- [ ] Ogni guida ha i suoi approfondimenti, e ognuno torna alla guida.
+- [ ] Non c'è niente fra gli articoli con una guida che non c'è.
+
+### La salute dei link
+
+**A cosa serve.** Un link che non porta da nessuna parte fa perdere chi visita e fa perdere punti con Google. Dalla 2.65.0 **SEO e
+AEO > Salute dei link** li trova tutti.
+
+- **Link rotti**: link interni che non portano a nessuna pagina, o portano a una bozza. Per ognuno c'è la pagina dove sta: apri la
+  scheda e correggi il link.
+- **Link che passano da un redirect**: funzionano, ma fanno un giro in più. **Correggi tutti** scrive l'indirizzo d'arrivo al posto di
+  quello vecchio in tutti i contenuti elencati.
+- **Pagine orfane**: nessun'altra pagina le collega e non stanno nei menu. Mettile in un menu o collegale da una pagina vicina.
+- **Link in entrata**: quanti link riceve ogni pagina. Le pagine importanti dovrebbero averne di più.
+- **Testi dei link che non dicono niente**: "clicca qui", "leggi di più". Scrivi invece dove porta il link ("i prezzi del rinvaso").
+- **Link esterni**: i link verso altri siti. Premi **Controlla i link esterni**: il pannello li prova fino a 60 alla volta (premi di
+  nuovo per i successivi) e segna quelli che non rispondono o danno "pagina non trovata". Si può fare sei volte ogni dieci minuti.
+  Le pagine con un link esterno rotto finiscono fra i **Da aggiornare** della Tabella SEO.
+
+- [ ] Nessun link rotto e nessuna pagina orfana.
+- [ ] Ho controllato i link esterni almeno una volta al mese.
+
 ### La velocità del sito
 
 Un sito veloce piace a chi lo visita e a Google. Dalla versione 2.63.0 plumeCMS fa da solo tre cose, accese di partenza, e ti
@@ -3871,6 +3977,8 @@ Si possono fare sei controlli ogni dieci minuti. La chiave resta sul sito, cifra
 - [ ] Per ogni servizio che faccio in più comuni ci sono le pagine per zona, scritte a mano e pubblicate.
 - [ ] In SEO e AEO > Velocità la risposta media dalla seconda visita è sotto i 200 ms e nessuna pagina è "Lenta".
 - [ ] Se lo Stile usa un carattere di Google, l'ho scaricato sul sito (Impostazioni > Velocità).
+- [ ] In Chi sei sul web ci sono nome legale, Partita IVA e i profili ufficiali.
+- [ ] In Salute dei link non ci sono link rotti, e ogni approfondimento torna alla sua guida.
 
 ---
 
