@@ -157,6 +157,7 @@ $dati = [
 <link rel="stylesheet" href="<?= pannello_file('assets/quill/quill.snow.css') ?>">
 <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>">
 <link rel="stylesheet" href="<?= pannello_file('assets/editor/editor.css') ?>">
+<?php require_once dirname(__DIR__) . '/includes/marchio.php'; echo marchio_stile(); /* 2.70.0: i colori del marchio, '' senza White label */ ?>
 <link rel="stylesheet" href="<?= pannello_file('assets/css/scegli-link.css') ?>"><?php /* 2.2: Scegli dal sito, per i link dei widget e dei testi */ ?>
 <meta name="pn-csrf" content="<?= h(csrf_token()) ?>">
 <style>.ed-tela[data-misura=t]{width:<?= (int)$dati['tablet'] ?>px}.ed-tela[data-misura=m]{width:<?= min(400, (int)$dati['telefono']) ?>px}

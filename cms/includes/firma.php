@@ -41,6 +41,9 @@ function firma_salva(array $p): array {
 /** L'HTML della firma per il sito, o '' se spenta o senza testo. Senza indirizzo, solo il testo. */
 function firma_html(): string {
     try { $f = firma_valori(); } catch (Throwable $e) { $f = firma_predefinita(); }
+    // 2.70.0: con il marchio attivo (white label) vale la frase dell'agenzia, o nessuna (includes/marchio.php).
+    if (!function_exists('marchio_firma') && is_file(__DIR__ . '/marchio.php')) require_once __DIR__ . '/marchio.php';
+    try { if (function_exists('marchio_firma') && ($m = marchio_firma()) !== null) $f = $m; } catch (Throwable $e) { error_log('firma: marchio: ' . $e->getMessage()); }
     if (!$f['mostra'] || $f['testo'] === '') return '';
     $t = htmlspecialchars($f['testo'], ENT_QUOTES, 'UTF-8');
     $dentro = $f['url'] !== '' ? '<a href="' . htmlspecialchars($f['url'], ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . $t . '</a>' : $t;

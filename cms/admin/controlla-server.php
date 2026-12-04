@@ -7,6 +7,7 @@
  */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
+require_once dirname(__DIR__) . '/includes/marchio.php'; // 2.70.0: il nome del prodotto (white label)
 require_admin();
 require_once dirname(__DIR__) . '/includes/controllo-server.php';
 
@@ -44,7 +45,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 </style>
 
 <div class="cs-testa">
-  <p>Il pannello prova, dal server dove gira il sito, tutto quello che serve a <?= h(CMS_NOME) ?>: la versione di PHP, le estensioni, il certificato HTTPS, il cron, le email, il collegamento al sito degli aggiornamenti, le cartelle e le protezioni dei file. Non cambia niente: guarda e dice.</p>
+  <p>Il pannello prova, dal server dove gira il sito, tutto quello che serve a <?= h(marchio_nome()) ?>: la versione di PHP, le estensioni, il certificato HTTPS, il cron, le email, il collegamento al sito degli aggiornamenti, le cartelle e le protezioni dei file. Non cambia niente: guarda e dice.</p>
   <div class="cs-azioni">
     <form method="post"><?= csrf_field() ?><button type="submit" class="btn btn-primary" id="cs-controlla"><?= $risultati ? 'Controlla di nuovo' : 'Controlla adesso' ?></button></form>
     <form method="post" action="tipo-sito.php"><?= csrf_field() ?><input type="hidden" name="azione" value="email_prova"><input type="hidden" name="ritorno" value="controlla"><button type="submit" class="btn btn-secondary" id="cs-email">Manda un'email di prova</button></form>

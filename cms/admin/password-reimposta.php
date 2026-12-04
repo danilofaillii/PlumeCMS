@@ -38,7 +38,7 @@ if ($uid && $_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nuova password &middot; Pannello</title>
-  <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>"><link rel="stylesheet" href="<?= pannello_file('assets/css/admin.css') ?>">
+  <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>"><link rel="stylesheet" href="<?= pannello_file('assets/css/admin.css') ?>"><?php require_once dirname(__DIR__) . '/includes/marchio.php'; echo marchio_stile(); /* 2.70.0 */ ?>
 </head>
 <body class="login-page">
 <div class="login-box">

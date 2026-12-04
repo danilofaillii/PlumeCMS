@@ -242,7 +242,9 @@ require_once __DIR__ . '/includes/admin-header.php';
 
 <?php /* 1.8.0, richiesta di Danilo: il banner del sito ufficiale, sempre, per tutti; non si chiude. */ ?>
 <?php /* 2.3.0, richiesta di Danilo: subito dopo, se c'è, la versione nuova con "Installa ora" (solo l'amministratore installa). */ ?>
-<div class="db-ufficiale" id="db-ufficiale"><?= icona_svg('stella', 'nav-svg') ?> <span>Visita il sito ufficiale <a href="<?= h(FIRMA_URL) ?>" target="_blank" rel="noopener">plumeCMS</a><span class="db-nuova" id="db-nuova"<?= $versioneNuova ? '' : ' hidden' ?>> &middot; <b>Nuova versione disponibile v. <span id="db-nuova-numero"><?= h($versioneNuova['versione'] ?? '') ?></span></b></span></span>
+<?php require_once dirname(__DIR__) . '/includes/marchio.php'; $_mcAttivo = marchio_attivo(); /* 2.70.0: con il marchio niente sito ufficiale, solo la versione nuova (senza nomi) */ ?>
+<?php if ($_mcAttivo): ?><div class="db-ufficiale" id="db-ufficiale"<?= $versioneNuova ? '' : ' hidden' ?>><?= icona_svg('stella', 'nav-svg') ?> <span><span class="db-nuova" id="db-nuova"<?= $versioneNuova ? '' : ' hidden' ?>><b><?php else: ?>
+<div class="db-ufficiale" id="db-ufficiale"><?= icona_svg('stella', 'nav-svg') ?> <span>Visita il sito ufficiale <a href="<?= h(FIRMA_URL) ?>" target="_blank" rel="noopener">plumeCMS</a><span class="db-nuova" id="db-nuova"<?= $versioneNuova ? '' : ' hidden' ?>> &middot; <b><?php endif; ?>Nuova versione disponibile v. <span id="db-nuova-numero"><?= h($versioneNuova['versione'] ?? '') ?></span></b></span></span>
 <?php if ($dbAdmin && function_exists('versione_installabile_qui')): ?>  <form method="post" action="aggiornamenti.php" class="db-installa" id="db-installa"<?= $versioneNuova ? '' : ' hidden' ?>><?= csrf_field() ?><input type="hidden" name="action" value="<?= versione_installabile_qui() ? 'versione_installa' : 'versione_prepara' ?>"><button type="submit" class="btn btn-primary btn-sm" data-conferma="<?= h(versione_installabile_qui() ? 'Installare la versione nuova adesso? Prima il pannello fa una copia di sicurezza del sito: se un passo non va, rimette tutto com\'era. Ci vuole circa un minuto: non chiudere la pagina.' : 'Questo sito ha moduli suoi: la versione nuova si scarica e si prepara, poi in Aggiornamenti leggi il riepilogo e premi Applica ora.') ?>"><?= versione_installabile_qui() ? 'Installa ora' : 'Scarica e prepara' ?></button></form>
 <?php endif; ?></div>
 
@@ -260,7 +262,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <script<?= nonce_attr() ?>>
 fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF': <?= json_encode(csrf_token()) ?> }, body: new URLSearchParams({ action: 'versione_controlla', _csrf: <?= json_encode(csrf_token()) ?> }) })
   .then(function (r) { return r.json(); })
-  .then(function (j) { if (j.nuova) { document.getElementById('db-nuova-numero').textContent = j.versione; document.getElementById('db-nuova').hidden = false; var f = document.getElementById('db-installa'); if (f) f.hidden = false; } })
+  .then(function (j) { if (j.nuova) { document.getElementById('db-nuova-numero').textContent = j.versione; document.getElementById('db-nuova').hidden = false;<?= $_mcAttivo ? " document.getElementById('db-ufficiale').hidden = false;" : '' ?> var f = document.getElementById('db-installa'); if (f) f.hidden = false; } })
   .catch(function () {});
 </script>
 <?php endif; ?>

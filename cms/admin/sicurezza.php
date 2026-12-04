@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
+require_once dirname(__DIR__) . '/includes/marchio.php'; // 2.70.0: il nome del prodotto (white label)
 require_admin();
 sicurezza_schema();
 
@@ -69,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 require_once dirname(__DIR__) . '/includes/impronte.php';
                 $r = impronte_controlla();
                 $nDiff = impronte_differenze($r);
-                if (!empty($r['senza_impronte'])) flash('info', 'Su questo sito manca l\'elenco dei file (arriva con il prossimo aggiornamento di ' . CMS_NOME . '): per ora il controllo non si può fare.');
+                if (!empty($r['senza_impronte'])) flash('info', 'Su questo sito manca l\'elenco dei file (arriva con il prossimo aggiornamento di ' . marchio_nome() . '): per ora il controllo non si può fare.');
                 elseif ($r['errore'] !== '') flash('error', 'Controllo dei file non riuscito: ' . $r['errore']);
                 else flash($nDiff ? 'error' : 'success', $nDiff ? 'Controllo fatto: ' . $nDiff . ($nDiff === 1 ? ' differenza' : ' differenze') . ', l\'elenco è nel riquadro "File del CMS".' : 'Controllo fatto: i ' . $r['controllati'] . ' file del CMS sono quelli originali e non ci sono file PHP in più.');
                 header('Location: sicurezza.php?scheda=stato#file-cms');
@@ -151,11 +152,11 @@ $schede = ['stato' => 'Stato', 'impostazioni' => 'Impostazioni', 'registro' => '
   $imp = impronte_ultimo(); $impAttuale = impronte_attuale($imp); $impDiff = impronte_differenze($imp); ?>
   <div class="form-card sic-form" id="file-cms" style="margin-top:1.2rem">
     <h3>File del CMS</h3>
-    <p class="hint" style="margin-top:0">Ogni giorno il sito confronta i suoi file con l'elenco originale di <?= h(CMS_NOME) ?> <?= h(cms_versione()) ?>: file cambiati, file che mancano e file PHP in più nelle cartelle del CMS (il segno tipico di un file messo da qualcun altro). Configurazione, immagini, moduli e temi tuoi non contano.</p>
+    <p class="hint" style="margin-top:0">Ogni giorno il sito confronta i suoi file con l'elenco originale di <?= h(marchio_nome()) ?> <?= h(cms_versione()) ?>: file cambiati, file che mancano e file PHP in più nelle cartelle del CMS (il segno tipico di un file messo da qualcun altro). Configurazione, immagini, moduli e temi tuoi non contano.</p>
     <?php if (!$imp || !$impAttuale): ?>
       <p>Ancora nessun controllo per questa versione: premi "Controlla adesso".</p>
     <?php elseif (!empty($imp['senza_impronte'])): ?>
-      <p>Su questo sito manca l'elenco dei file originali: arriva con il prossimo aggiornamento di <?= h(CMS_NOME) ?>. Fino ad allora il controllo non si può fare.</p>
+      <p>Su questo sito manca l'elenco dei file originali: arriva con il prossimo aggiornamento di <?= h(marchio_nome()) ?>. Fino ad allora il controllo non si può fare.</p>
     <?php elseif ($imp['errore'] !== ''): ?>
       <p role="alert">Il controllo non è riuscito: <?= h($imp['errore']) ?></p>
     <?php elseif (!$impDiff): ?>

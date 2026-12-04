@@ -277,7 +277,8 @@ function seo_audit_email(int $id, array $voci): bool {
     $righe[] = 'Il controllo completo: ' . (function_exists('giro_url_pannello') ? giro_url_pannello() : rtrim(SITO_URL, '/') . '/admin/') . 'seo-audit.php';
     $righe[] = 'Per non ricevere più questa email: SEO e AEO, Controllo settimanale, togli la spunta "Mandami l\'email".';
     $ok = false;
-    try { $ok = (bool)posta_invia($a, 'Il tuo sito questa settimana: ' . ($fare ? count($fare) . ' cose da fare' : 'tutto a posto'), implode("\n", $righe), '', 'seo_audit'); } catch (Throwable $e) { error_log('seo_audit_email: ' . $e->getMessage()); }
+    if (!function_exists('marchio_email_piede') && is_file(__DIR__ . '/marchio.php')) require_once __DIR__ . '/marchio.php'; // 2.70.0: il White label
+    try { $ok = (bool)posta_invia($a, 'Il tuo sito questa settimana: ' . ($fare ? count($fare) . ' cose da fare' : 'tutto a posto'), implode("\n", $righe) . (function_exists('marchio_email_piede') ? marchio_email_piede() : ''), function_exists('marchio_email_intestazioni') ? marchio_email_intestazioni() : '', 'seo_audit'); } catch (Throwable $e) { error_log('seo_audit_email: ' . $e->getMessage()); }
     if ($ok) {
         save_setting('seo_audit_email_quando', (string)time());
         try { db()->prepare('UPDATE ' . tbl('seo_audit') . ' SET email = 1 WHERE id = ?')->execute([$id]); } catch (Throwable $e) {}

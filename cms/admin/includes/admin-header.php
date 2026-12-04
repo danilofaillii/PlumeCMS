@@ -81,9 +81,10 @@ $menu = [
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)
     ]))],
     // Il gruppo Impostazioni è dell'amministratore: per il redattore il filtro dei ruoli qui sotto lo toglie tutto (anche Log cron, cron-log.php è solo admin).
-    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php'], true), array_values(array_filter([
+    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php'], true), array_values(array_filter([
         $sonoAdminMenu ? ['Configurazione email', 'impostazioni.php', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') !== 'sito'] : null,
         $sonoAdminMenu ? ['Sito', 'impostazioni.php?scheda=sito', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') === 'sito'] : null, // UX 2026-11: indirizzo e frase in fondo al sito
+        $sonoAdminMenu ? ['Il tuo marchio', 'marchio.php', $qui === 'marchio.php'] : null, // 2.70.0: il white label (includes/marchio.php)
         $sonoAdminMenu ? ['Consegna delle email', 'consegna.php', $qui === 'consegna.php'] : null, // 2.1.0: dominio, servizi, mittenti, rimbalzi, riscaldamento
         $sonoAdminMenu ? ['Velocità', 'velocita.php', $qui === 'velocita.php'] : null, // 2.63.0: pagine pronte, fogli leggeri, caratteri dal sito
         $sonoAdminMenu ? ['Sicurezza', 'sicurezza.php', $qui === 'sicurezza.php'] : null, // sicurezza: checklist, 2FA, blocchi, CSP, registro
@@ -101,6 +102,7 @@ $menu = array_values(array_filter($menu));
 // 1.4.0: le icone del menu sono quelle disegnate del set (includes/icone.php), del colore del testo: seguono l'aspetto.
 // Una voce di un modulo può ancora dare un'icona sua (un'entita HTML): passa com'è.
 require_once dirname(__DIR__, 2) . '/includes/icone.php';
+require_once dirname(__DIR__, 2) . '/includes/marchio.php'; // 2.70.0: il white label (Il tuo marchio)
 $iconaMenu = fn(string $i): string => preg_match('/^[a-z-]+$/', $i) && icona_esiste($i) ? icona_svg($i, 'nav-svg') : $i;
 // Le voci dei moduli del sito: ogni modulo aggiunge le sue pagine al menu (chiave menu del manifest).
 $menu = cms_menu_integra($menu, $qui, (string)$ctTipo, $sonoAdminMenu);
@@ -133,11 +135,12 @@ if (!$sonoAdminMenu) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="pn-csrf" content="<?= h(csrf_token()) ?>"><?php /* 2.1.0: il token per le chiamate di pannello.js (Scegli dai Media) anche nelle pagine senza form */ ?>
-  <title><?= htmlspecialchars($adminTitle) ?> &middot; Pannello</title>
+  <title><?= htmlspecialchars($adminTitle) ?> &middot; <?= marchio_attivo() ? h(marchio_nome()) : 'Pannello' ?></title>
   <link rel="stylesheet" href="<?= pannello_file('assets/css/aspetti.css') ?>"><link rel="stylesheet" href="<?= pannello_file('assets/css/admin.css') ?>"><?php if (str_starts_with($qui, 'addon-pagina.php')): /* 2.0.0: i riquadri delle pagine degli addon (.sc-scatola) */ ?><link rel="stylesheet" href="<?= pannello_file('assets/css/contenuti.css') ?>"><?php endif; ?>
   <script src="<?= pannello_file('assets/campi-protetti.js') ?>"></script>
   <script src="<?= pannello_file('assets/pannello.js') ?>" defer></script>
   <link rel="stylesheet" href="<?= pannello_file('assets/css/scegli-link.css') ?>"><script src="<?= pannello_file('assets/scegli-link.js') ?>" defer></script><?php /* 2.2: Scegli dal sito (data-link-sito, window.pnLink) */ ?>
+<?= marchio_stile() /* 2.70.0: colori e logo del marchio, '' senza White label */ ?>
 </head>
 <body class="admin-body">
 <a class="admin-salta" href="#contenuto">Vai al contenuto</a><?php /* UX 2026-11: chi usa la tastiera salta il menu (WCAG 2.4.1) */ ?>
@@ -145,7 +148,11 @@ if (!$sonoAdminMenu) {
 <div class="admin-layout">
   <aside class="admin-sidebar">
     <div class="admin-logo">
+<?php if (($_marchioBarra = marchio_barra_html()) !== null): /* 2.70.0: il logo o il nome del prodotto dell'agenzia, con la versione */ ?>
+      <?= $_marchioBarra ?>
+<?php else: ?>
       <strong>plume</strong>CMS <span class="admin-versione" id="admin-versione" title="La versione di <?= h(CMS_NOME) ?> installata">v. <?= h(cms_versione()) ?></span>
+<?php endif; unset($_marchioBarra); ?>
     </div>
     <nav class="admin-nav">
       <?php /* 2.3.2: nomi _m... e unset alla fine: prima $sa, $v, $nome... sovrascrivevano le variabili della pagina (il service account di Google spariva dal riquadro SEO). */ ?>

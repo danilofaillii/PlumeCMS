@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
+require_once dirname(__DIR__) . '/includes/marchio.php'; // 2.70.0: il nome del prodotto (white label)
 require_once dirname(__DIR__) . '/includes/aggiornamenti.php';
 require_once dirname(__DIR__) . '/includes/versione-nuova.php'; // 1.3.0: c'è una versione nuova?
 require_admin();
@@ -107,8 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'versione_controlla') {
             $c = versione_controlla(true);
             if ($c['errore'] !== '') flash('error', 'Controllo della versione non riuscito: ' . $c['errore']);
-            elseif ($nv = versione_nuova()) flash('success', CMS_NOME . ' ' . $nv['versione'] . ' è disponibile (hai la ' . cms_versione() . '). Premi "Scarica e prepara".');
-            else flash('success', 'Hai già l\'ultima versione di ' . CMS_NOME . ' (' . cms_versione() . ').');
+            elseif ($nv = versione_nuova()) flash('success', marchio_nome() . ' ' . $nv['versione'] . ' è disponibile (hai la ' . cms_versione() . '). Premi "Scarica e prepara".');
+            else flash('success', 'Hai già l\'ultima versione di ' . marchio_nome() . ' (' . cms_versione() . ').');
         } elseif ($action === 'versione_prepara') {
             $id = versione_scarica_e_prepara();
             $p = agg_leggi_stato($id);
@@ -209,8 +210,8 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
 <?php endif; ?>
 
 <div class="agg-card agg-versione<?= $versioneNuova ? ' nuova' : '' ?>" style="margin-bottom:1.2rem" id="agg-versione">
-  <h2><?= $versioneNuova ? h(CMS_NOME . ' ' . $versioneNuova['versione'] . ' è disponibile') : 'Versione' ?></h2>
-  <p class="agg-note" style="margin-top:0">Hai <?= h(CMS_NOME) ?> <b><?= h(cms_versione()) ?></b>.
+  <h2><?= $versioneNuova ? h(marchio_nome() . ' ' . $versioneNuova['versione'] . ' è disponibile') : 'Versione' ?></h2>
+  <p class="agg-note" style="margin-top:0">Hai <?= h(marchio_nome()) ?> <b><?= h(cms_versione()) ?></b>.
     <?php if (!versione_attivo()): ?>Il controllo automatico è spento.
     <?php elseif (!$versioneCache): ?>Ancora nessun controllo: lo faccio adesso.
     <?php elseif ($versioneCache['errore'] !== ''): ?>Ultimo controllo il <?= h(date('d/m/Y H:i', (int)$versioneCache['quando'])) ?>: <?= h($versioneCache['errore']) ?>
@@ -218,7 +219,7 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
     <?php else: ?>È l'ultima (controllato il <?= h(date('d/m/Y H:i', (int)$versioneCache['quando'])) ?>).<?php endif; ?></p>
   <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.7rem">
     <?php if ($versioneNuova && !$versioneInCoda): ?>
-    <form method="post" data-conferma="Scarico <?= h(CMS_NOME . ' ' . $versioneNuova['versione']) ?> dal sito ufficiale e lo metto nella lista dei pacchetti? Il sito non cambia finché non premi Applica ora.">
+    <form method="post" data-conferma="Scarico <?= h(marchio_nome() . ' ' . $versioneNuova['versione']) ?> dal sito ufficiale e lo metto nella lista dei pacchetti? Il sito non cambia finché non premi Applica ora.">
       <?= csrf_field() ?><input type="hidden" name="action" value="versione_prepara">
       <button class="agg-btn primary" type="submit">Scarica e prepara</button>
     </form>
@@ -237,7 +238,7 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
 <?php /* 2.42.0: aggiornamenti automatici (includes/giro.php) */ $autoQui = versione_installabile_qui(); ?>
 <div class="agg-card" style="margin-bottom:1.2rem" id="auto">
   <h2>Aggiornamenti automatici</h2>
-  <p class="agg-note" style="margin-top:0">Quando esce una versione nuova di <?= h(CMS_NOME) ?>, il sito la installa da solo: la scarica dal sito ufficiale, controlla che sia intera e originale, fa prima una copia di sicurezza (snapshot), la installa e poi apre la home e la pagina di accesso del pannello. Se qualcosa non va, rimette il sito com'era. Ti arriva un'email con l'esito, all'indirizzo degli avvisi.</p>
+  <p class="agg-note" style="margin-top:0">Quando esce una versione nuova di <?= h(marchio_nome()) ?>, il sito la installa da solo: la scarica dal sito ufficiale, controlla che sia intera e originale, fa prima una copia di sicurezza (snapshot), la installa e poi apre la home e la pagina di accesso del pannello. Se qualcosa non va, rimette il sito com'era. Ti arriva un'email con l'esito, all'indirizzo degli avvisi.</p>
   <?php if (!$autoQui): ?>
   <p class="agg-note"><b>Su questo sito non parte:</b> il sito ha moduli suoi, che possono volere un pacchetto fatto apposta. Le versioni nuove le installi tu con "Scarica e prepara".</p>
   <?php endif; ?>
@@ -271,7 +272,7 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
   </details>
   <?php endif; ?>
   <p class="agg-note"><?php if (!empty($giro['quando'])): ?>Ultimo giro di controllo il <?= h(date('d/m/Y H:i', (int)$giro['quando'])) ?> (<?= h(['visita' => 'partito da una visita al sito', 'pannello' => 'partito dalla dashboard', 'cron' => 'partito dal cron'][$giro['da'] ?? ''] ?? '') ?>).<?php else: ?>Il primo giro di controllo parte dal cron del mattino, dalla dashboard o, sui server che lo permettono, da una visita al sito.<?php endif; ?>
-    Una volta al giorno <?= h(CMS_NOME) ?> dice al sito ufficiale, in forma anonima, che esiste e che versione ha (un numero casuale, la versione di <?= h(CMS_NOME) ?> e quella di PHP: niente indirizzi, nomi o email).</p>
+    Una volta al giorno <?= h(marchio_nome()) ?> dice al sito ufficiale, in forma anonima, che esiste e che versione ha (un numero casuale, la versione di <?= h(marchio_nome()) ?> e quella di PHP: niente indirizzi, nomi o email).</p>
 </div>
 
 <?php if ($daApplicare): ?>
