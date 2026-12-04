@@ -1132,8 +1132,10 @@ function hc_pagina_marchio(array $q, bool $post): never {
         try {
             $az = hc_post('azione', 20);
             if ($az === 'salva') {
+                // 2.71.0: colore e sito controllati prima di salvare il resto (un valore sbagliato non salva niente a metà).
+                hc_agenzia_colore_pulito(hc_post('marchio_colore', 20)); hc_agenzia_sito_pulito(hc_post('marchio_sito', 300));
                 hc_marchio_salva($id, hc_post('marchio_nome', 200), hc_post('marchio_email', 190));
-                hc_agenzia_salva($id, hc_post('marchio_colore', 20), hc_post('marchio_sito', 300)); // 2.71.0
+                hc_agenzia_salva($id, hc_post('marchio_colore', 20), hc_post('marchio_sito', 300));
                 $f = $_FILES['logo'] ?? null;
                 if (is_array($f) && !(is_int($f['error'] ?? null) && $f['error'] === UPLOAD_ERR_NO_FILE)) hc_logo_salva($id, $f);
                 $msg = 'Marchio salvato: lo vedi in cima ai rapporti del mese dei tuoi siti.' . (hc_marchio_sbloccato(hc_account($id) ?? $a) ? ' I tuoi clienti vedono la console con questo marchio.' : '');
@@ -1147,7 +1149,7 @@ function hc_pagina_marchio(array $q, bool $post): never {
     $m = hc_marchio($acc);
     $logo = hc_logo_url($acc);
     $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
-        . '<p>Il tuo marchio va in cima al rapporto del mese che mandi ai clienti: il nome del tuo studio, il logo e l\'email a cui il cliente risponde. In fondo resta la riga "Rapporto preparato con Hubble".</p>'
+        . '<p>Il tuo marchio va in cima al rapporto del mese che mandi ai clienti: il nome del tuo studio, il logo e l\'email a cui il cliente risponde. In fondo resta la riga "Rapporto preparato con Hubble" (con il marchio dell\'agenzia attivo: "preparato da" il tuo studio).</p>'
         . hc_agenzia_sezione($acc); // 2.71.0: il marchio dell'agenzia (blocco della licenza), con l'anteprima
     if ($logo !== '') $html .= '<div class="hc-logo-ora"><img src="' . h($logo) . '" alt="' . h('Il tuo logo') . '"><form method="post" action="/hubble/marchio/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="togli-logo"><button type="submit" class="hc-link">Togli il logo</button></form></div>';
     $html .= '<section class="modulo hc-modulo"><h2>Nome, email e logo</h2><form method="post" action="/hubble/marchio/" enctype="multipart/form-data" id="hc-marchio">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="salva">'

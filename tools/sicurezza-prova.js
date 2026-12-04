@@ -4272,6 +4272,15 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'marchio.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-white-label-270.js')))
     await require('../prove/attacchi-white-label-270.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  2.70.0, il white label: saltato (serve CMS_DIR con la 2.70.0)');
+  // === 88. (2.71.0) La licenza dell'account e il marchio dell'agenzia nella console Hubble: "Controlla adesso" e "Incolla una licenza" senza
+  //          gettone, da un'altra origine, dal cliente; licenze cattive (firma falsa, altro account, altra console, licenza di un sito, blocchi
+  //          dei siti, stati e codici inventati, testo enorme, 4 byte, rigiocata), valori assurdi (siti in più, tolleranza della prova), sito
+  //          ufficiale che risponde male, /hubble/licenze/vai/ (gettone, cliente, destinazioni inventate), marchio con CSS, javascript: e
+  //          HTML, agenzia mai visibile senza il blocco attivo, ?come=cliente. Solo sulla console: accende il sito ufficiale finto sulla
+  //          porta SIC_UFH (9558). Le prove stanno in prove/attacchi-hubble-271.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'licenza-pagine.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-271.js')))
+    await require('../prove/attacchi-hubble-271.js')({ browser, BASE, DIR, ok });
+  else console.log('--  2.71.0, la licenza di Hubble: saltato (solo sulla console, serve CMS_DIR)');
 
 
   // === pulizia: elimina il redattore di prova
