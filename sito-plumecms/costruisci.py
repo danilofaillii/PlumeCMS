@@ -981,6 +981,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.71.1', 'Il nome accanto al logo', ['Con il tuo marchio il nome del prodotto si legge sempre, anche quando hai caricato il logo: nel pannello, nella pagina di accesso e nell\'anteprima.']),
     ('2.71.0', 'Prova prima di comprare, e Hubble per le agenzie', ['Chiedi qualche giorno di prova di un blocco direttamente dal pannello, prima di comprarlo: alla fine si ferma da solo, senza cancellare niente. Anche le licenze regalate e la licenza della console Hubble.', 'Nella console Hubble la pagina Licenze per avere più siti e il marchio della tua agenzia: i tuoi clienti vedono la console, gli inviti e il rapporto del mese con il tuo nome, il tuo logo e il tuo colore.']),
     ('2.70.1', 'Licenze attive', ['Da questa versione il sito accetta le licenze comprate su plumecms.it: aggiorna prima di attivarne una.']),
     ('2.70.0', 'Il tuo marchio', ['Per le agenzie: il pannello, la pagina di accesso, le email del pannello e la frase in fondo al sito con il nome, il logo e il colore che scegli tu, i colori che si leggono in tutti gli aspetti e i tuoi recapiti per l\'assistenza.']),
