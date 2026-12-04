@@ -1,6 +1,6 @@
 <?php
 /**
- * 2.69.0: i limiti del piano gratuito di newsletter e CRM e il riquadro "Sblocca" (manuale tecnico, capitolo 66).
+ * 2.69.0: i limiti del piano gratuito di newsletter e CRM e il riquadro "Sblocca" (manuale tecnico, capitolo 69).
  *
  * Il motore delle licenze (includes/licenze.php, 2.68.0) dice quali blocchi sono attivi: questo file non lo scrive, lo chiama
  * sempre con function_exists() e, se manca o risponde male, vale il piano gratuito (mai sbloccato per sbaglio). Chiavi dei

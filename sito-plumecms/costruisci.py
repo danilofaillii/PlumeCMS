@@ -301,6 +301,7 @@ def funzionalita():
           '<li>Componi le email trascinando blocchi, oppure parti da un modello. Provi due versioni con il test A/B e la migliore parte da sola.</li>'
           '<li>Il report di ogni campagna ti dice chi ha aperto, chi ha cliccato e dove, e l\'orario migliore per scrivere a ognuno.</li>'
           '<li>Le email arrivano nella posta, non nello spam: plumeCMS ti guida nella configurazione della consegna.</li>'
+          '<li>Gratis fino a 1.000 contatti, con un\'automazione attiva e un commerciale nel CRM; quando cresci sblocchi solo quello che ti serve, e niente di quello che hai si ferma.</li>'
           '<li>Con il CRM le stesse persone diventano clienti: chi clicca una campagna riceve una telefonata, una trattativa vinta fa partire il benvenuto, e chi non ha dato il consenso non riceve newsletter.</li></ul>']),
         ('automazioni', 'automazioni.webp', 'Automazioni: lavora anche quando dormi',
          ['Disegni il percorso sulla tela, con i blocchi uno sotto l\'altro, e plumeCMS lo fa fare a ogni persona che entra. Un benvenuto in tre email, gli auguri il giorno del compleanno, un richiamo a chi non apre da tre mesi.',
@@ -978,6 +979,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.69.0', 'Newsletter e CRM: gratis, poi a blocchi', ['Gratis fino a 1.000 contatti, con un\'automazione attiva e un commerciale; quando il sito cresce sblocchi solo i pezzi che ti servono, e chi si iscrive non vede mai un errore.']),
     ('2.67.0', 'Hubble con i tuoi colori', ['Nella console scegli il tema fra quelli di plumeCMS, con l\'anteprima di ognuno: lo vedono anche i tuoi clienti, i semafori restano rosso, giallo e verde e i colori che si leggono poco si correggono da soli.']),
     ('2.66.2', 'Aggiornamento dalla console', ['Stesso contenuto della 2.66.1, con un numero nuovo per poterla installare dalla console.']),
     ('2.66.1', 'Il manuale con le schermate nuove', ['Il manuale d\'uso mostra anche le pagine nuove della SEO: chi sei sul web, le AI, gli argomenti, i link, le prestazioni e il controllo settimanale.']),

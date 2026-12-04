@@ -2099,6 +2099,43 @@ disegno.
 **A cosa serve.** Scrivere alle persone che si sono iscritte, dal tuo sito, senza servizi esterni da pagare. Le email
 partono dal tuo server, a giri, grazie al cron (capitolo 26).
 
+### Quanto puoi fare gratis, e il pulsante "Sblocca"
+
+Dalla 2.69.0 la newsletter ha un **piano gratuito**, per sempre:
+- **fino a 1.000 contatti**. Contano gli iscritti e i contatti del CRM; chi è in attesa di conferma, chi si è disiscritto e chi è
+  in lista nera no;
+- campagne quante vuoi, con l'editor e i modelli;
+- **un'automazione attiva** alla volta.
+
+Il resto si sblocca a blocchi, in **Impostazioni > Licenze**:
+- **Pubblico più grande** dà contatti oltre i 1.000, il test A/B, l'orario migliore e le statistiche per passo delle automazioni;
+- **Automazioni** dà tutte le automazioni attive che vuoi insieme.
+
+Dove serve un blocco trovi un riquadro con il lucchetto, che dice cosa sblocca, e il pulsante **Sblocca**, che porta a Licenze.
+
+![Il riquadro "Sblocca" nella pagina Contatti](immagini/manuale-uso/20-sblocca.jpg)
+
+**Esempio: il sito arriva a 1.000 iscritti.**
+1. Da 900 contatti la **dashboard** e la pagina **Contatti** ti avvisano: "Hai 950 contatti su 1.000 del piano gratuito".
+2. A 1.000, in **Contatti** compare il riquadro qui sopra. **Crea un contatto** e **Importa contatti** non aggiungono più persone
+   nuove. L'importazione aggiorna ancora quelle che hai, e nel resoconto le nuove sono contate fra gli scarti, "oltre il limite".
+3. Chi si iscrive dal sito **non vede nessun errore**: riceve la conferma come sempre, e la sua iscrizione aspetta. La dashboard
+   dice quante iscrizioni aspettano il posto.
+4. Quando sblocchi **Pubblico più grande** (o togli contatti che non servono più), chi aspettava entra da solo, nell'ordine in cui
+   si era iscritto, con le sue liste e le sue automazioni. Chi intanto si è disiscritto non entra.
+
+**Esempio: una seconda automazione.** Hai già un'automazione attiva e ne attivi un'altra: la seconda si salva **in pausa** e si
+apre una finestra che spiega perché. **Non adesso** la chiude, **Sblocca** porta a Licenze. Quella già attiva continua.
+
+![La finestra "Sblocca" quando attivi una seconda automazione](immagini/manuale-uso/20-sblocca-finestra.jpg)
+
+**Se la licenza scade** (passati anche i giorni di tolleranza) torna il piano gratuito, ma **niente si cancella e niente di già
+attivo si ferma**:
+- i contatti oltre i 1.000 restano e ricevono le campagne;
+- le automazioni attive continuano.
+
+Non puoi solo aggiungerne di nuovi finché non rinnovi.
+
 ### I contatti
 
 Dalla 2.8.0 i contatti hanno pagine loro. **Newsletter e form > Contatti** ha le
@@ -2763,6 +2800,8 @@ con i numeri principali e il pulsante **Apri il report completo** (sotto, "Il re
 
 ### All'orario migliore
 
+*Dalla 2.69.0 si sblocca con **Pubblico più grande** (Impostazioni > Licenze); senza, la scelta si vede chiusa, con il pulsante Sblocca.*
+
 Ognuno legge la posta a orari suoi: chi la mattina presto, chi la sera. Con **All'orario migliore** la campagna parte nel
 giorno che scegli, ma a ogni contatto arriva all'ora in cui di solito apre le tue email.
 
@@ -2791,6 +2830,8 @@ orario migliore nel test A/B (i due gruppi devono partire insieme).
 - [ ] Il giorno lascia a tutti le loro ore: se scelgo oggi nel pomeriggio, chi apre la mattina la riceve subito.
 
 ### Il test A/B
+
+*Dalla 2.69.0 si sblocca con **Pubblico più grande** (Impostazioni > Licenze); senza, la scelta si vede chiusa, con il pulsante Sblocca.*
 
 Un test A/B prova due versioni della stessa campagna su due piccoli gruppi di contatti, scelti a caso. Dopo il tempo che
 decidi, la versione che è andata meglio parte da sola a tutti gli altri. Si provano due cose: **l'oggetto** (stessa email,
@@ -7833,6 +7874,28 @@ https://www.studiorossi.it/crm/): la spiega la sezione **Per i commerciali: il C
 il pannello viene portato lì. Gli esempi qui sotto mostrano le pagine del CRM nel pannello, che l'amministratore usa sempre (e il
 commerciale solo se l'area è spenta): nell'area le stesse cose si fanno con gli stessi nomi.
 
+### Il CRM gratis e i blocchi da sbloccare
+
+Dalla 2.69.0 il CRM ha un piano gratuito:
+- tutto quello che serve per seguire contatti, aziende, trattative e attività;
+- **un utente Commerciale** (tu, amministratore, non conti).
+
+In **Impostazioni > Licenze** si sbloccano:
+- **Squadra commerciale**: fino a 5 commerciali (più quelli in più che aggiungi) e l'area dei commerciali **/crm/** fuori dal
+  pannello. Senza il blocco, chi apre /crm/ trova una pagina gentile: "Il CRM si usa dal pannello", con il pulsante per entrare. I
+  commerciali lavorano dal pannello, come prima, con lo stesso nome utente e la stessa password;
+- **Vendite**: i preventivi che il cliente accetta online, "Sul sito adesso" e la casella di posta collegata per leggere le
+  risposte. Senza il blocco queste parti si vedono spente, con il riquadro **Sblocca** (lo stesso della newsletter, capitolo 20).
+  I preventivi già mandati restano accettabili dal cliente, e i dati restano tutti.
+
+**Esempio: un secondo commerciale.** In **Utenti** leggi "Commerciali: 1 di 1 nel piano gratuito". Se dai il ruolo Commerciale a
+una seconda persona, l'utente non si salva e si apre la finestra **Sblocca**. Con **Squadra commerciale** la riga diventa
+"Commerciali: 1 di 5".
+
+**Se la licenza scade**:
+- i commerciali che ci sono restano commerciali, ma l'area /crm/ torna la pagina gentile;
+- i preventivi già mandati si accettano ancora, ma non se ne mandano di nuovi.
+
 ### Esempio: Marco, commerciale, inizia la giornata
 
 Marco lavora per uno studio grafico. Alle 8 gli arriva l'email **Le tue attività di oggi: 4 (1 scadute)**.
@@ -8005,6 +8068,8 @@ email verso quella persona (nemmeno quelle personali delle automazioni), e la cr
 
 ### Collegare la casella di posta (solo l'amministratore)
 
+*Dalla 2.69.0 si sblocca con **Vendite** (Impostazioni > Licenze); senza, la scelta si vede chiusa, con il pulsante Sblocca.*
+
 Perché le risposte arrivino da sole nel CRM, collega la casella dove arrivano (di solito quella dell'indirizzo del sito).
 
 1. **CRM > Impostazioni del CRM**, riquadro **La casella di posta per le risposte**.
@@ -8104,6 +8169,8 @@ parte, crea un segmento con i campi del CRM (per esempio "commerciale è Marco")
 
 ### Chi è sul sito adesso
 
+*Dalla 2.69.0 si sblocca con **Vendite** (Impostazioni > Licenze); senza, la scelta si vede chiusa, con il pulsante Sblocca.*
+
 Dalla 2.52.0, quando un contatto clicca un link di una **campagna** o di un'**automazione** della newsletter, il sito può
 riconoscerlo sulle pagine che legge dopo. In **CRM > Oggi** il riquadro **Sul sito adesso** mostra chi dei tuoi contatti è sul
 sito negli ultimi 5 minuti, con la pagina che sta guardando e da quanto: si aggiorna da solo, senza ricaricare la pagina. Nella
@@ -8157,6 +8224,8 @@ riconoscono nessuno: non hanno link che contano i clic.
 commerciale "Chiedi all'amministratore di accenderlo". Le visite anonime contate dalle Statistiche restano anonime come prima.
 
 ### Preventivi che il cliente accetta online
+
+*Dalla 2.69.0 si sblocca con **Vendite** (Impostazioni > Licenze); senza, i preventivi già mandati restano accettabili, ma non se ne mandano di nuovi, con il pulsante Sblocca.*
 
 Dalla 2.52.0 il preventivo nasce dalla trattativa, parte con l'email del CRM e il cliente lo accetta da una pagina del sito, con
 un clic. **CRM > Preventivi** ha l'elenco, con gli stati: Bozza, Inviato, Visto dal cliente, Accettato, Rifiutato, Scaduto,
@@ -8215,6 +8284,8 @@ preventivo**. Al commerciale arriva l'avviso con un'attività: fa una revisione 
 - **Stampa il preventivo** nella pagina del cliente stampa solo il preventivo (anche in PDF, scegliendo "Salva come PDF").
 
 ### Per i commerciali: il CRM sul telefono
+
+*Dalla 2.69.0 si sblocca con **Squadra commerciale** (Impostazioni > Licenze); senza, a /crm/ c'è una pagina che porta al pannello.*
 
 **A cosa serve.** I commerciali gestiscono le loro attività, i contatti, le trattative e i preventivi senza entrare nel pannello del
 sito: da un'area loro, pensata per il telefono (si usa per strada, fra un cliente e l'altro) e comoda anche al computer. È lo stesso CRM,

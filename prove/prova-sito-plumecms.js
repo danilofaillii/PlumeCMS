@@ -140,6 +140,7 @@ async function contrastoParole(pg) {
   // Regola di Danilo (2 novembre 2026): Funzionalità mostra le 10 caratteristiche principali, non un blocco per versione.
   ok('Funzionalità: dieci caratteristiche, non una per versione', await v.locator('#editor, #partenza, #aspetto, #newsletter, #automazioni, #form, #seo, #social, #addon, #sicurezza').count() === 10 && await v.locator('#report, #test-ab, #firma, #download, #installa-ora, #kit, #versioni').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 58))(V.split('.').map(Number))) ok('Funzionalità (2.58.0): i temi delle arti marziali sono una riga dell\'aspetto e il Dojo è fra i tipi di sito, niente blocco nuovo', /Dieci temi per le scuole di arti marziali/.test(await v.locator('#aspetto').innerText()) && /arti marziali/.test(await v.locator('#partenza').innerText()) && await v.locator('#arti-marziali, #dojo').count() === 0);
+  if ((([a, b]) => a > 2 || (a === 2 && b >= 69))(V.split('.').map(Number))) ok('Funzionalità (2.69.0): il piano gratuito è una riga della newsletter, niente blocco nuovo e niente prezzi', /Gratis fino a 1\.000 contatti/.test(await v.locator('#newsletter').innerText()) && !/euro|€/i.test(await v.locator('#newsletter').innerText()) && await v.locator('#licenze, #limiti, #prezzi').count() === 0);
   ok('Funzionalità (2.0.0): più di 500 attacchi respinti, addon compresi', /più di 500 attacchi, addon compresi/.test(await v.locator('#sicurezza').innerText()));
   ok('favicon del sito', await v.locator('link[rel=icon][href*="favicon.png"]').count() === 1);
 
@@ -261,10 +262,13 @@ async function contrastoParole(pg) {
     if ((([a, b]) => a === 2 && b >= 66 && b < 72)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
     // 2.67.0: Hubble con i tuoi colori.
     if ((([a, b]) => a === 2 && b >= 67 && b < 73)(V.split('.').map(Number))) ok('Scarica (2.67.0): fra le novità Hubble con i tuoi colori', r && r.voci.some(x => /^2\.67\.0: Hubble con i tuoi colori/.test(x)), r && r.voci);
+    // 2.69.0: newsletter e CRM gratis, poi i blocchi da sbloccare (senza prezzi).
+    if ((([a, b]) => a === 2 && b >= 69 && b < 75)(V.split('.').map(Number))) ok('Scarica (2.69.0): fra le novità newsletter e CRM gratis, poi a blocchi', r && r.voci.some(x => /^2\.69\.0: Newsletter e CRM: gratis, poi a blocchi/.test(x)) && !r.voci.some(x => /^2\.69\.0.*(euro|€)/i.test(x)), r && r.voci);
     // 2.65.0: farsi leggere e citare dalle AI.
     if ((([a, b]) => a === 2 && b >= 65 && b < 71)(V.split('.').map(Number))) ok('Scarica (2.65.0): fra le novità farsi leggere e citare dalle AI', r && r.voci.some(x => /^2\.65\.0: Farsi leggere e citare dalle AI/.test(x)), r && r.voci);
     // 2.64.0: contenuti che meritano di salire.
-    if ((([a, b]) => a === 2 && b >= 64 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.64.0): fra le novità i contenuti che meritano di salire', r && r.voci.some(x => /^2\.64\.0: Contenuti che meritano di salire/.test(x)), r && r.voci);
+    // 2.69.0: con la 2.69.0 nell'elenco di sei la 2.64.0 esce dalla 2.69.0.
+    if ((([a, b]) => a === 2 && b >= 64 && b < 69)(V.split('.').map(Number))) ok('Scarica (2.64.0): fra le novità i contenuti che meritano di salire', r && r.voci.some(x => /^2\.64\.0: Contenuti che meritano di salire/.test(x)), r && r.voci);
     // 2.63.0: pagine pronte e un sito piu veloce.
     if ((([a, b]) => a === 2 && b >= 63 && b < 67)(V.split('.').map(Number))) ok('Scarica (2.63.0): fra le novità le pagine pronte e il sito più veloce', r && r.voci.some(x => /^2\.63\.0: Pagine pronte e un sito più veloce/.test(x)), r && r.voci);
     // 2.53.1: la riga di Hubble con la versione giusta e "Aggiorna comunque"; con sei novità mostrate la 2.48.1 esce dall'elenco.
