@@ -41,6 +41,8 @@
 // 2.63.0: il capitolo 23v (Velocità, due foto): SOLO_CAPITOLI=23v su un sito col kit appena installato, TMPDIR vuota.
 // 2.65.0: il capitolo 23d (Chi sei sul web, Le AI e il tuo sito, Gruppi di argomenti, Salute dei link): SOLO_CAPITOLI=23d con
 //   CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota.
+// 2.66.0: il capitolo 23e (Prestazioni e opportunità, Controllo settimanale, Gli stessi dati dappertutto): SOLO_CAPITOLI=23e con
+//   CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota; accende da solo il Google finto (SEO266_FINTO, 9785).
 // 2.50.0: il capitolo 44 (CRM), dalla 2.51.0 otto foto (Oggi, Trattative, Email, casella, calendario, importazione della newsletter con il
 //   consenso, l'Agenda delle Prenotazioni con le attività, l'email personale nelle automazioni): SOLO_CAPITOLI=44 su un sito col
 //   kit appena installato, con CMS_DIR_MANUALE, POSTA_MANUALE e IMAP_MANUALE=<porta>:<cartella> (prove/imap-finto.py), TMPDIR vuota.
@@ -1478,6 +1480,57 @@ capitoli['23d'] = async () => {
   await vai('seo-link.php');
   await foto('23-salute-link', { clip: { x: 240, y: 56, width: 960, height: 1000 }, segni: [{ sel: '#sl-tab-rotti', n: 1 }, { sel: '#sl-correggi', n: 2 }, { sel: '#sl-tab-ancore', n: 3 }] });
   cli('pulisci');
+};
+
+// 2.66.0: Prestazioni e opportunità, Controllo settimanale, Gli stessi dati dappertutto (23e, tre foto). SOLO_CAPITOLI=23e con
+// CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota. Accende il Google finto (prove/seo266-finto.php, porta
+// SEO266_FINTO, 9785 se manca) e toglie quello che crea, anche dal config.
+capitoli['23e'] = async () => {
+  const DIRM = process.env.CMS_DIR_MANUALE; if (!DIRM) throw new Error('23e: serve CMS_DIR_MANUALE');
+  const cli = (...a) => JSON.parse(require('child_process').execFileSync('php', [path.join(__dirname, '..', 'prove', 'seo266-cli.php'), DIRM, ...a.map(String)], { encoding: 'utf8' }).trim().split('\n').pop());
+  const PORTA = process.env.SEO266_FINTO || '9785';
+  const finto = require('child_process').spawn('php', ['-S', '127.0.0.1:' + PORTA, path.join(__dirname, '..', 'prove', 'seo266-finto.php')], { stdio: 'ignore', detached: true });
+  try {
+    await dorme(1200);
+    cli('define', 'CMS_SEO_FINTO', 'http://127.0.0.1:' + PORTA);
+    cli('pulisci');
+    const orgPrima = cli('cfg', 'org');
+    cli('sa');
+    const sito = B.replace(/\/$/, '');
+    const corpo = JSON.stringify({ bing_sito: sito + '/', righe: [
+      { p: sito + '/servizi/', q: 'come scegliere un idraulico', c7: 1, c28: 1, cv: 2, i: 40, pos: 8.4 },
+      { p: sito + '/servizi/', q: 'idraulico pronto intervento bologna', c7: 0, c28: 1, cv: 1, i: 25, pos: 11.2 },
+      { p: sito + '/', q: 'idraulico bologna', c7: 6, c28: 6, cv: 5, i: 60, pos: 2.1 },
+      { p: sito + '/contatti/', q: 'idraulico vicino a me', c7: 0, c28: 0, cv: 0, i: 30, pos: 3.2 },
+      { p: sito + '/chi-siamo/', q: 'studio prova', c7: 1, c28: 2, cv: 4, i: 10, pos: 1.4 },
+    ] });
+    await new Promise((ris, rif) => { const r = require('http').request({ host: '127.0.0.1', port: PORTA, path: '/__scenario', method: 'POST', headers: { 'Content-Type': 'application/json' } }, res => { res.resume(); res.on('end', ris); }); r.on('error', rif); r.write(corpo); r.end(); });
+    await dorme(2600); // il config nuovo, dopo la memoria di PHP
+    cli('giro'); // lo storico e il primo controllo settimanale
+    await vai('seo.php?scheda=prestazioni&periodo=28');
+    const op = await p.locator('#opportunita').boundingBox();
+    await foto('23-prestazioni', { clip: { x: 240, y: 56, width: 960, height: Math.min(1000, op.y + op.height - 56 + 12) }, segni: [{ sel: '#periodo', n: 1 }, { sel: '#gsc-totali', n: 2 }, { sel: '#opportunita thead', n: 3 }] });
+    // una pagina diventata noindex, poi il controllo di nuovo
+    cli('pagina-classica', 's266-offerte', 'Offerte di stagione');
+    cli('audit');
+    cli('robots', 's266-offerte', 'noindex');
+    cli('audit');
+    await vai('seo-audit.php');
+    await foto('23-controllo', { clip: { x: 240, y: 56, width: 960, height: 1000 }, segni: [{ sel: '#sa-fare h3', n: 1 }, { sel: '#sa-voci h3', n: 2 }, { sel: '#sa-email h3', n: 3 }] });
+    // la sede principale e due punti con un telefono diverso
+    cli('sede', '051 123456', 'info@studioprova.it', 'Via Roma 1', '40121', 'Bologna');
+    cli('seo', 'org', JSON.stringify({ telefono: '+39 051 999999', email: 'info@studioprova.it', indirizzo: 'Via Roma 1, 40121 Bologna' }));
+    cli('pagina', 's266-dove-siamo', 'Dove siamo', JSON.stringify([['barra_contatti', { telefono: '051 777777', dove: 'sempre' }], ['mappa', { indirizzo: 'Via Roma 1, 40121 Bologna' }]]));
+    await vai('sedi.php');
+    await p.locator('#sd-nap').scrollIntoViewIfNeeded();
+    await foto('23-nap', { sel: '#sd-nap', segni: [{ sel: '#sd-nap-diversi', n: 1 }, { sel: '#sd-nap-allinea', n: 2 }] });
+    cli('seo', 'org', JSON.stringify(orgPrima));
+  } finally {
+    try { cli('pulisci'); } catch (e) {}
+    try { cli('sa-togli'); } catch (e) {}
+    try { cli('define', 'CMS_SEO_FINTO', '-'); } catch (e) {}
+    try { process.kill(-finto.pid); } catch (e) { try { finto.kill(); } catch (e2) {} }
+  }
 };
 
 // 22. Utenti e ruoli: un redattore

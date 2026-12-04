@@ -59,7 +59,7 @@ geografica: la console non chiede a nessuno dove si trova un IP. Un sito prima d
 **`audit` (2.66.0).** L'ultimo controllo settimanale del sito (`seo_audit_hubble()` in `includes/seo-audit.php`): per ogni voce solo
 l'id (`robot_bloccati`, `noindex_nuovo`, `certificato`, `fuori_sitemap`, `link_rotti`, `clic_calo`, `jsonld_errori`, `redirect_catene`), il
 livello e un numero (pagine, link, giorni o percento di calo); mai indirizzi, titoli o testi. La console (`hc_audit_pulisci()` in
-`addon/hubble/includes/api.php`) tiene solo gli id che conosce (`HC_AUDIT_VOCI`, con titoli e "Cosa fare" suoi), i quattro livelli, numeri
+`addon/hubble/includes/api.php`) tiene solo gli id che conosce (`HC_AUDIT_VOCI` in `console.php`, con titoli e "Cosa fare" suoi), i quattro livelli, numeri
 fra 0 e 100000, al massimo 12 voci senza doppioni; il resto diventa null. I ko e gli att entrano fra i problemi del sito (categoria
 "Motori di ricerca"); il certificato si salta perché la console lo controlla da sola. Un sito prima della 2.66.0 manda `audit` assente o
 null: la console non scrive niente.

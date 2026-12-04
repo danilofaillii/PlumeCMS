@@ -10695,7 +10695,7 @@ controllo una volta a settimana.
   Voce "Controllo settimanale" nel gruppo SEO e AEO del menu (`admin-header.php:67`).
 - **Hubble**: `seo_audit_hubble()` (`:309`) mette nel rapporto (`includes/hubble.php:418`, chiave `audit`) solo `quando` e, per voce,
   `id`, `liv` e `n`: niente indirizzi né testi. La console (`addon/hubble/includes/api.php`) lo pulisce con `hc_audit_pulisci()` (solo
-  id di `HC_AUDIT_VOCI`, livelli conosciuti, numeri fra 0 e 100000, al massimo 12 voci, niente doppioni) e `hc_problemi()`
+  id di `HC_AUDIT_VOCI`, che sta in `console.php`, livelli conosciuti, numeri fra 0 e 100000, al massimo 12 voci, niente doppioni) e `hc_problemi()`
   (`console.php`) aggiunge i ko e gli att alla categoria "Motori di ricerca", con titoli e "Cosa fare" scritti nella console. Il
   certificato si salta (la console lo controlla già da sola). Un sito prima della 2.66.0 manda `audit` null. Protocollo:
   `docs-sviluppo/hubble-protocollo.md`.

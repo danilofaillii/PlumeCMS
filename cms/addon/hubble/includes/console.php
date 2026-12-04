@@ -72,14 +72,14 @@ const HC_VOCI_PULIZIA = ['pacchetti' => 'Pacchetti di aggiornamento già applica
  * qui, nella console: dal sito arrivano solo id, livello e numero. Il certificato lo controlla già la console da sola.
  */
 const HC_AUDIT_VOCI = [
-    'robot_bloccati' => ['Robot dei motori bloccati', 'I robot dei motori di ricerca non riescono a leggere il sito (%n controlli).', 'Nel pannello del sito apri SEO e AEO, Motori di ricerca, "I motori riescono a leggere il sito?" e segui il consiglio: di solito è la protezione dai robot dell\'hosting.'],
-    'noindex_nuovo' => ['Pagine diventate invisibili', '%n pagine erano visibili a Google e ora sono nascoste (noindex).', 'Nel pannello del sito apri SEO e AEO, Controllo settimanale: l\'elenco dice quali. Se non è voluto, nella pagina rimetti Indicizzazione "Automatica".'],
-    'certificato' => ['Certificato HTTPS', 'Il certificato scade fra %n giorni.', 'Di solito si rinnova da solo: se non succede, dal pannello dell\'hosting (SSL o AutoSSL).'],
-    'fuori_sitemap' => ['Pagine uscite dalla sitemap', '%n indirizzi sono usciti dalla sitemap rispetto al controllo prima.', 'Va bene se le pagine sono state tolte apposta. Se no, controlla nel pannello del sito che siano pubblicate e visibili a Google.'],
-    'link_rotti' => ['Link verso pagine che non ci sono', '%n link del sito portano a pagine che non ci sono (404).', 'Nel pannello del sito apri SEO e AEO, Salute dei link: correggi i link o crea un redirect.'],
+    'robot_bloccati' => ['Robot dei motori bloccati', 'I robot dei motori di ricerca non riescono a leggere il sito (controlli che falliscono: %n).', 'Nel pannello del sito apri SEO e AEO, Motori di ricerca, "I motori riescono a leggere il sito?" e segui il consiglio: di solito è la protezione dai robot dell\'hosting.'],
+    'noindex_nuovo' => ['Pagine diventate invisibili', 'Pagine che erano visibili a Google e ora sono nascoste (noindex): %n.', 'Nel pannello del sito apri SEO e AEO, Controllo settimanale: l\'elenco dice quali. Se non è voluto, nella pagina rimetti Indicizzazione "Automatica".'],
+    'certificato' => ['Certificato HTTPS', 'Giorni alla scadenza del certificato: %n.', 'Di solito si rinnova da solo: se non succede, dal pannello dell\'hosting (SSL o AutoSSL).'],
+    'fuori_sitemap' => ['Pagine uscite dalla sitemap', 'Indirizzi usciti dalla sitemap rispetto al controllo prima: %n.', 'Va bene se le pagine sono state tolte apposta. Se no, controlla nel pannello del sito che siano pubblicate e visibili a Google.'],
+    'link_rotti' => ['Link verso pagine che non ci sono', 'Link del sito verso pagine che non ci sono (404): %n.', 'Nel pannello del sito apri SEO e AEO, Salute dei link: correggi i link o crea un redirect.'],
     'clic_calo' => ['Clic da Google in calo', 'I clic da Google sono calati del %n% rispetto alla settimana prima.', 'Nel pannello del sito apri SEO e AEO, Prestazioni, Opportunità: dicono quali pagine perdono clic e cosa sistemare.'],
-    'jsonld_errori' => ['Errori nei dati per Google', '%n errori nei dati strutturati delle pagine.', 'Nel pannello del sito apri SEO e AEO, Controllo settimanale: l\'elenco dice quali pagine e quali dati mancano.'],
-    'redirect_catene' => ['Catene di redirect', '%n redirect passano per più di un salto.', 'Nel pannello del sito apri SEO e AEO, Redirect e 404 e premi "Accorcia le catene".'],
+    'jsonld_errori' => ['Errori nei dati per Google', 'Errori nei dati strutturati delle pagine: %n.', 'Nel pannello del sito apri SEO e AEO, Controllo settimanale: l\'elenco dice quali pagine e quali dati mancano.'],
+    'redirect_catene' => ['Catene di redirect', 'Redirect che passano per più di un salto: %n.', 'Nel pannello del sito apri SEO e AEO, Redirect e 404 e premi "Accorcia le catene".'],
 ];
 
 // ------------------------------------------------------------

@@ -13,7 +13,7 @@
 require_once __DIR__ . '/seo.php';
 
 const SEO_AUDIT_OGNI = 7 * 86400;
-// Le voci, nell'ordine di gravità. Gli stessi id li conosce la console di Hubble (HC_AUDIT_VOCI in addon/hubble/includes/api.php).
+// Le voci, nell'ordine di gravità. Gli stessi id li conosce la console di Hubble (HC_AUDIT_VOCI in addon/hubble/includes/console.php).
 const SEO_AUDIT_VOCI = [
     'robot_bloccati' => 'Robot dei motori bloccati',
     'noindex_nuovo' => 'Pagine diventate invisibili a Google (noindex)',
@@ -179,7 +179,7 @@ function seo_audit_esegui(string $da = 'pannello'): array {
         elseif ($mo['errore'] !== '') $voce('robot_bloccati', 'no', 0, (string)$mo['errore'], '', 'seo.php?scheda=motori#leggono');
         else {
             $ko = array_values(array_filter($mo['voci'], fn($x) => $x['esito'] === 'ko' && $x['robot'] !== 'Browser'));
-            $voce('robot_bloccati', $ko ? 'ko' : 'ok', count($ko), $ko ? count($ko) . ' controlli dicono che i motori non riescono a leggere il sito.' : 'I robot dei motori leggono il sito.',
+            $voce('robot_bloccati', $ko ? 'ko' : 'ok', count($ko), $ko ? (count($ko) === 1 ? 'Un controllo dice' : count($ko) . ' controlli dicono') . ' che i motori non riescono a leggere il sito.' : 'I robot dei motori leggono il sito.',
                 $ko ? 'Apri "I motori riescono a leggere il sito?" e segui il consiglio: di solito è la protezione dai robot dell\'hosting.' : '', 'seo.php?scheda=motori#leggono',
                 array_map(fn($x) => [$x['cosa'] . ', ' . $x['robot'] . ': ' . $x['testo'], ''], $ko));
         }
@@ -187,7 +187,7 @@ function seo_audit_esegui(string $da = 'pannello'): array {
     // noindex nuovi (rispetto al controllo prima)
     $nuoviNo = [];
     foreach ($ora['robots'] as $p => $r) if ($r === 'n' && (($pr['robots'][$p] ?? '') === 'i')) $nuoviNo[] = [($ora['titoli'][$p] ?? $p) . ' (' . $p . ')', ''];
-    $voce('noindex_nuovo', $nuoviNo ? 'ko' : 'ok', count($nuoviNo), !$pr ? 'Primo controllo: da adesso il sito si accorge se una pagina diventa invisibile a Google.' : ($nuoviNo ? count($nuoviNo) . ' pagine erano visibili a Google e ora sono nascoste (noindex).' : 'Nessuna pagina è diventata invisibile a Google.'),
+    $voce('noindex_nuovo', $nuoviNo ? 'ko' : 'ok', count($nuoviNo), !$pr ? 'Primo controllo: da adesso il sito si accorge se una pagina diventa invisibile a Google.' : ($nuoviNo ? (count($nuoviNo) === 1 ? 'Una pagina era visibile a Google e ora è nascosta' : count($nuoviNo) . ' pagine erano visibili a Google e ora sono nascoste') . ' (noindex).' : 'Nessuna pagina è diventata invisibile a Google.'),
         $nuoviNo ? 'Se non l\'hai voluto tu, apri la pagina, riquadro SEO, Indicizzazione: "Automatica". Guarda anche SEO e AEO, Globale SEO, Indicizzazione.' : '', 'seo.php?scheda=globale', $nuoviNo);
     // certificato
     try {
@@ -198,7 +198,7 @@ function seo_audit_esegui(string $da = 'pannello'): array {
     } catch (Throwable $e) { $voce('certificato', 'no', 0, 'Controllo non riuscito.'); }
     // pagine uscite dalla sitemap
     $usciti = $pr ? array_values(array_diff((array)($pr['sitemap'] ?? []), $ora['sitemap'])) : [];
-    $voce('fuori_sitemap', $usciti ? 'att' : 'ok', count($usciti), $usciti ? count($usciti) . ' indirizzi erano nella sitemap e ora non ci sono più.' : 'Nessuna pagina è uscita dalla sitemap.',
+    $voce('fuori_sitemap', $usciti ? 'att' : 'ok', count($usciti), $usciti ? (count($usciti) === 1 ? 'Un indirizzo era nella sitemap e ora non c\'è più.' : count($usciti) . ' indirizzi erano nella sitemap e ora non ci sono più.') : 'Nessuna pagina è uscita dalla sitemap.',
         $usciti ? 'Va bene se le hai tolte o nascoste tu. Se no: controlla che siano pubblicate e visibili a Google.' : '', 'seo.php?scheda=globale', array_map(fn($p) => [$p, ''], $usciti));
     // link interni rotti (salute dei link) e 404 nuove con un link da una pagina del sito
     try {
@@ -210,7 +210,7 @@ function seo_audit_esegui(string $da = 'pannello'): array {
         seo_installa();
         $q->execute([$dopo]);
         foreach ($q->fetchAll() as $r) if ($host !== '' && (string)parse_url((string)$r['referer'], PHP_URL_HOST) === $host) $el[] = [$r['percorso'] . ' (link da ' . (string)parse_url((string)$r['referer'], PHP_URL_PATH) . ', ' . (int)$r['conteggio'] . ' visite)', ''];
-        $voce('link_rotti', $el ? 'att' : 'ok', count($el), $el ? count($el) . ' link portano a pagine che non ci sono.' : 'Nessun link interno verso pagine che non ci sono.',
+        $voce('link_rotti', $el ? 'att' : 'ok', count($el), $el ? (count($el) === 1 ? 'Un link porta a una pagina che non c\'è.' : count($el) . ' link portano a pagine che non ci sono.') : 'Nessun link interno verso pagine che non ci sono.',
             $el ? 'Correggi i link nella pagina, oppure crea un redirect dalla pagina mancante a quella giusta (SEO e AEO, Redirect e 404).' : '', 'seo-link.php', $el);
     } catch (Throwable $e) { $voce('link_rotti', 'no', 0, 'Controllo non riuscito.'); }
     // clic da Google: 7 giorni a confronto con i 7 prima (solo con Search Console)
@@ -237,7 +237,7 @@ function seo_audit_esegui(string $da = 'pannello'): array {
             $viste++;
             foreach (seo_audit_jsonld_errori($g) as $e) $el[] = [$p . ': ' . $e, ''];
         }
-        $voce('jsonld_errori', $el ? 'att' : 'ok', count($el), $el ? count($el) . ' errori nei dati per Google (su ' . $viste . ' pagine controllate).' : 'Dati per Google a posto (' . $viste . ' pagine controllate).',
+        $voce('jsonld_errori', $el ? 'att' : 'ok', count($el), $el ? (count($el) === 1 ? 'Un errore' : count($el) . ' errori') . ' nei dati per Google (su ' . $viste . ' pagine controllate).' : 'Dati per Google a posto (' . $viste . ' pagine controllate).',
             $el ? 'Apri la pagina e controlla i dati che mancano (prezzo, data, luogo, voto); in SEO e AEO, Panoramica, il pulsante Dati per Google mostra il codice.' : '', 'seo.php?scheda=schema', $el);
     } catch (Throwable $e) { $voce('jsonld_errori', 'no', 0, 'Controllo non riuscito.'); }
     // catene di redirect
@@ -245,7 +245,7 @@ function seo_audit_esegui(string $da = 'pannello'): array {
         $an = seo_redirect_analisi(seo_redirect_elenco());
         $el = [];
         foreach ($an as $a) if ($a['anello'] || count($a['catena']) > 2) $el[] = [implode(' > ', array_slice($a['catena'], 0, 6)) . ($a['anello'] ? ' (anello)' : ''), ''];
-        $voce('redirect_catene', $el ? 'att' : 'ok', count($el), $el ? count($el) . ' redirect passano per più di un salto.' : 'Nessuna catena di redirect.',
+        $voce('redirect_catene', $el ? 'att' : 'ok', count($el), $el ? (count($el) === 1 ? 'Un redirect passa' : count($el) . ' redirect passano') . ' per più di un salto.' : 'Nessuna catena di redirect.',
             $el ? 'In SEO e AEO, Redirect e 404, il pulsante "Accorcia le catene" le sistema in un colpo.' : '', 'seo.php?scheda=redirect', $el);
     } catch (Throwable $e) { $voce('redirect_catene', 'no', 0, 'Controllo non riuscito.'); }
     // ordine fisso, quello di SEO_AUDIT_VOCI
