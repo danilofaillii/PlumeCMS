@@ -977,6 +977,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.66.1', 'Il manuale con le schermate nuove', ['Il manuale d\'uso mostra anche le pagine nuove della SEO: chi sei sul web, le AI, gli argomenti, i link, le prestazioni e il controllo settimanale.']),
     ('2.66.0', 'Vedere i risultati e farsi trovare', ['I numeri della ricerca a confronto con il periodo prima, le opportunità da sistemare e uno storico che resta nel sito; un controllo che ogni settimana dice le tre cose da fare; prezzi, voti, corsi ed eventi completi nei risultati di ricerca; nome, indirizzo e telefono uguali dappertutto con un clic.']),
     ('2.65.0', 'Farsi leggere e citare dalle AI', ['Ogni pagina anche in testo semplice per le intelligenze artificiali e un file con tutti i testi del sito; chi sei sul web, con nome legale, Partita IVA e profili ufficiali; quali AI leggono il sito e quante persone ne arrivano; i gruppi di argomenti e la salute dei link, con i link rotti da correggere in un colpo.']),
     ('2.64.0', 'Contenuti che meritano di salire', ['Il controllo del testo vale per ogni pagina, con la leggibilità e la parola chiave al posto giusto; la data di modifica cambia solo quando cambi davvero il testo, gli autori hanno la loro pagina, e la Tabella SEO trova i contenuti da aggiornare e quelli che si fanno concorrenza.']),

@@ -253,7 +253,7 @@ async function contrastoParole(pg) {
     // 2.60.0: le copie dei siti, i domini e la velocità in Hubble; con sei novità mostrate la 2.54.0 esce dall'elenco.
     if ((([a, b]) => a === 2 && b >= 60 && b < 66)(V.split('.').map(Number))) ok('Scarica (2.60.0): fra le novità le copie dei siti, i domini e la velocità in Hubble', r && r.voci.some(x => /^2\.60\.0: Hubble: copie dei siti, domini e velocità/.test(x)), r && r.voci);
     // 2.61.0: foto nella misura giusta e SEO piu pulita.
-    if ((([a, b]) => a === 2 && b >= 61 && b < 67)(V.split('.').map(Number))) ok('Scarica (2.61.0): fra le novità le foto della misura giusta e la SEO più pulita', r && r.voci.some(x => /^2\.61\.0: Foto della misura giusta e SEO più pulita/.test(x)), r && r.voci);
+    if ((([a, b, c]) => a === 2 && b >= 61 && (b < 66 || (b === 66 && !c)))(V.split('.').map(Number))) ok('Scarica (2.61.0): fra le novità le foto della misura giusta e la SEO più pulita', r && r.voci.some(x => /^2\.61\.0: Foto della misura giusta e SEO più pulita/.test(x)), r && r.voci);
     // 2.62.0: note, promemoria, gruppi e orari in Hubble; con sei novità mostrate esce la più vecchia.
     if ((([a, b]) => a === 2 && b >= 62 && b < 68)(V.split('.').map(Number))) ok('Scarica (2.62.0): fra le novità note, promemoria, gruppi e orari in Hubble', r && r.voci.some(x => /^2\.62\.0: Hubble: note, promemoria, gruppi e orari/.test(x)), r && r.voci);
     // 2.66.0: vedere i risultati e farsi trovare.
