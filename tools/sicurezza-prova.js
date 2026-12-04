@@ -4249,6 +4249,13 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'tema.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-267.js')))
     await require('../prove/attacchi-hubble-267.js')({ browser, BASE, DIR, ok });
   else console.log('--  2.67.0, il tema del tecnico nella console Hubble: saltato (serve la console 2.67.0)');
+  // === 86. (2.70.0) Il white label (Impostazioni > Il tuo marchio): redattore, senza accesso, senza gettone, gettone sbagliato, altra
+  //          origine; logo con codice PHP, travestito, poliglotta, SVG con script, eventi, foreignObject, XXE, oltre 1 MB; nomi con HTML,
+  //          virgolette, 4 byte e a capo; colori assurdi; indirizzi javascript: e data:; email con intestazioni; logo con un percorso
+  //          nel database; il blocco "tutto" e la licenza assente non sbloccano. Le prove stanno in prove/attacchi-white-label-270.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'marchio.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-white-label-270.js')))
+    await require('../prove/attacchi-white-label-270.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  2.70.0, il white label: saltato (serve CMS_DIR con la 2.70.0)');
 
 
   // === pulizia: elimina il redattore di prova

@@ -107,7 +107,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <div class="form-group">
     <label for="mc-nome">Nome del prodotto</label>
     <input type="text" id="mc-nome" name="nome" maxlength="40" value="<?= h($valori['nome']) ?>" placeholder="per esempio: Studio Sito" aria-describedby="mc-aiuto-nome"<?= $campo('nome') ?>>
-    <p class="hint" id="mc-aiuto-nome">Prende il posto di plumeCMS nel pannello, nel titolo delle pagine e nella pagina di accesso. Fino a 40 caratteri. Vuoto: il marchio non si applica.</p>
+    <p class="hint" id="mc-aiuto-nome">Il nome del prodotto nel pannello, nel titolo delle pagine e nella pagina di accesso. Fino a 40 caratteri. Vuoto: il marchio non si applica.</p>
     <?= $errore('nome') ?>
   </div>
   <div class="form-group">
