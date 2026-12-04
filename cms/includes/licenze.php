@@ -125,7 +125,7 @@ function licenze_leggi_base(string $testo): array {
     if (!is_array($d) || (int)($d['v'] ?? 0) !== 1) return $no('La licenza è di un formato che questa versione di plumeCMS non conosce: aggiorna plumeCMS e riprova.');
     if (!is_array($d['blocchi'] ?? null)) return $no('La licenza non dice quali blocchi sblocca.');
     foreach ($d['blocchi'] as $b) if (!is_string($b)) return $no('La licenza contiene un blocco che plumeCMS non conosce: non la accetto.');
-    if (!is_string($d['id'] ?? null) || !preg_match('/^[A-Za-z0-9-]{4,40}$/', $d['id'])) return $no('Nella licenza manca il codice.');
+    if (!is_string($d['id'] ?? null) || !preg_match('/^[A-Za-z0-9-]{4,40}$/', $d['id'])) return $no('Nella licenza mancano il dominio o il codice.');
     if (!is_string($d['scade'] ?? null) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $d['scade'])) return $no('Nella licenza manca la data di scadenza.');
     if (!is_string($d['emessa'] ?? null) || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $d['emessa'])) return $no('Nella licenza manca la data di emissione.');
     if (isset($d['stato']) && !in_array($d['stato'], ['sospesa', 'revocata'], true)) return $no('La licenza ha uno stato che plumeCMS non conosce.');
