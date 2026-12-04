@@ -263,7 +263,7 @@ async function contrastoParole(pg) {
     // 2.67.0: con la 2.66.1 e la 2.66.2 nell'elenco di sei la 2.62.0 esce già dalla 2.66.1.
     if ((([a, b]) => a === 2 && b >= 62 && b < 66)(V.split('.').map(Number))) ok('Scarica (2.62.0): fra le novità note, promemoria, gruppi e orari in Hubble', r && r.voci.some(x => /^2\.62\.0: Hubble: note, promemoria, gruppi e orari/.test(x)), r && r.voci);
     // 2.66.0: vedere i risultati e farsi trovare.
-    if ((([a, b]) => a === 2 && b >= 66 && b < 72)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
+    if ((([a, b]) => a === 2 && b >= 66 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
     // 2.68.0: le licenze per i blocchi in più (con sei novità mostrate la 2.64.0 esce dall'elenco).
     if ((([a, b]) => a === 2 && b >= 68 && b < 74)(V.split('.').map(Number))) ok('Scarica (2.68.0): fra le novità le licenze per i blocchi in più', r && r.voci.some(x => /^2\.68\.0: Licenze per i blocchi in più/.test(x)), r && r.voci);
     // 2.67.0: Hubble con i tuoi colori.
@@ -273,7 +273,7 @@ async function contrastoParole(pg) {
     // 2.69.0: newsletter e CRM gratis, poi i blocchi da sbloccare (senza prezzi).
     if ((([a, b]) => a === 2 && b >= 69 && b < 75)(V.split('.').map(Number))) ok('Scarica (2.69.0): fra le novità newsletter e CRM gratis, poi a blocchi', r && r.voci.some(x => /^2\.69\.0: Newsletter e CRM: gratis, poi a blocchi/.test(x)) && !r.voci.some(x => /^2\.69\.0.*(euro|€)/i.test(x)), r && r.voci);
     // 2.65.0: farsi leggere e citare dalle AI.
-    if ((([a, b]) => a === 2 && b >= 65 && b < 71)(V.split('.').map(Number))) ok('Scarica (2.65.0): fra le novità farsi leggere e citare dalle AI', r && r.voci.some(x => /^2\.65\.0: Farsi leggere e citare dalle AI/.test(x)), r && r.voci);
+    if ((([a, b]) => a === 2 && b >= 65 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.65.0): fra le novità farsi leggere e citare dalle AI', r && r.voci.some(x => /^2\.65\.0: Farsi leggere e citare dalle AI/.test(x)), r && r.voci);
     // 2.64.0: contenuti che meritano di salire.
     // 2.69.0: con la 2.69.0 nell'elenco di sei la 2.64.0 esce dalla 2.69.0.
     if ((([a, b]) => a === 2 && b >= 64 && b < 69)(V.split('.').map(Number))) ok('Scarica (2.64.0): fra le novità i contenuti che meritano di salire', r && r.voci.some(x => /^2\.64\.0: Contenuti che meritano di salire/.test(x)), r && r.voci);
