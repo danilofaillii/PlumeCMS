@@ -56,6 +56,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!sedi_imposta_principale($id)) throw new RuntimeException('Sede non trovata.');
                 flash('success', 'Ora «' . sedi_leggi($id)['nome'] . '» è la sede principale: la sua città va nei titoli (%citta%) e nei widget che leggono "la sede principale".');
                 header('Location: sedi.php'); exit;
+            case 'nap_allinea': // 2.66.0: i dati della sede principale dappertutto (includes/seo-nap.php)
+                require_once dirname(__DIR__) . '/includes/seo-nap.php';
+                $n = seo_nap_allinea();
+                if ($n < 0) throw new RuntimeException('Prima scegli la sede principale.');
+                flash('success', ($n ? 'Fatto: ' . $n . ($n === 1 ? ' widget ora legge' : ' widget ora leggono') . ' la sede principale' : 'Nessun widget da cambiare') . '; telefono, email e indirizzo dei dati per Google sono quelli della sede. Se non ti torna, premi "Torna come prima".');
+                header('Location: sedi.php#sd-nap'); exit;
+            case 'nap_torna':
+                require_once dirname(__DIR__) . '/includes/seo-nap.php';
+                $ok = seo_nap_torna();
+                flash($ok ? 'success' : 'error', $ok ? 'Fatto: widget e dati per Google sono tornati come prima.' : 'Niente da rimettere.');
+                header('Location: sedi.php#sd-nap'); exit;
             case 'crea_pagina':
                 $id = (string)($_POST['id'] ?? '');
                 $s = sedi_leggi($id);
@@ -172,6 +183,29 @@ require_once __DIR__ . '/includes/admin-header.php';
   <p class="hint" style="margin-top:.8rem">Per vedere i dati che Google legge: SEO e AEO, Schema e AEO, <b>Anteprima del JSON-LD di un indirizzo</b> (nella pagina di una sede la sua scheda è la <code>mainEntity</code>).</p>
   <?php endif; ?>
 </div>
+
+<?php if ($sedi): require_once dirname(__DIR__) . '/includes/seo-nap.php'; $nap = seo_nap_controlla(); $napDiversi = array_values(array_filter($nap['voci'], fn($v) => $v['tipo'] === 'diverso')); $napScritti = array_values(array_filter($nap['voci'], fn($v) => $v['tipo'] === 'scritto')); ?>
+<div class="form-card" id="sd-nap">
+  <?php /* 2.66.0: nome, indirizzo e telefono uguali dappertutto (includes/seo-nap.php, manuale tecnico 67.5) */ ?>
+  <h3>Gli stessi dati dappertutto</h3>
+  <p class="sd-sotto">Google si fida di più di un'attività quando nome, indirizzo e telefono sono uguali in ogni punto del sito. Qui il sito confronta la sede principale con i dati per Google e con i widget Mappa, Orari di apertura e Barra contatti scritti a mano.</p>
+  <?php if (!$nap['sede']): ?><p class="hint">Scegli prima la sede principale.</p>
+  <?php else: ?>
+  <?php if (!$napDiversi && !$napScritti): ?><p id="sd-nap-ok" style="color:var(--successo-testo)"><b>Tutto uguale: ogni punto legge la sede principale.</b></p><?php endif; ?>
+  <?php if ($napDiversi): ?>
+  <p id="sd-nap-diversi" style="color:var(--errore-testo)"><b><?= count($napDiversi) ?> <?= count($napDiversi) === 1 ? 'dato diverso' : 'dati diversi' ?> dalla sede principale</b></p>
+  <table class="table"><thead><tr><th>Dove</th><th>Cosa</th><th>C'è scritto</th><th>Nella sede</th></tr></thead><tbody>
+  <?php foreach ($napDiversi as $v): ?><tr><td><a href="<?= h($v['link']) ?>"><?= h($v['dove']) ?></a></td><td><?= h($v['cosa']) ?></td><td><?= h($v['valore']) ?></td><td><?= h($v['atteso']) ?></td></tr><?php endforeach; ?>
+  </tbody></table>
+  <?php endif; ?>
+  <?php if ($napScritti): ?><p class="hint" id="sd-nap-scritti"><?= count($napScritti) ?> <?= count($napScritti) === 1 ? 'widget ha' : 'widget hanno' ?> i dati scritti a mano (uguali, per ora): se un giorno cambi numero o indirizzo, vanno cambiati anche lì. Con un clic li fai leggere dalla sede.</p><?php endif; ?>
+  <?php if ($napDiversi || $napScritti): ?>
+  <form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="azione" value="nap_allinea"><button class="btn btn-primary btn-sm" type="submit" id="sd-nap-allinea" data-conferma="I widget Mappa, Orari di apertura e Barra contatti scritti a mano leggeranno la sede principale, e i dati per Google prenderanno telefono, email e indirizzo della sede. Il sito tiene una copia: puoi tornare come prima.">Usa i dati della sede dappertutto</button></form>
+  <?php endif; ?>
+  <?php if (get_setting('seo_nap_prima', '') !== ''): ?><form method="post" style="margin-top:.6rem"><?= csrf_field() ?><input type="hidden" name="azione" value="nap_torna"><button class="btn btn-secondary btn-sm" type="submit" id="sd-nap-torna">Torna come prima</button></form><?php endif; ?>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
 
 <form method="post" class="form-card" id="sd-modulo" autocomplete="off">
   <?= csrf_field() ?>
