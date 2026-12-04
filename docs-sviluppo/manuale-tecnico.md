@@ -10959,7 +10959,7 @@ prodotto). `prove/limiti-cli.php <cms> motore <file.json>` lo aggiunge al `confi
 
 | Prova | Esito |
 |---|---|
-| `prove/prova-limiti-269.js <base> <cms> [foto]` (gratis, tutto sbloccato, scaduta; quattro aspetti; 390 px) | 55 su 55 |
+| `prove/prova-limiti-269.js <base> <cms> [foto]` (gratis, tutto sbloccato, scaduta; quattro aspetti; 390 px) | 57 su 57 |
 | attacchi, gruppo 84 (`prove/attacchi-limiti-269.js`) | 27 su 27 |
 | le prove vecchie di newsletter e CRM con il motore finto "tutto" | nel resoconto della consegna |
 

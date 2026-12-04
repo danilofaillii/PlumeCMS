@@ -1360,5 +1360,5 @@ lascia gratis.
    - **C, scaduta**: quello che c'è resta, il nuovo si ferma.
 
    Con la cartella delle foto salva `limiti269-riquadro.png` e `limiti269-finestra.png`, quelle del manuale d'uso.
-4. Atteso (2.69.0): 55 su 55. Comandi di appoggio in `prove/limiti-cli.php`. Gli attacchi del gruppo 84 sono in
+4. Atteso (2.69.0): 57 su 57. Comandi di appoggio in `prove/limiti-cli.php`. Gli attacchi del gruppo 84 sono in
    `prove/attacchi-limiti-269.js`; si lancia da solo anche su un sito con meno di 1.000 contatti, con il CRM.

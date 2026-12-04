@@ -197,6 +197,8 @@ async function prova(br) {
   ok('A12. Impostazioni del CRM: riquadri "Sblocca" per area, "Sul sito adesso", preventivi e casella', imp.area === 1 && imp.sito === 1 && imp.prev === 1 && imp.casella === 1, imp);
   ok('A12. le impostazioni di "Sul sito adesso" e della casella sono in anteprima spenta (inert)', await p.locator('#crm-sito .pn-sblocca-anteprima[inert]').count() === 1 && await p.locator('#crm-casella .pn-sblocca-anteprima[inert]').count() === 1);
   await foto(p, 'crm-impostazioni');
+  await vai('/admin/addon-pagina.php?a=crm&p=oggi');
+  ok('A12. CRM > Oggi: "Sul sito adesso" chiuso con "Sblocca", la pagina resta usabile', await p.locator('#crm-adesso #crm-adesso-chiuso').count() === 1 && await p.locator('#crm-adesso-chiuso a', { hasText: 'Sblocca' }).count() === 1);
   const pv0 = +(uno('SELECT COUNT(*) FROM {p}crm_preventivi') || 0);
   const pvR = require('child_process').spawnSync('php', [path.join(__dirname, 'crm-interno-cli.php'), CMS, 'preventivo', '0', String(+c1 || 1), 'bozza'], { encoding: 'utf8' });
   const pvNo = String(pvR.stdout || '') + String(pvR.stderr || '');
@@ -220,6 +222,8 @@ async function prova(br) {
   await a2.close();
   await vai('/admin/addon-pagina.php?a=crm&p=impostazioni');
   ok('B6. Impostazioni del CRM senza riquadri "Sblocca"', await p.locator('.pn-sblocca').count() === 0);
+  await vai('/admin/addon-pagina.php?a=crm&p=oggi');
+  ok('B6. CRM > Oggi: "Sul sito adesso" aperto', await p.locator('#crm-adesso').count() === 1 && await p.locator('#crm-adesso-chiuso').count() === 0);
   const pv = safe(() => CRM('preventivo', 0, +c1 || 1, 'inviato', 'Preventivo 269'));
   ok('B7. con «Vendite» un preventivo si crea e si manda', pv && pv.stato === 'inviato', pv);
   await vai('/admin/newsletter.php?scheda=campagne');
