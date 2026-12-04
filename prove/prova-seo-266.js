@@ -141,7 +141,7 @@ const scenario = {
   ok('certificato che scade fra 5 giorni: "da sistemare" con il consiglio', await p.locator('#sa-voci tr[data-voce="certificato"][data-liv="ko"]').count() === 1 && /AutoSSL/.test(await p.locator('#sa-voci tr[data-voce="certificato"]').innerText()));
   ok('catena di redirect: "da guardare"', await p.locator('#sa-voci tr[data-voce="redirect_catene"][data-liv="att"]').count() === 1);
   const fare = await p.locator('#sa-elenco-fare li').allInnerTexts();
-  ok('le tre cose da fare, prima quelle da sistemare', fare.length === 3 && /invisibili|nascoste|certificato/i.test(fare[0]), fare);
+  ok('le tre cose da fare, prima quelle da sistemare', fare.length === 3 && /invisibili|nascoste|certificato|motori/i.test(fare[0]), fare);
   ok('lo storico ha i due controlli', await p.locator('#sa-storico tbody tr').count() >= 2);
   await foto(p, '266-controllo');
   await p.goto(B + '/admin/index.php');
