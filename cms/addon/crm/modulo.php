@@ -102,7 +102,8 @@ return [
         // 2.54.0: con l'area accesa il Commerciale non apre il pannello: va all'area (admin/includes/auth.php e password-reimposta.php).
         'pannello_fuori' => function (string $u, string $ruolo = '') use ($crm) {
             if ($ruolo !== 'commerciale') return $u;
-            try { require_once $crm; return crm_imp()['area'] ? cms_sito_base() . '/crm/' : $u; } catch (Throwable $e) { error_log('CRM, area: ' . $e->getMessage()); return $u; }
+            // 2.69.0: solo con il blocco «Squadra commerciale» (includes/limiti.php del nucleo); senza, il commerciale lavora dal pannello.
+            try { require_once $crm; return crm_imp()['area'] && crm_sbloccato('squadra') ? cms_sito_base() . '/crm/' : $u; } catch (Throwable $e) { error_log('CRM, area: ' . $e->getMessage()); return $u; }
         },
         'utenti_ruoli_aiuto' => function (array $a) { $a[] = 'Il commerciale vede solo il CRM, con i suoi contatti, aziende, trattative e attività. Con l\'area dei commerciali accesa (Impostazioni del CRM) lavora fuori dal pannello, all\'indirizzo /crm/ del sito.'; return $a; },
         'automazioni_inneschi' => function (array $n) use ($ag) { require_once $ag; return crm_inneschi_nomi($n); },

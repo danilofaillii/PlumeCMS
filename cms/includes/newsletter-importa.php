@@ -766,6 +766,12 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
             if ($flussi) newsletter_flussi_innesco('lista', $l, $cid);
         }
     };
+    // 2.69.0: i contatti nuovi che contano per il limite del piano gratuito (includes/limiti.php) entrano finché c'è posto; gli altri
+    // vanno fra gli scarti con il motivo. Il lucchetto tiene fuori le iscrizioni dal sito che arrivano nello stesso momento.
+    $limConta = function_exists('limiti_conta_stato') && !$o['nera'] && limiti_conta_stato($senzaNl ? $statoNuovi : 'attivo');
+    $limPosti = null;
+    if ($limConta) { limiti_lucchetto_prendi(); $limPosti = limiti_contatti_posti(); }
+    try {
     foreach ($buone as $email => [$n, $r]) {
         $valori = []; $consenso = null;
         foreach ($map as $i => $nome) {
@@ -786,6 +792,12 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
                 $x->execute([newsletter_testo_pulito($valori['EXT_ID'], 190)]);
                 if ($x->fetchColumn()) { $out['errori']++; $out['dettagli']['ext']++; $out['scarti'][] = [$n, 'Identificativo esterno (EXT_ID) già di un altro contatto', $r]; continue; }
             }
+            if ($limPosti !== null && $limPosti <= 0) {
+                $out['errori']++; $out['dettagli']['oltre_limite'] = (int)($out['dettagli']['oltre_limite'] ?? 0) + 1;
+                $out['scarti'][] = [$n, 'Oltre il limite di contatti del piano gratuito: non importato (sblocca «Pubblico più grande» in Impostazioni, Licenze)', $r];
+                continue;
+            }
+            if ($limPosti !== null) $limPosti--;
             $senzaNl ? $ins->execute([$email, $ora, $ora]) : $ins->execute([$email, $consenso, $ora, $ora]);
             $cid = (int)db()->lastInsertId();
             $storia[] = [$cid, 'importato', $id, 'Importato dal ' . $nomeFile . ' (importazione n. ' . $id . ')' . ($senzaNl && (string)($o['nota_nuovi'] ?? '') !== '' ? ', ' . (string)$o['nota_nuovi'] : '')];
@@ -821,6 +833,7 @@ function newsletter_importa_pezzo(array $imp, array $pezzo): array {
         $cambiati ? $out['aggiornati']++ : $out['invariati']++;
 
     }
+    } finally { if ($limConta) limiti_lucchetto_lascia(); }
     // La storia e il registro del consenso tutti insieme, a blocchi.
     $u = session_status() === PHP_SESSION_ACTIVE ? (int)($_SESSION['admin_user_id'] ?? 0) : 0;
     foreach (array_chunk($storia, 300) as $b) {

@@ -2,6 +2,37 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.69.0 (4 dicembre 2026) - Newsletter e CRM: i limiti del piano gratuito e i blocchi da sbloccare
+
+Si appoggia al motore delle licenze della 2.68.0 (`includes/licenze.php`). Se il motore non c'è, vale il piano gratuito: nessuna
+funzione si sblocca per sbaglio. Tutti i limiti stanno in un file, `includes/limiti.php` (manuale tecnico, capitolo 69).
+
+- **Gratis, sempre**:
+  - fino a 1.000 contatti (iscritti attivi e contatti solo del CRM; chi è in attesa, disiscritto o in lista nera non conta);
+  - campagne illimitate, editor e modelli;
+  - un'automazione attiva alla volta;
+  - un Commerciale nel CRM (l'amministratore non conta).
+- **Pubblico più grande**: contatti oltre i 1.000, test A/B, orario migliore e statistiche per passo delle automazioni.
+  - Oltre i 1.000 non entra niente di nuovo da nessuna strada: pannello, importazione, form, CRM, AI collegate.
+  - Il visitatore non vede mai un errore: la sua iscrizione confermata aspetta in una coda ed entra da sola, nell'ordine
+    d'arrivo, quando c'è posto (blocco attivo o contatti tolti). Chi intanto si disiscrive o va in lista nera esce dalla coda.
+  - Dal 90% del limite la dashboard e la pagina Contatti avvisano, con il pulsante "Sblocca".
+  - Test A/B e report avanzati si vedono come anteprima chiusa.
+- **Automazioni**: più di un'automazione attiva insieme. Attivarne una in più la salva in pausa e apre la finestra "Sblocca";
+  quelle già attive non si fermano mai.
+- **Squadra commerciale**: fino a 5 commerciali (più quelli in più della licenza) e l'area dei commerciali `/crm/` fuori dal pannello.
+  Senza il blocco, a `/crm/` c'è una pagina gentile che porta al pannello, dove i commerciali lavorano come sempre.
+- **Vendite**: preventivi mandati e accettati online, "Sul sito adesso", casella di posta collegata al CRM. Senza il blocco si
+  vedono come anteprima chiusa con "Sblocca"; i preventivi già mandati restano accettabili e i dati restano tutti.
+- **Licenza scaduta** (oltre i giorni di tolleranza): si ferma solo il nuovo. Contatti, automazioni attive, commerciali e
+  preventivi già mandati restano.
+- Un solo disegno per il riquadro e la finestra "Sblocca", nello stile del pannello e nei quattro aspetti. Contiene cosa si sblocca
+  e il prezzo solo se il motore lo dà; il pulsante porta a Impostazioni, Licenze.
+- Le corse al confine dei 1.000 (iscrizioni e contatti insieme) le ferma un lucchetto del database: mai un contatto di troppo.
+- Prove: `prove/prova-limiti-269.js` (gratis, sbloccato, scaduta), con il motore finto `prove/licenze-finte.php` (solo prove);
+  attacchi: gruppo 85 (`prove/attacchi-limiti-269.js`). Le prove vecchie di newsletter e CRM si lanciano con il motore finto
+  "tutto sbloccato" (`prove/LEGGIMI.md`).
+
 ## 2.68.0 (4 dicembre 2026) - Licenze firmate, vendita con SumUp e licenza nuova
 
 - **Impostazioni > Licenze** (solo amministratore, `admin/licenze.php`): lo stato della licenza del sito (attiva, in tolleranza,

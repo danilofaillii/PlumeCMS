@@ -859,3 +859,19 @@ details.nlx-riquadro > summary:focus-visible { outline: 2px solid var(--coral); 
 .sa-voci{list-style:none;padding:0;margin:0}
 .sa-voci li{padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.88rem;line-height:1.45}
 .sa-voci li b{display:block}
+
+/* 2.69.0: il riquadro e la finestra "Sblocca" dei limiti del piano gratuito (includes/limiti.php). Solo variabili degli aspetti. */
+.pn-sblocca-cosa, .pn-sblocca-prezzo { margin: 0 0 .4rem; }
+.pn-sblocca p { line-height: 1.5; }
+.pn-sblocca-cosa { font-size: .9rem; }
+.pn-sblocca-prezzo { color: var(--text); font-weight: 600; }
+.pn-sblocca-azioni { margin: .6rem 0 0; }
+.pn-sblocca-azioni .btn, .pn-sblocca-finestra .btn { min-height: 44px; }
+.pn-sblocca-dentro { border: 1px solid var(--info-bordo); border-left: 4px solid var(--coral); background: var(--info-chiaro); color: var(--text); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 1rem; }
+.pn-sblocca-dentro .pn-sblocca-titolo { margin: 0 0 .35rem; }
+.pn-sblocca-dentro p { margin: 0 0 .4rem; font-size: .9rem; }
+.pn-sblocca-anteprima { opacity: .5; filter: grayscale(.6); pointer-events: none; user-select: none; margin-top: .8rem; }
+.pn-sblocca-scelta { display: block; margin: .5rem 0 0; padding: .55rem .7rem; border: 1px dashed var(--bordo-campo); border-radius: var(--radius); color: var(--text); font-size: .9rem; line-height: 1.5; }
+.pn-sblocca-scelta a, .fl-passo-chiuso a { color: var(--accento-testo); font-weight: 600; }
+.pn-sblocca-finestra { border-top: 4px solid var(--coral); }
+.pn-sblocca-finestra p { white-space: normal; }

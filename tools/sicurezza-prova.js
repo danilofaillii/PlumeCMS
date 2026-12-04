@@ -4257,6 +4257,14 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'licenze.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-licenze-268.js')))
     await require('../prove/attacchi-licenze-268.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  2.68.0, le licenze: saltato (serve CMS_DIR con la 2.68.0)');
+  // === 85. (2.69.0) I limiti del piano gratuito (includes/limiti.php): corse al confine dei 1.000 (conferme, form, contatti dal
+  //          pannello in parallelo), la coda con più giri insieme, disiscritti e lista nera fuori dalla coda; richieste a mano per
+  //          contatti, Commerciali, test A/B, preventivi, casella, "Sul sito adesso"; automazioni attivate in parallelo; /crm/ senza
+  //          «Squadra commerciale»; licenze finte. Aggiunge al config del sito il motore finto prove/licenze-finte.php (solo prove).
+  //          Le prove stanno in prove/attacchi-limiti-269.js. Serve CMS_DIR e il CRM.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'limiti.php')) && fs.existsSync(path.join(DIR, 'addon', 'crm', 'modulo.php')) && !fs.existsSync(path.join(DIR, 'addon', 'hubble')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-limiti-269.js')))
+    await require('../prove/attacchi-limiti-269.js')({ browser, BASE, ADMIN, DIR, ok, admin, tokenDi, post });
+  else console.log('--  2.69.0, i limiti del piano gratuito: saltato (serve CMS_DIR con la 2.69.0 e il CRM, non sulla console)');
 
 
   // === pulizia: elimina il redattore di prova

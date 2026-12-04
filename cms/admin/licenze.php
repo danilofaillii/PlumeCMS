@@ -2,7 +2,7 @@
 /**
  * Impostazioni > Licenze (2.68.0): la licenza di questo sito (stato, blocchi, scadenza), "Acquista o rinnova" sul sito ufficiale
  * con il dominio già scritto, "Incolla una licenza" per chi l'ha ricevuta a mano, "Controlla adesso". Motore in includes/licenze.php
- * (manuale tecnico, capitolo 70). Solo per l'amministratore; ogni POST con il token CSRF.
+ * (manuale tecnico, capitolo 68). Solo per l'amministratore; ogni POST con il token CSRF.
  */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';

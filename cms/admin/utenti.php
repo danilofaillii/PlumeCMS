@@ -6,6 +6,7 @@
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
 require_admin();
+require_once dirname(__DIR__) . '/includes/limiti.php'; // 2.69.0: i commerciali del piano gratuito
 if (is_file(dirname(__DIR__) . '/includes/autori.php')) require_once dirname(__DIR__) . '/includes/autori.php'; // 2.64.0: profilo pubblico dell'autore
 $adminTitle = 'Utenti';
 $io = current_user();
@@ -69,6 +70,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $c->execute([$nome, $email, $id]);
             if ($c->fetchColumn()) throw new RuntimeException('Nome utente o email già usati da un altro utente.');
             if ($id === (int)$io['id'] && $ruolo !== 'admin') throw new RuntimeException('Non puoi toglierti da solo il ruolo di amministratore.');
+            // 2.69.0: i commerciali del piano gratuito (includes/limiti.php): uno; con «Squadra commerciale» fino a 5 più gli extra.
+            // Chi è già Commerciale resta com'è (anche oltre il limite, con la licenza scaduta); il lucchetto ferma le corse.
+            $limRuolo = $ruolo === 'commerciale' && $ruoloPrima !== 'commerciale' && function_exists('limiti_ruolo_ammesso');
+            if ($limRuolo) { limiti_lucchetto_prendi(); register_shutdown_function('limiti_lucchetto_lascia'); }
+            if ($limRuolo && !limiti_ruolo_ammesso('commerciale', $id)) { $_SESSION['utenti_sblocca'] = 1; throw new RuntimeException(limiti_commerciali_messaggio()); }
             if ($id) {
                 db()->prepare('UPDATE ' . tbl('users') . ' SET username = ?, email = ?, display_name = ?, role = ?' . ($p1 !== '' ? ', password_hash = ?' : '') . ' WHERE id = ?')
                     ->execute(array_merge([$nome, $email, $mostrato, $ruolo], $p1 !== '' ? [sicurezza_password_hash($p1)] : [], [$id]));
@@ -112,6 +118,13 @@ if ($modifica && !isset($ruoliUt[$modifica['role']])) $ruoliUt[$modifica['role']
 require_once __DIR__ . '/includes/admin-header.php';
 ?>
 <link rel="stylesheet" href="<?= pannello_file('assets/css/contenuti.css') ?>">
+<?php
+// 2.69.0: i commerciali del piano (solo se il ruolo Commerciale c'è, cioè con il CRM acceso) e la finestra "Sblocca" dopo un rifiuto.
+if (isset($ruoliUt['commerciale']) && function_exists('limiti_max')):
+    $limComm = limiti_max('commerciali'); $limCommN = limiti_commerciali_contati();
+    if (!empty($_SESSION['utenti_sblocca'])) { unset($_SESSION['utenti_sblocca']); echo limiti_sblocca('squadra', ['finestra' => true, 'aperta' => true, 'titolo' => 'Più commerciali', 'testo' => limiti_commerciali_messaggio()]); } ?>
+<p class="hint" id="ut-commerciali">Commerciali: <b><?= $limCommN ?></b><?= $limComm !== null ? ' di ' . $limComm . ($limComm <= 1 ? ' nel piano gratuito' : '') : '' ?> (l'amministratore non conta).<?php if ($limComm !== null && $limCommN >= $limComm): ?> <a href="<?= h(limiti_url_licenze('squadra')) ?>">Sblocca</a><?php endif; ?></p>
+<?php endif; ?>
 <div class="ut-griglia"><?php /* UX 2026-11: una colonna sotto 760 px (la tabella finiva in una striscia larga pochi pixel) */ ?>
   <div class="sc-scatola">
     <h3><?= $modifica ? 'Modifica utente' : 'Aggiungi utente' ?></h3>

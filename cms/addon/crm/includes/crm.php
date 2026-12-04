@@ -38,6 +38,22 @@ function crm_crea_tabelle(): string {
     return 'tabelle del CRM a posto';
 }
 
+/** 2.69.0: i limiti del piano gratuito e i blocchi della licenza (includes/limiti.php del nucleo), caricati quando servono. */
+function crm_limiti(): void {
+    if (!function_exists('limiti_ha') && is_file(cms_radice() . '/includes/limiti.php')) require_once cms_radice() . '/includes/limiti.php';
+}
+
+/** 2.69.0: il messaggio (iniziale minuscola, dopo "Non fatto: ") quando una funzione di «Vendite» non è sbloccata. */
+function crm_vendite_messaggio(): string {
+    return 'questa funzione fa parte di «Vendite» (preventivi accettati online, "Sul sito adesso", casella di posta collegata): l\'amministratore la sblocca in Impostazioni, Licenze. I dati che ci sono restano.';
+}
+
+/** 2.69.0: il blocco è attivo? Senza il file dei limiti: no (mai sbloccato per sbaglio). */
+function crm_sbloccato(string $blocco): bool {
+    crm_limiti();
+    return function_exists('limiti_ha') && limiti_ha($blocco);
+}
+
 function crm_tabelle_ok(bool $forza = false): void {
     static $fatto = false;
     if ($fatto && !$forza) return;
@@ -482,9 +498,15 @@ function crm_persona_crea(array $d): array {
     $azienda = crm_intero($d['azienda_id'] ?? 0);
     if ($azienda && !crm_azienda($azienda)) $azienda = 0;
     $ora = date('Y-m-d H:i:s');
-    db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'crm', '', ?, ?)")
-        ->execute([$email, crm_pulito($d['nome'] ?? '', 100), crm_pulito($d['cognome'] ?? '', 100), $ora, $ora]);
-    $id = (int)db()->lastInsertId();
+    // 2.69.0: un contatto del CRM conta per il limite del piano gratuito (includes/limiti.php del nucleo), con il lucchetto.
+    $lim = function_exists('limiti_lucchetto_prendi');
+    if ($lim && !limiti_lucchetto_prendi()) throw new InvalidArgumentException(limiti_contatti_messaggio());
+    try {
+        if ($lim && !limiti_contatti_ammessi(1)) throw new InvalidArgumentException(lcfirst(limiti_contatti_messaggio()));
+        db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'crm', '', ?, ?)")
+            ->execute([$email, crm_pulito($d['nome'] ?? '', 100), crm_pulito($d['cognome'] ?? '', 100), $ora, $ora]);
+        $id = (int)db()->lastInsertId();
+    } finally { if ($lim) limiti_lucchetto_lascia(); }
     newsletter_storia_scrivi($id, 'creato', 'Creato nel CRM, senza consenso alla newsletter');
     db()->prepare('INSERT INTO ' . tbl('crm_persone') . ' (contatto_id, telefono, ruolo, azienda_id, commerciale_id, creato, aggiornato) VALUES (?, ?, ?, ?, ?, NOW(), NOW())')
         ->execute([$id, crm_pulito($d['telefono'] ?? '', 40), crm_pulito($d['ruolo'] ?? '', 100), $azienda, crm_commerciale_scelto($d['commerciale_id'] ?? 0)]);
@@ -530,7 +552,13 @@ function crm_consenso_registra(int $id, string $fonte): void {
     if ($c['stato'] === 'attivo') throw new InvalidArgumentException('è già iscritto alla newsletter.');
     if (!in_array($c['stato'], ['solo_crm', 'in_attesa'], true)) throw new InvalidArgumentException('questo contatto è in lista nera (si è disiscritto, o il suo indirizzo rifiuta le email): il consenso lo può dare di nuovo solo lui, iscrivendosi dal modulo del sito.');
     $chi = (string)($_SESSION['admin_username'] ?? 'cron');
-    db()->prepare("UPDATE " . tbl('newsletter_iscritti') . " SET stato = 'attivo', opt_in = 1, consenso_at = NOW(), consenso_versione = 'crm', aggiornato = NOW() WHERE id = ? AND stato IN ('solo_crm', 'in_attesa')")->execute([$id]);
+    // 2.69.0: chi aspetta la conferma (in_attesa) non conta per il limite del piano gratuito; diventare iscritto sì.
+    $lim = $c['stato'] === 'in_attesa' && function_exists('limiti_lucchetto_prendi');
+    if ($lim) limiti_lucchetto_prendi();
+    try {
+        if ($lim && !limiti_contatti_ammessi(1)) throw new InvalidArgumentException(lcfirst(limiti_contatti_messaggio()));
+        db()->prepare("UPDATE " . tbl('newsletter_iscritti') . " SET stato = 'attivo', opt_in = 1, consenso_at = NOW(), consenso_versione = 'crm', aggiornato = NOW() WHERE id = ? AND stato IN ('solo_crm', 'in_attesa')")->execute([$id]);
+    } finally { if ($lim) limiti_lucchetto_lascia(); }
     db()->prepare('INSERT INTO ' . tbl('newsletter_consensi') . " (contatto_id, tipo, testo, form_id, ip, creato) VALUES (?, 'crm_mano', ?, 0, ?, NOW())")
         ->execute([$id, mb_substr('Consenso registrato a mano nel CRM da ' . $chi . '. Fonte: ' . $fonte, 0, 2000), function_exists('sicurezza_ip') ? sicurezza_ip() : '']);
     newsletter_storia_scrivi($id, 'iscrizione', mb_substr('Consenso alla newsletter registrato nel CRM da ' . $chi . ': ' . $fonte, 0, 255));

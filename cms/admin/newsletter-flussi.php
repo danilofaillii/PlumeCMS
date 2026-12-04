@@ -50,6 +50,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         $st = newsletter_flusso($id)['stato'];
+        // 2.69.0: un'altra automazione attiva oltre quella del piano gratuito: salvata in pausa, e la finestra "Sblocca".
+        if (!empty($GLOBALS['limiti_automazione_fermata'])) {
+            flash('error', limiti_automazioni_messaggio());
+            header('Location: newsletter-flussi.php?id=' . $id . '&sblocca=automazioni');
+            exit;
+        }
         flash('success', ['attiva' => 'Automazione salvata e attiva: entra chi arriva da adesso in poi.', 'in_pausa' => 'Automazione salvata, in pausa: non entra nessuno di nuovo, chi è dentro prosegue.', 'inattiva' => 'Automazione salvata, inattiva: non entra nessuno e chi era dentro è stato tolto.'][$st]);
         header('Location: newsletter-flussi.php?id=' . $id);
         exit;
@@ -106,7 +112,13 @@ require_once __DIR__ . '/includes/admin-header.php';
 <link rel="stylesheet" href="<?= pannello_file('assets/css/contenuti.css') ?>">
 <link rel="stylesheet" href="<?= pannello_file('assets/quill/quill.snow.css') ?>">
 <link rel="stylesheet" href="<?= pannello_file('assets/css/flussi.css') ?>">
-<?php if (!$f && !$nuovo): $tutti = newsletter_flussi(); ?>
+<?php
+// 2.69.0: la finestra "Sblocca" dopo aver provato ad attivare un'automazione in più (includes/limiti.php).
+if (($_GET['sblocca'] ?? '') === 'automazioni') echo limiti_sblocca('automazioni', ['finestra' => true, 'aperta' => true, 'titolo' => 'Più automazioni attive insieme', 'testo' => limiti_automazioni_messaggio()]);
+?>
+<?php if (!$f && !$nuovo): $tutti = newsletter_flussi();
+  $limAut = limiti_max('automazioni'); $limAttive = count(array_filter($tutti, fn($x) => $x['stato'] === 'attiva')); // 2.69.0 ?>
+<?php if ($limAut !== null): ?><p class="hint" id="fl-limite">Automazioni attive: <b><?= $limAttive ?></b> di <?= $limAut ?> nel piano gratuito<?= $limAttive >= $limAut ? '. Le altre restano in pausa o inattive finché non sblocchi «' . h(LIMITI_BLOCCHI['automazioni']) . '»' : '' ?>. <a href="<?= h(limiti_url_licenze('automazioni')) ?>">Sblocca</a></p><?php endif; ?>
 <div class="ct-testa"><p class="fl-intro">Un'automazione fa entrare le persone quando succede qualcosa (si iscrivono, entrano in una lista, compilano un form, compiono gli anni...) e le porta lungo i passi che disegni: email, attese, divisioni, azioni sulle liste e sugli attributi. Le email le manda il cron della newsletter, dentro il limite orario.</p><a href="#fl-crea" class="btn btn-primary">+ Crea un'automazione</a></div>
 <div class="admin-table-wrap ct-tabella">
   <table>
@@ -221,6 +233,9 @@ foreach ($v['grafo']['nodi'] as &$nn) {
 }
 unset($nn);
 $numeri = $v['id'] ? nl_aut_numeri($v) : ['nodi' => [], 'tot' => ['entrati' => 0, 'attivo' => 0, 'finito' => 0, 'tolto' => 0, 'fermato' => 0]];
+// 2.69.0: le statistiche per passo sono un report avanzato (blocco «Pubblico più grande»): senza, restano i totali e un'anteprima spenta.
+$numeriPerPasso = limiti_ha('pubblico');
+if (!$numeriPerPasso) $numeri['nodi'] = [];
 $attributi = [];
 foreach (newsletter_attributi() as $n => $a) {
     if (in_array($a['categoria'], ['calculated', 'global'], true) || ((int)$a['sistema'] && !in_array($a['colonna'], ['nome', 'cognome'], true))) continue;
@@ -263,7 +278,7 @@ if ($v['id']): ?>
     <button type="submit" class="btn btn-primary btn-sm" name="azione" value="salva">Salva</button>
   </div>
   <p class="fl-aiuto-stato hint" id="fl-stato-aiuto">Attiva: entra chi fa una delle cose degli inneschi. In pausa: non entra nessuno di nuovo, chi è dentro prosegue. Inattiva: non entra nessuno e chi è dentro viene tolto.</p>
-  <?php if ($v['id']): ?><p class="fl-numeri" id="fl-numeri">Entrati <b><?= $tot['entrati'] ?></b> · In corso <b><?= $tot['attivo'] ?></b> · Finiti <b><?= $tot['finito'] ?></b> · Usciti o tolti <b><?= $tot['tolto'] + $tot['fermato'] ?></b></p><?php endif; ?>
+  <?php if ($v['id']): ?><p class="fl-numeri" id="fl-numeri">Entrati <b><?= $tot['entrati'] ?></b> · In corso <b><?= $tot['attivo'] ?></b> · Finiti <b><?= $tot['finito'] ?></b> · Usciti o tolti <b><?= $tot['tolto'] + $tot['fermato'] ?></b><?php if (!$numeriPerPasso): ?> · <span class="fl-passo-chiuso" id="fl-passo-chiuso"><span aria-hidden="true">&#128274;</span> Statistiche per passo: <a href="<?= h(limiti_url_licenze('pubblico')) ?>">Sblocca</a></span><?php endif; ?></p><?php endif; ?>
   <div class="fl-corpo">
     <aside class="fl-tavolozza" aria-label="Pannello dell'automazione">
       <div class="fl-schede" role="tablist" aria-label="Pannello dell'automazione">

@@ -41,7 +41,7 @@ function crm_statistiche_accese(): bool {
 
 /** La funzione lavora davvero: acceso nelle Impostazioni del CRM e Statistiche accese. */
 function crm_riconosci_attivo(): bool {
-    return crm_statistiche_accese() && crm_imp()['riconosci'];
+    return crm_statistiche_accese() && crm_imp()['riconosci'] && crm_sbloccato('vendite'); // 2.69.0: «Vendite»
 }
 
 /** Le visite di un contatto (dalle Statistiche, filtro visite_persona); [] con le Statistiche spente. */
@@ -270,6 +270,9 @@ function crm_da_quanto(string $quando): string {
 /** Il riquadro "Sul sito adesso" di Oggi (anche la risposta del fetch che lo aggiorna). */
 function crm_riquadro_adesso(): string {
     $h = '<h3>Sul sito adesso</h3>';
+    // 2.69.0: senza «Vendite» l'anteprima spenta con "Sblocca" (includes/limiti.php del nucleo).
+    if (!crm_sbloccato('vendite')) return $h . limiti_sblocca('vendite', ['dentro' => true, 'id' => 'crm-adesso-chiuso', 'titolo' => 'Chi dei tuoi contatti è sul sito adesso',
+        'testo' => 'Quando un contatto clicca una tua email e legge il sito, qui vedi chi è e quali pagine guarda, per chiamarlo al momento giusto.']);
     if (!crm_statistiche_accese()) {
         $h .= '<p class="crm-vuoto">Per vedere chi dei tuoi contatti è sul sito serve l\'addon <b>Statistiche delle visite</b>, che adesso è spento.'
             . (crm_admin() ? ' Accendilo da <a href="' . h('addon-pagina.php?a=crm&p=impostazioni') . '#crm-sito">Impostazioni del CRM</a>.' : ' Chiedi all\'amministratore di accenderlo.') . '</p>';

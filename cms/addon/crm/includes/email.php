@@ -226,6 +226,7 @@ function crm_imap_scrivi(array $c): void { save_setting('crm_imap', json_encode(
 
 /** Controlla e salva le impostazioni dal modulo (password vuota: resta quella di prima). Ritorna la configurazione nuova. */
 function crm_imap_salva(array $d): array {
+    if (!crm_sbloccato('vendite')) throw new InvalidArgumentException(crm_vendite_messaggio()); // 2.69.0
     $c = crm_imap_cfg();
     $host = strtolower(trim(is_string($d['host'] ?? null) ? $d['host'] : ''));
     if ($host !== '' && !preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/', $host)) throw new InvalidArgumentException('il nome del server non è valido (per esempio: mail.esempio.it).');
@@ -280,6 +281,7 @@ function crm_imap_giro(int $secondi = CRM_IMAP_GIRO_SECONDI, int $max = CRM_IMAP
     crm_tabelle_ok();
     $c = crm_imap_cfg();
     if (!$c['acceso']) return 'casella non collegata';
+    if (!crm_sbloccato('vendite')) return 'casella in pausa: la lettura delle risposte fa parte di «Vendite», che non è sbloccato'; // 2.69.0
     $blocco = 'plume_crm_imap_' . md5(DB_NAME . '|' . DB_PREFIX);
     if ((int)db()->query('SELECT GET_LOCK(' . db()->quote($blocco) . ', 0)')->fetchColumn() !== 1) return 'casella: un altro giro è in corso';
     $fine = microtime(true) + max(1, $secondi);

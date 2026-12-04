@@ -462,7 +462,8 @@ function newsletter_contatto_colonna(array $c, array $a, $v) {
 
 /**
  * Crea un contatto a mano (Brevo: Crea un contatto). $dati: [NOME => valore], EMAIL obbligatoria; $liste: id.
- * Ritorna ['id' => nuovo] oppure ['esiste' => id] (non crea doppioni) oppure ['errore' => messaggio].
+ * Ritorna ['id' => nuovo] oppure ['esiste' => id] (non crea doppioni) oppure ['errore' => messaggio]; 2.69.0: ['limite' => messaggio]
+ * quando i contatti sono già quanti ne permette il piano (includes/limiti.php).
  */
 function newsletter_contatto_crea(array $dati, array $liste = []): array {
     newsletter_schema();
@@ -477,8 +478,13 @@ function newsletter_contatto_crea(array $dati, array $liste = []): array {
         if ($g = (int)$st->fetchColumn()) return ['esiste' => $g];
     }
     $ora = date('Y-m-d H:i:s');
-    db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, 'attivo', 'manuale', 'manuale', ?, ?)")->execute([$email, $ora, $ora]);
-    $id = (int)db()->lastInsertId();
+    // 2.69.0: un contatto in più conta per il limite del piano gratuito (includes/limiti.php), con il lucchetto contro le corse.
+    if (!limiti_lucchetto_prendi()) return ['limite' => limiti_contatti_messaggio()];
+    try {
+        if (!limiti_contatti_ammessi(1)) return ['limite' => limiti_contatti_messaggio()];
+        db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, 'attivo', 'manuale', 'manuale', ?, ?)")->execute([$email, $ora, $ora]);
+        $id = (int)db()->lastInsertId();
+    } finally { limiti_lucchetto_lascia(); }
     newsletter_storia_scrivi($id, 'creato', 'Creato a mano dal pannello');
     unset($dati['EMAIL']);
     newsletter_valori_salva($id, $dati, false);

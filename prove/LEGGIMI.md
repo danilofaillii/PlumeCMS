@@ -1341,3 +1341,49 @@ cliente: `salva`, `chiedi`, `stato`, `impronte`). **Mai** firmare gli zip con un
 Gli attacchi del gruppo 84 in `prove/attacchi-licenze-268.js`, da `tools/sicurezza-prova.js`: la parte del sito cliente gira su ogni sito
 2.68.0 (cambia per un momento `includes/licenze-pubblica.txt` e lo rimette com'era); la parte del sito ufficiale solo se l'addon è acceso e
 il config ha `CMS_SUMUP_URL` (accende un SumUp finto suo sulla porta del config se non risponde).
+
+## Il motore delle licenze finto e le prove vecchie (dalla 2.69.0)
+
+Dalla 2.69.0 newsletter e CRM hanno i limiti del piano gratuito (`cms/includes/limiti.php`):
+- 1.000 contatti;
+- un'automazione attiva;
+- niente test A/B né report avanzati;
+- un Commerciale;
+- niente area `/crm/`;
+- niente preventivi online, "Sul sito adesso" o casella collegata.
+
+Molte prove vecchie usano queste funzioni, quindi si lanciano con il motore finto "tutto sbloccato". Per esempio:
+- `prova-importa.js` esporta 20.000 righe;
+- `prova-automazioni.js` attiva più flussi;
+- le prove del CRM 250-256 usano preventivi, casella e area.
+
+Il motore finto è `prove/licenze-finte.php`, una copia minima delle quattro funzioni del motore 2.68.0. Va **solo** nei siti di
+prova, mai nel prodotto. Su un sito appena installato:
+
+```
+php prove/limiti-cli.php <cartella CMS> motore <cartella CMS>/../licenze.json
+php prove/limiti-cli.php <cartella CMS> licenza '{"blocchi":["tutto"],"stato":"attiva"}'
+```
+
+Il primo comando aggiunge in fondo al `config.local.php` `LICENZE_FINTE_FILE` e il `require_once` del motore finto; il secondo scrive
+il file. `licenza gratis` cancella il file e torna il piano gratuito. `{"stato":"scaduta"}` imita la licenza scaduta oltre la
+tolleranza. Senza il motore finto le prove vecchie di newsletter e CRM falliscono dove toccano un blocco: è voluto.
+`tools/sicurezza-prova.js` va lanciato su un sito con il motore finto "tutto". Il gruppo 85 cambia il file da solo e alla fine lo
+lascia gratis.
+
+## prova-limiti-269.js (i limiti del piano gratuito, 2.69.0)
+
+1. Un sito appena installato (`prova-install.js`, amministratore `prova`). La prova aggiunge da sola il motore finto (file
+   `licenze-prova-269.json` accanto alla cartella del CMS), accende il CRM e crea contatti seminati, automazioni "Limiti 269",
+   utenti `comm269a` e `comm269b`: è un sito da buttare.
+2. `node prove/prova-limiti-269.js <base> <cartella CMS> [cartella foto]`.
+3. Tre giri:
+   - **A, gratis**: 1.000 contatti, rifiuti da pannello e importazione, visitatore senza errori e coda, avvisi con "Sblocca",
+     un'automazione attiva, A/B chiuso, un Commerciale, `/crm/` gentile, Vendite in anteprima; il riquadro nei quattro aspetti e a
+     390 px;
+   - **B, tutto sbloccato**: la coda entra, si aggiunge tutto;
+   - **C, scaduta**: quello che c'è resta, il nuovo si ferma.
+
+   Con la cartella delle foto salva `limiti269-riquadro.png` e `limiti269-finestra.png`, quelle del manuale d'uso.
+4. Atteso (2.69.0): 57 su 57. Comandi di appoggio in `prove/limiti-cli.php`. Gli attacchi del gruppo 85 sono in
+   `prove/attacchi-limiti-269.js`; si lancia da solo anche su un sito con meno di 1.000 contatti, con il CRM.

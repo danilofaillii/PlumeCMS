@@ -224,6 +224,7 @@ function crm_catalogo(string $cerca = '', int $quanti = 300): array {
 
 /** Un preventivo nuovo, in bozza, per una trattativa che l'utente vede. Ritorna l'id. */
 function crm_preventivo_crea(int $trattativa): int {
+    if (!crm_sbloccato('vendite')) throw new InvalidArgumentException(crm_vendite_messaggio()); // 2.69.0
     $t = crm_trattativa($trattativa);
     if (!$t) throw new InvalidArgumentException('la trattativa non c\'è (o non è fra le tue).');
     $imp = crm_imp();
@@ -284,6 +285,7 @@ function crm_preventivo_elimina(int $id): void {
 
 /** Una revisione nuova di un preventivo mandato: una bozza con gli stessi dati, numero con la barra all'invio. Ritorna l'id. */
 function crm_preventivo_revisione(int $id): int {
+    if (!crm_sbloccato('vendite')) throw new InvalidArgumentException(crm_vendite_messaggio()); // 2.69.0
     $p = crm_preventivo($id);
     if (!$p) throw new InvalidArgumentException('preventivo non trovato.');
     if ($p['stato'] === 'bozza') throw new InvalidArgumentException('è ancora una bozza: modificala direttamente.');
@@ -334,6 +336,8 @@ function crm_prev_testo_email(array $p, string $link): string {
  * Ritorna l'id della riga di crm_email.
  */
 function crm_preventivo_invia(int $id, array $d): int {
+    // 2.69.0: mandarne uno nuovo vuole «Vendite»; quelli già mandati restano accettabili dal cliente (crm_prev_accetta non cambia).
+    if (!crm_sbloccato('vendite')) throw new InvalidArgumentException(crm_vendite_messaggio());
     $p = crm_preventivo($id);
     if (!$p) throw new InvalidArgumentException('preventivo non trovato.');
     if ($p['stato'] !== 'bozza') throw new InvalidArgumentException('questo preventivo è già stato mandato.');

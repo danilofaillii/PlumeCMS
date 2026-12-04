@@ -42,6 +42,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (is_int($r)) $liste[] = $r; else flash('error', 'La lista nuova non è stata creata: ' . $r);
         }
         $r = newsletter_contatto_crea(nlk_dati_form($attributi), $liste);
+        if (isset($r['limite'])) {
+            // 2.69.0: oltre il limite del piano gratuito: il messaggio e, nella pagina, il riquadro "Sblocca".
+            flash('error', 'Il contatto non è stato creato. ' . $r['limite']);
+            $_SESSION['nlk_crea'] = ['errore' => '', 'dati' => nlk_dati_form($attributi), 'liste' => $liste];
+            header('Location: newsletter-contatto.php?nuovo=1'); exit;
+        }
         if (isset($r['errore'])) {
             // Regole di interfaccia 4.2: in cima il riassunto, sotto il campo l'errore; i valori scritti restano.
             flash('error', 'Il contatto non è stato creato: c\'è un campo da sistemare, segnato in rosso qui sotto.');
@@ -87,6 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($azione === 'sblocca') {
         // Brevo: si toglie dalla lista nera solo da qui, uno alla volta, dopo l'avviso legale.
         if (empty($_POST['consenso'])) { flash('error', 'Per togliere il contatto dalla lista nera spunta la casella: devi avere il suo consenso a riscrivergli.'); $torna('preferenze'); exit; }
+        if (!limiti_contatti_ammessi(1)) { flash('error', 'Il contatto resta in lista nera. ' . limiti_contatti_messaggio()); $torna('preferenze'); exit; } // 2.69.0
         newsletter_contatto_sblocca($id) ? flash('success', 'Contatto tolto dalla lista nera: torna iscritto e riceverà le prossime campagne delle sue liste.') : flash('error', 'Il contatto non era in lista nera.');
         $torna('preferenze'); exit;
     }
@@ -156,6 +163,7 @@ if ($nuovo) {
     $adminTitle = 'Crea un contatto';
     require_once __DIR__ . '/includes/admin-header.php'; ?>
 <p><a href="newsletter-contatti.php">&larr; Torna ai contatti</a></p>
+<?php if (!limiti_contatti_ammessi(1)) echo limiti_sblocca('pubblico', ['titolo' => 'Hai raggiunto i contatti del piano gratuito', 'testo' => limiti_contatti_messaggio()]); // 2.69.0 ?>
 <form method="post" class="form-card nlk-largo">
   <?= csrf_field() ?><input type="hidden" name="azione" value="crea">
   <h3>Crea un contatto</h3>

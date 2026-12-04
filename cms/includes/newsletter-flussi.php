@@ -798,6 +798,15 @@ function newsletter_flusso_salva(int $id, array $d): int {
     // Il nome passa dalle entità HTML, il grafo si salva in JSON con i caratteri fuori ASCII scritti come \uXXXX.
     $passi = json_encode($g, JSON_INVALID_UTF8_SUBSTITUTE);
     if ($passi === false) throw new RuntimeException('L\'automazione contiene caratteri che non si possono salvare: ' . json_last_error_msg());
+    // 2.69.0: nel piano gratuito una sola automazione attiva (includes/limiti.php). Attivarne un'altra la salva in pausa (il disegno
+    // non si perde) e la pagina mostra la finestra "Sblocca"; quelle già attive non si fermano mai. Il lucchetto ferma due
+    // attivazioni nello stesso momento.
+    $limLucchetto = $stato === 'attiva' && function_exists('limiti_automazioni_ammessa') && limiti_lucchetto_prendi();
+    try {
+    if ($stato === 'attiva' && function_exists('limiti_automazioni_ammessa') && !limiti_automazioni_ammessa($id)) {
+        $stato = 'in_pausa';
+        $GLOBALS['limiti_automazione_fermata'] = true;
+    }
     $v = ['nome' => mb_substr(newsletter_4byte_dentro($nome), 0, 100), 'attivo' => $stato === 'attiva' ? 1 : 0, 'innesco' => $inn[0]['tipo'], 'innesco_id' => $inn[0]['id'], 'passi' => $passi,
         'stato' => $stato, 'inneschi' => json_encode($inn), 'tag' => mb_substr(newsletter_4byte_dentro($tag), 0, 255), 'rientro' => $rientro, 'rientro_attesa' => $ore, 'uscita' => json_encode($uscita)];
     if ($id) {
@@ -806,6 +815,7 @@ function newsletter_flusso_salva(int $id, array $d): int {
         db()->prepare('INSERT INTO ' . tbl('newsletter_flussi') . ' (nome, attivo, innesco, innesco_id, passi, stato, inneschi, tag, rientro, rientro_attesa, uscita, creato, aggiornato) VALUES (:nome, :attivo, :innesco, :innesco_id, :passi, :stato, :inneschi, :tag, :rientro, :rientro_attesa, :uscita, NOW(), NOW())')->execute($v);
         $id = (int)db()->lastInsertId();
     }
+    } finally { if ($limLucchetto) limiti_lucchetto_lascia(); }
     // 2.1.0: il mittente del flusso, solo se è un mittente confermato (0 = il predefinito).
     if (array_key_exists('mittente_id', $d)) {
         $m = consegna_mittente((int)$d['mittente_id']);

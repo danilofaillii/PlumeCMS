@@ -204,7 +204,11 @@ require_once __DIR__ . '/includes/admin-header.php';
     <?= csrf_field() ?><input type="hidden" name="azione" value="nuova">
     <fieldset class="nlk-scelte"><legend>Tipo di campagna</legend>
       <label><input type="radio" name="tipo" value="normale" checked> Normale: una sola versione dell'email per tutti</label>
+      <?php if (limiti_ha('pubblico')): ?>
       <label><input type="radio" name="tipo" value="ab"> Test A/B: due versioni (oggetto o contenuto) a due gruppi di prova, poi la migliore a tutti gli altri</label>
+      <?php else: /* 2.69.0: anteprima bloccata (includes/limiti.php) */ ?>
+      <label class="pn-sblocca-scelta" id="nl-ab-chiuso"><input type="radio" name="tipo" value="ab" disabled> <span aria-hidden="true">&#128274;</span> Test A/B: due versioni a due gruppi di prova, poi la migliore a tutti gli altri. Si sblocca con «<?= h(LIMITI_BLOCCHI['pubblico']) ?>». <a href="<?= h(limiti_url_licenze('pubblico')) ?>">Sblocca</a></label>
+      <?php endif; ?>
     </fieldset>
     <div class="form-group"><label for="nl-crea-nome">Nome della campagna</label><input type="text" id="nl-crea-nome" name="nome" maxlength="150" required placeholder="per esempio: Novità di novembre" aria-describedby="nl-crea-aiuto">
       <div class="hint" id="nl-crea-aiuto">Serve a te per ritrovarla nell'elenco: chi riceve l'email non lo vede.</div></div>

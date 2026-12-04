@@ -420,6 +420,8 @@ function newsletter_campagna_crea(string $nome, string $tipo = 'normale') {
     if ($nome === '') return 'Scrivi il nome della campagna: serve a te per ritrovarla, chi la riceve non lo vede.';
     if ($tipo === 'ab' && !function_exists('nl_ab')) $tipo = '';
     if (!in_array($tipo, ['normale', 'ab'], true)) return 'Scegli il tipo di campagna: normale oppure test A/B.';
+    // 2.69.0: il test A/B si sblocca con «Pubblico più grande» (includes/limiti.php); le campagne normali sono illimitate.
+    if ($tipo === 'ab' && function_exists('limiti_ha') && !limiti_ha('pubblico')) return 'Il test A/B fa parte di «' . LIMITI_BLOCCHI['pubblico'] . '»: sbloccalo in Impostazioni, Licenze. Le campagne normali sono illimitate anche nel piano gratuito.';
     $ora = date('Y-m-d H:i:s');
     db()->prepare('INSERT INTO ' . tbl('newsletter_campagne') . " (nome, tipo, oggetto, corpo, liste, link_web, link_preferenze, creato, aggiornato) VALUES (?, ?, '', '', '', 1, 1, ?, ?)")
         ->execute([$nome, $tipo, $ora, $ora]);
@@ -434,7 +436,7 @@ function newsletter_campagna_duplica(int $id, array $parti, bool $comeAb = true)
     $c = newsletter_campagna($id);
     if (!$c) return 0;
     // 2.13.0: la copia di un test A/B è un test A/B con le stesse impostazioni (le figlie no: prendono la vincente).
-    $ab = $comeAb && $c['tipo'] === 'ab' && function_exists('nl_ab_copia');
+    $ab = $comeAb && $c['tipo'] === 'ab' && function_exists('nl_ab_copia') && (!function_exists('limiti_ha') || limiti_ha('pubblico')); // 2.69.0: senza il blocco la copia è normale
     $nuovo = newsletter_campagna_crea('Copia di ' . newsletter_4byte_fuori((string)($c['nome'] ?: $c['oggetto'] ?: 'campagna')), $ab ? 'ab' : 'normale');
     if (!is_int($nuovo)) return 0;
     if ($ab) nl_ab_copia($id, $nuovo);

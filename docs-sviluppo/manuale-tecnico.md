@@ -10820,14 +10820,14 @@ nel resoconto della consegna.
 - i validatori di Google su Product con spedizione e resi, Course, Event con offerta e rinvio;
 - un hosting vero, Safari, Firefox, un lettore di schermo.
 
-## 70. Le licenze: blocchi a pagamento, licenze firmate, vendita con SumUp sul sito ufficiale (dalla 2.68.0)
+## 68. Le licenze: blocchi a pagamento, licenze firmate, vendita con SumUp sul sito ufficiale (dalla 2.68.0)
 
 Decisione di Danilo del 4 dicembre 2026: plumeCMS resta gratis; alcuni blocchi in più si sbloccano per sito con un abbonamento
 mensile o annuale venduto su plumecms.it. Il testo della licenza è nuovo (`LICENSE` e `cms/LICENSE`, bozza da rivedere con un legale)
 e non è più la GPL. Questa versione fa il motore, la pagina Licenze del pannello e la vendita; i limiti dentro newsletter e CRM (e la
 loro grafica) li fa un'altra versione, che chiama `licenze_ha()` e `licenze_limite()`.
 
-### 70.1 La licenza
+### 68.1 La licenza
 
 Testo `PLUMELIC1.<JSON in base64url>.<firma Ed25519 in base64url>` (`LICENZE_PREFISSO`, `cms/includes/licenze.php:44`). Il JSON:
 `{v:1, id, dominio, blocchi[], commerciali_extra, emessa "AAAA-MM-GG hh:mm:ss", scade "AAAA-MM-GG", tolleranza_giorni:14[, stato:
@@ -10851,7 +10851,7 @@ La chiave pubblica nel repository è un **segnaposto**: quella vera si copia dal
 Impostazioni, pulsante Copia) in `cms/includes/licenze-pubblica.txt` prima di costruire lo zip. Da fare una volta con Danilo, dopo
 aver acceso l'addon su plumecms.it: finché c'è il segnaposto i siti non accettano nessuna licenza.
 
-### 70.2 Il giro e la privacy
+### 68.2 Il giro e la privacy
 
 `licenze_giro()` (`:347`), chiamata dal giro quotidiano (`includes/giro.php:140`), chiede al sito ufficiale solo se il sito ha una
 licenza, se l'amministratore ha premuto "Acquista o rinnova" da meno di 30 giorni (`licenze_attesa`, `LICENZE_ATTESA`) o da
@@ -10864,7 +10864,7 @@ stesse regole dell'incolla. Se il sito ufficiale non risponde, la licenza salvat
 Il sito ufficiale è `licenze_sito_ufficiale()` (`:257`): `VERSIONE_SITO_UFFICIALE`, oppure `CMS_AGGIORNAMENTI_URL` per le prove (in
 http solo con `CMS_AGGIORNAMENTI_HTTP_PROVA`). `licenze_url_acquisto()` (`:263`) apre `/licenze/acquista/?dominio=...`.
 
-### 70.3 I file delle licenze riscritti a ogni aggiornamento
+### 68.3 I file delle licenze riscritti a ogni aggiornamento
 
 `LICENZE_FILE` in `tools/cms-pacchetto.py:153-160`: `includes/licenze.php` e `includes/licenze-pubblica.txt`. Il pacchetto di
 aggiornamento li mette nella voce nuova `sempre_riscrivi` del manifest (`:263`) e il motore li riscrive anche se uguali
@@ -10877,7 +10877,7 @@ vendita (`tools/cms-pacchetto.py:296-298`). `tools/consegna.py` porta la voce ne
 vale dal primo pacchetto applicato da un motore 2.68.0, cioè dall'aggiornamento alla 2.69.0 in poi. Il controllo dei file cambiati a
 mano vale subito.
 
-### 70.4 La pagina Licenze del pannello
+### 68.4 La pagina Licenze del pannello
 
 `cms/admin/licenze.php`, Impostazioni > Licenze, solo amministratore (voce in `admin/includes/admin-header.php`): stato con il segno
 (non solo il colore), sito, codice, scadenza, commerciali, blocchi attivi, avvisi (sodium, licenza di un altro dominio, scaduta, file
@@ -10888,7 +10888,7 @@ cambiati), "Acquista o rinnova", "Controlla adesso", "Incolla una licenza", "Com
 form. Il token si confronta con `hash_equals(csrf_token(), ...)` prima di scrivere `licenze_attesa`; senza token il link porta lo
 stesso alla pagina d'acquisto, senza segnare niente.
 
-### 70.5 Il sito ufficiale: l'addon `licenze-vendita`
+### 68.5 Il sito ufficiale: l'addon `licenze-vendita`
 
 Sorgente in `sito-plumecms/addon/licenze-vendita/`, **mai nello zip del prodotto, nell'aggiornamento o negli zip di Hubble**: arriva
 con il pacchetto del sito di plumeCMS come `new/addon/licenze-vendita/` (`sito-plumecms/costruisci.py:1155-1162`). Fuori dal sito
@@ -10928,7 +10928,7 @@ Impostazioni; tentativi a 1, 3 e 7 giorni; giorni di prova solo al primo acquist
 licenza attiva, rinnovo acceso e carta salvata non si ricompra (si usa il link per cambiare la carta); domini sospesi o revocati
 rifiutati alla cassa.
 
-### 70.6 SumUp: cosa va verificato con il conto vero
+### 68.6 SumUp: cosa va verificato con il conto vero
 
 La rete della sessione non raggiunge api.sumup.com: tutto è costruito dalla documentazione pubblica e provato con
 `prove/sumup-finto.php`. Con il conto vero di Danilo, prima di vendere:
@@ -10948,10 +10948,156 @@ La rete della sessione non raggiunge api.sumup.com: tutto è costruito dalla doc
    arrotondato.
 6. Rimborsi e contestazioni: non li gestisce il CMS, si fanno dal pannello di SumUp.
 
-### 70.7 Prove
+### 68.7 Prove
 
 `prove/prova-licenze-268.js` (il sito ufficiale con l'addon e il SumUp finto, un cliente in cartella; con lo zip di aggiornamento anche
 la riscrittura dei file delle licenze), `prove/licenze-cli.php`, `prove/sumup-finto.php`, gruppo 84 degli attacchi
 (`prove/attacchi-licenze-268.js`, da `tools/sicurezza-prova.js`: la parte del sito ufficiale gira solo con l'addon acceso e
 `CMS_SUMUP_URL`). **Mai firmare gli zip con una chiave di prova**: le prove firmano le licenze con la chiave del sito ufficiale di
 prova (`licenze-cli.php firma`) o con chiavi nuove (`chiave-nuova`, `firma-con`), e non toccano mai `PLUME_FIRMA_CHIAVE`.
+
+## 69. I limiti del piano gratuito di newsletter e CRM e il riquadro "Sblocca" (dalla 2.69.0)
+
+La 2.69.0 mette i limiti del piano gratuito decisi da Danilo il 4 dicembre 2026 (contratto comune delle licenze). Il motore delle
+licenze (`includes/licenze.php`, 2.68.0, capitolo suo) dice quali blocchi sono attivi. I limiti stanno tutti in `includes/limiti.php`:
+nessun altro file chiama il motore. Il file ha la riserva "gratis": `limiti_ha()` `:46` risponde no se `licenze_ha` manca o lancia
+un'eccezione, e `limiti_max()` `:52` non scende mai sotto il gratuito. Il motore lo carica `limiti.php` stesso, se il file c'è (`:43`).
+
+### 69.1 I limiti
+
+| Cosa | Gratis | Blocco che lo sblocca |
+|---|---|---|
+| contatti che contano (`attivo` e `solo_crm`; `in_attesa`, disiscritti, rimbalzati e lista nera no: `LIMITI_STATI_CONTATI` `:106`) | 1.000 | `pubblico` (senza limite) |
+| test A/B delle campagne, orario migliore, statistiche per passo delle automazioni | no | `pubblico` |
+| automazioni attive insieme | 1 | `automazioni` |
+| utenti con il ruolo Commerciale (l'amministratore non conta) | 1 | `squadra` (5 più gli extra della licenza, `licenze_limite('commerciali')`) |
+| area `/crm/` fuori dal pannello | no | `squadra` |
+| preventivi mandati e accettati online, "Sul sito adesso", casella collegata | no | `vendite` |
+
+`tutto` vale come i primi quattro (lo dice il motore). Con la licenza scaduta oltre la tolleranza il motore non dà più blocchi: vale
+il gratuito, ma si ferma **solo il nuovo**. Niente si cancella, niente di già attivo si spegne. In pratica:
+- i contatti oltre 1.000 restano iscritti e ricevono le campagne;
+- le automazioni già attive continuano e si salvano ancora come attive (`limiti_automazioni_ammessa()` `:210` risponde sì per
+  un'automazione che è già `attiva`);
+- chi è già Commerciale resta Commerciale;
+- un preventivo già mandato resta accettabile (`crm_prev_accetta` non controlla il blocco).
+
+### 69.2 Il lucchetto e le corse
+
+Contare e scrivere stanno insieme dentro un `GET_LOCK` per sito, `plume_limiti_<md5(DB_NAME|DB_PREFIX)>`:
+`limiti_lucchetto_prendi()` `:82` (10 secondi) e `limiti_lucchetto_lascia()` `:94`. Il lucchetto è rientrante nella stessa
+richiesta (`$GLOBALS['limiti_lucchetto_n']`). Lo prendono tutte le strade che possono aggiungere un contatto che conta, prima del
+conteggio:
+- la conferma dell'email (`newsletter_conferma_attiva()` `includes/newsletter.php:600`);
+- il form senza conferma (`form_iscrivi()` `includes/form.php:802`);
+- un contatto creato dal pannello, dall'AI o dal CRM (`newsletter_contatto_crea()` `includes/newsletter-contatti.php:468`);
+- l'importazione (`includes/newsletter-importa.php:769`, tutto il giro dentro un `try/finally`);
+- lo sblocco dalla lista nera (`newsletter_contatto_sblocca()` `includes/newsletter.php:344`);
+- il CRM: `crm_persona_crea()` `addon/crm/includes/crm.php:488`, `crm_consenso_registra()` `:545`, `crm_da_form()` `agganci.php:208`.
+
+Lo prendono anche l'attivazione di un'automazione (`newsletter_flusso_salva()` `includes/newsletter-flussi.php:683`) e il ruolo
+Commerciale (`admin/utenti.php:73`). Il gruppo 85 degli attacchi lo prova con processi in parallelo: 20 conferme, 25 iscrizioni,
+20 contatti dal pannello con 1 o 2 posti, mai uno di più.
+
+### 69.3 La coda delle iscrizioni oltre il limite
+
+Il visitatore non vede mai un errore. Un'iscrizione confermata (link della doppia conferma) o un form senza doppia conferma oltre
+il limite fanno queste cose:
+- registrano il consenso (registro dei consensi, `doi_at`, `opt_in`; nel form anche `fb_dopo_iscrizione()`);
+- lasciano la persona `in_attesa` (chi era uscito o in lista nera e si iscrive di nuovo torna `in_attesa`);
+- mettono una riga in `<prefisso>newsletter_oltre_limite` (tabella in `newsletter_schema()` `includes/newsletter.php:202`:
+  `iscritto_id` unico, `origine` `conferma` o `form`, lista, form, altre liste, ora; `limiti_coda_metti()` `:137`);
+- scrivono la cronologia.
+
+L'esito della conferma ha `'in_coda' => true` e la pagina è quella di sempre. L'evento `newsletter_confermata`, le liste, le
+automazioni e i tag partono quando la persona entra. L'invio del form resta in Invii dei form.
+
+`limiti_coda_giro()` `:153` fa entrare, sotto il lucchetto e nell'ordine d'arrivo, quante righe ci stanno (al massimo 200 a giro).
+Per l'origine `form` chiama `form_iscrivi_attiva(..., true)` (`includes/form.php:844`), per l'origine `conferma`
+`newsletter_conferma_attiva(..., true)`. Salta, togliendo la riga:
+- chi conta già;
+- chi non c'è più;
+- chi nel frattempo è uscito, rimbalzato o in lista nera (`NL_BLOCCATI`).
+
+Il disiscriversi (`newsletter_esci()` `includes/newsletter.php:746`), la lista nera (`newsletter_contatto_blocca()` `:326`) e
+`newsletter_togli_iscritti()` tolgono subito la riga. Il giro parte da tre punti:
+- dal giro della newsletter (`newsletter_invia_giro()` `includes/newsletter.php:1050`, cioè dal cron);
+- dalla dashboard (`admin/index.php:115`);
+- dalla pagina Contatti.
+
+La pulizia degli `in_attesa` scaduti non tocca chi è in coda.
+
+### 69.4 Quello che vede chi lavora nel pannello
+
+`limiti_sblocca($blocco, $o)` `:279` è l'unica funzione che disegna sia il riquadro sia la finestra, con lo stile del pannello e
+solo variabili degli aspetti (`admin/assets/css/admin.css:863`). Il riquadro è un `section.form-card.pn-sblocca` con la fascia del
+titolo e il lucchetto. Contiene:
+- cosa sblocca (`LIMITI_COSA` `:33`);
+- il prezzo, solo se il motore ha `licenze_prezzo()` (`limiti_prezzo()` `:260`; senza, nessun prezzo scritto);
+- la frase della licenza scaduta (`limiti_stato_testo()` `:61`);
+- il pulsante **Sblocca** verso `admin/licenze.php?blocco=<blocco>`, o `impostazioni.php?blocco=` finché la pagina Licenze non
+  c'è (`limiti_url_licenze()` `:253`).
+
+Le opzioni:
+- `finestra` dà un `<dialog class="pn-conferma pn-sblocca-finestra">` con "Non adesso" e "Sblocca";
+- `aperta` aggiunge `data-apri-subito`, che `pannello.js:209` apre al caricamento;
+- `dentro` serve dentro un riquadro che ha già la sua fascia;
+- `anteprima` mostra un'anteprima spenta (`inert`).
+
+| Dove | Cosa |
+|---|---|
+| Dashboard (`admin/index.php:115`) | avviso dal 90%, a 1.000 e con iscrizioni in coda, con "Sblocca" (`limiti_contatti_avviso()` `:187`) |
+| Newsletter > Contatti (`admin/newsletter-contatti.php:299`) | `#limiti-quasi` dal 90%; il riquadro a 1.000 o con la coda |
+| Crea un contatto (`admin/newsletter-contatto.php:46`, `:166`) | il riquadro; il salvataggio rifiutato con `limiti_contatti_messaggio()` |
+| Importa contatti (`admin/newsletter-importa.php:145`, `:368`) | riquadro a 0 posti, `#nli-posti` sotto i 200; nel resoconto `#nli-oltre-limite` (i nuovi oltre i posti vanno negli scarti con il motivo `oltre_limite`) |
+| Automazioni (`admin/newsletter-flussi.php:53`, `:116`, `:236`) | attivarne una in più la salva `in_pausa` e apre la finestra (`?sblocca=automazioni`); `#fl-limite` "1 attiva su 1"; statistiche per passo chiuse senza `pubblico` (`#fl-passo-chiuso`) |
+| Campagne (`admin/newsletter.php:209`, `admin/newsletter-campagna.php:103`, `:531`) | A/B chiuso (`#nl-ab-chiuso`), orario migliore chiuso (`#nlr-migliore-chiuso`); `newsletter_campagna_crea()` `includes/newsletter-campagne.php:417` rifiuta `ab`, un A/B duplicato diventa normale |
+| Utenti (`admin/utenti.php:73`, `:122`) | "Commerciali: N di M"; il ruolo in più rifiutato con la finestra |
+| CRM > Impostazioni (`addon/crm/includes/admin-impostazioni.php:100`, `:121`, `:145`, `:166`) | riquadri dentro "Area", "Sul sito adesso", "Preventivi", "Casella"; sito e casella in anteprima spenta |
+| CRM > Preventivi (`admin-preventivi.php:62`, `:172`) | riquadro nell'elenco e nella bozza |
+| CRM > Oggi (`addon/crm/includes/sito.php:271`) | "Sul sito adesso" chiuso |
+
+### 69.5 CRM: squadra e vendite
+
+Il CRM chiede i blocchi con `crm_sbloccato()` (`addon/crm/includes/crm.php:51`), che carica `limiti.php` da solo. Così vale anche
+fuori dal pannello (area, sito, cron) e senza il file risponde no.
+
+Senza `squadra`:
+- `crm_area_pagina()` mostra a ogni indirizzo di `/crm/` la pagina gentile `crm_area_chiusa()` (`area.php:356`, 200, `no-store`,
+  niente sessione, niente dati) che porta al pannello;
+- il filtro `pannello_fuori` (`addon/crm/modulo.php:103`) non manda più il Commerciale all'area: lavora dal pannello come prima
+  della 2.54.0.
+
+Senza `vendite`:
+- `crm_preventivo_crea()`, `crm_preventivo_revisione()` e `crm_preventivo_invia()` (`preventivi.php:226`, `:287`, `:338`) lanciano
+  l'errore con `crm_vendite_messaggio()`;
+- `crm_riconosci_attivo()` (`sito.php:43`) è falso;
+- `crm_imap_salva()` (`email.php:228`) rifiuta e `crm_imap_giro()` (`:280`) si ferma ("casella in pausa").
+
+### 69.6 I file con i controlli delle licenze (per `LICENZE_FILE`)
+
+Nucleo:
+- `cms/includes/limiti.php`, `newsletter.php`, `form.php`, `newsletter-contatti.php`, `newsletter-importa.php`,
+  `newsletter-flussi.php`, `newsletter-campagne.php`;
+- `cms/admin/index.php`, `newsletter-contatti.php`, `newsletter-contatto.php`, `newsletter-importa.php`, `newsletter-flussi.php`,
+  `newsletter.php`, `newsletter-campagna.php`, `utenti.php`;
+- `cms/admin/assets/pannello.js` (solo `data-apri-subito`).
+
+CRM:
+- `cms/addon/crm/modulo.php`;
+- `cms/addon/crm/includes/crm.php`, `agganci.php`, `area.php`, `preventivi.php`, `sito.php`, `email.php`, `admin-impostazioni.php`,
+  `admin-preventivi.php`.
+
+### 69.7 Prove
+
+Il motore delle licenze per le prove è `prove/licenze-finte.php`, la copia minima delle quattro funzioni del contratto (mai nel
+prodotto). `prove/limiti-cli.php <cms> motore <file.json>` lo aggiunge al `config.local.php`; `licenza <json>|gratis` cambia lo stato.
+
+| Prova | Esito |
+|---|---|
+| `prove/prova-limiti-269.js <base> <cms> [foto]` (gratis, tutto sbloccato, scaduta; quattro aspetti; 390 px) | 57 su 57 |
+| attacchi, gruppo 85 (`prove/attacchi-limiti-269.js`) | 27 su 27 |
+| le prove vecchie di newsletter e CRM con il motore finto "tutto" | nel resoconto della consegna |
+
+**Non provato**: il motore vero della 2.68.0 (le prove usano la copia finta), la pagina Licenze, un hosting vero, Safari, Firefox,
+un lettore di schermo.

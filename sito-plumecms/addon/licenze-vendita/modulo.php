@@ -2,7 +2,7 @@
 /**
  * Addon "Vendita delle licenze" (2.68.0): solo per il sito ufficiale di plumeCMS (plumecms.it). Vende le licenze dei blocchi a
  * pagamento con SumUp, le firma con la chiave Ed25519 del sito ufficiale, le rinnova, le dà ai siti (api/licenze.php del nucleo,
- * evento licenze_api) e tiene il registro. Manuale tecnico, capitolo 70.
+ * evento licenze_api) e tiene il registro. Manuale tecnico, capitolo 68.
  * Non sta nello zip del prodotto, nell'aggiornamento né nello zip di Hubble: arriva solo con il pacchetto del sito di plumeCMS
  * (sito-plumecms/addon/licenze-vendita/, nel pacchetto come new/addon/licenze-vendita/). Fuori da plumecms.it non si accende
  * (addon_disponibili() e cms_moduli() del nucleo, cms_sito_ufficiale_qui(); CMS_SITO_UFFICIALE_PROVA per le prove).

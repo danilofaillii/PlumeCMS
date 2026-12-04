@@ -3,7 +3,7 @@
  * Addon licenze-vendita (2.68.0): il collegamento con SumUp (pagamenti online e carta salvata per i rinnovi).
  *
  * Costruito sulla struttura documentata dell'API di SumUp (la rete delle prove non raggiunge developer.sumup.com: cosa verificare
- * con il conto vero è nel manuale tecnico, capitolo 70.9):
+ * con il conto vero è nel manuale tecnico, capitolo 68.9):
  *   POST /v0.1/customers                       {customer_id, personal_details}            il cliente (per salvare la carta)
  *   POST /v0.1/checkouts                       {checkout_reference, amount, currency, merchant_code, description, customer_id,
  *                                               purpose: "SETUP_RECURRING_PAYMENT" (primo acquisto e cambio carta), redirect_url}

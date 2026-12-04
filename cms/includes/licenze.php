@@ -1,6 +1,6 @@
 <?php
 /**
- * 2.68.0: le licenze di plumeCMS (decisione di Danilo, 4 dicembre 2026). Manuale tecnico, capitolo 70.
+ * 2.68.0: le licenze di plumeCMS (decisione di Danilo, 4 dicembre 2026). Manuale tecnico, capitolo 68.
  *
  * Gratis, sempre: newsletter fino a 1.000 contatti e 1 automazione attiva, CRM con 1 commerciale. Il resto si sblocca a blocchi,
  * per sito, con una licenza firmata dal sito ufficiale (plumecms.it, addon licenze-vendita, venduta con SumUp):

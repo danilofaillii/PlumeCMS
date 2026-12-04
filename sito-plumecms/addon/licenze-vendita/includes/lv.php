@@ -2,7 +2,7 @@
 /**
  * Addon licenze-vendita (2.68.0), il motore: tabelle, chiavi, listino, prezzi, emissione delle licenze firmate, stati del registro,
  * rinnovi, email. Vive SOLO sul sito ufficiale di plumeCMS (plumecms.it): arriva con il pacchetto del sito di plumeCMS, mai con
- * lo zip del prodotto. Manuale tecnico, capitolo 70.
+ * lo zip del prodotto. Manuale tecnico, capitolo 68.
  *
  * Tabelle (prefisso del sito):
  *   lv_licenze   una per dominio: blocchi, periodo, importo, scadenza, rinnovo acceso o annullato, stato salvato (attiva, sospesa,

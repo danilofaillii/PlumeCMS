@@ -23,6 +23,7 @@
 
 require_once __DIR__ . '/moduli.php';
 require_once __DIR__ . '/newsletter-email.php'; // 2.7.0: l'email di conferma modificabile
+require_once __DIR__ . '/limiti.php'; // 2.69.0: i limiti del piano gratuito (1.000 contatti) e la coda oltre il limite
 
 define('NEWSLETTER_PAGINA', (string)cms_impostazione('newsletter_pagina', '/newsletter/'));
 const NEWSLETTER_GRAZIE = '/newsletter-grazie/';
@@ -197,6 +198,17 @@ function newsletter_schema(): void {
             `creato` DATETIME NOT NULL,
             PRIMARY KEY (`id`), KEY `contatto` (`contatto_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8",
+        // 2.69.0: le iscrizioni confermate oltre il limite del piano gratuito (includes/limiti.php): entrano da sole quando c'è posto.
+        'newsletter_oltre_limite' => 'CREATE TABLE IF NOT EXISTS ' . tbl('newsletter_oltre_limite') . " (
+            `id` INT(11) NOT NULL AUTO_INCREMENT,
+            `iscritto_id` INT(11) NOT NULL,
+            `origine` VARCHAR(12) NOT NULL DEFAULT 'conferma',
+            `lista_id` INT(11) NOT NULL DEFAULT 0,
+            `form_id` INT(11) NOT NULL DEFAULT 0,
+            `altre_liste` VARCHAR(255) NOT NULL DEFAULT '',
+            `creato` DATETIME NOT NULL,
+            PRIMARY KEY (`id`), UNIQUE KEY `iscritto` (`iscritto_id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8",
     ];
     $impronta = md5(serialize($tabelle) . DB_NAME);
     if (get_setting('newsletter_schema_impronta', '') !== $impronta) {
@@ -320,6 +332,7 @@ function newsletter_contatto_blocca(int $id, string $motivo, string $dettaglio =
     $st->execute([$stato, $motivo, $stato, $stato, $id]);
     if (!$st->rowCount()) return false;
     db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
+    try { db()->prepare('DELETE FROM ' . tbl('newsletter_oltre_limite') . ' WHERE iscritto_id = ?')->execute([$id]); } catch (PDOException $e) {} // 2.69.0: fuori dalla coda oltre il limite
     newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI[$motivo][0] . ($dettaglio !== '' ? ': ' . $dettaglio : ''));
     return true;
 }
@@ -334,8 +347,13 @@ function newsletter_contatto_sblocca(int $id, string $perche = 'a mano'): bool {
     $st->execute([$id]);
     $c = $st->fetch();
     if (!$c || !in_array($c['stato'], NL_BLOCCATI, true)) return false;
-    db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', blocco_motivo = '', blocco_at = NULL, uscito_at = NULL, rimbalzato_at = NULL,
+    // 2.69.0: tornare iscritto conta per il limite del piano gratuito (includes/limiti.php): senza posto resta in lista nera.
+    if (!limiti_lucchetto_prendi()) return false;
+    try {
+        if (!limiti_contatti_ammessi(1)) return false;
+        db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', blocco_motivo = '', blocco_at = NULL, uscito_at = NULL, rimbalzato_at = NULL,
         errori_di_fila = 0, ultimo_errore = '', aggiornato = NOW() WHERE id = ?")->execute([$id]);
+    } finally { limiti_lucchetto_lascia(); }
     db()->prepare('DELETE FROM ' . tbl('newsletter_soppressi') . ' WHERE impronta = ?')->execute([newsletter_impronta((string)$c['email'])]);
     newsletter_storia_scrivi($id, 'sbloccato', 'Tolto dalla lista nera: ' . $perche);
     return true;
@@ -570,19 +588,50 @@ function newsletter_conferma_esito(string $token): ?array {
         $altre = [];
     }
     if (!$id) return null;
+    return newsletter_conferma_attiva($id, $lista, $form, $altre);
+}
+
+/**
+ * 2.69.0: la parte della conferma dopo il link (prima stava in newsletter_conferma_esito): iscritto attivo, consenso, liste,
+ * automazioni, tag, evento 'newsletter_confermata'. Se diventare iscritto supera il limite del piano gratuito (includes/limiti.php)
+ * il consenso si registra e la persona entra nella coda newsletter_oltre_limite: l'esito ha 'in_coda' => true e il visitatore
+ * vede la stessa pagina di conferma di sempre. $dalGiro: chiamata da limiti_coda_giro(), che ha già il lucchetto e il posto.
+ */
+function newsletter_conferma_attiva(int $id, int $lista, int $form, array $altre = [], bool $dalGiro = false): ?array {
     $i = db()->prepare('SELECT * FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
     $i->execute([$id]);
     $iscritto = $i->fetch();
     if (!$iscritto) return null;
     $nuovo = $iscritto['stato'] !== 'attivo';
-    // 2.8.0: DOUBLE_OPT-IN e OPT_IN, e la lista nera si toglie (è il contatto stesso che lo chiede, con il link).
-    db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', consenso_at = NOW(), consenso_versione = ?, token_conferma = NULL, conferma_scade = NULL, uscito_at = NULL,
-        rimbalzato_at = NULL, errori_di_fila = 0, ultimo_errore = '', blocco_motivo = '', blocco_at = NULL, doi_at = NOW(), opt_in = 1, aggiornato = NOW() WHERE id = ?")->execute([MODULI_CONSENSO_VERSIONE, $id]);
-    newsletter_storia_scrivi($id, 'doi', 'Ha confermato l\'iscrizione dal link dell\'email' . ($lista ? ' (lista ' . newsletter_nome_lista($lista) . ')' : ''), $form);
+    $conta = !limiti_conta_stato((string)$iscritto['stato']); // diventare attivo aggiunge un contatto al conteggio
+    if ($conta && !$dalGiro) limiti_lucchetto_prendi();
     try {
-        db()->prepare('INSERT INTO ' . tbl('newsletter_consensi') . " (contatto_id, tipo, testo, form_id, ip, creato) VALUES (?, 'doi', ?, ?, ?, NOW())")
-            ->execute([$id, MODULI_CONSENSO_VERSIONE, $form, function_exists('moduli_ip') ? moduli_ip() : '']);
-    } catch (Throwable $e) { error_log('newsletter_consensi: ' . $e->getMessage()); }
+        if ($conta && !$dalGiro && !limiti_contatti_ammessi(1)) {
+            // Oltre il limite: niente errore a chi ha cliccato. Il consenso c'è (registro), l'iscrizione aspetta il posto. Chi era
+            // uscito o in lista nera e si iscrive di nuovo torna "in attesa": se poi esce o va in lista nera prima di entrare, la coda lo salta.
+            db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'in_attesa', token_conferma = NULL, conferma_scade = NULL, doi_at = NOW(), opt_in = 1, aggiornato = NOW() WHERE id = ?")->execute([$id]);
+            try {
+                db()->prepare('INSERT INTO ' . tbl('newsletter_consensi') . " (contatto_id, tipo, testo, form_id, ip, creato) VALUES (?, 'doi', ?, ?, ?, NOW())")
+                    ->execute([$id, MODULI_CONSENSO_VERSIONE, $form, function_exists('moduli_ip') ? moduli_ip() : '']);
+            } catch (Throwable $e) { error_log('newsletter_consensi: ' . $e->getMessage()); }
+            db()->prepare('DELETE FROM ' . tbl('newsletter_soppressi') . ' WHERE impronta = ?')->execute([newsletter_impronta((string)$iscritto['email'])]);
+            limiti_coda_metti($id, 'conferma', $lista, $form, $altre);
+            newsletter_storia_scrivi($id, 'doi', 'Ha confermato l\'iscrizione: aspetta il posto (oltre il limite di contatti del piano gratuito), entra da solo quando c\'è', $form);
+            $esito = ['iscritto' => $id, 'email' => (string)$iscritto['email'], 'lista' => $lista, 'form' => $form, 'nuovo' => $nuovo, 'in_coda' => true];
+            newsletter_ultima_conferma($esito);
+            return $esito;
+        }
+        // 2.8.0: DOUBLE_OPT-IN e OPT_IN, e la lista nera si toglie (è il contatto stesso che lo chiede, con il link).
+        db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', consenso_at = NOW(), consenso_versione = ?, token_conferma = NULL, conferma_scade = NULL, uscito_at = NULL,
+            rimbalzato_at = NULL, errori_di_fila = 0, ultimo_errore = '', blocco_motivo = '', blocco_at = NULL, doi_at = NOW(), opt_in = 1, aggiornato = NOW() WHERE id = ?")->execute([MODULI_CONSENSO_VERSIONE, $id]);
+    } finally { if ($conta && !$dalGiro) limiti_lucchetto_lascia(); }
+    if (!$dalGiro) {
+        newsletter_storia_scrivi($id, 'doi', 'Ha confermato l\'iscrizione dal link dell\'email' . ($lista ? ' (lista ' . newsletter_nome_lista($lista) . ')' : ''), $form);
+        try {
+            db()->prepare('INSERT INTO ' . tbl('newsletter_consensi') . " (contatto_id, tipo, testo, form_id, ip, creato) VALUES (?, 'doi', ?, ?, ?, NOW())")
+                ->execute([$id, MODULI_CONSENSO_VERSIONE, $form, function_exists('moduli_ip') ? moduli_ip() : '']);
+        } catch (Throwable $e) { error_log('newsletter_consensi: ' . $e->getMessage()); }
+    }
     // Ha confermato di sua volontà: se aveva chiesto la cancellazione, l'impronta non serve più.
     db()->prepare('DELETE FROM ' . tbl('newsletter_soppressi') . ' WHERE impronta = ?')->execute([newsletter_impronta((string)$iscritto['email'])]);
     // Flussi: "si iscrive alla newsletter" solo per la lista principale; poi la lista in cui entra adesso
@@ -701,6 +750,7 @@ function newsletter_esci(int $id, string $motivo = 'unsubscribedViaEmail'): void
     if ($st->rowCount()) newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI[$motivo][0]);
     // Chi esce non riceve più niente, neanche le email già in coda.
     db()->prepare('DELETE FROM ' . tbl('newsletter_coda') . " WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
+    try { db()->prepare('DELETE FROM ' . tbl('newsletter_oltre_limite') . ' WHERE iscritto_id = ?')->execute([$id]); } catch (PDOException $e) {} // 2.69.0: e non entra più dalla coda
     // 2.15.0: l'innesco "si disiscrive" delle automazioni.
     if ($st->rowCount()) newsletter_flussi_innesco('disiscritto', 0, $id);
 }
@@ -731,7 +781,7 @@ function newsletter_togli_iscritti(array $ids): void {
     if (!$ids) return;
     newsletter_flussi_schema();
     $in = implode(',', $ids);
-    foreach (['newsletter_coda', 'newsletter_iscritti_liste', 'newsletter_conferme', 'newsletter_inneschi_attesa', 'newsletter_eventi', 'newsletter_corsi', 'newsletter_flussi_registro'] as $t) {
+    foreach (['newsletter_coda', 'newsletter_iscritti_liste', 'newsletter_conferme', 'newsletter_inneschi_attesa', 'newsletter_eventi', 'newsletter_corsi', 'newsletter_flussi_registro', 'newsletter_oltre_limite'] as $t) {
         db()->exec('DELETE FROM ' . tbl($t) . " WHERE iscritto_id IN ($in)");
     }
     // 2.8.0: attributi, storia, consensi e uscite dalle liste.
@@ -780,7 +830,8 @@ function newsletter_pulizia(bool $forza = false): array {
     db()->exec('DELETE FROM ' . tbl('newsletter_conferme') . ' WHERE scade < NOW()');
     $ids = db()->query('SELECT id FROM ' . tbl('newsletter_iscritti') . " WHERE stato = 'in_attesa'
         AND COALESCE(conferma_scade, DATE_ADD(aggiornato, INTERVAL " . MODULI_CONFERMA_GIORNI . ' DAY)) < DATE_SUB(NOW(), INTERVAL 30 DAY)
-        AND NOT EXISTS (SELECT 1 FROM ' . tbl('newsletter_conferme') . ' c WHERE c.iscritto_id = ' . tbl('newsletter_iscritti') . '.id) LIMIT 2000')->fetchAll(PDO::FETCH_COLUMN);
+        AND NOT EXISTS (SELECT 1 FROM ' . tbl('newsletter_conferme') . ' c WHERE c.iscritto_id = ' . tbl('newsletter_iscritti') . '.id)
+        AND NOT EXISTS (SELECT 1 FROM ' . tbl('newsletter_oltre_limite') . ' o WHERE o.iscritto_id = ' . tbl('newsletter_iscritti') . '.id) LIMIT 2000')->fetchAll(PDO::FETCH_COLUMN);
     if ($ids) { newsletter_togli_iscritti($ids); $log[] = count($ids) . ' iscritti mai confermati tolti'; }
     // Inneschi in attesa di chi nel frattempo non c'è più o non ha confermato in tempo.
     db()->exec('DELETE FROM ' . tbl('newsletter_inneschi_attesa') . ' WHERE creato < DATE_SUB(NOW(), INTERVAL 40 DAY)');
@@ -996,6 +1047,8 @@ function newsletter_invia_giro(?int $massimo = null): array {
         $lotti = function_exists('newsletter_campagne_schema');
         if ($lotti) newsletter_campagne_schema();
         $log = newsletter_avvia_programmate();
+        // 2.69.0: chi aspettava un posto oltre il limite del piano gratuito entra quando i posti ci sono (includes/limiti.php).
+        if (function_exists('limiti_coda_giro')) { try { $entrati = limiti_coda_giro(); if ($entrati) $log[] = 'entrati dalla coda oltre il limite: ' . $entrati; } catch (Throwable $e) { error_log('limiti, coda: ' . $e->getMessage()); } }
         // 2.13.0: i test A/B arrivati alla fine scelgono la versione vincente e liberano il resto (includes/newsletter-ab.php).
         $ab = function_exists('newsletter_ab_giro');
         if ($ab) $log = array_merge($log, newsletter_ab_giro());
