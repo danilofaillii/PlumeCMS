@@ -180,6 +180,7 @@ function hc_tema_colori(string $s): ?array {
     $prendi = fn($c, $riserva) => hc_tema_rgb((string)$c, $bg) ?? $riserva;
     $testo = $prendi($sis['testo'], [230, 235, 245]);
     $testo2 = $prendi($pers['testo-2'] ?? '', $testo);
+    $testo3 = $prendi($pers['testo-3'] ?? '', $testo2);
     $bg2 = $prendi($pers['sfondo-2'] ?? '', $bg);
     $prim = $prendi($sis['primario'], [168, 85, 247]);
     $sec = $prendi($sis['secondario'], [34, 211, 238]);
@@ -201,20 +202,26 @@ function hc_tema_colori(string $s): ?array {
     // rosso non li confonde. Il testo rosso dei messaggi d'errore ha la sua variante a 4,5 a 1 (--errore-testo).
     $scuro = hc_tema_luce($bg) < 0.18;
     $sem = $scuro ? ['errore' => [248, 113, 113], 'attenzione' => [251, 191, 36], 'successo' => [74, 222, 128]]
-                  : ['errore' => [185, 28, 28], 'attenzione' => [180, 83, 9], 'successo' => [21, 128, 61]];
+                  : ['errore' => [185, 28, 28], 'attenzione' => [161, 98, 7], 'successo' => [21, 128, 61]];
+    // Anche sul fondo tinto del suo stesso colore (il riquadro di un sito rosso, l'avviso giallo).
     foreach ($sem as $k => $c) {
-        $x = hc_tema_sposta($c, $base, fn($y) => hc_tema_minimo($y, $base) >= HC_TEMA_GRAFICO);
+        $x = hc_tema_sposta($c, $base, fn($y) => hc_tema_minimo($y, array_merge($base, [hc_tema_mix($bg, $y, 0.13)])) >= HC_TEMA_GRAFICO);
         if ($x !== $c) $corretti[] = $k;
         $sem[$k] = $x;
     }
     $fondiErr = array_merge($base, [hc_tema_mix($bg, $sem['errore'], 0.12)]);
     $erroreTesto = hc_tema_sposta($sem['errore'], $fondiErr, fn($y) => hc_tema_minimo($y, $fondiErr) >= HC_TEMA_TESTO);
     // Testo e testo attenuato: su fondo, superfici e riquadri dei moduli.
-    $fondi = array_merge($base, [$modulo, $modulo2]);
+    // Anche due vetri o due moduli uno sopra l'altro (un modulo dentro un riquadro: l'invito del cliente nel dettaglio del sito).
+    $fondi = array_merge($base, [$modulo, $modulo2, hc_tema_mix($vetro2, $ink, 0.08), hc_tema_mix($modulo, $ink, 0.08),
+        hc_tema_mix($modulo, $prim, 0.10), hc_tema_mix($modulo2, $sec, 0.05), hc_tema_mix(hc_tema_mix($modulo, $prim, 0.10), $ink, 0.08)]);
     $t1 = hc_tema_sposta($testo, $fondi, $testoOk($testo, $fondi, HC_TEMA_TESTO));
     if ($t1 !== $testo) $corretti[] = 'testo';
     $t2 = hc_tema_sposta($testo2, $fondi, $testoOk($testo2, $fondi, HC_TEMA_TESTO));
     if ($t2 !== $testo2) $corretti[] = 'testo-2';
+    // Il testo discreto (--testo-3: le spiegazioni sotto i campi dei moduli) nella console è testo vero: anche lui a 4,5 a 1.
+    $t3 = hc_tema_sposta($testo3, $fondi, $testoOk($testo3, $fondi, HC_TEMA_TESTO));
+    if ($t3 !== $testo3) $corretti[] = 'testo-3';
     // L'accento (--ciano) nella console è testo: il nome Hubble, la voce aperta della barra, i pulsanti a filo, il contorno del fuoco.
     $ciano = hc_tema_sposta($sec, $base, $testoOk($sec, $base, HC_TEMA_TESTO));
     if ($ciano !== $sec) $corretti[] = 'accento';
@@ -223,7 +230,7 @@ function hc_tema_colori(string $s): ?array {
     $tinteCon = fn(float $f) => [hc_tema_mix($bg, $sem['errore'], 0.13 * $f), hc_tema_mix($bg, $sem['attenzione'], 0.13 * $f), hc_tema_mix($bg, $ciano, 0.14 * $f)];
     $tinta = 0.0;
     foreach ([1.0, 0.75, 0.5, 0.25] as $f) {
-        if (hc_tema_minimo($t1, $tinteCon($f)) >= HC_TEMA_TESTO && hc_tema_minimo($t2, $tinteCon($f)) >= HC_TEMA_TESTO) { $tinta = $f; break; }
+        if (hc_tema_minimo($t1, $tinteCon($f)) >= HC_TEMA_TESTO && hc_tema_minimo($t2, $tinteCon($f)) >= HC_TEMA_TESTO && hc_tema_minimo($t3, $tinteCon($f)) >= HC_TEMA_TESTO) { $tinta = $f; break; }
     }
     if ($tinta < 1) $corretti[] = 'tinte';
     $tutti = array_merge($fondi, $tinteCon($tinta));
@@ -260,7 +267,7 @@ function hc_tema_colori(string $s): ?array {
     $e = fn($c) => hc_tema_esa($c);
     $var = [
         '--testo' => $e($t1), '--g-colore-testo' => $e($t1), '--testo-corpo' => $e($t1),
-        '--testo-2' => $e($t2), '--g-colore-testo-2' => $e($t2),
+        '--testo-2' => $e($t2), '--g-colore-testo-2' => $e($t2), '--testo-3' => $e($t3),
         '--ciano' => $e($ciano), '--g-colore-secondario' => $e($ciano), '--ciano-rgb' => hc_tema_tre($ciano),
         '--viola' => $e($viola), '--viola-rgb' => hc_tema_tre($viola),
         '--primario-chiaro' => $e($pCh), '--primario-scuro' => $e($pSc),
@@ -274,9 +281,9 @@ function hc_tema_colori(string $s): ?array {
         '--hc-schema' => $chiaro ? 'light' : 'dark', '--hc-alfa' => '1', '--hc-tinta' => (string)$tinta,
     ];
     $misure = [
-        'testo' => round(hc_tema_minimo($t1, $tutti), 2), 'testo-2' => round(hc_tema_minimo($t2, $tutti), 2), 'accento' => round(hc_tema_minimo($ciano, $base), 2),
+        'testo' => round(hc_tema_minimo($t1, $tutti), 2), 'testo-2' => round(hc_tema_minimo($t2, $tutti), 2), 'testo-3' => round(hc_tema_minimo($t3, $tutti), 2), 'accento' => round(hc_tema_minimo($ciano, $base), 2),
         'pulsante' => round(hc_tema_minimo($suP, [$pCh, $pSc]), 2), 'pulsante-2' => round(hc_tema_minimo($suS, [$sCh, $sSc]), 2),
-        'errore' => round(hc_tema_minimo($sem['errore'], $base), 2), 'attenzione' => round(hc_tema_minimo($sem['attenzione'], $base), 2), 'successo' => round(hc_tema_minimo($sem['successo'], $base), 2),
+        'errore' => round(hc_tema_minimo($sem['errore'], array_merge($base, [hc_tema_mix($bg, $sem['errore'], 0.13)])), 2), 'attenzione' => round(hc_tema_minimo($sem['attenzione'], array_merge($base, [hc_tema_mix($bg, $sem['attenzione'], 0.13)])), 2), 'successo' => round(hc_tema_minimo($sem['successo'], $base), 2),
         'su-errore' => round(hc_tema_contrasto($suErr, $sem['errore']), 2), 'errore-testo' => round(hc_tema_minimo($erroreTesto, $fondiErr), 2),
     ];
     return $cache[$s] = ['var' => $var, 'misure' => $misure, 'corretti' => array_values(array_unique($corretti)), 'campo' => $campo,
@@ -335,7 +342,7 @@ function hc_tema_testa(): string {
 /** Il riquadro "Il tuo tema" in Account (solo il tecnico). */
 function hc_sezione_tema(array $a): string {
     $s = hc_tema_di($a);
-    return '<section class="modulo hc-modulo" id="hc-tema"><h2>Il tuo tema</h2>'
+    return '<section class="modulo hc-modulo" id="hc-tuo-tema"><h2>Il tuo tema</h2>'
         . '<p>I colori e i caratteri della console come li vedi tu e i clienti che inviti. Adesso usi: <b>' . h(hc_tema_nome($s)) . '</b>.</p>'
         . '<p class="hc-azioni"><a class="btn btn-filo" href="/hubble/tema/" id="hc-scegli-tema">Scegli il tema</a></p></section>';
 }
@@ -361,7 +368,7 @@ function hc_tema_carta(string $slug, string $nome, string $desc, string $img, ar
 /** La prima frase della descrizione di un tema, al massimo 140 caratteri. */
 function hc_tema_breve(string $d): string {
     $d = trim($d);
-    if (preg_match('/^(.{20,140}?[.:])\s/u', $d . ' ', $m)) return $m[1];
+    if (preg_match('/^(.{20,140}?\.)\s/u', $d . ' ', $m)) return $m[1];
     return mb_strlen($d) > 140 ? rtrim(mb_substr($d, 0, 137)) . '...' : $d;
 }
 
