@@ -134,7 +134,7 @@ require CMS_ADMIN . '/includes/admin-header.php';
 <?php if (!$righe): ?>
   <p class="empty-state"><?= $cerca !== '' ? 'Nessun account con «' . h($cerca) . '»: prova una parola più corta, o una parte dell\'email.' : 'Ancora nessun account: i tecnici si registrano dalla console pubblica, in /hubble/registrati/.' ?></p>
 <?php else: ?>
-  <div class="ad-tabella"><table class="table" id="hc-account"><thead><tr><th>Nome</th><th>Email</th><th>Tipo</th><th>Stato</th><th>Siti</th><th>Siti consentiti</th><th>Secondo fattore</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead><tbody>
+  <div class="ad-tabella"><table class="table" id="hc-account"><thead><tr><th>Nome</th><th>Email</th><th>Tipo</th><th>Stato</th><th>Siti</th><th>Siti consentiti</th><th>Licenza</th><th>Secondo fattore</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead><tbody>
   <?php foreach ($righe as $r): ?>
     <tr>
       <td><?= h($r['nome']) ?></td><td><?= h($r['email']) ?></td><td><?= $r['ruolo'] === 'cliente' ? 'cliente' : 'tecnico' ?></td>
@@ -142,6 +142,7 @@ require CMS_ADMIN . '/includes/admin-header.php';
       <td><?php if ($r['ruolo'] === 'tecnico'): ?><form method="post" class="hc-limite"><?= csrf_field() ?><input type="hidden" name="azione" value="limite"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><label class="sr-solo" for="hc-lim-<?= (int)$r['id'] ?>">Siti consentiti a <?= h($r['email']) ?></label><input type="number" id="hc-lim-<?= (int)$r['id'] ?>" name="limite" value="<?= (int)$r['limite_siti'] ?>" min="1" max="<?= (int)HC_LIMITE_MAX ?>" step="1" required>
         <label class="hc-scade-et" for="hc-scade-<?= (int)$r['id'] ?>">Scade il</label><input type="date" id="hc-scade-<?= (int)$r['id'] ?>" name="scade" value="<?= h($r['limite_scade'] ? substr((string)$r['limite_scade'], 0, 10) : '') ?>" min="<?= h(hc_oggi()) ?>" max="<?= h(date('Y-m-d', strtotime('+' . HC_ANNI_SCADENZA . ' years'))) ?>" aria-describedby="hc-scade-aiuto-<?= (int)$r['id'] ?>"><button class="btn btn-secondary btn-sm" type="submit">Salva</button>
         <small class="hint hc-scade-info" id="hc-scade-aiuto-<?= (int)$r['id'] ?>"><?php $sc = hc_scadenza_stato($r); if ($sc): ?><b>Scade il <?= h(hc_data_it($sc['data'])) ?></b>, <?= $sc['giorni'] === 0 ? 'oggi è l\'ultimo giorno' : ($sc['giorni'] === 1 ? 'manca 1 giorno' : 'mancano ' . (int)$sc['giorni'] . ' giorni') ?><?php elseif ((int)$r['limite_siti'] > HC_SITI_GRATIS): ?>Senza scadenza<?php else: ?>La data vale solo sopra i <?= (int)HC_SITI_GRATIS ?> siti gratuiti; vuota = senza scadenza<?php endif; ?></small></form><?php else: ?><span class="hint">solo per i tecnici</span><?php endif; ?></td>
+      <td class="hc-licenza-admin"><?= hc_licenza_admin($r) /* 2.71.0 */ ?></td>
       <td><?= (int)$r['totp_attivo'] ? 'attivo' : 'non ancora' ?></td>
       <td><?= $r['ultimo_accesso'] ? h(date('d/m/Y H:i', strtotime((string)$r['ultimo_accesso']))) : 'mai' ?></td>
       <td class="hc-azioni">

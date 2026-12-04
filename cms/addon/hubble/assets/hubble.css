@@ -607,3 +607,34 @@ a.hc-tag:hover{text-decoration:underline}
 .hc-tema-banda form{margin:0}
 .hc-temi-salva{position:sticky;bottom:0;z-index:2;margin:0;padding:14px 0;background:linear-gradient(rgba(var(--bg-rgb),0),var(--bg) 35%)}
 @media (max-width:640px){.hc-temi{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hc-tema-desc{display:none}.hc-temi-salva .btn,.hc-tema-banda .btn{width:100%;justify-content:center}}
+/* 2.71.0: la licenza (/hubble/licenze/) e il marchio dell'agenzia (includes/agenzia.php). Solo variabili del tema: anche con i colori dell'agenzia. */
+.hc-lic-riga{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.hc-lic-stato{display:inline-flex;gap:6px;align-items:center}
+.hc-lic-blocchi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:16px 0}
+.hc-lic-blocco{border:1px solid var(--bordo);border-radius:14px;padding:14px 16px;background:var(--vetro);min-width:0}
+.hc-lic-blocco h3{margin:0 0 6px;font-size:17px}
+.hc-lic-blocco p{margin:6px 0}
+.hc-lic-bstato{display:flex;gap:6px;align-items:center}
+.hc-lic-controlla{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:14px 0}
+.hc-lic-incolla{margin:12px 0 0}
+.hc-lic-incolla summary{cursor:pointer;color:var(--ciano);font-weight:600;min-height:44px;display:flex;align-items:center}
+.hc-lic-incolla textarea{width:100%;font:500 13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.hc-lic-siti{margin:28px 0 0}
+.hc-tabella-scorre{overflow-x:auto;max-width:100%}
+.hc-tabella{width:100%;border-collapse:collapse;font-size:15px}
+.hc-tabella th,.hc-tabella td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--bordo);overflow-wrap:anywhere}
+.hc-lic-piu{border:1px solid var(--bordo);border-radius:14px;padding:12px 16px;margin:14px 0;background:var(--vetro)}
+.hc-lic-blocco .hc-azioni a.btn,.hc-lic-piu a.btn,#hc-lic-account>.hc-azioni a.btn{min-height:44px;display:inline-flex;align-items:center}
+.hc-marchio-agenzia{display:inline-flex;gap:10px;align-items:center;letter-spacing:.04em;text-transform:none}
+.hc-agenzia-logo{max-height:34px;max-width:160px;width:auto;height:auto;border-radius:6px;background:#fff;padding:2px 4px}
+.hc-agenzia-piede{margin:32px 0 0;padding:14px 0 0;border-top:1px solid var(--bordo);color:var(--testo-2);font-size:15px;overflow-wrap:anywhere}
+.hc-agenzia-vede{margin:-8px 0 16px;font-size:14px;color:var(--testo-2);overflow-wrap:anywhere}
+.hc-agenzia-striscia .btn{min-height:44px}
+.hc-agenzia-scheda{border:1px solid var(--bordo);border-radius:16px;padding:16px;margin:14px 0;background:var(--vetro);max-width:460px}
+.hc-agenzia-scheda-barra{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--bordo);padding:0 0 10px;color:var(--ag-accento,var(--ciano));overflow-wrap:anywhere}
+.hc-agenzia-scheda-barra img{max-height:30px;max-width:120px;border-radius:5px;background:#fff;padding:2px 4px}
+.hc-agenzia-scheda-occhiello{margin:12px 0 2px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ag-accento,var(--ciano))}
+.hc-agenzia-scheda-titolo{margin:0 0 10px;font:700 20px/1.2 var(--f-titolo)}
+.hc-agenzia-scheda-btn{display:inline-block;padding:9px 16px;border-radius:10px;font-weight:700;color:var(--ag-su,var(--hc-su-primario,#fff));background:linear-gradient(135deg,var(--ag-p1,var(--primario-chiaro)),var(--ag-p2,var(--primario-scuro)))}
+.hc-agenzia-scheda-piede{margin:12px 0 0;font-size:13px;color:var(--testo-2)}
+@media print{.hc-agenzia-piede,.hc-agenzia-vede{display:none}}

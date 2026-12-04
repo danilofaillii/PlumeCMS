@@ -265,6 +265,8 @@ function hc_rapporto_pulisci(array $j): array {
         // 2.59.0: lo spazio del sito (null per i siti prima della 2.59.0). Solo numeri e nomi corti: id delle voci della pulizia sicura
         // fra quelli noti, nomi delle tabelle in [a-z0-9_].
         'spazio' => hc_spazio_pulisci($j['spazio'] ?? null),
+        // 2.71.0: la licenza del sito (stato, blocchi, scadenza, prova, omaggio; mai il testo firmato). null per i siti prima della 2.71.0.
+        'licenza' => function_exists('hc_licenza_rapporto_pulisci') ? hc_licenza_rapporto_pulisci($j['licenza'] ?? null) : null,
         // 2.66.0: il controllo settimanale (null per i siti prima della 2.66.0): solo id conosciuti, livello e numero.
         'audit' => hc_audit_pulisci($j['audit'] ?? null),
         // 2.60.0: copie del sito, email non partite, accessi al pannello (null per i siti prima della 2.60.0; includes/salute.php).

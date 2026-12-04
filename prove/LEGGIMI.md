@@ -1233,6 +1233,18 @@ installa solo pacchetti firmati.
    la prova li scrive come `nota:` e non li conta. Atteso 72 su 72, in radice e in cartella. Gli attacchi sono il gruppo 83
    (`prove/attacchi-hubble-267.js`, solo sulla console: account `@hubble-attacco83.it`). La schermata 43-tema del manuale d'uso la fa
    `SOLO_TEMA=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>`.
+15. (2.71.0) `node prove/prova-hubble-271.js <base console> <cartella console> <porta ufficiale> <porta smtp> <cartella lavoro>`: la
+   licenza dell'account e il marchio dell'agenzia. Prima si accende il sito ufficiale finto `prove/ufficiale-hubble-finto.php` sulla porta
+   ufficiale con `UFH_DIR=<cartella lavoro>` (POST `/api/licenze.php?azione=hubble` restituisce `lic-<sha1(account|console)>.txt` di quella
+   cartella, `rotto` lo fa rispondere 500; GET `/licenze/acquista|prova/` mostra i parametri) e un smtp finto sulla porta smtp. La prova
+   cambia la chiave pubblica **solo nella console di prova** (`prove/licenze-cli.php <dir> metti-pubblica`), firma le licenze con la sua
+   chiave di prova e scrive `CMS_AGGIORNAMENTI_URL` nel config: mai sul repository né su zip da consegnare. Account `@hubble-271p.it`.
+   Pagina Licenze (stati, Acquista e prova con i parametri, Controlla adesso, Incolla, licenze dei siti dal rapporto con Omaggio e Non nota),
+   limite alzato dalla licenza e tornato alla scadenza, licenza di prova senza tolleranza, omaggio senza data, marchio salvato ma non
+   applicato senza il blocco, poi applicato al cliente (barra, titolo, piede, colori misurati 4,5 a 1, invito ed email con From e
+   Reply-To, rapporto), anteprima `?come=cliente`, colonna Licenza del pannello. Atteso 94 su 94, in radice e in cartella. Gli attacchi sono
+   il gruppo 88 (`prove/attacchi-hubble-271.js`, solo sulla console, sito ufficiale finto sulla porta `SIC_UFH`, predefinita 9558: rimette
+   config, chiave pubblica e impronte alla fine).
 
 ## prova-white-label-270.js (2.70.0, Il tuo marchio)
 

@@ -357,7 +357,9 @@ function hc_mensile_html(array $s, array $d, array $tecnico): string {
         if ($x['nota'] !== '') $h .= '<p class="hc-aiuto">' . h($x['nota']) . '</p>';
         $h .= '</section>';
     }
-    return $h . '<p class="hc-rap-piede">Rapporto preparato con Hubble &middot; ' . h(date('d/m/Y')) . ($m['email'] !== '' ? ' &middot; per domande: ' . h($m['email']) : '') . '</p></div>';
+    // 2.71.0: con il marchio dell'agenzia attivo il rapporto è "preparato da" l'agenzia, senza Hubble.
+    $ag = function_exists('hc_marchio_sbloccato') && hc_marchio_sbloccato($tecnico);
+    return $h . '<p class="hc-rap-piede">Rapporto preparato ' . ($ag ? 'da ' . h($m['nome']) : 'con Hubble') . ' &middot; ' . h(date('d/m/Y')) . ($m['email'] !== '' ? ' &middot; per domande: ' . h($m['email']) : '') . '</p></div>';
 }
 
 /** Lo stesso rapporto per email: tabelle e stili in linea, logo con l'indirizzo firmato. */
@@ -378,6 +380,10 @@ function hc_mensile_email(array $s, array $d, array $tecnico): string {
         if ($x['nota'] !== '') $corpo .= '<p style="font-size:13px;color:#666;margin:8px 0 0">' . h($x['nota']) . '</p>';
     }
     $testa = ($logo !== '' ? '<img src="' . h($logo) . '" alt="' . h('Logo di ' . $m['nome']) . '" style="max-height:48px;max-width:220px;vertical-align:middle;margin-right:12px;background:#fff;border-radius:6px;padding:4px">' : '') . h($m['nome']);
+    // 2.71.0: con il marchio dell'agenzia attivo, firma con il sito dell'assistenza e niente Hubble in fondo.
+    $ag = function_exists('hc_agenzia_email') ? hc_agenzia_email($tecnico) : null;
+    if ($ag) return moduli_email_html('Rapporto di ' . $d['nome_mese'], $corpo, '', '', ['intestazione' => $ag['intestazione'], 'firma' => $ag['firma'],
+        'dopo_firma' => '<p style="font-size:12px;color:#888;margin:20px 0 0">Rapporto preparato da ' . h($m['nome']) . '. Contiene solo numeri tecnici del sito, mai dati dei visitatori.</p>']);
     return moduli_email_html('Rapporto di ' . $d['nome_mese'], $corpo, '', '', ['intestazione' => $testa, 'firma' => '<p style="margin:24px 0 0">' . h($m['nome']) . ($m['email'] !== '' ? '<br><a href="mailto:' . h($m['email']) . '">' . h($m['email']) . '</a>' : '') . '</p>',
         'dopo_firma' => '<p style="font-size:12px;color:#888;margin:20px 0 0">Rapporto preparato con Hubble. Contiene solo numeri tecnici del sito, mai dati dei visitatori.</p>']);
 }
@@ -398,7 +404,10 @@ function hc_mensile_manda(array $s, string $mese, array $a_chi, array $tecnico):
     $n = 0;
     foreach (array_unique(array_map(fn($e) => mb_strtolower(trim((string)$e)), $a_chi)) as $e) {
         if (!hc_email_valida($e)) continue;
-        try { if (posta_invia($e, $oggetto, $html, moduli_intestazioni($m['email'], hc_testo($m['nome'], 80)), 'hubble')) $n++; }
+        // 2.71.0: con il marchio dell'agenzia anche il nome del mittente è quello dell'agenzia (l'indirizzo resta quello del sito).
+        $int = moduli_intestazioni($m['email'], hc_testo($m['nome'], 80));
+        if (function_exists('hc_agenzia_email') && hc_agenzia_email($tecnico)) $int = hc_agenzia_from(hc_testo($m['nome'], 80)) . $int;
+        try { if (posta_invia($e, $oggetto, $html, $int, 'hubble')) $n++; }
         catch (Throwable $x) { error_log('hubble: rapporto mensile: ' . $x->getMessage()); }
     }
     return $n;
@@ -441,3 +450,5 @@ function hc_mensile_giro(?int $adesso = null): string {
     }
     return $n ? "$n rapporti mensili ($email email)" : '';
 }
+
+require_once __DIR__ . '/agenzia.php'; // 2.71.0: il marchio dell'agenzia anche nel giro del giorno 1 (dal cron)

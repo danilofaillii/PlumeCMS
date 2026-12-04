@@ -7207,6 +7207,10 @@ dici la versione che vedi.
 Si manda una richiesta alla volta: finché non ti rispondiamo la pagina dice "La tua richiesta è arrivata il ...". Nessun pagamento:
 ti rispondiamo per email. Il cliente in sola lettura non chiede siti.
 
+Dalla 2.71.0, nella stessa pagina, sotto la richiesta ci sono anche **Acquista siti in più** e **Chiedi una prova**: aprono il sito
+ufficiale di plumeCMS, dove si paga o si chiede la prova; la licenza poi arriva alla console da sola (vedi "La licenza di Hubble" qui
+sotto). Se i tuoi siti in più sono in omaggio, al loro posto c'è scritto.
+
 ### Quando il tuo ampliamento ha una scadenza
 
 Se chi gestisce la console ti ha dato più siti per un periodo, l'ampliamento ha una data di scadenza: è l'ultimo giorno in cui puoi
@@ -7762,6 +7766,56 @@ Per togliere il logo premi **Togli il logo** accanto all'immagine. Il logo lo ve
 Se compare "Il file contiene del codice" oppure "deve essere un'immagine PNG, JPG o WebP", il file non è un'immagine pulita:
 aprilo con un programma di grafica ed esportalo di nuovo come PNG o JPG.
 
+### La licenza di Hubble: siti in più e marchio dell'agenzia
+
+Il tuo account collega 3 siti gratis. Con la **licenza di Hubble** ne colleghi di più (**Siti in più**) e i tuoi clienti vedono la
+console con il nome, il logo e il colore della tua agenzia (**Il marchio dell'agenzia**, qui sotto). La licenza si compra o si prova
+sul sito ufficiale di plumeCMS: la console non chiede carte né importi.
+
+1. Nella barra della console premi **Licenze**.
+2. In cima, **La licenza del tuo account**: la parola dice com'è (Nessuna licenza, Attiva, Licenza di prova, Licenza omaggio, Scaduta
+   da poco, Scaduta) e sotto ci sono i **siti che puoi collegare**.
+3. Per ogni parte (Siti in più, Il marchio dell'agenzia) c'è scritto se è **Attivo**, **In prova**, **Omaggio** o **Non attivo**.
+   Premi **Acquista** (o **Rinnova**) per comprarla, **Chiedi una prova** per provarla gratis qualche giorno. Si apre il sito
+   ufficiale in una scheda nuova, con il tuo account e la console già scritti.
+4. Quando hai pagato (o la prova è approvata) torna nella console e premi **Controlla adesso**. Deve comparire "Licenza aggiornata"
+   con la scadenza. La console controlla anche da sola, una volta al giorno, per 30 giorni dopo che hai premuto Acquista o Chiedi
+   una prova.
+5. Se ti abbiamo mandato la licenza per email: apri **Incolla una licenza**, incolla il testo (comincia con PLUMELIC1.) e premi
+   **Salva la licenza**. Deve comparire "Licenza salvata".
+
+Sotto, **La licenza dei tuoi siti**: per ogni sito collegato lo stato della sua licenza (le funzioni in più del sito), presa dal suo
+ultimo rapporto: **Omaggio**, **Di prova fino al**, **Attiva fino al**, **Scaduta**, **Gratis, senza licenza**, oppure **Non nota** se
+il sito ha una versione prima della 2.71.0. **Acquista per questo sito** apre la pagina d'acquisto con l'indirizzo del sito.
+
+Una licenza **di prova** finisce il giorno scritto, senza giorni in più. Una licenza **omaggio** non scade e non ha pulsanti per
+acquistare. Quando una licenza finisce ti arriva un'email: da quel giorno il limite torna a 3 siti (gli altri restano collegati ma li
+vedi solo con nome e indirizzo, come in "Quando il tuo ampliamento ha una scadenza") e i tuoi clienti vedono di nuovo Hubble. Quello che
+hai scritto nel marchio resta salvato. Il cliente in sola lettura non vede la pagina Licenze.
+
+Se compare "La licenza è per un altro account" o "per un'altra console", hai incollato la licenza sbagliata: controlla l'email.
+"Questa è la licenza di un sito": va incollata nel pannello di quel sito (Impostazioni, Licenze), non qui.
+
+### Il marchio dell'agenzia: la console con il tuo nome
+
+Con il marchio dell'agenzia attivo, il tuo cliente vede la console con il nome e il logo della tua agenzia al posto di Hubble: nella
+barra in alto, nel titolo della scheda, in fondo alle pagine (con la tua email e il tuo sito), nei colori, nell'email dell'invito,
+nella pagina dell'invito e nel rapporto del mese ("Rapporto preparato da" la tua agenzia). L'indirizzo hubble.plumecms.it resta. Tu
+vedi la console come sempre.
+
+1. Nella barra premi **Il tuo marchio**.
+2. Nel riquadro **Il marchio dell'agenzia** c'è scritto se è **Attivo** o **Non attivo**. Se non lo è: **Sblocca** apre l'acquisto sul
+   sito ufficiale, **Chiedi una prova** la prova.
+3. Nel modulo scrivi il **Nome dello studio**, l'**Email di risposta**, il **Colore dell'agenzia** (per esempio #1d4ed8) e il **Sito
+   dell'assistenza** (per esempio www.tuaagenzia.it), e scegli il **Logo** (vedi "Il tuo marchio" qui sopra).
+4. Premi **Salva il marchio**. Puoi farlo anche prima di sbloccarlo: i valori restano salvati e partono appena il blocco è attivo.
+5. Sotto, la scheda d'anteprima mostra il nome, il logo e il colore come li vedrà il cliente, con il contrasto misurato. Se il tuo
+   colore è troppo chiaro o troppo scuro per leggersi bene lo ritocchiamo un poco ("Il tuo colore lo abbiamo ritoccato").
+6. Premi **Guarda l'anteprima della console**: vedi la console come la vede il tuo cliente, con una striscia "Anteprima" in cima.
+   **Esci dall'anteprima** ti riporta alla tua console.
+
+Con il marchio attivo, in cima alle tue pagine c'è la riga "Il tuo cliente vede: <nome della tua agenzia>" con **Guarda l'anteprima**.
+
 ### Il rapporto del mese
 
 Ogni mese puoi dare al cliente un riassunto del suo sito, con il tuo marchio: quanto è stato online, gli aggiornamenti fatti,
@@ -7884,11 +7938,13 @@ da solo.
 ### Il pannello della console (chi gestisce il sito della console)
 
 Nel pannello, voce **Hubble**: quanti tecnici, clienti e siti collegati, quanti siti sono giù, le richieste di più siti, le
-versioni dei siti e l'elenco degli account, con i siti consentiti di ogni tecnico. **Sospendi** un account che usa male la console: non entra più, e se era dentro esce; i suoi siti
+versioni dei siti e l'elenco degli account, con i siti consentiti di ogni tecnico e (dalla 2.71.0) la colonna **Licenza**: Attiva
+fino al, Licenza di prova, Licenza omaggio (senza data), Scaduta, i blocchi ("+5 siti", "marchio") e, se la licenza consente più siti di
+quelli scritti a mano, "La licenza consente N siti: vale questo numero". **Sospendi** un account che usa male la console: non entra più, e se era dentro esce; i suoi siti
 restano collegati. **Riattiva** lo riporta come prima. Nello stesso elenco c'è **Azzera il secondo fattore** (qui sopra), e
 in cima l'interruttore della home.
 
-**Cosa non c'è ancora.** Non ci sono piani a pagamento: oltre i 3 siti il limite si alza a mano dalla richiesta. La console è provata con siti finti che parlano lo
+**Cosa non c'è ancora.** Le licenze di Hubble si comprano sul sito ufficiale (dalla 2.71.0); oltre i 3 siti il limite si alza anche a mano dalla richiesta. La console è provata con siti finti che parlano lo
 stesso protocollo; con i siti veri va provata la prima volta con un sito di prova.
 
 **Checklist**
@@ -7910,6 +7966,10 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
 - [ ] Per ogni sito con il bordo rosso ho letto **Cosa fare** nel dettaglio e, dopo averlo fatto, ho chiesto il rapporto.
 - [ ] (Chi gestisce la console) L'email delle richieste di più siti arriva, e alzando i **Siti consentiti** il tecnico riceve la
   sua email.
+- [ ] In **Licenze** vedo lo stato della licenza del mio account e dei miei siti; dopo un acquisto, **Controlla adesso** dice
+  "Licenza aggiornata".
+- [ ] Con il marchio dell'agenzia attivo, **Guarda l'anteprima** mostra il nome e il logo della mia agenzia, e un cliente di prova li
+  vede entrando e nell'email dell'invito.
 
 ---
 

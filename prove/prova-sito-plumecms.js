@@ -268,6 +268,8 @@ async function contrastoParole(pg) {
     if ((([a, b]) => a === 2 && b >= 68 && b < 74)(V.split('.').map(Number))) ok('Scarica (2.68.0): fra le novità le licenze per i blocchi in più', r && r.voci.some(x => /^2\.68\.0: Licenze per i blocchi in più/.test(x)), r && r.voci);
     // 2.67.0: Hubble con i tuoi colori.
     if ((([a, b]) => a === 2 && b >= 67 && b < 73)(V.split('.').map(Number))) ok('Scarica (2.67.0): fra le novità Hubble con i tuoi colori', r && r.voci.some(x => /^2\.67\.0: Hubble con i tuoi colori/.test(x)), r && r.voci);
+    // 2.71.0: prova prima di comprare, e Hubble per le agenzie (senza prezzi).
+    if ((([a, b]) => a === 2 && b >= 71 && b < 77)(V.split('.').map(Number))) ok('Scarica (2.71.0): fra le novità le prove e Hubble per le agenzie', r && r.voci.some(x => /^2\.71\.0: Prova prima di comprare/.test(x)), r && r.voci);
     // 2.70.0: il tuo marchio (white label), senza nomi di terzi e senza prezzi.
     if ((([a, b]) => a === 2 && b >= 70 && b < 76)(V.split('.').map(Number))) ok('Scarica (2.70.0): fra le novità Il tuo marchio', r && r.voci.some(x => /^2\.70\.0: Il tuo marchio/.test(x)), r && r.voci);
     // 2.69.0: newsletter e CRM gratis, poi i blocchi da sbloccare (senza prezzi).

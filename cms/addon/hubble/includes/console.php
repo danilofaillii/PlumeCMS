@@ -318,6 +318,15 @@ function hc_colonne(): array {
             'finestra_nuovi' => "VARCHAR(255) NOT NULL DEFAULT ''",
             // 2.67.0 (includes/tema.php): il tema della console scelto dal tecnico ('' = quello di partenza).
             'tema' => "VARCHAR(40) NOT NULL DEFAULT ''",
+            // 2.71.0 (includes/licenza.php): la licenza dell'account (testo firmato), la data di emissione della più recente (niente
+            // ritorno a una vecchia), l'esito dell'ultimo controllo (JSON), l'ultimo "Acquista o rinnova" o "Chiedi una prova".
+            'licenza' => 'TEXT NULL',
+            'licenza_emessa' => "VARCHAR(19) NOT NULL DEFAULT ''",
+            'licenza_controllo' => 'TEXT NULL',
+            'licenza_attesa' => 'DATETIME DEFAULT NULL',
+            // 2.71.0: il marchio dell'agenzia per i clienti (con nome, email e logo di "Il tuo marchio"): colore e sito dell'assistenza.
+            'marchio_colore' => "VARCHAR(7) NOT NULL DEFAULT ''",
+            'marchio_sito' => "VARCHAR(255) NOT NULL DEFAULT ''",
         ],
         'hc_richieste' => [
             'rinnovo' => 'TINYINT NOT NULL DEFAULT 0',
@@ -883,7 +892,18 @@ function hc_conta_siti(int $tecnico): int {
     return (int)$st->fetchColumn();
 }
 
+/**
+ * I siti che il tecnico può collegare. 2.71.0: il più alto fra il limite dato a mano dall'amministratore (hc_limite_mano(), con la
+ * scadenza della 2.46.0) e quello della licenza dell'account (3 gratuiti + siti in più, solo con il blocco hubble_siti attivo:
+ * hc_limite_licenza() in includes/licenza.php). Licenza scaduta: torna il limite a mano, e i siti oltre diventano ridotti.
+ */
 function hc_limite(array $a): int {
+    $mano = hc_limite_mano($a);
+    return function_exists('hc_limite_licenza') ? max($mano, hc_limite_licenza($a)) : $mano;
+}
+
+/** 2.71.0: il limite dato a mano dall'amministratore della console (hc_account.limite_siti, 3 di partenza). */
+function hc_limite_mano(array $a): int {
     return max(0, (int)($a['limite_siti'] ?? HC_SITI_GRATIS));
 }
 
@@ -1200,6 +1220,21 @@ function hc_invita(array $tecnico, array $s, string $email): void {
     if (count(hc_accessi_di_sito((int)$s['id'])) + count(hc_inviti_di_sito((int)$s['id'])) >= 10) throw new RuntimeException('Per questo sito ci sono già dieci clienti fra invitati e collegati.');
     if (!sicurezza_limite('hubble-invito:' . (int)$tecnico['id'], 20, 86400)) throw new RuntimeException('Troppi inviti oggi. Riprova domani.');
     $t = hc_token_crea('invito', 0, HC_GIORNI_INVITO * 1440, json_encode(['sito' => (int)$s['id'], 'email' => $email], JSON_UNESCAPED_SLASHES));
+    // 2.71.0: con il marchio dell'agenzia attivo l'invito arriva dall'agenzia (nome, logo, colore, risposta all'assistenza), senza Hubble.
+    $ag = function_exists('hc_agenzia_email') ? hc_agenzia_email($tecnico) : null;
+    if ($ag) {
+        $m = hc_marchio($tecnico);
+        $ok = false;
+        try {
+            $ok = posta_invia($email, $ag['nome'] . ' ti invita a vedere ' . hc_testo((string)$s['nome'], 80), moduli_email_html('Un invito da ' . $ag['nome'],
+                '<p>' . h($ag['nome']) . ' segue il tuo sito <b>' . h((string)$s['nome']) . '</b> e ti invita a vederne lo stato: aggiornamenti, sicurezza, statistiche e motori di ricerca. Vedrai solo questo sito, senza poter cambiare niente.</p>'
+                . '<p>Il link vale ' . HC_GIORNI_INVITO . ' giorni. Se non conosci chi ti ha scritto, ignora questa email.</p>', 'Apri l\'invito', hc_url('/hubble/invito/?t=' . $t),
+                ['intestazione' => $ag['intestazione'], 'firma' => $ag['firma']] + ($ag['colore'] !== '' ? ['colore' => $ag['colore']] : [])),
+                hc_agenzia_from($ag['nome']) . moduli_intestazioni($ag['rispondi'], $ag['nome']), 'hubble');
+        } catch (Throwable $e) { error_log('hubble: invito con il marchio: ' . $e->getMessage()); }
+        if (!$ok) throw new RuntimeException('L\'invito è pronto ma l\'email non è partita: riprova fra poco.');
+        return;
+    }
     $ok = hc_manda($email, 'Ti hanno invitato a vedere ' . hc_testo((string)$s['nome'], 80) . ' su Hubble', 'Un invito su Hubble',
         '<p>' . h((string)$tecnico['nome']) . ' segue il tuo sito <b>' . h((string)$s['nome']) . '</b> con Hubble e ti invita a vederne lo stato: aggiornamenti, sicurezza, statistiche e motori di ricerca. Vedrai solo questo sito, senza poter cambiare niente.</p>'
         . '<p>Il link vale ' . HC_GIORNI_INVITO . ' giorni. Se non conosci chi ti ha scritto, ignora questa email.</p>', 'Apri l\'invito', hc_url('/hubble/invito/?t=' . $t));
@@ -1239,7 +1274,7 @@ function hc_elenco_account(string $cerca = '', int $limite = 500): array {
     hc_schema();
     $w = ''; $p = [];
     if ($cerca !== '') { $w = ' WHERE (a.email LIKE ? OR a.nome LIKE ?)'; $p = ['%' . sicurezza_like($cerca) . '%', '%' . sicurezza_like($cerca) . '%']; }
-    $st = db()->prepare('SELECT a.id, a.email, a.nome, a.ruolo, a.stato, a.totp_attivo, a.limite_siti, a.limite_scade, a.creato, a.ultimo_accesso, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = a.id) AS siti
+    $st = db()->prepare('SELECT a.id, a.email, a.nome, a.ruolo, a.stato, a.totp_attivo, a.limite_siti, a.limite_scade, a.licenza, a.licenza_controllo, a.creato, a.ultimo_accesso, (SELECT COUNT(*) FROM ' . tbl('hc_siti') . ' s WHERE s.tecnico_id = a.id) AS siti
         FROM ' . tbl('hc_account') . ' a' . $w . ' ORDER BY a.id DESC LIMIT ' . max(1, min(5000, $limite)));
     $st->execute($p);
     return $st->fetchAll();
@@ -1354,7 +1389,7 @@ function hc_limite_imposta(int $id, int $n, string $chi = '', string $scade = ''
     if ($n <= HC_SITI_GRATIS) { $ignorata = $scade !== ''; $scade = null; }
     elseif ($scade === '') $scade = null;
     else $scade = hc_scadenza_valida($scade);
-    $prima = hc_limite($a);
+    $prima = hc_limite_mano($a); // 2.71.0: si confronta con il limite a mano (la licenza ha il suo)
     $primaScade = $a['limite_scade'] ? substr((string)$a['limite_scade'], 0, 10) : null;
     $cambiata = $primaScade !== $scade;
     db()->prepare('UPDATE ' . tbl('hc_account') . ' SET limite_siti = ?, limite_scade = ?, limite_promemoria = IF(?, \'\', limite_promemoria) WHERE id = ?')
@@ -1428,15 +1463,16 @@ function hc_scadenza_valida(string $s): string {
  * ['data', 'giorni', 'livello' (normale, giallo, rosso), 'parola', 'testo', 'rinnovabile', 'limite'].
  */
 function hc_scadenza_stato(array $a): ?array {
-    if (($a['ruolo'] ?? '') !== 'tecnico' || empty($a['limite_scade']) || hc_limite($a) <= HC_SITI_GRATIS) return null;
+    if (($a['ruolo'] ?? '') !== 'tecnico' || empty($a['limite_scade']) || hc_limite_mano($a) <= HC_SITI_GRATIS) return null;
     $data = substr((string)$a['limite_scade'], 0, 10);
     $g = hc_giorni_a($data);
     if ($g < 0) return null;
-    $lim = hc_limite($a);
+    $lim = hc_limite_mano($a); // 2.71.0: la scadenza è quella dell'ampliamento dato a mano
+    $dopo = max(HC_SITI_GRATIS, function_exists('hc_limite_licenza') ? hc_limite_licenza($a) : 0); // quanti dopo la scadenza (la licenza resta)
     $livello = $g > 30 ? 'normale' : ($g > 7 ? 'giallo' : 'rosso');
     $parola = $g === 0 ? 'Ultimo giorno' : ($livello === 'rosso' ? 'Scade fra pochissimo' : ($livello === 'giallo' ? 'Scade presto' : 'Ampliamento attivo'));
     $dentro = '(fino a ' . $lim . ' siti, scade il ' . hc_data_it($data) . ')';
-    $testo = $g === 0 ? 'Scade oggi l\'ampliamento dei siti ' . $dentro . ': da domani puoi collegarne ' . HC_SITI_GRATIS . '.'
+    $testo = $g === 0 ? 'Scade oggi l\'ampliamento dei siti ' . $dentro . ': da domani puoi collegarne ' . $dopo . '.'
         : ($g === 1 ? 'Manca 1 giorno' : 'Mancano ' . $g . ' giorni') . ' alla scadenza dell\'ampliamento dei siti ' . $dentro . '.';
     return ['data' => $data, 'giorni' => $g, 'livello' => $livello, 'parola' => $parola, 'testo' => $testo, 'rinnovabile' => $g <= HC_GIORNI_RINNOVO, 'limite' => $lim];
 }
@@ -1579,6 +1615,9 @@ function hc_sito_ridotto(array $s): bool {
     if (empty($s['id']) || empty($s['tecnico_id'])) return false;
     return !in_array((int)$s['id'], hc_siti_completi((int)$s['tecnico_id']), true);
 }
+
+// 2.71.0: la licenza dell'account (siti in più, marchio dell'agenzia) e la licenza dei siti dal rapporto.
+require_once __DIR__ . '/licenza.php';
 
 // ------------------------------------------------------------
 // Cosa c'è da sistemare (2.45.0): ogni motivo di un semaforo rosso o giallo, con la categoria e cosa fare

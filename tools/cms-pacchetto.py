@@ -184,6 +184,10 @@ LICENZE_FILE = [
     # 2.70.0: il white label
     'includes/marchio.php',
     'admin/marchio.php',
+    # 2.71.0: la licenza dell'account e il marchio dell'agenzia nella console (solo negli zip di Hubble)
+    'addon/hubble/includes/licenza.php',
+    'addon/hubble/includes/agenzia.php',
+    'addon/hubble/includes/licenza-pagine.php',
 ]
 
 
@@ -317,7 +321,7 @@ def main():
     cartella = os.path.join(REPO, 'releases', 'cms')
     dest = os.path.join(cartella, f'{NOME_PRODOTTO}-{versione}.zip')
     file = scrivi_prodotto(versione, dest)
-    manca = [f for f in LICENZE_FILE if f not in file]
+    manca = [f for f in LICENZE_FILE if f not in file and not f.startswith(CONSOLE)]
     if manca:
         errore('mancano nel prodotto i file delle licenze: ' + ', '.join(manca))
     if any(f.startswith('addon/licenze-vendita/') for f in file):

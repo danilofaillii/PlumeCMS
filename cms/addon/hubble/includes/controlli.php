@@ -198,5 +198,8 @@ function hc_giro_quotidiano(): string {
     // 2.46.0: le scadenze degli ampliamenti dei siti (applicate anche al volo: qui i promemoria e le scadute di chi non entra).
     $scad = '';
     try { $scad = hc_scadenze_giro(); } catch (Throwable $e) { error_log('hubble: scadenze: ' . $e->getMessage()); }
-    return "$n certificati controllati, $r rapporti vecchi tolti" . ($mens !== '' ? ", $mens" : '') . ($scad !== '' ? ", $scad" : '');
+    // 2.71.0: le licenze degli account (includes/licenza.php): una richiesta al giorno al sito ufficiale per chi ne ha una o la aspetta.
+    $lic = '';
+    try { $lic = hc_licenze_giro(); } catch (Throwable $e) { error_log('hubble: licenze: ' . $e->getMessage()); }
+    return "$n certificati controllati, $r rapporti vecchi tolti" . ($mens !== '' ? ", $mens" : '') . ($scad !== '' ? ", $scad" : '') . ($lic !== '' ? ", $lic" : '');
 }
