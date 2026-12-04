@@ -4605,7 +4605,7 @@ l'amministratore).
 
 ![Impostazioni > Licenze su un sito gratis](immagini/manuale-uso/28-licenze.jpg)
 
-1. **Stato**: "Nessuna licenza" su un sito gratis; con una licenza, "Attiva", la scadenza e i blocchi attivi.
+1. **Stato**: "Nessuna licenza: plumeCMS gratis" su un sito gratis; con una licenza, "Attiva", la scadenza e i blocchi attivi.
 2. **Acquista o rinnova** apre, in una scheda nuova, la pagina d'acquisto del sito ufficiale con il dominio del tuo sito già
    scritto. Scegli i blocchi, al mese o all'anno, scrivi i dati per la fattura e paga con la carta. La carta resta salvata
    presso il servizio di pagamento e l'abbonamento si rinnova da solo; puoi annullare il rinnovo o cambiare la carta dal link

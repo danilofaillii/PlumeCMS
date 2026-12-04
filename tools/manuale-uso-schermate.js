@@ -2699,7 +2699,7 @@ capitoli['27p'] = async () => {
 // gratis: lo stato, Acquista o rinnova, Controlla adesso, Incolla una licenza. Da solo: SOLO_CAPITOLI=28l, TMPDIR vuota.
 capitoli['28l'] = async () => {
   await vai('licenze.php');
-  await foto('28-licenze', { clip: { x: 240, y: 56, width: 960, height: 744 }, segni: [{ sel: '#lc-stato-valore', n: 1 }, { sel: '#lc-acquista', n: 2 }, { sel: '#lc-controlla', n: 3 }, { sel: '#lc-testo', n: 4 }] });
+  await foto('28-licenze', { clip: { x: 240, y: 56, width: 960, height: 560 }, segni: [{ sel: '#lc-stato-valore', n: 1 }, { sel: '#lc-acquista', n: 2 }, { sel: '#lc-controlla', n: 3 }, { sel: '#lc-testo', n: 4 }] });
 };
 
 // 2.50.0: il CRM (capitolo 44 del manuale), sette foto: Oggi, Trattative, la sezione Email con la risposta, la casella collegata,
