@@ -4249,6 +4249,14 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'addon', 'hubble', 'includes', 'tema.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-hubble-267.js')))
     await require('../prove/attacchi-hubble-267.js')({ browser, BASE, DIR, ok });
   else console.log('--  2.67.0, il tema del tecnico nella console Hubble: saltato (serve la console 2.67.0)');
+  // === 84. (2.68.0) Le licenze. Lato sito: firma falsa, altro dominio, JSON cambiato, blocchi e stati inventati, codice con HTML, testo
+  //          enorme, replay di una licenza vecchia, licenza scaduta, "Incolla" senza gettone e da un'altra origine, redattore, "Acquista o
+  //          rinnova" senza gettone (con una chiave di prova al posto di quella del prodotto, rimessa com'era alla fine). Lato sito
+  //          ufficiale (solo con l'addon licenze-vendita acceso e il SumUp finto): CSRF, importi dal browser, ritorno finto da SumUp,
+  //          link firmati cambiati, registro dal redattore, API cattive, HTML nei dati di fatturazione. prove/attacchi-licenze-268.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'licenze.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-licenze-268.js')))
+    await require('../prove/attacchi-licenze-268.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  2.68.0, le licenze: saltato (serve CMS_DIR con la 2.68.0)');
 
 
   // === pulizia: elimina il redattore di prova

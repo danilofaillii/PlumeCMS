@@ -1,0 +1,38 @@
+/* Addon licenze-vendita (2.68.0): le pagine pubbliche /licenze/. Solo variabili del tema (sito.css): con ogni tema i colori seguono. */
+.lv-pagina{padding-top:clamp(28px,5vw,64px);padding-bottom:clamp(40px,6vw,80px)}
+.lv-art{max-width:860px;margin:0 auto}
+.lv-art h2{margin:30px 0 12px}
+.lv-pagina .sr-solo{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.lv-modulo{padding:0;background:none;border:0}
+.lv-modulo .modulo-campi label{min-width:0}
+.lv-aiuto{display:block;font:400 14px/1.5 var(--f-testo);letter-spacing:0;text-transform:none;color:var(--testo-2)}
+.lv-errore{display:block;font:600 14px/1.4 var(--f-testo);letter-spacing:0;text-transform:none;color:var(--errore-testo);margin:2px 0 10px}
+.modulo-campi input[aria-invalid="true"],.lv-modulo [aria-invalid="true"]{border-color:rgba(var(--errore-rgb),.8)}
+.lv-blocchi{border:0;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.lv-blocco{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--bordo);border-radius:14px;padding:14px 16px;background:var(--vetro);cursor:pointer;color:var(--testo-2);line-height:1.45}
+.lv-blocco input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--viola)}
+.lv-blocco input:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.lv-blocco b{color:var(--testo)}
+.lv-blocco small{display:block;margin-top:4px;font-size:14px}
+.lv-blocco:has(input:checked){border-color:var(--ciano);box-shadow:0 0 0 1px var(--ciano) inset}
+.lv-blocco:has(input:disabled){opacity:.6;cursor:default}
+.lv-prezzo-blocco{white-space:nowrap;color:var(--ciano);font-weight:600}
+.lv-periodo{border:0;padding:0;margin:4px 0 18px}
+.lv-periodo legend{font:600 12px/1 var(--f-testo);letter-spacing:.14em;text-transform:uppercase;color:var(--testo-2);margin-bottom:12px}
+.lv-totale{border:1px solid var(--bordo);border-radius:14px;padding:14px 18px;margin:0 0 26px;background:var(--vetro);color:var(--testo-2)}
+.lv-totale:empty{display:none}
+.lv-totale b{color:var(--testo);font-size:1.25em}
+.lv-tabella{width:100%;border-collapse:collapse;margin:0 0 24px}
+.lv-tabella th,.lv-tabella td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--bordo);vertical-align:top}
+.lv-tabella th{color:var(--testo-2);font-weight:500;width:40%}
+.lv-tabella td{color:var(--testo)}
+.lv-tabella .lv-tot th,.lv-tabella .lv-tot td{font-weight:700;color:var(--testo);border-bottom:0}
+.lv-carta{border:1px solid var(--bordo);border-radius:14px;padding:18px;background:var(--vetro);margin:0 0 18px;min-height:120px}
+.lv-esito{border-radius:12px;padding:12px 16px;margin:0 0 18px}
+.lv-ok{background:rgba(var(--successo-rgb),.12);border:1px solid rgba(var(--successo-rgb),.5);color:var(--testo)}
+.lv-ok span{color:var(--successo);font-weight:700}
+.lv-testo{width:100%;background:var(--vetro);border:1px solid var(--bordo);border-radius:12px;color:var(--testo);font:500 14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px 14px;word-break:break-all;margin:6px 0 12px}
+.lv-licenza{white-space:pre-wrap;word-break:break-word;font:400 14px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--testo-2)}
+.lv-art ol{padding-left:1.4em;color:var(--testo-2)}
+.lv-art ol li{margin:0 0 6px}
+@media (max-width:600px){.lv-tabella th{width:auto}.lv-tabella th,.lv-tabella td{display:block;padding:6px 0;border:0}.lv-tabella tr{display:block;border-bottom:1px solid var(--bordo);padding:6px 0}}

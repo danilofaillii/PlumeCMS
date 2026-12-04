@@ -2,6 +2,39 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.68.0 (4 dicembre 2026) - Licenze firmate, vendita con SumUp e licenza nuova
+
+- **Impostazioni > Licenze** (solo amministratore, `admin/licenze.php`): lo stato della licenza del sito (attiva, in tolleranza,
+  scaduta, nessuna, sospesa o revocata), i blocchi sbloccati, la scadenza e l'ultimo controllo; **Acquista o rinnova** apre la pagina
+  d'acquisto di plumecms.it con il dominio già scritto; **Controlla adesso**; **Incolla una licenza**. Senza licenza plumeCMS resta
+  com'è, gratis.
+- **Il motore delle licenze** (`includes/licenze.php`): una licenza è un testo `PLUMELIC1.` firmato Ed25519 dal sito ufficiale, con
+  dominio, blocchi, commerciali in più, emissione e scadenza; si controllano firma (chiave pubblica in `includes/licenze-pubblica.txt`,
+  oggi un segnaposto), dominio, scadenza con 14 giorni di tolleranza e blocchi conosciuti; una licenza emessa prima di quella già
+  accettata si rifiuta. Funzioni per gli altri pezzi: `licenze_ha`, `licenze_blocchi`, `licenze_stato`, `licenze_limite`. Senza
+  l'estensione sodium niente si sblocca e Controlla il server lo dice.
+- **Il giro quotidiano** chiede al sito ufficiale (`api/licenze.php?azione=stato`) la licenza nuova solo se il sito ne ha una, se
+  "Acquista o rinnova" è stato aperto negli ultimi 30 giorni o con "Controlla adesso": dominio, versione, un numero casuale per le
+  licenze (diverso da quello del conteggio anonimo) e se i file delle licenze sono stati cambiati. Salva solo licenze firmate bene.
+- **I file delle licenze** (`includes/licenze.php`, `includes/licenze-pubblica.txt`, elenco unico `LICENZE_FILE` in
+  `tools/cms-pacchetto.py`) vanno nella voce nuova `sempre_riscrivi` del pacchetto: il motore li riscrive anche se uguali. Vale dal
+  motore 2.68.0 in poi (la 2.68.0 la applica il motore di prima). Il controllo dei file li segnala come cambiati e il giro lo dice al
+  sito ufficiale.
+- **La vendita, solo sul sito ufficiale** (addon `licenze-vendita`, in `sito-plumecms/addon/`, arriva SOLO con il pacchetto del sito
+  di plumeCMS e non si accende fuori da plumecms.it): chiavi Ed25519 create alla prima accensione (la segreta cifrata, la pubblica
+  con "Copia"), listino modificabile (prezzi al mese IVA esclusa, annuale a 10 mesi, 3 euro a commerciale in più, prova gratuita a 0
+  giorni), pagina pubblica `/licenze/acquista/` con dominio, blocchi, mese o anno, dati di fatturazione e accettazione; pagamento con il
+  widget della carta di SumUp (carta salvata per i rinnovi), importo calcolato solo sul server, esito letto da SumUp sul server;
+  rinnovi alla scadenza con l'email 5 giorni prima, tentativi dopo 1, 3 e 7 giorni, "cambia carta" e annullamento con link firmati,
+  email al cliente e all'indirizzo degli avvisi; registro dei siti con stato, scadenza, ultimo contatto e versione, con sospendi,
+  revoca, regala un mese, sposta dominio, pagamenti e CSV per le fatture.
+- **Licenza nuova** (`LICENSE`, bozza da far rivedere a un legale): uso gratuito, temi e moduli modificabili; vietato togliere o
+  aggirare il controllo delle licenze e ridistribuire codice modificato o sbloccato. Quill (BSD) e SortableJS (MIT) restano con la
+  loro licenza; le versioni fino alla 2.67.0 restano GPL 3 per chi le ha. README, INSTALLA, Informazioni e il sito di plumeCMS
+  aggiornati.
+- Prove: `prove/prova-licenze-268.js` (con `prove/sumup-finto.php` e `prove/licenze-cli.php`); attacchi: gruppo 84
+  (`prove/attacchi-licenze-268.js`).
+
 ## 2.67.0 (4 dicembre 2026) - Hubble: il tecnico sceglie il tema della sua console
 
 - **Il tuo tema** (Account > Il tuo tema > "Scegli il tema", pagina `/hubble/tema/`): le carte di tutti i temi di plumeCMS presenti nella

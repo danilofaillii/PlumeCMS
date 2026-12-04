@@ -19,6 +19,8 @@ function addon_disponibili(): array {
         if (!preg_match('/^[a-z][a-z0-9_-]{0,40}$/', $nome)) continue;
         // 2.47.0: la console Hubble esiste solo su hubble.plumecms.it: altrove la carta non compare (e la cartella si toglie).
         if ($nome === 'hubble' && !cms_hubble_console_qui()) continue;
+        // 2.68.0: la vendita delle licenze solo sul sito ufficiale (plumecms.it): altrove la carta non compare e non si accende.
+        if ($nome === 'licenze-vendita' && !cms_sito_ufficiale_qui()) continue;
         $acceso = isset(cms_moduli()[$nome]);
         try { $def = $acceso ? cms_moduli()[$nome] : (require $f); } catch (Throwable $e) { error_log("cms: addon $nome illeggibile: " . $e->getMessage()); continue; }
         if (!is_array($def)) continue;

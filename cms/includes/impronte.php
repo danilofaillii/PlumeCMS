@@ -42,6 +42,8 @@ function impronte_escluso(string $rel): bool {
     // 2.47.0: sulla console (hubble.plumecms.it) l'addon della console non è nell'elenco quando il sito ha preso l'aggiornamento
     // normale (lo zip della console lo porta, con il suo elenco): i suoi file non sono "in più".
     if (str_starts_with($rel, 'addon/hubble/') && function_exists('cms_hubble_console_qui') && cms_hubble_console_qui()) return true;
+    // 2.68.0: sul sito ufficiale l'addon della vendita delle licenze arriva con il pacchetto del sito, non con il prodotto.
+    if (str_starts_with($rel, 'addon/licenze-vendita/') && function_exists('cms_sito_ufficiale_qui') && cms_sito_ufficiale_qui()) return true;
     return (bool)preg_match('~^includes/config\.local[^/]*\.php$~', $rel);
 }
 

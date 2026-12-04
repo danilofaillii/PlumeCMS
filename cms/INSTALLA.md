@@ -61,6 +61,14 @@ snapshot, poi il controllo della home e del pannello, e il ritorno indietro se q
 numero casuale del sito, la versione di plumeCMS e quella di PHP (maggiore e minore). Niente indirizzo del sito, nomi, email;
 il sito ufficiale non salva l'IP. Arriva con la stessa richiesta che chiede se c'è una versione nuova.
 
+## Licenza e blocchi a pagamento
+
+plumeCMS si installa e si usa gratis. Dalla 2.68.0 alcuni blocchi in più si sbloccano con una licenza per dominio, comprata su
+plumecms.it: si vede e si incolla in *Impostazioni > Licenze*. Per controllare le licenze serve l'estensione PHP **sodium**
+(accesa di partenza su quasi tutti gli hosting): senza, plumeCMS funziona lo stesso, gratis, senza i blocchi in più
+(*Controlla il server* lo dice). Il controllo chiede a plumecms.it solo se il sito ha una licenza: il dominio, la versione, un
+numero casuale dell'installazione e se i file delle licenze sono stati cambiati. Il testo della licenza è nel file `LICENSE`.
+
 ## Se qualcosa va storto
 
 - L'installatore si ferma con un errore: il dettaglio è in `logs/php-errori.log`. Un'installazione fallita a metà cancella

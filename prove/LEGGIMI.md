@@ -1316,3 +1316,28 @@ dentro, chiave tolta), 390 px, nessun errore JavaScript.
 3. Atteso (2.66.0): 83 su 83. Accende e alla fine spegne Vetrina, Recensioni, Membri, Corsi ed Eventi con iscrizione. Comandi di appoggio
    in `prove/seo266-cli.php`; la pulizia della console di Hubble si prova dal repository (`cms/addon/hubble`). Gli attacchi del gruppo 82
    in `prove/attacchi-seo-266.js` (accende `seo266-finto.php` sulla porta `SEO266_FINTO`, predefinita 9783).
+
+## prova-licenze-268.js (le licenze della 2.68.0)
+
+Le licenze da capo a fondo, nel browser: il sito ufficiale vende con il SumUp finto, il sito cliente compra, riceve, rinnova, scade.
+
+1. Due siti installati con lo zip 2.68.0 e `prova-install.js`, serviti con `PHP_CLI_SERVER_WORKERS=4`:
+   - il **sito ufficiale di prova** (meglio in radice), con l'addon copiato da `sito-plumecms/addon/licenze-vendita/` in `addon/` (o arrivato
+     col pacchetto del sito) e nel config `CMS_SITO_UFFICIALE_PROVA` true, `CMS_SUMUP_URL` verso il SumUp finto
+     (`http://127.0.0.1:<porta>`), `CMS_AGGIORNAMENTI_HTTP_PROVA` true e `CMS_LV_API_LIMITE` alto (per esempio 100000);
+   - il **sito cliente** (meglio in cartella), con `CMS_AGGIORNAMENTI_URL` verso il sito ufficiale e `CMS_AGGIORNAMENTI_HTTP_PROVA` true.
+2. Il SumUp finto acceso a mano: `SUMUP_FINTO_STATO=<file json> php -S 127.0.0.1:<porta> prove/sumup-finto.php` (checkout, widget finto
+   `sdk.js`, carte salvate, addebito riuscito o rifiutato a comando con `/_prova/modo`).
+3. `node prove/prova-licenze-268.js <base ufficiale> <cartella CMS ufficiale> <base cliente> <cartella CMS cliente> <porta SumUp> [zip di aggiornamento]`.
+   Con lo zip di aggiornamento (`releases/cms/plumecms-2.68.0-aggiornamento.zip`) prova anche che un pacchetto riscrive i file delle
+   licenze cambiati a mano ("File delle licenze riscritto (sempre)").
+4. Atteso (2.68.0): 67 su 67 con lo zip, 60 su 60 senza. La prova mette nel cliente la chiave pubblica del sito ufficiale di prova
+   (`licenze-cli.php metti-pubblica`, che aggiorna anche l'impronta in `includes/impronte.json`).
+
+Comandi di appoggio in `prove/licenze-cli.php` (sul sito ufficiale: `pubblica`, `firma`, `rinnovi [data]`, `listino`, `sumup`,
+`licenza <dominio>`, `scade <dominio> <data>`; chiavi e firme di prova: `metti-pubblica`, `firma-falsa`, `chiave-nuova`, `firma-con`; sul
+cliente: `salva`, `chiedi`, `stato`, `impronte`). **Mai** firmare gli zip con una chiave di prova e mai toccare `PLUME_FIRMA_CHIAVE`.
+
+Gli attacchi del gruppo 84 in `prove/attacchi-licenze-268.js`, da `tools/sicurezza-prova.js`: la parte del sito cliente gira su ogni sito
+2.68.0 (cambia per un momento `includes/licenze-pubblica.txt` e lo rimette com'era); la parte del sito ufficiale solo se l'addon è acceso e
+il config ha `CMS_SUMUP_URL` (accende un SumUp finto suo sulla porta del config se non risponde).

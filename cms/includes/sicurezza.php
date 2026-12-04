@@ -752,7 +752,12 @@ function sicurezza_intestazioni(string $contesto): void {
  */
 function sicurezza_csp_pagina(string $direttiva = '', string $origine = ''): array {
     static $raccolte = [];
-    if ($direttiva !== '' && $direttiva === 'frame-src' && preg_match('~^https://[a-z0-9-]+(\.[a-z0-9-]+)+$~', $origine)) $raccolte[$direttiva][$origine] = $origine;
+    // 2.68.0: anche script-src e connect-src, per la sola pagina che li chiede da codice (il widget di pagamento di SumUp nella pagina
+    // d'acquisto delle licenze del sito ufficiale, addon licenze-vendita). Mai da un dato scritto da qualcuno: lo chiama il codice.
+    // http://127.0.0.1:porta solo nelle prove (CMS_AGGIORNAMENTI_HTTP_PROVA), per il SumUp finto.
+    $origineOk = preg_match('~^https://[a-z0-9-]+(\.[a-z0-9-]+)+$~', $origine)
+        || (defined('CMS_AGGIORNAMENTI_HTTP_PROVA') && CMS_AGGIORNAMENTI_HTTP_PROVA === true && preg_match('~^http://127\.0\.0\.1:\d{2,5}$~', $origine));
+    if (in_array($direttiva, ['frame-src', 'script-src', 'connect-src'], true) && $origineOk) $raccolte[$direttiva][$origine] = $origine;
     return array_map('array_values', $raccolte);
 }
 

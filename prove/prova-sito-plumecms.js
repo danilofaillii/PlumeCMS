@@ -199,6 +199,8 @@ async function contrastoParole(pg) {
   ok('2.1.0: il manuale d\'uso scaricato ha anche la Parte seconda (gli addon)', /Parte seconda/.test(execFileSync('python3', ['-I', '-c', 'import sys,io,pypdf;r=pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read()));print(" ".join(p.extract_text() for p in r.pages[1:6]))'], { input: pdfUso, encoding: 'utf8', maxBuffer: 64 << 20 })));
   // 2.47.0: gli zip della console Hubble stanno nel Download (per l'aggiornamento di hubble.plumecms.it), ma nessuna pagina li mostra.
   if ((([a, b]) => a > 2 || (a === 2 && b >= 47))(V.split('.').map(Number))) {
+    // 2.68.0: l'addon della vendita delle licenze arriva con il pacchetto del sito (solo qui, mai con lo zip del prodotto).
+    if (((([a, b]) => a > 2 || (a === 2 && b >= 68))(String(V || '0.0').split('.').map(Number)))) ok('2.68.0: l\'addon licenze-vendita è arrivato con il pacchetto del sito', ['modulo.php', 'includes/lv.php', 'includes/pagine.php', 'assets/lv.js'].every(f => fs.existsSync(path.join(DIR, 'addon', 'licenze-vendita', f))));
     ok('2.47.0: i due zip della console Hubble sono nel Download', ['', '-aggiornamento'].every(x => fs.existsSync(path.join(DIR, 'uploads', 'scaricabili', `hubble.plumecms-${V}${x}.zip`))));
     let visti247 = [];
     for (const u of ['/scarica/', '/', '/console-hubble/', '/documentazione/', '/installazione/']) {
@@ -229,7 +231,9 @@ async function contrastoParole(pg) {
   ok('/scarica/ non esce dalla cartella', rFuga.status() === 404, rFuga.status());
   // 1.2.8: la licenza detta dove si scarica e nelle domande frequenti.
   await v.goto(B + '/scarica/', { waitUntil: 'networkidle' });
-  ok('Scarica: la licenza GNU GPL, con il link', /GNU GPL versione 3/.test(await v.locator('body').innerText()) && await v.locator('a[href*="gnu.org/licenses/gpl-3.0"]').count() >= 1);
+  // 2.68.0: la licenza nuova (gratis, con i blocchi in più a pagamento) al posto della GNU GPL; prima la GPL.
+  if (((([a, b]) => a > 2 || (a === 2 && b >= 68))(String(V || '0.0').split('.').map(Number)))) ok('Scarica (2.68.0): gratis con i blocchi in più, link alla licenza e all\'acquisto, niente più GPL', /Gratis, con blocchi in più se servono/.test(await v.locator('body').innerText()) && await v.locator('a[href$="/licenze/licenza/"]').count() >= 1 && await v.locator('a[href$="/licenze/acquista/"]').count() >= 1 && !/GNU GPL versione 3/.test(await v.locator('body').innerText()));
+  else ok('Scarica: la licenza GNU GPL, con il link', /GNU GPL versione 3/.test(await v.locator('body').innerText()) && await v.locator('a[href*="gnu.org/licenses/gpl-3.0"]').count() >= 1);
   await v.goto(B + '/domande-frequenti/', { waitUntil: 'networkidle' });
   ok('Domande frequenti: quanto costa e a quali condizioni', /A quali condizioni lo uso\?/.test(await v.locator('body').innerText()));
   ok('Domande frequenti (2.41.1): collegare il sito al CRM', /Posso collegare il sito al mio CRM\?/.test(await v.locator('body').textContent()));
@@ -259,12 +263,14 @@ async function contrastoParole(pg) {
     if ((([a, b]) => a === 2 && b >= 62 && b < 66)(V.split('.').map(Number))) ok('Scarica (2.62.0): fra le novità note, promemoria, gruppi e orari in Hubble', r && r.voci.some(x => /^2\.62\.0: Hubble: note, promemoria, gruppi e orari/.test(x)), r && r.voci);
     // 2.66.0: vedere i risultati e farsi trovare.
     if ((([a, b]) => a === 2 && b >= 66 && b < 72)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
+    // 2.68.0: le licenze per i blocchi in più (con sei novità mostrate la 2.64.0 esce dall'elenco).
+    if ((([a, b]) => a === 2 && b >= 68 && b < 74)(V.split('.').map(Number))) ok('Scarica (2.68.0): fra le novità le licenze per i blocchi in più', r && r.voci.some(x => /^2\.68\.0: Licenze per i blocchi in più/.test(x)), r && r.voci);
     // 2.67.0: Hubble con i tuoi colori.
     if ((([a, b]) => a === 2 && b >= 67 && b < 73)(V.split('.').map(Number))) ok('Scarica (2.67.0): fra le novità Hubble con i tuoi colori', r && r.voci.some(x => /^2\.67\.0: Hubble con i tuoi colori/.test(x)), r && r.voci);
     // 2.65.0: farsi leggere e citare dalle AI.
     if ((([a, b]) => a === 2 && b >= 65 && b < 71)(V.split('.').map(Number))) ok('Scarica (2.65.0): fra le novità farsi leggere e citare dalle AI', r && r.voci.some(x => /^2\.65\.0: Farsi leggere e citare dalle AI/.test(x)), r && r.voci);
     // 2.64.0: contenuti che meritano di salire.
-    if ((([a, b]) => a === 2 && b >= 64 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.64.0): fra le novità i contenuti che meritano di salire', r && r.voci.some(x => /^2\.64\.0: Contenuti che meritano di salire/.test(x)), r && r.voci);
+    if ((([a, b]) => a === 2 && b >= 64 && b < 68)(V.split('.').map(Number))) ok('Scarica (2.64.0): fra le novità i contenuti che meritano di salire', r && r.voci.some(x => /^2\.64\.0: Contenuti che meritano di salire/.test(x)), r && r.voci);
     // 2.63.0: pagine pronte e un sito piu veloce.
     if ((([a, b]) => a === 2 && b >= 63 && b < 67)(V.split('.').map(Number))) ok('Scarica (2.63.0): fra le novità le pagine pronte e il sito più veloce', r && r.voci.some(x => /^2\.63\.0: Pagine pronte e un sito più veloce/.test(x)), r && r.voci);
     // 2.53.1: la riga di Hubble con la versione giusta e "Aggiorna comunque"; con sei novità mostrate la 2.48.1 esce dall'elenco.
@@ -401,11 +407,12 @@ async function contrastoParole(pg) {
     const cliP = (...a) => JSON.parse(execFileSync('php', [path.join(__dirname, 'seo-plume-cli.php'), DIR, ...a.map(String)], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).trim().split('\n').pop());
     const grafoDi = async (u) => { const h = await (await v.request.get(B + u)).text(); const m = h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/); try { return m ? JSON.parse(m[1])['@graph'] : []; } catch (e) { return []; } };
     ok('2.35.0: il resoconto ha SEO e AEO dal pacchetto', /SEO e AEO: titolo \(sito\), meta \(descrizione\), org \(/.test(log), (log.match(/SEO e AEO:[^\n]*/) || [''])[0]);
-    const attesi = { '/': ['plumeCMS, il CMS italiano leggero con editor visuale', 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'],
+    const V268 = ((([a, b]) => a > 2 || (a === 2 && b >= 68))(String(V || '0.0').split('.').map(Number)));
+    const attesi = { '/': ['plumeCMS, il CMS italiano leggero con editor visuale', V268 ? 'plumeCMS è un CMS italiano gratuito in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.' : 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'],
       '/funzionalita/': ['Funzionalità di plumeCMS: editor, newsletter, SEO e AI', 'Editor visuale con ' + NWIDGET + ' widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.'],
       '/temi/': ['Temi di plumeCMS: trentuno pronti e il tuo', 'Trentuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
       '/documentazione/': ['Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
-      '/scarica/': ['Scarica plumeCMS: CMS gratuito e open source', null],
+      '/scarica/': [V268 ? 'Scarica plumeCMS: il CMS italiano gratuito' : 'Scarica plumeCMS: CMS gratuito e open source', null],
       '/domande-frequenti/': ['Domande frequenti su plumeCMS: hosting, AI, sicurezza', 'plumeCMS è gratis? Funziona con ChatGPT e Claude? Che hosting serve? Le risposte alle domande più frequenti, con i requisiti veri.'],
       '/plumecms-wordpress/': ['plumeCMS e WordPress a confronto: cosa cambia', null],
       '/console-hubble/': ['Hubble, la console per seguire più siti plumeCMS', 'Hubble è la console gratuita per chi segue più siti plumeCMS: aggiornamenti, sicurezza, visite e motori di ricerca di tutti, con un\'email se qualcosa non va.'] };
@@ -423,10 +430,10 @@ async function contrastoParole(pg) {
     ok('2.35.0: In breve (40-60 parole) e parola chiave su tutte le pagine del pacchetto', righe.every(r => r.tldr && r.tldr.split(/\s+/).length >= 40 && r.tldr.split(/\s+/).length <= 60 && r.keyword_target), righe.map(r => [r.tldr && r.tldr.split(/\s+/).length, r.keyword_target]));
     if (conHome) {
       await v.goto(B + '/', { waitUntil: 'networkidle' });
-      ok('2.35.0: la home mostra "In breve" sotto l\'apertura, con la frase che definisce', /In breve\.\s*plumeCMS è un CMS italiano gratuito e open source/.test(await v.locator('body').innerText()));
+      ok('2.35.0: la home mostra "In breve" sotto l\'apertura, con la frase che definisce', (V268 ? /In breve\.\s*plumeCMS è un CMS italiano gratuito scritto in PHP/ : /In breve\.\s*plumeCMS è un CMS italiano gratuito e open source/).test(await v.locator('body').innerText()));
       const gh = await grafoDi('/'); const sw = gh.find(x => x['@type'] === 'SoftwareApplication');
       ok('2.35.0: nella home i dati Programma: plumeCMS, versione ' + V + ', gratuito, licenza GPL 3, download dalla serie', sw && sw.name === 'plumeCMS' && sw.softwareVersion === V && sw.offers.price === '0' && sw.offers.priceCurrency === 'EUR'
-        && sw.license === 'https://www.gnu.org/licenses/gpl-3.0.html' && /\/scarica\/plumecms-ultima\/$/.test(sw.downloadUrl) && sw.applicationCategory === 'WebApplication' && /PHP 8\.2/.test(sw.operatingSystem) && !sw.aggregateRating, sw);
+        && (V268 ? /\/licenze\/licenza\/$/.test(sw.license || '') : sw.license === 'https://www.gnu.org/licenses/gpl-3.0.html') && /\/scarica\/plumecms-ultima\/$/.test(sw.downloadUrl) && sw.applicationCategory === 'WebApplication' && /PHP 8\.2/.test(sw.operatingSystem) && !sw.aggregateRating, sw);
       const org = gh.find(x => x['@id'] && /#organizzazione$/.test(x['@id'])), per = gh.find(x => x['@type'] === 'Person'), sito = gh.find(x => x['@type'] === 'WebSite');
       ok('2.35.0: Organizzazione plumeCMS con il marchio e la descrizione, Persona Danilo Failli, ricerca del sito (SearchAction)', org && org.name === 'plumeCMS' && /marchio\.png$/.test(org.logo.url) && /CMS italiano gratuito/.test(org.description || '')
         && per && per.name === 'Danilo Failli' && per.jobTitle === 'Creatore di plumeCMS' && sito && sito.potentialAction && sito.potentialAction['@type'] === 'SearchAction', [org && org.logo, per && [per.name, per.jobTitle], sito && sito.potentialAction]);
