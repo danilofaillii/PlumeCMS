@@ -11192,3 +11192,118 @@ Il tuo marchio e può cambiare o togliere il marchio: chi deve tenerlo dà al cl
 logo, colore nei quattro aspetti, email, frase, accesso, telefono, tolleranza, scaduta); `CATTURA=<cartella>` scrive le pagine
 normalizzate per il confronto con un'altra versione. `prove/marchio-cli.php` scrive licenze vere firmate
 con la chiave di prova di `prove/licenza-prova.php` (mai nel prodotto). Attacchi: gruppo 86, `prove/attacchi-white-label-270.js`.
+
+## 72. Hubble: la licenza dell'account e il marchio dell'agenzia (dalla 2.71.0)
+
+Richiesta di Danilo (4 dicembre 2026): "Intanto fai il marchio dell'agenzia dentro Hubble e l'acquisto delle licenze da Hubble." Contratto
+della 2.71.0 (parte B: la console). Tutto dentro l'addon `addon/hubble/` (solo negli zip `hubble.plumecms-*`). La parte A (sito ufficiale,
+addon `licenze-vendita`, motore dei siti, capitolo 71) emette le licenze di tipo `hubble` e risponde all'azione `hubble` di `api/licenze.php`.
+
+### 72.1 La licenza dell'account
+
+- **Formato**: lo stesso delle licenze dei siti (capitolo 68): `PLUMELIC1.<json base64url>.<firma Ed25519 base64url>`, firmata con la chiave
+  del sito ufficiale, verificata con la chiave pubblica del nucleo (`includes/licenze-pubblica.txt`, `licenze_chiave_pubblica()`). Il JSON:
+  `{v:1, tipo:"hubble", id, account (email del tecnico, minuscola), console (host), blocchi:[hubble_siti, hubble_marchio], siti_extra,
+  emessa:"AAAA-MM-GG HH:MM:SS", scade:"AAAA-MM-GG", tolleranza_giorni, prova?, omaggio?, stato? (sospesa|revocata)}`.
+- **Verifica** (`includes/licenza.php`): `hc_licenza_verifica()` (riga 120) chiama `licenze_leggi_hubble()` del nucleo se c'è (parte A,
+  capitolo 71) e rifà sopra i controlli suoi (tipo, account, console, blocchi solo di Hubble, date); altrimenti `hc_licenza_leggi()`
+  (riga 62), la verifica minima nello stesso formato: firma, `v` 1, `tipo` hubble (una licenza di sito è rifiutata con il motivo), account
+  e console uguali ai nostri, blocchi solo `hubble_siti` e `hubble_marchio` (un blocco dei siti dentro: rifiutata tutta), codice
+  `[A-Za-z0-9-]{4,40}`, date, stato solo sospesa o revocata. `hc_lic_normalizza()` (riga 104): `siti_extra` fra 0 e 500
+  (`HC_LIC_SITI_MAX`), `tolleranza_giorni` fra 0 e 60 (14 se manca) e **0 per una prova**, `prova` e `omaggio` booleani. Non lancia mai.
+- **Host della console** (`hc_lic_console()`, riga 38): l'host di `hc_url_console()` (l'indirizzo del sito), minuscolo, senza `www.` e
+  senza porta; lo stesso confronto per la console della licenza (`hc_lic_host_pulito()`, riga 93).
+- **Stato** (`hc_licenza_valuta()`, riga 148, come `licenze_valuta()`): attiva fino a `scade` compreso, tolleranza fino a `scade` più i
+  giorni, poi scaduta; `stato` nella licenza = revocata (o sospesa). Solo con attiva o tolleranza i blocchi valgono. `hc_licenza_stato()`
+  (riga 166) la calcola una volta per richiesta per account (`$GLOBALS['hc_lic']`), per i soli tecnici.
+- **Dove sta**: colonne nuove di `hc_account` (`hc_colonne()`, `includes/console.php:321`): `licenza` (il testo firmato), `licenza_emessa`
+  (la data di emissione della più recente: `hc_licenza_salva()`, riga 195, rifiuta una licenza emessa prima, niente ritorno a una licenza
+  vecchia ancora firmata), `licenza_controllo` (JSON: ultimo controllo, esito, testo, `avvisata`), `licenza_attesa` (quando il tecnico ha
+  premuto Acquista o Chiedi una prova), più `marchio_colore` e `marchio_sito` (72.4).
+- **Siti consentiti**: `hc_limite()` (`includes/console.php:900`) = il più alto fra `hc_limite_mano()` (riga 906, `limite_siti` dato da
+  Danilo nel pannello, con la scadenza della 2.46.0) e `hc_limite_licenza()` (`licenza.php:176`, 3 + `siti_extra` con `hubble_siti`
+  attivo). La scadenza dell'ampliamento a mano (2.46.0) guarda solo il limite a mano (`hc_scadenza_stato()` usa `hc_limite_mano()`; il
+  testo "da domani puoi collegarne N" tiene conto della licenza). Quando la licenza finisce il limite torna e i siti oltre diventano
+  ridotti come dalla 2.46.0 (`hc_siti_completi_azzera()` dopo ogni licenza salvata e allo scadere).
+- **Marchio**: `hc_marchio_sbloccato()` (riga 183) = `hubble_marchio` attivo.
+
+### 72.2 Il sito ufficiale: chiedere la licenza
+
+- `hc_lic_ufficiale()` (riga 227) = `versione_sito()`: lo stesso indirizzo degli aggiornamenti (`VERSIONE_SITO_UFFICIALE`, o
+  `CMS_AGGIORNAMENTI_URL` nelle prove; http solo con `CMS_AGGIORNAMENTI_HTTP_PROVA`).
+- `hc_licenza_chiedi()` (riga 259): `licenze_post(<ufficiale>/api/licenze.php?azione=hubble, {console, account, installazione_id})` del
+  nucleo (cURL o stream, niente rimandi, 64 KB al massimo, https). Risposta `{licenza: "PLUMELIC1..."}` salvata con `hc_licenza_salva()`;
+  `""` non cancella quella che c'è (vale fino a scadenza più tolleranza). Errori in parole nel controllo, mai un'eccezione al tecnico.
+- **Giro quotidiano** (`hc_licenze_giro()`, riga 286, chiamato da `hc_giro_quotidiano()`, `includes/controlli.php:203`): i tecnici attivi
+  con una licenza oppure con `licenza_attesa` negli ultimi 30 giorni, non controllati da 20 ore (`HC_LIC_OGNI`), al massimo 100 per giro.
+  **"Controlla adesso"** nella pagina Licenze fa lo stesso subito (10 volte all'ora per account).
+- **Avviso di scadenza** (`hc_licenza_avvisa_scaduta()`, riga 307): quando la licenza diventa scaduta o revocata, un'email al tecnico una
+  volta per licenza e stato (chiave `avvisata` nel controllo), con i siti che diventano ridotti e "il tuo marchio resta salvato".
+
+### 72.3 La pagina Licenze (`includes/licenza-pagine.php`)
+
+- `/hubble/licenze/` (`hc_pagina_licenze()`, riga 46), solo tecnico (il cliente: 403, niente voce nella barra). La licenza dell'account con
+  segno e parola (`hc_lic_segno()`, riga 28: Attiva, Licenza di prova, Licenza omaggio, Scaduta da poco, Scaduta, Revocata, Nessuna
+  licenza) e la frase (`hc_licenza_frase()`, `licenza.php:328`: "licenza omaggio" senza data quando scade dal 2099, `hc_lic_senza_data()`),
+  i siti consentiti, un riquadro per blocco (Attivo, In prova, Omaggio, Non attivo) con Acquista o Rinnova e Chiedi una prova; "Acquista o
+  rinnova" generale; **niente Acquista per i blocchi in omaggio** (`hc_lic_blocco_omaggio()`, riga 42), e niente pulsanti generali se tutti
+  e due lo sono. "Controlla adesso" (POST), "Incolla una licenza" (POST, 20 all'ora, la licenza che arriva per email). Nessun prezzo: si paga
+  solo sul sito ufficiale.
+- **Verso il sito ufficiale** (`hc_lic_link()`, riga 22, e `/hubble/licenze/vai/`, `hc_pagina_licenze_vai()`, riga 135): un link GET con il
+  gettone della pagina (`_ht`, lo stesso dei moduli: la CSP del sito ha `form-action 'self'`, trappola della 2.68.0), che segna
+  `licenza_attesa` e manda con un 303 a `/licenze/acquista/` o `/licenze/prova/` con `tipo=hubble`, `account`, `console` e il `blocco` se
+  è uno dei due (`hc_lic_url_acquisto()`, `hc_lic_url_prova()`, righe 233 e 239). Senza gettone giusto torna alla pagina; il cliente torna
+  alla console. Il link si apre in una scheda nuova.
+- **I siti collegati**: per ogni sito del tecnico lo stato della sua licenza dal rapporto (`hc_licenza_sito()`, riga 365): Omaggio, Di prova
+  fino al, Attiva fino al, Scaduta da poco, Scaduta, Revocata, Gratis senza licenza, e "Non nota" per i siti che non la mandano (prima della
+  2.71.0). "Acquista per questo sito" (`hc_lic_url_sito()`, riga 245: `/licenze/acquista/?dominio=`), non per un sito in omaggio.
+- **Il rapporto del sito**: `hc_rapporto_pulisci()` (`includes/api.php:269`) tiene `licenza` con `hc_licenza_rapporto_pulisci()`
+  (`licenza.php:352`): `{stato (attiva|tolleranza|scaduta|revocata|nessuna), blocchi[] (solo i blocchi dei siti, al massimo 12), scade,
+  tolleranza_fino, prova, omaggio}`; qualunque altra cosa (il testo firmato compreso) si scarta; uno stato sconosciuto = non nota. È la forma
+  che la parte A deve mandare dal sito.
+- **"Chiedi più siti"** (2.45.0) resta: accanto, "Acquista siti in più" e "Chiedi una prova" (`hc_lic_azioni_piu_siti()`, riga 148), o la
+  riga dei siti in omaggio.
+- **Pannello dell'amministratore della console** (`includes/admin-console.php:145`): colonna Licenza con `hc_licenza_admin()`
+  (`licenza.php:377`): Attiva fino al, Licenza di prova, Licenza omaggio (senza data), Scaduta da poco, Scaduta, Revocata, i blocchi e,
+  se la licenza alza i siti oltre quelli dati a mano, "La licenza consente N siti: vale questo numero".
+
+### 72.4 Il marchio dell'agenzia (`includes/agenzia.php`)
+
+- **Valori**: quelli di "Il tuo marchio" della 2.44.0 (`marchio_nome`, `marchio_email`, `marchio_logo`, ridisegnato con GD) più
+  `marchio_colore` (`#rrggbb`, anche scritto `#rgb` o senza `#`: `hc_agenzia_colore_pulito()`, riga 29) e `marchio_sito` (http o https,
+  https aggiunto se manca, niente utente e password, virgolette, spazi, 255 caratteri: `hc_agenzia_sito_pulito()`, riga 39). In
+  `/hubble/marchio/` colore e sito si controllano prima di salvare il resto (`includes/pagine.php:1136`). Si salvano sempre, anche senza il
+  blocco; si applicano solo con `hubble_marchio` attivo. Licenza scaduta: torna Hubble, i valori restano.
+- **Per chi vale** (`hc_agenzia_di()`, riga 62, una volta per richiesta): il cliente vede il marchio del tecnico del sito della pagina
+  (`$GLOBALS['hc_sito_tecnico']`, scritto da dettaglio, rapporto e invito: `pagine.php:456`, `1172`, `1010`), altrimenti del tecnico che lo
+  ha invitato per primo (come il tema della 2.67.0), solo se quel tecnico è attivo e ha il blocco; la pagina dell'invito (nessuno entrato)
+  quello del tecnico del sito dell'invito (`hc_agenzia_pubblica`); il tecnico **mai** fuori dall'anteprima.
+- **Anteprima**: `?come=cliente` su ogni pagina del tecnico (`pagine.php:203`, solo GET) mostra la pagina come la vede il suo cliente, anche
+  senza il blocco (per vedere prima di acquistare), con la striscia "Anteprima" ed "Esci dall'anteprima" (più Sblocca senza blocco) e le
+  voci della barra del cliente. Fuori dall'anteprima, con il blocco attivo, la striscia "Il tuo cliente vede: <agenzia>" con "Guarda
+  l'anteprima" (`hc_agenzia_striscia()`, riga 212).
+- **Dove si vede** (cliente): titolo della scheda (`hc_html()`, `pagine.php:68`), barra con logo e nome e "Versione x" al posto di
+  "Hubble su plumeCMS x" (`hc_agenzia_barra()`, riga 166; `pagine.php:99`), occhiello (`pagine.php:87`), recapiti dell'assistenza in fondo
+  (`hc_agenzia_piede()`, riga 174), colori (`hc_agenzia_testa()`, riga 146, dopo il tema). La testata e il piede del sito della console si
+  nascondono con un foglio (`body>*:not(main)...{display:none}`): restano il contenuto, "Vai al contenuto" e le finestre. L'indirizzo
+  hubble.plumecms.it resta.
+- **Colori misurati** (`hc_agenzia_colori()`, riga 94), come i temi della 2.67.0, contro fondo e superfici del tema del tecnico (o quelli
+  di partenza di `design_valori()`): l'accento (`--ciano`, testi, link, fuoco, pulsanti a filo) almeno 4,5 a 1, il colore dei grafici
+  (`--viola`) almeno 3 a 1, il pieno dei pulsanti (`--primario-chiaro`, `--primario-scuro`) con il testo bianco o scuro migliore
+  (`--hc-su-primario`) almeno 4,5 a 1 sui due capi, la tinta dei fondi colorati (`--hc-tinta`) più leggera se i testi ci scendono sotto.
+  Nel foglio solo i colori calcolati, mai testo del tecnico. In `/hubble/marchio/` una scheda d'anteprima e le misure in parole
+  (`hc_agenzia_sezione()`, riga 234).
+- **Email al cliente**: l'invito (`hc_invita()`, `includes/console.php:1224`) e il rapporto del mese (`hc_mensile_email()` e
+  `hc_mensile_manda()`, `includes/mensile.php:384` e `409`) con il marchio attivo: intestazione con logo (indirizzo firmato) e nome, firma
+  con email e sito, pulsante del colore dell'agenzia scurito finché il bianco ci sta sopra a 4,5 (`hc_agenzia_email()`, riga 188), From con
+  il nome dell'agenzia e l'indirizzo del mittente del sito (`hc_agenzia_from()`, riga 202: un indirizzo diverso i servizi di consegna lo
+  rifiuterebbero), Reply-To all'email dell'assistenza, "Rapporto preparato da <agenzia>" al posto di "con Hubble" (anche nella pagina del
+  rapporto, `mensile.php:362`). Le altre email della console vanno al tecnico (nessun avviso va al cliente, 59.7) e restano Hubble.
+- **Non toccati**: la presentazione pubblica, accesso, registrazione e le pagine del tecnico.
+
+### 72.5 Prove
+
+- `prove/prova-hubble-271.js` (con `prove/ufficiale-hubble-finto.php`, che risponde con licenze firmate da una chiave di prova scritte dalla
+  prova): istruzioni in `prove/LEGGIMI.md`. Gli attacchi sono il gruppo 88 (`prove/attacchi-hubble-271.js`, solo sulla console).
+- La chiave pubblica di prova si scrive solo nella console di prova (`prove/licenze-cli.php <cartella> metti-pubblica`): mai nel
+  repository, mai negli zip.

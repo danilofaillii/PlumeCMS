@@ -2,6 +2,42 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.71.0 (4 dicembre 2026) - Hubble: la licenza dell'account e il marchio dell'agenzia
+
+Parte della console Hubble (addon `hubble` 1.9.0, solo negli zip `hubble.plumecms-*`). Manuale tecnico, capitolo 72.
+
+- **La licenza dell'account di Hubble** (`addon/hubble/includes/licenza.php`): firmata dal sito ufficiale come le licenze dei siti
+  (PLUMELIC1., Ed25519, stessa chiave pubblica), di tipo `hubble`, per l'email del tecnico e l'host della console, con due blocchi:
+  **Siti in più** (`hubble_siti`, i siti oltre i 3 gratis) e **Il marchio dell'agenzia** (`hubble_marchio`). La console la verifica con
+  `licenze_leggi_hubble()` del nucleo quando c'è, altrimenti con la sua verifica nello stesso formato; rifiuta una licenza di un sito,
+  di un altro account o di un'altra console, con blocchi dei siti, o più vecchia di quella che ha. Licenze di prova (niente giorni di
+  tolleranza) e omaggio (senza scadenza, "Licenza omaggio" senza data, niente pulsanti per acquistare).
+- **Siti consentiti** = il più alto fra quelli dati a mano dal pannello (2.45.0) e 3 + i siti in più della licenza attiva. Quando la
+  licenza finisce il limite torna e i siti in più diventano ridotti (2.46.0), con un'email al tecnico una volta sola.
+- **Il sito ufficiale**: la console chiede la licenza a `<sito ufficiale>/api/licenze.php?azione=hubble` (lo stesso indirizzo degli
+  aggiornamenti) ogni giorno per chi ha una licenza o ha premuto Acquista o Chiedi una prova negli ultimi 30 giorni, e con
+  **Controlla adesso**. Colonne nuove di `hc_account`: `licenza`, `licenza_emessa`, `licenza_controllo`, `licenza_attesa`,
+  `marchio_colore`, `marchio_sito`.
+- **Pagina Licenze** del tecnico (`/hubble/licenze/`, voce nuova della barra): la licenza dell'account con lo stato in parole, i siti
+  che si possono collegare, Acquista o Rinnova e Chiedi una prova per ogni blocco (aprono `/licenze/acquista/` e `/licenze/prova/` del
+  sito ufficiale con tipo, account e console già scritti), Controlla adesso, Incolla una licenza; sotto, la licenza di ogni sito
+  collegato presa dal suo rapporto (Omaggio, Di prova, Attiva, Scaduta, "Non nota" per i siti prima della 2.71.0) con "Acquista per
+  questo sito". Il cliente in sola lettura non la vede. Nessun prezzo nella console: si paga solo sul sito ufficiale.
+- **"Chiedi più siti"** resta, con **Acquista siti in più** e **Chiedi una prova** accanto.
+- **Il marchio dell'agenzia** (`addon/hubble/includes/agenzia.php`): in "Il tuo marchio" il tecnico scrive anche il colore e il sito
+  dell'assistenza. Con il blocco attivo il suo cliente vede l'agenzia al posto di Hubble: barra con logo e nome ("Versione x"), titolo
+  della scheda, occhiello, recapiti dell'assistenza in fondo, colori misurati come i temi della 2.67.0 (testi e pulsanti almeno 4,5 a 1),
+  testata e piede del sito della console nascosti; la pagina e l'email dell'invito (From con il nome dell'agenzia, Reply-To
+  all'assistenza, pulsante del suo colore) e il rapporto del mese ("Rapporto preparato da" l'agenzia, in pagina e per email). Il tecnico
+  vede la console come sempre, con la riga "Il tuo cliente vede: <agenzia>" e l'anteprima (`?come=cliente`, anche senza il blocco per
+  vedere com'è). Senza il blocco i valori si salvano e non si applicano; licenza scaduta: torna Hubble, i valori restano.
+- **Pannello dell'amministratore della console**: colonna Licenza nell'elenco degli account (Attiva, Licenza di prova, Licenza omaggio,
+  Scaduta, blocchi, siti consentiti dalla licenza).
+- **Rapporto dei siti**: la console tiene il pezzo `licenza` (stato, blocchi, scadenze, prova, omaggio; mai il testo firmato), che i siti
+  mandano dalla 2.71.0.
+- Prove: `prove/prova-hubble-271.js` con il sito ufficiale finto `prove/ufficiale-hubble-finto.php` (licenze firmate con una chiave di
+  prova), gruppo 88 degli attacchi (`prove/attacchi-hubble-271.js`).
+
 ## 2.70.1 (4 dicembre 2026) - Le licenze si possono attivare
 
 - `includes/licenze-pubblica.txt` ha la chiave pubblica vera del sito ufficiale al posto del segnaposto: da questa versione un sito
