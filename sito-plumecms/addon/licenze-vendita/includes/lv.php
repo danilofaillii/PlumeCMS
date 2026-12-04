@@ -460,6 +460,12 @@ function lv_rinnovi_giro(?string $oggi = null): string {
 // Email
 // ------------------------------------------------------------
 
+/** L'indirizzo del pannello, anche dal cron (giro_url_pannello del nucleo, se c'è). */
+function lv_url_pannello(): string {
+    if (!function_exists('giro_url_pannello') && is_file(cms_radice() . '/includes/giro.php')) require_once cms_radice() . '/includes/giro.php';
+    return function_exists('giro_url_pannello') ? giro_url_pannello() : rtrim(cms_url_sito(), '/') . '/admin/';
+}
+
 /** L'indirizzo di Danilo per gli avvisi: quello del listino, altrimenti quello delle notifiche del sito. */
 function lv_email_avvisi(): string {
     $e = lv_listino()['email'];
@@ -521,7 +527,7 @@ function lv_email_evento(?array $l, string $evento, array $x): void {
         }
         if ($oCli !== '' && filter_var((string)$l['email'], FILTER_VALIDATE_EMAIL)) posta_invia((string)$l['email'], $oCli, $tCli, '', 'licenze');
         $dan = lv_email_avvisi();
-        if ($oDan !== '' && $dan !== '' && filter_var($dan, FILTER_VALIDATE_EMAIL)) posta_invia($dan, '[plumeCMS] ' . $oDan, $tDan . "\nRegistro: " . rtrim(cms_url_sito(), '/') . "/admin/addon-pagina.php?a=licenze-vendita&p=registro\n", '', 'licenze');
+        if ($oDan !== '' && $dan !== '' && filter_var($dan, FILTER_VALIDATE_EMAIL)) posta_invia($dan, '[plumeCMS] ' . $oDan, $tDan . "\nRegistro: " . lv_url_pannello() . "addon-pagina.php?a=licenze-vendita&p=registro\n", '', 'licenze');
     } catch (Throwable $e) {
         error_log('licenze-vendita, email ' . $evento . ': ' . $e->getMessage());
     }

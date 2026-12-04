@@ -1,0 +1,34 @@
+/* Addon licenze-vendita (2.68.0), pannello: solo variabili degli aspetti del pannello (admin.css). */
+.lv-stato{display:inline-flex;align-items:center;padding:.1rem .6rem;border-radius:999px;font-size:.85rem;font-weight:600;border:1px solid;white-space:nowrap}
+.lv-s-attiva{background:var(--sage-light);color:var(--successo-testo);border-color:var(--successo-bordo)}
+.lv-s-attiva::before{content:"\2713\00a0"}
+.lv-s-scadenza,.lv-s-tolleranza,.lv-s-modificato{background:var(--mustard-light);color:var(--attenzione-testo);border-color:var(--attenzione-bordo)}
+.lv-s-scadenza::before,.lv-s-tolleranza::before,.lv-s-modificato::before{content:"!\00a0"}
+.lv-s-scaduta,.lv-s-sospesa,.lv-s-revocata{background:var(--errore-chiaro);color:var(--errore-testo);border-color:var(--errore-bordo)}
+.lv-s-scaduta::before,.lv-s-sospesa::before,.lv-s-revocata::before{content:"\2717\00a0"}
+.lv-avviso{padding:.7rem .9rem;border-radius:8px;border:1px solid;font-size:.9rem;line-height:1.5;margin:.6rem 0}
+.lv-avviso.lv-ko{border-color:var(--errore-bordo);background:var(--errore-chiaro);color:var(--errore-testo)}
+.lv-avviso.lv-attenzione{border-color:var(--attenzione-bordo);background:var(--mustard-light);color:var(--attenzione-testo)}
+.lv-filtri{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1rem}
+.lv-filtri a{padding:.35rem .75rem;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:var(--text);font-size:.88rem}
+.lv-filtri a.attivo{border-color:var(--text);font-weight:700}
+.lv-filtri span{color:var(--text-muted)}
+.lv-cerca{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 1rem}
+.lv-cerca input,.lv-cerca select{min-width:0;max-width:100%}
+.lv-dati{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:.4rem 1rem;margin:0;font-size:.92rem}
+.lv-dati dt{color:var(--text-muted)}
+.lv-dati dd{margin:0;color:var(--text);overflow-wrap:anywhere}
+@media (max-width:640px){.lv-dati{grid-template-columns:minmax(0,1fr)}.lv-dati dd{margin-bottom:.5rem}}
+.lv-azioni{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.lv-azioni form{margin:0}
+.lv-sposta{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;flex-basis:100%;margin-top:.5rem!important}
+.lv-testo,.lv-chiave-campo{width:100%;font-family:var(--font-codice,monospace);font-size:.82rem}
+.lv-storia{margin:0;padding-left:1.2rem;font-size:.9rem;line-height:1.6}
+.lv-storia time{color:var(--text-muted);margin-right:.4rem}
+.lv-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:.8rem 1rem;margin:0 0 1rem}
+.lv-griglia label{display:flex;flex-direction:column;gap:.3rem;font-size:.88rem;color:var(--text)}
+.lv-griglia input{width:100%}
+.lv-errore{color:var(--errore-testo);font-size:.85rem}
+.lv-spunta{display:flex;gap:.5rem;align-items:center;margin:.3rem 0}
+.lv-spunta input{width:20px;height:20px}
+.lv-passi{font-size:.92rem;line-height:1.6;padding-left:1.3rem}
