@@ -17,12 +17,14 @@
  * gli accessi al pannello da un indirizzo nuovo e lo spazio nel tempo (includes/salute.php).
  * 2.62.0: l'organizzazione: note e promemoria per sito, etichette con il filtro e "Seleziona tutto il gruppo", la finestra di
  * manutenzione per sito con il fuso del tecnico (includes/organizza.php, includes/organizza-pagine.php).
+ * 2.67.0: il tema del tecnico (/hubble/tema/, includes/tema.php): i temi di plumeCMS con il contrasto corretto da solo, anche per i
+ * suoi clienti.
  * Il manifesto non fa query.
  */
 $inc = __DIR__ . '/includes/';
 return [
     'etichetta' => 'Hubble, la console',
-    'versione' => '1.7.0',
+    'versione' => '1.8.0',
     'descrizione' => 'Trasforma questo sito nella console Hubble: i tecnici si registrano, collegano fino a 3 siti plumeCMS gratis (anche su hosting diversi) e vedono aggiornamenti, sicurezza, statistiche e motori di ricerca, con il controllo online e del certificato. Serve solo sul sito che fa da console.',
     'installa' => function () use ($inc) { require_once $inc . 'console.php'; return hc_installa(); },
     'pannello' => ['console' => $inc . 'admin-console.php'],

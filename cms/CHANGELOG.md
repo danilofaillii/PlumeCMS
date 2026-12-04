@@ -2,6 +2,23 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.67.0 (4 dicembre 2026) - Hubble: il tecnico sceglie il tema della sua console
+
+- **Il tuo tema** (Account > Il tuo tema > "Scegli il tema", pagina `/hubble/tema/`): le carte di tutti i temi di plumeCMS presenti nella
+  console, con l'anteprima, il nome, una riga di descrizione e i quattro colori, più **"Quello di partenza"**, che resta il predefinito:
+  chi non sceglie niente vede la console identica a prima, al byte. "Guarda come viene" mostra la console con un tema senza salvarlo;
+  "Usa il tema scelto" lo salva per l'account (colonna nuova `hc_account.tema`, creata da sola all'aggiornamento).
+- Il tema cambia colori (sfondo, superfici, testo, accento, bordi) e caratteri, se il tema li ha e il sito li serve, in tutte le pagine
+  della console: Riepilogo, Siti, dettaglio, rapporto del mese, Etichette, Account. I colori vengono da `stile.json` del tema, come
+  variabili sopra il foglio della console. Le pagine pubbliche (la presentazione) restano com'erano.
+- I clienti in sola lettura vedono la console con il tema del tecnico che li ha invitati, e non possono cambiarlo.
+- **Contrasto corretto da solo**: testo, testo attenuato e discreto, accento e testo dei pulsanti si misurano su fondo, superfici e
+  riquadri; sotto 4,5 a 1 il colore si scurisce o si schiarisce finché ci arriva (anche con i temi Rosso, Giallo, Verde e Blu). I
+  semafori rosso, giallo e verde e i bordi rossi restano riconoscibili con ogni tema: tinte fisse, almeno 3 a 1 sul loro fondo, bordi
+  pieni; i riquadri tinti si fanno più leggeri se il testo ci si legge poco.
+- Prove: `prove/prova-hubble-267.js` (contrasto misurato nel browser con ogni tema); attacchi: gruppo 83 (`prove/attacchi-hubble-267.js`).
+- Addon Hubble 1.8.0.
+
 ## 2.66.2 (4 dicembre 2026) - Numero nuovo per rifare l'aggiornamento da Hubble
 
 Stesso contenuto della 2.66.1. La versione sale solo perché Hubble rifiuta di installare una versione uguale a quella già presente: con la 2.66.2 i siti si possono aggiornare dalla console.

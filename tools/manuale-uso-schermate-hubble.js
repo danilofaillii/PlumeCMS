@@ -10,10 +10,12 @@
 // Con SOLO_SPAZIO=1 si fanno solo queste due (le altre restano com'erano).
 // 2.62.0: anche 43-finestra.jpg (la sezione Finestra di manutenzione del dettaglio, con una finestra dalle 22:00 alle 06:00 dal lunedì
 // al venerdì scritta nel database e due etichette). Con SOLO_FINESTRA=1 si fa solo questa.
+// 2.67.0: anche 43-tema.jpg (la pagina Il tuo tema, con il tema Aula scelto e non ancora salvato: la finestra del browser, con il pulsante
+// "Usa il tema scelto" in fondo). Con SOLO_TEMA=1 si fa solo questa.
 //
 // uso: node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS della console> [cartella png]
 // Scrive cms/docs/immagini/manuale-uso/43-riepilogo.jpg, 43-grafici.jpg, 43-siti.jpg, 43-conferma.jpg, 43-lancio.jpg, 43-spazio.jpg,
-// 43-pulisci.jpg, 43-finestra.jpg (1200 px, qualità 55 come tools/manuale-uso-schermate.js) e sito-plumecms/immagini/console-riepilogo.webp (1440 px,
+// 43-pulisci.jpg, 43-finestra.jpg, 43-tema.jpg (1200 px, qualità 55 come tools/manuale-uso-schermate.js) e sito-plumecms/immagini/console-riepilogo.webp (1440 px,
 // qualità 80).
 const { chromium } = require('playwright');
 const cp = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
@@ -111,6 +113,26 @@ async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
     await p.goto(B + `/hubble/sito/${s}/#finestra`, { waitUntil: 'networkidle' }); await sleep(300);
     await foto(p, '43-finestra', '#finestra', '#finestra', [{ sel: '#finestra .hc-numeri', n: 1 }, { sel: '#finestra .hc-finestra-campi > label:nth-of-type(2)', n: 2 }, { sel: '#finestra .hc-giorni', n: 3 }, { sel: '#finestra .hc-ore', n: 4 }, { sel: '#finestra .hc-fin-form button', n: 5 }]);
   }
+  // 2.67.0: il tuo tema. Quello di partenza in uso, Aula scelto ma non salvato; foto della finestra del browser (il pulsante resta in fondo).
+  {
+    cli('esegui', `UPDATE {p}hc_account SET tema = '' WHERE id = ${acc}`);
+    await p.goto(B + '/hubble/tema/', { waitUntil: 'networkidle' });
+    for (const im of await p.locator('.hc-tema-carta img').all()) await im.scrollIntoViewIfNeeded();
+    await p.waitForLoadState('networkidle');
+    await p.check('#hc-t-aula input[name=tema]');
+    await p.evaluate(() => { const st = document.createElement('style'); st.id = 'mu-ferma'; st.textContent = '.top,header{position:static!important}'; document.head.appendChild(st);
+      const e = document.getElementById('hc-tema-ora'); scrollTo(0, e.getBoundingClientRect().top + scrollY - 24); });
+    await sleep(300);
+    await segna(p, [{ sel: '#hc-tema-ora', n: 1 }, { sel: '#hc-t-aula .hc-tema-scelta', n: 2 }, { sel: '#hc-t-aula a[href*="prova="]', n: 3 }, { sel: '.hc-temi-salva button', n: 4 }]);
+    await p.screenshot({ path: path.join(OUT, '43-tema.png') });
+    await togli(p);
+    console.log('43-tema');
+  }
+  if (process.env.SOLO_TEMA === '1') {
+    await br.close();
+    cp.execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nw = min(1200, im.width)\nim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)\nim.save(sys.argv[2], "JPEG", quality=55, optimize=True)', path.join(OUT, '43-tema.png'), path.join(USCITA, '43-tema.jpg')]);
+    console.log('scritta 43-tema.jpg'); return;
+  }
   if (process.env.SOLO_FINESTRA === '1') {
     await br.close();
     cp.execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nw = min(1200, im.width)\nim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)\nim.save(sys.argv[2], "JPEG", quality=55, optimize=True)', path.join(OUT, '43-finestra.png'), path.join(USCITA, '43-finestra.jpg')]);
@@ -155,7 +177,7 @@ async function foto(p, nome, alto, basso, segni = [], largo = 1200) {
   await foto(p, '43-pulisci', '.hc-art h1', '#hc-pulisci-ok', [{ sel: '#hc-conferma-siti', n: 1 }, { sel: '#hc-conferma-totale', n: 2 }, { sel: '#hc-pulisci-ok', n: 3 }]);
   await br.close();
   const conv = (da, a, largo, fmt, q) => cp.execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGB")\nw = min(int(sys.argv[3]), im.width)\nim = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)\nim.save(sys.argv[2], sys.argv[4], quality=int(sys.argv[5]), optimize=True)', da, a, String(largo), fmt, String(q)]);
-  for (const n of (process.env.SOLO_SPAZIO === '1' ? [] : ['43-riepilogo', '43-grafici', '43-siti', '43-conferma', '43-lancio']).concat(['43-spazio', '43-pulisci', '43-finestra'])) conv(path.join(OUT, n + '.png'), path.join(USCITA, n + '.jpg'), 1200, 'JPEG', 55);
+  for (const n of (process.env.SOLO_SPAZIO === '1' ? [] : ['43-riepilogo', '43-grafici', '43-siti', '43-conferma', '43-lancio']).concat(['43-spazio', '43-pulisci', '43-finestra', '43-tema'])) conv(path.join(OUT, n + '.png'), path.join(USCITA, n + '.jpg'), 1200, 'JPEG', 55);
   if (process.env.SOLO_SPAZIO !== '1') conv(path.join(OUT, 'console-riepilogo.png'), path.join(R, 'sito-plumecms/immagini/console-riepilogo.webp'), 1440, 'WEBP', 80);
   console.log('scritte in', USCITA, 'e sito-plumecms/immagini/console-riepilogo.webp');
 })().catch(e => { console.error(e); process.exit(2); });

@@ -7508,6 +7508,40 @@ solo. Il cliente in sola lettura non vede la finestra, e i siti oltre i siti con
 - [ ] la finestra è larga abbastanza (un aggiornamento dura di solito qualche minuto, una copia di un sito grande anche di più);
 - [ ] dopo il salvataggio la riga **Adesso** dice se la finestra è aperta o chiusa, come ti aspetti.
 
+### Il tuo tema: i colori della console
+
+Dalla 2.67.0 scegli tu con quali colori e caratteri vedi la console: sono i temi di plumeCMS, gli stessi che si usano per i siti. Il
+tema vale per tutte le pagine della console (Riepilogo, Siti, il dettaglio dei siti, il rapporto del mese, Etichette, Account) e lo
+vedono anche i clienti che hai invitato. La pagina di presentazione resta com'è.
+
+**Esempio.** Marco segue scuole e corsi e vuole la console sul verde ardesia: sceglie **Aula**.
+
+![La pagina Il tuo tema: il tema in uso (1), la carta di un tema scelta (2), Guarda come viene (3) e Usa il tema scelto (4)](immagini/manuale-uso/43-tema.jpg)
+
+1. Nella barra in alto premi **Account** e, nella sezione **Il tuo tema**, premi **Scegli il tema**. In alto leggi **Adesso usi** con il
+   tema di oggi: all'inizio è **Quello di partenza**.
+2. Ogni carta ha l'anteprima del tema, il nome, una riga che lo descrive e i suoi quattro colori. Fai clic sulla carta che ti piace: il
+   cerchio in alto a sinistra si accende e la carta ha il bordo.
+3. Se vuoi vedere prima come viene, premi **Guarda come viene** sotto la carta: la pagina si apre con quel tema e in alto la fascia
+   "Prova: stai guardando la console con ... Non è ancora salvato.". Da lì premi **Usa ...** per tenerlo, o **Torna al tuo**.
+4. Premi **Usa il tema scelto** (resta in fondo alla finestra mentre scorri). Deve comparire "Fatto: il tema è salvato. Lo vedi in tutte
+   le pagine della console." e sulla carta la scritta **In uso**.
+
+Per tornare a come era sempre, scegli la carta **Quello di partenza** e premi **Usa il tema scelto**.
+
+**I colori si leggono sempre.** Se un colore del tema si legge poco sul suo fondo (un testo grigio chiaro su un fondo chiaro, un tema tutto
+rosso), la console lo scurisce o lo schiarisce da sola finché si legge bene. Per questo un tema nella console può avere un colore un po'
+diverso da quello dei siti. I semafori restano **rosso, giallo e verde** con ogni tema e hanno sempre anche il segno (✕, !, spunta) e la
+parola; i bordi rossi dei siti con un problema restano rossi.
+
+**I clienti.** Il cliente in sola lettura vede la console con il tema del tecnico che lo ha invitato e non può cambiarlo.
+
+**Prima di scegliere un tema, controlla:**
+
+- [ ] con **Guarda come viene** i numeri e le scritte del Riepilogo si leggono bene;
+- [ ] i tuoi clienti lo vedranno uguale: scegli un tema che va bene anche per loro;
+- [ ] dopo **Usa il tema scelto** la riga **Adesso usi** dice il tema giusto.
+
 ### Leggere i semafori
 
 In **Siti** ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:

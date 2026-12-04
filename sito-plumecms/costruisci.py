@@ -776,7 +776,8 @@ def hubble():
                            '<li><strong>Più siti insieme</strong>: nella sezione Siti filtri quelli da aggiornare, li selezioni e premi <strong>Aggiorna i selezionati</strong>; '
                            'la console li aggiorna pochi alla volta e ti mostra com\'è andata, sito per sito. Allo stesso modo li pulisci o fai la copia di tutti.</li>'
                            '<li><strong>Quando vuoi tu</strong>: con la finestra di manutenzione scegli giorni e orari, per esempio solo di notte; fuori dalla finestra i comandi aspettano e partono da soli. '
-                           'Con le etichette lavori su un gruppo di siti alla volta, e note e promemoria ti ricordano cosa fare.</li></ul>',
+                           'Con le etichette lavori su un gruppo di siti alla volta, e note e promemoria ti ricordano cosa fare.</li>'
+                           '<li><strong>Con i tuoi colori</strong>: scegli il tema della console fra quelli di plumeCMS; lo vedono anche i tuoi clienti, e le scritte restano sempre leggibili.</li></ul>',
                            'La console non cambia pagine, contenuti o impostazioni, e non manda file al sito. Ogni versione di plumeCMS è '
                            'firmata: da solo il sito installa soltanto i pacchetti con la firma giusta.')]),
                (55, [immagine('console-sito.webp', 'Hubble: il dettaglio di un sito con i pulsanti Aggiorna ora e Chiedi il rapporto adesso')])],
@@ -977,6 +978,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('2.67.0', 'Hubble con i tuoi colori', ['Nella console scegli il tema fra quelli di plumeCMS, con l\'anteprima di ognuno: lo vedono anche i tuoi clienti, i semafori restano rosso, giallo e verde e i colori che si leggono poco si correggono da soli.']),
     ('2.66.2', 'Aggiornamento dalla console', ['Stesso contenuto della 2.66.1, con un numero nuovo per poterla installare dalla console.']),
     ('2.66.1', 'Il manuale con le schermate nuove', ['Il manuale d\'uso mostra anche le pagine nuove della SEO: chi sei sul web, le AI, gli argomenti, i link, le prestazioni e il controllo settimanale.']),
     ('2.66.0', 'Vedere i risultati e farsi trovare', ['I numeri della ricerca a confronto con il periodo prima, le opportunità da sistemare e uno storico che resta nel sito; un controllo che ogni settimana dice le tre cose da fare; prezzi, voti, corsi ed eventi completi nei risultati di ricerca; nome, indirizzo e telefono uguali dappertutto con un clic.']),

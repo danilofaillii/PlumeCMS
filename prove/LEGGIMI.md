@@ -1225,6 +1225,14 @@ installa solo pacchetti firmati.
    su un indirizzo chiuso (account `@hubble-262.it`). Scrive da sé `posta_smtp` nella console. Atteso 116 su 116, in radice e in
    cartella. Gli attacchi sono il gruppo 78 (`prove/attacchi-hubble-262.js`, solo sulla console: account `@hubble-attacco78.it`). La
    schermata 43-finestra del manuale d'uso la fa `SOLO_FINESTRA=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>`.
+14. (2.67.0) `node prove/prova-hubble-267.js <base console> <cartella console>`: il tema del tecnico. Basta la console (i siti sono
+   seminati nel database con `semina-riepilogo`, indirizzi chiusi; account `@hubble-267p.it`). Carte dei temi, "Guarda come viene",
+   scelta e salvataggio, aspetto cambiato in Riepilogo, Siti, dettaglio e rapporto, cliente con il tema del suo tecnico, contrasto
+   misurato nel browser con ogni tema della cartella `temi/` (testi 4,5 a 1, segni dei semafori 3 a 1 e di tinta diversa), ritorno a
+   quello di partenza identico, 390 e 768 px. Quello di partenza ha già alcuni testi sotto 4,5 (pulsanti viola, suggerimenti dei campi):
+   la prova li scrive come `nota:` e non li conta. Atteso 70 su 70, in radice e in cartella. Gli attacchi sono il gruppo 83
+   (`prove/attacchi-hubble-267.js`, solo sulla console: account `@hubble-attacco83.it`). La schermata 43-tema del manuale d'uso la fa
+   `SOLO_TEMA=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>`.
 
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 

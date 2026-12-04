@@ -255,9 +255,12 @@ async function contrastoParole(pg) {
     // 2.61.0: foto nella misura giusta e SEO piu pulita.
     if ((([a, b, c]) => a === 2 && b >= 61 && (b < 66 || (b === 66 && !c)))(V.split('.').map(Number))) ok('Scarica (2.61.0): fra le novità le foto della misura giusta e la SEO più pulita', r && r.voci.some(x => /^2\.61\.0: Foto della misura giusta e SEO più pulita/.test(x)), r && r.voci);
     // 2.62.0: note, promemoria, gruppi e orari in Hubble; con sei novità mostrate esce la più vecchia.
-    if ((([a, b]) => a === 2 && b >= 62 && b < 68)(V.split('.').map(Number))) ok('Scarica (2.62.0): fra le novità note, promemoria, gruppi e orari in Hubble', r && r.voci.some(x => /^2\.62\.0: Hubble: note, promemoria, gruppi e orari/.test(x)), r && r.voci);
+    // 2.67.0: con la 2.66.1 e la 2.66.2 nell'elenco di sei la 2.62.0 esce già dalla 2.66.1.
+    if ((([a, b]) => a === 2 && b >= 62 && b < 66)(V.split('.').map(Number))) ok('Scarica (2.62.0): fra le novità note, promemoria, gruppi e orari in Hubble', r && r.voci.some(x => /^2\.62\.0: Hubble: note, promemoria, gruppi e orari/.test(x)), r && r.voci);
     // 2.66.0: vedere i risultati e farsi trovare.
     if ((([a, b]) => a === 2 && b >= 66 && b < 72)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
+    // 2.67.0: Hubble con i tuoi colori.
+    if ((([a, b]) => a === 2 && b >= 67 && b < 73)(V.split('.').map(Number))) ok('Scarica (2.67.0): fra le novità Hubble con i tuoi colori', r && r.voci.some(x => /^2\.67\.0: Hubble con i tuoi colori/.test(x)), r && r.voci);
     // 2.65.0: farsi leggere e citare dalle AI.
     if ((([a, b]) => a === 2 && b >= 65 && b < 71)(V.split('.').map(Number))) ok('Scarica (2.65.0): fra le novità farsi leggere e citare dalle AI', r && r.voci.some(x => /^2\.65\.0: Farsi leggere e citare dalle AI/.test(x)), r && r.voci);
     // 2.64.0: contenuti che meritano di salire.
@@ -476,6 +479,7 @@ async function contrastoParole(pg) {
       ok('2.60.0 Hubble: "Fai una copia adesso" fra i comandi, e la copia resta sul sito', /Fai una copia adesso/.test(th) && /La copia non lascia mai il sito/.test(th) && /Pochi comandi/.test(th));
       ok('2.60.0 Hubble: le email del dominio che scade', /il dominio che scade fra 30 giorni e fra 7/.test(th));
       if ((([a, b]) => a > 2 || (a === 2 && b >= 62))(V.split('.').map(Number))) ok('2.62.0 Hubble: la pagina dice la finestra di manutenzione e le etichette fra i comandi', /Quando vuoi tu/.test(th) && /finestra di manutenzione/.test(th) && /etichette/.test(th));
+      if ((([a, b]) => a > 2 || (a === 2 && b >= 67))(V.split('.').map(Number))) ok('2.67.0 Hubble: la pagina dice il tema della console fra i comandi, senza un blocco nuovo', /Con i tuoi colori/.test(th) && /scegli il tema della console fra quelli di plumeCMS/.test(th));
     }
     const APH = (([a, b]) => a > 2 || (a === 2 && b >= 53))(V.split('.').map(Number)) ? 'console-riepilogo' : 'console-elenco';
     ok('2.44.0 Hubble: l\'apertura è una di quelle del sito (Prospettiva), con la schermata della console (' + APH + ')', await v.locator(`.ed-hero.ed-hero-prospettiva img[src*="${APH}.webp"]`).count() === 1);

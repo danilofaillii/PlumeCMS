@@ -8993,6 +8993,47 @@ account, `HC_ETICHETTA_NOME` 40, `HC_FUSO`, `HC_FINESTRA_TIPI` (`aggiorna`, `pul
   `a_tutti` per metterla anche ai siti già collegati del tecnico (mai a quelli di un altro).
 - CSS nel blocco 2.62.0 di `hubble.css` (tavolozza `.hc-tag-*` con testo bianco e un anello chiaro, campi da 44 px, regole sotto 640 px).
 
+### 59.33 Il tema del tecnico (2.67.0, `includes/tema.php`)
+
+Il tecnico sceglie con quale tema di plumeCMS vede la console; i suoi clienti la vedono con lo stesso tema. Quello di partenza resta il
+predefinito ed è identico al byte alla 2.66.2 (nessun `<style>` in più, nessuna regola nuova che scatta senza le variabili del tema).
+
+- **Dato**: colonna `hc_account.tema` VARCHAR(40) NOT NULL DEFAULT '' (`console.php:320`, in `hc_colonne()`: l'impronta dello schema
+  cambia e `hc_installa()` la aggiunge da sola alla prima pagina; valida anche in modalità stretta). Vuota = quello di partenza.
+- **Validazione** (`tema.php:113-152`): `hc_tema_slug_ok()` accetta solo `[a-z0-9-]{1,40}` e `temi_slug_valido()`; `hc_tema_valido()`
+  vuole anche `temi/<slug>/tema.json` e il tema fra quelli senza errori di `temi_elenco()` (`hc_temi()`). Nessun percorso arriva dal
+  browser: il valore è il nome del tema o "partenza". `hc_tema_salva()` lancia un errore per tutto il resto.
+- **Di chi è il tema** (`hc_tema_di()`, `tema.php:132`): il tecnico usa il suo; il cliente quello del tecnico del sito a cui ha accesso
+  da più tempo (`hc_accessi` più vecchio, poi `hc_siti.tecnico_id`), sempre ricontrollato con `hc_tema_valido()`.
+- **Colori** (`hc_tema_colori()`, `tema.php:169`): `hc_tema_valori()` mette le sezioni di stile del tema (`stile.json`, come
+  `temi_applica` ma senza salvare niente) sopra `design_predefiniti()`; poi si calcolano fondo, superfici (`--bg-2`, i vetri di
+  `sito.css` all'4,5% e all'8% dell'inchiostro), il fondo dei moduli (primario al 10%, secondario al 5%) e anche due vetri o due moduli
+  uno sull'altro. Testo, testo attenuato, testo discreto (`--testo-3`, i suggerimenti sotto i campi) e accento si misurano su tutti
+  questi fondi e su quelli tinti: sotto **4,5 a 1** si scuriscono o si schiariscono (`hc_tema_sposta()`, `tema.php:75`, passi del 4%
+  verso il nero o il bianco). I pulsanti pieni hanno la sfumatura di `design_css()` e il testo che si legge meglio; se non arriva a 4,5
+  sui due capi, i capi si spostano. Il primario nei grafici vuole 3 a 1. Le tinte dei riquadri con un problema e degli avvisi diventano
+  più leggere (`--hc-tinta`: 1, 0,75, 0,5 o 0,25, un fattore sulle trasparenze di `hubble.css`) se il testo non ci si legge.
+- **Semafori**: rosso, giallo e verde hanno tinte fisse della console (chiare sui fondi scuri, scure sui chiari), non quelle del tema;
+  si spostano solo di luminosità fino a **3 a 1** sul fondo e sul fondo tinto del loro colore (segni grafici sempre accanto a una parola,
+  WCAG 1.4.11). Con un tema i bordi sono pieni (`--hc-alfa:1`). Il testo d'errore ha la sua variante a 4,5 (`--errore-testo`). Su un
+  tema tutto rosso (Rosso) i tre segni restano diversi per forma (x, !, spunta) e tinta, ma tutti scuri.
+- **CSS** (`hc_tema_css()`, `tema.php:298`): `<style id="hc-tema" data-tema="<slug>">` con i caratteri locali del tema (solo se il CMS
+  li serve da `caratteri.php`: mai una chiamata a Google), `design_css()` del tema e un `:root` con le variabili corrette (`--testo`,
+  `--testo-2`, `--testo-3`, `--ciano`, `--viola`, `--errore*`, `--successo*`, `--hc-attenzione*`, `--hc-giallo*`, `--hc-su-*`,
+  `--hc-schema`, `--hc-alfa`, `--hc-tinta`). `hc_tema_testa()` (`tema.php:331`) lo aggiunge alla fine di `hc_testa()` (`pagine.php:75`),
+  quindi dopo lo stile del sito; con un tema scelto toglie il foglio del tema del sito della console (`$GLOBALS['tema_sito'] = null`,
+  `tema.php:336`). `tema.css` e le viste PHP del tema non si usano mai nella console.
+- **hubble.css**: fuori dal blocco della presentazione (`.hcp`), i colori d'attenzione passano da `var(--hc-attenzione, ...)`, le
+  trasparenze dei bordi da `var(--hc-alfa, .N)` e quelle dei fondi da `calc(var(--hc-tinta,1)*.N)`, con il valore di prima come
+  ripiego: senza tema niente cambia. Le carte stanno nel blocco 2.67.0 (`hubble.css:580`).
+- **Pagine**: Account del tecnico, sezione `#hc-tuo-tema` (`hc_sezione_tema()`, `tema.php:343`, chiamata da `pagine.php:1074`) con il
+  tema in uso e "Scegli il tema" (`#hc-scegli-tema`). `/hubble/tema/` (`hc_pagina_tema()`, `tema.php:375`, rotta `pagine.php:224`):
+  il cliente ha 403; le carte `li.hc-tema-carta` (`#hc-t-partenza` e `#hc-t-<slug>`, `hc_tema_carta()`) con la casella `name=tema`,
+  l'anteprima `anteprima.webp` del tema (lazy), il nome, la prima frase della descrizione, i quattro colori (nel `<style>` della pagina,
+  mai negli attributi), "In uso" e "Guarda come viene" (`?prova=<slug>` o `partenza`: la pagina con quel tema e la banda `#hc-tema-prova`
+  con "Usa ..."; un nome sconosciuto si ignora). POST `azione=salva` dietro `hc_post_ok()` (gettone `_ht`, Origin e Referer), 303 a
+  `?m=tema`. La presentazione (`hc_pagina_presentazione()`, `pagine.php:1242`) mette `$GLOBALS['hc_senza_tema']`: resta com'era.
+
 ### 59.21 Prove
 
 | Prova | Cosa |
@@ -9017,6 +9058,8 @@ account, `HC_ETICHETTA_NOME` 40, `HC_FUSO`, `HC_FINESTRA_TIPI` (`aggiorna`, `pul
 | gruppo 76 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-260.js`, parte `console`) | "Fai una copia" senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, oltre il limite, sito 2.59.0, "tutti"; copia e copia settimanale dal dettaglio fatte dal cliente o da un altro tecnico; campi in più; il comando consegnato con solo id e tipo; valori assurdi nel rapporto; HTML nei motivi e nei nomi utente; RDAP verso reti interne, localhost, porte e schemi strani, credenziali, elenco di IANA che punta all'interno |
 | `prove/prova-hubble-262.js` (2.62.0, `<base console> <cartella console> <base sito> <cartella sito> <porta smtp> <cartella posta>`) | 116 controlli con una console vera e un sito vero (più tre siti finti su un indirizzo chiuso): schema, note (salvate, HTML come testo, lunghezza), promemoria (aggiunti, giorno passato rifiutato, arrivati nel Riepilogo e nel dettaglio, email una sola volta, Fatto dal Riepilogo e dal dettaglio, Elimina, fatti nell'elenco chiuso), etichette (crea, colore, nome doppio, cambia, elimina, più etichette per sito), filtro in Siti e Riepilogo con i numeri ricalcolati, "Seleziona tutto il gruppo", aggiornamento del gruppo, finestra (salvata, in parole, a cavallo della mezzanotte), comando fuori dalla finestra "in attesa" e partito quando si apre (chiamata diretta e rapporto), "Ignora la finestra" con la seconda conferma, "Aggiorna comunque", lanci con righe "In attesa della finestra", fuso e finestra dei siti nuovi in Account, sito ridotto e cliente (niente di nuovo, POST 403), altro tecnico 404, larghezze 390 e 1280 |
 | gruppo 78 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-262.js`) | 64 attacchi alla console: note, promemoria, etichette e finestra senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente, da un altro tecnico, su un sito oltre il limite; id di promemoria ed etichette di un altro account, id con SQL; date, ore, giorni, modi e fusi inventati o con SQL; colori fuori dalla tavolozza; troppi promemoria ed etichette; HTML nelle note, nei promemoria e nei nomi delle etichette (mai eseguito in dettaglio, Riepilogo, Siti, Etichette); filtro `?e=` con l'etichetta di un altro; "Ignora la finestra" senza la seconda conferma nel dettaglio e nei lanci; campi inventati (`fuori_finestra`, `conferma_ignora` da solo) |
+| `prove/prova-hubble-267.js` (2.67.0, `<base console> <cartella console>`) | 70 controlli: colonna `hc_account.tema`; Account con "Il tuo tema"; una carta per ogni tema più quella di partenza (prima, scelta, In uso), anteprime caricate, nomi e colori, valori solo nomi di tema; "Guarda come viene" senza salvare; scelta con il clic sulla carta e salvataggio; l'aspetto cambiato in Riepilogo, Siti, dettaglio e rapporto (fondo uguale a `stile.json`, nessun foglio del tema del sito); il cliente con il tema del suo tecnico e 403 sulla pagina dei temi; un altro tecnico senza; presentazione senza tema; contrasto misurato nel browser con ogni tema su Riepilogo e dettaglio (ogni testo visibile almeno 4,5 a 1, 3 i grandi; segni dei semafori almeno 3 a 1 e di tinta diversa); ritorno a quello di partenza identico (HTML senza gettoni e ore, colori calcolati); 390 e 768 px senza scorrimento di lato. Quello di partenza ha già sotto 4,5 i pulsanti viola e i suggerimenti sotto i campi: la prova lo scrive come nota e non lo tocca |
+| gruppo 83 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-267.js`, 2.67.0) | 42 attacchi: salvare il tema senza gettone, con il gettone sbagliato, da un'altra origine, senza accesso, dal cliente (anche la pagina: 403), azione inventata; diciannove nomi di tema cattivi (percorsi, maiuscole, spazi, SQL, HTML, inesistente, cartella senza `tema.json`, troppo lunghi, vuoto, NUL), tema come elenco, errore senza HTML; campi `id`, `account_id`, `email` che toccano solo il proprio account; il tema di uno che non cambia un altro tecnico; presentazione senza tema; `?prova=` con HTML, percorsi e nomi inventati ignorato; `?prova=` non salva |
 | gruppo 71 di `tools/sicurezza-prova.js` (`prove/attacchi-hubble-2531.js`, 2.53.1) | attacchi ad "Aggiorna comunque": senza token, token sbagliato, altra origine, senza accesso; cliente (riga, lancio forzato, pulsanti non visibili); altro tecnico (lancio e siti); oltre il limite; forza aggiunto ad "Aggiorna ora"; campi in più (pacchetto, indirizzo, tipo) che non entrano nel comando; firma di forza nella risposta legata a comando e segreto |
 
 **Non provato**: un hosting vero, https vero fra console e siti (le prove vanno in http con `CMS_HUBBLE_HTTP`), il lato sito vero
@@ -9037,6 +9080,8 @@ database), la copia di un sito grande su un hosting vero (provata su un sito di 
 Per la 2.62.0: giorni e ore che passano davvero (la finestra si apre e si chiude scrivendo finestre diverse nel database), un fuso diverso
 da quello del server su un hosting vero, la posta vera dei promemoria (letta dal server finto), il campo ora e data in Safari e Firefox
 (Chromium in inglese mostra le ore a 12), un lettore di schermo sulle etichette.
+Per la 2.67.0: Safari e Firefox (provato in Chromium), i caratteri di sistema dei temi su Windows e macOS, un lettore di schermo sulle
+carte dei temi, un tema caricato a mano con colori assurdi (provati i 31 temi del prodotto).
 
 ## 60. Hubble solo su hubble.plumecms.it (dalla 2.47.0)
 
