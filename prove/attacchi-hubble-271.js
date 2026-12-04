@@ -160,7 +160,7 @@ module.exports = async function gruppo88({ browser, BASE, DIR, ok }) {
   ok(T + 'siti in più negativi: mai sotto i 3 gratis', limite(A) === '3', limite(A));
   r = await incolla(firma(lic(A, { siti_extra: '7; DROP TABLE x', emessa: '2026-12-04 13:02:00' })));
   ok(T + 'siti in più come testo: numero pulito', ['3', '10'].includes(limite(A)) && q(`SELECT COUNT(*) FROM {p}hc_account WHERE email = '${A}'`) === '1', limite(A));
-  r = await incolla(firma(lic(A, { prova: true, tolleranza_giorni: 60, scade: '2026-11-01', emessa: '2026-12-04 13:03:00' })));
+  r = await incolla(firma(lic(A, { prova: true, tolleranza_giorni: 60, scade: '2026-11-01', prova_fino: '2026-11-01', emessa: '2026-12-04 13:03:00' })));
   ok(T + 'una prova con 60 giorni di tolleranza, finita: scaduta subito (tolleranza 0)', String(php(`unset($GLOBALS['hc_lic']); return hc_licenza_stato(hc_account_per_email('${A}'))['stato'];`)) === 'scaduta' && limite(A) === '3');
   r = await incolla(firma(lic(A, { blocchi: ['hubble_siti', 'hubble_marchio'], stato: 'revocata', emessa: '2026-12-04 13:04:00' })));
   ok(T + 'una licenza revocata non dà né siti né marchio', limite(A) === '3' && String(php(`unset($GLOBALS['hc_lic']); return hc_marchio_sbloccato(hc_account_per_email('${A}')) ? 1 : 0;`)) === '0');

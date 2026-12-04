@@ -18,7 +18,7 @@ require_once __DIR__ . '/console.php';
 const HC_LOGO_MAX = 1048576;       // 1 MB
 const HC_LOGO_LATO_MAX = 4000;     // pixel, per lato, del file caricato
 const HC_LOGO_LARGO = 800;         // pixel: un logo più largo si rimpicciolisce (con GD)
-const HC_MESI = ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+if (!defined('HC_MESI')) define('HC_MESI', ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']);
 const HC_MENSILE_FINO_AL = 5;      // l'invio automatico parte dal giorno 1; se il giro quel giorno non passa, recupera fino al 5
 
 // ------------------------------------------------------------ Il marchio

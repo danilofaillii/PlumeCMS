@@ -378,12 +378,12 @@ const chiaviMale = m => [...new Set(m.map(x => x.replace(/ "[^"]*"$/, '')))];
 
   // === 5. Licenza di prova
   const p4 = await pagina(br, err);
-  pubblica(T4, firma(lic(T4, { prova: true, tolleranza_giorni: 14, scade: php(`return date('Y-m-d', strtotime('+7 days'));`) })));
+  pubblica(T4, firma(lic(T4, { prova: true, tolleranza_giorni: 14, scade: php(`return date('Y-m-d', strtotime('+7 days'));`), prova_fino: php(`return date('Y-m-d', strtotime('+7 days'));`) })));
   await entra(p4, T4);
   await vai(p4, '/hubble/licenze/'); await invia(p4, '#hc-controlla');
   ok('prova: "Licenza di prova" e la nota "senza giorni di tolleranza"', /Licenza di prova/.test(await testo(p4, '#hc-lic-account')) && await p4.locator('#hc-lic-prova').count() === 1 && /In prova/.test(await testo(p4, '#hc-lic-hubble_siti')));
   ok('prova: la tolleranza è 0 anche se la licenza ne scrive 14', String(php(`$l = hc_licenza_stato(hc_account_per_email('${T4}')); return $l['scade'] === $l['tolleranza_fino'] ? 'si' : 'no';`)) === 'si');
-  pubblica(T4, firma(lic(T4, { prova: true, scade: php(`return date('Y-m-d', strtotime('-1 day'));`) })));
+  pubblica(T4, firma(lic(T4, { prova: true, scade: php(`return date('Y-m-d', strtotime('-1 day'));`), prova_fino: php(`return date('Y-m-d', strtotime('-1 day'));`) })));
   await vai(p4, '/hubble/licenze/'); await invia(p4, '#hc-controlla');
   ok('prova finita ieri: scaduta subito, senza tolleranza, 3 siti', /Scaduta/.test(await testo(p4, '#hc-lic-account')) && (await testo(p4, '#hc-lic-limite')) === '3');
   await p4.close();

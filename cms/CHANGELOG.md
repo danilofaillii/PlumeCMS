@@ -65,6 +65,8 @@ Parte della console Hubble (addon `hubble` 1.9.0, solo negli zip `hubble.plumecm
 - Prove: `prove/prova-hubble-271.js` con il sito ufficiale finto `prove/ufficiale-hubble-finto.php` (licenze firmate con una chiave di
   prova), gruppo 88 degli attacchi (`prove/attacchi-hubble-271.js`).
 
+- Console: `HC_MESI` (rapporto del mese) non dà più l'avviso "already defined" quando il file si carica due volte (c'era già nella 2.67.0).
+
 ## 2.70.1 (4 dicembre 2026) - Le licenze si possono attivare
 
 - `includes/licenze-pubblica.txt` ha la chiave pubblica vera del sito ufficiale al posto del segnaposto: da questa versione un sito
