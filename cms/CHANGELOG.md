@@ -2,6 +2,10 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.66.2 (4 dicembre 2026) - Numero nuovo per rifare l'aggiornamento da Hubble
+
+Stesso contenuto della 2.66.1. La versione sale solo perché Hubble rifiuta di installare una versione uguale a quella già presente: con la 2.66.2 i siti si possono aggiornare dalla console.
+
 ## 2.66.1 (4 dicembre 2026) - Il manuale d'uso con le schermate nuove
 
 Solo il manuale: nessun cambio al codice del CMS.
