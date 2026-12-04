@@ -150,6 +150,16 @@ def scrivi_voce(z, nome, dati):
 IMPRONTE = 'includes/impronte.json'
 IMPRONTE_FUORI = ('README.md', 'INSTALLA.md')
 
+# 2.68.0: i file delle licenze, in un punto solo (decisione di Danilo: "gli aggiornamenti ufficiali riportano allo stato originale i
+# file delle licenze"). Il pacchetto di aggiornamento li mette nella voce "sempre_riscrivi" del manifest e il motore (dalla 2.68.0) li
+# riscrive anche se sul disco sono uguali; includes/impronte.json li elenca nella chiave "licenze", e il sito, se il controllo dei
+# file li trova cambiati o mancanti, lo dice al sito ufficiale (licenza_codice_modificato, includes/licenze.php). Chi aggiunge un
+# file che controlla le licenze (i limiti di newsletter e CRM) lo scrive qui, percorso relativo alla cartella cms/.
+LICENZE_FILE = [
+    'includes/licenze.php',
+    'includes/licenze-pubblica.txt',
+]
+
 
 def impronte(versione, file):
     import hashlib
@@ -159,7 +169,8 @@ def impronte(versione, file):
             continue
         with open(os.path.join(SITE, rel), 'rb') as f:
             elenco[rel] = hashlib.sha256(f.read()).hexdigest()
-    return json.dumps({'versione': versione, 'file': elenco}, ensure_ascii=False, indent=0, sort_keys=True).encode('utf-8')
+    licenze = [f for f in LICENZE_FILE if f in elenco]
+    return json.dumps({'versione': versione, 'file': elenco, 'licenze': licenze}, ensure_ascii=False, indent=0, sort_keys=True).encode('utf-8')
 
 
 # 2.43.0: nello zip completo la firma sta in firma-plume.json (lo zip completo non ha un manifest: si estrae a mano), con lo stesso
@@ -248,6 +259,8 @@ def scrivi_aggiornamento(versione, file, dest, console=False):
             + [{'da': f'file/{IMPRONTE}', 'a': f'new/{IMPRONTE}'}],  # 2.42.0: l'elenco dei file, sempre dopo il motore
         'elimina': [],
         'elimina_dopo_motore': [f'new/{rel}' for rel in TOLTI if rel not in file],
+        # 2.68.0: i file delle licenze si riscrivono sempre (motore dalla 2.68.0; uno più vecchio salta la voce).
+        'sempre_riscrivi': [f'new/{rel}' for rel in LICENZE_FILE if rel in file],
         'note': f'Versione {versione}. Il pacchetto sostituisce i file del CMS e lascia moduli, immagini, configurazione e database.',
     }
     # 2.43.0: impronte_voci (sha256 di ogni voce) e firma_plume (Ed25519, con PLUME_FIRMA_CHIAVE) nel manifest. I motori fino alla
@@ -278,6 +291,11 @@ def main():
     cartella = os.path.join(REPO, 'releases', 'cms')
     dest = os.path.join(cartella, f'{NOME_PRODOTTO}-{versione}.zip')
     file = scrivi_prodotto(versione, dest)
+    manca = [f for f in LICENZE_FILE if f not in file]
+    if manca:
+        errore('mancano nel prodotto i file delle licenze: ' + ', '.join(manca))
+    if any(f.startswith('addon/licenze-vendita/') for f in file):
+        errore('l\'addon della vendita delle licenze è finito nello zip del prodotto (sta in sito-plumecms/addon/)')
     if any(f.startswith(CONSOLE) for f in file):
         errore('l\'addon della console Hubble è finito nello zip del prodotto')
     print(f'{os.path.relpath(dest, REPO)}: {len(file)} file, {os.path.getsize(dest) // 1024} KB')

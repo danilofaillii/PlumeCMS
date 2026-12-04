@@ -291,6 +291,7 @@ function agg_leggi_manifest(string $zipPath): array {
         'editor_ambiti' => ['stile', 'modelli', 'menu'],
         'impostazioni' => [],
         'seo'         => [],
+        'sempre'      => [], // 2.68.0: i file da riscrivere anche se uguali (voce sempre_riscrivi: i file delle licenze)
         'note'        => trim((string)($m['note'] ?? '')),
         'firmato'     => $firma !== '',
         'firma_plume' => $firmaPlume, // 2.43.0: 'valida', 'assente' o 'non_verificabile'
@@ -323,6 +324,14 @@ function agg_leggi_manifest(string $zipPath): array {
         if ($zip->locateName($f['da']) === false) { $zip->close(); throw new RuntimeException("File assente nello zip: {$f['da']}"); }
         agg_dest_path($f['a']);
         $out['file'][] = ['da' => (string)$f['da'], 'a' => (string)$f['a']];
+    }
+    // 2.68.0: "sempre_riscrivi" (tools/cms-pacchetto.py, LICENZE_FILE): i file delle licenze si riscrivono a ogni aggiornamento
+    // ufficiale anche se sul disco sono uguali, così un pacchetto riporta sempre allo stato originale il codice che controlla le
+    // licenze. Solo destinazioni che sono anche fra i file del pacchetto. Un motore fino alla 2.67.0 non conosce la voce e la salta
+    // (salta i file uguali come sempre): la riscrittura forzata vale dal pacchetto applicato da questo motore in poi.
+    $dest = array_column($out['file'], 'a');
+    foreach ((array)($m['sempre_riscrivi'] ?? []) as $a) {
+        if (is_string($a) && in_array($a, $dest, true) && !in_array($a, $out['sempre'], true)) $out['sempre'][] = $a;
     }
     // sicurezza (attacco 7): nella radice del sito (root/) un pacchetto senza firma scrive solo file statici e il .htaccess.
     // Un file che il server esegue (.php e simili) entra in root/ solo se il pacchetto e firmato (tools/pacchetto.py --firma).
@@ -798,8 +807,9 @@ function agg_split_sql(string $sql): array {
  *   fino a sei volte, aspettando 1, 2, 3, 4 e 5 secondi.
  * Restituisce 'scritto', 'uguale' o il motivo dell'errore in parole (con il messaggio di PHP).
  */
-function agg_scrivi_file(string $abs, string $data): string {
-    if (is_file($abs) && filesize($abs) === strlen($data) && hash_file('sha256', $abs) === hash('sha256', $data)) return 'uguale';
+function agg_scrivi_file(string $abs, string $data, bool $sempre = false): string {
+    // 2.68.0: $sempre (i file delle licenze, voce sempre_riscrivi) non salta i file uguali.
+    if (!$sempre && is_file($abs) && filesize($abs) === strlen($data) && hash_file('sha256', $abs) === hash('sha256', $data)) return 'uguale';
     $dir = dirname($abs);
     $pause = defined('CMS_AGG_PAUSE') ? (array)CMS_AGG_PAUSE : [1, 2, 3, 4, 5];
     $motivo = '';
@@ -927,10 +937,11 @@ function agg_applica(string $id): array {
             $data = $zip->getFromName($f['da']);
             if ($data === false) throw new RuntimeException('File non leggibile nello zip: ' . $f['da']);
             $abs = agg_dest_path($f['a']);
-            $esito = agg_scrivi_file($abs, $data);
+            $sempre = in_array($f['a'], $m['sempre'], true);
+            $esito = agg_scrivi_file($abs, $data, $sempre);
             if ($esito !== 'scritto' && $esito !== 'uguale') throw new RuntimeException('Impossibile scrivere ' . $f['a'] . ': ' . $esito);
             if ($esito === 'uguale') $log[] = 'File uguale, lasciato com\'era: ' . $f['a'];
-            else { agg_opcache_dimentica($abs); $log[] = 'File scritto: ' . $f['a'] . ' (' . agg_fmt_bytes(strlen($data)) . ')'; }
+            else { agg_opcache_dimentica($abs); $log[] = ($sempre ? 'File delle licenze riscritto (sempre): ' : 'File scritto: ') . $f['a'] . ' (' . agg_fmt_bytes(strlen($data)) . ')'; }
             agg_progresso($id, ++$passo, $totale, 'Copio i file: ' . basename($f['a']));
         }
 

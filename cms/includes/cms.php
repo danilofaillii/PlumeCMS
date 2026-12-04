@@ -221,6 +221,9 @@ function cms_moduli(): array {
         $f = cms_radice() . '/addon/' . $nome . '/modulo.php';
         if (isset($m[$nome]) || !is_file($f)) continue;
         if ($nome === 'hubble' && $consoleNo) continue;
+        // 2.68.0: la vendita delle licenze (addon licenze-vendita) vive solo sul sito ufficiale (plumecms.it): altrove, in una richiesta
+        // web, non si carica anche se qualcuno l'avesse scritto fra gli accesi. Da riga di comando (cron) sì, come la console.
+        if ($nome === 'licenze-vendita' && cms_hubble_web() && !cms_sito_ufficiale_qui()) continue;
         try {
             $def = require $f;
         } catch (Throwable $e) {
@@ -287,6 +290,29 @@ function cms_hubble_console_togli(): void {
     } catch (Throwable $e) {
         error_log('cms: addon hubble non tolto: ' . $e->getMessage());
     }
+}
+
+// ------------------------------------------------------------
+// 2.68.0: il sito ufficiale di plumeCMS (la vendita delle licenze)
+// ------------------------------------------------------------
+
+/** Gli host del sito ufficiale, dove vive l'addon licenze-vendita (l'indirizzo completo per i siti è VERSIONE_SITO_UFFICIALE). */
+const CMS_SITO_UFFICIALE_HOST = ['plumecms.it', 'www.plumecms.it'];
+
+/**
+ * Questo sito è il sito ufficiale di plumeCMS? Sì se l'host della richiesta oppure quello di sito_url è plumecms.it (o www.).
+ * Stessa logica della console Hubble (cms_hubble_console_qui). Solo per le prove: CMS_SITO_UFFICIALE_PROVA a true nel
+ * config.local.php fa ufficiale un sito qualunque.
+ */
+function cms_sito_ufficiale_qui(): bool {
+    static $si = null;
+    if ($si !== null) return $si;
+    if (defined('CMS_SITO_UFFICIALE_PROVA') && CMS_SITO_UFFICIALE_PROVA === true) return $si = true;
+    $h = strtolower((string)preg_replace('/:\d+$/', '', trim((string)($_SERVER['HTTP_HOST'] ?? ''))));
+    if (in_array($h, CMS_SITO_UFFICIALE_HOST, true)) return $si = true;
+    if (!function_exists('get_setting')) return false;
+    try { $u = strtolower((string)parse_url((string)get_setting('sito_url', ''), PHP_URL_HOST)); } catch (Throwable $e) { return false; }
+    return $si = in_array($u, CMS_SITO_UFFICIALE_HOST, true);
 }
 
 /** Cancella una cartella con tutto quello che c'è dentro, senza seguire i collegamenti simbolici. Vero se non c'è più. */

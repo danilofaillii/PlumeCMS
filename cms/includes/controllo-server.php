@@ -57,6 +57,8 @@ function server_controlli(): array {
         'pdo_mysql' => ['il database', true], 'mbstring' => ['i testi con gli accenti', true], 'openssl' => ['le connessioni sicure e le password', true],
         'json' => ['i dati dell\'editor', true], 'zlib' => ['le copie del sito', true], 'zip' => ['i pacchetti di aggiornamento e le copie', true],
         'dom' => ['la lettura dei testi incollati', false], 'gd' => ['il ridimensionamento delle immagini', false], 'curl' => ['Search Console e IndexNow', false],
+        // 2.68.0: senza sodium le licenze non si controllano e plumeCMS resta gratis (includes/licenze.php).
+        'sodium' => ['controllare le licenze dei blocchi a pagamento (senza, plumeCMS resta gratis: niente sblocchi)', false],
     ];
     foreach ($estensioni as $e => [$aCosa, $serve]) {
         $ha = extension_loaded($e) || ($e === 'zip' && class_exists('ZipArchive')) || ($e === 'gd' && extension_loaded('imagick'));

@@ -137,6 +137,13 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
                 if (function_exists('seo_audit_giro')) foreach (seo_audit_giro($da) as $x) $righe[] = 'SEO: ' . $x;
             } catch (Throwable $e) { $righe[] = 'SEO: errore, ' . $e->getMessage(); }
         }
+        // 2.68.0: la licenza (includes/licenze.php): il rinnovo e lo stato dal sito ufficiale, solo se il sito ne ha una o la sta comprando.
+        if ($completo && is_file(__DIR__ . '/licenze.php')) {
+            try {
+                require_once __DIR__ . '/licenze.php';
+                if (function_exists('licenze_giro')) { $l = licenze_giro($da); if ($l !== '') $righe[] = 'Licenza: ' . $l; }
+            } catch (Throwable $e) { $righe[] = 'Licenza: errore, ' . $e->getMessage(); }
+        }
         // 2.43.0: Hubble, se il sito è collegato a una console: i comandi rimasti in attesa e il rapporto del giorno.
         if (is_file(__DIR__ . '/hubble.php')) {
             try {
