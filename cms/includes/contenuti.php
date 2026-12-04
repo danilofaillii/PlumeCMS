@@ -344,6 +344,10 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
             $v['cta'] = mb_substr(trim((string)($d['cta'] ?? '')), 0, 100);
             $v['pillar_ref'] = mb_substr(trim((string)($d['pillar_ref'] ?? '')), 0, 255);
             $v['pillar_title'] = mb_substr(trim((string)($d['pillar_title'] ?? '')), 0, 500);
+            // 2.65.0: con "Fa parte della guida" il titolo della guida si prende dalla guida stessa
+            if ($v['pillar_ref'] !== '') {
+                try { $st = db()->prepare('SELECT title FROM ' . tbl('articles') . " WHERE slug = ? AND type = 'pillar' LIMIT 1"); $st->execute([$v['pillar_ref']]); if (($_tg = $st->fetchColumn()) !== false) $v['pillar_title'] = mb_substr((string)$_tg, 0, 500); } catch (Throwable $e) {}
+            }
         }
         if ($t['citazione']) $v['author_quote'] = mb_substr(trim((string)($d['author_quote'] ?? '')), 0, 255);
         if (isset($d['content_format']) && in_array($d['content_format'], ['html', 'markdown'], true)) $v['content_format'] = $d['content_format'];

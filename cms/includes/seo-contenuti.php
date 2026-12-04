@@ -536,8 +536,12 @@ function seo_c_da_aggiornare(?array $clic = null): array {
     $out = [];
     $annoOra = (int)date('Y');
     $base = rtrim((string)parse_url(SITO_URL, PHP_URL_PATH), '/');
+    // 2.65.0: i link esterni rotti trovati dall'ultimo controllo di SEO e AEO > Salute dei link (includes/seo-link-salute.php)
+    $rotti = [];
+    if (get_setting('seo_link_esterni', '') !== '' && is_file(__DIR__ . '/seo-link-salute.php')) { require_once __DIR__ . '/seo-link-salute.php'; if (function_exists('sl_esterni_rotti_per_pagina')) $rotti = sl_esterni_rotti_per_pagina(); }
     foreach (seo_c_righe_pubblicate() as $r) {
         $motivi = [];
+        if (!empty($rotti[$r['percorso']])) $motivi[] = $rotti[$r['percorso']] === 1 ? 'un link esterno non funziona più' : $rotti[$r['percorso']] . ' link esterni non funzionano più';
         $mod = $r['modificato_il'] && $r['modificato_il'] > $r['uscita'] ? (string)$r['modificato_il'] : (string)$r['uscita'];
         $mesi = seo_c_mesi_fa($mod);
         if ($mesi >= SEO_C_MESI_VECCHIO) $motivi[] = 'non aggiornato da ' . $mesi . ' mesi (ultima modifica il ' . date('d/m/Y', strtotime($mod)) . ')';

@@ -490,6 +490,12 @@ function editor_disegna_elemento_widget(array $w, array &$css, bool $anteprima):
 function editor_faq(array $albero): array {
     $out = [];
     foreach ($albero['elementi'] ?? [] as $s) foreach ($s['figli'] as $c) foreach ($c['figli'] as $w) {
+        // 2.65.0: anche il widget Risposta, se "Aggiungila alle domande frequenti" è acceso
+        if ($w['tipo'] === 'risposta') {
+            $r = editor_valori('risposta', $w['impostazioni']);
+            if (!empty($r['nelle_faq']) && trim((string)$r['domanda']) !== '' && trim((string)$r['risposta']) !== '') $out[] = ['domanda' => (string)$r['domanda'], 'risposta' => (string)$r['risposta']];
+            continue;
+        }
         if ($w['tipo'] !== 'faq') continue;
         foreach (editor_valori('faq', $w['impostazioni'])['voci'] as $x) {
             if (trim($x['domanda'] ?? '') !== '' && trim($x['risposta'] ?? '') !== '') $out[] = ['domanda' => $x['domanda'], 'risposta' => $x['risposta']];

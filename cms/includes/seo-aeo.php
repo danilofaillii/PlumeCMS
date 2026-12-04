@@ -201,7 +201,7 @@ function seo_aeo_md_pagina(array $c): string {
     $corpo = seo_aeo_md_da_html($html);
     $titolo = seo_aeo_riga((string)($c['percorso'] === '/' ? cms_impostazione('home_titolo', $c['titolo']) : $c['titolo']));
     $out = [];
-    if (!preg_match('/^#\s/', $corpo)) $out[] = '# ' . $titolo;
+    if (!preg_match('/^# /m', $corpo)) $out[] = '# ' . $titolo;
     $tldr = seo_aeo_riga((string)($c['tldr'] ?? ''));
     if ($tldr !== '') { $out[] = ''; $out[] = '> In breve: ' . $tldr; }
     $out[] = '';
@@ -276,7 +276,7 @@ function seo_aeo_llms_full(): string {
         if ($c['tldr'] !== '') $out[] = 'In breve: ' . seo_aeo_riga($c['tldr']);
         $out[] = '';
         // i titoli del testo scendono di un livello: "## Titolo" della pagina resta il più alto
-        $out[] = (string)preg_replace('/^(#{1,5}) /m', '#$1 ', $testo);
+        $out[] = (string)preg_replace_callback('/^(#{1,6}) /m', fn($m) => str_repeat('#', min(6, strlen($m[1]) + 2)) . ' ', $testo);
         $faq = (array)$c['faq'];
         if (!empty($c['editor']) && isset($c['editor_disegno'][2])) $faq = array_merge($faq, (array)$c['editor_disegno'][2]);
         $faq = array_values(array_filter($faq, fn($f) => !str_contains($testo, seo_aeo_riga((string)$f['domanda']))));

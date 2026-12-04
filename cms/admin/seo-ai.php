@@ -38,7 +38,7 @@ $data = fn(string $t) => $t === '' ? '' : date('d/m/Y H:i', strtotime($t) ?: tim
 // la serie per il grafico: un valore per giorno, anche i giorni vuoti
 $serie = [];
 for ($i = $giorni - 1; $i >= 0; $i--) { $g = date('Y-m-d', strtotime("-$i day")); $serie[$g] = $r['serie'][$g] ?? []; }
-$massimo = max(1, ...array_map(fn($x) => (int)($x['bot'] ?? 0) + (int)($x['visita'] ?? 0), $serie ?: [[]]));
+$massimo = max(1, ...array_values(array_map(fn($x) => (int)($x['bot'] ?? 0) + (int)($x['visita'] ?? 0), $serie ?: [[]])));
 
 require_once __DIR__ . '/includes/admin-header.php';
 ?>

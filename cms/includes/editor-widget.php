@@ -355,6 +355,19 @@ function editor_definizioni(): array {
             ...es_testo('risposta', 'della risposta', ' details p', 'Risposta'),
             es_pad('padding_risposta', 'Spazio interno della risposta', ' details p', 'Risposta'),
         ]],
+        // 2.65.0 (proposta 19): una domanda con la risposta breve subito sotto e l'approfondimento; entra anche nelle FAQ (FAQPage).
+        'risposta' => ['etichetta' => 'Risposta', 'icona' => '?', 'gruppo' => 'Contenuto', 'controlli' => [
+            ec('domanda', 'testo', 'Domanda', 'Quanto costa un sito fatto con plumeCMS?', 'contenuto', ['aiuto' => 'Scrivila come la cercherebbe una persona: è il sottotitolo.']),
+            ec('livello', 'scelta', 'Livello del sottotitolo', 'h2', 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3']]),
+            ec('risposta', 'testolungo', 'Risposta breve (40-60 parole)', 'La risposta in poche frasi, quella che le AI possono citare così com\'è.', 'contenuto', ['aiuto' => 'Dì subito la risposta, senza giri: è la frase che motori e AI riprendono.']),
+            ec('approfondimento', 'testolungo', 'Approfondimento (facoltativo)', '', 'contenuto', ['aiuto' => 'Dettagli, esempi, eccezioni. Una riga vuota fra i paragrafi.']),
+            ec('nelle_faq', 'interruttore', 'Aggiungila alle domande frequenti per Google', true, 'contenuto', ['aiuto' => 'La domanda e la risposta breve entrano nei dati per Google (FAQPage) con quelle del widget Domande frequenti.']),
+            es_colh('domanda_colore', 'Colore della domanda', ' .ed-risposta-d', 'Domanda'),
+            es_tip('domanda_tipografia', 'Tipografia della domanda', ' .ed-risposta-d', 'Domanda'),
+            es_sfo('sfondo_risposta', 'Sfondo della risposta breve', ' .ed-risposta-r', 'Risposta breve'),
+            ...es_testo('risposta', 'della risposta breve', ' .ed-risposta-r', 'Risposta breve'),
+            ...es_testo('approfondimento', 'dell\'approfondimento', ' .ed-risposta-a', 'Approfondimento'),
+        ]],
         'video' => ['etichetta' => 'Video', 'icona' => '▶', 'gruppo' => 'Contenuto', 'controlli' => [
             ec('url', 'testo', 'Indirizzo YouTube o Vimeo', ''),
             ec('titolo', 'testo', 'Titolo del video', ''),
@@ -707,6 +720,12 @@ function editor_disegna_widget(string $tipo, array $v): string {
             return '<div class="ed-faq">' . implode('', array_map(function ($x) use (&$i, $v) {
                 return '<details' . ($i++ === 0 && $v['prima_aperta'] ? ' open' : '') . '><summary>' . h($x['domanda'] ?? '') . '</summary>' . editor_paragrafi((string)($x['risposta'] ?? '')) . '</details>';
             }, (array)$v['voci'])) . '</div>';
+        case 'risposta':
+            $liv = ($v['livello'] ?? 'h2') === 'h3' ? 'h3' : 'h2';
+            if (trim((string)$v['domanda']) === '' && trim((string)$v['risposta']) === '') return '<div class="ed-vuoto">Scrivi la domanda e la risposta breve</div>';
+            return '<div class="ed-risposta"><' . $liv . ' class="ed-risposta-d">' . h((string)$v['domanda']) . '</' . $liv . '>'
+                . '<p class="ed-risposta-r">' . nl2br(h(trim((string)$v['risposta'])), false) . '</p>'
+                . (trim((string)$v['approfondimento']) !== '' ? '<div class="ed-risposta-a">' . editor_paragrafi((string)$v['approfondimento']) . '</div>' : '') . '</div>';
         case 'video':
             $emb = editor_video_incorporato((string)$v['url']);
             if (!$emb) return '<div class="ed-vuoto">Incolla l\'indirizzo di un video YouTube o Vimeo</div>';

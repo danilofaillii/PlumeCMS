@@ -416,6 +416,11 @@ try {
                     }
                     // 2.64.0: il riquadro dell'autore, se l'articolo ha un autore con il profilo pubblico acceso.
                     if (function_exists('vista_autore_articolo')) $corpo = vista_autore_articolo($corpo, $c);
+                    // 2.65.0: il riquadro del gruppo di argomenti (pillar e approfondimenti), solo per i gruppi accesi in SEO e AEO.
+                    if (is_file(dirname(__DIR__) . '/includes/seo-argomenti.php') && get_setting('argomenti_riquadro', '') !== '') {
+                        require_once dirname(__DIR__) . '/includes/seo-argomenti.php';
+                        if (function_exists('arg_riquadro_nel_corpo')) $corpo = arg_riquadro_nel_corpo($corpo, $c);
+                    }
                     // 1.6.0: il riquadro "Aggiungi sempre alla fine", se è acceso.
                     [$corpo, $cssFine] = vista_fine_articolo($corpo);
                     $testa .= $cssFine;

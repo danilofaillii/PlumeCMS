@@ -183,13 +183,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errori = [];
                 $piva = trim((string)($e['piva'] ?? ''));
                 if ($piva !== '' && seo_aeo_piva($piva) === '') $errori[] = 'Partita IVA: scrivi le 11 cifre (anche con IT davanti) o il numero europeo con la sigla del paese.';
-                $val['piva'] = $piva === '' ? '' : seo_aeo_piva($piva);
+                if ($piva === '' || seo_aeo_piva($piva) !== '') $val['piva'] = $piva === '' ? '' : seo_aeo_piva($piva);
                 foreach (array_keys(SEO_AEO_PROFILI) as $k) {
                     [$u, $err] = seo_aeo_profilo_valida($k, (string)($e[$k] ?? ''));
                     if ($err !== '') $errori[] = $err; else $val[$k] = $u;
                 }
-                if ($errori) throw new RuntimeException('Non salvato. ' . implode(' ', $errori));
+                // i campi giusti si salvano lo stesso; quelli sbagliati restano come prima, con il motivo
                 seo_salva('org', $val);
+                if ($errori) {
+                    flash('error', 'Salvato il resto. Non salvato: ' . implode(' ', $errori));
+                    header('Location: seo.php?scheda=schema#chi-sei');
+                    exit;
+                }
                 flash('success', 'Chi sei sul web: salvato. I motori e le AI ritrovano gli stessi dati in ogni pagina (legalName, vatID e sameAs dell\'Organizzazione).');
                 header('Location: seo.php?scheda=schema#chi-sei');
                 exit;

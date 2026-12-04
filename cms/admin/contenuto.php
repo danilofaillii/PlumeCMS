@@ -370,8 +370,18 @@ require_once __DIR__ . '/includes/admin-header.php';
         <h3>Attributi dell'articolo</h3>
         <div class="sc-corpo">
           <label>Tipo</label><select name="type"><option value="cluster" <?= $sc['type'] === 'cluster' ? 'selected' : '' ?>>Cluster</option><option value="pillar" <?= $sc['type'] === 'pillar' ? 'selected' : '' ?>>Pillar (guida completa)</option></select>
-          <label>Pillar padre (slug)</label><input type="text" name="pillar_ref" value="<?= h($sc['pillar_ref']) ?>">
-          <label>Titolo del pillar padre</label><input type="text" name="pillar_title" value="<?= h($sc['pillar_title']) ?>">
+          <?php // 2.65.0: "Fa parte di" con le guide (pillar) del sito; il titolo si scrive da solo (includes/seo-argomenti.php)
+          $_guide = [];
+          try { foreach (db()->query("SELECT slug, title FROM " . tbl('articles') . " WHERE type = 'pillar' AND cestino IS NULL ORDER BY title")->fetchAll() as $_g) if ($_g['slug'] !== ($sc['slug'] ?? '')) $_guide[$_g['slug']] = $_g['title']; } catch (Throwable $e) {}
+          $_rif = (string)$sc['pillar_ref']; ?>
+          <label for="sc-pillar-ref">Fa parte della guida</label>
+          <select name="pillar_ref" id="sc-pillar-ref">
+            <option value="">Nessuna</option>
+            <?php foreach ($_guide as $_s => $_t): ?><option value="<?= h($_s) ?>" <?= $_rif === $_s ? 'selected' : '' ?>><?= h($_t) ?></option><?php endforeach; ?>
+            <?php if ($_rif !== '' && !isset($_guide[$_rif])): ?><option value="<?= h($_rif) ?>" selected><?= h($_rif) ?> (guida che non c'è più)</option><?php endif; ?>
+          </select>
+          <span class="hint">Solo per gli approfondimenti: la guida è un articolo di tipo Pillar. <a href="seo-argomenti.php">Gruppi di argomenti</a></span>
+          <input type="hidden" name="pillar_title" value="<?= h($sc['pillar_title']) ?>">
         </div>
       </div>
       <?php endif; ?>
