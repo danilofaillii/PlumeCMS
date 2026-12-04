@@ -41,6 +41,7 @@ chiede. Contiene solo numeri e dati tecnici, **mai dati di visitatori, iscritti 
   "copie": {"n", "ultima":<unix, 0 = nessuna>, "peso_ultima", "ultima_hubble":<unix, 0 = nessuna>},
   "posta": {"inviate_7g", "fallite_7g", "motivi":[{"motivo","volte"} x5], "tipi":[{"tipo","volte"} x5]},
   "accessi": [{"utente", "quando":<unix>, "ip":"93.41.*.*" | "2a01:4f8:*" | ""} max 30],
+  "audit": null | {"quando":<unix>, "voci":[{"id","liv":"ok"|"att"|"ko"|"no","n"} max 12]},
   "comandi_eseguiti": [{"id","esito","testo"}] }
 ```
 **`copie`, `posta`, `accessi` (2.60.0).** `copie` conta gli zip nella cartella delle copie del sito (`copia_dir()`, solo nomi validi
@@ -55,6 +56,13 @@ di un IPv4, i primi due di un IPv6; l'IP intero non esce mai dal sito). La conso
 0, tipi solo `[a-z0-9_]`, un IP che non ha la forma accorciata diventa vuoto; nelle pagine è sempre testo (`h()`). Niente posizione
 geografica: la console non chiede a nessuno dove si trova un IP. Un sito prima della 2.60.0 non manda queste parti: la console scrive
 "non disponibile".
+**`audit` (2.66.0).** L'ultimo controllo settimanale del sito (`seo_audit_hubble()` in `includes/seo-audit.php`): per ogni voce solo
+l'id (`robot_bloccati`, `noindex_nuovo`, `certificato`, `fuori_sitemap`, `link_rotti`, `clic_calo`, `jsonld_errori`, `redirect_catene`), il
+livello e un numero (pagine, link, giorni o percento di calo); mai indirizzi, titoli o testi. La console (`hc_audit_pulisci()` in
+`addon/hubble/includes/api.php`) tiene solo gli id che conosce (`HC_AUDIT_VOCI`, con titoli e "Cosa fare" suoi), i quattro livelli, numeri
+fra 0 e 100000, al massimo 12 voci senza doppioni; il resto diventa null. I ko e gli att entrano fra i problemi del sito (categoria
+"Motori di ricerca"); il certificato si salta perché la console lo controlla da sola. Un sito prima della 2.66.0 manda `audit` assente o
+null: la console non scrive niente.
 **`spazio` (2.59.0).** Il peso del database conta solo le tabelle del prefisso del sito (`pulizia_pesi_tabelle()`, senza quelle di
 un'altra installazione con un prefisso che comincia uguale); `tabelle_top` ha i nomi senza il prefisso. `liberabile` è il piano della
 pulizia sicura (punto 5): `byte` è la somma delle voci senza `stima` (Ottimizza è una stima del server e non entra nel totale). Il sito

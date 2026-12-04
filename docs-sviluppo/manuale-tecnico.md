@@ -10610,3 +10610,167 @@ resoconto della consegna.
 - un client che legge davvero il Markdown o llms-full.txt;
 - Safari, Firefox, un lettore di schermo sulle tre pagine nuove;
 - un hosting vero.
+
+## 67. Vedere i risultati e farsi trovare: Search Console a fondo, controllo settimanale, Bing, dati per Google degli addon, stessi dati dappertutto (dalla 2.66.0)
+
+Versione E del piano SEO (proposte 21, 25, 22, 8 e 23 del rapporto del 3 dicembre 2026; le proposte 18 e 26 non si fanno). File nuovi:
+
+| File | Cosa fa |
+|---|---|
+| `includes/seo-gsc.php` | periodi a confronto, opportunità, storico giornaliero, riquadro "Su Google" della scheda (proposta 21) |
+| `includes/seo-audit.php` | il controllo settimanale, l'email della settimana, la parte `audit` del rapporto a Hubble (proposta 25) |
+| `includes/seo-bing.php` | Bing Webmaster Tools con la chiave API (proposta 22) |
+| `includes/seo-nap.php` | nome, indirizzo e telefono uguali dappertutto (proposta 23) |
+| `admin/seo-audit.php` | la pagina SEO e AEO > Controllo settimanale, solo amministratore |
+| `admin/assets/seo-google.js` | carica il riquadro "Su Google" della scheda dopo la pagina (azione `gsc_contenuto` di `seo-api.php`) |
+
+Regole comuni: chi chiama queste funzioni da un altro file controlla prima `is_file` o `function_exists` (l'aggiornamento lo applica il
+motore vecchio); tutto quello che cambia il sito pubblico è spento di partenza; le chiamate verso fuori passano da `seo_http()` con
+l'elenco degli host (niente indirizzi interni, niente redirect). Senza accendere niente un sito aggiornato esce identico: le pagine
+pubbliche non cambiano; cambiano solo il pannello (voce nuova, riquadri nuovi) e il giro quotidiano, che salva lo storico e fa il
+controllo una volta a settimana.
+
+**Gancio per le prove**: con `CMS_SEO_FINTO` (`http://127.0.0.1:<porta>`) nel config, `seo_http()` manda le chiamate a
+`oauth2.googleapis.com`, `www.googleapis.com`, `searchconsole.googleapis.com` e `ssl.bing.com` a `<finto>/<host><percorso>` (server finto
+`prove/seo266-finto.php`). `CMS_AUDIT_CERT_GIORNI` (un intero) finge i giorni alla scadenza del certificato. Solo per le prove.
+
+### 67.1 Search Console più a fondo (proposta 21)
+
+- Usa il service account già salvato in SEO e AEO > Motori di ricerca (`seo_google_chiama()`, ambito Search Console). L'accesso con
+  Google (OAuth) proposto nel rapporto **non è fatto**: serve un'app unica di plumeCMS registrata presso Google, da decidere.
+- Periodi `SEO_GSC_PERIODI` (`seo-gsc.php:17`): 7, 28, 90 e 480 giorni (16 mesi). `seo_gsc_date()` (`:55`) finisce 3 giorni fa (i dati
+  di Google si assestano) e dà anche il periodo uguale subito prima. `seo_gsc_confronto()` (`:109`) restituisce totali e pagine con i
+  valori di prima; `seo_gsc_delta()` (`:99`) scrive la differenza in percentuale.
+- `seo_gsc_richiesta()` (`:67`): una richiesta a `searchAnalytics/query` con la cache di un'ora nell'impostazione `seo_gsc_q_<md5>`.
+  Le chiavi stanno in `seo_gsc_q_elenco`; quelle più vecchie di un giorno si cancellano. "Rileggi adesso da Search Console" chiama
+  `seo_gsc_svuota_cache()` (`:92`).
+- **Opportunità** (`seo_gsc_opportunita()` `:176`), su ricerca e pagina del periodo scelto, ordinate per peso, al massimo 30:
+  - `posizione`: posizione fra 5 e 20 con almeno 15/50/150 impressioni (7/28/90 e più giorni). Consiglio: per le domande
+    (`seo_gsc_e_domanda()` `:139`) "aggiungi una domanda frequente", altrimenti "riscrivi titolo e descrizione";
+  - `ctr`: posizione sotto 10,5 e CTR sotto la metà di quello atteso (`SEO_GSC_CTR_ATTESO` `:19`, curva prudente);
+  - `calo`: pagine con almeno 10 clic nel periodo prima e un calo del 30% o più.
+
+  Ogni voce porta il contenuto del sito trovato dal percorso (`seo_gsc_contenuto_di()` `:158`), con il link alla scheda.
+- **Storico** (`seo_gsc_storico_aggiorna()` `:244`): una volta al giorno dal giro quotidiano (`seo_audit_giro()`) o dal pulsante
+  "Aggiorna lo storico adesso". Totali per giorno degli ultimi 30 giorni, pagine e ricerche per giorno degli ultimi 5, nella tabella
+  `<prefisso>seo_gsc_storico` (`seo_gsc_tabelle()` `:21`: `giorno`, `tipo` t/p/q, `chiave` fino a 500 caratteri, `chiave_hash` md5,
+  chiave unica su giorno, tipo e hash, clic, impressioni, posizione). Caratteri a 4 byte tolti dalla chiave. `seo_gsc_storico_mesi()`
+  (`:270`) somma per mese nella scheda Prestazioni (`#storico`).
+- **Su Google** nella scheda (`admin/contenuto.php`, `#seo-google`): solo amministratore, con service account, contenuto pubblicato.
+  `seo-google.js` chiede a `seo-api.php` l'azione `gsc_contenuto` (`seo-api.php:73`), che risponde con l'HTML di
+  `seo_gsc_contenuto_html()` (`:279`): clic, impressioni, CTR e posizione degli ultimi 28 giorni a confronto con i 28 prima e le prime
+  10 ricerche (`seo_gsc_contenuto()` `:220`, filtro `page equals <indirizzo>`).
+- Pannello: SEO e AEO > Prestazioni (`admin/seo.php`, scheda `prestazioni`), tendina del periodo, totali con le differenze, riquadri
+  `#opportunita` e `#storico`.
+
+### 67.2 Il controllo settimanale (proposta 25)
+
+- Tabella `<prefisso>seo_audit` (`seo-audit.php:28`: `quando`, `da`, `voci` e `istantanea` in JSON, `email`), ultimi 52 controlli.
+  Si crea con `seo_audit_installa()` (`:40`) al primo uso.
+- Quando: `seo_audit_giro()` (`:292`) dal giro quotidiano completo (`includes/giro.php:133`), prima del rapporto a Hubble. Lo storico di
+  Search Console ogni giorno; il controllo quando sono passati 7 giorni (meno un'ora) dall'ultimo (`seo_audit_ultimo_quando`). Dal
+  pannello "Controlla adesso", al massimo 6 volte in 10 minuti (`seo_audit_permesso()` `:96`).
+- `seo_audit_esegui()` (`:164`) salva l'istantanea (`seo_audit_istantanea()` `:104`: robots effettivo di pagine e articoli pubblicati,
+  indirizzi della sitemap) e la confronta con quella del controllo prima. Le voci (`SEO_AUDIT_VOCI` `:17`), in quest'ordine:
+
+  | Voce | Come si controlla | Livello |
+  |---|---|---|
+  | `robot_bloccati` | "I motori riescono a leggere il sito?" (capitolo 62), rifatto se ha più di 6 giorni | ko |
+  | `noindex_nuovo` | percorsi indicizzabili prima e noindex adesso | ko |
+  | `certificato` | `seo_audit_certificato()` (`:122`): connessione TLS al proprio host, mai se risolve a un indirizzo interno; non controllato in http | ko sotto 7 giorni, att sotto 21 |
+  | `fuori_sitemap` | indirizzi della sitemap di prima che non ci sono più | att |
+  | `link_rotti` | `sl_analisi()` della salute dei link (66.7) più le 404 nuove con un referer dello stesso host | att |
+  | `clic_calo` | `seo_gsc_confronto(7)`, solo con almeno 20 clic la settimana prima, calo del 30% | att |
+  | `jsonld_errori` | `seo_jsonld_di()` sulle prime 40 pagine della sitemap, `seo_audit_jsonld_errori()` (`:143`) | att |
+  | `redirect_catene` | `seo_redirect_analisi()`: anelli e catene di più di un salto | att |
+
+  Ogni voce: `id`, `liv` (ok, att, ko, no = non controllabile, detto in parole), `n`, `titolo`, `testo`, `cosa` (cosa fare), `link`,
+  `elenco` (al massimo 10 righe). Un controllo che lancia un'eccezione diventa `no` con "Controllo non riuscito".
+- `seo_audit_da_fare()` (`:87`): le prime tre voci ko o att. Le usano la pagina (`#sa-fare`), la dashboard dell'amministratore
+  (`admin/index.php`, riquadro `#db-settimana`, solo se c'è un controllo) e l'email.
+- Email (`seo_audit_email()` `:264`): solo con `seo_cfg()['audit']['email']` a 1 (spenta di partenza, `seo.php:177`), all'indirizzo
+  degli avvisi (`posta_notifica_email()`), al massimo una ogni 6 giorni (`seo_audit_email_quando`), testo semplice con le tre cose da
+  fare e il link alla pagina. Si accende in `admin/seo-audit.php`, riquadro `#sa-email`.
+- Pagina `admin/seo-audit.php`: `#sa-fare`, `#sa-voci` (tutte le voci, con l'elenco in un `details`), `#sa-email`, `#sa-storico`.
+  Voce "Controllo settimanale" nel gruppo SEO e AEO del menu (`admin-header.php:67`).
+- **Hubble**: `seo_audit_hubble()` (`:309`) mette nel rapporto (`includes/hubble.php:418`, chiave `audit`) solo `quando` e, per voce,
+  `id`, `liv` e `n`: niente indirizzi né testi. La console (`addon/hubble/includes/api.php`) lo pulisce con `hc_audit_pulisci()` (solo
+  id di `HC_AUDIT_VOCI`, livelli conosciuti, numeri fra 0 e 100000, al massimo 12 voci, niente doppioni) e `hc_problemi()`
+  (`console.php`) aggiunge i ko e gli att alla categoria "Motori di ricerca", con titoli e "Cosa fare" scritti nella console. Il
+  certificato si salta (la console lo controlla già da sola). Un sito prima della 2.66.0 manda `audit` null. Protocollo:
+  `docs-sviluppo/hubble-protocollo.md`.
+
+### 67.3 Bing Webmaster Tools (proposta 22)
+
+- Chiave API (16-64 lettere e cifre) salvata cifrata nell'impostazione `seo_bing_chiave` con `consegna_cifra()` (`seo-bing.php:24`), mai
+  mostrata. Le chiamate (`seo_bing_chiama()` `:40`) vanno solo a `ssl.bing.com`
+  (`https://ssl.bing.com/webmaster/api.svc/json/<metodo>?apikey=...`); il nome del metodo è controllato. Gli errori di Bing diventano
+  frasi (chiave sbagliata, sito non verificato); il messaggio di Bing passa per `strip_tags` e `h()`.
+- Pulsanti in SEO e AEO > Motori di ricerca, riquadro `#bing` (`admin/seo.php`, azioni `bing_chiave`, `bing_prova`, `bing_sitemap`,
+  `bing_aggiorna`, `bing_togli`): Prova la chiave (`GetUserSites`: il sito c'è ed è verificato?), Manda la sitemap (`SubmitFeed`),
+  prestazioni (`seo_bing_prestazioni()` `:95`: `GetRankAndTrafficStats` e `GetQueryStats`, solo gli ultimi 28 giorni, numeri negativi
+  a 0, ricerche tagliate a 200 caratteri, le prime 20; cache di un'ora in `seo_bing_cache`).
+
+### 67.4 Dati per Google di prodotti, recensioni, corsi ed eventi (proposta 8)
+
+Tutto negli addon, tutto spento di partenza.
+
+- **Vetrina**: colonne `marca` VARCHAR(80) e `gtin` VARCHAR(14) di `vetrina_prodotti` (aggiunte anche alle tabelle nate prima,
+  `vetrina.php`). Il GTIN si controlla con la cifra di controllo (`vt_gtin_valido()` `vetrina.php:420`: 8, 12, 13 o 14 cifre). Nei dati
+  del prodotto (`sito.php:172`) `brand` e `gtin` quando ci sono. Con "Metti spedizione e resi nei dati per Google" (impostazione
+  `dati_google` della Vetrina, riquadro `#vt-dati-google`): `shippingDetails` (costo della spedizione, gratis oltre la soglia, Italia,
+  giorni di consegna) e `hasMerchantReturnPolicy` (giorni per rendere, chi paga la spedizione del reso; 0 giorni = resi non ammessi).
+- **Recensioni**: colonna `oggetto` VARCHAR(40) di `rec_recensioni` (`prodotto:<id>` o `corso:<id>`), scelta nell'elenco delle
+  recensioni ("Parla di"; `rec_oggetti()` `recensioni.php:305`, valore controllato contro l'elenco). Con "Metti voto medio e recensioni
+  nei dati per Google" (`dati_google`), `rec_jsonld_per()` (`:317`) dà `aggregateRating` e le ultime 5 `review` (nome breve, testo fino
+  a 500 caratteri) al prodotto o al corso legato. Mai all'attività stessa: Google non mostra le stelle che un'attività raccoglie su sé
+  stessa. Vetrina e Corsi la chiamano con `function_exists`, dopo aver caricato `recensioni.php` se l'addon è acceso.
+- **Profilo Google** (parte della 23): `rec_google_link()` (`:337`) prende il link "Scrivi una recensione su Google" della sede
+  principale (`google_recensione` di `includes/sedi.php`) quando il campo dell'addon è vuoto e `google_da_sede` è acceso; con
+  `google_in_email` il link va anche nell'email "Com'è andata?". Il collegamento all'API Business Profile (orari, chiusure, ultime
+  recensioni da Google) **non è fatto**: l'accesso va chiesto a Google.
+- **Corsi**: interruttore "Pagine dei corsi visibili ai motori di ricerca" (`corsi_motori()` `corsi.php:110`, riquadro `#co-motori`).
+  Acceso: la pagina di presentazione di un corso pubblicato esce `index` con canonical, Open Graph e il grafo con WebPage, `Course`
+  (`corsi_jsonld()` `pagine.php:166`: nome, descrizione, provider, `hasCourseInstance` online con le ore dalle lezioni, voto dalle
+  Recensioni) e briciole; i corsi pubblicati entrano nella sitemap (`modulo.php:44`). Le lezioni restano sempre `noindex` e riservate.
+- **Eventi**: colonna `inizio_prima` BIGINT di `evi_eventi`. Un evento pubblicato che cambia giorno o ora dal pannello tiene l'inizio
+  di prima (il primo, se rinviato più volte; `admin-eventi.php:57`). Con "Metti prezzo e rinvii nei dati per Google" (`dati_google`
+  delle impostazioni): `eventStatus` `EventRescheduled` con `previousStartDate` (`eventi.php:479`) e `offers` dal prezzo scritto a mano
+  (`evi_prezzo_offerta()` `:99`: "Gratis" o "ingresso libero" senza cifre = 0; altrimenti il primo numero; se non si capisce, niente
+  offerta), `SoldOut` a posti finiti.
+
+### 67.5 Gli stessi dati dappertutto (proposta 23)
+
+- `seo_nap_controlla()` (`seo-nap.php:81`) confronta la sede principale (`sedi_principale()`) con:
+  - telefono, email e indirizzo dell'organizzazione (SEO e AEO > Schema e AEO);
+  - i widget Mappa, Orari di apertura e Barra contatti (`SEO_NAP_WIDGET` `:17`) senza "Dati dalla sede", in pagine, articoli e
+    modelli, pubblicati e bozze (`seo_nap_alberi()` `:47`).
+
+  I telefoni si confrontano solo con le cifre, senza +39 (`seo_nap_tel()` `:21`); gli indirizzi con CAP e città
+  (`seo_nap_indirizzo_ok()` `:36`). Un widget scritto a mano e uguale è segnalato come "scritto a mano" (non è un errore).
+- "Usa i dati della sede dappertutto" (`seo_nap_allinea()` `:127`, azione `nap_allinea` di `admin/sedi.php`, riquadro `#sd-nap`):
+  - mette `sede = principale` nei widget senza sede;
+  - copia nell'organizzazione telefono, email e indirizzo della sede;
+  - svuota le pagine pronte.
+
+  Prima salva in `seo_nap_prima` le strutture cambiate e i tre campi dell'organizzazione. "Torna come prima" (`seo_nap_torna()`
+  `:163`) li rimette: solo le tabelle `pages`, `articles`, `modelli` e, dell'organizzazione, solo i tre campi, ripuliti come quelli
+  scritti a mano.
+
+### 67.6 Prove
+
+| Prova | Esito |
+|---|---|
+| `prove/prova-seo-266.js` (con `seo266-cli.php` e i server finti `seo266-finto.php` e `smtp-finto.py`; `FINTO=<porta>`, `SMTP_FINTO=<porta>`; sito servito con `PHP_CLI_SERVER_WORKERS=4`) | 83 su 83 sul sito di sviluppo col kit Attività |
+| attacchi, gruppo 82 (`prove/attacchi-seo-266.js`; `SEO266_FINTO=<porta>`) | 43 su 43 sul sito di sviluppo |
+
+La batteria sullo zip (radice, cartella, sito 2.65.0 aggiornato, aggiornamento con le foto, pacchetto unico, Hubble, attacchi interi) è
+nel resoconto della consegna.
+
+**Non provato**:
+- Search Console e Bing veri (provati con i server finti);
+- l'accesso con Google (OAuth) e l'API Business Profile: non fatti;
+- il controllo del certificato verso un host vero (finto con `CMS_AUDIT_CERT_GIORNI`) e verso un indirizzo interno;
+- il rinvio di un evento cambiando la data dal pannello (provato scrivendo `inizio_prima` nel database);
+- i validatori di Google su Product con spedizione e resi, Course, Event con offerta e rinvio;
+- un hosting vero, Safari, Firefox, un lettore di schermo.
