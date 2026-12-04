@@ -241,8 +241,13 @@ function vista_articolo_testa(array $c, string $html): string {
     $cat = isset($c['categorie'][0]) ? (sito_categorie()[$c['categorie'][0]] ?? null) : null;
     $occhiello = ($c['pillar'] ? 'Pillar' : 'Articolo')
         . ($cat ? ' · <a href="/category/' . h($cat['slug']) . '/" style="text-decoration:none">' . h($cat['name']) . '</a>' : '');
+    // 2.64.0: con un profilo pubblico dell'autore (includes/autori.php) "Scritto da" e "Rivisto da" al posto del nome predefinito;
+    // con "Aggiornamento importante" (includes/seo-contenuti.php) la data "Aggiornato il". Senza, la testata è quella di sempre.
+    $chi = function_exists('autori_meta_html') ? autori_meta_html($c['riga'] ?? []) : '';
+    $agg = function_exists('seo_c_aggiornato_visibile') ? seo_c_aggiornato_visibile($c['riga'] ?? [], (string)$c['data']) : '';
     return '<div class="wrap"><header class="art-testa"><span class="occhiello">' . $occhiello . '</span><h1>' . h($c['titolo']) . '</h1>'
-        . '<div class="art-meta">' . (cms_impostazione('autore_predefinito', '') !== '' ? '<span>' . h((string)cms_impostazione('autore_predefinito')) . '</span>' : '') . '<time datetime="' . h($c['data']) . '">' . sito_data_estesa($c['data']) . '</time>'
+        . '<div class="art-meta">' . ($chi !== '' ? $chi : (cms_impostazione('autore_predefinito', '') !== '' ? '<span>' . h((string)cms_impostazione('autore_predefinito')) . '</span>' : '')) . '<time datetime="' . h($c['data']) . '">' . sito_data_estesa($c['data']) . '</time>'
+        . ($agg !== '' ? '<span class="art-aggiornato">Aggiornato il <time datetime="' . h($agg) . '">' . sito_data_estesa($agg) . '</time></span>' : '')
         . ($html !== '' ? '<span>' . (($m = sito_minuti_lettura($html)) === 1 ? '1 minuto' : $m . ' minuti') . ' di lettura</span>' : '') . '</div></header></div>';
 }
 
@@ -323,6 +328,21 @@ function vista_fine_articolo(string $corpo): array {
     if ($i !== false) return [substr($corpo, 0, $i) . $html . substr($corpo, $i), $css];
     // Fuori dall'articolo resta dentro un div.corpo: titoli e testi escono come nella colonna di lettura (e nella tela dell'editor).
     return [$corpo . '<div class="wrap ed-stretta fine-articolo-fuori"><div class="corpo">' . $html . '</div></div>', $css];
+}
+
+/**
+ * 2.64.0: il riquadro dell'autore (includes/autori.php) in fondo all'articolo, con la stessa regola del riquadro "Aggiungi sempre
+ * alla fine": dentro la colonna di lettura, prima della chiusura di <article class="corpo">, altrimenti in fondo. Senza un autore
+ * con il profilo acceso il corpo resta com'è.
+ */
+function vista_autore_articolo(string $corpo, array $c): string {
+    if (!function_exists('autori_box_html')) return $corpo;
+    $box = autori_box_html($c['riga'] ?? []);
+    if ($box === '') return $corpo;
+    $a = strpos($corpo, '<article class="corpo"');
+    $i = $a !== false ? vista_chiusura_article($corpo, $a) : false;
+    if ($i !== false) return substr($corpo, 0, $i) . $box . substr($corpo, $i);
+    return $corpo . '<div class="wrap ed-stretta">' . $box . '</div>';
 }
 
 /** La posizione del </article> che chiude l'<article> che comincia in $da, contando quelli annidati; false se manca. */

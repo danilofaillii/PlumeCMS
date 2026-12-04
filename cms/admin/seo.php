@@ -173,6 +173,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 seo_salva('aeo', ['parole_primo_paragrafo' => max(20, (int)($ae['parole_primo_paragrafo'] ?? 60)), 'tldr_min' => max(10, (int)($ae['tldr_min'] ?? 40)), 'tldr_max' => max(20, (int)($ae['tldr_max'] ?? 60))]);
                 flash('success', 'Dati strutturati e AEO salvati.');
                 break;
+            // ---- 2.64.0: il controllo del testo (moderno, oppure le regole delle 1000 parole e dell'1,8%)
+            case 'salva_controllo':
+                $classiche = !empty($_POST['aeo']['regole_classiche']) ? 1 : 0;
+                seo_salva('aeo', ['regole_classiche' => $classiche]);
+                flash('success', $classiche ? 'Controllo del testo salvato: valgono di nuovo le regole delle 1000 parole e dell\'1,8%.' : 'Controllo del testo salvato: leggibilità, parola chiave nel titolo e nell\'apertura, lunghezza rispetto al tuo sito.');
+                header('Location: seo.php?scheda=schema#controllo-testo');
+                exit;
             // ---- 2.61.0: i motori riescono a leggere il sito? (solo il sito stesso, includes/seo-motori.php)
             case 'motori_controlla':
                 require_once dirname(__DIR__) . '/includes/seo-motori.php';
@@ -610,6 +617,17 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
 </div>
 
 <?php elseif ($scheda === 'schema'): $o = $cfg['org']; $p = $cfg['persona']; $s = $cfg['schema']; $ae = $cfg['aeo']; ?>
+<?php // 2.64.0: il controllo del testo (decisione di Danilo del 3 dicembre): moderno di partenza; l'interruttore rimette quello di prima. ?>
+<form method="post" id="controllo-testo" style="margin-bottom:1rem"><?= csrf_field() ?><input type="hidden" name="azione" value="salva_controllo">
+  <div class="seo-card">
+    <h3>Controllo del testo</h3>
+    <p class="seo-nota">Il controllo SEO di ogni pagina e di ogni articolo guarda la <b>leggibilità</b> (indice Gulpease, la misura per l'italiano), la <b>parola chiave nel titolo e nell'apertura</b> e la <b>lunghezza confrontata con le altre pagine del tuo sito</b>. Non chiede un numero fisso di parole e non chiede di ripetere la parola chiave un certo numero di volte.</p>
+    <div class="seo-interruttori">
+      <label><input type="checkbox" name="aeo[regole_classiche]" value="1" <?= $chk($ae['regole_classiche'] ?? 0) ?>><span>Usa le regole delle 1000 parole e dell'1,8%<small>Rimette il controllo di prima: almeno 1000 parole (3500 per un pillar), parola chiave all'1,8% del testo, niente trattini lunghi, almeno un link a una fonte. Spento di partenza.</small></span></label>
+    </div>
+    <div style="margin-top:.8rem"><button class="btn btn-primary" type="submit">Salva il controllo del testo</button></div>
+  </div>
+</form>
 <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="salva_schema">
 <div class="seo-griglia">
   <div class="seo-card">

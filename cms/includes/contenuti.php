@@ -357,6 +357,8 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
         $v['tags'] = implode(', ', $nomi);
     }
 
+    // 2.64.0: la data di modifica vera (includes/seo-contenuti.php): l'impronta della sostanza com'era prima, se non c'è ancora.
+    if ($prima && function_exists('seo_c_prima_del_salvataggio')) seo_c_prima_del_salvataggio($tipo, $id);
     if ($prima) {
         contenuti_revisione($tipo, $id, $prima, $autore, 'prima della modifica');
         $set = implode(', ', array_map(fn($k) => "`$k` = :$k", array_keys($v)));
@@ -369,6 +371,7 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
             contenuti_redirect(contenuti_percorso($tipo, $prima), contenuti_percorso($tipo, $v + $prima));
         }
         contenuti_versione_modelli($tipo, $id, $prima, $v); // versioni: header o footer cambiati, nota automatica
+        contenuti_dopo_salva_c($tipo, $id, $d); // 2.64.0
         contenuti_avvisa_motori($tipo, $id); // seo: IndexNow e Google sanno che la pagina è cambiata
         return $id;
     }
@@ -378,8 +381,35 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
     foreach ($v as $k => $x) $p[":$k"] = $x;
     db()->prepare('INSERT INTO ' . tbl($t['tabella']) . " ($cols) VALUES ($segna)")->execute($p);
     $id = (int)db()->lastInsertId();
+    contenuti_dopo_salva_c($tipo, $id, $d); // 2.64.0
     contenuti_avvisa_motori($tipo, $id); // seo
     return $id;
+}
+
+/**
+ * 2.64.0 (versione C del controllo SEO): dopo un salvataggio dalla scheda, l'intenzione di ricerca, autore e revisore
+ * (includes/autori.php), la spunta "Aggiornamento importante" e il controllo della sostanza (la data di modifica vera). Ogni
+ * campo solo se il modulo lo manda: il salvataggio rapido non li tocca. Mai un errore da qui.
+ */
+function contenuti_dopo_salva_c(string $tipo, int $id, array $d): void {
+    if (!in_array($tipo, ['articoli', 'pagine'], true) || !function_exists('seo_c_installa')) return;
+    try {
+        seo_c_installa();
+        if (!seo_c_pronto()) return;
+        $tab = seo_c_tab($tipo);
+        if (array_key_exists('intenzione', $d)) {
+            $int = is_string($d['intenzione']) && isset(SEO_C_INTENZIONI[$d['intenzione']]) ? $d['intenzione'] : '';
+            db()->prepare('UPDATE ' . tbl($tab) . ' SET intenzione = ?, updated_at = updated_at WHERE id = ?')->execute([$int, $id]);
+        }
+        if ($tipo === 'articoli' && array_key_exists('autore_id', $d) && is_file(__DIR__ . '/autori.php')) {
+            require_once __DIR__ . '/autori.php';
+            autori_articolo_salva($id, $d['autore_id'], $d['revisore_id'] ?? 0);
+        }
+        seo_c_dopo_il_salvataggio($tipo, $id);
+        if (!empty($d['aggiornamento_importante'])) seo_c_aggiornamento_importante($tipo, $id);
+    } catch (Throwable $e) {
+        error_log('contenuti_dopo_salva_c: ' . $e->getMessage());
+    }
 }
 
 /** seo: dopo un salvataggio, il pannello SEO e AEO (includes/seo.php) mette l'indirizzo in coda per IndexNow. Mai un errore da qui. */

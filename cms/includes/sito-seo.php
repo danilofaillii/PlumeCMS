@@ -191,6 +191,11 @@ function sito_jsonld_articolo(array &$c): array {
             'wordCount' => count(preg_split('/\s+/u', trim(strip_tags($html)), -1, PREG_SPLIT_NO_EMPTY)),
         ], fn($x) => $x !== null),
     ];
+    // 2.64.0: l'autore vero (includes/autori.php): la sua Person al posto della persona generica, reviewedBy per chi ha rivisto.
+    if (function_exists('autori_di')) {
+        if ($aut = autori_di((int)($c['riga']['autore_id'] ?? 0))) { $p = autori_jsonld($aut); $nodi[1]['author'] = ['@id' => $p['@id']]; $nodi[] = $p; }
+        if ($rev = autori_di((int)($c['riga']['revisore_id'] ?? 0))) { $p = autori_jsonld($rev); $nodi[0]['reviewedBy'] = ['@id' => $p['@id']]; if (!$aut || $aut['utente_id'] !== $rev['utente_id']) $nodi[] = $p; }
+    }
     if ($c['faq']) $nodi[] = sito_jsonld_faq($c);
     return $nodi;
 }

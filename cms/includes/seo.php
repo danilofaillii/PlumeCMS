@@ -145,7 +145,8 @@ function seo_predefiniti(): array {
         'llms' => ['personale' => '', 'full' => 1],
         'sitemap' => ['pagine' => 1, 'categorie' => 1, 'immagini' => 0, 'divisa' => 0],
         'schema' => ['article' => 1, 'faq' => 1, 'breadcrumb' => 1, 'website' => 1, 'searchaction' => 0, 'speakable' => 0, 'organization' => 1, 'person' => 1],
-        'aeo' => ['parole_primo_paragrafo' => 60, 'tldr_min' => 40, 'tldr_max' => 60],
+        // 2.64.0: regole_classiche = l'interruttore "Usa le regole delle 1000 parole e dell'1,8%" (spento: il controllo moderno).
+        'aeo' => ['parole_primo_paragrafo' => 60, 'tldr_min' => 40, 'tldr_max' => 60, 'regole_classiche' => 0],
         // Organizzazione e persona: valori generici dal nome del sito; il modulo del sito li completa (filtro seo_predefiniti).
         'org' => [
             'tipo' => 'Organization', 'nome' => (string)cms_impostazione('sito_nome', CMS_NOME), 'nome_sito' => (string)cms_impostazione('sito_titolo', cms_impostazione('sito_nome', CMS_NOME)),
@@ -906,6 +907,8 @@ function seo_llms_full(): string {
  */
 function seo_sitemap_voci(): array {
     $s = seo_cfg()['sitemap'];
+    // 2.64.0: prima di dare le date, la sostanza delle righe cambiate da altre strade (includes/seo-contenuti.php).
+    if (function_exists('seo_c_sostanza_controlla')) { seo_c_sostanza_controlla('articles'); seo_c_sostanza_controlla('pages'); }
     // 2.1: sito_contenuti_elenco() (i contenuti "solo per i membri" dell'Area riservata non entrano, né in IndexNow).
     $attivi = array_values(array_filter(sito_contenuti_elenco('sitemap'), fn($c) => !$c['rediretto']));
     $articoli = array_values(array_filter($attivi, fn($c) => $c['tipo'] === 'post'));
@@ -924,6 +927,12 @@ function seo_sitemap_voci(): array {
         foreach (sito_categorie() as $c) {
             if (seo_robots_tipo('categorie', $c['robots']) !== 'index' || isset($redirectDa["/category/{$c['slug']}/"])) continue;
             foreach ($articoli as $a) if (in_array($c['slug'], $a['categorie'], true)) { $voci[] = ['loc' => SITO_URL . "/category/{$c['slug']}/", 'lastmod' => $a['modificato'], 'tipo' => 'categorie', 'immagine' => '']; break; }
+        }
+    }
+    // 2.64.0: le pagine degli autori con il profilo acceso e almeno un articolo (includes/autori.php); lastmod dell'ultimo articolo.
+    if (function_exists('autori_tutti') && seo_robots_tipo('autore', 'index') === 'index') {
+        foreach (autori_tutti(true) as $uid => $au) {
+            foreach ($articoli as $a) if ((int)($a['riga']['autore_id'] ?? 0) === (int)$uid) { $voci[] = ['loc' => SITO_URL . autori_url($au), 'lastmod' => $a['modificato'], 'tipo' => 'pagine', 'immagine' => '']; break; }
         }
     }
     // 2.0.0: gli indirizzi dei moduli e degli addon (per esempio le schede dei prodotti della Vetrina), nello stesso formato.
@@ -1242,6 +1251,17 @@ function seo_contiene(string $dove, string $cosa): bool {
  * Ritorna punteggio 0-100, colore, voci [chiave, stato ok|attenzione|no, testo, peso], numeri.
  */
 function seo_analisi(array $c): array {
+    // 2.64.0: di partenza il controllo moderno (includes/seo-contenuti.php: Gulpease, parola chiave nel titolo e nell'apertura,
+    // lunghezza rispetto al sito). Con l'interruttore "Usa le regole delle 1000 parole e dell'1,8%" (SEO e AEO > Schema e AEO) o
+    // senza il file nuovo (opcache subito dopo l'aggiornamento), il controllo di sempre, identico alla 2.63.0.
+    if (!is_file(__DIR__ . '/seo-contenuti.php')) return seo_analisi_classica($c);
+    require_once __DIR__ . '/seo-contenuti.php';
+    if (!function_exists('seo_analisi_moderna') || !function_exists('seo_regole_classiche') || seo_regole_classiche()) return seo_analisi_classica($c);
+    return seo_analisi_moderna($c);
+}
+
+/** Il controllo della 2.63.0, com'era (densità 1,8%, almeno 1000 parole, pillar 3500, trattini, fonti): l'interruttore lo rimette. */
+function seo_analisi_classica(array $c): array {
     $cfg = seo_cfg()['aeo'];
     $titolo = trim((string)($c['title'] ?? ''));
     $seoTitolo = trim((string)($c['seo_title'] ?? '')) ?: $titolo;

@@ -87,7 +87,9 @@ function sito_schema_aggiorna(): array {
     $tabelle = sito_schema_tabelle() + contenuti_schema_tabelle();
     // Il sito pubblico chiama questa funzione a ogni pagina: se lo schema è già quello giusto, nessuna query.
     // Il nome del database fa parte dell'impronta: su un server nuovo il controllo riparte anche se le impostazioni arrivano copiate.
-    $impronta = md5(serialize([$colonne, $tabelle, DB_NAME]));
+    // 2.64.0: le colonne della versione C del controllo SEO (includes/seo-contenuti.php, seo_c_installa) fanno parte dell'impronta.
+    if (!function_exists('seo_c_colonne') && is_file(__DIR__ . '/seo-contenuti.php')) require_once __DIR__ . '/seo-contenuti.php';
+    $impronta = md5(serialize([$colonne, $tabelle, DB_NAME, function_exists('seo_c_colonne') ? seo_c_colonne() : []]));
     if (get_setting('sito_schema_impronta', '') === $impronta) return $fatto = [];
     foreach ($tabelle as $nome => $sql) {
         $esiste = db()->query('SHOW TABLES LIKE ' . db()->quote(DB_PREFIX . $nome))->fetchColumn();
@@ -101,6 +103,7 @@ function sito_schema_aggiorna(): array {
             }
         }
     }
+    if (function_exists('seo_c_installa')) seo_c_installa(true); // 2.64.0
     sito_viste();
     save_setting('sito_schema_impronta', $impronta);
     return $fatto = $log;

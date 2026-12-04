@@ -87,6 +87,14 @@ function cron_giornaliero(string $da = 'cron'): string {
         $righe[] = 'ERRORE IndexNow: ' . $e->getMessage();
     }
 
+    // 3b. 2.64.0: la data di modifica vera (includes/seo-contenuti.php): la sostanza dei contenuti cambiati da qualunque strada.
+    try {
+        if (!function_exists('seo_c_sostanza_controlla') && is_file(__DIR__ . '/seo-contenuti.php')) require_once __DIR__ . '/seo-contenuti.php';
+        if (function_exists('seo_c_sostanza_controlla')) $righe[] = 'Data di modifica vera: controllati ' . (seo_c_sostanza_controlla('articles', 0, 2000) + seo_c_sostanza_controlla('pages', 0, 2000)) . ' contenuti cambiati';
+    } catch (Throwable $e) {
+        $righe[] = 'ERRORE data di modifica: ' . $e->getMessage();
+    }
+
     // 4. UX 2026-11 (punto 2 deciso da Danilo): le bozze vuote lasciate da "Aggiungi articolo" o "Aggiungi pagina" aperti e
     // chiusi senza scrivere niente vanno nel cestino dopo un giorno (dal cestino si ripristinano). Mai una bozza con dentro qualcosa.
     try {
