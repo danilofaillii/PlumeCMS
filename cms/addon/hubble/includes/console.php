@@ -316,6 +316,8 @@ function hc_colonne(): array {
             // 2.62.0 (includes/organizza.php): il fuso del tecnico e la finestra di manutenzione per i siti nuovi.
             'fuso' => "VARCHAR(40) NOT NULL DEFAULT '" . 'Europe/Rome' . "'",
             'finestra_nuovi' => "VARCHAR(255) NOT NULL DEFAULT ''",
+            // 2.67.0 (includes/tema.php): il tema della console scelto dal tecnico ('' = quello di partenza).
+            'tema' => "VARCHAR(40) NOT NULL DEFAULT ''",
         ],
         'hc_richieste' => [
             'rinnovo' => 'TINYINT NOT NULL DEFAULT 0',

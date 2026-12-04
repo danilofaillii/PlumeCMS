@@ -20,7 +20,9 @@
  *   /hubble/aggiungi/              POST: un codice di collegamento nuovo; /hubble/codice-annulla/ POST
  *   /hubble/sito/<sito_id>/        dettaglio con i quattro fronti, online e certificato; POST: aggiorna, rapporto, invita, togli, scollega
  *   /hubble/invito/?t=             l'invito di un cliente (sola lettura su un sito)
- *   /hubble/account/               password, cancella l'account
+ *   /hubble/account/               password, cancella l'account; (2.67.0) il riquadro "Il tuo tema"
+ *   /hubble/tema/                  (2.67.0) il tema del tecnico: carte con l'anteprima dei temi di plumeCMS e "Quello di partenza";
+ *                                  ?prova=<tema> lo mostra senza salvarlo (includes/tema.php)
  *   /hubble/azzera-2fa/?t=         (2.44.0) conferma dell'azzeramento del secondo fattore chiesto dall'amministratore del pannello
  *   /hubble/marchio/               (2.44.0) "Il tuo marchio" del tecnico: nome dello studio, email di risposta, logo
  *   /hubble/logo/<id>/             (2.44.0) il logo del tecnico: a lui, ai suoi clienti o con la firma k (email)
@@ -35,6 +37,7 @@ require_once __DIR__ . '/testi.php';
 require_once __DIR__ . '/mensile.php';
 require_once __DIR__ . '/riepilogo.php'; // 2.53.0: il Riepilogo e la sezione Siti
 require_once __DIR__ . '/organizza-pagine.php'; // 2.62.0: note, promemoria, etichette, finestra di manutenzione
+require_once __DIR__ . '/tema.php'; // 2.67.0: il tema del tecnico (/hubble/tema/)
 
 const HC_MESSAGGI = [
     'uscito' => 'Sei uscito. A presto.',
@@ -67,7 +70,9 @@ function hc_testa(): string {
     $dir = dirname(__DIR__) . '/assets/';
     $u = cms_modulo_url('hubble') . '/assets/';
     return '<link rel="stylesheet" href="' . h($u . 'hubble.css?v=' . (int)@filemtime($dir . 'hubble.css')) . '">'
-        . '<script src="' . h($u . 'hubble.js?v=' . (int)@filemtime($dir . 'hubble.js')) . '" defer></script>';
+        . '<script src="' . h($u . 'hubble.js?v=' . (int)@filemtime($dir . 'hubble.js')) . '" defer></script>'
+        // 2.67.0: il tema scelto dal tecnico (includes/tema.php), dopo lo stile del sito; niente per quello di partenza.
+        . hc_tema_testa();
 }
 
 /** Il riquadro: barra della console (se si è entrati), occhiello, titolo, messaggi, contenuto. */
@@ -216,6 +221,7 @@ function hc_pagina(string $percorso, array $q): void {
         case $percorso === '/hubble/azzera-2fa/': hc_pagina_azzera($q, $post);
         case $percorso === '/hubble/marchio/': hc_pagina_marchio($q, $post);
         case $percorso === '/hubble/etichette/': hc_pagina_etichette($q, $post); // 2.62.0
+        case $percorso === '/hubble/tema/': hc_pagina_tema($q, $post); // 2.67.0
         case (bool)preg_match('~^/hubble/logo/([1-9][0-9]{0,9})/$~', $percorso, $m): hc_logo_servi((int)$m[1], $q);
         case $percorso === '/hubble/invito/': hc_pagina_invito($q, $post);
         case $percorso === '/hubble/account/': hc_pagina_account($q, $post);
@@ -1065,7 +1071,7 @@ function hc_pagina_account(array $q, bool $post): never {
     $tecnico = $a['ruolo'] === 'tecnico';
     $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
         . hc_numeri([['Nome', (string)$a['nome']], ['Email', (string)$a['email']], ['Tipo di account', $tecnico ? 'tecnico (' . hc_conta_siti((int)$a['id']) . ' siti su ' . hc_limite($a) . (hc_limite($a) <= HC_SITI_GRATIS ? ' gratuiti' : ' consentiti' . (($sc = hc_scadenza_stato($a)) ? ', fino al ' . hc_data_it($sc['data']) : '')) . ')' : 'cliente, sola lettura'], ['Secondo fattore', 'attivo', 'ok']])
-        . ($tecnico ? hc_sezione_fuso(hc_account((int)$a['id']) ?? $a) : '')
+        . ($tecnico ? hc_sezione_fuso(hc_account((int)$a['id']) ?? $a) . hc_sezione_tema(hc_account((int)$a['id']) ?? $a) : '')
         . '<section class="modulo hc-modulo"><h2>La password</h2><form method="post" action="/hubble/account/" id="hc-form-password">' . $c . '<input type="hidden" name="azione" value="password"><div class="modulo-campi hc-campi">'
         . hc_campo('attuale', 'Password attuale', 'password', '', 'current-password', 'required maxlength="200"')
         . hc_campo('password', 'Password nuova', 'password', '', 'new-password', 'required minlength="12" maxlength="200"', 'Almeno 12 caratteri, non fra le più comuni.')
@@ -1233,6 +1239,7 @@ function hcp_titolo(string $id, string $occhiello, string $titolo, string $sotto
  */
 function hc_pagina_presentazione(array $q): never {
     $a = hc_corrente();
+    $GLOBALS['hc_senza_tema'] = true; // 2.67.0: la presentazione resta com'è, anche per chi ha scelto un tema
     $g = HC_SITI_GRATIS;
     $pulsanti = $a
         ? '<p class="hc-azioni hc-cta"><a class="btn btn-viola" href="/hubble/">Vai ai tuoi siti</a></p>'
