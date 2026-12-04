@@ -3727,6 +3727,45 @@ ogni dieci minuti.
 Se un motore vede una pagina di attesa ("One moment, please") o un divieto, di solito è il firewall dell'hosting: in fondo
 al riquadro c'è il consiglio da girare a chi gestisce il server.
 
+### La velocità del sito
+
+Un sito veloce piace a chi lo visita e a Google. Dalla versione 2.63.0 plumeCMS fa da solo tre cose, accese di partenza, e ti
+dice quanto è veloce ogni pagina.
+
+**Impostazioni > Velocità** ha tre riquadri:
+
+![Impostazioni > Velocità](immagini/manuale-uso/23-velocita.jpg)
+
+1. **Pagine pronte**: la prima visita a una pagina la costruisce e la mette da parte; le visite dopo ricevono la pagina già
+   pronta, in pochi millesimi di secondo. Vale solo per chi visita il sito senza essere entrato: tu, chi è nell'Area riservata,
+   chi ha qualcosa nel carrello vedete sempre la pagina costruita al momento. Ogni volta che salvi qualcosa nel pannello le
+   pagine pronte si svuotano da sole, quindi chi visita il sito vede subito le modifiche. **Una pagina pronta vale al massimo**
+   dice quanto dura una pagina (di partenza sei ore; in ogni caso si rifà a mezzanotte e quando esce un articolo programmato).
+   **Svuota adesso le pagine pronte** serve solo se qualcuno ha cambiato un file a mano sul server.
+2. **Fogli leggeri**: ogni pagina carica solo lo stile che usa (il foglio dell'apertura scelta, le sole regole dei widget che ci
+   sono). L'aspetto non cambia; spegnilo solo se un tema fatto a mano mostra qualcosa di diverso.
+3. **Caratteri dal sito**: se in Editor > Stile del sito hai scelto un carattere di Google, premi **Scarica i caratteri e servili
+   dal sito**: i file arrivano sul tuo sito e le pagine non chiedono più niente a Google (più veloce e niente dati ai server di
+   Google). Se poi cambi carattere nello Stile, il sito torna a prenderlo da Google finché non premi di nuovo il pulsante.
+   **Torna ai caratteri di Google** toglie i file.
+
+**SEO e AEO > Velocità** misura le pagine:
+
+![SEO e AEO > Velocità](immagini/manuale-uso/23-seo-velocita.jpg)
+
+1. Premi **Controlla adesso** (fino a 40 secondi). Il pannello apre le 20 pagine più visitate (senza le Statistiche: la home, le
+   pagine e gli ultimi articoli), due volte ciascuna.
+2. In alto leggi quante pagine sono a posto, da migliorare o lente, e la **risposta media dalla seconda visita**: con le pagine
+   pronte accese sta sotto i 200 millesimi di secondo.
+3. Nella tabella, per ogni pagina: il tempo di risposta, il peso, i fogli di stile che bloccano il disegno e le foto senza
+   misure. Sotto il nome della pagina c'è cosa fare, in parole.
+4. Facoltativo: i **dati veri degli utenti** di Google (LCP, INP, CLS). Serve una chiave gratuita di PageSpeed Insights: apri
+   **Come avere la chiave**, segui i cinque passi, incolla la chiave e premi **Salva la chiave**, poi **Chiedi a Google i dati
+   della home**. Ogni numero ha accanto "buono", "da migliorare" o "lento". Un sito nuovo o poco visitato non ha ancora i dati
+   veri: allora compare solo il punteggio del laboratorio.
+
+Si possono fare sei controlli ogni dieci minuti. La chiave resta sul sito, cifrata, e non si vede più dopo averla salvata.
+
 **Checklist**
 
 - [ ] Ogni pagina importante ha titolo e descrizione per Google (la Tabella SEO è tutta verde).
@@ -3735,6 +3774,8 @@ al riquadro c'è il consiglio da girare a chi gestisce il server.
 - [ ] L'immagine social predefinita c'è, 1200 x 630, in JPG o PNG.
 - [ ] Le sedi dell'attività sono scritte in SEO e AEO > Sedi (anche una sola).
 - [ ] Per ogni servizio che faccio in più comuni ci sono le pagine per zona, scritte a mano e pubblicate.
+- [ ] In SEO e AEO > Velocità la risposta media dalla seconda visita è sotto i 200 ms e nessuna pagina è "Lenta".
+- [ ] Se lo Stile usa un carattere di Google, l'ho scaricato sul sito (Impostazioni > Velocità).
 
 ---
 

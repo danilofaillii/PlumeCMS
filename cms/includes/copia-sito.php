@@ -988,6 +988,8 @@ function copia_ripristina(string $file, bool $tieni = false): array {
     $log[] = $firmata ? 'Firmata da questo sito: entrano anche i temi e i moduli con PHP.' : 'Non firmata da questo sito (viene da un altro sito, o è stata modificata): i file eseguibili (.php e simili) si saltano.';
     $chiude = function () use (&$log, &$ok, &$prima, &$scarto, &$fase, $zipPath, $firmata): array {
         $registro = copia_registro_scrivi(basename($zipPath), $ok, $log); // sempre, prima di tutto il resto
+        // 2.63.0: dopo un ripristino (riuscito o no) le pagine pronte si rifanno.
+        if (!function_exists('pp_svuota') && is_file(__DIR__ . '/pagine-pronte.php')) require_once __DIR__ . '/pagine-pronte.php'; if (function_exists('pp_svuota')) pp_svuota('ripristino della copia');
         $esito = $ok ? 'sito ripristinato dalla copia ' : match ($fase) { 'prima' => 'ripristino NON fatto (sito come prima) dalla copia ', 'database' => 'ripristino con errori nei file dalla copia ', default => 'ripristino fatto, con errori nelle operazioni finali, dalla copia ' };
         try { if (function_exists('sicurezza_log')) sicurezza_log('copia', (string)($_SESSION['admin_username'] ?? ''), (int)($_SESSION['admin_user_id'] ?? 0), $esito . basename($zipPath) . ($firmata ? ' (firmata)' : ' (non firmata)')); }
         catch (Throwable $e) { error_log('copia: registro della sicurezza non scritto: ' . $e->getMessage()); }

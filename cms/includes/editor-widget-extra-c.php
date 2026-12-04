@@ -161,6 +161,8 @@ ewx_registra('conto_alla_rovescia', 'Conto alla rovescia', 'cronometro', 'Numeri
     $ts = $s !== '' ? strtotime(str_replace('T', ' ', $s)) : false;
     if ($ts === false) return ewx_vuoto('Scrivi la data di scadenza (AAAA-MM-GG HH:MM)');
     $resto = max(0, $ts - time());
+    // 2.63.0: alla scadenza la pagina cambia (messaggio, numeri a zero): la pagina pronta vale fin lì; i numeri li aggiorna il browser.
+    if ($resto > 0 && function_exists('pp_scade')) pp_scade($ts);
     $g = intdiv($resto, 86400); $o = intdiv($resto % 86400, 3600); $m = intdiv($resto % 3600, 60); $sec = $resto % 60;
     $unita = [['g', $v['mostra_giorni'], $g, $v['etichetta_giorni']], ['o', $v['mostra_ore'], $o, $v['etichetta_ore']], ['m', $v['mostra_minuti'], $m, $v['etichetta_minuti']], ['s', $v['mostra_secondi'], $sec, $v['etichetta_secondi']]];
     $out = '<div class="ew-conto" data-ew-conto data-fine="' . date('c', $ts) . '" data-azione="' . h($v['alla_scadenza']) . '"' . ($v['alla_scadenza'] === 'vai' ? ' data-vai="' . h(editor_link_sicuro($v['vai_a'])) . '"' : '') . ' role="timer" aria-live="off">';
@@ -512,7 +514,7 @@ ewx_registra('griglia_contenuti', 'Griglia di articoli', 'giornale', 'Dal sito',
     switch ($v['ordine']) {
         case 'vecchi': usort($tutti, fn($a, $b) => strcmp($a['data'], $b['data'])); break;
         case 'titolo': usort($tutti, fn($a, $b) => strcoll(mb_strtolower($a['titolo']), mb_strtolower($b['titolo']))); break;
-        case 'casuale': shuffle($tutti); break;
+        case 'casuale': shuffle($tutti); if (function_exists('pp_scade')) pp_scade(time() + 3600); break; // 2.63.0: a caso, ma non a ogni visita: un'ora
         default: usort($tutti, fn($a, $b) => strcmp($b['data'], $a['data']));
     }
     $lista = array_slice($tutti, max(0, (int)$v['salta']), max(1, min(60, (int)$v['quanti'])));

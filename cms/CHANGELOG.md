@@ -2,6 +2,30 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.63.0 (4 dicembre 2026) - Pagine pronte, fogli leggeri, caratteri dal sito, la velocità di ogni pagina
+
+Dal controllo SEO del sito (versione B: "sotto i 200 ms").
+
+- **Pagine pronte** (Impostazioni > Velocità, accese di partenza): la prima visita a una pagina la costruisce e la mette da parte,
+  le visite dopo la ricevono già pronta, prima ancora di aprire il database (sul sito di prova da circa 65 ms a 2-3 ms). Solo per
+  chi visita senza essere entrato e senza cookie del sito: mai con il pannello aperto, l'Area riservata, il carrello, un'anteprima,
+  una POST, parametri nell'indirizzo (quelli di tracciamento come utm_source valgono), un 404, un form con il controllo nella
+  pagina, i widget di prenotazione, iscrizione, Vetrina e accesso dei membri, un Host o uno schema diversi da quelli del sito. Si
+  svuotano da sole a ogni salvataggio del pannello, quando cambia la versione, dopo un aggiornamento automatico, un ripristino o un
+  addon acceso o spento; si rifanno a mezzanotte, all'uscita di un articolo programmato e quando cambia un orario di apertura
+  scritto nella pagina. ETag, Last-Modified e 304 veri; il nonce della sicurezza cambia a ogni visita anche per le pagine pronte.
+  Età massima a scelta (15 minuti, un'ora, sei ore, un giorno), **Svuota adesso** e l'interruttore.
+- **Fogli leggeri**: ogni pagina carica solo il foglio dell'apertura che usa (non gli altri tre) e, dei widget, solo le regole dei
+  widget che ci sono, scritte dentro la pagina (la home del kit: 6 KB invece di 62). L'aspetto non cambia: provato al pixel su 151
+  pagine, una per widget e una per disposizione dell'Apertura, al computer e al telefono. Spegnibile.
+- **Caratteri dal sito**: con un carattere di Google nello Stile, **Scarica i caratteri e servili dal sito** li mette sul sito
+  (solo latino ed esteso) e le pagine non chiedono più niente a Google. Cambiando carattere si torna a Google finché non si scarica
+  di nuovo; **Torna ai caratteri di Google**.
+- **SEO e AEO > Velocità**: le 20 pagine più visitate misurate dal server (risposta alla prima e alla seconda visita, peso, fogli che
+  bloccano, foto senza misure o troppo grandi, file chiesti ad altri server) con cosa fare in parole; facoltativi i dati veri degli
+  utenti di Chrome (LCP, INP, CLS) e il punteggio di PageSpeed Insights con la chiave gratuita di chi usa il sito, salvata cifrata.
+- Manuale tecnico (capitolo 64), manuale d'uso (capitolo 23, "La velocità del sito"). Prove nuove `prove/prova-seo-263.js` con
+  `prove/seo263-cli.php`, `prove/caratteri-finto.php` e `prove/pagespeed-finto.php`; gruppo 79 degli attacchi (`prove/attacchi-seo-263.js`).
 ## 2.62.0 (4 dicembre 2026) - Hubble: note, promemoria, etichette e finestra di manutenzione
 
 Richiesta di Danilo ("Fai tutto" sulle proposte di Hubble): la parte di organizzazione della console, per chi segue molti siti.

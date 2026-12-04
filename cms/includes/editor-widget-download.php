@@ -81,6 +81,7 @@ editor_registra_widget('download', ['etichetta' => 'Download', 'icona' => '&#110
         if ($v['mostra_tipo']) $meta[] = h($x['tipo']) . ' &middot; ' . h(scaricabili_peso($x['peso']));
         if ($v['mostra_versione'] && $x['versione'] !== '') $meta[] = 'versione ' . h($x['versione']);
         if ($v['mostra_data']) $meta[] = h(date('d/m/Y', $x['data']));
+        if ($v['mostra_conteggio'] && function_exists('pp_scade')) pp_scade(time() + 600); // 2.63.0: il conteggio nella pagina pronta si rifà ogni dieci minuti
         if ($v['mostra_conteggio']) $meta[] = h(str_replace('{n}', number_format($x['conteggio'], 0, ',', '.'), (string)$v['testo_conteggio']));
         $html .= '<div class="ed-dl-voce">'
             . ($v['mostra_icona'] ? '<span class="ed-dl-icona" aria-hidden="true">' . editor_icona($x['icona']) . '<b>' . h($x['ext']) . '</b></span>' : '')

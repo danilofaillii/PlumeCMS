@@ -20,6 +20,8 @@ require_once dirname(__DIR__) . '/includes/moduli.php';
 require_once dirname(__DIR__) . '/includes/newsletter.php';
 // 2.38.0: i dati delle immagini della libreria (alt, didascalie, ImageObject nel JSON-LD); senza dati nessuna query.
 if (is_file(dirname(__DIR__) . '/includes/media-dati.php')) require_once dirname(__DIR__) . '/includes/media-dati.php';
+// 2.63.0: i fogli leggeri (includes/sito-css.php, Impostazioni > Velocità): solo il CSS che la pagina usa.
+if (is_file(dirname(__DIR__) . '/includes/sito-css.php')) require_once dirname(__DIR__) . '/includes/sito-css.php';
 const NEWSLETTER_PREFERENZE_SITO = '/newsletter-preferenze/'; // 2.11.0, come NEWSLETTER_PREFERENZE di includes/newsletter-campagne.php
 const NEWSLETTER_WEB_SITO = '/newsletter-web/';
 
@@ -36,6 +38,8 @@ function sito_rispondi(int $codice, string $tipo, string $corpo, array $intestaz
     // sicurezza: sulle pagine HTML anche la Content-Security-Policy (a nonce, modalita scelta nella pagina Sicurezza del pannello).
     if ($tipo === 'text/html') sicurezza_intestazioni('sito'); else sicurezza_intestazioni_base();
     foreach ($intestazioni as $h) header($h);
+    // 2.63.0: la pagina preparata da pp_prova() (sito_html) si salva qui, con le intestazioni già impostate.
+    if ($tipo === 'text/html' && !empty($GLOBALS['pp_voce']) && function_exists('pp_scrivi')) pp_scrivi($corpo);
     // 2.0.0: evento "una pagina HTML del sito è stata servita" (codice HTTP e percorso dalla radice del sito, senza la
     // cartella). Lo ascolta l'addon Statistiche per contare le visite; chi lo ascolta non deve mandare intestazioni né
     // scrivere niente, e un suo errore non tocca la pagina.
@@ -82,6 +86,11 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     }
     // 2.61.0: la prima foto grande della pagina non aspetta (senza lazy, fetchpriority e preload nella testa).
     if (function_exists('foto_prima_nel_html')) $html = foto_prima_nel_html($html);
+    // 2.63.0: i fogli che la pagina usa davvero (includes/sito-css.php): solo l'apertura scelta, widget.css a pezzi, il necessario
+    // in linea e il resto senza bloccare. Con le impostazioni spente la pagina esce com'era.
+    if (function_exists('sito_css_dieta')) $html = sito_css_dieta($html);
+    // 2.63.0: la pagina si può salvare fra le pagine pronte? (includes/pagine-pronte.php: ETag, Last-Modified, mai con un gettone).
+    if (function_exists('pp_prova')) $vary = array_merge($vary, pp_prova($codice, $html));
     sito_rispondi($codice, 'text/html', $html, $vary);
 }
 
@@ -336,6 +345,8 @@ try {
     $mappa = sito_mappa();
     $v = $mappa[$percorso] ?? null;
     if ($v) {
+        // 2.63.0: da qui escono le pagine che si possono salvare fra le pagine pronte (home, contenuti, blog, archivi, glossario).
+        if (function_exists('pp_pagina_della_mappa') && in_array($v['genere'], ['home', 'contenuto', 'blog', 'glossario', 'archivio'], true)) pp_pagina_della_mappa();
         $meta = sito_meta($percorso, $v);
         // Per i popup: blog, glossario e archivi sono "altro"; home, articoli e pagine lo precisano sotto.
         $GLOBALS['sito_percorso'] = $percorso; $GLOBALS['sito_genere'] = 'altro';

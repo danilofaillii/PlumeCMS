@@ -4200,6 +4200,14 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'seo-motori.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-261.js'))) {
     await require('../prove/attacchi-seo-261.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   } else console.log('--  2.61.0, SEO (motori, misure delle foto, 404): saltato (serve CMS_DIR con la 2.61.0)');
+  // === 79. (2.63.0) Velocità: le pagine pronte non servono mai la pagina di un altro (amministratore dentro il pannello, Host,
+  //          X-Forwarded-Host e schema falsi, cookie della sessione o sconosciuti, parametri veri, nonce che non si ripete, segnaposto
+  //          del nonce nell'indirizzo, file non leggibili da fuori, disco che non si riempie); Impostazioni > Velocità e SEO e AEO >
+  //          Velocità senza accesso, senza gettone, dal redattore, campi in più con indirizzi interni (ascoltatore su SIC_VELOCITA,
+  //          predefinita 9795), chiave di PageSpeed con HTML. Le prove stanno in prove/attacchi-seo-263.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'pagine-pronte.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-263.js'))) {
+    await require('../prove/attacchi-seo-263.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  } else console.log('--  2.63.0, velocità (pagine pronte, fogli leggeri, controllo): saltato (serve CMS_DIR con la 2.63.0)');
 
   // === 78. (2.62.0) L'organizzazione della console Hubble: note, promemoria, etichette e finestra di manutenzione. Solo lato console (con
   //          l'addon hubble): senza gettone, gettone sbagliato, altra origine, senza accesso, cliente, altro tecnico, sito oltre il limite;

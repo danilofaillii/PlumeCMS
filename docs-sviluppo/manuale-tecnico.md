@@ -10106,3 +10106,109 @@ scadenze; `install/esempi/nginx.txt` lo stesso con `if ($arg_v)`.
 
 **Non provato**: AVIF (il PHP delle prove non ha `imageavif`: il percorso c'è ma non è stato visto), Imagick, un firewall vero
 (Imunify360, Cloudflare), Apache con `mod_headers` ed `expr`, Nginx.
+
+## 64. Velocità: pagine pronte, fogli leggeri, caratteri dal sito, il controllo della velocità (dalla 2.63.0)
+
+Versione B del controllo SEO del 3 dicembre 2026 (proposte 3, 4 e 5: "sotto i 200 ms"). Regola d'oro: con le pagine pronte spente e i
+fogli leggeri spenti il sito esce identico al byte a quello della 2.61.0; con tutto acceso esce identico al pixel (provato con
+`prove/foto-sito.js` su 141 pagine, una per widget e una per disposizione dell'Apertura, al computer e al telefono).
+
+### 64.1 Le pagine pronte (`includes/pagine-pronte.php`)
+
+- Dove: `aggiornamenti/pagine-pronte/` (`pp_dir()`, `:52`), negata dal web da `.htaccess` della radice, dall'esempio Nginx e dal router
+  delle prove, e da un `.htaccess` suo (`pp_dir_pronta()`, `:77`). `stato.json` (`pp_stato()`, `:57`): `acceso`, `eta`, `g` (la generazione,
+  16 esadecimali), `quando`, `motivo`, `versione` (del CMS), `snap` (`pp_segno_aggiornamenti()`, `:128`: cambia con i pacchetti e gli
+  snapshot), `sale` (32 esadecimali casuali). Una pagina: `g-<g>/<ab>/<sha256(sale, origine, percorso, variante)>.html`, prima riga un
+  JSON `{g, scade, creata, etag, intestazioni}`, poi l'HTML con il nonce della CSP sostituito da `PP_SEGNAPOSTO_NONCE` (`:41`).
+- Impostazione `pagine_pronte` = `{"acceso":bool,"eta":N}` (`pp_cfg()`, `:89`), di partenza accesa e sei ore; `eta` solo fra
+  `PP_ETA_SCELTE` (`:43`: 15 minuti, un'ora, sei ore, un giorno), altrimenti sei ore (`pp_cfg_salva()`, `:97`).
+- Svuotare (`pp_svuota()`, `:106`) = una generazione nuova con il sale di prima; le cartelle delle generazioni vecchie si tolgono a fine
+  richiesta, poco per volta (`pp_pulisci_vecchie()`, `:150`).
+- Servire (`pp_servi()`, `:234`), chiamata da `index.php:13` prima di `sito/index.php`, senza database: solo GET e HEAD, pagine pronte
+  accese, query vuota o solo di tracciamento (`PP_QUERY_TRACCIAMENTO`, `:44`: utm_*, fbclid, gclid...), solo cookie innocui
+  (`PP_COOKIE_INNOCUI`, `:46`: `plume_rifiuta` e i cookie di analisi; mai la sessione, mai `plume_contatto` del CRM, che fa registrare la
+  visita costruendo la pagina), stessa versione del CMS e stesso `snap`, file della generazione corrente non scaduto. Con `If-None-Match`
+  uguale all'ETag (o `If-Modified-Since` senza `If-None-Match`) 304 senza CSP e senza corpo; altrimenti 200 con le intestazioni salvate
+  (`PP_INTESTAZIONI`, `:50`), il nonce nuovo di `sicurezza_nonce()` al posto del segnaposto, `Cache-Control: no-cache`, ETag,
+  Last-Modified e `X-Pagine-Pronte: servita`. Dopo la risposta (`pp_dopo_aver_servito()`, `:301`, con `fastcgi_finish_request` o
+  `litespeed_finish_request`) l'evento `sito_pagina_servita` (Statistiche) e `giro_da_visite()`.
+- Salvare: il sito segna le pagine della mappa (`pp_pagina_della_mappa()`, `:340`, da `sito/index.php:349` per i generi home, contenuto,
+  blog, glossario, archivio; tutte le altre rotte, moduli e addon compresi, non si salvano mai). `pp_prova()` (`:351`), da `sito_html()`
+  (`sito/index.php:93`) quando l'HTML è pronto, dice se si salva: 200, GET, niente query, cookie innocui, nessuna sessione aperta, niente
+  anteprima, `pp_no()` non chiamata, generazione uguale a quella dell'inizio della richiesta, `sito_url` scritto (senza, l'origine della
+  richiesta non si può confrontare), origine della richiesta (`cms_origine()`: schema, con `X-Forwarded-Proto`, e Host) uguale a quella di
+  `sito_url`, nessun segno di `PP_SEGNI_NO` (`:48`: campi `domanda`, `gettone`, `_csrf`...; widget prenota, iscrizione agli eventi,
+  Vetrina, accesso dei membri; `data-pp-no`), nessun segnaposto del nonce già nella pagina, nessun Set-Cookie, `Cache-Control` private o
+  no-store, Location, almeno 50 MB liberi. La scadenza è la più vicina fra età massima, mezzanotte, la prossima pubblicazione programmata
+  (`pp_prossima_uscita()`, `:426`) e `pp_scade()` (`:334`) dei widget: Orari (`ewx_orari_stato`, al prossimo cambio di oggi), Conto alla
+  rovescia, Download con il conteggio (dieci minuti), Griglia di articoli a caso (un'ora). `pp_scrivi()` (`:400`) scrive il file da
+  `sito_rispondi()` (`sito/index.php:42`) con file temporaneo e rinomina, solo se la generazione non è cambiata nel frattempo.
+- Varianti (`pp_variante()`, `:215`): `w0a0`..`w1a1` dall'Accept (WebP, AVIF), come le foto di `sito_html()`: al massimo quattro file per
+  indirizzo.
+- Il pannello svuota da solo: `csrf_ok()` (`admin/includes/auth.php`) chiama `pp_pannello_cambio()` (`:482`) a ogni richiesta che passa il
+  gettone, subito e di nuovo a fine richiesta; fuori le sole letture (`pp_pannello_sola_lettura()`, `:450`: link-api, il controllo della
+  versione della dashboard, anteprima e versioni dell'editor, le bozze di pagine già pubblicate con l'editor, le analisi di seo-api,
+  Controlla adesso e Chiedi a Google). In più `addon_scrivi()`, il ripristino della copia (`copia-sito.php`), l'aggiornamento automatico
+  (`giro.php`) e ogni cambio di versione del CMS (controllato a ogni pagina).
+- Numeri (`pp_numeri()`, `:496`): servite e costruite (un byte per pagina in `conti/s-AAAAMMGG` e `conti/c-AAAAMMGG`), file e peso.
+
+### 64.2 I fogli leggeri (`includes/sito-css.php`)
+
+- Interruttore `fogli_leggeri` (`sito_css_acceso()`, `:31`; senza impostazione acceso). `sito_css_dieta()` (`:39`), da `sito_html()`
+  (`sito/index.php:91`) prima delle pagine pronte: ogni errore lascia la pagina com'era.
+- Aperture (`sito_css_aperture()`, `:57`): `SITO_CSS_APERTURE` (`:21`) dice quali disposizioni stanno in `hero-a.css`..`hero-d.css`; il
+  `<link>` di un foglio resta solo se la pagina ha una `ed-hero-<id>` del suo gruppo. Ogni regola di quei fogli nomina solo le sue
+  disposizioni (controllato a mano e dalla prova: `seo263-cli.php mappa`). Una disposizione nuova va messa in questa mappa.
+- Widget (`sito_css_in_linea()`, `:69`): il `<link>` di `widget.css` diventa `<style data-pl-foglio="widget">` con le sole regole che
+  possono valere (`sito_css_filtra()`, `:146`): una regola resta se almeno un suo selettore non ha classi `ew-*` assenti dalla pagina e non
+  messe dagli script (`sito_css_classi_dinamiche()`, `:120`, lette da `sito/assets/*.js`); restano sempre le regole con `:not`, `:is`,
+  `:where`, `:has` e le @ diverse da `@media` e `@supports` (che si filtrano dentro). Se il CSS filtrato contiene un `url(` relativo il
+  `<link>` resta. Il risultato si ricorda in `aggiornamenti/pagine-pronte/fogli/` (chiave: nome, data del file, classi presenti). Con tutte
+  le classi presenti il filtro restituisce ogni foglio di `sito/assets/` uguale (a meno degli spazi).
+
+### 64.3 I caratteri dal sito (`includes/caratteri.php`)
+
+- Impostazioni > Velocità, "Scarica i caratteri e servili dal sito" (`caratteri_scarica()`, `:107`): chiede a Google il foglio di
+  `design_google_link()` con lo user agent di un browser che vuole woff2 (`CARATTERI_UA`, `:17`), legge solo le facce dei sottoinsiemi
+  `latin` e `latin-ext` (`caratteri_leggi_foglio()`, `:77`: famiglia, stile, peso, unicode-range, indirizzo su fonts.gstatic.com, ognuno
+  controllato), scarica ogni file (al massimo 80, 1 MB l'uno, solo se comincia con `wOF2`) in `uploads/caratteri/<8 esadecimali>/fN.woff2`;
+  se un file non arriva bene toglie la cartella nuova e non cambia niente. Impostazione `caratteri_locali` = `{link, dir, facce, byte, quando}`.
+- `design_head()` (`design.php:878-880`): se `caratteri_locali_validi($link)` (`:23`, il link salvato è uguale a quello di oggi) scrive
+  `<style id="g-fonts-sito">` con le @font-face ricostruite (`caratteri_css()`, `:45`) al posto del `<link>` a Google. Id diverso da
+  `g-fonts`: l'anteprima dello Stile (`design.js`) cambia ancora il `<link>`. Cambiando carattere nello Stile il link cambia e il sito torna
+  a Google finché non si scarica di nuovo. "Torna ai caratteri di Google" (`caratteri_togli()`, `:144`).
+- Solo per le prove: `CMS_CARATTERI_URL` (`prove/caratteri-finto.php`).
+
+### 64.4 Il controllo della velocità (`includes/seo-velocita.php`, `admin/seo-velocita.php`)
+
+- SEO e AEO > Velocità, solo amministratore. Controlla adesso (`vel_controlla()`, `:171`): le pagine più visitate delle Statistiche se
+  l'addon è acceso, altrimenti quelle della sitemap (`vel_pagine()`, `:36`), al massimo `VEL_MAX_PAGINE` (20). Ognuna due volte di fila
+  (`vel_chiedi()`, `:59`: cURL con l'IP risolto una volta e fissato, mai indirizzi privati se non `CMS_VELOCITA_PROVA` o `CMS_MOTORI_PROVA`,
+  niente rimandi seguiti, legge `X-Pagine-Pronte`), poi l'analisi dell'HTML (`vel_analizza()`, `:103`: peso della pagina e dei file del sito
+  letti dal disco, fogli che bloccano, foto senza width e height, foto troppo pesanti o troppo grandi) e i consigli in parole
+  (`vel_giudica()`, `:146`, soglie `VEL_SOGLIE`, `:19`). Al massimo 40 secondi; sei controlli ogni dieci minuti (`vel_permesso()`, `:28`,
+  impostazione `velocita_volte`); risultato in `velocita_ultimo`.
+- PageSpeed Insights, facoltativo: chiave della persona (`vel_chiave_salva()`, `:236`: lettere, cifre, `-` e `_`, 20-80 caratteri, cifrata
+  con `consegna_cifra()` in `velocita_pagespeed`, mai mostrata), `vel_google()` (`:249`): la home, strategia mobile; LCP, INP, CLS dal campo
+  della pagina o, se manca, del sito (`originLoadingExperience`), il punteggio del laboratorio; numeri controllati, categorie solo FAST,
+  AVERAGE, SLOW. Solo per le prove: `CMS_PAGESPEED_URL` (`prove/pagespeed-finto.php`), `CMS_VELOCITA_URL`.
+
+### 64.5 Il pannello
+
+- Impostazioni > Velocità (`admin/velocita.php`): Pagine pronte (stato, numeri, interruttore, età massima, Svuota adesso), Fogli leggeri,
+  Caratteri. Azioni POST con il gettone, solo amministratore, ognuna nel registro di sicurezza (`impostazioni`).
+- Voci del menu in `admin/includes/admin-header.php`: Impostazioni > Velocità prima di Sicurezza, SEO e AEO > Velocità prima di Copertura
+  e prestazioni.
+
+### 64.6 Prove
+
+| Prova | Esito |
+|---|---|
+| `prove/prova-seo-263.js` (con `seo263-cli.php`, `caratteri-finto.php`, `pagespeed-finto.php`) | 95 su 95 in radice e in cartella col kit Attività, in cartella senza kit, su un sito 2.61.0 aggiornato (sito servito con `PHP_CLI_SERVER_WORKERS=4`: con un solo processo Controlla adesso aspetta per sempre il sito stesso) |
+| attacchi, gruppo 79 (`prove/attacchi-seo-263.js`) | 58 su 58; batteria intera 1200 su 1200 su un sito appena installato |
+| foto prima e dopo (`prove/foto-sito.js`, 141 pagine, computer e telefono) | 302 foto (141 pagine più quelle di sempre, computer e telefono) con pagine pronte e fogli leggeri spenti e poi accesi: diverse solo quelle con il conto alla rovescia, più 2 pixel di livello 5 in una |
+| install, kit Attività, seo 261, aggiornamento da 2.61.0, pacchetto unico su 2.61.0 | 38 radice e cartella, 34 e 44, 73 radice e cartella, 13 su 13 con le 20 foto uguali (pagine pronte e fogli leggeri accesi dopo l'aggiornamento), 210 su 210 |
+
+**Non provato**: Apache e Nginx veri con `fastcgi_finish_request` o LiteSpeed, opcache con `validate_timestamps` spento, un hosting vero con
+molte visite insieme, Google Fonts e PageSpeed Insights veri (rete chiusa: server finti), il widget Prenota e gli altri widget personali degli
+addon dentro una pagina (il segno c'è, la prova non accende gli addon), Safari e Firefox.

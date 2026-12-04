@@ -261,6 +261,8 @@ function agg_auto_installa(string $da, bool $forza = false): string {
         ob_start();
         $res = agg_applica($id);
         ob_end_clean();
+        // 2.63.0: dopo un pacchetto applicato le pagine pronte si rifanno (includes/pagine-pronte.php).
+        if (!function_exists('pp_svuota') && is_file(__DIR__ . '/pagine-pronte.php')) require_once __DIR__ . '/pagine-pronte.php'; if (function_exists('pp_svuota')) pp_svuota('aggiornamento automatico');
         if (!$res['ok']) {
             $tornato = (bool)array_filter($res['log'], fn($r) => str_contains($r, 'tornato come prima'));
             throw new RuntimeException($res['riassunto']);

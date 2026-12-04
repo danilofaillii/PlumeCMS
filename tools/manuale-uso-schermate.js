@@ -38,6 +38,7 @@
 // 2.38.0: il capitolo 27p (Pulizia, una foto): SOLO_CAPITOLI=27p con CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota.
 // 2.39.0: il capitolo 18e (popup costruito con l'editor, due foto) dopo il 18 (che rifà 18-popup e 19-popup-scegli con le carte nuove):
 //   SOLO_CAPITOLI=18,18e su un sito col kit appena installato, TMPDIR vuota.
+// 2.63.0: il capitolo 23v (Velocità, due foto): SOLO_CAPITOLI=23v su un sito col kit appena installato, TMPDIR vuota.
 // 2.50.0: il capitolo 44 (CRM), dalla 2.51.0 otto foto (Oggi, Trattative, Email, casella, calendario, importazione della newsletter con il
 //   consenso, l'Agenda delle Prenotazioni con le attività, l'email personale nelle automazioni): SOLO_CAPITOLI=44 su un sito col
 //   kit appena installato, con CMS_DIR_MANUALE, POSTA_MANUALE e IMAP_MANUALE=<porta>:<cartella> (prove/imap-finto.py), TMPDIR vuota.
@@ -1402,6 +1403,17 @@ capitoli['23u'] = async () => {
   cli('sql', 'DELETE FROM {p}pages WHERE id = ' + lab.id); cli('sql', "DELETE FROM {p}pagine_revisioni WHERE tipo = 'pagine' AND pagina_id = " + lab.id);
   cli('sql', "DELETE FROM {p}media_alt WHERE percorso LIKE '%la-squadra%'");
   cli('foto_togli', 'la-squadra'); try { require('fs').unlinkSync(f.file); } catch (e) {}
+};
+
+// 2.63.0: Impostazioni > Velocità e SEO e AEO > Velocità (23v). SOLO_CAPITOLI=23v su un sito col kit appena installato, TMPDIR vuota;
+// il controllo misura il sito stesso: nel config del sito di prova CMS_VELOCITA_PROVA (e PHP_CLI_SERVER_WORKERS con php -S).
+capitoli['23v'] = async () => {
+  await vai('velocita.php');
+  await foto('23-velocita', { clip: { x: 240, y: 56, width: 960, height: 1150 }, segni: [{ sel: '#pp-acceso', n: 1 }, { sel: '#pp-eta', n: 2 }, { sel: '#fogli-acceso', n: 3 }, { sel: '#caratteri h3', n: 4 }] });
+  await vai('seo-velocita.php');
+  await Promise.all([p.waitForNavigation({ timeout: 90000 }), p.click('#vel-controlla')]);
+  if (!/Controllo fatto/.test(await flash())) throw new Error('23v: il controllo non è partito: ' + await flash());
+  await foto('23-seo-velocita', { clip: { x: 240, y: 56, width: 960, height: 1000 }, segni: [{ sel: '#vel-controlla', n: 1 }, { sel: '#vel-ttfb', n: 2 }, { sel: '#vel-tabella thead', n: 3 }, { sel: '#google h3', n: 4 }] });
 };
 
 // 22. Utenti e ruoli: un redattore
