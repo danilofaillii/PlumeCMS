@@ -3514,6 +3514,8 @@ se un giorno devi cambiare la chiave. Sotto, **La proprietà da leggere** dice q
 
 ### Cosa ti porta Google: Prestazioni e opportunità
 
+![La pagina Prestazioni con i periodi a confronto](immagini/manuale-uso/23-prestazioni.jpg)
+
 **A cosa serve.** Sapere quante persone arrivano da Google, con quali ricerche, e che cosa conviene sistemare. Dalla 2.66.0
 **SEO e AEO > Prestazioni** legge Search Console (serve il collegamento del paragrafo sopra).
 
@@ -3790,6 +3792,8 @@ pagina di una sede la sua scheda è la `mainEntity`).
 
 ### Gli stessi dati dappertutto
 
+![Gli stessi dati dappertutto, dalla pagina Sedi](immagini/manuale-uso/23-nap.jpg)
+
 **A cosa serve.** Google si fida di più di un'attività quando nome, indirizzo e telefono sono uguali in ogni punto. Se un giorno
 cambi numero, è facile che resti quello vecchio in un widget o nei dati per Google. Dalla 2.66.0, in **SEO e AEO > Sedi**, il
 riquadro **Gli stessi dati dappertutto** confronta la sede principale con:
@@ -3915,6 +3919,8 @@ al riquadro c'è il consiglio da girare a chi gestisce il server.
 
 ### Chi sei sul web
 
+![Chi sei sul web](immagini/manuale-uso/23-chi-sei.jpg)
+
 **A cosa serve.** I motori di ricerca e le intelligenze artificiali si fidano di più di chi riconoscono: un nome legale, una Partita IVA,
 gli stessi profili ufficiali in ogni pagina. Dalla 2.65.0 li scrivi una volta sola.
 
@@ -3932,6 +3938,8 @@ quale: gli altri campi si salvano lo stesso, quello sbagliato no. Sopra i campi 
 - [ ] Ci sono tutti i profili ufficiali che ho, e nessuno che non uso più.
 
 ### Le AI e il tuo sito
+
+![Le AI e il tuo sito](immagini/manuale-uso/23-ai.jpg)
 
 **A cosa serve.** Sapere quali intelligenze artificiali leggono il sito e quante persone arrivano da un assistente (ChatGPT,
 Perplexity, Gemini, Copilot, Claude...). Dalla 2.65.0 è una voce del menu **SEO e AEO**.
@@ -3953,6 +3961,8 @@ dice quali robot delle AI fermi tu.
 
 ### I gruppi di argomenti
 
+![I gruppi di argomenti](immagini/manuale-uso/23-argomenti.jpg)
+
 **A cosa serve.** Una **guida** completa su un tema (un articolo di tipo pillar) con gli articoli che ne approfondiscono una parte. Se
 la guida porta agli approfondimenti e ogni approfondimento torna alla guida, Google e le AI capiscono che sul tema sei esperto.
 
@@ -3970,6 +3980,8 @@ la guida porta agli approfondimenti e ogni approfondimento torna alla guida, Goo
 - [ ] Non c'è niente fra gli articoli con una guida che non c'è.
 
 ### La salute dei link
+
+![La salute dei link](immagini/manuale-uso/23-salute-link.jpg)
 
 **A cosa serve.** Un link che non porta da nessuna parte fa perdere chi visita e fa perdere punti con Google. Dalla 2.65.0 **SEO e
 AEO > Salute dei link** li trova tutti.
@@ -3989,6 +4001,8 @@ AEO > Salute dei link** li trova tutti.
 - [ ] Ho controllato i link esterni almeno una volta al mese.
 
 ### Il controllo settimanale
+
+![Il controllo settimanale](immagini/manuale-uso/23-controllo.jpg)
 
 **A cosa serve.** Certe cose si scoprono tardi: una pagina diventata invisibile a Google, il certificato che scade, i clic che
 calano. Dalla 2.66.0 il sito si controlla da solo una volta a settimana e lo dice in **SEO e AEO > Controllo settimanale** e nella

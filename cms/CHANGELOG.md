@@ -2,6 +2,14 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.66.1 (4 dicembre 2026) - Il manuale d'uso con le schermate nuove
+
+Solo il manuale: nessun cambio al codice del CMS.
+
+- Nel capitolo 23 del manuale d'uso tornano le sette schermate della 2.65.0 e della 2.66.0 (Chi sei sul web, Le AI e il tuo sito,
+  I gruppi di argomenti, La salute dei link, Prestazioni, Gli stessi dati dappertutto, Il controllo settimanale).
+- Il PDF del manuale d'uso può pesare fino a 18 MB (decisione di Danilo del 4 dicembre 2026).
+
 ## 2.66.0 (4 dicembre 2026) - Vedere i risultati e farsi trovare: Search Console a fondo, controllo settimanale, Bing, dati per Google di prodotti, corsi ed eventi, stessi dati dappertutto
 
 Dal controllo SEO del sito (versione E: proposte 21, 25, 8, 23 e 22).
