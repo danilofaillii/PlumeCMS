@@ -29,6 +29,7 @@ function hc_agenzia_valori(array $t): array {
 function hc_agenzia_colore_pulito(string $c): string {
     $c = strtolower(trim($c));
     if ($c === '') return '';
+    if (preg_match('/^[0-9a-f]{3}([0-9a-f]{3})?$/D', $c)) $c = '#' . $c;
     if (preg_match('/^#([0-9a-f])([0-9a-f])([0-9a-f])$/', $c, $m)) return '#' . $m[1] . $m[1] . $m[2] . $m[2] . $m[3] . $m[3];
     if (preg_match('/^#[0-9a-f]{6}$/', $c)) return $c;
     throw new RuntimeException('Il colore va scritto come #rrggbb (per esempio #1d4ed8), oppure scelto dal quadratino del colore.');
@@ -134,7 +135,7 @@ function hc_agenzia_colori(string $esa, string $tema = ''): ?array {
     }
     $e = fn($c) => hc_tema_esa($c);
     return ['var' => ['--ciano' => $e($ciano), '--ciano-rgb' => hc_tema_tre($ciano), '--viola' => $e($viola), '--viola-rgb' => hc_tema_tre($viola),
-        '--primario-chiaro' => $e($ch), '--primario-scuro' => $e($scu), '--hc-su-primario' => $e($su), '--hc-su-ciano' => $e($suCiano), '--hc-agenzia-tinta' => (string)$tinta],
+        '--primario-chiaro' => $e($ch), '--primario-scuro' => $e($scu), '--hc-su-primario' => $e($su), '--hc-su-ciano' => $e($suCiano), '--hc-tinta' => (string)$tinta],
         'misure' => ['accento' => round(hc_tema_minimo($ciano, $base), 2), 'pulsante' => round(hc_tema_minimo($su, [$ch, $scu]), 2), 'grafico' => round(hc_tema_minimo($viola, $base), 2)]];
 }
 
@@ -154,8 +155,7 @@ function hc_agenzia_testa(): string {
             if ($c) {
                 $righe = [];
                 foreach ($c['var'] as $k => $x) $righe[] = "$k:$x";
-                $out .= ':root{' . implode(';', $righe) . '}.btn-viola{color:var(--hc-su-primario)}'
-                    . '.hc-ok,.hc-gia-dentro{background:rgba(var(--ciano-rgb),calc(var(--hc-agenzia-tinta,1)*.12))}';
+                $out .= ':root{' . implode(';', $righe) . '}.btn-viola{color:var(--hc-su-primario)}';
             }
         } catch (Throwable $e) { error_log('hubble: colore dell\'agenzia: ' . $e->getMessage()); }
     }
@@ -203,4 +203,58 @@ function hc_agenzia_from(string $nome): string {
     if (!function_exists('posta_mittente') || !function_exists('posta_nome_indirizzo')) return '';
     try { [$ind] = posta_mittente(); } catch (Throwable $e) { return ''; }
     return $ind !== '' ? 'From: ' . posta_nome_indirizzo($nome, $ind) . "\r\n" : '';
+}
+
+/**
+ * Per il tecnico, sotto la barra: nell'anteprima la striscia che lo dice (e come uscirne); con il marchio attivo "Il tuo cliente vede:
+ * <agenzia>" con il link all'anteprima della pagina aperta. Niente per il cliente e per chi non ha il marchio (fuori dall'anteprima).
+ */
+function hc_agenzia_striscia(array $a): string {
+    if (($a['ruolo'] ?? '') !== 'tecnico') return '';
+    $qui = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/hubble/'), PHP_URL_PATH);
+    $b = cms_sito_base();
+    if ($b !== '' && str_starts_with($qui, $b . '/')) $qui = substr($qui, strlen($b));
+    if (!preg_match('~^/hubble/[a-z0-9/-]*$~', $qui)) $qui = '/hubble/';
+    $acc = hc_account((int)$a['id']) ?? $a;
+    $nome = hc_agenzia_valori($acc)['nome'];
+    if (!empty($GLOBALS['hc_agenzia_prova'])) {
+        return '<div class="hc-scadenza hc-scad-normale hc-agenzia-striscia" id="hc-anteprima-cliente" role="status"><span class="hc-scad-segno" aria-hidden="true">i</span>'
+            . '<p class="hc-scad-testo"><b>Anteprima:</b> così il tuo cliente vede questa pagina con il marchio di ' . h($nome) . '.'
+            . (hc_marchio_sbloccato($acc) ? '' : ' Il marchio dell\'agenzia non è attivo: oggi i tuoi clienti vedono ancora Hubble.') . '</p>'
+            . '<a class="btn btn-filo" href="' . h($qui) . '">Esci dall\'anteprima</a>' . (hc_marchio_sbloccato($acc) ? '' : '<a class="btn btn-viola" href="/hubble/licenze/#hc-lic-hubble_marchio">Sblocca</a>') . '</div>';
+    }
+    if (!hc_marchio_sbloccato($acc)) return '';
+    return '<p class="hc-agenzia-vede" id="hc-cliente-vede">Il tuo cliente vede: <b>' . h($nome) . '</b> &middot; <a href="' . h($qui) . '?come=cliente">Guarda l\'anteprima</a> &middot; <a href="/hubble/marchio/">Cambia il marchio</a></p>';
+}
+
+/**
+ * La sezione "Il marchio dell'agenzia" di /hubble/marchio/: stato del blocco (con Sblocca e Chiedi una prova se non è attivo, niente
+ * acquisto se è in omaggio), una scheda d'anteprima con logo, nome e colore misurati e il link all'anteprima della console.
+ */
+function hc_agenzia_sezione(array $t): string {
+    $v = hc_agenzia_valori($t);
+    $l = hc_licenza_stato($t);
+    $attivo = hc_marchio_sbloccato($t);
+    $omaggio = function_exists('hc_lic_blocco_omaggio') && hc_lic_blocco_omaggio($l, 'hubble_marchio');
+    $h = '<section class="modulo hc-modulo hc-agenzia" id="hc-agenzia" aria-labelledby="hc-agenzia-t"><h2 id="hc-agenzia-t">Il marchio dell\'agenzia</h2>';
+    if ($attivo) {
+        $h .= '<p class="hc-lic-riga">' . hc_segno('ok') . ' <b>' . ($omaggio ? 'Omaggio' : ($l['prova'] ? 'In prova' : 'Attivo')) . '</b>: i tuoi clienti vedono la console, gli inviti e il rapporto del mese con il nome <b>' . h($v['nome']) . '</b> al posto di Hubble.'
+            . ($l['scade'] !== '' && !hc_lic_senza_data($l['scade']) ? ' Fino al ' . h(hc_data_it($l['scade'])) . '.' : '') . '</p>';
+    } else {
+        $h .= '<p class="hc-lic-riga">' . hc_segno('neutro') . ' <b>Non attivo</b>: i tuoi clienti vedono la console con il nome Hubble. Con il marchio dell\'agenzia vedono il nome, il logo e il colore del tuo studio (puoi già scriverli qui sotto: li salviamo e partono appena lo sblocchi).</p>'
+            . '<p class="hc-azioni">' . (function_exists('hc_lic_link') ? hc_lic_link('acquista', 'hubble_marchio', 'Sblocca', 'btn btn-viola', 'hc-sblocca') . hc_lic_link('prova', 'hubble_marchio', 'Chiedi una prova', 'btn btn-filo', 'hc-prova-marchio') : '') . '</p>';
+    }
+    // La scheda d'anteprima: i colori misurati come nella console.
+    $stile = '';
+    $misure = '';
+    if ($v['colore'] !== '' && ($c = hc_agenzia_colori($v['colore'], function_exists('hc_tema_di') ? hc_tema_di($t) : ''))) {
+        $stile = ' style="--ag-accento:' . h($c['var']['--ciano']) . ';--ag-p1:' . h($c['var']['--primario-chiaro']) . ';--ag-p2:' . h($c['var']['--primario-scuro']) . ';--ag-su:' . h($c['var']['--hc-su-primario']) . '"';
+        $misure = '<p class="hc-aiuto" id="hc-agenzia-misure">Contrasto: testo e link ' . h(number_format($c['misure']['accento'], 1, ',', '')) . ' a 1, pulsanti ' . h(number_format($c['misure']['pulsante'], 1, ',', '')) . ' a 1 (serve almeno 4,5).'
+            . (strtolower($c['var']['--ciano']) !== strtolower($v['colore']) ? ' Il tuo colore lo abbiamo ritoccato un poco perché si legga bene.' : '') . '</p>';
+    }
+    $h .= '<div class="hc-agenzia-scheda"' . $stile . ' id="hc-agenzia-scheda" aria-label="Anteprima del marchio dell\'agenzia"><div class="hc-agenzia-scheda-barra">' . ($v['logo'] !== '' ? '<img src="' . h($v['logo']) . '" alt="">' : '') . '<b>' . h($v['nome']) . '</b></div>'
+        . '<p class="hc-agenzia-scheda-occhiello">' . h($v['nome']) . '</p><p class="hc-agenzia-scheda-titolo">I siti che segui</p><span class="hc-agenzia-scheda-btn">Apri il rapporto</span>'
+        . '<p class="hc-agenzia-scheda-piede">Assistenza di ' . h($v['nome']) . ($v['email'] !== '' ? ': ' . h($v['email']) : '') . '</p></div>' . $misure
+        . '<p><a class="btn btn-filo" href="/hubble/?come=cliente" id="hc-anteprima">Guarda l\'anteprima della console</a></p></section>';
+    return $h;
 }

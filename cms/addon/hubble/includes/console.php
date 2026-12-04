@@ -1220,6 +1220,21 @@ function hc_invita(array $tecnico, array $s, string $email): void {
     if (count(hc_accessi_di_sito((int)$s['id'])) + count(hc_inviti_di_sito((int)$s['id'])) >= 10) throw new RuntimeException('Per questo sito ci sono già dieci clienti fra invitati e collegati.');
     if (!sicurezza_limite('hubble-invito:' . (int)$tecnico['id'], 20, 86400)) throw new RuntimeException('Troppi inviti oggi. Riprova domani.');
     $t = hc_token_crea('invito', 0, HC_GIORNI_INVITO * 1440, json_encode(['sito' => (int)$s['id'], 'email' => $email], JSON_UNESCAPED_SLASHES));
+    // 2.71.0: con il marchio dell'agenzia attivo l'invito arriva dall'agenzia (nome, logo, colore, risposta all'assistenza), senza Hubble.
+    $ag = function_exists('hc_agenzia_email') ? hc_agenzia_email($tecnico) : null;
+    if ($ag) {
+        $m = hc_marchio($tecnico);
+        $ok = false;
+        try {
+            $ok = posta_invia($email, $ag['nome'] . ' ti invita a vedere ' . hc_testo((string)$s['nome'], 80), moduli_email_html('Un invito da ' . $ag['nome'],
+                '<p>' . h($ag['nome']) . ' segue il tuo sito <b>' . h((string)$s['nome']) . '</b> e ti invita a vederne lo stato: aggiornamenti, sicurezza, statistiche e motori di ricerca. Vedrai solo questo sito, senza poter cambiare niente.</p>'
+                . '<p>Il link vale ' . HC_GIORNI_INVITO . ' giorni. Se non conosci chi ti ha scritto, ignora questa email.</p>', 'Apri l\'invito', hc_url('/hubble/invito/?t=' . $t),
+                ['intestazione' => $ag['intestazione'], 'firma' => $ag['firma']] + ($ag['colore'] !== '' ? ['colore' => $ag['colore']] : [])),
+                hc_agenzia_from($ag['nome']) . moduli_intestazioni($ag['rispondi'], $ag['nome']), 'hubble');
+        } catch (Throwable $e) { error_log('hubble: invito con il marchio: ' . $e->getMessage()); }
+        if (!$ok) throw new RuntimeException('L\'invito è pronto ma l\'email non è partita: riprova fra poco.');
+        return;
+    }
     $ok = hc_manda($email, 'Ti hanno invitato a vedere ' . hc_testo((string)$s['nome'], 80) . ' su Hubble', 'Un invito su Hubble',
         '<p>' . h((string)$tecnico['nome']) . ' segue il tuo sito <b>' . h((string)$s['nome']) . '</b> con Hubble e ti invita a vederne lo stato: aggiornamenti, sicurezza, statistiche e motori di ricerca. Vedrai solo questo sito, senza poter cambiare niente.</p>'
         . '<p>Il link vale ' . HC_GIORNI_INVITO . ' giorni. Se non conosci chi ti ha scritto, ignora questa email.</p>', 'Apri l\'invito', hc_url('/hubble/invito/?t=' . $t));

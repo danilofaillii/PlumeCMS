@@ -27,6 +27,8 @@
  *   /hubble/marchio/               (2.44.0) "Il tuo marchio" del tecnico: nome dello studio, email di risposta, logo
  *   /hubble/logo/<id>/             (2.44.0) il logo del tecnico: a lui, ai suoi clienti o con la firma k (email)
  *   /hubble/sito/<sito_id>/rapporto/?mese=AAAA-MM   (2.44.0) il rapporto del mese, stampabile; POST (solo proprietario): manda, auto
+ *   /hubble/licenze/, /hubble/licenze/vai/   (2.71.0) la licenza dell'account e dei siti collegati (includes/licenza-pagine.php)
+ *   ?come=cliente                  (2.71.0) su ogni pagina del tecnico: l'anteprima con il marchio dell'agenzia, come la vede il cliente
  *   /hubble/informativa/, /hubble/condizioni/   bozze dei testi legali
  *
  * Ogni POST: token _ht (hc_csrf_ok), Origin e Referer del sito. Ogni pagina: noindex e Cache-Control private, no-store.
@@ -38,6 +40,8 @@ require_once __DIR__ . '/mensile.php';
 require_once __DIR__ . '/riepilogo.php'; // 2.53.0: il Riepilogo e la sezione Siti
 require_once __DIR__ . '/organizza-pagine.php'; // 2.62.0: note, promemoria, etichette, finestra di manutenzione
 require_once __DIR__ . '/tema.php'; // 2.67.0: il tema del tecnico (/hubble/tema/)
+require_once __DIR__ . '/agenzia.php'; // 2.71.0: il marchio dell'agenzia per i clienti del tecnico
+require_once __DIR__ . '/licenza-pagine.php'; // 2.71.0: /hubble/licenze/
 
 const HC_MESSAGGI = [
     'uscito' => 'Sei uscito. A presto.',
@@ -61,7 +65,8 @@ function hc_html(string $titolo, string $corpo, int $codice = 200): never {
     header('Cache-Control: private, no-store');
     header('X-Robots-Tag: noindex');
     header('Referrer-Policy: same-origin');
-    $meta = ['titolo' => $titolo . ' - Hubble', 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []];
+    $meta = ['titolo' => $titolo . ' - ' . hc_agenzia_nome(), // 2.71.0: il nome dell'agenzia per il suo cliente
+         'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []];
     $GLOBALS['sito_senza_popup'] = true;
     sito_html($codice, $meta, $corpo, hc_testa());
 }
@@ -72,15 +77,17 @@ function hc_testa(): string {
     return '<link rel="stylesheet" href="' . h($u . 'hubble.css?v=' . (int)@filemtime($dir . 'hubble.css')) . '">'
         . '<script src="' . h($u . 'hubble.js?v=' . (int)@filemtime($dir . 'hubble.js')) . '" defer></script>'
         // 2.67.0: il tema scelto dal tecnico (includes/tema.php), dopo lo stile del sito; niente per quello di partenza.
-        . hc_tema_testa();
+        . hc_tema_testa()
+        // 2.71.0: i colori dell'agenzia (misurati) e, per il suo cliente, la testata e il piede del sito nascosti (includes/agenzia.php).
+        . hc_agenzia_testa();
 }
 
 /** Il riquadro: barra della console (se si è entrati), occhiello, titolo, messaggi, contenuto. */
 function hc_riquadro(string $titolo, string $dentro, string $messaggio = '', string $errore = '', bool $largo = false): string {
-    return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . hc_barra() . '<article class="pagina-generica hc-art"><span class="occhiello">Hubble</span><h1>' . h($titolo) . '</h1>'
+    return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . hc_barra() . '<article class="pagina-generica hc-art"><span class="occhiello">' . h(hc_agenzia_nome()) . '</span><h1>' . h($titolo) . '</h1>'
         . ($messaggio !== '' ? '<p class="hc-msg hc-ok" role="status">' . h($messaggio) . '</p>' : '')
         . ($errore !== '' ? '<p class="modulo-errore hc-msg" role="alert">' . h($errore) . '</p>' : '')
-        . $dentro . '</article></div>';
+        . $dentro . hc_agenzia_piede() . '</article></div>';
 }
 
 /** La barra della console e la striscia della scadenza, per chi è entrato ('' per gli altri). 2.48.0: separata da hc_riquadro per la presentazione. */
@@ -88,13 +95,15 @@ function hc_barra(): string {
     $a = hc_corrente();
     if (!$a) return '';
     // 2.45.0: la versione sempre in vista nell'area personale (tecnico e cliente), anche al telefono: la barra va a capo, la versione resta.
-    $barra = '<nav class="hc-barra" aria-label="Console Hubble"><span class="hc-barra-testa"><a href="/hubble/" class="hc-marchio">Hubble</a>'
-        . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">Hubble su plumeCMS ' . h(cms_versione()) . '</span></span>'
+    // 2.71.0: per il cliente di un'agenzia (o nell'anteprima del tecnico) logo e nome dell'agenzia al posto della parola Hubble.
+    $ag = hc_agenzia_barra();
+    $barra = '<nav class="hc-barra" aria-label="' . h($ag !== '' ? 'Console di ' . hc_agenzia_nome() : 'Console Hubble') . '"><span class="hc-barra-testa">' . ($ag !== '' ? $ag : '<a href="/hubble/" class="hc-marchio">Hubble</a>')
+        . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">' . ($ag !== '' ? 'Versione ' : 'Hubble su plumeCMS ') . h(cms_versione()) . '</span></span>'
         // 2.53.0: Riepilogo (la prima pagina dopo l'accesso) e Siti (l'elenco con i filtri). aria-current sulla voce della pagina aperta.
         . '<span class="hc-barra-voci">' . hc_voce('/hubble/', 'Riepilogo') . hc_voce('/hubble/siti/', 'Siti')
-        . ($a['ruolo'] === 'tecnico' ? hc_voce('/hubble/etichette/', 'Etichette') . hc_voce('/hubble/marchio/', 'Il tuo marchio') . hc_voce('/hubble/piu-siti/', 'Più siti') : '') . hc_voce('/hubble/account/', 'Account')
+        . ($a['ruolo'] === 'tecnico' && empty($GLOBALS['hc_agenzia_prova']) ? hc_voce('/hubble/etichette/', 'Etichette') . hc_voce('/hubble/marchio/', 'Il tuo marchio') . hc_voce('/hubble/piu-siti/', 'Più siti') . hc_voce('/hubble/licenze/', 'Licenze') : '') . hc_voce('/hubble/account/', 'Account')
         . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
-    return $barra . hc_striscia_scadenza($a);
+    return $barra . hc_agenzia_striscia($a) . hc_striscia_scadenza($a);
 }
 
 /** 2.53.0: una voce della barra, con aria-current="page" se è la pagina aperta (la sezione Siti anche nelle sue pagine). */
@@ -190,6 +199,8 @@ function hc_pagina(string $percorso, array $q): void {
     hc_schema();
     $post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
     if ($post) hc_post_ok();
+    // 2.71.0: l'anteprima del tecnico "così ti vede il cliente" (solo GET: nessuna azione si fa in anteprima).
+    if (!$post && ($q['come'] ?? '') === 'cliente') $GLOBALS['hc_agenzia_prova'] = true;
     switch (true) {
         case $percorso === '/hubble/': hc_pagina_home($q);
         case $percorso === '/hubble/cos-e/': hc_pagina_presentazione($q); // 2.45.0: la presentazione anche per chi è entrato
@@ -201,6 +212,8 @@ function hc_pagina(string $percorso, array $q): void {
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/riprova/$~', $percorso, $m): hc_pagina_lancio_riprova((int)$m[1], $post);
         case (bool)preg_match('~^/hubble/siti/lancio/([1-9][0-9]{0,9})/forza/$~', $percorso, $m): hc_pagina_lancio_forza((int)$m[1], $post); // 2.53.1
         case $percorso === '/hubble/piu-siti/': hc_pagina_piu_siti($q, $post); // 2.45.0: "Chiedi più siti"
+        case $percorso === '/hubble/licenze/': hc_pagina_licenze($q, $post); // 2.71.0: la licenza dell'account e dei siti
+        case $percorso === '/hubble/licenze/vai/': hc_pagina_licenze_vai($q); // 2.71.0: verso il sito ufficiale
         case $percorso === '/hubble/registrati/': hc_pagina_registrati($q, $post);
         case $percorso === '/hubble/conferma/': hc_pagina_conferma($q, $post);
         case $percorso === '/hubble/accedi/': hc_pagina_accedi($q, $post);
@@ -440,6 +453,7 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
     $a = hc_richiedi('/hubble/sito/' . $sitoId . '/');
     $s = hc_sito_per_account($a, $sitoId);
     if (!$s) sito_non_trovato();
+    $GLOBALS['hc_sito_tecnico'] = (int)$s['tecnico_id']; // 2.71.0: il marchio dell'agenzia è quello del tecnico di questo sito
     $proprietario = $s['ruolo_qui'] === 'proprietario';
     $msg = $post ? '' : hc_messaggio($q); $err = '';
     $ridotto = hc_sito_ridotto($s); // 2.46.0: oltre i siti consentiti, solo nome, indirizzo e Scollega
@@ -993,6 +1007,7 @@ function hc_pagina_invito(array $q, bool $post): never {
     $d = $ok ? json_decode($ok['dato'], true) : null;
     $s = is_array($d) ? hc_sito((int)($d['sito'] ?? 0)) : null;
     $email = is_array($d) ? (string)($d['email'] ?? '') : '';
+    if ($s) { $GLOBALS['hc_sito_tecnico'] = (int)$s['tecnico_id']; $GLOBALS['hc_agenzia_pubblica'] = true; } // 2.71.0: l'invito con il marchio dell'agenzia
     if (!$s || !hc_email_valida($email)) hc_html('Invito non valido', hc_riquadro('Questo invito non vale più', '<p>L\'invito è scaduto, è già stato usato oppure il sito non è più nella console. Chiedi al tuo tecnico di mandartene uno nuovo.</p>'), 410);
     $qui = '/hubble/invito/?t=' . $t;
     $a = hc_corrente();
@@ -1118,9 +1133,10 @@ function hc_pagina_marchio(array $q, bool $post): never {
             $az = hc_post('azione', 20);
             if ($az === 'salva') {
                 hc_marchio_salva($id, hc_post('marchio_nome', 200), hc_post('marchio_email', 190));
+                hc_agenzia_salva($id, hc_post('marchio_colore', 20), hc_post('marchio_sito', 300)); // 2.71.0
                 $f = $_FILES['logo'] ?? null;
                 if (is_array($f) && !(is_int($f['error'] ?? null) && $f['error'] === UPLOAD_ERR_NO_FILE)) hc_logo_salva($id, $f);
-                $msg = 'Marchio salvato: lo vedi in cima ai rapporti del mese dei tuoi siti.';
+                $msg = 'Marchio salvato: lo vedi in cima ai rapporti del mese dei tuoi siti.' . (hc_marchio_sbloccato(hc_account($id) ?? $a) ? ' I tuoi clienti vedono la console con questo marchio.' : '');
             } elseif ($az === 'togli-logo') {
                 hc_logo_togli($id);
                 $msg = 'Logo tolto: nei rapporti resta il nome dello studio.';
@@ -1131,12 +1147,15 @@ function hc_pagina_marchio(array $q, bool $post): never {
     $m = hc_marchio($acc);
     $logo = hc_logo_url($acc);
     $html = '<p><a href="/hubble/">&larr; Torna ai siti</a></p>'
-        . '<p>Il tuo marchio va in cima al rapporto del mese che mandi ai clienti: il nome del tuo studio, il logo e l\'email a cui il cliente risponde. In fondo resta la riga "Rapporto preparato con Hubble".</p>';
+        . '<p>Il tuo marchio va in cima al rapporto del mese che mandi ai clienti: il nome del tuo studio, il logo e l\'email a cui il cliente risponde. In fondo resta la riga "Rapporto preparato con Hubble".</p>'
+        . hc_agenzia_sezione($acc); // 2.71.0: il marchio dell'agenzia (blocco della licenza), con l'anteprima
     if ($logo !== '') $html .= '<div class="hc-logo-ora"><img src="' . h($logo) . '" alt="' . h('Il tuo logo') . '"><form method="post" action="/hubble/marchio/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="togli-logo"><button type="submit" class="hc-link">Togli il logo</button></form></div>';
     $html .= '<section class="modulo hc-modulo"><h2>Nome, email e logo</h2><form method="post" action="/hubble/marchio/" enctype="multipart/form-data" id="hc-marchio">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="salva">'
         . '<div class="modulo-campi hc-campi">'
         . hc_campo('marchio_nome', 'Nome dello studio', 'text', $m['nome_scritto'], 'organization', 'maxlength="120" placeholder="per esempio: Studio Rossi"', 'Se lo lasci vuoto nei rapporti va il tuo nome (' . $acc['nome'] . ').')
         . hc_campo('marchio_email', 'Email di risposta', 'email', $m['email_scritta'], 'email', 'maxlength="190" placeholder="per esempio: assistenza@studiorossi.it"', 'Quando il cliente risponde al rapporto, scrive qui. Vuota: ' . $acc['email'] . '.')
+        . hc_campo('marchio_colore', 'Colore dell\'agenzia (facoltativo)', 'text', (string)($acc['marchio_colore'] ?? ''), 'off', 'maxlength="7" pattern="#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?" placeholder="per esempio: #1d4ed8"', 'Per pulsanti e link della console che vede il tuo cliente. Lo schiariamo o scuriamo quanto serve perché si legga bene.')
+        . hc_campo('marchio_sito', 'Sito dell\'assistenza (facoltativo)', 'text', (string)($acc['marchio_sito'] ?? ''), 'url', 'inputmode="url" maxlength="255" placeholder="per esempio: www.studiorossi.it"', 'In fondo alle pagine del tuo cliente, accanto all\'email.')
         . '<label for="hc-logo" class="hc-file-scelta"><span>' . ($logo !== '' ? 'Cambia il logo' : 'Logo') . '</span><input id="hc-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="hc-logo-aiuto"><small class="hc-aiuto" id="hc-logo-aiuto">PNG, JPG o WebP, fino a 1 MB. Niente SVG. Un logo largo si rimpicciolisce a 800 pixel.</small></label>'
         . '</div><p class="hc-azioni"><button class="btn btn-viola" type="submit">Salva il marchio</button></p></form></section>';
     hc_html('Il tuo marchio', hc_riquadro('Il tuo marchio', $html, $msg, $err));
@@ -1148,6 +1167,7 @@ function hc_pagina_rapporto(string $sitoId, array $q, bool $post): never {
     $a = hc_richiedi('/hubble/sito/' . $sitoId . '/rapporto/');
     $s = hc_sito_per_account($a, $sitoId);
     if (!$s) sito_non_trovato();
+    $GLOBALS['hc_sito_tecnico'] = (int)$s['tecnico_id']; // 2.71.0
     $prop = $s['ruolo_qui'] === 'proprietario';
     // 2.46.0: un sito oltre i siti consentiti non ha il rapporto del mese (niente dati nella pagina, POST rifiutati).
     if (hc_sito_ridotto($s)) hc_html((string)$s['nome'], hc_riquadro((string)$s['nome'], hc_dettaglio_ridotto($s, $prop), '', $post ? 'Questo sito è oltre i siti consentiti: il rapporto del mese torna quando rinnovi.' : '', true), $post ? 403 : 200);
@@ -1363,6 +1383,7 @@ function hc_pagina_piu_siti(array $q, bool $post): never {
     if ($rinnovo) $titolo = 'Chiedi il rinnovo dei tuoi siti';
     $intro = '<p>Il tuo account collega fino a <b>' . $lim . ' siti</b>' . ($lim <= HC_SITI_GRATIS ? ', gratis' : ($sc ? ' fino al ' . h(hc_data_it($sc['data'])) : '')) . '; adesso ne hai ' . hc_conta_siti((int)$a['id']) . '. Scrivici quanti ne servono: ti rispondiamo per email a <b>' . h((string)$a['email']) . '</b>.</p>'
         . ($rinnovo ? '<p class="hc-avviso" id="hc-rinnovo-info"><span class="hc-segno" aria-hidden="true">!</span> Il tuo ampliamento scade il ' . h(hc_data_it($sc['data'])) . ': questa è una richiesta di rinnovo. Puoi chiedere lo stesso numero di siti di adesso, oppure di più.</p>' : '');
+    $intro .= hc_lic_azioni_piu_siti($a); // 2.71.0: "Acquista siti in più" e "Chiedi una prova" accanto alla richiesta
     $ap = hc_richiesta_aperta((int)$a['id']);
     if ($ap && !$post) {
         hc_html($titolo, hc_riquadro($titolo, $intro . '<p class="hc-avviso" role="status"><span class="hc-segno" aria-hidden="true">!</span> La tua richiesta di ' . (int)$ap['quanti'] . ' siti è arrivata il ' . h(hc_data($ap['creata'], false)) . ': ti rispondiamo per email.</p><p><a href="/hubble/">&larr; Torna ai tuoi siti</a></p>', hc_messaggio($q)));

@@ -372,3 +372,25 @@ function hc_lic_blocchi_sito(array $b): string {
     $nomi = defined('LICENZE_NOMI') ? LICENZE_NOMI : [];
     return implode(', ', array_map(fn($x) => (string)($nomi[$x] ?? $x), $b));
 }
+
+/** Per il pannello dell'amministratore della console (Account della console): lo stato della licenza in parole, in HTML. */
+function hc_licenza_admin(array $r): string {
+    if (($r['ruolo'] ?? '') !== 'tecnico') return '<span class="hint">solo per i tecnici</span>';
+    $l = hc_licenza_stato($r);
+    if ($l['stato'] === 'nessuna') return $l['errore'] !== '' ? 'Licenza non valida<br><small class="hint">' . h($l['errore']) . '</small>' : '<span class="hint">nessuna</span>';
+    $parola = match (true) {
+        $l['stato'] === 'attiva' && $l['omaggio'] => 'Licenza omaggio',
+        $l['stato'] === 'attiva' && $l['prova'] => 'Licenza di prova',
+        $l['stato'] === 'attiva' => 'Attiva',
+        $l['stato'] === 'tolleranza' => 'Scaduta da poco',
+        $l['stato'] === 'scaduta' => 'Scaduta',
+        default => $l['sospesa'] ? 'Sospesa' : 'Revocata',
+    };
+    $data = $l['scade'] !== '' && !hc_lic_senza_data($l['scade']) ? ($l['stato'] === 'scaduta' ? ' il ' : ' fino al ') . hc_data_it($l['scade']) : '';
+    $cosa = [];
+    if (in_array('hubble_siti', $l['blocchi_licenza'], true)) $cosa[] = '+' . (int)$l['siti_extra_licenza'] . ' siti';
+    if (in_array('hubble_marchio', $l['blocchi_licenza'], true)) $cosa[] = 'marchio';
+    $lim = hc_limite_licenza($r);
+    return '<b>' . h($parola) . '</b>' . h($data) . ($cosa ? '<br><small>' . h(implode(', ', $cosa)) . '</small>' : '')
+        . ($lim > hc_limite_mano($r) ? '<br><small class="hint">La licenza consente ' . $lim . ' siti: vale questo numero.</small>' : '');
+}

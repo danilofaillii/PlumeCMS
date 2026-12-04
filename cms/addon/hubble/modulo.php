@@ -24,8 +24,8 @@
 $inc = __DIR__ . '/includes/';
 return [
     'etichetta' => 'Hubble, la console',
-    'versione' => '1.8.0',
-    'descrizione' => 'Trasforma questo sito nella console Hubble: i tecnici si registrano, collegano fino a 3 siti plumeCMS gratis (anche su hosting diversi) e vedono aggiornamenti, sicurezza, statistiche e motori di ricerca, con il controllo online e del certificato. Serve solo sul sito che fa da console.',
+    'versione' => '1.9.0',
+    'descrizione' => 'Trasforma questo sito nella console Hubble: i tecnici si registrano, collegano fino a 3 siti plumeCMS gratis (anche su hosting diversi, di più con la licenza di Hubble) e vedono aggiornamenti, sicurezza, statistiche e motori di ricerca, con il controllo online e del certificato. Serve solo sul sito che fa da console.',
     'installa' => function () use ($inc) { require_once $inc . 'console.php'; return hc_installa(); },
     'pannello' => ['console' => $inc . 'admin-console.php'],
     'menu' => [[
