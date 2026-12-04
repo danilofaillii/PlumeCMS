@@ -3,6 +3,8 @@
  * Impostazioni > Licenze (2.68.0): la licenza di questo sito (stato, blocchi, scadenza), "Acquista o rinnova" sul sito ufficiale
  * con il dominio già scritto, "Incolla una licenza" per chi l'ha ricevuta a mano, "Controlla adesso". Motore in includes/licenze.php
  * (manuale tecnico, capitolo 68). Solo per l'amministratore; ogni POST con il token CSRF.
+ * 2.71.0 (capitolo 71): "Chiedi una prova" (link come "Acquista o rinnova", verso /licenze/prova/ con dominio e blocco), licenza di
+ * prova ("Licenza di prova fino al ...") e licenza omaggio ("Licenza omaggio", senza data se senza scadenza).
  */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
@@ -21,6 +23,16 @@ if (isset($_GET['acquista'])) {
     header('Location: ' . licenze_url_acquisto(), true, 303);
     exit;
 }
+
+// 2.71.0: "Chiedi una prova", come "Acquista o rinnova": con il token il giro chiede la licenza per 30 giorni.
+if (isset($_GET['prova'])) {
+    if (is_string($_GET['prova']) && hash_equals(csrf_token(), $_GET['prova'])) save_setting('licenze_attesa', (string)time());
+    header('Cache-Control: no-store');
+    header('Location: ' . licenze_url_prova(is_string($_GET['blocco'] ?? null) ? $_GET['blocco'] : ''), true, 303);
+    exit;
+}
+// Il blocco da sbloccare, se si arriva da un pulsante "Sblocca" (includes/limiti.php).
+$bloccoChiesto = is_string($_GET['blocco'] ?? null) && in_array($_GET['blocco'], LICENZE_BLOCCHI, true) ? $_GET['blocco'] : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -45,7 +57,7 @@ $s = licenze_stato(true);
 $u = licenze_ultimo_controllo();
 $modificato = licenze_codice_modificato();
 $quando = fn($t) => $t ? date('d/m/Y \a\l\l\e H:i', (int)$t) : '';
-$classe = ['attiva' => 'ok', 'tolleranza' => 'attenzione', 'scaduta' => 'ko', 'revocata' => 'ko'][$s['stato']] ?? 'neutro';
+$classe = !empty($s['prova_tutta']) && $s['stato'] === 'attiva' ? 'neutro' : (['attiva' => 'ok', 'tolleranza' => 'attenzione', 'scaduta' => 'ko', 'revocata' => 'ko'][$s['stato']] ?? 'neutro');
 $segno = ['ok' => '&#10003;', 'attenzione' => '!', 'ko' => '&#10007;', 'neutro' => 'i'][$classe];
 $blocchiLic = (array)($s['blocchi_licenza'] ?? []);
 
@@ -81,7 +93,14 @@ require_once __DIR__ . '/includes/admin-header.php';
     <li><b>Sito</b> <?= h($s['dominio']) ?></li>
     <?php if ($s['id'] !== ''): ?>
     <li><b>Codice della licenza</b> <?= h($s['id']) ?></li>
+    <?php if (!empty($s['omaggio'])): ?>
+    <li id="lc-omaggio"><b>Licenza omaggio</b> <?= !empty($s['senza_scadenza']) ? 'senza scadenza, regalata dal sito ufficiale di plumeCMS' : 'fino al ' . h(licenze_data($s['scade'])) . ', regalata dal sito ufficiale di plumeCMS' ?></li>
+    <?php elseif (!empty($s['prova_tutta'])): ?>
+    <li id="lc-prova"><b>Licenza di prova</b> fino al <?= h(licenze_data($s['scade'])) ?>: poi i blocchi si fermano da soli, senza cancellare niente</li>
+    <?php else: ?>
     <li><b>Scadenza</b> <?= h(licenze_data($s['scade'])) ?><?= $s['stato'] === 'attiva' ? ' (si rinnova da sola se il rinnovo è acceso sul sito ufficiale)' : '' ?></li>
+    <?php if (!empty($s['prova'])): ?><li id="lc-prova"><b>In prova</b> <?= h(implode(', ', array_map(fn($b) => LICENZE_NOMI[$b] ?? $b, (array)($s['prova_blocchi'] ?? [])))) ?> fino al <?= h(licenze_data($s['prova_fino'])) ?></li><?php endif; ?>
+    <?php endif; ?>
     <?php endif; ?>
     <li><b>Commerciali nel CRM</b> fino a <?= (int)$s['commerciali_max'] ?></li>
   </ul>
@@ -96,12 +115,15 @@ require_once __DIR__ . '/includes/admin-header.php';
   <?php if ($modificato): ?><p class="lc-avviso ko" role="alert">Il controllo dei file ha trovato cambiati i file che controllano le licenze. Il prossimo aggiornamento ufficiale li rimette com'erano; il sito ufficiale lo vede nel suo registro. Modificarli o aggirarli è vietato dalla licenza di plumeCMS.</p><?php endif; ?>
   <div class="lc-azioni">
     <a class="btn btn-primary" id="lc-acquista" href="licenze.php?acquista=<?= h(csrf_token()) ?>" target="_blank" rel="noopener">Acquista o rinnova<span class="sr-solo"> (si apre il sito ufficiale in una scheda nuova)</span></a>
+    <?php if (empty($s['omaggio']) || $s['stato'] === 'scaduta' || $s['stato'] === 'revocata'): ?>
+    <a class="btn btn-secondary" id="lc-prova-chiedi" href="licenze.php?prova=<?= h(csrf_token()) ?><?= $bloccoChiesto !== '' ? '&amp;blocco=' . h($bloccoChiesto) : '' ?>" target="_blank" rel="noopener">Chiedi una prova<?= $bloccoChiesto !== '' ? ' di ' . h(LICENZE_NOMI[$bloccoChiesto]) : '' ?><span class="sr-solo"> (si apre il sito ufficiale in una scheda nuova)</span></a>
+    <?php endif; ?>
     <form method="post">
       <?= csrf_field() ?><input type="hidden" name="azione" value="controlla">
       <button class="btn btn-secondary" type="submit" id="lc-controlla">Controlla adesso</button>
     </form>
   </div>
-  <p class="lc-nota">"Acquista o rinnova" apre la pagina d'acquisto di <?= h((string)parse_url(licenze_sito_ufficiale(), PHP_URL_HOST)) ?> con il dominio di questo sito già scritto. Dopo il pagamento la licenza arriva da sola entro un giorno; per averla subito premi "Controlla adesso" oppure incollala qui sotto.</p>
+  <p class="lc-nota">"Acquista o rinnova" apre la pagina d'acquisto di <?= h((string)parse_url(licenze_sito_ufficiale(), PHP_URL_HOST)) ?> con il dominio di questo sito già scritto. Dopo il pagamento la licenza arriva da sola entro un giorno; per averla subito premi "Controlla adesso" oppure incollala qui sotto. "Chiedi una prova" chiede qualche giorno gratis di uno o più blocchi: quando la richiesta è approvata ti arriva un'email e la licenza di prova arriva da sola.</p>
   <?php if ($u): ?><p class="lc-nota" id="lc-ultimo">Ultimo controllo con il sito ufficiale: <?= h($quando($u['quando'])) ?>, <?= h((string)$u['testo']) ?></p><?php endif; ?>
 </div>
 

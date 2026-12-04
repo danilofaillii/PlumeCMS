@@ -494,7 +494,7 @@ function lv_dati_firma(array $l, ?string $oggi = null): array {
     $d['scade'] = $scade;
     $d['tolleranza_giorni'] = $toll;
     if ($attiva) $d += $prova;
-    elseif (!empty($prova['prova'])) $d['prova'] = true;
+    elseif (!empty($prova['prova'])) $d += ['prova' => true, 'prova_fino' => $prova['prova_fino']];
     if (!$attiva) $d['stato'] = $l['stato'] === 'sospesa' ? 'sospesa' : 'revocata';
     return $d;
 }

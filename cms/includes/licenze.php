@@ -31,6 +31,11 @@
  * aggiornamento ufficiale se non sono identici all'originale (voce sempre_riscrivi del manifest), e il controllo dei file (includes/impronte.php) li
  * segnala se cambiano: il giro lo dice al sito ufficiale (licenza_codice_modificato), che lo mostra nel registro.
  *
+ * 2.71.0 (capitolo 71): campi facoltativi prova, prova_fino, prova_blocchi (licenza di prova, tutta o solo alcuni blocchi sopra una
+ * pagata: dopo prova_fino quei blocchi si tolgono da soli), omaggio (licenza regalata, scade 2099-12-31 = senza scadenza), tipo
+ * (assente o "sito" per un sito; "hubble" per un account Hubble, che un sito rifiuta: la legge la console con licenze_leggi_hubble()).
+ * Prova intera e omaggio non hanno tolleranza.
+ *
  * API per chi la usa fuori da questo file (sempre con function_exists('licenze_ha') e la riserva "gratis"):
  *   licenze_ha(string $blocco): bool, licenze_blocchi(): array, licenze_stato(): array, licenze_limite(string $cosa): ?int.
  */
@@ -50,6 +55,10 @@ const LICENZE_SQUADRA_COMMERCIALI = 5;
 const LICENZE_ATTESA = 2592000;      // 30 giorni: dopo "Acquista o rinnova" il giro chiede la licenza anche senza averne una
 const LICENZE_MAX_TESTO = 8192;      // una licenza è molto più corta
 const LICENZE_FILE_RISERVA = ['includes/licenze.php', 'includes/licenze-pubblica.txt'];
+// 2.71.0: le licenze dell'account Hubble (lette solo dalla console con licenze_leggi_hubble), gli omaggi senza scadenza.
+const LICENZE_BLOCCHI_HUBBLE = ['hubble_siti', 'hubble_marchio'];
+const LICENZE_HUBBLE_GRATIS = 3;          // i siti gratis di un account Hubble
+const LICENZE_OMAGGIO_SEMPRE = '2099-12-31'; // scadenza di un omaggio "senza scadenza"
 
 /** La chiave pubblica (32 byte) da licenze-pubblica.txt, oppure null (segnaposto, file mancante, valore non valido). */
 function licenze_chiave_pubblica(): ?string {
@@ -89,10 +98,14 @@ function licenze_dominio_pulito(string $h): string {
 }
 
 /**
- * Legge e verifica un testo di licenza (firma e forma, non il dominio). ['ok' => bool, 'dati' => array|null, 'errore' => testo].
- * Gli errori sono frasi per l'amministratore.
+ * 2.71.0: la parte comune della lettura di una licenza (sito o account Hubble): forma, firma, formato, codice, date, stato, prova e
+ * omaggio. ['ok' => bool, 'dati' => array|null, 'errore' => testo, 'testo' => licenza senza spazi]. Non guarda tipo, blocchi né
+ * dominio o account: lo fanno licenze_leggi() e licenze_leggi_hubble().
+ * Campi della 2.71.0 (facoltativi): prova (true: la licenza contiene blocchi di prova), prova_fino (AAAA-MM-GG, fine della prova),
+ * prova_blocchi (i blocchi che finiscono con la prova; se manca e prova è true, tutta la licenza è di prova), omaggio (true: licenza
+ * regalata da Danilo, scade 2099-12-31 = senza scadenza). Prova senza prova_blocchi e omaggio: tolleranza 0.
  */
-function licenze_leggi(string $testo): array {
+function licenze_leggi_base(string $testo): array {
     $no = fn(string $e) => ['ok' => false, 'dati' => null, 'errore' => $e];
     $testo = (string)preg_replace('/\s+/', '', $testo);
     if ($testo === '') return $no('Il testo della licenza è vuoto.');
@@ -110,37 +123,135 @@ function licenze_leggi(string $testo): array {
     if (!$ok) return $no('La firma della licenza non torna: il testo è stato cambiato, oppure non viene dal sito ufficiale di plumeCMS.');
     $d = json_decode($json, true);
     if (!is_array($d) || (int)($d['v'] ?? 0) !== 1) return $no('La licenza è di un formato che questa versione di plumeCMS non conosce: aggiorna plumeCMS e riprova.');
-    $blocchi = $d['blocchi'] ?? null;
-    if (!is_array($blocchi)) return $no('La licenza non dice quali blocchi sblocca.');
-    foreach ($blocchi as $b) if (!is_string($b) || !in_array($b, LICENZE_BLOCCHI, true)) return $no('La licenza contiene un blocco che plumeCMS non conosce: non la accetto.');
-    if (!is_string($d['dominio'] ?? null) || $d['dominio'] === '' || !is_string($d['id'] ?? null) || !preg_match('/^[A-Za-z0-9-]{4,40}$/', $d['id'])) return $no('Nella licenza mancano il dominio o il codice.');
+    if (!is_array($d['blocchi'] ?? null)) return $no('La licenza non dice quali blocchi sblocca.');
+    foreach ($d['blocchi'] as $b) if (!is_string($b)) return $no('La licenza contiene un blocco che plumeCMS non conosce: non la accetto.');
+    if (!is_string($d['id'] ?? null) || !preg_match('/^[A-Za-z0-9-]{4,40}$/', $d['id'])) return $no('Nella licenza manca il codice.');
     if (!is_string($d['scade'] ?? null) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $d['scade'])) return $no('Nella licenza manca la data di scadenza.');
     if (!is_string($d['emessa'] ?? null) || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $d['emessa'])) return $no('Nella licenza manca la data di emissione.');
     if (isset($d['stato']) && !in_array($d['stato'], ['sospesa', 'revocata'], true)) return $no('La licenza ha uno stato che plumeCMS non conosce.');
-    $d['blocchi'] = array_values(array_unique($blocchi));
-    $d['commerciali_extra'] = max(0, min(500, (int)($d['commerciali_extra'] ?? 0)));
+    if (isset($d['tipo']) && !is_string($d['tipo'])) return $no('La licenza ha un tipo che plumeCMS non conosce.');
+    $d['prova'] = !empty($d['prova']);
+    $d['omaggio'] = !empty($d['omaggio']);
+    if ($d['prova'] && (!is_string($d['prova_fino'] ?? null) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $d['prova_fino']))) return $no('Nella licenza di prova manca la data di fine della prova.');
+    if (isset($d['prova_blocchi'])) {
+        if (!is_array($d['prova_blocchi'])) return $no('La licenza contiene un blocco che plumeCMS non conosce: non la accetto.');
+        foreach ($d['prova_blocchi'] as $b) if (!is_string($b) || !in_array($b, $d['blocchi'], true)) return $no('La licenza contiene un blocco che plumeCMS non conosce: non la accetto.');
+        $d['prova_blocchi'] = array_values(array_unique($d['prova_blocchi']));
+    } else {
+        $d['prova_blocchi'] = [];
+    }
+    if (!$d['prova']) { $d['prova_blocchi'] = []; $d['prova_fino'] = ''; }
+    $d['blocchi'] = array_values(array_unique($d['blocchi']));
     $d['tolleranza_giorni'] = max(0, min(60, (int)($d['tolleranza_giorni'] ?? LICENZE_TOLLERANZA)));
-    $d['dominio'] = licenze_dominio_pulito($d['dominio']);
+    if ($d['omaggio'] || ($d['prova'] && !$d['prova_blocchi'])) $d['tolleranza_giorni'] = 0;
     return ['ok' => true, 'dati' => $d, 'errore' => '', 'testo' => $testo];
+}
+
+/**
+ * Legge e verifica la licenza di un sito (firma e forma, non il dominio). ['ok' => bool, 'dati' => array|null, 'errore' => testo].
+ * Gli errori sono frasi per l'amministratore. 2.71.0: una licenza con un tipo diverso da "sito" (una licenza dell'account Hubble) si
+ * rifiuta; quelle senza tipo (tutte quelle date fino alla 2.70.x) restano valide.
+ */
+function licenze_leggi(string $testo): array {
+    $no = fn(string $e) => ['ok' => false, 'dati' => null, 'errore' => $e];
+    $l = licenze_leggi_base($testo);
+    if (!$l['ok']) return $l;
+    $d = $l['dati'];
+    if (isset($d['tipo']) && $d['tipo'] !== 'sito') return $no($d['tipo'] === 'hubble' ? 'Questa è la licenza di un account Hubble: vale nella console Hubble, non in un sito. Per questo sito serve una licenza del sito.' : 'La licenza ha un tipo che plumeCMS non conosce.');
+    foreach ($d['blocchi'] as $b) if (!in_array($b, LICENZE_BLOCCHI, true)) return $no('La licenza contiene un blocco che plumeCMS non conosce: non la accetto.');
+    if (!is_string($d['dominio'] ?? null) || $d['dominio'] === '') return $no('Nella licenza mancano il dominio o il codice.');
+    $d['commerciali_extra'] = max(0, min(500, (int)($d['commerciali_extra'] ?? 0)));
+    $d['dominio'] = licenze_dominio_pulito($d['dominio']);
+    return ['ok' => true, 'dati' => $d, 'errore' => '', 'testo' => $l['testo']];
+}
+
+/** 2.71.0: i blocchi di una licenza ancora validi oggi, tolti quelli di prova dopo la fine della prova. */
+function licenze_blocchi_validi(array $d, string $oggi): array {
+    $b = $d['blocchi'];
+    if (!empty($d['prova_blocchi']) && $oggi > (string)$d['prova_fino']) $b = array_values(array_diff($b, $d['prova_blocchi']));
+    return $b;
 }
 
 /** Lo stato di una licenza già verificata, in una data (oggi se null). */
 function licenze_valuta(?array $d, ?string $oggi = null, string $errore = ''): array {
     $oggi = $oggi ?? date('Y-m-d');
     $vuoto = ['stato' => 'nessuna', 'scade' => '', 'tolleranza_fino' => '', 'blocchi' => [], 'dominio' => licenze_dominio_sito(),
-        'commerciali_max' => LICENZE_GRATIS_COMMERCIALI, 'commerciali_extra' => 0, 'id' => '', 'emessa' => '', 'sospesa' => false, 'errore' => $errore];
+        'commerciali_max' => LICENZE_GRATIS_COMMERCIALI, 'commerciali_extra' => 0, 'id' => '', 'emessa' => '', 'sospesa' => false, 'errore' => $errore,
+        'prova' => false, 'prova_fino' => '', 'omaggio' => false, 'senza_scadenza' => false];
     if (!$d) return $vuoto;
     $fino = date('Y-m-d', strtotime($d['scade'] . ' +' . (int)$d['tolleranza_giorni'] . ' days'));
     $r = ['stato' => 'attiva', 'scade' => $d['scade'], 'tolleranza_fino' => $fino, 'blocchi' => [], 'dominio' => $d['dominio'],
         'commerciali_max' => LICENZE_GRATIS_COMMERCIALI, 'commerciali_extra' => (int)$d['commerciali_extra'], 'id' => $d['id'], 'emessa' => $d['emessa'],
-        'sospesa' => ($d['stato'] ?? '') === 'sospesa', 'errore' => $errore, 'blocchi_licenza' => $d['blocchi']];
+        'sospesa' => ($d['stato'] ?? '') === 'sospesa', 'errore' => $errore, 'blocchi_licenza' => $d['blocchi'],
+        'prova' => !empty($d['prova']) && (empty($d['prova_blocchi']) || $oggi <= (string)$d['prova_fino']), 'prova_fino' => (string)($d['prova_fino'] ?? ''),
+        'prova_tutta' => !empty($d['prova']) && empty($d['prova_blocchi']),
+        'prova_blocchi' => (array)($d['prova_blocchi'] ?? []),
+        'omaggio' => !empty($d['omaggio']), 'senza_scadenza' => !empty($d['omaggio']) && $d['scade'] >= LICENZE_OMAGGIO_SEMPRE];
     if (isset($d['stato'])) { $r['stato'] = 'revocata'; return $r; }
-    if ($oggi > $fino) { $r['stato'] = 'scaduta'; return $r; }
+    if ($oggi > $fino) { $r['stato'] = 'scaduta'; $r['prova'] = false; return $r; }
     if ($oggi > $d['scade']) $r['stato'] = 'tolleranza';
-    $b = $d['blocchi'];
+    $b = licenze_blocchi_validi($d, $oggi);
     if (in_array('tutto', $b, true)) $b = array_merge($b, LICENZE_TUTTO);
     $r['blocchi'] = array_values(array_unique($b));
     if (in_array('squadra', $r['blocchi'], true)) $r['commerciali_max'] = LICENZE_SQUADRA_COMMERCIALI + (int)$d['commerciali_extra'];
+    return $r;
+}
+
+/**
+ * 2.71.0: legge e verifica una licenza dell'ACCOUNT HUBBLE, per la console (addon hubble). Manuale tecnico, capitolo 71.
+ *   $testo   la licenza (PLUMELIC1...), come arriva da <sito ufficiale>/api/licenze.php?azione=hubble
+ *   $account l'email dell'account del tecnico (si confronta minuscola, senza spazi intorno)
+ *   $console l'host della console (per esempio hubble.plumecms.it; minuscolo, con la porta se c'è)
+ * Ritorna ['ok' => bool, 'dati' => array|null, 'errore' => frase, 'testo' => licenza senza spazi, 'stato' => licenze_valuta_hubble()].
+ * Rifiuta: forma o firma sbagliate, tipo diverso da "hubble", account o console diversi, blocchi diversi da hubble_siti e
+ * hubble_marchio. Non fa query e non salva niente: il controllo anti replay (emessa non più vecchia di quella già salvata) e il
+ * salvataggio li fa la console. Non lancia eccezioni.
+ */
+function licenze_leggi_hubble(string $testo, string $account, string $console): array {
+    try {
+        $l = licenze_leggi_base($testo);
+        $no = fn(string $e) => ['ok' => false, 'dati' => null, 'errore' => $e, 'testo' => '', 'stato' => licenze_valuta_hubble(null, null, $e)];
+        if (!$l['ok']) return $no($l['errore']);
+        $d = $l['dati'];
+        if (($d['tipo'] ?? '') !== 'hubble') return $no('Questa non è la licenza di un account Hubble: è quella di un sito.');
+        if (!is_string($d['account'] ?? null) || !is_string($d['console'] ?? null)) return $no('Nella licenza mancano l\'account o la console.');
+        $d['account'] = strtolower(trim($d['account']));
+        $d['console'] = strtolower(trim($d['console']));
+        if (!hash_equals(strtolower(trim($account)), $d['account'])) return $no('Questa licenza è per l\'account ' . $d['account'] . ', non per questo account.');
+        if (!hash_equals(strtolower(trim($console)), $d['console'])) return $no('Questa licenza è per la console ' . $d['console'] . ', non per questa.');
+        foreach ($d['blocchi'] as $b) if (!in_array($b, LICENZE_BLOCCHI_HUBBLE, true)) return $no('La licenza contiene un blocco che la console non conosce: non la accetto.');
+        $d['siti_extra'] = max(0, min(100000, (int)($d['siti_extra'] ?? 0)));
+        return ['ok' => true, 'dati' => $d, 'errore' => '', 'testo' => $l['testo'], 'stato' => licenze_valuta_hubble($d)];
+    } catch (Throwable $e) {
+        error_log('licenze, hubble: ' . $e->getMessage());
+        return ['ok' => false, 'dati' => null, 'errore' => 'La licenza non si riesce a leggere.', 'testo' => '', 'stato' => licenze_valuta_hubble(null, null, 'errore')];
+    }
+}
+
+/**
+ * 2.71.0: lo stato di una licenza dell'account Hubble già verificata (licenze_leggi_hubble), in una data (oggi se null). Come
+ * licenze_valuta(): attiva, tolleranza, scaduta, revocata (anche sospesa), nessuna. Più: siti_extra (solo con hubble_siti valido),
+ * siti_consentiti (3 gratis + siti_extra; la console usa il massimo fra questo e il limite dato a mano), marchio (hubble_marchio
+ * valido), prova, prova_fino, omaggio, senza_scadenza.
+ */
+function licenze_valuta_hubble(?array $d, ?string $oggi = null, string $errore = ''): array {
+    $oggi = $oggi ?? date('Y-m-d');
+    $r = ['stato' => 'nessuna', 'scade' => '', 'tolleranza_fino' => '', 'blocchi' => [], 'blocchi_licenza' => [], 'siti_extra' => 0,
+        'siti_consentiti' => LICENZE_HUBBLE_GRATIS, 'marchio' => false, 'prova' => false, 'prova_fino' => '', 'omaggio' => false, 'senza_scadenza' => false,
+        'sospesa' => false, 'id' => '', 'emessa' => '', 'account' => '', 'console' => '', 'errore' => $errore];
+    if (!$d) return $r;
+    $fino = date('Y-m-d', strtotime($d['scade'] . ' +' . (int)$d['tolleranza_giorni'] . ' days'));
+    $r = array_merge($r, ['stato' => 'attiva', 'scade' => $d['scade'], 'tolleranza_fino' => $fino, 'blocchi_licenza' => $d['blocchi'],
+        'prova' => !empty($d['prova']) && (empty($d['prova_blocchi']) || $oggi <= (string)$d['prova_fino']), 'prova_fino' => (string)($d['prova_fino'] ?? ''),
+        'omaggio' => !empty($d['omaggio']), 'senza_scadenza' => !empty($d['omaggio']) && $d['scade'] >= LICENZE_OMAGGIO_SEMPRE,
+        'sospesa' => ($d['stato'] ?? '') === 'sospesa', 'id' => $d['id'], 'emessa' => $d['emessa'], 'account' => (string)$d['account'], 'console' => (string)$d['console']]);
+    if (isset($d['stato'])) { $r['stato'] = 'revocata'; return $r; }
+    if ($oggi > $fino) { $r['stato'] = 'scaduta'; $r['prova'] = false; return $r; }
+    if ($oggi > $d['scade']) $r['stato'] = 'tolleranza';
+    $r['blocchi'] = licenze_blocchi_validi($d, $oggi);
+    if (in_array('hubble_siti', $r['blocchi'], true)) $r['siti_extra'] = (int)$d['siti_extra'];
+    $r['siti_consentiti'] = LICENZE_HUBBLE_GRATIS + $r['siti_extra'];
+    $r['marchio'] = in_array('hubble_marchio', $r['blocchi'], true);
     return $r;
 }
 
@@ -188,9 +299,12 @@ function licenze_limite(string $cosa): ?int {
 /** Lo stato detto in parole, per il pannello. */
 function licenze_stato_testo(array $s): string {
     switch ($s['stato']) {
-        case 'attiva': return 'Attiva';
+        case 'attiva':
+            if (!empty($s['omaggio'])) return !empty($s['senza_scadenza']) ? 'Licenza omaggio' : 'Licenza omaggio fino al ' . licenze_data($s['scade']);
+            if (!empty($s['prova_tutta'])) return 'Licenza di prova fino al ' . licenze_data($s['scade']);
+            return 'Attiva' . (!empty($s['prova']) && $s['prova_fino'] !== '' ? ', con una prova fino al ' . licenze_data($s['prova_fino']) : '');
         case 'tolleranza': return 'In tolleranza: scaduta il ' . licenze_data($s['scade']) . ', i blocchi restano fino al ' . licenze_data($s['tolleranza_fino']);
-        case 'scaduta': return 'Scaduta';
+        case 'scaduta': return !empty($s['prova_tutta']) ? 'Prova finita' : (!empty($s['omaggio']) ? 'Omaggio finito' : 'Scaduta');
         case 'revocata': return !empty($s['sospesa']) ? 'Sospesa' : 'Revocata';
     }
     return 'Nessuna licenza: plumeCMS gratis';
@@ -225,7 +339,8 @@ function licenze_salva(string $testo, string $origine = 'pannello', bool $daGiro
     save_setting('licenza_emessa_max', $d['emessa']);
     $s = licenze_stato(true);
     if (function_exists('sicurezza_log')) { try { sicurezza_log('licenza', '', 0, 'licenza ' . $d['id'] . ' salvata (' . $origine . '): ' . licenze_stato_testo($s)); } catch (Throwable $e) {} }
-    return 'Licenza salvata: ' . licenze_stato_testo($s) . ($s['scade'] !== '' && $s['stato'] === 'attiva' ? ', fino al ' . licenze_data($s['scade']) : '') . '.';
+    $fino = $s['scade'] !== '' && $s['stato'] === 'attiva' && empty($s['omaggio']) && empty($s['prova_tutta']) ? ', fino al ' . licenze_data($s['scade']) : '';
+    return 'Licenza salvata: ' . licenze_stato_testo($s) . $fino . '.';
 }
 
 /** Un numero casuale per le richieste delle licenze (diverso da installazione_id del conteggio anonimo). */
@@ -262,6 +377,13 @@ function licenze_sito_ufficiale(): string {
 /** Dove si compra o si rinnova, con il dominio di questo sito già scritto. */
 function licenze_url_acquisto(): string {
     return licenze_sito_ufficiale() . '/licenze/acquista/?dominio=' . rawurlencode(licenze_dominio_sito());
+}
+
+/** 2.71.0: dove si chiede una licenza di prova, con il dominio di questo sito (e il blocco, se c'è) già scritti. */
+function licenze_url_prova(string $blocco = ''): string {
+    $u = licenze_sito_ufficiale() . '/licenze/prova/?dominio=' . rawurlencode(licenze_dominio_sito());
+    if (in_array($blocco, LICENZE_BLOCCHI, true)) $u .= '&blocco=' . rawurlencode($blocco);
+    return $u;
 }
 
 /**
