@@ -197,7 +197,13 @@ const configCon = righe => { const t = configBase.replace(/\s*$/, '\n') + '// pr
   const testi = an.voci.map(v => v.testo).join(' | ');
   ok('controllo SEO: "parola chiave" e gli accenti, mai "keyword" nei messaggi', /parola chiave/.test(testi) && !/\bkeyword\b/i.test(testi) && /è nel titolo/.test(testi), testi.slice(0, 200));
   ok('controllo SEO: 100 caratteri di descrizione vanno bene come nella Tabella SEO (70-160)', (an.voci.find(v => v.chiave === 'descrizione_lunghezza') || {}).stato === 'ok');
-  ok('controllo SEO: la densità resta con l\'obiettivo 1,8%', /Obiettivo 1,8%/.test(testi));
+  // 2.64.0: di partenza il controllo moderno, senza densità obbligatoria; l'obiettivo 1,8% torna con "Usa le regole delle 1000
+  // parole e dell'1,8%" (prove/seo264-cli.php regole 1).
+  if (fs.existsSync(path.join(DIR, 'includes', 'seo-contenuti.php'))) {
+    const r264 = (v) => execFileSync('php', [path.join(__dirname, 'seo264-cli.php'), DIR, 'regole', String(v)], { encoding: 'utf8' });
+    r264(1); const testiC = cli('analisi', 100).voci.map(v => v.testo).join(' | '); r264(0);
+    ok('controllo SEO (2.64.0): moderno di partenza senza obiettivo 1,8%, che torna con le regole delle 1000 parole accese', !/Obiettivo 1,8%/.test(testi) && /Obiettivo 1,8%/.test(testiC), testi.slice(0, 200));
+  } else ok('controllo SEO: la densità resta con l\'obiettivo 1,8%', /Obiettivo 1,8%/.test(testi));
   const ht = fs.readFileSync(path.join(DIR, '.htaccess'), 'utf8');
   ok('.htaccess: un anno immutable per CSS e JS con ?v=', /max-age=31536000, immutable/.test(ht) && /QUERY_STRING/.test(ht));
 
