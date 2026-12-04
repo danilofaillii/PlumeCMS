@@ -117,6 +117,9 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   solo in `hubble.plumecms-<v>.zip` (installazione) e `hubble.plumecms-<v>-aggiornamento.zip` (aggiornamento della console, nel Download del
   sito ufficiale come file nascosto, serie `hubble.plumecms-ultima-aggiornamento` che la console chiede da sola). I siti si collegano solo a
   `https://hubble.plumecms.it`; su un sito che non è la console l'addon si spegne e si cancella alla prima pagina.
+- **Regola di Danilo (4 dicembre 2026): un solo ramo, `Progetto`, nel repository `danilofaillii/PlumeCMS`.** "Da oggi voglio che crei un solo
+  branch Progetto dentro il repo PlumeCMS e non utilizzi altro." Ogni commit e ogni push vanno su `Progetto` (nato da f66961a, la 2.67.0); i rami
+  `claude/*` vecchi non si usano più. Le copie di lavoro degli agenti restano locali e non si pubblicano mai: il loro lavoro entra in `Progetto`.
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
