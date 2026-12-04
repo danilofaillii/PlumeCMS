@@ -32,3 +32,16 @@
 .lv-spunta{display:flex;gap:.5rem;align-items:center;margin:.3rem 0}
 .lv-spunta input{width:20px;height:20px}
 .lv-passi{font-size:.92rem;line-height:1.6;padding-left:1.3rem}
+/* 2.71.0: prove, omaggi, tipo hubble, richieste */
+.lv-s-prova,.lv-s-omaggio{background:var(--info-chiaro);color:var(--info-testo);border-color:var(--info-bordo)}
+.lv-s-prova::before{content:"\23F3\00a0"}
+.lv-s-omaggio::before{content:"\2605\00a0"}
+.lv-tipo{display:inline-block;padding:0 .45rem;border:1px solid var(--bordo-campo);border-radius:6px;font-size:.75rem;font-weight:600;color:var(--text);margin-right:.25rem}
+.lv-azioni-registro{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .8rem}
+.lv-blocchi-admin{border:0;padding:0;margin:0 0 1rem}
+.lv-blocchi-admin legend{font-weight:600;margin-bottom:.4rem;color:var(--text)}
+.lv-blocchi-admin .lv-spunta{align-items:flex-start}
+.lv-blocchi-admin small{display:block;color:var(--text-muted)}
+.lv-decidi{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.lv-giorni{width:6.5rem}
+.lv-perche{white-space:normal}

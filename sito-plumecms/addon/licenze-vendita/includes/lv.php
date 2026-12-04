@@ -30,6 +30,22 @@ const LV_DESCRIZIONI = [
     'tutto' => 'Pubblico più grande, Automazioni, Squadra commerciale e Vendite insieme.',
 ];
 const LV_PREZZI = ['pubblico' => 900, 'automazioni' => 1200, 'squadra' => 1500, 'vendite' => 1200, 'white_label' => 600, 'tutto' => 3900];
+// 2.71.0: le licenze dell'account Hubble (tipo "hubble": account del tecnico + host della console, mai un dominio). Blocchi suoi.
+const LV_BLOCCHI_HUBBLE = ['hubble_siti', 'hubble_marchio'];
+const LV_NOMI_HUBBLE = ['hubble_siti' => 'Siti in più in Hubble', 'hubble_marchio' => 'Il marchio dell\'agenzia in Hubble'];
+const LV_DESCRIZIONI_HUBBLE = [
+    'hubble_siti' => 'Siti collegati oltre i 3 gratis, a pacchetti di 5.',
+    'hubble_marchio' => 'Il tuo cliente vede il nome, il logo e i colori della tua agenzia al posto di Hubble.',
+];
+const LV_PREZZI_HUBBLE = ['hubble_siti' => 1000, 'hubble_marchio' => 1500]; // hubble_siti: un pacchetto di LV_PACCHETTO siti
+const LV_PACCHETTO = 5;
+const LV_CONSOLE = 'hubble.plumecms.it';   // l'unica console Hubble (regola di Danilo del 30 novembre 2026)
+// 2.71.0: le licenze di prova
+const LV_PROVA_MAX = 90;           // giorni al massimo di una prova
+const LV_PROVA_GIORNI = [7, 14, 30];
+const LV_RICHIESTE_ORA = 5;        // richieste di prova al massimo per indirizzo IP in un'ora
+const LV_RICHIESTE_GIORNO = 10;    // e in un giorno
+const LV_OMAGGIO_SEMPRE = '2099-12-31'; // la scadenza di una licenza omaggio "senza scadenza"
 const LV_TOLLERANZA = 14;
 const LV_TENTATIVI = [1, 3, 7];   // giorni dopo la scadenza in cui si riprova un addebito rifiutato
 const LV_PROMEMORIA = 5;          // giorni prima della scadenza: l'email al cliente
@@ -127,6 +143,53 @@ function lv_schema(): void {
         KEY `licenza_id` (`licenza_id`),
         KEY `quando` (`quando`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // 2.71.0: tipo hubble e prove. Colonne aggiunte alle tabelle nate con la 2.68.0.
+    $col = [];
+    foreach (db()->query("SHOW COLUMNS FROM $l")->fetchAll() as $c) $col[$c['Field']] = true;
+    foreach ([
+        'tipo' => "VARCHAR(10) NOT NULL DEFAULT 'sito'", 'account' => "VARCHAR(190) NOT NULL DEFAULT ''", 'console' => "VARCHAR(100) NOT NULL DEFAULT ''",
+        'siti_extra' => 'INT NOT NULL DEFAULT 0', 'prova_blocchi' => "VARCHAR(200) NOT NULL DEFAULT ''", 'prova_scade' => 'DATE NULL',
+        'prova_siti_extra' => 'INT NOT NULL DEFAULT 0', 'prova_avvisata' => 'DATE NULL',
+        'omaggio' => 'TINYINT(1) NOT NULL DEFAULT 0', 'nota' => "VARCHAR(200) NOT NULL DEFAULT ''",
+    ] as $k => $def) if (!isset($col[$k])) db()->exec("ALTER TABLE $l ADD COLUMN `$k` $def");
+    $pr = tbl('lv_prove');
+    db()->exec("CREATE TABLE IF NOT EXISTS $pr (
+        `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        `chiave` VARCHAR(190) NOT NULL,
+        `blocco` VARCHAR(20) NOT NULL,
+        `licenza_id` INT UNSIGNED NULL,
+        `giorni` INT NOT NULL DEFAULT 0,
+        `dal` DATE NOT NULL,
+        `al` DATE NOT NULL,
+        `origine` VARCHAR(20) NOT NULL DEFAULT 'pannello',
+        `forzata` TINYINT(1) NOT NULL DEFAULT 0,
+        `quando` DATETIME NOT NULL,
+        PRIMARY KEY (`id`),
+        KEY `chiave` (`chiave`, `blocco`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $rq = tbl('lv_richieste');
+    db()->exec("CREATE TABLE IF NOT EXISTS $rq (
+        `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        `tipo` VARCHAR(10) NOT NULL DEFAULT 'sito',
+        `chiave` VARCHAR(190) NOT NULL,
+        `dominio` VARCHAR(190) NOT NULL DEFAULT '',
+        `account` VARCHAR(190) NOT NULL DEFAULT '',
+        `console` VARCHAR(100) NOT NULL DEFAULT '',
+        `email` VARCHAR(190) NOT NULL,
+        `blocchi` VARCHAR(200) NOT NULL DEFAULT '',
+        `perche` TEXT NULL,
+        `stato` VARCHAR(12) NOT NULL DEFAULT 'nuova',
+        `motivo` VARCHAR(300) NOT NULL DEFAULT '',
+        `giorni` INT NOT NULL DEFAULT 0,
+        `licenza_id` INT UNSIGNED NULL,
+        `ip` CHAR(16) NOT NULL DEFAULT '',
+        `creata` DATETIME NOT NULL,
+        `decisa` DATETIME NULL,
+        `deciso_da` VARCHAR(100) NOT NULL DEFAULT '',
+        PRIMARY KEY (`id`),
+        KEY `stato` (`stato`),
+        KEY `ip` (`ip`, `creata`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $fatto = true;
 }
 
@@ -221,6 +284,8 @@ function lv_listino(): array {
         'prova_giorni' => max(0, min(90, (int)($j['prova_giorni'] ?? 0))),
         'email' => (string)($j['email'] ?? ''),
         'attivo' => (int)($j['attivo'] ?? 1) === 1,
+        'prezzi_hubble' => array_map(fn($b) => max(0, (int)($j['prezzi_hubble'][$b] ?? LV_PREZZI_HUBBLE[$b])), array_combine(LV_BLOCCHI_HUBBLE, LV_BLOCCHI_HUBBLE)),
+        'pacchetto' => LV_PACCHETTO,
     ];
 }
 
@@ -228,9 +293,19 @@ function lv_euro(int $cent): string {
     return number_format($cent / 100, 2, ',', '.') . ' €';
 }
 
-/** I blocchi scelti, puliti: solo quelli conosciuti; con tutto, via i quattro che comprende. */
-function lv_blocchi_puliti($b): array {
-    $b = array_values(array_unique(array_filter((array)$b, fn($x) => is_string($x) && in_array($x, LV_BLOCCHI, true))));
+/** I blocchi di un tipo di licenza (sito o hubble). */
+function lv_blocchi_tipo(string $tipo): array {
+    return $tipo === 'hubble' ? LV_BLOCCHI_HUBBLE : LV_BLOCCHI;
+}
+
+/** Il nome di un blocco, di qualunque tipo. */
+function lv_nome_blocco(string $b): string {
+    return LV_NOMI[$b] ?? LV_NOMI_HUBBLE[$b] ?? $b;
+}
+
+/** I blocchi scelti, puliti: solo quelli conosciuti per il tipo; con tutto, via i quattro che comprende. */
+function lv_blocchi_puliti($b, string $tipo = 'sito'): array {
+    $b = array_values(array_unique(array_filter((array)$b, fn($x) => is_string($x) && in_array($x, lv_blocchi_tipo($tipo), true))));
     if (in_array('tutto', $b, true)) $b = array_values(array_diff($b, LV_TUTTO));
     sort($b);
     return $b;
@@ -252,6 +327,23 @@ function lv_prezzo(array $blocchi, int $extra, string $periodo, ?array $listino 
     if ($extra > 0) { $c = $l['extra'] * $extra * $mesi; $righe[] = [$extra . ' commerciali in più', $c]; $tot += $c; }
     $iva = (int)round($tot * $l['iva'] / 100);
     return ['imponibile' => $tot, 'iva' => $iva, 'totale' => $tot + $iva, 'righe' => $righe, 'extra' => $extra, 'blocchi' => $blocchi, 'mesi' => $mesi];
+}
+
+/**
+ * 2.71.0: il prezzo di una licenza dell'account Hubble, calcolato SOLO qui. Siti in più a pacchetti di LV_PACCHETTO siti
+ * ($pacchetti da 1 a 40), marchio dell'agenzia. Stessa forma di lv_prezzo(); 'siti_extra' = pacchetti x LV_PACCHETTO.
+ */
+function lv_prezzo_hubble(array $blocchi, int $pacchetti, string $periodo, ?array $listino = null): array {
+    $l = $listino ?? lv_listino();
+    $blocchi = lv_blocchi_puliti($blocchi, 'hubble');
+    $mesi = $periodo === 'annuale' ? $l['mesi_annuale'] : 1;
+    $pacchetti = in_array('hubble_siti', $blocchi, true) ? max(1, min(40, $pacchetti)) : 0;
+    $righe = [];
+    $tot = 0;
+    if ($pacchetti > 0) { $c = $l['prezzi_hubble']['hubble_siti'] * $pacchetti * $mesi; $righe[] = [($pacchetti * LV_PACCHETTO) . ' siti in più in Hubble', $c]; $tot += $c; }
+    if (in_array('hubble_marchio', $blocchi, true)) { $c = $l['prezzi_hubble']['hubble_marchio'] * $mesi; $righe[] = [LV_NOMI_HUBBLE['hubble_marchio'], $c]; $tot += $c; }
+    $iva = (int)round($tot * $l['iva'] / 100);
+    return ['imponibile' => $tot, 'iva' => $iva, 'totale' => $tot + $iva, 'righe' => $righe, 'extra' => 0, 'siti_extra' => $pacchetti * LV_PACCHETTO, 'pacchetti' => $pacchetti, 'blocchi' => $blocchi, 'mesi' => $mesi];
 }
 
 /** La scadenza dopo un periodo, da una data. */
@@ -298,6 +390,44 @@ function lv_dominio(string $d): string {
     return '';
 }
 
+/** 2.71.0: l'host della console Hubble ammessa: hubble.plumecms.it (nelle prove CMS_LV_CONSOLE_PROVA, solo con CMS_SITO_UFFICIALE_PROVA). */
+function lv_console_ammessa(): string {
+    if (defined('CMS_SITO_UFFICIALE_PROVA') && defined('CMS_LV_CONSOLE_PROVA') && is_string(CMS_LV_CONSOLE_PROVA) && CMS_LV_CONSOLE_PROVA !== '') return strtolower(CMS_LV_CONSOLE_PROVA);
+    return LV_CONSOLE;
+}
+
+/** La console scritta da una persona o da una richiesta: solo l'host ammesso, altrimenti ''. */
+function lv_console(string $c): string {
+    $c = strtolower(trim($c));
+    if (strlen($c) > 200) return '';
+    if (str_contains($c, '://')) { $h = (string)parse_url($c, PHP_URL_HOST); $po = (string)parse_url($c, PHP_URL_PORT); $c = $h . ($po !== '' ? ':' . $po : ''); }
+    $c = rtrim((string)preg_replace('~[/?#].*$~', '', $c), '.');
+    return $c !== '' && hash_equals(lv_console_ammessa(), $c) ? $c : '';
+}
+
+/** L'account Hubble (l'email del tecnico), minuscolo; '' se non è un'email valida di al massimo 120 caratteri. */
+function lv_account(string $a): string {
+    $a = strtolower(trim($a));
+    return strlen($a) <= 120 && filter_var($a, FILTER_VALIDATE_EMAIL) && !preg_match('~[\s/]~', $a) ? $a : '';
+}
+
+/** La chiave di una licenza Hubble nella colonna dominio del registro (mai un dominio valido: comincia con hubble/). */
+function lv_chiave_hubble(string $account, string $console): string {
+    return 'hubble/' . $console . '/' . $account;
+}
+
+/** Come si chiama la licenza nelle pagine e nelle email: il dominio, o l'account Hubble. */
+function lv_nome(array $l): string {
+    return ($l['tipo'] ?? 'sito') === 'hubble' ? 'l\'account Hubble ' . $l['account'] : (string)$l['dominio'];
+}
+
+/** La pagina d'acquisto per rinnovare questa licenza. */
+function lv_url_acquista(array $l): string {
+    $b = rtrim(cms_url_sito(), '/') . '/licenze/acquista/?';
+    if (($l['tipo'] ?? 'sito') === 'hubble') return $b . 'tipo=hubble&account=' . rawurlencode((string)$l['account']) . '&console=' . rawurlencode((string)$l['console']);
+    return $b . 'dominio=' . rawurlencode((string)$l['dominio']);
+}
+
 /** Una voce nella storia della licenza (ultime 60). */
 function lv_storia(int $id, string $testo): void {
     $l = lv_licenza($id);
@@ -309,42 +439,126 @@ function lv_storia(int $id, string $testo): void {
 }
 
 /**
- * Emette (firma e salva) la licenza di una riga: i blocchi, gli extra e la scadenza della riga; per una licenza sospesa o revocata,
- * blocchi vuoti e lo stato. "emessa" cresce sempre (almeno un secondo dopo la precedente): il sito accetta solo licenze più nuove.
+ * 2.71.0: i dati da firmare per una riga, oggi. La parte pagata (colonna blocchi, scade, tolleranza 14 giorni) più la prova
+ * (prova_blocchi fino a prova_scade, tolleranza 0):
+ *   - solo prova (niente di pagato, o la parte pagata finita da oltre la tolleranza): blocchi = quelli di prova, scade = fine della
+ *     prova, tolleranza 0, prova:true e prova_fino (senza prova_blocchi: tutta la licenza è di prova);
+ *   - pagata con una prova in corso: blocchi = pagati + prova, scade e tolleranza della pagata, prova:true, prova_fino e
+ *     prova_blocchi (quelli che finiscono con la prova: il motore dei siti e la console li tolgono da soli dopo prova_fino; alla fine
+ *     della prova il giro dei rinnovi emette di nuovo la pagata senza);
+ *   - pagata senza prova (o prova finita): come prima della 2.71.0.
+ * Tipo hubble: tipo, account, console e siti_extra al posto di dominio e commerciali_extra.
+ */
+function lv_dati_firma(array $l, ?string $oggi = null): array {
+    $oggi = $oggi ?? date('Y-m-d');
+    $hubble = ($l['tipo'] ?? 'sito') === 'hubble';
+    $pagati = array_values(array_filter(explode(',', (string)$l['blocchi'])));
+    $pagataViva = $pagati && $oggi <= date('Y-m-d', strtotime($l['scade'] . ' +' . LV_TOLLERANZA . ' days'));
+    $provaB = array_values(array_filter(explode(',', (string)($l['prova_blocchi'] ?? ''))));
+    $provaViva = $provaB && !empty($l['prova_scade']) && $oggi <= $l['prova_scade'];
+    $d = ['v' => 1];
+    if ($hubble) $d += ['tipo' => 'hubble', 'id' => (string)$l['codice'], 'account' => (string)$l['account'], 'console' => (string)$l['console']];
+    else $d += ['id' => (string)$l['codice'], 'dominio' => (string)$l['dominio']];
+    $prova = [];
+    if ((int)($l['omaggio'] ?? 0) === 1) {
+        // 2.71.0: la licenza omaggio (Danilo, "free all"): i blocchi della riga, fino a scade (2099-12-31 = senza scadenza),
+        // tolleranza 0, niente prova (l'omaggio la sostituisce).
+        $provaViva = false;
+        $pagataViva = true;
+        $prova = ['omaggio' => true];
+    }
+    // Una riga di sola prova (nessun blocco pagato) esce sempre come prova, anche finita: il sito dice "Prova finita".
+    if ($provaB && !$pagataViva && ($provaViva || !$pagati)) {
+        $blocchi = $provaB;
+        $scade = (string)$l['prova_scade'];
+        $toll = 0;
+        $siti = in_array('hubble_siti', $provaB, true) ? (int)$l['prova_siti_extra'] : 0;
+        $comm = 0;
+        $prova = ['prova' => true, 'prova_fino' => (string)$l['prova_scade']];
+    } else {
+        $blocchi = $pagati;
+        $scade = (string)$l['scade'];
+        $toll = $pagati && (int)($l['omaggio'] ?? 0) !== 1 ? LV_TOLLERANZA : 0;
+        $siti = in_array('hubble_siti', $pagati, true) ? (int)($l['siti_extra'] ?? 0) : 0;
+        $comm = (int)$l['commerciali_extra'];
+        $extra = $provaViva ? array_values(array_diff($provaB, $pagati)) : [];
+        if ($extra) {
+            $blocchi = array_values(array_unique(array_merge($pagati, $extra)));
+            if (in_array('hubble_siti', $extra, true)) $siti = (int)$l['prova_siti_extra'];
+            $prova = ['prova' => true, 'prova_fino' => (string)$l['prova_scade'], 'prova_blocchi' => $extra];
+        }
+    }
+    $attiva = $l['stato'] === 'attiva';
+    $d['blocchi'] = $attiva ? $blocchi : [];
+    if ($hubble) $d['siti_extra'] = $attiva ? $siti : 0;
+    else $d['commerciali_extra'] = $comm;
+    $d['scade'] = $scade;
+    $d['tolleranza_giorni'] = $toll;
+    if ($attiva) $d += $prova;
+    elseif (!empty($prova['prova'])) $d += ['prova' => true, 'prova_fino' => $prova['prova_fino']];
+    if (!$attiva) $d['stato'] = $l['stato'] === 'sospesa' ? 'sospesa' : 'revocata';
+    return $d;
+}
+
+/**
+ * Emette (firma e salva) la licenza di una riga (lv_dati_firma). "emessa" cresce sempre (almeno un secondo dopo la precedente):
+ * il sito (o la console) accetta solo licenze più nuove.
  */
 function lv_emetti(int $id, string $motivo): string {
     $l = lv_licenza($id);
     if (!$l) throw new RuntimeException('Licenza non trovata.');
     $t = time();
     if ($l['emessa'] && strtotime((string)$l['emessa']) >= $t) $t = strtotime((string)$l['emessa']) + 1;
-    $d = ['v' => 1, 'id' => (string)$l['codice'], 'dominio' => (string)$l['dominio'],
-        'blocchi' => $l['stato'] === 'attiva' ? array_values(array_filter(explode(',', (string)$l['blocchi']))) : [],
-        'commerciali_extra' => (int)$l['commerciali_extra'], 'emessa' => date('Y-m-d H:i:s', $t), 'scade' => (string)$l['scade'],
-        'tolleranza_giorni' => LV_TOLLERANZA];
-    if ($l['stato'] !== 'attiva') $d['stato'] = $l['stato'] === 'sospesa' ? 'sospesa' : 'revocata';
+    $d = lv_dati_firma($l);
+    $d['emessa'] = date('Y-m-d H:i:s', $t);
     $testo = lv_firma($d);
     db()->prepare('UPDATE ' . tbl('lv_licenze') . ' SET licenza = ?, emessa = ? WHERE id = ?')->execute([$testo, $d['emessa'], $id]);
     lv_storia($id, 'Licenza emessa: ' . $motivo . '.');
     return $testo;
 }
 
-/** Lo stato per il registro: [chiave, parola]. */
+/** 2.71.0: la riga è solo una prova (niente di pagato)? */
+function lv_solo_prova(array $l): bool {
+    return trim((string)$l['blocchi']) === '' && trim((string)($l['prova_blocchi'] ?? '')) !== '';
+}
+
+/** 2.71.0: la prova della riga è in corso (oggi)? */
+function lv_prova_in_corso(array $l, ?string $oggi = null): bool {
+    return trim((string)($l['prova_blocchi'] ?? '')) !== '' && !empty($l['prova_scade']) && ($oggi ?? date('Y-m-d')) <= $l['prova_scade'];
+}
+
+/** Lo stato per il registro: [chiave, parola]. 2.71.0: una riga di sola prova è "In prova fino al ..." oppure "Prova finita". */
 function lv_stato(array $l, ?string $oggi = null): array {
     $oggi = $oggi ?? date('Y-m-d');
     if ($l['stato'] === 'revocata') return ['revocata', 'Revocata'];
     if ($l['stato'] === 'sospesa') return ['sospesa', 'Sospesa'];
     if ((int)$l['codice_modificato'] === 1) return ['modificato', 'Codice modificato'];
+    if ((int)($l['omaggio'] ?? 0) === 1) return $oggi > $l['scade'] ? ['scaduta', 'Omaggio finito'] : ['omaggio', (string)$l['scade'] >= LV_OMAGGIO_SEMPRE ? 'Licenza omaggio' : 'Licenza omaggio fino al ' . date('d/m/Y', strtotime((string)$l['scade']))];
+    $inProva = ['prova', 'In prova fino al ' . (!empty($l['prova_scade']) ? date('d/m/Y', strtotime((string)$l['prova_scade'])) : '')];
+    if (lv_solo_prova($l)) return lv_prova_in_corso($l, $oggi) ? $inProva : ['scaduta', 'Prova finita'];
     $fino = date('Y-m-d', strtotime($l['scade'] . ' +' . LV_TOLLERANZA . ' days'));
-    if ($oggi > $fino) return ['scaduta', 'Scaduta'];
+    if ($oggi > $fino) return lv_prova_in_corso($l, $oggi) ? $inProva : ['scaduta', 'Scaduta'];
     if ($oggi > $l['scade']) return ['tolleranza', 'In tolleranza'];
     if ((strtotime($l['scade']) - strtotime($oggi)) / 86400 <= LV_IN_SCADENZA) return ['scadenza', 'In scadenza'];
     return ['attiva', 'Attiva'];
 }
 
-/** Il nome dei blocchi di una riga, in parole. */
-function lv_blocchi_testo(string $csv, int $extra = 0): string {
-    $n = array_map(fn($b) => LV_NOMI[$b] ?? $b, array_filter(explode(',', $csv)));
+/** Il nome dei blocchi di una riga, in parole. $siti: i siti in più in Hubble. */
+function lv_blocchi_testo(string $csv, int $extra = 0, int $siti = 0): string {
+    $b = array_filter(explode(',', $csv));
+    $n = array_map(fn($x) => $x === 'hubble_siti' && $siti > 0 ? $siti . ' siti in più in Hubble' : lv_nome_blocco($x), $b);
     return implode(', ', $n) . ($extra > 0 ? ' (+' . $extra . ' commerciali)' : '');
+}
+
+/** I blocchi di una riga in parole, con la prova se c'è (per registro e dettaglio). */
+function lv_blocchi_riga(array $l): string {
+    $p = lv_blocchi_testo((string)$l['blocchi'], (int)$l['commerciali_extra'], (int)($l['siti_extra'] ?? 0));
+    if (trim((string)($l['prova_blocchi'] ?? '')) !== '') {
+        $t = lv_blocchi_testo((string)$l['prova_blocchi'], 0, (int)($l['prova_siti_extra'] ?? 0));
+        $p = ($p !== '' ? $p . '; ' : '') . 'in prova: ' . $t . (!empty($l['prova_scade']) ? ' fino al ' . date('d/m/Y', strtotime((string)$l['prova_scade'])) : '');
+    }
+    if ((int)($l['omaggio'] ?? 0) === 1) $p = 'omaggio: ' . $p;
+    return $p !== '' ? $p : 'nessuno';
 }
 
 /** Il link firmato per cambiare carta o annullare il rinnovo (valido 30 giorni). $cosa: carta|annulla. */
@@ -441,8 +655,18 @@ function lv_rinnovi_giro(?string $oggi = null): string {
                 $fatti[] = lv_rinnova($l, $oggi);
                 $l = lv_licenza((int)$l['id']);
             }
-            // Scaduta: una email, una volta per scadenza.
-            if ($l && $oggi > date('Y-m-d', strtotime($l['scade'] . ' +' . LV_TOLLERANZA . ' days')) && (string)$l['scaduta_avvisata'] !== (string)$l['scade']) {
+            // 2.71.0: la prova finita. Una volta per prova: la licenza si emette di nuovo senza i blocchi di prova (la parte
+            // pagata resta com'era) e parte l'email "la prova è finita".
+            if ($l && trim((string)$l['prova_blocchi']) !== '' && !empty($l['prova_scade']) && $oggi > $l['prova_scade'] && (string)$l['prova_avvisata'] !== (string)$l['prova_scade']) {
+                db()->prepare('UPDATE ' . tbl('lv_licenze') . ' SET prova_avvisata = ? WHERE id = ?')->execute([$l['prova_scade'], (int)$l['id']]);
+                lv_storia((int)$l['id'], 'Prova finita il ' . date('d/m/Y', strtotime((string)$l['prova_scade'])) . '.');
+                $testo = lv_emetti((int)$l['id'], 'fine della prova');
+                lv_email_evento(lv_licenza((int)$l['id']), 'prova_fine', ['licenza' => $testo]);
+                $fatti[] = $l['dominio'] . ': prova finita';
+                $l = lv_licenza((int)$l['id']);
+            }
+            // Scaduta: una email, una volta per scadenza (non per una riga di sola prova: lì basta la fine della prova).
+            if ($l && trim((string)$l['blocchi']) !== '' && (int)$l['omaggio'] !== 1 && $oggi > date('Y-m-d', strtotime($l['scade'] . ' +' . LV_TOLLERANZA . ' days')) && (string)$l['scaduta_avvisata'] !== (string)$l['scade']) {
                 db()->prepare('UPDATE ' . tbl('lv_licenze') . ' SET scaduta_avvisata = ? WHERE id = ?')->execute([$l['scade'], (int)$l['id']]);
                 lv_storia((int)$l['id'], 'Licenza scaduta (tolleranza finita il ' . date('d/m/Y', strtotime($l['scade'] . ' +' . LV_TOLLERANZA . ' days')) . ').');
                 lv_email_evento($l, 'scadenza', []);
@@ -479,17 +703,20 @@ function lv_email_evento(?array $l, string $evento, array $x): void {
     if (!$l) return;
     try {
         require_once cms_radice() . '/includes/posta.php';
-        $dom = (string)$l['dominio'];
+        $dom = lv_nome($l);
+        $hubble = ($l['tipo'] ?? 'sito') === 'hubble';
         $scade = date('d/m/Y', strtotime((string)$l['scade']));
         $carta = lv_link($l, 'carta');
         $annulla = lv_link($l, 'annulla');
-        $pannello = "Nel pannello del tuo sito: Impostazioni > Licenze. La licenza arriva da sola entro un giorno; per averla subito premi \"Controlla adesso\" oppure incolla il testo qui sotto in \"Incolla una licenza\".\n";
+        $pannello = $hubble
+            ? "Nella console Hubble: pagina Licenze. La licenza arriva da sola entro un giorno; per averla subito premi \"Controlla adesso\".\n"
+            : "Nel pannello del tuo sito: Impostazioni > Licenze. La licenza arriva da sola entro un giorno; per averla subito premi \"Controlla adesso\" oppure incolla il testo qui sotto in \"Incolla una licenza\".\n";
         $piede = "\nPer cambiare la carta: $carta\nPer annullare il rinnovo (la licenza resta valida fino alla scadenza): $annulla\n";
         $oCli = ''; $tCli = ''; $oDan = ''; $tDan = '';
         switch ($evento) {
             case 'acquisto':
                 $oCli = 'La tua licenza plumeCMS per ' . $dom;
-                $tCli = "Ciao,\n\ngrazie: la licenza plumeCMS per $dom è attiva fino al $scade.\nBlocchi: " . lv_blocchi_testo((string)$l['blocchi'], (int)$l['commerciali_extra']) . ".\n"
+                $tCli = "Ciao,\n\ngrazie: la licenza plumeCMS per $dom è attiva fino al $scade.\nBlocchi: " . lv_blocchi_testo((string)$l['blocchi'], (int)$l['commerciali_extra'], (int)$l['siti_extra']) . ".\n"
                     . 'Importo pagato: ' . lv_euro((int)($x['totale'] ?? 0)) . " (IVA compresa).\n\n" . $pannello . "\n" . ($x['licenza'] ?? '') . "\n" . $piede;
                 $oDan = 'Licenza venduta: ' . $dom; $tDan = "Licenza nuova per $dom (" . $l['ragione'] . ', ' . $l['email'] . ").\nBlocchi: " . lv_blocchi_testo((string)$l['blocchi'], (int)$l['commerciali_extra']) . "\nImporto: " . lv_euro((int)($x['totale'] ?? 0)) . "\nFino al $scade.\n";
                 break;
@@ -507,7 +734,7 @@ function lv_email_evento(?array $l, string $evento, array $x): void {
                 break;
             case 'scadenza':
                 $oCli = 'Licenza plumeCMS scaduta: ' . $dom;
-                $tCli = "Ciao,\n\nla licenza plumeCMS per $dom è scaduta. Niente si cancella e quello che c'è continua a funzionare, ma non si può più aggiungere oltre i limiti gratuiti.\nPer riattivarla: " . rtrim(cms_url_sito(), '/') . '/licenze/acquista/?dominio=' . rawurlencode($dom) . "\n";
+                $tCli = "Ciao,\n\nla licenza plumeCMS per $dom è scaduta. Niente si cancella e quello che c'è continua a funzionare, ma non si può più aggiungere oltre i limiti gratuiti.\nPer riattivarla: " . lv_url_acquista($l) . "\n";
                 $oDan = 'Licenza scaduta: ' . $dom; $tDan = "La licenza di $dom è scaduta (" . $l['ragione'] . ").\n";
                 break;
             case 'promemoria':
@@ -521,11 +748,27 @@ function lv_email_evento(?array $l, string $evento, array $x): void {
                 break;
             case 'annullamento':
                 $oCli = 'Rinnovo annullato: licenza plumeCMS ' . $dom;
-                $tCli = "Ciao,\n\nil rinnovo della licenza plumeCMS per $dom è annullato: la licenza resta valida fino al $scade, poi non si rinnova.\nSe cambi idea: " . rtrim(cms_url_sito(), '/') . '/licenze/acquista/?dominio=' . rawurlencode($dom) . "\n";
+                $tCli = "Ciao,\n\nil rinnovo della licenza plumeCMS per $dom è annullato: la licenza resta valida fino al $scade, poi non si rinnova.\nSe cambi idea: " . lv_url_acquista($l) . "\n";
                 $oDan = 'Rinnovo annullato: ' . $dom; $tDan = "Il rinnovo di $dom è stato annullato (resta valida fino al $scade).\n";
                 break;
+            case 'prova':
+                // 2.71.0: la licenza di prova (data da Danilo o richiesta e approvata). $x: licenza, a (l'indirizzo a cui mandarla).
+                $fine = date('d/m/Y', strtotime((string)$l['prova_scade']));
+                $oCli = 'La tua licenza di prova plumeCMS per ' . $dom;
+                $tCli = "Ciao,\n\necco la licenza di prova plumeCMS per $dom: vale fino al $fine.\nIn prova: " . lv_blocchi_testo((string)$l['prova_blocchi'], 0, (int)$l['prova_siti_extra']) . ".\n"
+                    . "Non paghi niente e non si rinnova: alla fine della prova i blocchi di prova si fermano da soli e niente si cancella.\n\n" . $pannello . "\n" . ($x['licenza'] ?? '') . "\n"
+                    . "\nPer continuare dopo la prova: " . lv_url_acquista($l) . "\n";
+                $oDan = 'Licenza di prova data: ' . $dom; $tDan = "Licenza di prova per $dom fino al $fine: " . lv_blocchi_testo((string)$l['prova_blocchi'], 0, (int)$l['prova_siti_extra']) . ".\nMandata a " . ($x['a'] ?? '') . ".\n";
+                break;
+            case 'prova_fine':
+                $oCli = 'La prova plumeCMS è finita: ' . $dom;
+                $tCli = "Ciao,\n\nla prova plumeCMS per $dom è finita: i blocchi di prova si sono fermati. Niente si cancella e quello che c'è continua a funzionare entro i limiti gratuiti"
+                    . (trim((string)$l['blocchi']) !== '' ? ' e della licenza che hai già' : '') . ".\nPer continuare: " . lv_url_acquista($l) . "\n";
+                $oDan = 'Prova finita: ' . $dom; $tDan = "La prova di $dom è finita.\n";
+                break;
         }
-        if ($oCli !== '' && filter_var((string)$l['email'], FILTER_VALIDATE_EMAIL)) posta_invia((string)$l['email'], $oCli, $tCli, '', 'licenze');
+        $dest = $evento === 'prova' && filter_var((string)($x['a'] ?? ''), FILTER_VALIDATE_EMAIL) ? (string)$x['a'] : (string)$l['email'];
+        if ($oCli !== '' && filter_var($dest, FILTER_VALIDATE_EMAIL)) posta_invia($dest, $oCli, $tCli, '', 'licenze');
         $dan = lv_email_avvisi();
         if ($oDan !== '' && $dan !== '' && filter_var($dan, FILTER_VALIDATE_EMAIL)) posta_invia($dan, '[plumeCMS] ' . $oDan, $tDan . "\nRegistro: " . lv_url_pannello() . "addon-pagina.php?a=licenze-vendita&p=registro\n", '', 'licenze');
     } catch (Throwable $e) {

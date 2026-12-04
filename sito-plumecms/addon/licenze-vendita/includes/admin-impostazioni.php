@@ -28,6 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($c === null) $err['prezzo_' . $b] = 'Scrivi un prezzo in euro, per esempio 9 oppure 9,50.';
             $nuovo['prezzi'][$b] = $c ?? $l['prezzi'][$b];
         }
+        // 2.71.0: il listino dell'account Hubble (siti in più a pacchetti, marchio dell'agenzia).
+        foreach (LV_BLOCCHI_HUBBLE as $b) {
+            $c = $euro((string)($_POST['prezzo_' . $b] ?? ''));
+            if ($c === null) $err['prezzo_' . $b] = 'Scrivi un prezzo in euro, per esempio 10 oppure 15,50.';
+            $nuovo['prezzi_hubble'][$b] = $c ?? $l['prezzi_hubble'][$b];
+        }
         $c = $euro((string)($_POST['extra'] ?? ''));
         if ($c === null) $err['extra'] = 'Scrivi un prezzo in euro, per esempio 3.';
         $nuovo['extra'] = $c ?? $l['extra'];
@@ -99,6 +105,9 @@ require CMS_ADMIN . '/includes/admin-header.php';
   <div class="lv-griglia">
   <?php foreach (LV_BLOCCHI as $b): ?>
     <label for="lv-prezzo_<?= $b ?>"><span><?= h(LV_NOMI[$b]) ?></span><input id="lv-prezzo_<?= $b ?>" name="prezzo_<?= $b ?>" type="text" inputmode="decimal" value="<?= h($val('prezzo_' . $b, $cent($l['prezzi'][$b]))) ?>"<?= $inv('prezzo_' . $b) ?>><?= $e('prezzo_' . $b) ?></label>
+  <?php endforeach; ?>
+  <?php foreach (LV_BLOCCHI_HUBBLE as $b): ?>
+    <label for="lv-prezzo_<?= $b ?>"><span><?= h($b === 'hubble_siti' ? 'Hubble: ogni ' . LV_PACCHETTO . ' siti in più' : 'Hubble: il marchio dell\'agenzia') ?></span><input id="lv-prezzo_<?= $b ?>" name="prezzo_<?= $b ?>" type="text" inputmode="decimal" value="<?= h($val('prezzo_' . $b, $cent($l['prezzi_hubble'][$b]))) ?>"<?= $inv('prezzo_' . $b) ?>><?= $e('prezzo_' . $b) ?></label>
   <?php endforeach; ?>
     <label for="lv-extra"><span>Ogni commerciale oltre i 5</span><input id="lv-extra" name="extra" type="text" inputmode="decimal" value="<?= h($val('extra', $cent($l['extra']))) ?>"<?= $inv('extra') ?>><?= $e('extra') ?></label>
     <label for="lv-mesi_annuale"><span>Mesi pagati con l'annuale</span><input id="lv-mesi_annuale" name="mesi_annuale" type="number" min="1" max="12" value="<?= h($val('mesi_annuale', $l['mesi_annuale'])) ?>"<?= $inv('mesi_annuale') ?>><?= $e('mesi_annuale') ?></label>

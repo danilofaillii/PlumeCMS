@@ -42,8 +42,14 @@ chiede. Contiene solo numeri e dati tecnici, **mai dati di visitatori, iscritti 
   "posta": {"inviate_7g", "fallite_7g", "motivi":[{"motivo","volte"} x5], "tipi":[{"tipo","volte"} x5]},
   "accessi": [{"utente", "quando":<unix>, "ip":"93.41.*.*" | "2a01:4f8:*" | ""} max 30],
   "audit": null | {"quando":<unix>, "voci":[{"id","liv":"ok"|"att"|"ko"|"no","n"} max 12]},
+  "licenza": null | {"stato":"attiva"|"tolleranza"|"scaduta"|"revocata"|"nessuna", "blocchi":[...], "blocchi_licenza":[...], "scade",
+              "tolleranza_fino", "prova":bool, "prova_fino", "omaggio":bool, "senza_scadenza":bool, "commerciali_max", "testo"},
   "comandi_eseguiti": [{"id","esito","testo"}] }
 ```
+**`licenza` (2.71.0).** Lo stato della licenza del sito (`hubble_licenza()` in `includes/hubble.php`, da `licenze_stato()`): blocchi
+attivi adesso e quelli scritti nella licenza, scadenza, prova in corso e omaggio (`senza_scadenza` = omaggio fino al 2099-12-31), commerciali
+consentiti e la frase del pannello (`testo`, 200 caratteri). **Mai il testo firmato della licenza.** Un sito prima della 2.71.0 non manda
+questa parte: la console scrive "non disponibile".
 **`copie`, `posta`, `accessi` (2.60.0).** `copie` conta gli zip nella cartella delle copie del sito (`copia_dir()`, solo nomi validi
 di `copia_nome_valido()`): quante, la data e il peso dell'ultima, la data dell'ultima fatta da Hubble (nome che finisce in `-hubble.zip`);
 solo numeri, mai nomi di file o percorsi. `posta` legge il registro della posta degli ultimi 7 giorni (`posta_registro`: quando, tipo,

@@ -4272,6 +4272,15 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'marchio.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-white-label-270.js')))
     await require('../prove/attacchi-white-label-270.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  2.70.0, il white label: saltato (serve CMS_DIR con la 2.70.0)');
+  // === 87. (2.71.0) Licenze di prova, licenze omaggio e licenze dell'account Hubble. Lato sito (con CMS_DIR): licenza Hubble incollata
+  //          nel sito, tipo inventato, prova senza data di fine, blocchi di prova fuori dalla licenza, tolleranza assurda su prova e omaggio,
+  //          licenze_leggi_hubble con account o console di altri, "Chiedi una prova" senza gettone o con HTML, dal redattore. Lato sito
+  //          ufficiale (addon licenze-vendita acceso): richiesta pubblica senza gettone, da un'altra origine, campo esca, troppo veloce,
+  //          HTML, 4 byte, spam, troppe richieste; prove e omaggi senza gettone, dal redattore, giorni e blocchi assurdi, prova ripetuta;
+  //          Approva e Rifiuta cattivi; azione hubble per console e account di altri. Le prove stanno in prove/attacchi-licenze-271.js.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'licenze.php')) && /licenze_leggi_hubble/.test(fs.readFileSync(path.join(DIR, 'includes', 'licenze.php'), 'utf8')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-licenze-271.js')))
+    await require('../prove/attacchi-licenze-271.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  2.71.0, licenze di prova, omaggio e Hubble: saltato (serve CMS_DIR con la 2.71.0)');
 
 
   // === pulizia: elimina il redattore di prova

@@ -11192,3 +11192,182 @@ Il tuo marchio e può cambiare o togliere il marchio: chi deve tenerlo dà al cl
 logo, colore nei quattro aspetti, email, frase, accesso, telefono, tolleranza, scaduta); `CATTURA=<cartella>` scrive le pagine
 normalizzate per il confronto con un'altra versione. `prove/marchio-cli.php` scrive licenze vere firmate
 con la chiave di prova di `prove/licenza-prova.php` (mai nel prodotto). Attacchi: gruppo 86, `prove/attacchi-white-label-270.js`.
+
+## 71. Licenze di prova, licenze omaggio e licenze dell'account Hubble (dalla 2.71.0)
+
+Decisioni di Danilo del 4 dicembre 2026: qualche giorno gratis per provare un blocco, prima di comprarlo; licenze regalate ("free
+all", anche al sito ufficiale stesso); una licenza anche per l'account del tecnico nella console Hubble (la console che
+le usa è nel capitolo della console Hubble della stessa versione). Il sito ufficiale fa tutto con l'addon `licenze-vendita` 1.1.0 (`sito-plumecms/addon/`,
+mai nello zip del prodotto); il prodotto legge prova, omaggio e tipo.
+
+### 71.1 I campi nuovi della licenza firmata
+
+Il formato resta `PLUMELIC1.<JSON>.<firma>` (capitolo 68.1). Campi facoltativi nuovi, tutti dentro la firma:
+
+| campo | significato |
+|---|---|
+| `tipo` | assente o `"sito"`: licenza di un sito (`dominio`). `"hubble"`: licenza dell'account Hubble (`account`, `console`, `siti_extra` al posto di `dominio` e `commerciali_extra`) |
+| `prova` | `true`: nella licenza ci sono blocchi di prova |
+| `prova_fino` | `AAAA-MM-GG`, ultimo giorno della prova (obbligatorio con `prova`) |
+| `prova_blocchi` | i blocchi che finiscono con la prova (prova sopra una licenza pagata). Se manca, con `prova`, è di prova tutta la licenza |
+| `omaggio` | `true`: licenza regalata. `scade` `2099-12-31` (`LICENZE_OMAGGIO_SEMPRE`, `cms/includes/licenze.php:61`) = senza scadenza |
+
+Prova intera e omaggio hanno **tolleranza 0** comunque arrivi `tolleranza_giorni` (`licenze_leggi_base()`, `:146`). Un sito fino alla
+2.70.x ignora i campi nuovi: per lui una prova sopra una pagata vale finché il sito ufficiale non manda la licenza nuova (il giro dei
+rinnovi la rifirma alla fine della prova, 71.4), e un omaggio è una licenza qualsiasi fino al 2099.
+
+### 71.2 Il motore dei siti (`cms/includes/licenze.php`)
+
+- `licenze_leggi_base()` (`:108`) è la parte comune: forma, lunghezza, firma, formato, codice, date, stato, `tipo` testo, prova
+  (`prova_fino` valido, `prova_blocchi` elenco di blocchi tutti presenti in `blocchi`), omaggio. Non guarda dominio, account né quali
+  blocchi.
+- `licenze_leggi()` (`:155`) per i siti: **rifiuta un `tipo` diverso da `"sito"`** (una licenza Hubble incollata: "vale nella console
+  Hubble, non in un sito"); le licenze senza tipo, cioè tutte quelle date fino alla 2.70.x, restano valide. Poi blocchi dei siti e
+  dominio come prima.
+- `licenze_blocchi_validi()` (`:169`): i blocchi di oggi, tolti quelli di `prova_blocchi` dopo `prova_fino`. Così una prova sopra la
+  pagata si ferma da sola anche senza rete.
+- `licenze_valuta()` (`:176`) aggiunge `prova` (prova in corso), `prova_fino`, `prova_tutta` (licenza tutta di prova), `prova_blocchi`,
+  `omaggio`, `senza_scadenza`.
+- `licenze_stato_testo()` (`:300`): "Licenza di prova fino al 18/12/2026", "Attiva, con una prova fino al ...", "Licenza omaggio"
+  (senza data), "Licenza omaggio fino al ...", "Prova finita", "Omaggio finito".
+- `licenze_url_prova($blocco)` (`:383`): `<sito ufficiale>/licenze/prova/?dominio=<questo sito>[&blocco=]`, solo blocchi conosciuti.
+
+**Impostazioni > Licenze** (`cms/admin/licenze.php`): "Chiedi una prova" (`#lc-prova-chiedi`, `:119`) è un link come "Acquista o
+rinnova": `licenze.php?prova=<gettone>[&blocco=]` (`:28`) segna `licenze_attesa` solo con il gettone giusto e rimanda con un 303
+`no-store`. Con `?blocco=` (i pulsanti Sblocca di `includes/limiti.php`) il pulsante dice il blocco (`:35`). Righe "Licenza omaggio"
+(`#lc-omaggio`), "Licenza di prova" o "In prova" (`#lc-prova`). Con un omaggio vivo il pulsante della prova non c'è.
+
+### 71.3 `licenze_leggi_hubble()` per la console
+
+```php
+licenze_leggi_hubble(string $testo, string $account, string $console): array   // cms/includes/licenze.php:210
+// ['ok' => bool, 'dati' => array|null, 'errore' => frase, 'testo' => licenza senza spazi, 'stato' => licenze_valuta_hubble()]
+licenze_valuta_hubble(?array $dati, ?string $oggi = null, string $errore = ''): array   // :237
+```
+
+- `$account` è l'email dell'account del tecnico e `$console` l'host della console (`hubble.plumecms.it`, con la porta se c'è). Tutti e due si
+  confrontano in minuscolo e senza spazi intorno, con `hash_equals`.
+- Rifiuta:
+  - forma o firma sbagliate;
+  - `tipo` diverso da `"hubble"`, compresa la licenza di un sito;
+  - account o console diversi;
+  - blocchi diversi da `hubble_siti` e `hubble_marchio` (`LICENZE_BLOCCHI_HUBBLE`, `:59`).
+- Non fa query, non salva e non lancia eccezioni. Il controllo anti replay (`emessa` non più vecchia di quella già salvata) e il
+  salvataggio li fa la console, come `licenze_salva()` per i siti.
+- `stato` ha:
+  - `stato`: attiva, tolleranza, scaduta, revocata (anche sospesa) o nessuna;
+  - `scade`, `tolleranza_fino`;
+  - `blocchi` di oggi e `blocchi_licenza`;
+  - `siti_extra` (solo con `hubble_siti` valido) e `siti_consentiti` (3 gratis, `LICENZE_HUBBLE_GRATIS`, più `siti_extra`). La console
+    usa il massimo fra questo e il limite dato a mano;
+  - `marchio` (`hubble_marchio` valido);
+  - `prova`, `prova_fino`, `omaggio`, `senza_scadenza`, `sospesa`, `id`, `emessa`, `account`, `console`.
+- Un **omaggio** è una licenza attiva come le altre: la console non deve trattarlo a parte, se non per scrivere "Licenza omaggio".
+- Un `siti_extra` oltre 100.000 si taglia.
+
+La console chiede la sua licenza con l'azione `hubble` (71.5).
+
+### 71.4 Il sito ufficiale: addon `licenze-vendita` 1.1.0
+
+**Dati.** `lv_schema()` (`includes/lv.php:55`) aggiunge a `lv_licenze`:
+- `tipo`, `account`, `console`, `siti_extra`;
+- `prova_blocchi`, `prova_scade`, `prova_siti_extra`, `prova_avvisata`;
+- `omaggio`, `nota`.
+
+Una riga Hubble ha nella colonna `dominio` la chiave `hubble/<console>/<account>` (`lv_chiave_hubble()`, `:415`). Non è mai un
+dominio valido, quindi l'azione `stato` dei siti non la trova. Tabelle nuove:
+- `lv_prove`: una riga per blocco provato, con `forzata`;
+- `lv_richieste`: le richieste pubbliche, con l'impronta HMAC dell'IP e mai l'IP.
+
+**Firma.** `lv_dati_firma()` (`:452`) costruisce il JSON:
+- **omaggio**: i blocchi della riga, tolleranza 0, `omaggio:true`, niente prova;
+- **solo prova**, viva o finita: blocchi di prova, `scade` = fine della prova, `prova:true`;
+- **pagata più prova**: blocchi uniti, `prova_blocchi` = quelli in più, `prova_fino`;
+- **Hubble**: `tipo`, `account`, `console`, `siti_extra`.
+
+`lv_emetti()` (`:507`) firma con `emessa` sempre crescente.
+
+**Prove.** `lv_prova_dai()` (`includes/prove.php:54`) si chiama dal pannello o da una richiesta approvata.
+- Giorni da 1 a 90 (`lv_prova_giorni()`, `:34`); blocchi solo del tipo giusto (`lv_blocchi_scelti()`, `:236`: un blocco inventato fa
+  rifiutare tutto).
+- Rifiuta una riga sospesa, revocata o con un omaggio vivo.
+- Toglie i blocchi già pagati e vivi.
+- Una prova per blocco per sito o account (`lv_prove_gia()`), salvo "Dai la prova anche se l'ha già avuta".
+- Si somma a una prova in corso (fine = la più lontana; in `lv_prove` solo i blocchi dati adesso).
+- Lavora con `GET_LOCK` sulla chiave, scrive la storia, emette e manda l'email `prova`.
+
+Alla fine della prova il giro dei rinnovi (`lv_rinnovi_giro()`, `:637`) rifirma una volta (`prova_avvisata`) e manda `prova_fine`. Una
+riga di sola prova non ha rinnovo, tolleranza né email di scadenza.
+
+**Richieste pubbliche.** La pagina `/licenze/prova/` (`lv_pagina_prova()`, `includes/pagine.php:165`) accetta `?dominio=&blocco=` dai
+siti e `?tipo=hubble&account=&console=&blocco=` dalla console. `lv_richiesta_crea()` (`includes/prove.php:157`) ha le difese dei form,
+tutte senza JavaScript:
+- gettone `lv_csrf` e Origin;
+- campo esca `sito_web`;
+- segno del tempo `_s` HMAC (`lv_richiesta_segno()`, `:130`): da 3 secondi a 2 ore; `CMS_LV_PROVA_ATTESA` solo per le prove;
+- 5 richieste l'ora e 10 al giorno per impronta dell'IP;
+- `lv_testo_pubblico()` (`:145`): niente controlli né caratteri a 4 byte;
+- più di 2 link nel perché = spam;
+- una richiesta aperta per chiave.
+
+All'arrivo parte un'email a Danilo (`lv_email_avvisi()`). `lv_richiesta_decidi()` (`:207`):
+- Approva: chiama `lv_prova_dai()` con i giorni scelti e manda l'email con la licenza;
+- Rifiuta: email con il motivo facoltativo e il link d'acquisto.
+
+**Omaggi.** `lv_omaggio_dai()` (`includes/prove.php:253`):
+- blocchi del tipo, anche tutti (`tutto` più `white_label`; per Hubble `hubble_marchio` e `siti_extra` da 1 a 10.000);
+- `commerciali_extra` da 0 a 500;
+- `scade` vuota = 2099-12-31, altrimenti una data valida dopo oggi;
+- nota, email facoltativa.
+
+Sopra una licenza pagata viva unisce i blocchi, mette `rinnovo` a 0 e scrive a Danilo "Rinnovo fermato per l'omaggio". Sostituisce
+una prova e riattiva una riga sospesa o revocata. Cambiarlo è un altro "Dai una licenza omaggio" sulla stessa chiave: il pulsante
+"Cambia l'omaggio" del dettaglio apre il modulo compilato. Revocarlo è la Revoca di sempre. Ogni modifica emette una licenza nuova.
+
+**Hubble.**
+- Blocchi (`LV_BLOCCHI_HUBBLE`, `includes/lv.php:34`): `hubble_siti` a pacchetti da 5 siti (`LV_PACCHETTO`) e `hubble_marchio`.
+- Listino suo (`LV_PREZZI_HUBBLE`, `:40`; Impostazioni dell'addon), prezzo da `lv_prezzo_hubble()` (`:336`).
+- Acquisto da `/licenze/acquista/?tipo=hubble&account=&console=` (campo Pacchetti, da 1 a 40). Una riga Hubble non si sposta.
+- Console ammessa solo `hubble.plumecms.it` (`lv_console_ammessa()`, `:394`). Nelle prove `CMS_LV_CONSOLE_PROVA`, che vale solo
+  insieme a `CMS_SITO_UFFICIALE_PROVA`.
+
+**Pannello.**
+- Registro: filtri di stato In prova e Omaggio (una prova sopra una pagata conta in tutti e due); filtro di tipo Siti / Account Hubble
+  (`#lv-tipi`); ricerca anche per account e nota; colonna Scade "mai" per l'omaggio senza scadenza; pulsanti "Dai una licenza di
+  prova", "Dai una licenza omaggio", "Richieste di prova (N da decidere)".
+- Pagine `p=prova` e `p=omaggio`, tutte e due in `includes/admin-dai.php` ("Chi ha una licenza omaggio" con la nota).
+- Pagina `p=richieste` (`includes/admin-richieste.php`).
+- Dettaglio: Tipo, Account, Blocchi (con "in prova:"), Omaggio, Prova, "Cambia l'omaggio", "Dai una prova", "Trasforma in omaggio".
+
+### 71.5 L'azione `hubble` di `api/licenze.php`
+
+`lv_api_hubble()` (`includes/api.php:83`):
+- POST JSON `{console, account, installazione_id}` di al massimo 8 KB, con lo stesso limite di richieste di `stato`;
+- una console diversa da quella ammessa riceve 400 `console non ammessa` e niente licenza; un account non valido 400;
+- senza riga: `{ok:true, stato:'nessuna', licenza:''}`;
+- altrimenti `{ok, stato, licenza}`, con `stato` fra nessuna, attiva, prova, omaggio, tolleranza, scaduta, sospesa, revocata;
+- scrive `ultimo_contatto` e `installazione_id`; un'installazione diversa finisce nella storia e non blocca;
+- la risposta non ha mai dati di fatturazione.
+
+Chiunque conosca l'email di un tecnico può chiedere la sua licenza. **Scelta mia (resoconto della 2.71.0):** la licenza vale solo per
+quell'account su quella console e non contiene dati personali oltre all'email già nota a chi chiede, quindi la richiesta non si
+blocca. La limita il contatore delle richieste.
+
+### 71.6 La licenza nel rapporto a Hubble
+
+`hubble_licenza()` (`cms/includes/hubble.php:436`), chiamata da `hubble_rapporto_dati()` (`:425`), aggiunge al rapporto la parte
+`licenza`:
+- `stato`, `blocchi`, `blocchi_licenza`, `scade`, `tolleranza_fino`;
+- `prova`, `prova_fino`, `omaggio`, `senza_scadenza`;
+- `commerciali_max` e `testo` (la frase del pannello).
+
+**Mai il testo firmato.** Protocollo in `docs-sviluppo/hubble-protocollo.md` (sezione 4).
+
+### 71.7 Prove
+
+- `prove/prova-licenze-271.js`, nel browser: sito ufficiale in radice con l'addon, il SumUp finto, il server di posta finto, e
+  `CMS_LV_CONSOLE_PROVA` più `CMS_AGGIORNAMENTI_URL` verso sé stesso; cliente in cartella. Come lanciarla: `prove/LEGGIMI.md`.
+- Gli attacchi sono il gruppo 87 (`prove/attacchi-licenze-271.js`, da `tools/sicurezza-prova.js`).
+- Comandi nuovi di `prove/licenze-cli.php`:
+  - sul sito ufficiale: `prova-scade`, `richieste`, `prove`;
+  - sul sito: `leggi-hubble`, `valuta-hubble`, `valuta-sito`, `hubble-licenza`.

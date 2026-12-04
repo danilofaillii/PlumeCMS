@@ -421,9 +421,26 @@ function hubble_rapporto_dati(): array {
     // 2.60.0: le copie del sito, le email non partite, gli accessi al pannello. Ognuna da sola: un errore lascia null.
     try { $r['copie'] = hubble_copie(); } catch (Throwable $e) { $r['copie'] = null; error_log('hubble, rapporto (copie): ' . $e->getMessage()); }
     try { $r['posta'] = hubble_posta(); } catch (Throwable $e) { $r['posta'] = null; error_log('hubble, rapporto (posta): ' . $e->getMessage()); }
+    // 2.71.0: la licenza del sito per la console (capitolo 71): stato, blocchi, scadenza, prova e omaggio. Mai il testo firmato.
+    try { $r['licenza'] = hubble_licenza(); } catch (Throwable $e) { $r['licenza'] = null; error_log('hubble, rapporto (licenza): ' . $e->getMessage()); }
     try { $r['accessi'] = hubble_accessi(); } catch (Throwable $e) { $r['accessi'] = null; error_log('hubble, rapporto (accessi): ' . $e->getMessage()); }
     $r['comandi_eseguiti'] = array_values(array_slice((array)($c['da_dire'] ?? []), 0, 20));
     return $r;
+}
+
+/**
+ * 2.71.0: la parte "licenza" del rapporto (capitolo 71). null se il motore delle licenze non c'è (sito sotto la 2.68.0 non arriva qui).
+ * {stato, blocchi, blocchi_licenza, scade, tolleranza_fino, prova, prova_fino, omaggio, senza_scadenza, commerciali_max, testo}:
+ * "testo" è la frase del pannello (licenze_stato_testo), mai la licenza firmata.
+ */
+function hubble_licenza(): ?array {
+    if (!function_exists('licenze_stato')) { if (!is_file(__DIR__ . '/licenze.php')) return null; require_once __DIR__ . '/licenze.php'; }
+    $s = licenze_stato();
+    return ['stato' => (string)$s['stato'], 'blocchi' => array_values(array_map('strval', (array)$s['blocchi'])),
+        'blocchi_licenza' => array_values(array_map('strval', (array)($s['blocchi_licenza'] ?? []))), 'scade' => (string)$s['scade'],
+        'tolleranza_fino' => (string)$s['tolleranza_fino'], 'prova' => !empty($s['prova']), 'prova_fino' => (string)($s['prova_fino'] ?? ''),
+        'omaggio' => !empty($s['omaggio']), 'senza_scadenza' => !empty($s['senza_scadenza']), 'commerciali_max' => (int)$s['commerciali_max'],
+        'testo' => mb_substr(licenze_stato_testo($s), 0, 200)];
 }
 
 /**

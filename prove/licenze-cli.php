@@ -18,6 +18,15 @@
  *   php prove/licenze-cli.php <cms sito> chiedi                         il controllo con il sito ufficiale (come "Controlla adesso")
  *   php prove/licenze-cli.php <cms sito> stato                          licenze_stato() in JSON
  *   php prove/licenze-cli.php <cms sito> impronte                       rifà il controllo dei file (impronte_controlla)
+ * 2.71.0:
+ *   php prove/licenze-cli.php <cms ufficiale> prova-scade <chiave> <AAAA-MM-GG>   cambia la fine della prova della riga (chiave = dominio,
+ *                                                                     o hubble/<console>/<account>)
+ *   php prove/licenze-cli.php <cms ufficiale> richieste                 le richieste di prova in JSON (le ultime 50)
+ *   php prove/licenze-cli.php <cms ufficiale> prove                     le prove date (lv_prove) in JSON
+ *   php prove/licenze-cli.php <cms sito> leggi-hubble '<testo>' <account> <console>   licenze_leggi_hubble() in JSON (come la console)
+ *   php prove/licenze-cli.php <cms sito> valuta-hubble '<testo>' <account> <console> <AAAA-MM-GG>   lo stato in quella data
+ *   php prove/licenze-cli.php <cms sito> valuta-sito '<testo>' <AAAA-MM-GG>   licenze_valuta() di una licenza del sito in quella data
+ *   php prove/licenze-cli.php <cms sito> hubble-licenza                 la parte "licenza" del rapporto a Hubble (hubble_licenza)
  */
 [$dir, $az] = array_pad(array_slice($argv, 1, 2), 2, '');
 $a3 = (string)($argv[3] ?? '');
@@ -113,6 +122,41 @@ switch ($az) {
     case 'stato':
         require_once $dir . '/includes/licenze.php';
         echo json_encode(licenze_stato(true), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+        break;
+    case 'prova-scade':
+        require_once $lv;
+        lv_schema();
+        db()->prepare('UPDATE ' . tbl('lv_licenze') . ' SET prova_scade = ?, prova_avvisata = NULL WHERE dominio = ?')->execute([$a4, $a3]);
+        // una riga di sola prova scade con la prova (come la scrive lv_prova_dai)
+        db()->prepare('UPDATE ' . tbl('lv_licenze') . " SET scade = ? WHERE dominio = ? AND blocchi = ''")->execute([$a4, $a3]);
+        echo "ok\n";
+        break;
+    case 'richieste':
+        require_once $lv;
+        lv_schema();
+        echo json_encode(db()->query('SELECT * FROM ' . tbl('lv_richieste') . ' ORDER BY id DESC LIMIT 50')->fetchAll(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+        break;
+    case 'prove':
+        require_once $lv;
+        lv_schema();
+        echo json_encode(db()->query('SELECT * FROM ' . tbl('lv_prove') . ' ORDER BY id')->fetchAll(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+        break;
+    case 'leggi-hubble':
+    case 'valuta-hubble':
+        require_once $dir . '/includes/licenze.php';
+        $x = licenze_leggi_hubble($a3, $a4, (string)($argv[5] ?? ''));
+        if ($az === 'valuta-hubble' && $x['ok']) $x['stato'] = licenze_valuta_hubble($x['dati'], (string)($argv[6] ?? ''));
+        unset($x['testo']);
+        echo json_encode($x, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+        break;
+    case 'valuta-sito':
+        require_once $dir . '/includes/licenze.php';
+        $x = licenze_leggi($a3);
+        echo json_encode($x['ok'] ? licenze_valuta($x['dati'], $a4 !== '' ? $a4 : null) : ['errore' => $x['errore']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
+        break;
+    case 'hubble-licenza':
+        require_once $dir . '/includes/hubble.php';
+        echo json_encode(hubble_licenza(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\n";
         break;
     case 'impronte':
         require_once $dir . '/includes/impronte.php';

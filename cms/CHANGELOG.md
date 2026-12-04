@@ -2,6 +2,31 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.71.0 (4 dicembre 2026) - Licenze di prova, licenze omaggio e licenze dell'account Hubble
+
+- **Licenze di prova.** Il sito ufficiale (addon licenze-vendita 1.1.0) dà qualche giorno gratis di uno o più blocchi, a un sito o a
+  un account Hubble: "Dai una licenza di prova" nel registro (1-90 giorni), oppure la pagina pubblica `/licenze/prova/` (dominio o
+  account, blocchi, email, perché, consenso; difese senza JavaScript: token, Origin, campo esca, almeno 3 secondi, 5 richieste l'ora e
+  10 al giorno per IP, niente HTML né caratteri a 4 byte, più di 2 link = spam, una richiesta aperta per sito o account) che finisce in
+  **Richieste di prova** con Approva (giorni) e Rifiuta (motivo), email al richiedente nei due casi e a Danilo all'arrivo. Una prova per
+  blocco per sito o account (si supera solo con "Dalla lo stesso"); niente rinnovo, niente tolleranza. Una prova sopra una licenza
+  pagata aggiunge i blocchi di prova (`prova_blocchi` nella licenza firmata), che si tolgono da soli alla fine della prova.
+- **Licenze omaggio.** "Dai una licenza omaggio" (registro): a un sito o a un account Hubble, i blocchi che Danilo sceglie (anche
+  tutti, con White label; per Hubble il marchio e i siti in più di qualsiasi misura), senza scadenza (di partenza: `omaggio:true`,
+  scade il 2099-12-31) o fino a una data, con una nota. Niente rinnovo, niente pagamento, niente email di rinnovo. Si cambia e si revoca
+  dal registro (ogni modifica emette una licenza nuova); filtro "Omaggio" e la tabella "Chi ha una licenza omaggio". Sostituisce una
+  prova; sopra una licenza pagata viva unisce i blocchi, ferma il rinnovo e avvisa Danilo. Vale anche quando il sito ufficiale si dà un
+  omaggio da solo.
+- **Licenze dell'account Hubble** (tipo `hubble`): blocchi Siti in più (a pacchetti da 5) e Il tuo marchio, listino suo in
+  Impostazioni dell'addon, acquisto con `/licenze/acquista/?tipo=hubble&account=...`, azione `hubble` di `api/licenze.php`
+  (POST {console, account, installazione_id}: solo la console ufficiale). Registro con il filtro Siti / Account Hubble.
+- **Il motore dei siti** (`includes/licenze.php`) rifiuta una licenza con un tipo diverso da "sito" (una licenza Hubble incollata in un
+  sito: "vale nella console Hubble, non in un sito"); le licenze di prima, senza tipo, restano valide. Legge prova e omaggio:
+  Impostazioni > Licenze dice "Licenza di prova fino al ...", "Licenza omaggio" (senza data se senza scadenza) e ha il pulsante
+  **Chiedi una prova** (verso `/licenze/prova/` con il dominio e il blocco). `licenze_leggi_hubble()` per la console (capitolo 71).
+- **Rapporto a Hubble**: la parte `licenza` (stato, blocchi, scadenza, prova, omaggio, commerciali; mai il testo firmato).
+- Prove: `prove/prova-licenze-271.js`, attacchi del gruppo 87 (`prove/attacchi-licenze-271.js`).
+
 ## 2.70.1 (4 dicembre 2026) - Le licenze si possono attivare
 
 - `includes/licenze-pubblica.txt` ha la chiave pubblica vera del sito ufficiale al posto del segnaposto: da questa versione un sito

@@ -2,7 +2,10 @@
 /**
  * Addon licenze-vendita (2.68.0): le pagine pubbliche sotto /licenze/ (evento sito_percorso), con il vestito del sito.
  *
- *   /licenze/acquista/                 il modulo d'acquisto (?dominio= precompila il dominio: ci arriva "Acquista o rinnova" del pannello)
+ *   /licenze/acquista/                 il modulo d'acquisto (?dominio= precompila il dominio: ci arriva "Acquista o rinnova" del pannello;
+ *                                      2.71.0: ?tipo=hubble&account=&console= per la licenza dell'account Hubble, dalla console)
+ *   /licenze/prova/                    2.71.0: la richiesta di una licenza di prova (?dominio=&blocco= dai siti, ?tipo=hubble&account=&console=
+ *                                      dalla console); la decide Danilo da Licenze vendute > Richieste di prova
  *   /licenze/paga/<ref>/               il riepilogo dell'ordine e il widget della carta di SumUp (CSP aperta solo qui, solo a SumUp)
  *   /licenze/ritorno/<ref>/            la conferma: l'esito si legge da SumUp sul server; pagato = la licenza da incollare
  *   /licenze/riprova/<ref>/            POST: un checkout nuovo dopo un pagamento non riuscito
@@ -14,6 +17,7 @@
  * Il riferimento dell'ordine (32 esadecimali casuali) è il segreto che apre paga e ritorno: non contiene dati.
  */
 require_once __DIR__ . '/ordini.php';
+require_once __DIR__ . '/prove.php';
 
 function lv_html(string $titolo, string $corpo, int $codice = 200, string $testa = ''): never {
     header('Cache-Control: private, no-store');
@@ -69,6 +73,7 @@ function lv_pagina(string $percorso, array $q): void {
     if ($post && !lv_csrf_ok()) lv_html('Richiesta scaduta', lv_riquadro('Richiesta scaduta', '<p>La pagina era aperta da troppo tempo, oppure il browser non accetta i cookie di questo sito. Torna indietro, ricarica la pagina e riprova.</p>'), 403);
     switch (true) {
         case $percorso === '/licenze/acquista/': lv_pagina_acquista($q, $post);
+        case $percorso === '/licenze/prova/': lv_pagina_prova($q, $post);
         case $percorso === '/licenze/licenza/':
             $t = (string)@file_get_contents(cms_radice() . '/LICENSE');
             lv_html('Licenza di plumeCMS', lv_riquadro('La licenza di plumeCMS', '<pre class="lv-licenza">' . h($t) . '</pre>'));
@@ -85,13 +90,17 @@ function lv_pagina(string $percorso, array $q): void {
 
 function lv_pagina_acquista(array $q, bool $post): never {
     $l = lv_listino();
-    $d = ['dominio' => lv_dominio(is_string($q['dominio'] ?? null) ? $q['dominio'] : ''), 'blocchi' => [], 'extra' => 0, 'periodo' => 'mensile',
-        'ragione' => '', 'piva_cf' => '', 'indirizzo' => '', 'sdi_pec' => '', 'email' => ''];
+    $qs = fn(string $k) => is_string($q[$k] ?? null) ? $q[$k] : '';
+    $hubble = ($post ? ($_POST['tipo'] ?? '') : $qs('tipo')) === 'hubble';
+    $d = ['tipo' => $hubble ? 'hubble' : 'sito', 'dominio' => lv_dominio($qs('dominio')), 'account' => lv_account($qs('account')), 'console' => lv_console($qs('console') !== '' ? $qs('console') : lv_console_ammessa()),
+        'pacchetti' => 1, 'blocchi' => [], 'extra' => 0, 'periodo' => 'mensile', 'ragione' => '', 'piva_cf' => '', 'indirizzo' => '', 'sdi_pec' => '', 'email' => ''];
+    if ($hubble) { $b = $qs('blocco'); if (in_array($b, LV_BLOCCHI_HUBBLE, true)) $d['blocchi'] = [$b]; }
+    elseif (in_array($qs('blocco'), LV_BLOCCHI, true)) $d['blocchi'] = [$qs('blocco')];
     $err = [];
     $generale = '';
     if ($post) {
         [$d, $err] = lv_modulo_controlla($_POST);
-        $d += ['blocchi' => [], 'extra' => 0];
+        $d += ['blocchi' => [], 'extra' => 0, 'account' => '', 'console' => lv_console_ammessa(), 'pacchetti' => 1];
         if (!$err) {
             try {
                 $o = lv_ordine_crea($d);
@@ -114,17 +123,26 @@ function lv_pagina_acquista(array $q, bool $post): never {
             . ($aiuto !== '' ? '<small class="lv-aiuto">' . h($aiuto) . '</small>' : '') . $e($k) . '</label>';
     };
     $blocchi = '';
-    foreach (LV_BLOCCHI as $b) {
+    foreach (lv_blocchi_tipo($d['tipo']) as $b) {
+        $prezzoB = $hubble ? lv_euro($l['prezzi_hubble'][$b]) . ($b === 'hubble_siti' ? ' al mese ogni ' . LV_PACCHETTO . ' siti' : ' al mese') : lv_euro($l['prezzi'][$b]) . ' al mese';
         $blocchi .= '<label class="lv-blocco"><input type="checkbox" name="blocchi[]" value="' . $b . '"' . (in_array($b, $d['blocchi'], true) ? ' checked' : '') . ' data-lv-blocco="' . $b . '">'
-            . '<span><b>' . h(LV_NOMI[$b]) . '</b> <span class="lv-prezzo-blocco">' . h(lv_euro($l['prezzi'][$b])) . ' al mese</span><small>' . h(LV_DESCRIZIONI[$b]) . '</small></span></label>';
+            . '<span><b>' . h(lv_nome_blocco($b)) . '</b> <span class="lv-prezzo-blocco">' . h($prezzoB) . '</span><small>' . h($hubble ? LV_DESCRIZIONI_HUBBLE[$b] : LV_DESCRIZIONI[$b]) . '</small></span></label>';
     }
-    $listinoJs = ['prezzi' => $l['prezzi'], 'extra' => $l['extra'], 'mesi' => $l['mesi_annuale'], 'iva' => $l['iva'], 'prova' => $l['prova_giorni']];
-    $corpo = '<p>Una licenza sblocca i blocchi a pagamento di plumeCMS su un sito (un dominio). Il resto di plumeCMS resta gratis. I prezzi sono <b>IVA esclusa</b>; l\'annuale costa ' . (int)$l['mesi_annuale'] . ' mesi invece di 12.'
+    $listinoJs = ['prezzi' => $hubble ? $l['prezzi_hubble'] : $l['prezzi'], 'extra' => $l['extra'], 'mesi' => $l['mesi_annuale'], 'iva' => $l['iva'], 'prova' => $l['prova_giorni']];
+    $corpo = '<p>' . ($hubble ? 'La licenza dell\'account Hubble sblocca i siti in più e il marchio della tua agenzia nella console.' : 'Una licenza sblocca i blocchi a pagamento di plumeCMS su un sito (un dominio).') . ' Il resto di plumeCMS resta gratis. I prezzi sono <b>IVA esclusa</b>; l\'annuale costa ' . (int)$l['mesi_annuale'] . ' mesi invece di 12.'
         . ($l['prova_giorni'] > 0 ? ' Il primo acquisto per un dominio comincia con <b>' . (int)$l['prova_giorni'] . ' giorni di prova gratuita</b>: la carta si addebita alla fine della prova.' : '') . '</p>'
         . '<form method="post" action="/licenze/acquista/" class="modulo lv-modulo" id="lv-modulo" novalidate data-lv-listino="' . h(json_encode($listinoJs)) . '">' . lv_csrf_campo()
-        . '<h2>Il sito</h2><div class="modulo-campi">' . $campo('dominio', 'Dominio del sito', 'text', 'url', 'Per esempio esempio.it: senza https:// e senza www. La licenza vale solo per questo dominio.') . '</div>'
+        . '<input type="hidden" name="tipo" value="' . h($d['tipo']) . '">'
+        . ($hubble
+            ? '<h2>L\'account Hubble</h2><input type="hidden" name="console" value="' . h($d['console'] ?: lv_console_ammessa()) . '"><div class="modulo-campi">'
+              . $campo('account', 'Email del tuo account Hubble', 'email', 'email', 'Quella con cui entri in ' . lv_console_ammessa() . '. La licenza vale per questo account.') . '</div>'
+              . '<p class="lv-aiuto">Compri per un sito? <a href="/licenze/acquista/">Licenza per un sito</a>.</p>'
+            : '<h2>Il sito</h2><div class="modulo-campi">' . $campo('dominio', 'Dominio del sito', 'text', 'url', 'Per esempio esempio.it: senza https:// e senza www. La licenza vale solo per questo dominio.') . '</div>'
+              . '<p class="lv-aiuto">Sei un tecnico con la console Hubble? <a href="/licenze/acquista/?tipo=hubble">Licenza per l\'account Hubble</a> (siti in più, il marchio della tua agenzia).</p>')
         . '<h2>I blocchi</h2><fieldset class="lv-blocchi"' . (isset($err['blocchi']) ? ' aria-describedby="lv-blocchi-err"' : '') . '><legend class="sr-solo">I blocchi</legend>' . $blocchi . $e('blocchi') . '</fieldset>'
-        . '<div class="modulo-campi"><label for="lv-extra" id="lv-extra-et"><span>Commerciali in più oltre i 5 di Squadra commerciale (' . h(lv_euro($l['extra'])) . ' al mese ciascuno)</span><input id="lv-extra" name="extra" type="number" min="0" max="100" step="1" value="' . (int)$d['extra'] . '"><small class="lv-aiuto">Contano solo con Squadra commerciale o Tutto insieme.</small></label></div>'
+        . ($hubble
+            ? '<div class="modulo-campi"><label for="lv-pacchetti"><span>Pacchetti di siti in più (' . LV_PACCHETTO . ' siti ciascuno)</span><input id="lv-pacchetti" name="pacchetti" type="number" min="1" max="40" step="1" value="' . (int)$d['pacchetti'] . '"><small class="lv-aiuto">Contano solo con Siti in più in Hubble: oltre i 3 siti gratis.</small></label></div>'
+            : '<div class="modulo-campi"><label for="lv-extra" id="lv-extra-et"><span>Commerciali in più oltre i 5 di Squadra commerciale (' . h(lv_euro($l['extra'])) . ' al mese ciascuno)</span><input id="lv-extra" name="extra" type="number" min="0" max="100" step="1" value="' . (int)$d['extra'] . '"><small class="lv-aiuto">Contano solo con Squadra commerciale o Tutto insieme.</small></label></div>')
         . '<fieldset class="lv-periodo"><legend>Pagamento</legend>'
         . '<label class="spunta"><input type="radio" name="periodo" value="mensile"' . ($d['periodo'] !== 'annuale' ? ' checked' : '') . '> <span>Ogni mese</span></label>'
         . '<label class="spunta"><input type="radio" name="periodo" value="annuale"' . ($d['periodo'] === 'annuale' ? ' checked' : '') . '> <span>Ogni anno (' . (int)$l['mesi_annuale'] . ' mesi al prezzo di 12)</span></label></fieldset>'
@@ -139,14 +157,57 @@ function lv_pagina_acquista(array $q, bool $post): never {
         . '<label class="spunta"><input type="checkbox" name="accetto_condizioni" value="1"' . (!empty($_POST['accetto_condizioni']) ? ' checked' : '') . (isset($err['accetto_condizioni']) ? ' aria-invalid="true" aria-describedby="lv-accetto_condizioni-err"' : '') . '> <span>Accetto le <a href="/licenze/condizioni/" target="_blank" rel="noopener">condizioni di vendita</a>, compreso il rinnovo automatico che posso annullare quando voglio</span></label>' . $e('accetto_condizioni')
         . '<p><button class="btn btn-viola" type="submit">Vai al pagamento</button></p>'
         . '<p class="lv-aiuto">Nella pagina dopo vedi il totale e inserisci la carta nel modulo sicuro di SumUp: questo sito non vede mai i numeri della carta. La carta resta salvata presso SumUp per i rinnovi.</p></form>';
-    lv_html('Acquista una licenza', lv_riquadro('Acquista o rinnova una licenza', $corpo, $generale), $post && $generale !== '' ? 422 : 200);
+    lv_html('Acquista una licenza', lv_riquadro($hubble ? 'Acquista o rinnova la licenza dell\'account Hubble' : 'Acquista o rinnova una licenza', $corpo, $generale), $post && $generale !== '' ? 422 : 200);
+}
+
+// ------------------------------------------------------------ 2.71.0: richiesta di una prova
+
+function lv_pagina_prova(array $q, bool $post): never {
+    $qs = fn(string $k) => is_string($q[$k] ?? null) ? $q[$k] : '';
+    $hubble = ($post ? ($_POST['tipo'] ?? '') : $qs('tipo')) === 'hubble';
+    $tipo = $hubble ? 'hubble' : 'sito';
+    $d = ['tipo' => $tipo, 'dominio' => lv_dominio($qs('dominio')), 'account' => lv_account($qs('account')), 'console' => lv_console($qs('console') !== '' ? $qs('console') : lv_console_ammessa()),
+        'email' => '', 'blocchi' => in_array($qs('blocco'), lv_blocchi_tipo($tipo), true) ? [$qs('blocco')] : [], 'perche' => ''];
+    $err = [];
+    $generale = '';
+    if ($post) {
+        [$x, $err, $generale] = lv_richiesta_crea($_POST);
+        $d = array_merge($d, array_intersect_key($x, $d));
+        if (!$err && $generale === '') {
+            lv_html('Richiesta mandata', lv_riquadro('Richiesta mandata', '<p class="lv-esito lv-ok" role="status"><span aria-hidden="true">&#10003;</span> Grazie: la richiesta di prova è arrivata.</p>'
+                . '<p>Ti rispondiamo per email a <b>' . h($x['email']) . '</b>. Se la prova viene approvata, la licenza di prova arriva da sola ' . ($hubble ? 'nella console Hubble' : 'al sito') . ' e la trovi anche nell\'email.</p>'));
+        }
+    }
+    $e = fn(string $k) => isset($err[$k]) ? '<small class="lv-errore" id="lv-' . $k . '-err">' . h($err[$k]) . '</small>' : '';
+    $inv = fn(string $k) => isset($err[$k]) ? ' aria-invalid="true" aria-describedby="lv-' . $k . '-err"' : '';
+    $blocchi = '';
+    foreach (lv_blocchi_tipo($tipo) as $b) {
+        $blocchi .= '<label class="lv-blocco"><input type="checkbox" name="blocchi[]" value="' . $b . '"' . (in_array($b, $d['blocchi'], true) ? ' checked' : '') . '>'
+            . '<span><b>' . h(lv_nome_blocco($b)) . '</b><small>' . h($hubble ? LV_DESCRIZIONI_HUBBLE[$b] : LV_DESCRIZIONI[$b]) . '</small></span></label>';
+    }
+    $chi = $hubble
+        ? '<h2>L\'account Hubble</h2><input type="hidden" name="console" value="' . h($d['console'] ?: lv_console_ammessa()) . '"><div class="modulo-campi"><label for="lv-account"><span>Email del tuo account Hubble</span><input id="lv-account" name="account" type="email" autocomplete="email" required value="' . h((string)$d['account']) . '"' . $inv('account') . '><small class="lv-aiuto">Quella con cui entri in ' . h(lv_console_ammessa()) . '.</small>' . $e('account') . '</label></div>'
+          . '<p class="lv-aiuto">Vuoi provare qualcosa su un sito? <a href="/licenze/prova/">Prova per un sito</a>.</p>'
+        : '<h2>Il sito</h2><div class="modulo-campi"><label for="lv-dominio"><span>Dominio del sito</span><input id="lv-dominio" name="dominio" type="text" autocomplete="url" required value="' . h((string)$d['dominio']) . '"' . $inv('dominio') . '><small class="lv-aiuto">Per esempio esempio.it: senza https:// e senza www.</small>' . $e('dominio') . '</label></div>'
+          . '<p class="lv-aiuto">Sei un tecnico con la console Hubble? <a href="/licenze/prova/?tipo=hubble">Prova per l\'account Hubble</a>.</p>';
+    $corpo = '<p>Vuoi provare un blocco prima di comprarlo? Chiedi una licenza di prova: è gratis, dura qualche giorno e alla fine si ferma da sola, senza cancellare niente. Una prova per blocco.</p>'
+        . '<form method="post" action="/licenze/prova/" class="modulo lv-modulo" id="lv-prova" novalidate>' . lv_csrf_campo()
+        . '<input type="hidden" name="tipo" value="' . $tipo . '"><input type="hidden" name="_s" value="' . h(lv_richiesta_segno()) . '">'
+        . '<div class="lv-esca" aria-hidden="true"><label>Lascia vuoto questo campo <input type="text" name="sito_web" tabindex="-1" autocomplete="off"></label></div>'
+        . $chi
+        . '<h2>Cosa vuoi provare</h2><fieldset class="lv-blocchi"' . (isset($err['blocchi']) ? ' aria-describedby="lv-blocchi-err"' : '') . '><legend class="sr-solo">Cosa vuoi provare</legend>' . $blocchi . $e('blocchi') . '</fieldset>'
+        . '<div class="modulo-campi"><label for="lv-email"><span>La tua email</span><input id="lv-email" name="email" type="email" autocomplete="email" required value="' . h((string)$d['email']) . '"' . $inv('email') . '><small class="lv-aiuto">Lì arriva la risposta e, se approvata, la licenza di prova.</small>' . $e('email') . '</label>'
+        . '<label for="lv-perche"><span>Perché vuoi provarlo</span><textarea id="lv-perche" name="perche" rows="4" maxlength="1000" required' . $inv('perche') . '>' . h((string)$d['perche']) . '</textarea><small class="lv-aiuto">In poche parole: cosa vuoi fare e per chi.</small>' . $e('perche') . '</label></div>'
+        . '<label class="spunta"><input type="checkbox" name="consenso" value="1"' . (!empty($_POST['consenso']) ? ' checked' : '') . (isset($err['consenso']) ? ' aria-invalid="true" aria-describedby="lv-consenso-err"' : '') . '> <span>Acconsento al trattamento dei dati scritti qui sopra per rispondere alla richiesta di prova</span></label>' . $e('consenso')
+        . '<p><button class="btn btn-viola" type="submit">Manda la richiesta</button></p></form>';
+    lv_html('Chiedi una prova', lv_riquadro($hubble ? 'Chiedi una prova per l\'account Hubble' : 'Chiedi una licenza di prova', $corpo, $generale), $post && $generale !== '' ? 422 : 200);
 }
 
 /** Il riepilogo dell'ordine: righe, imponibile, IVA, totale. */
 function lv_riepilogo(array $o): string {
     $d = json_decode((string)$o['dati'], true) ?: [];
     $r = '<table class="lv-tabella"><tbody>';
-    $r .= '<tr><th scope="row">Dominio</th><td>' . h((string)($d['dominio'] ?? '')) . '</td></tr>';
+    $r .= ($d['tipo'] ?? 'sito') === 'hubble' ? '<tr><th scope="row">Account Hubble</th><td>' . h((string)($d['account'] ?? '')) . '</td></tr>' : '<tr><th scope="row">Dominio</th><td>' . h((string)($d['dominio'] ?? '')) . '</td></tr>';
     if ($o['tipo'] === 'acquisto') {
         foreach ((array)($d['prezzo_righe'] ?? []) as $x) $r .= '<tr><th scope="row">' . h((string)$x[0]) . '</th><td>' . h(lv_euro((int)$x[1])) . '</td></tr>';
         $r .= '<tr><th scope="row">Periodo</th><td>' . (($d['periodo'] ?? '') === 'annuale' ? 'un anno' : 'un mese') . ', poi si rinnova da solo</td></tr>';
@@ -183,7 +244,7 @@ function lv_pagina_ritorno(string $ref): never {
     $r = lv_ordine_conferma($ref);
     if ($r['ok']) {
         $l = $r['licenza'];
-        $corpo = '<p class="lv-esito lv-ok" role="status"><span aria-hidden="true">&#10003;</span> Fatto: la licenza per <b>' . h((string)$l['dominio']) . '</b> è attiva fino al ' . h(date('d/m/Y', strtotime((string)$l['scade']))) . '.</p>'
+        $corpo = '<p class="lv-esito lv-ok" role="status"><span aria-hidden="true">&#10003;</span> Fatto: la licenza per <b>' . h(lv_nome($l)) . '</b> è attiva fino al ' . h(date('d/m/Y', strtotime((string)$l['scade']))) . '.</p>'
             . '<p>Te l\'abbiamo mandata anche per email. Arriva da sola al tuo sito entro un giorno; per averla subito:</p>'
             . '<ol><li>Apri il pannello del tuo sito, <b>Impostazioni &gt; Licenze</b>.</li><li>Premi <b>Controlla adesso</b>: la licenza arriva in pochi secondi.</li>'
             . '<li>Oppure copia il testo qui sotto, incollalo in <b>Incolla una licenza</b> e premi <b>Salva la licenza</b>.</li></ol>'
