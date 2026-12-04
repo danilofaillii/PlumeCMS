@@ -1046,6 +1046,8 @@ function newsletter_invia_giro(?int $massimo = null): array {
         $lotti = function_exists('newsletter_campagne_schema');
         if ($lotti) newsletter_campagne_schema();
         $log = newsletter_avvia_programmate();
+        // 2.69.0: chi aspettava un posto oltre il limite del piano gratuito entra quando i posti ci sono (includes/limiti.php).
+        if (function_exists('limiti_coda_giro')) { try { $entrati = limiti_coda_giro(); if ($entrati) $log[] = 'entrati dalla coda oltre il limite: ' . $entrati; } catch (Throwable $e) { error_log('limiti, coda: ' . $e->getMessage()); } }
         // 2.13.0: i test A/B arrivati alla fine scelgono la versione vincente e liberano il resto (includes/newsletter-ab.php).
         $ab = function_exists('newsletter_ab_giro');
         if ($ab) $log = array_merge($log, newsletter_ab_giro());

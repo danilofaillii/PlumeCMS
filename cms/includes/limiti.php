@@ -129,7 +129,8 @@ function limiti_contatti_ammessi(int $n = 1): bool {
 /** Il messaggio per chi lavora nel pannello quando un contatto nuovo non entra. */
 function limiti_contatti_messaggio(): string {
     $max = limiti_max('contatti') ?? LIMITI_GRATIS['contatti'];
-    return 'Hai già ' . number_format($max, 0, ',', '.') . ' contatti, il massimo del piano gratuito: per aggiungerne altri sblocca «' . LIMITI_BLOCCHI['pubblico'] . '» in Impostazioni, Licenze. I contatti che hai restano tutti.';
+    $n = max($max, limiti_contatti_contati());
+    return 'Hai già ' . number_format($n, 0, ',', '.') . ' contatti' . ($n > $max ? ', più dei ' . number_format($max, 0, ',', '.') . ' del piano gratuito' : ', il massimo del piano gratuito') . ': per aggiungerne altri sblocca «' . LIMITI_BLOCCHI['pubblico'] . '» in Impostazioni, Licenze. I contatti che hai restano tutti.';
 }
 
 /** La coda delle iscrizioni confermate oltre il limite (la tabella la crea newsletter_schema()). */
