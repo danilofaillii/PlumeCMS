@@ -4217,6 +4217,14 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'autori.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-264.js'))) {
     await require('../prove/attacchi-seo-264.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   } else console.log('--  2.64.0, versione C del controllo SEO (autori, data vera, concorrenza, linguetta SEO): saltato (serve CMS_DIR con la 2.64.0)');
+  // === 81. (2.65.0) Versione D del controllo SEO ("AEO misurata"): Chi sei sul web (senza gettone, dal redattore, profili javascript:,
+  //          data:, http://, HTML, Partita IVA con codice, </script> nel JSON-LD), testo semplice ?formato=md (noindex, inventati, a elenco),
+  //          llms-full senza noindex, Le AI e il tuo sito (User-Agent e provenienze cattive, Svuota e Spegni), Gruppi di argomenti, Salute
+  //          dei link (Correggi tutti, redirect javascript:, link verso indirizzi interni), widget Video, Risposta e In breve con HTML.
+  //          Le prove stanno in prove/attacchi-seo-265.js. Serve CMS_DIR.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'seo-aeo.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-seo-265.js'))) {
+    await require('../prove/attacchi-seo-265.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  } else console.log('--  2.65.0, versione D del controllo SEO (testo semplice, AI, argomenti, salute dei link): saltato (serve CMS_DIR con la 2.65.0)');
 
   // === 78. (2.62.0) L'organizzazione della console Hubble: note, promemoria, etichette e finestra di manutenzione. Solo lato console (con
   //          l'addon hubble): senza gettone, gettone sbagliato, altra origine, senza accesso, cliente, altro tecnico, sito oltre il limite;

@@ -46,9 +46,9 @@ function seo_aeo_assoluto(string $u): string {
     return SITO_URL . $u;
 }
 
-/** Testo pulito per il Markdown: spazi uniti, niente caratteri che rompono una riga. */
+/** Testo pulito per il Markdown: spazi uniti, niente caratteri che rompono una riga; il < scritto come testo diventa &lt; (mai un tag). */
 function seo_aeo_riga(string $t): string {
-    return trim((string)preg_replace('/\s+/u', ' ', html_entity_decode($t, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    return str_replace('<', '&lt;', trim((string)preg_replace('/\s+/u', ' ', html_entity_decode($t, ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
 }
 
 /**
@@ -62,7 +62,7 @@ function seo_aeo_md_da_html(string $html): string {
     if (!class_exists('DOMDocument')) {
         $h = (string)preg_replace('~</(p|h[1-6]|li|div|blockquote|tr|summary)>~i', "\n", $html);
         $h = (string)preg_replace_callback('~<h([1-6])[^>]*>~i', fn($m) => "\n" . str_repeat('#', (int)$m[1]) . ' ', $h);
-        $t = html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $t = str_replace('<', '&lt;', html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         return trim((string)preg_replace("/\n{3,}/", "\n\n", (string)preg_replace('/[ \t]+/', ' ', $t)));
     }
     $doc = new DOMDocument();
@@ -81,7 +81,7 @@ function seo_aeo_md_da_html(string $html): string {
 function seo_aeo_md_nodo(DOMNode $n, int $lista): string {
     $out = '';
     foreach ($n->childNodes as $c) {
-        if ($c instanceof DOMText) { $out .= preg_replace('/\s+/u', ' ', $c->wholeText); continue; }
+        if ($c instanceof DOMText) { $out .= str_replace('<', '&lt;', (string)preg_replace('/\s+/u', ' ', $c->wholeText)); continue; }
         if (!$c instanceof DOMElement) continue;
         $tag = strtolower($c->tagName);
         if ($c->hasAttribute('hidden') || $c->getAttribute('aria-hidden') === 'true') continue;
@@ -438,10 +438,12 @@ function seo_aeo_entita_jsonld(array $org, array $sameAsDiPrima): array {
 
 /** I dati del video di YouTube o Vimeo dall'indirizzo: [piattaforma, id, indirizzo del lettore, miniatura] o null. */
 function seo_video_da_url(string $url): ?array {
-    if (preg_match('~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $url, $m)) {
+    $url = trim($url);
+    if ($url !== '' && !preg_match('~^[a-z][a-z0-9+.-]*:~i', $url)) $url = 'https://' . ltrim($url, '/'); // scritto senza https://
+    if (preg_match('~^https?://(?:(?:www\.|m\.)?youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})~i', $url, $m)) {
         return ['youtube', $m[1], 'https://www.youtube.com/embed/' . $m[1], 'https://i.ytimg.com/vi/' . $m[1] . '/hqdefault.jpg'];
     }
-    if (preg_match('~vimeo\.com/(?:video/)?(\d{1,15})~', $url, $m)) return ['vimeo', $m[1], 'https://player.vimeo.com/video/' . $m[1], ''];
+    if (preg_match('~^https?://(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d{1,15})~i', $url, $m)) return ['vimeo', $m[1], 'https://player.vimeo.com/video/' . $m[1], ''];
     return null;
 }
 
@@ -471,7 +473,7 @@ function seo_video_nodo(array $v): ?array {
     return array_filter([
         '@type' => 'VideoObject',
         'name' => trim((string)($v['titolo'] ?? '')), 'description' => trim((string)($v['descrizione_video'] ?? '')),
-        'thumbnailUrl' => $mini, 'embedUrl' => $d[2], 'uploadDate' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) ? $data : '',
+        'thumbnailUrl' => $mini, 'embedUrl' => $d[2], 'uploadDate' => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $data, $md) && checkdate((int)$md[2], (int)$md[3], (int)$md[1]) ? $data : '',
         'duration' => seo_video_durata((string)($v['durata'] ?? '')),
     ], fn($x) => $x !== '');
 }
@@ -485,10 +487,13 @@ function seo_video_completa(array $grafo): array {
     $pagina = null;
     foreach ($grafo as $n) if (is_array($n) && in_array($n['@type'] ?? '', ['WebPage', 'CollectionPage', 'ProfilePage'], true)) { $pagina = $n; break; }
     $out = [];
+    $visti = [];
     foreach ($grafo as $n) {
         if (!is_array($n) || ($n['@type'] ?? '') !== 'VideoObject' || isset($n['@id']) || !is_string($n['embedUrl'] ?? null)) { $out[] = $n; continue; }
         $url = (string)($pagina['url'] ?? SITO_URL . '/');
         $n['@id'] = $url . '#video-' . substr(md5($n['embedUrl']), 0, 8);
+        if (isset($visti[$n['@id']])) continue; // lo stesso video due volte nella pagina: un nodo solo
+        $visti[$n['@id']] = true;
         if (($n['name'] ?? '') === '') $n['name'] = (string)($pagina['name'] ?? '');
         if (($n['description'] ?? '') === '') $n['description'] = (string)($pagina['description'] ?? ($n['name'] ?? ''));
         if (($n['uploadDate'] ?? '') === '') $n['uploadDate'] = (string)($pagina['datePublished'] ?? '');
