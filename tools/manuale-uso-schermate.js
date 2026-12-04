@@ -39,6 +39,8 @@
 // 2.39.0: il capitolo 18e (popup costruito con l'editor, due foto) dopo il 18 (che rifà 18-popup e 19-popup-scegli con le carte nuove):
 //   SOLO_CAPITOLI=18,18e su un sito col kit appena installato, TMPDIR vuota.
 // 2.63.0: il capitolo 23v (Velocità, due foto): SOLO_CAPITOLI=23v su un sito col kit appena installato, TMPDIR vuota.
+// 2.65.0: il capitolo 23d (Chi sei sul web, Le AI e il tuo sito, Gruppi di argomenti, Salute dei link): SOLO_CAPITOLI=23d con
+//   CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota.
 // 2.50.0: il capitolo 44 (CRM), dalla 2.51.0 otto foto (Oggi, Trattative, Email, casella, calendario, importazione della newsletter con il
 //   consenso, l'Agenda delle Prenotazioni con le attività, l'email personale nelle automazioni): SOLO_CAPITOLI=44 su un sito col
 //   kit appena installato, con CMS_DIR_MANUALE, POSTA_MANUALE e IMAP_MANUALE=<porta>:<cartella> (prove/imap-finto.py), TMPDIR vuota.
@@ -1443,6 +1445,38 @@ capitoli['23c'] = async () => {
   await p.fill('#pa-bio', 'Progetta e controlla impianti di riscaldamento per case e piccole aziende.');
   await p.fill('#pa-comp', 'caldaie, pompe di calore, impianti a pavimento');
   await foto('24-profilo-autore', { sel: '#profilo-autore', margine: 8, segni: [{ sel: '#profilo-autore [name=attivo]', n: 1 }, { sel: '#pa-ruolo', n: 2 }, { sel: '#pa-comp', n: 3 }, { sel: '#profilo-autore .btn-primary', n: 4 }] });
+  cli('pulisci');
+};
+
+// 2.65.0: Chi sei sul web, Le AI e il tuo sito, Gruppi di argomenti, Salute dei link (23d, quattro foto). SOLO_CAPITOLI=23d con
+// CMS_DIR_MANUALE, su un sito col kit appena installato, TMPDIR vuota. Toglie quello che crea (Chi sei sul web si compila, non si salva).
+capitoli['23d'] = async () => {
+  const DIRM = process.env.CMS_DIR_MANUALE; if (!DIRM) throw new Error('23d: serve CMS_DIR_MANUALE');
+  const cli = (...a) => JSON.parse(require('child_process').execFileSync('php', [path.join(__dirname, '..', 'prove', 'seo265-cli.php'), DIRM, ...a.map(String)], { encoding: 'utf8' }).trim().split('\n').pop());
+  cli('pulisci');
+  await vai('seo.php?scheda=schema');
+  await p.fill('#ent-nome', 'Studio Ferri S.r.l.'); await p.fill('#ent-piva', 'IT01234567890');
+  await p.fill('#ent-p_linkedin', 'https://www.linkedin.com/company/studio-ferri');
+  await p.fill('#ent-p_google', 'https://maps.app.goo.gl/studioferri');
+  const cs = await p.locator('#chi-sei').boundingBox();
+  await foto('23-chi-sei', { clip: { x: 240, y: cs.y - 8, width: 960, height: Math.min(cs.height + 16, 1000) }, segni: [{ sel: '#ent-nome', n: 1 }, { sel: '#ent-piva', n: 2 }, { sel: '#ent-p_linkedin', n: 3 }, { sel: '#chi-sei .btn-primary', n: 4 }] });
+  // qualche passaggio di robot e di persone dagli assistenti, come li registra il sito
+  const ua = { GPTBot: 'Mozilla/5.0 (compatible; GPTBot/1.2)', ClaudeBot: 'Mozilla/5.0 (compatible; ClaudeBot/1.0)', 'OAI-SearchBot': 'Mozilla/5.0 (compatible; OAI-SearchBot/1.0)', PerplexityBot: 'Mozilla/5.0 (compatible; PerplexityBot/1.0)' };
+  for (const [n, [chi, quante]] of Object.entries({ a: ['GPTBot', 6], b: ['ClaudeBot', 4], c: ['OAI-SearchBot', 3], d: ['PerplexityBot', 2] })) for (let i = 0; i < quante; i++) cli('ai-registra', ua[chi], '', i % 2 ? '/servizi/' : '/');
+  cli('ai-registra', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0', 'https://chatgpt.com/', '/servizi/');
+  cli('ai-registra', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0', 'https://www.perplexity.ai/search', '/contatti/');
+  await vai('seo-ai.php?giorni=30');
+  await foto('23-ai', { clip: { x: 240, y: 56, width: 960, height: 1000 }, segni: [{ sel: '.ai-periodo', n: 1 }, { sel: '#ai-tot-bot', n: 2 }, { sel: '#ai-tab-robot thead', n: 3 }, { sel: '#leggono h3', n: 4 }] });
+  // una guida con due approfondimenti: uno collegato, uno no; un link rotto e uno che passa da un redirect
+  cli('articolo', 's265-guida-caldaie', 'Guida alle caldaie di casa', '<p>Tutto sulle caldaie. Per i costi leggi <a href="/s265-costi-caldaia/">quanto costa una caldaia</a>.</p>', 'pillar');
+  cli('articolo', 's265-costi-caldaia', 'Quanto costa una caldaia', '<p>I prezzi delle caldaie. Torna alla <a href="/s265-guida-caldaie/">guida alle caldaie</a>.</p>', 'cluster', 's265-guida-caldaie');
+  cli('articolo', 's265-manutenzione', 'Manutenzione della caldaia', '<p>Ogni quanto fare la manutenzione. <a href="/s265-vecchia-pagina/">Leggi qui</a> e guarda <a href="/s265-pagina-sparita/">i modelli</a>.</p>', 'cluster', 's265-guida-caldaie');
+  cli('redirect', '/s265-vecchia-pagina/', '/s265-costi-caldaia/');
+  await vai('seo-argomenti.php');
+  const g = await p.locator('#guida-s265-guida-caldaie').boundingBox();
+  await foto('23-argomenti', { clip: { x: 240, y: 56, width: 960, height: Math.min(1000, g.y + g.height - 56 + 12) }, segni: [{ sel: '#guida-s265-guida-caldaie thead', n: 1 }, { sel: '#guida-s265-guida-caldaie button', n: 2 }] });
+  await vai('seo-link.php');
+  await foto('23-salute-link', { clip: { x: 240, y: 56, width: 960, height: 1000 }, segni: [{ sel: '#sl-tab-rotti', n: 1 }, { sel: '#sl-correggi', n: 2 }, { sel: '#sl-tab-ancore', n: 3 }] });
   cli('pulisci');
 };
 
