@@ -600,7 +600,7 @@ a.hc-tag:hover{text-decoration:underline}
 .hc-tema-desc{color:var(--testo-2);font-size:14px;line-height:1.45}
 .hc-tema-tondi{display:flex;gap:6px;margin:2px 0 0}
 .hc-tema-tondo{display:block;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px var(--testo-2)}
-.hc-tema-prova{justify-self:start;font-size:15px}
+.hc-tema-prova{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:15px}
 .hc-tema-guardi{display:flex;align-items:center;min-height:44px;padding:0 4px;color:var(--testo-2);font-size:15px}
 .hc-tema-banda{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;border:2px solid var(--ciano);border-radius:14px;padding:12px 16px;margin:0 0 18px;background:var(--vetro)}
 .hc-tema-banda p{flex:1 1 280px;margin:0}

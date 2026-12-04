@@ -7,7 +7,7 @@
 //  - "Quello di partenza" torna identico: stesso HTML (tolti gettoni e ?v=) e stessi colori calcolati di prima della scelta;
 //  - contrasto misurato nel browser con ogni tema su Riepilogo e dettaglio del sito: ogni testo almeno 4,5 a 1 (3 a 1 i titoli grandi),
 //    i segni dei semafori (rosso, giallo, verde) almeno 3 a 1 sul loro fondo e diversi fra loro;
-//  - 390 px senza scorrimento di lato nella pagina dei temi.
+//  - 390 e 768 px senza scorrimento di lato nella pagina dei temi, bersagli di 44 px.
 //
 // uso: node prove/prova-hubble-267.js <base console> <cartella console>
 // Prima: la console installata dallo zip della console con l'addon hubble acceso e CMS_HUBBLE_CONSOLE_PROVA nel config (vedi prove/LEGGIMI.md).
@@ -245,6 +245,8 @@ const misura = p => p.evaluate(() => {
     await vai(p, '/hubble/tema/');
     const largo = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(`a ${w} px la pagina dei temi non scorre di lato`, largo <= 1, largo);
+    const bassi = await p.evaluate(() => [...document.querySelectorAll('.hc-tema-prova, .hc-temi-salva button, .hc-tema-scelta')].filter(e => e.getBoundingClientRect().height < 44).length);
+    ok(`a ${w} px "Guarda come viene", le carte e "Usa il tema scelto" sono alti almeno 44 px`, bassi === 0, bassi);
     if (w === 390) await foto(p, 'temi-390');
   }
   await br.close();
