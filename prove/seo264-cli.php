@@ -14,6 +14,7 @@
 //   tecnico <tipo> <id>           riscrive titolo e testo uguali con un UPDATE (come un pacchetto) e fa il controllo della sostanza
 //   controlla <tipo> <id>         seo_c_sostanza_controlla di quella riga
 //   autore <uid> <json>           autori_salva (stampa l'errore se c'è)
+//   profilo <uid>                 il profilo salvato (anche spento)
 //   firma <id> <autore> <revisore> autori_articolo_salva
 //   simili                        due articoli con quasi lo stesso testo e due con la stessa parola chiave; stampa la concorrenza
 //   concorrenza                   seo_c_concorrenza()
@@ -180,6 +181,8 @@ switch ($cmd) {
         try { autori_salva((int)$argv[3], json_decode((string)$argv[4], true) ?: []); } catch (Throwable $e) { $esci(['errore' => $e->getMessage()]); }
         $svuota();
         $esci(['ok' => true, 'profilo' => autori_tutti(false, true)[(int)$argv[3]] ?? null]);
+    case 'profilo':
+        $esci(['profilo' => autori_tutti(false, true)[(int)$argv[3]] ?? null]);
     case 'firma':
         autori_articolo_salva((int)$argv[3], (int)$argv[4], (int)($argv[5] ?? 0));
         $svuota();
@@ -217,7 +220,7 @@ switch ($cmd) {
         db()->exec('DELETE FROM ' . tbl('pages') . " WHERE slug LIKE 's264-%'");
         db()->exec('DELETE FROM ' . tbl('redirect') . " WHERE da LIKE '/s264-%'");
         db()->exec('DELETE FROM ' . tbl('autori'));
-        db()->exec('DELETE FROM ' . tbl('users') . " WHERE username = 'revisore264'");
+        db()->exec('DELETE FROM ' . tbl('users') . " WHERE username = 'revisore264' OR username LIKE 'autore264%'");
         db()->exec('DELETE FROM ' . tbl('settings') . " WHERE setting_key = 'seo_c_gsc_clic'");
         seo_salva('aeo', ['regole_classiche' => 0]);
         $svuota();
