@@ -1230,7 +1230,7 @@ installa solo pacchetti firmati.
    scelta e salvataggio, aspetto cambiato in Riepilogo, Siti, dettaglio e rapporto, cliente con il tema del suo tecnico, contrasto
    misurato nel browser con ogni tema della cartella `temi/` (testi 4,5 a 1, segni dei semafori 3 a 1 e di tinta diversa), ritorno a
    quello di partenza identico, 390 e 768 px. Quello di partenza ha già alcuni testi sotto 4,5 (pulsanti viola, suggerimenti dei campi):
-   la prova li scrive come `nota:` e non li conta. Atteso 70 su 70, in radice e in cartella. Gli attacchi sono il gruppo 83
+   la prova li scrive come `nota:` e non li conta. Atteso 72 su 72, in radice e in cartella. Gli attacchi sono il gruppo 83
    (`prove/attacchi-hubble-267.js`, solo sulla console: account `@hubble-attacco83.it`). La schermata 43-tema del manuale d'uso la fa
    `SOLO_TEMA=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>`.
 
