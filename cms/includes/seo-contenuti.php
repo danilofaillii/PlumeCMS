@@ -129,6 +129,8 @@ function seo_c_testo_struttura(?string $json): string {
 /** Il testo del corpo di una riga (articolo o pagina): la struttura dell'editor se c'è, altrimenti il testo della scheda. */
 function seo_c_corpo(string $tab, array $r): string {
     if (trim((string)($r['struttura'] ?? '')) !== '') return seo_c_testo_struttura((string)$r['struttura']);
+    // L'impronta deve venire uguale da ogni strada (scheda, editor, cron, sitemap): sempre lo stesso estrattore del testo.
+    if (!function_exists('seo_testo_semplice') && is_file(__DIR__ . '/seo.php')) require_once __DIR__ . '/seo.php';
     $campo = $tab === 'pages' ? 'html' : 'content';
     $formato = $tab === 'pages' ? 'html' : (string)($r['content_format'] ?? 'html');
     return function_exists('seo_testo_semplice') ? seo_testo_semplice((string)($r[$campo] ?? ''), $formato) : trim(strip_tags((string)($r[$campo] ?? '')));
@@ -144,6 +146,7 @@ function seo_c_sostanza(string $tab, array $r, string $corpo): string {
 
 /** Le parole normalizzate di un testo, per l'impronta (minuscole, senza accenti, solo lettere e cifre). */
 function seo_c_parole_norm(string $t): array {
+    if (!function_exists('seo_norm') && is_file(__DIR__ . '/seo.php')) require_once __DIR__ . '/seo.php';
     $t = function_exists('seo_norm') ? seo_norm($t) : mb_strtolower($t);
     return preg_split('/\s+/', trim($t), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 }
