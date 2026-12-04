@@ -92,6 +92,7 @@ async function prova(br) {
   // Il riquadro nei quattro aspetti e al telefono.
   for (const a of ['aria', 'lavagna', 'cosmo', 'bottega']) {
     await p.evaluate(a => document.documentElement.setAttribute('data-pannello', a), a);
+    await p.waitForTimeout(600); // i pulsanti cambiano colore con una transizione: si misura a transizione finita
     const m = await misuraRiquadro(p, '.pn-sblocca');
     ok(`A3. aspetto ${a}: testo del riquadro almeno 4,5 a 1, pulsante di almeno 44 px`, m && m.contrasto >= 4.5 && m.bottoni.length > 0 && m.bottoni.every(h => h >= 44), m && { c: m.contrasto, b: m.bottoni });
   }
