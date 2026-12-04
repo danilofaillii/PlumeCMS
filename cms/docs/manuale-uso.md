@@ -7011,6 +7011,107 @@ il grafico **Spazio nel tempo** mostra gli ultimi 12 mesi, un mese per barra, co
 in parole. Se in meno di 3 mesi lo spazio raddoppia (e cresce di almeno 20 MB) compare "Lo spazio è raddoppiato" fra le cose da
 migliorare e ti arriva un'email: guarda cosa è cresciuto e, se sono log o snapshot, premi **Pulisci**.
 
+### Note e promemoria di un sito
+
+Nel dettaglio di ogni sito, dalla 2.62.0, la sezione **Note e promemoria** è il tuo quaderno per quel sito. La vedi solo tu: il cliente
+in sola lettura non la vede.
+
+**Esempio.** Il dominio della Pizzeria La Pala scade a marzo e il cliente vuole rinnovarlo lui. Marco scrive nelle note "Hosting: il
+pannello lo ha il figlio del titolare" e aggiunge un promemoria per il 20 febbraio: "Ricordare a Gino il rinnovo del dominio".
+
+**Le note.**
+
+1. In **Siti** fai clic sul nome del sito e scendi a **Note e promemoria**.
+2. Scrivi nel campo **Note sul sito** (dove sta l'hosting, chi è il referente, cosa avete concordato): fino a 2.000 caratteri, anche su
+   più righe.
+3. Premi **Salva le note**. Deve comparire "Note salvate.".
+
+**Un promemoria.**
+
+1. Sotto **Promemoria** scegli **Il giorno** dal calendario (da oggi a 5 anni) e scrivi **Cosa ricordare**.
+2. Premi **Aggiungi il promemoria**. Il promemoria compare nell'elenco con il suo giorno.
+3. Quel giorno, nel fuso orario del tuo account, il promemoria compare in cima all'elenco con il segno giallo, nel **Riepilogo** fra le
+   cose **Da fare adesso**, e ti arriva **un'email sola**.
+4. Quando l'hai fatto premi **Fatto** (qui o nel Riepilogo): sparisce dalle cose da fare e va in **Gli ultimi fatti**. Se non serve più,
+   **Elimina**.
+
+Fino a 50 promemoria da fare per sito. Un promemoria arrivato resta finché non premi **Fatto**: non te lo ricordiamo una seconda volta per
+email.
+
+### Le etichette: raggruppare i siti
+
+Con le etichette metti insieme i siti che vuoi trattare insieme: "negozi", "clienti di Marco", "da rinnovare". Un sito può averne più di
+una.
+
+**Creare le etichette.**
+
+1. Nella barra in alto premi **Etichette**.
+2. In **Una etichetta nuova** scrivi il **Nome** (fino a 40 caratteri), scegli il **Colore** fra i nove della tavolozza (ognuno ha il suo
+   nome accanto) e premi **Crea l'etichetta**.
+3. Per cambiare nome o colore apri l'etichetta nell'elenco **Le tue etichette**, cambia e premi **Salva**; per toglierla premi **Elimina
+   l'etichetta** (i siti restano, perdono solo l'etichetta).
+
+**Metterle a un sito.** Nel dettaglio del sito, sezione **Etichette**, spunta quelle che vuoi e premi **Salva le etichette**. Le
+etichette compaiono sotto il nome del sito e sulla sua scheda in Siti.
+
+**Guardare solo un gruppo.** Nel **Riepilogo** e in **Siti**, sopra i numeri, c'è la fila delle etichette con quanti siti hanno ognuna.
+Fai clic su un'etichetta: i numeri, i grafici, le cose da fare e l'elenco contano solo i siti di quel gruppo. In Siti compare "Il gruppo
+... ha N siti" con due pulsanti:
+
+- **Seleziona tutto il gruppo** spunta tutti i siti del gruppo: poi premi **Aggiorna i selezionati**, **Pulisci i selezionati** o **Fai
+  una copia dei selezionati**, con le stesse conferme e gli stessi limiti di sempre;
+- **Togli il filtro** torna a tutti i siti.
+
+Con un gruppo scelto il pulsante diventa **Aggiorna tutti quelli da aggiornare del gruppo**: vale solo per i siti del gruppo.
+
+### La finestra di manutenzione
+
+La finestra dice **quando** Hubble può lavorare su un sito: per esempio solo di notte, quando nessuno usa il negozio online. Dentro la
+finestra partono l'aggiornamento, la pulizia e la copia, sia quelli che chiedi tu sia quelli automatici della console (la copia
+settimanale, i lanci in blocco). Fuori dalla finestra **aspettano** e partono da soli quando si apre. La richiesta del rapporto parte
+sempre.
+
+![La finestra di manutenzione nel dettaglio di un sito: quando lavora la console (1), solo in certi giorni e orari (2), i giorni (3), le ore (4) e Salva la finestra (5)](immagini/manuale-uso/43-finestra.jpg)
+
+1. Nel dettaglio del sito scendi a **Finestra di manutenzione**. In alto leggi quando lavora adesso la console, se adesso la finestra è
+   aperta e il tuo fuso orario.
+2. In **Quando può lavorare la console** scegli **Solo in questi giorni e orari**.
+3. Spunta i **Giorni** e scrivi **Dalle** e **Alle**. Se l'ora di fine viene prima di quella di inizio (dalle 22:00 alle 06:00) la
+   finestra finisce il giorno dopo; con le due ore uguali vale tutto il giorno.
+4. Premi **Salva la finestra**. Deve comparire "Finestra salvata: ..." con la finestra scritta in parole.
+
+Per tornare a "sempre" scegli **Sempre, a qualsiasi ora** e salva.
+
+**Cosa succede fuori dalla finestra.** Se premi **Aggiorna ora** o **Fai una copia adesso** quando la finestra è chiusa, compare
+"Adesso sei fuori dalla finestra di manutenzione del sito: il comando aspetta e parte da solo ..." con il momento in cui si apre.
+**Pulisci** passa sempre dalla pagina di conferma, che dice quali siti sono fuori dalla finestra. Nei **Comandi** il comando dice "in attesa della finestra di manutenzione". In un aggiornamento in blocco la riga del sito dice **In
+attesa della finestra** e il lancio non è finito finché quel sito non è partito. In Siti la scheda di un sito con la finestra chiusa ha
+l'etichetta **Fuori dalla finestra**.
+
+**Farlo partire subito.**
+
+- **Aggiorna comunque** salta sempre la finestra.
+- Negli altri casi spunta **Ignora la finestra** accanto al pulsante (nel dettaglio) o nella finestra di conferma (nei lanci in blocco:
+  compare solo se un sito scelto è fuori). Hubble chiede di confermare una seconda volta: **Sì, fallo partire adesso** (o **Sì, falli
+  partire adesso**). Nei Comandi resta scritto "fuori dalla finestra, confermato".
+
+**Il fuso orario e la finestra dei siti nuovi.** In **Account**, sezione **Fuso orario e finestra di manutenzione**:
+
+1. Scegli il tuo **Fuso orario** (di partenza Europe/Rome): vale per le finestre e per il giorno dei promemoria.
+2. Se vuoi, scegli una finestra: la prende da sola ogni sito che colleghi da lì in poi.
+3. Spunta **Usa questa finestra anche per tutti i siti già collegati** solo se vuoi sostituire la finestra di tutti i tuoi siti.
+4. Premi **Salva**. Deve comparire "Fatto: il fuso orario e la finestra dei siti nuovi sono salvati.".
+
+L'aggiornamento automatico che un sito fa da solo di notte lo decide il sito, nel suo pannello (Impostazioni > Aggiornamenti, capitolo
+28): la finestra di Hubble vale per i comandi della console. Nel dettaglio la sezione della finestra dice a che ora il sito si aggiorna da
+solo. Il cliente in sola lettura non vede la finestra, e i siti oltre i siti consentiti non hanno né finestra né etichette né note.
+
+**Prima di cambiare una finestra, controlla:**
+
+- [ ] il fuso orario in Account è quello giusto;
+- [ ] la finestra è larga abbastanza (un aggiornamento dura di solito qualche minuto, una copia di un sito grande anche di più);
+- [ ] dopo il salvataggio la riga **Adesso** dice se la finestra è aperta o chiusa, come ti aspetti.
+
 ### Leggere i semafori
 
 In **Siti** ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo un colore:

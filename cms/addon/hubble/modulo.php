@@ -15,12 +15,14 @@
  * 2.59.0: lo spazio dei siti e la pulizia sicura a distanza ("Pulisci", anche in blocco).
  * 2.60.0: la copia del sito a distanza (anche in blocco e settimanale), il sito lento, la scadenza del dominio, le email non partite,
  * gli accessi al pannello da un indirizzo nuovo e lo spazio nel tempo (includes/salute.php).
+ * 2.62.0: l'organizzazione: note e promemoria per sito, etichette con il filtro e "Seleziona tutto il gruppo", la finestra di
+ * manutenzione per sito con il fuso del tecnico (includes/organizza.php, includes/organizza-pagine.php).
  * Il manifesto non fa query.
  */
 $inc = __DIR__ . '/includes/';
 return [
     'etichetta' => 'Hubble, la console',
-    'versione' => '1.6.0',
+    'versione' => '1.7.0',
     'descrizione' => 'Trasforma questo sito nella console Hubble: i tecnici si registrano, collegano fino a 3 siti plumeCMS gratis (anche su hosting diversi) e vedono aggiornamenti, sicurezza, statistiche e motori di ricerca, con il controllo online e del certificato. Serve solo sul sito che fa da console.',
     'installa' => function () use ($inc) { require_once $inc . 'console.php'; return hc_installa(); },
     'pannello' => ['console' => $inc . 'admin-console.php'],
@@ -63,6 +65,11 @@ return [
         'Hubble, aggiornamenti in blocco' => function () use ($inc) { require_once $inc . 'lanci.php'; return hc_lancio_giro(null, 20, 40); },
         // 2.60.0: le scadenze dei domini (RDAP) e le copie settimanali, a pochi siti per giro.
         'Hubble, domini e copie' => function () use ($inc) { require_once $inc . 'controlli.php'; return hc_giro_salute(); },
+        // 2.62.0: i promemoria arrivati (un'email al tecnico) e i comandi fermi per la finestra di manutenzione quando si apre.
+        'Hubble, promemoria e finestre' => function () use ($inc) {
+            require_once $inc . 'console.php';
+            return trim(hc_promemoria_giro() . ' ' . hc_finestre_giro());
+        },
     ],
     'cron' => [
         'Hubble, certificati e pulizia' => function () use ($inc) { require_once $inc . 'controlli.php'; return hc_giro_quotidiano(); },

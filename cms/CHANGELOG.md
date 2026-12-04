@@ -2,6 +2,34 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.62.0 (4 dicembre 2026) - Hubble: note, promemoria, etichette e finestra di manutenzione
+
+Richiesta di Danilo ("Fai tutto" sulle proposte di Hubble): la parte di organizzazione della console, per chi segue molti siti.
+
+- **Note per sito**: nel dettaglio di un sito un campo di testo libero per il tecnico (fino a 2.000 caratteri, a capo tenuti).
+- **Promemoria**: un giorno e un testo ("rinnovare il dominio", "chiamare il cliente"). Il giorno arrivato compaiono nel Riepilogo
+  fra le cose "Da fare adesso" e in cima al dettaglio del sito, e parte **una sola email** al tecnico con le impostazioni di posta di
+  sempre. Pulsanti **Fatto** ed **Elimina**; i promemoria fatti restano in un elenco chiuso. Fino a 50 da fare per sito.
+- **Etichette (gruppi)**: in Hubble, Etichette, il tecnico crea etichette con un colore di una tavolozza fissa di nove colori, tutti
+  leggibili con il testo bianco; un sito ne può avere più di una. Si mettono dal dettaglio del sito e si vedono sulle schede.
+- **Filtro per etichetta** in Siti e nel Riepilogo: i numeri, i grafici e le cose da fare si ricalcolano sul gruppo. In Siti
+  "Seleziona tutto il gruppo" e "Aggiorna tutti quelli da aggiornare del gruppo": aggiornamento, pulizia e copia partono sul gruppo
+  con i limiti e le conferme di sempre.
+- **Finestra di manutenzione per sito**: giorni e orari (anche a cavallo della mezzanotte) nel fuso orario del tecnico, che si
+  sceglie in Account (di partenza Europe/Rome). Aggiornamento, pulizia e copia, dal dettaglio o lanciati in blocco, partono solo
+  dentro la finestra: fuori aspettano ("In attesa della finestra", nei Comandi e nel registro dei lanci) e partono da soli quando si
+  apre, sia con la chiamata diretta al sito sia con la risposta al rapporto. Il rapporto non aspetta mai.
+- **Saltare la finestra**: "Aggiorna comunque" la salta sempre; negli altri casi la casella **Ignora la finestra** chiede una seconda
+  conferma prima di partire. Il comando resta segnato "fuori dalla finestra, confermato".
+- **Finestra per i siti nuovi**: in Account una finestra facoltativa che vale per ogni sito collegato da lì in poi, con la spunta per
+  metterla anche ai siti già collegati.
+- Il cliente in sola lettura non vede note, promemoria, etichette né finestre; i siti oltre i siti consentiti restano ridotti.
+  L'ora dell'aggiornamento automatico notturno la decide ancora il sito: la finestra vale per i comandi della console.
+- Note, promemoria e nomi delle etichette (e gli altri testi che arrivano alla console) tolgono anche i caratteri che girano il verso
+  del testo.
+- Manuale tecnico (capitolo 59), protocollo di Hubble (nota sulla consegna), manuale d'uso (capitolo 43). Prove nuove
+  `prove/prova-hubble-262.js` e il gruppo 78 degli attacchi (`prove/attacchi-hubble-262.js`).
+
 ## 2.61.0 (3 dicembre 2026) - Foto della misura giusta, dati per Google puliti, redirect più furbi, i motori che leggono il sito
 
 Dal controllo SEO del sito (versione A): le foto, la prima foto, i dati strutturati, la pulizia, i redirect e un controllo nuovo.

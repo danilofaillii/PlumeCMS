@@ -135,8 +135,10 @@ function hc_api_registra(): never {
                 $lim = (int)$c['limite_siti'];
                 hc_api_no(403, 'Il tecnico ha raggiunto i ' . $lim . ($lim <= HC_SITI_GRATIS ? ' siti gratuiti' : ' siti consentiti al suo account') . ': per collegare questo sito deve prima scollegarne un altro dalla console, oppure chiedere più siti.');
             }
-            $db->prepare('INSERT INTO ' . tbl('hc_siti') . ' (sito_id, tecnico_id, nome, sito_url, versione, installazione_id, segreto, creato) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())')
-                ->execute([$sitoId, $tecnico, $nome, $url['url'], $versione, $inst, hc_cifra($segreto)]);
+            // 2.62.0: un sito nuovo prende la finestra di manutenzione per i siti nuovi del tecnico, se l'ha scelta.
+            $fin = hc_finestra_json(hc_finestra_leggi((string)(hc_account($tecnico)['finestra_nuovi'] ?? '')));
+            $db->prepare('INSERT INTO ' . tbl('hc_siti') . ' (sito_id, tecnico_id, nome, sito_url, versione, installazione_id, segreto, creato, finestra) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?)')
+                ->execute([$sitoId, $tecnico, $nome, $url['url'], $versione, $inst, hc_cifra($segreto), $fin]);
             $id = (int)$db->lastInsertId();
         }
         hc_siti_completi_azzera();

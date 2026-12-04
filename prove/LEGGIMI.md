@@ -1218,6 +1218,13 @@ installa solo pacchetti firmati.
    `CMS_HUBBLE_LOCALE`, `CMS_HUBBLE_HTTP`, `CMS_HUBBLE_RDAP_BOOTSTRAP` e `CMS_HUBBLE_DOMINIO_PROVA` (il sito di prova è su 127.0.0.1, che
    non ha un dominio) e semina il registro della posta e gli accessi del sito. Atteso 115 su 115, in radice e in cartella. Gli attacchi
    sono il gruppo 76 (`prove/attacchi-hubble-260.js`: parte `console` sulla console, parte `sito` su un sito normale).
+13. (2.62.0) `node prove/prova-hubble-262.js <base console> <cartella console> <base sito> <cartella sito> <porta smtp> <cartella posta>`:
+   note, promemoria (con l'email, letta da `smtp-finto.py` che la prova accende da sé sulla porta data), etichette e filtro per gruppo,
+   finestra di manutenzione (comandi e lanci "in attesa della finestra", partenza quando si apre, "Ignora la finestra" con la seconda
+   conferma), fuso e finestra dei siti nuovi in Account, con una console vera e un sito vero come prova-hubble-259.js più tre siti finti
+   su un indirizzo chiuso (account `@hubble-262.it`). Scrive da sé `posta_smtp` nella console. Atteso 116 su 116, in radice e in
+   cartella. Gli attacchi sono il gruppo 78 (`prove/attacchi-hubble-262.js`, solo sulla console: account `@hubble-attacco78.it`). La
+   schermata 43-finestra del manuale d'uso la fa `SOLO_FINESTRA=1 node tools/manuale-uso-schermate-hubble.js <base> <cartella CMS>`.
 
 ## prova-hubble-247.js (2.47.0, Hubble solo su hubble.plumecms.it)
 

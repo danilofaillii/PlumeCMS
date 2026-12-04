@@ -24,6 +24,9 @@
  *   hc_account   limite_scade (DATE: ultimo giorno dei siti consentiti sopra i gratuiti; NULL = senza scadenza), limite_promemoria
  *                (l'ultimo promemoria mandato al tecnico: '', '30', '7', '1')
  *   hc_richieste rinnovo (1 = richiesta di rinnovo nei 30 giorni prima della scadenza), scade_dato (la scadenza data accogliendola)
+ * 2.62.0 (includes/organizza.php): tabelle hc_promemoria, hc_etichette, hc_sito_etichette; colonne hc_siti.note e finestra,
+ *   hc_account.fuso e finestra_nuovi, fuori_finestra in hc_comandi, hc_lanci, hc_lancio_siti, e hc_comandi.provato. I comandi aggiorna,
+ *   pulisci e copia fuori dalla finestra di manutenzione del sito hanno lo stato 'finestra' e partono quando si apre.
  *
  * Nomi delle funzioni hc_*: il lato sito del nucleo (includes/hubble.php) usa hubble_*. L'unica funzione con il nome hubble_ è
  * hubble_console_api() (includes/api.php), chiamata da api/hubble.php del nucleo.
@@ -241,6 +244,32 @@ function hc_tabelle(): array {
             `file_byte` BIGINT NOT NULL DEFAULT 0,
             PRIMARY KEY (`sito`, `giorno`), KEY `giorno` (`giorno`)
         ) $c",
+        // 2.62.0: i promemoria dei tecnici per sito (includes/organizza.php): giorno, testo, fatto, email mandata.
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_promemoria') . " (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `sito` INT NOT NULL,
+            `account_id` INT NOT NULL,
+            `giorno` DATE NOT NULL,
+            `testo` VARCHAR(250) NOT NULL DEFAULT '',
+            `creato` DATETIME NOT NULL,
+            `fatto` DATETIME DEFAULT NULL,
+            `mandato` DATETIME DEFAULT NULL,
+            PRIMARY KEY (`id`), KEY `sito` (`sito`, `fatto`), KEY `giorno` (`giorno`, `fatto`, `mandato`), KEY `account` (`account_id`)
+        ) $c",
+        // 2.62.0: le etichette (gruppi) dei tecnici e quelle messe ai siti.
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_etichette') . " (
+            `id` INT NOT NULL AUTO_INCREMENT,
+            `account_id` INT NOT NULL,
+            `nome` VARCHAR(60) NOT NULL DEFAULT '',
+            `colore` VARCHAR(12) NOT NULL DEFAULT 'grigio',
+            `creato` DATETIME NOT NULL,
+            PRIMARY KEY (`id`), UNIQUE KEY `account_nome` (`account_id`, `nome`)
+        ) $c",
+        'CREATE TABLE IF NOT EXISTS ' . tbl('hc_sito_etichette') . " (
+            `sito` INT NOT NULL,
+            `etichetta` INT NOT NULL,
+            PRIMARY KEY (`sito`, `etichetta`), KEY `etichetta` (`etichetta`)
+        ) $c",
         'CREATE TABLE IF NOT EXISTS ' . tbl('hc_lancio_siti') . " (
             `id` INT NOT NULL AUTO_INCREMENT,
             `lancio` INT NOT NULL,
@@ -270,15 +299,20 @@ function hc_colonne(): array {
             // 2.46.0: la scadenza dell'ampliamento dei siti (hc_scadenza_*()).
             'limite_scade' => 'DATE DEFAULT NULL',
             'limite_promemoria' => "VARCHAR(4) NOT NULL DEFAULT ''",
+            // 2.62.0 (includes/organizza.php): il fuso del tecnico e la finestra di manutenzione per i siti nuovi.
+            'fuso' => "VARCHAR(40) NOT NULL DEFAULT '" . 'Europe/Rome' . "'",
+            'finestra_nuovi' => "VARCHAR(255) NOT NULL DEFAULT ''",
         ],
         'hc_richieste' => [
             'rinnovo' => 'TINYINT NOT NULL DEFAULT 0',
             'scade_dato' => 'DATE DEFAULT NULL',
         ],
         // 2.53.1: "Aggiorna comunque" (il comando con forza, il lancio forzato e le sue righe).
-        'hc_comandi' => ['forza' => 'TINYINT NOT NULL DEFAULT 0'],
-        'hc_lanci' => ['forzato' => 'TINYINT NOT NULL DEFAULT 0', 'tipo' => "VARCHAR(10) NOT NULL DEFAULT 'aggiorna'"],
-        'hc_lancio_siti' => ['forza' => 'TINYINT NOT NULL DEFAULT 0', 'byte_stima' => 'BIGINT NOT NULL DEFAULT 0'],
+        // 2.62.0: fuori_finestra = il comando salta la finestra di manutenzione ("Aggiorna comunque", "Ignora la finestra"); provato = l'ultima
+        // chiamata diretta di un comando fermo per la finestra.
+        'hc_comandi' => ['forza' => 'TINYINT NOT NULL DEFAULT 0', 'fuori_finestra' => 'TINYINT NOT NULL DEFAULT 0', 'provato' => 'DATETIME DEFAULT NULL'],
+        'hc_lanci' => ['forzato' => 'TINYINT NOT NULL DEFAULT 0', 'tipo' => "VARCHAR(10) NOT NULL DEFAULT 'aggiorna'", 'fuori_finestra' => 'TINYINT NOT NULL DEFAULT 0'],
+        'hc_lancio_siti' => ['forza' => 'TINYINT NOT NULL DEFAULT 0', 'byte_stima' => 'BIGINT NOT NULL DEFAULT 0', 'fuori_finestra' => 'TINYINT NOT NULL DEFAULT 0'],
         'hc_siti' => [
             'mensile_auto' => 'TINYINT NOT NULL DEFAULT 0',
             'mensile_email' => "VARCHAR(190) NOT NULL DEFAULT ''",
@@ -298,6 +332,10 @@ function hc_colonne(): array {
             'pesi' => 'TEXT NULL',
             'ingressi_nuovi' => 'TEXT NULL',
             'ingressi_base' => 'TINYINT NOT NULL DEFAULT 0',
+            // 2.62.0 (includes/organizza.php): le note del tecnico (mai al cliente) e la finestra di manutenzione (JSON, '' = sempre).
+            'note' => 'TEXT NULL',
+            'note_agg' => 'DATETIME DEFAULT NULL',
+            'finestra' => "VARCHAR(255) NOT NULL DEFAULT ''",
         ],
     ];
 }
@@ -337,7 +375,7 @@ function hc_schema(): void {
 /** Un testo che arriva da fuori: senza caratteri di controllo e senza caratteri a 4 byte, lungo al massimo $max. */
 function hc_testo(string $s, int $max = 190): string {
     $s = mb_convert_encoding($s, 'UTF-8', 'UTF-8');
-    $s = (string)preg_replace('/[\x00-\x08\x0B-\x1F\x7F\x{2028}\x{2029}\x{10000}-\x{10FFFF}]/u', '', str_replace(["\r", "\n", "\t"], ' ', $s));
+    $s = (string)preg_replace('/[\x00-\x08\x0B-\x1F\x7F\x{200E}\x{200F}\x{202A}-\x{202E}\x{2028}\x{2029}\x{2066}-\x{2069}\x{10000}-\x{10FFFF}]/u', '', str_replace(["\r", "\n", "\t"], ' ', $s));
     return mb_substr(trim($s), 0, $max);
 }
 
@@ -506,6 +544,7 @@ function hc_account_elimina(int $id): void {
     db()->prepare('DELETE FROM ' . tbl('hc_richieste') . ' WHERE account_id = ?')->execute([$id]); // 2.45.0
     require_once __DIR__ . '/lanci.php'; // 2.53.0: i suoi aggiornamenti in blocco
     hc_lanci_togli_account($id);
+    hc_organizza_togli_account($id); // 2.62.0: etichette e promemoria
     // 2.44.0: il logo del marchio (includes/mensile.php) se ne va con l'account.
     require_once __DIR__ . '/mensile.php';
     hc_logo_togli($id);
@@ -915,6 +954,7 @@ function hc_sito_togli(int $id): void {
     hc_schema();
     foreach (['hc_rapporti' => 'sito', 'hc_comandi' => 'sito', 'hc_accessi' => 'sito', 'hc_online_giorni' => 'sito', 'hc_tempi' => 'sito', 'hc_pesi' => 'sito', 'hc_ingressi' => 'sito'] as $t => $c) db()->prepare('DELETE FROM ' . tbl($t) . ' WHERE ' . $c . ' = ?')->execute([$id]);
     db()->prepare('DELETE FROM ' . tbl('hc_token') . ' WHERE scopo = \'invito\' AND dato LIKE ?')->execute(['{"sito":' . $id . ',%']);
+    hc_organizza_togli_sito($id); // 2.62.0: etichette e promemoria del sito
     db()->prepare('DELETE FROM ' . tbl('hc_siti') . ' WHERE id = ?')->execute([$id]);
     hc_siti_completi_azzera(); // 2.46.0: il primo dei siti ridotti torna completo
 }
@@ -1002,10 +1042,14 @@ function hc_replay_segna(string $sitoId, int $tempo, string $corpo): bool {
 /**
  * Un comando nuovo per un sito, chiesto dal proprietario: prova subito la chiamata diretta firmata; se il sito non risponde con 2xx
  * il comando resta in attesa e parte nella risposta al prossimo rapporto. Ritorna ['id', 'diretto' => bool, 'motivo'].
+ * 2.62.0: aggiorna, pulisci e copia fuori dalla finestra di manutenzione del sito (includes/organizza.php) non partono: il comando
+ * resta con lo stato 'finestra' e motivo 'finestra' (con 'apre', quando si apre). $ignora ("Ignora la finestra", dopo la seconda
+ * conferma) e $forza ("Aggiorna comunque") la saltano; un comando uguale già fermo per la finestra, con loro, parte adesso.
  */
-function hc_comando(array $s, string $tipo, int $chi, bool $forza = false): array {
+function hc_comando(array $s, string $tipo, int $chi, bool $forza = false, bool $ignora = false): array {
     if (!isset(HC_TIPI_COMANDO[$tipo])) throw new RuntimeException('Comando non ammesso.');
     $forza = $forza && $tipo === 'aggiorna'; // 2.53.1: "Aggiorna comunque", solo per l'aggiornamento
+    $salta = $forza || $ignora; // 2.62.0: salta la finestra
     hc_schema();
     // 2.59.0: "pulisci" solo ai siti che lo conoscono (un sito più vecchio risponderebbe "tipo non ammesso") e mai a un sito oltre il limite.
     if ($tipo === 'pulisci') {
@@ -1020,12 +1064,32 @@ function hc_comando(array $s, string $tipo, int $chi, bool $forza = false): arra
         if ($m !== '') throw new RuntimeException(ucfirst($m) . '.');
     }
     // Lo stesso comando già in attesa (o consegnato da meno di un'ora e non ancora eseguito): non se ne fa un altro.
-    $st = db()->prepare('SELECT id, stato FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND tipo = ? AND (stato = \'in_attesa\' OR (stato = \'consegnato\' AND consegnato > DATE_SUB(NOW(), INTERVAL 1 HOUR))) LIMIT 1');
+    // 2.62.0: anche quello fermo per la finestra; ma con "Aggiorna comunque" o "Ignora la finestra" quello fermo parte adesso.
+    $st = db()->prepare('SELECT id, stato FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND tipo = ? AND (stato IN (\'in_attesa\', \'finestra\') OR (stato = \'consegnato\' AND consegnato > DATE_SUB(NOW(), INTERVAL 1 HOUR))) LIMIT 1');
     $st->execute([(int)$s['id'], $tipo]);
-    if ($c = $st->fetch()) throw new RuntimeException($c['stato'] === 'in_attesa' ? 'Questo comando è già in attesa: il sito lo riceve con il prossimo rapporto.' : 'Il sito ha già ricevuto questo comando da poco: aspetta il suo rapporto.');
-    if (!sicurezza_limite('hubble-comando:' . (int)$s['id'], 12, 3600)) throw new RuntimeException('Troppi comandi per questo sito nell\'ultima ora. Riprova più tardi.');
-    $id = bin2hex(random_bytes(8));
-    db()->prepare('INSERT INTO ' . tbl('hc_comandi') . ' (id, sito, tipo, stato, chi, creato, forza) VALUES (?, ?, ?, \'in_attesa\', ?, NOW(), ?)')->execute([$id, (int)$s['id'], $tipo, $chi, $forza ? 1 : 0]);
+    $riusa = '';
+    if ($c = $st->fetch()) {
+        if ($c['stato'] === 'finestra' && $salta) $riusa = (string)$c['id'];
+        else throw new RuntimeException(match ($c['stato']) {
+            'in_attesa' => 'Questo comando è già in attesa: il sito lo riceve con il prossimo rapporto.',
+            'finestra' => 'Questo comando aspetta già la finestra di manutenzione del sito: parte da solo quando si apre' . (($ap = hc_sito_finestra_apre($s)) !== '' ? ', ' . $ap : '') . '.',
+            default => 'Il sito ha già ricevuto questo comando da poco: aspetta il suo rapporto.',
+        });
+    }
+    if ($riusa === '' && !sicurezza_limite('hubble-comando:' . (int)$s['id'], 12, 3600)) throw new RuntimeException('Troppi comandi per questo sito nell\'ultima ora. Riprova più tardi.');
+    // 2.62.0: fuori dalla finestra di manutenzione il comando aspetta (nessuna chiamata adesso).
+    if ($riusa === '' && !$salta && hc_finestra_aspetta($s, $tipo)) {
+        $id = bin2hex(random_bytes(8));
+        db()->prepare('INSERT INTO ' . tbl('hc_comandi') . ' (id, sito, tipo, stato, chi, creato, forza) VALUES (?, ?, ?, \'finestra\', ?, NOW(), 0)')->execute([$id, (int)$s['id'], $tipo, $chi]);
+        return ['id' => $id, 'diretto' => false, 'motivo' => 'finestra', 'apre' => hc_sito_finestra_apre($s)];
+    }
+    if ($riusa !== '') {
+        $id = $riusa;
+        db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'in_attesa\', fuori_finestra = 1, forza = ?, chi = ? WHERE id = ? AND stato = \'finestra\'')->execute([$forza ? 1 : 0, $chi, $id]);
+    } else {
+        $id = bin2hex(random_bytes(8));
+        db()->prepare('INSERT INTO ' . tbl('hc_comandi') . ' (id, sito, tipo, stato, chi, creato, forza, fuori_finestra) VALUES (?, ?, ?, \'in_attesa\', ?, NOW(), ?, ?)')->execute([$id, (int)$s['id'], $tipo, $chi, $forza ? 1 : 0, $salta && in_array($tipo, HC_FINESTRA_TIPI, true) ? 1 : 0]);
+    }
     $r = hc_comando_diretto($s, $id, $tipo, $forza);
     if ($r['codice'] >= 200 && $r['codice'] < 300) {
         db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'consegnato\', consegnato = NOW(), via = \'diretto\' WHERE id = ? AND stato = \'in_attesa\'')->execute([$id]);
@@ -1058,12 +1122,20 @@ function hc_comando_diretto(array $s, string $id, string $tipo, bool $forza = fa
  */
 function hc_comandi_da_consegnare(int $sito): array {
     hc_schema();
-    $st = db()->prepare('SELECT id, tipo, forza FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND stato = \'in_attesa\' ORDER BY creato LIMIT 10');
+    // 2.62.0: anche i comandi fermi per la finestra, ma aggiorna, pulisci e copia solo con la finestra del sito aperta (o fuori_finestra);
+    // un comando in attesa che trova la finestra chiusa diventa 'finestra' e parte quando si apre (hc_finestre_giro()).
+    $st = db()->prepare('SELECT id, tipo, forza, stato, fuori_finestra FROM ' . tbl('hc_comandi') . ' WHERE sito = ? AND stato IN (\'in_attesa\', \'finestra\') ORDER BY creato LIMIT 10');
     $st->execute([$sito]);
     $out = [];
     $segreto = null;
-    $up = db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'consegnato\', consegnato = NOW(), via = \'rapporto\' WHERE id = ? AND stato = \'in_attesa\'');
+    $aperta = null;
+    $up = db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'consegnato\', consegnato = NOW(), via = \'rapporto\' WHERE id = ? AND stato IN (\'in_attesa\', \'finestra\')');
+    $ferma = db()->prepare('UPDATE ' . tbl('hc_comandi') . ' SET stato = \'finestra\' WHERE id = ? AND stato = \'in_attesa\'');
     foreach ($st->fetchAll() as $c) {
+        if (in_array($c['tipo'], HC_FINESTRA_TIPI, true) && !(int)$c['fuori_finestra']) {
+            if ($aperta === null) { $x = hc_sito($sito); $aperta = $x ? hc_sito_in_finestra($x) : true; }
+            if (!$aperta) { if ($c['stato'] === 'in_attesa') $ferma->execute([$c['id']]); continue; }
+        }
         $up->execute([$c['id']]);
         if ($up->rowCount() !== 1) continue;
         $cmd = ['id' => (string)$c['id'], 'tipo' => (string)$c['tipo']];
@@ -1743,3 +1815,5 @@ function hc_livello(array $problemi): string {
 
 // 2.60.0: copie, velocità, dominio, email, accessi, spazio nel tempo.
 require_once __DIR__ . '/salute.php';
+// 2.62.0: note e promemoria, etichette, finestra di manutenzione.
+require_once __DIR__ . '/organizza.php';
