@@ -131,6 +131,7 @@ function postaGrezza(dir) {
     const fileLogo = path.join(DIR, 'uploads', 'marchio', j1.logo || 'x');
     s.ok('il logo è salvato in uploads/marchio con un nome a caso, ridisegnato (via quello che stava dopo i pixel)', /^logo-[a-f0-9]{16}\.png$/.test(j1.logo || '') && fs.existsSync(fileLogo) && !fs.readFileSync(fileLogo).includes('COMMENTO-NASCOSTO'), j1.logo);
     s.ok('l\'anteprima mostra il logo salvato', await adm.locator('.mc-ant img').count() === 4 && await adm.locator('#mc-logo-ora').count() === 1);
+    s.ok('2.71.1: l\'anteprima mostra anche il nome sotto il logo', await adm.locator('.mc-ant .mc-ant-nome').count() === 4 && (await adm.locator('.mc-ant .mc-ant-nome').first().innerText()) === 'Studio Faro');
     // l'anteprima ha il colore regolato: pulsante e link leggibili nei quattro aspetti
     const ant = await adm.evaluate(() => [...document.querySelectorAll('.mc-ant')].map(d => { const g = (sel, p) => getComputedStyle(d.querySelector(sel))[p];
       const fondo = getComputedStyle(d.querySelector('.mc-ant-corpo')).backgroundColor;
@@ -144,7 +145,9 @@ function postaGrezza(dir) {
     cli('licenza', 'attiva');
     await adm.goto(B + '/admin/index.php', { waitUntil: 'networkidle' });
     const logo = adm.locator('.admin-logo img.mc-logo');
-    s.ok('con il blocco: il logo nella barra, con il nome del prodotto come testo alternativo', await logo.count() === 1 && await logo.getAttribute('alt') === 'Studio Faro' && /\/uploads\/marchio\/logo-[a-f0-9]{16}\.png$/.test(await logo.getAttribute('src')));
+    s.ok('con il blocco: il logo nella barra', await logo.count() === 1 && /\/uploads\/marchio\/logo-[a-f0-9]{16}\.png$/.test(await logo.getAttribute('src')));
+    // 2.71.1: con il logo il nome del prodotto si vede lo stesso (segnalazione di Danilo: "non si vede il nome del prodotto")
+    s.ok('2.71.1: con il logo il nome del prodotto si vede nella barra', await adm.locator('#admin-marchio-nome').isVisible() && (await adm.locator('#admin-marchio-nome').innerText()) === 'Studio Faro');
     s.ok('il logo si carica davvero', await logo.evaluate(i => i.complete && i.naturalWidth > 0));
     const barra = await adm.locator('.admin-logo').innerText();
     s.ok('la barra non dice più plumeCMS, la versione resta (per l\'assistenza)', !/plume/i.test(barra) && /v\. 2\.\d+\.\d+/.test(barra) && /Studio Faro/.test(await adm.locator('#admin-versione').getAttribute('title')), barra);
@@ -195,7 +198,7 @@ function postaGrezza(dir) {
     // la pagina di accesso
     const ctx2 = await br.newContext({ viewport: { width: 1280, height: 900 } }); const anon = await ctx2.newPage();
     await anon.goto(B + '/admin/login.php', { waitUntil: 'networkidle' });
-    s.ok('accesso: il logo dell\'agenzia, niente plumeCMS, titolo con il nome', await anon.locator('#marchio-accesso img[alt="Studio Faro"]').count() === 1 && !/plume\s*cms/i.test(await anon.locator('body').innerText()) && await anon.title() === 'Accesso a Studio Faro');
+    s.ok('accesso: il logo e il nome dell\'agenzia, niente plumeCMS, titolo con il nome', await anon.locator('#marchio-accesso img').count() === 1 && await anon.locator('#marchio-accesso .marchio-nome').isVisible() && (await anon.locator('#marchio-accesso .marchio-nome').innerText()) === 'Studio Faro' && !/plume\s*cms/i.test(await anon.locator('body').innerText()) && await anon.title() === 'Accesso a Studio Faro');
     const bl = await anon.evaluate(() => { const b = document.querySelector('.btn'); return [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]; });
     s.ok('accesso: il pulsante ha il colore del marchio e il testo almeno 4,5:1', contrasto(...bl) >= 4.5 && bl[0] !== 'rgb(37, 99, 235)', [bl, contrasto(...bl).toFixed(2)]);
     await foto(anon, '270-accesso');

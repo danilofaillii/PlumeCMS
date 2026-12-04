@@ -2,6 +2,14 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 2.71.1 (4 dicembre 2026) - Il nome del prodotto accanto al logo
+
+- **Il nome del prodotto si vede anche con il logo** (segnalazione di Danilo: "non si vede il nome del prodotto"). Con il White label
+  attivo e un logo caricato, in alto a sinistra del pannello c'erano solo il logo e la versione: il nome stava solo nel testo
+  alternativo dell'immagine. Ora sotto il logo c'è sempre il nome del prodotto, poi la versione; lo stesso nella pagina di accesso
+  (logo e nome in colonna, al centro) e nelle quattro anteprime di Impostazioni > Il tuo marchio. Senza logo tutto come prima.
+- Prove: `prove/prova-white-label-270.js` con tre controlli nuovi (barra, accesso, anteprima).
+
 ## 2.71.0 (4 dicembre 2026) - Licenze di prova e omaggio, Hubble per le agenzie
 
 ### Licenze di prova, licenze omaggio e licenze dell'account Hubble

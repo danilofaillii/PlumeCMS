@@ -8584,9 +8584,9 @@ L'agenzia Faro fa siti per i negozi della sua città e vuole che i clienti vedan
 8. Premi **Salva**. In cima leggi **Il marchio è attivo** (oppure, senza il blocco, **Salvato. I valori si applicano quando sblocchi
    il White label.**).
 
-![Impostazioni > Il tuo marchio con il marchio attivo: logo e versione in alto a sinistra, i campi e l'anteprima nei quattro aspetti](immagini/manuale-uso/45-marchio.jpg)
+![Impostazioni > Il tuo marchio con il marchio attivo: logo, nome e versione in alto a sinistra, i campi e l'anteprima nei quattro aspetti](immagini/manuale-uso/45-marchio.jpg)
 
-1. In alto a sinistra il logo (o il nome) e, sotto, la versione installata: serve quando chiami l'assistenza.
+1. In alto a sinistra il logo (se l'hai caricato), sotto il nome del prodotto e poi la versione installata: serve quando chiami l'assistenza.
 2. Lo stato del marchio: attivo, oppure "Si applica con lo sblocco White label" con **Sblocca**.
 3. I campi del prodotto: nome, agenzia, logo, colore.
 4. L'**Anteprima nei quattro aspetti**: Aria, Bottega, Cosmo e Lavagna, con pulsanti, link e voce del menu nel tuo colore.
@@ -8596,8 +8596,8 @@ rosso con il motivo sotto: gli altri campi sono salvati lo stesso.
 
 ### Cosa vedono i tuoi clienti
 
-- **Nel pannello**: il tuo logo (o il nome) con la versione in alto a sinistra, il nome nel titolo di ogni pagina, il tuo colore.
-- **Nella pagina di accesso**: "Accesso a Studio Faro" con il tuo logo.
+- **Nel pannello**: il tuo logo, il nome del prodotto e la versione in alto a sinistra, il nome nel titolo di ogni pagina, il tuo colore.
+- **Nella pagina di accesso**: "Accesso a Studio Faro" con il tuo logo e, sotto, il nome.
 - **Nella dashboard**: niente più "Visita il sito ufficiale plumeCMS". Quando c'è una versione nuova resta il riquadro **Nuova
   versione disponibile** con **Installa ora**, senza il nome di plumeCMS.
 - **In Informazioni**: il nome del prodotto e il riquadro **Assistenza** con i tuoi recapiti.

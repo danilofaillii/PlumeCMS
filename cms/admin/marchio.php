@@ -172,7 +172,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php foreach (pannello_aspetti() as $_mcA => $_mcNome): ?>
       <div class="mc-ant" data-pannello="<?= h($_mcA) ?>" data-mc-aspetto="<?= h($_mcA) ?>">
         <div class="mc-ant-barra">
-          <?php if ($logo !== ''): ?><img src="<?= h($logo) ?>" alt=""><?php else: ?><span class="mc-ant-nome"><?= h($valori['nome'] !== '' ? $valori['nome'] : CMS_NOME) ?></span><?php endif; ?>
+          <?php if ($logo !== ''): ?><img src="<?= h($logo) ?>" alt=""><?php endif; /* 2.71.1: il nome sempre, anche con il logo */ ?><span class="mc-ant-nome"><?= h($valori['nome'] !== '' ? $valori['nome'] : CMS_NOME) ?></span>
           <span class="mc-ant-ver">v. <?= h(cms_versione()) ?></span>
           <span class="mc-ant-voce">Bacheca</span>
         </div>

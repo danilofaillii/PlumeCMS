@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
 <?php if (marchio_attivo()): $_mcLogo = marchio_logo_url(); /* 2.70.0: il logo o il nome del prodotto dell'agenzia */ ?>
-<div class="marchio" id="marchio-accesso"><?= $_mcLogo !== '' ? '<img src="' . htmlspecialchars($_mcLogo) . '" alt="' . htmlspecialchars(marchio_nome()) . '">' : htmlspecialchars(marchio_nome()) ?></div>
+<div class="marchio" id="marchio-accesso"><?= ($_mcLogo !== '' ? '<img src="' . htmlspecialchars($_mcLogo) . '" alt="">' : '') . '<span class="marchio-nome">' . htmlspecialchars(marchio_nome()) . '</span>' /* 2.71.1: il nome sempre, anche con il logo */ ?></div>
 <?php else: ?>
 <div class="marchio" aria-hidden="true"><strong>plume</strong>CMS</div>
 <?php endif; ?>

@@ -11162,9 +11162,12 @@ testo dell'aspetto ci sta sopra 4,5; la voce attiva del menu si misura sulla bar
 - `marchio_stile()` (`:361`): il `<style id="marchio-stile">` con i colori e le regole del logo, `''` se il marchio è spento.
   Chiamato in `admin/includes/admin-header.php:143`, `admin/editor.php:160`, `admin/login.php:55`, `admin/password-dimenticata.php:46`,
   `admin/password-reimposta.php:41` (con l'a capo che PHP mangerebbe dopo `?>`: senza marchio l'HTML resta identico al byte).
-- `marchio_barra_html()` (`:373`): logo o nome più `#admin-versione` "v. X" in `.admin-logo` (`admin-header.php:151-155`); il titolo
+- `marchio_barra_html()` (`:374`): il logo (se c'è, `img.mc-logo` con alt vuoto) e sempre il nome `#admin-marchio-nome` (dalla 2.71.1:
+  prima con il logo il nome spariva), più `#admin-versione` "v. X" in `.admin-logo` (`admin-header.php:152-156`); il titolo
   delle pagine `admin-header.php:138`. La voce del menu "Il tuo marchio" (`admin-header.php:87`) c'è sempre per l'amministratore.
-- Accesso: titolo "Accesso a NOME" e `#marchio-accesso` con il logo o il nome (`admin/login.php:54`, `:78-81`).
+- Accesso: titolo "Accesso a NOME" e `#marchio-accesso` con il logo (se c'è) e sempre il nome `.marchio-nome`, in colonna e al centro
+  (`admin/login.php:54`, `:78-81`; regole in `marchio_stile()` `:367-368`). Anche l'anteprima di Il tuo marchio mostra il nome sotto il logo
+  (`admin/marchio.php:175`).
 - Dashboard (`admin/index.php:245`): con il marchio il banner "Visita il sito ufficiale plumeCMS" non c'è; `#db-ufficiale` resta nascosto
   e si mostra solo con "Nuova versione disponibile v. X" e Installa ora.
 - Informazioni (`admin/informazioni.php:11-12`, `:61`, `:66`, `:95`): nome del prodotto, riquadro `#info-assistenza` (`marchio_assistenza()`

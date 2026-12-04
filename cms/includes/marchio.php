@@ -364,6 +364,7 @@ function marchio_stile(): string {
     $css = $v['colore'] !== '' ? marchio_colori_css($v['colore']) : '';
     $css .= '.admin-logo .mc-logo{display:block;max-width:100%;max-height:40px;width:auto;height:auto;margin:0 0 .35rem}'
         . '.admin-logo .mc-nome{display:block;font-weight:700;color:var(--logo);overflow-wrap:anywhere}'
+        . '#marchio-accesso{display:flex;flex-direction:column;align-items:center;gap:.4rem;text-align:center}'
         . '#marchio-accesso img{display:block;max-height:56px;max-width:260px;width:auto;height:auto}'
         . '.db-ufficiale[hidden]{display:none}';
     return '<style id="marchio-stile">' . $css . '</style>';
@@ -375,7 +376,8 @@ function marchio_barra_html(): ?string {
     $nome = marchio_nome();
     $logo = marchio_logo_url();
     $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-    $testa = $logo !== '' ? '<img class="mc-logo" src="' . $h($logo) . '" alt="' . $h($nome) . '">' : '<span class="mc-nome">' . $h($nome) . '</span>';
+    // 2.71.1: il nome del prodotto si vede sempre, anche sotto il logo (prima con il logo spariva); il logo ha alt vuoto perché il nome è scritto accanto
+    $testa = ($logo !== '' ? '<img class="mc-logo" src="' . $h($logo) . '" alt="">' : '') . '<span class="mc-nome" id="admin-marchio-nome">' . $h($nome) . '</span>';
     return $testa . '<span class="admin-versione" id="admin-versione" title="La versione di ' . $h($nome) . ' installata">v. ' . $h(cms_versione()) . '</span>';
 }
 
