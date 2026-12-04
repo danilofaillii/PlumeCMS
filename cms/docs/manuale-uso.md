@@ -3512,6 +3512,47 @@ Search Console, così le schede Copertura e Prestazioni mostrano i dati di Googl
 Dopo, il riquadro dei passi si chiude in una riga, **Rifai il collegamento o sostituisci la chiave**: si apre con un clic
 se un giorno devi cambiare la chiave. Sotto, **La proprietà da leggere** dice quale proprietà di Search Console usare.
 
+### Cosa ti porta Google: Prestazioni e opportunità
+
+**A cosa serve.** Sapere quante persone arrivano da Google, con quali ricerche, e che cosa conviene sistemare. Dalla 2.66.0
+**SEO e AEO > Prestazioni** legge Search Console (serve il collegamento del paragrafo sopra).
+
+1. In alto scegli il periodo: **Ultimi 7 giorni**, **Ultimi 28 giorni**, **Ultimi 3 mesi** o **Ultimi 16 mesi**. Clic,
+   impressioni, CTR (quanti cliccano su cento che vedono il sito) e posizione media escono con accanto la differenza rispetto al
+   periodo uguale subito prima: verde se va meglio, rosso se va peggio.
+2. Sotto, **Opportunità: cosa conviene sistemare**. Tre tipi di consiglio:
+   - una ricerca per cui sei fra la quinta e la ventesima posizione con molte persone che la fanno: "riscrivi il titolo per Google
+     e la descrizione usando la ricerca"; se la ricerca è una domanda, "aggiungi una domanda frequente con una risposta breve";
+   - una ricerca per cui sei in prima pagina ma cliccano poco: titolo e descrizione vanno resi più chiari;
+   - una pagina che ha perso almeno il 30% dei clic: rileggila, aggiorna date e dati.
+
+   Accanto a ogni voce c'è il link alla scheda della pagina.
+3. In fondo, **Storico**: clic e impressioni mese per mese. Il sito li salva da solo ogni giorno, quindi restano anche dopo i 16
+   mesi che Google tiene. **Aggiorna lo storico adesso** lo fa subito.
+
+**Rileggi adesso da Search Console** riprende i dati senza aspettare: di solito il pannello li tiene un'ora.
+
+**Nella scheda di ogni pagina.** Nella scheda di una pagina o di un articolo pubblicato, a destra, il riquadro **Su Google**: clic,
+impressioni, CTR e posizione degli ultimi 28 giorni rispetto ai 28 prima, e le dieci ricerche che portano lì. Lo vede solo
+l'amministratore.
+
+- [ ] Una volta al mese ho guardato le Opportunità e sistemato le prime tre.
+- [ ] Le pagine che perdono clic sono state rilette.
+
+### Bing Webmaster Tools
+
+Bing passa i suoi dati anche ad altri motori e assistenti. Dalla 2.66.0, in **SEO e AEO > Motori di ricerca**, il riquadro
+**Bing Webmaster Tools**:
+
+1. In Bing Webmaster Tools aggiungi il sito (il modo più semplice: importalo da Search Console). Poi apri **Impostazioni**,
+   **Accesso API**, e copia la **chiave API**.
+2. Incollala in **Chiave API di Bing** e premi **Salva la chiave**. Si salva cifrata e non si rivede più.
+3. Premi **Prova la chiave**: "La chiave funziona e il sito è verificato in Bing". Se il sito non è verificato, la frase dice
+   cosa fare.
+4. Premi **Manda la sitemap**.
+
+Sotto escono clic, impressioni e le ricerche da Bing degli ultimi 28 giorni. **Togli la chiave** scollega Bing.
+
 ### L'immagine per i social
 
 Quando qualcuno condivide una pagina su Facebook, WhatsApp, LinkedIn o X, esce un'anteprima con una foto. Per gli
@@ -3747,6 +3788,25 @@ pagina di una sede la sua scheda è la `mainEntity`).
 - [ ] La sede principale è quella giusta (dà la città ai titoli).
 - [ ] La pagina di ogni sede c'è e la Mappa, gli Orari e la Barra contatti del sito leggono "dalla sede".
 
+### Gli stessi dati dappertutto
+
+**A cosa serve.** Google si fida di più di un'attività quando nome, indirizzo e telefono sono uguali in ogni punto. Se un giorno
+cambi numero, è facile che resti quello vecchio in un widget o nei dati per Google. Dalla 2.66.0, in **SEO e AEO > Sedi**, il
+riquadro **Gli stessi dati dappertutto** confronta la sede principale con:
+
+- telefono, email e indirizzo dei dati per Google (**Schema e AEO**, Organizzazione);
+- i widget **Mappa**, **Orari di apertura** e **Barra contatti** con i dati scritti a mano, in pagine, articoli, testata e piede.
+
+Il riquadro dice "Tutto uguale", oppure elenca i dati diversi: dove sono, cosa c'è scritto e cosa c'è nella sede.
+
+1. Premi **Usa i dati della sede dappertutto** e conferma: quei widget passano a "Dati dalla sede: la sede principale" e i dati
+   per Google prendono telefono, email e indirizzo della sede.
+2. Se non ti piace il risultato, **Torna come prima** rimette tutto com'era.
+
+Da quel momento basta cambiare il numero nella sede: cambia dappertutto.
+
+- [ ] Il riquadro dice "Tutto uguale".
+
 ### Le pagine per zona
 
 **A cosa serve.** Chi cerca "idraulico a Casalecchio di Reno" trova chi ha una pagina che parla proprio di quello: il servizio in
@@ -3927,6 +3987,35 @@ AEO > Salute dei link** li trova tutti.
 
 - [ ] Nessun link rotto e nessuna pagina orfana.
 - [ ] Ho controllato i link esterni almeno una volta al mese.
+
+### Il controllo settimanale
+
+**A cosa serve.** Certe cose si scoprono tardi: una pagina diventata invisibile a Google, il certificato che scade, i clic che
+calano. Dalla 2.66.0 il sito si controlla da solo una volta a settimana e lo dice in **SEO e AEO > Controllo settimanale** e nella
+dashboard, nel riquadro **Il tuo sito questa settimana**, con le tre cose più importanti da fare.
+
+Cosa controlla:
+
+- se i robot dei motori riescono a leggere il sito;
+- pagine che erano visibili a Google e ora sono nascoste (noindex);
+- quanti giorni mancano alla scadenza del certificato HTTPS;
+- pagine uscite dalla sitemap rispetto alla settimana prima;
+- link interni verso pagine che non ci sono;
+- clic da Google in calo rispetto alla settimana prima (serve Search Console collegata);
+- errori nei dati per Google delle pagine;
+- catene di redirect.
+
+Ogni voce dice cosa fare e porta alla pagina giusta del pannello. **Controlla adesso** rifà il controllo subito. In fondo lo
+**Storico** degli ultimi controlli.
+
+**L'email della settimana.** Nel riquadro **Email della settimana** spunta **Mandami l'email** e premi **Salva**: una volta a
+settimana arriva all'indirizzo degli avvisi "Il tuo sito questa settimana", con le tre cose da fare. È spenta di partenza.
+
+Se il sito è collegato a Hubble (capitolo 28), il tecnico vede gli stessi avvisi fra i problemi del sito, senza indirizzi né testi
+delle pagine.
+
+- [ ] Ogni settimana guardo il riquadro della dashboard.
+- [ ] Ho deciso se voglio l'email.
 
 ### La velocità del sito
 
@@ -5176,6 +5265,9 @@ Apri **Eventi > Impostazioni**:
 - **Mandami un'email a ogni iscrizione e cancellazione**: spunta se vuoi saperlo subito;
 - **Manda agli iscritti il promemoria il giorno prima**: lasciala spuntata;
 - **Una frase in più nelle email di conferma**, per esempio "All'ingresso diciamo il tuo nome: non serve stampare niente".
+- **Metti prezzo e rinvii nei dati per Google** (dalla 2.66.0, spenta di partenza): il prezzo scritto nell'evento ("15 € a
+  persona", "Gratis") diventa il prezzo che Google mostra accanto all'evento, con "esaurito" quando i posti finiscono; un evento
+  pubblicato e poi spostato a un altro giorno risulta rinviato, con la data di prima.
 
 Premi **Salva**.
 
@@ -5301,6 +5393,14 @@ prepara un invito (non per chi non si è presentato o ha annullato). Se Prenotaz
    indirizzo**.
 4. Premi **Salva**.
 
+Dalla 2.66.0, sotto il link di Google, due spunte: **Se il campo è vuoto, usa il link "Scrivi una recensione su Google" della sede
+principale** (quello scritto in SEO e AEO > Sedi) e **Metti il link di Google anche nell'email "Com'è andata?"**.
+
+Più in basso, **Dati per Google**: **Metti voto medio e recensioni nei dati per Google dei prodotti e dei corsi**. Con la spunta, le
+stelle delle recensioni approvate legate a un prodotto della Vetrina o a un corso (vedi sotto, "Parla di") entrano nei dati di quel
+prodotto o corso: Google può mostrarle nei risultati. Le stelle dell'attività in generale non vanno nei dati, perché Google non le
+mostra per le recensioni raccolte sul proprio sito.
+
 ### Chiedere a mano a dei clienti
 
 Apri **Recensioni > Inviti**.
@@ -5382,6 +5482,9 @@ Apri **Recensioni > Da approvare e approvate**. La linguetta dice quante aspetta
 Sotto ogni recensione, **La tua risposta**: scrivila e premi **Salva la risposta**. Sul sito esce sotto la recensione,
 con il nome del sito.
 
+Con la Vetrina o i Corsi accesi, sotto ogni recensione c'è anche **Parla di**: scegli il prodotto o il corso di cui parla (per
+esempio "Prodotto: Tazza smaltata") e premi **Salva**. Lasciato su "l'attività in generale", la recensione resta solo sul sito.
+
 ### Sul sito: il widget Recensioni dal sito
 
 Nell'editor, gruppo **Marketing**, aggiungi **Recensioni dal sito** in una pagina (per esempio "Dicono di noi"). Il voto
@@ -5451,6 +5554,11 @@ partita IVA, telefono, email: escono in fondo alle email degli ordini), **Gli or
 predefinita**. I prezzi si scrivono IVA inclusa, in euro. Premi **Salva le impostazioni**: compare "Impostazioni del
 negozio salvate". Se qualcosa non va (un IBAN sbagliato, un link senza https) la pagina lo dice in rosso e non salva.
 
+Dalla 2.66.0 c'è anche il riquadro **Spedizione e resi per Google**: con la spunta **Metti spedizione e resi nei dati per Google**
+(spenta di partenza) i dati di ogni prodotto dicono quanto costa la spedizione in Italia, in quanti giorni arriva (**Arriva in
+almeno** e **Arriva al massimo in**, giorni lavorativi) e come funzionano i resi (**Giorni per rendere**, 0 se non accetti resi, e
+chi paga la spedizione del reso). Google li mostra nei risultati accanto al prezzo.
+
 ### Le categorie
 
 Apri **Vetrina > Categorie**. In **Nuova categoria** scrivi "Tazze" e premi **Aggiungi la categoria**; poi "Grembiuli".
@@ -5472,6 +5580,8 @@ Apri **Vetrina > Prodotti** e premi **+ Nuovo prodotto**. Una tazza scontata, co
 5. **Scorte**: 3. Scendono da sole a ogni ordine; a zero il prodotto risulta esaurito. Vuote: non le conti.
 6. **In evidenza**: la tazza comparirà nel widget Prodotti. Sopra, **Sul sito** resta spuntato; più a destra, in
    **Categorie**, spunta "Tazze".
+   Dalla 2.66.0 ci sono anche **Marca** e **Codice a barre GTIN/EAN**, facoltativi: finiscono nei dati per Google del prodotto. Il
+   codice si copia dalla confezione; se una cifra è sbagliata il pannello lo dice e non salva.
 7. Premi **Salva il prodotto**.
 
 Un grembiule con le taglie: nome "Grembiule da bottega", prezzo 25,00, una foto, categoria "Grembiuli". Nel riquadro
@@ -5867,6 +5977,11 @@ A destra, il **Programma**: un corso è fatto di **moduli** (i capitoli) e ogni 
 4. Per un altro modulo ("Pratica"): **Nome del modulo nuovo**, poi **Aggiungi modulo**.
 
 **Modifica** riapre una lezione, **Elimina** la toglie.
+
+**Farsi trovare su Google.** Nella pagina **Corsi**, a destra, il riquadro **Motori di ricerca** (dalla 2.66.0): spunta **Pagine
+dei corsi visibili ai motori di ricerca** e premi **Salva**. La pagina di presentazione di ogni corso pubblicato entra in Google
+e nella sitemap, con i dati del corso (nome, descrizione, corso online e, con l'addon Recensioni, le stelle delle recensioni legate
+al corso). Le lezioni restano sempre riservate ai membri. È spenta di partenza.
 
 ### Cambiare l'ordine trascinando
 
@@ -7396,7 +7511,8 @@ In **Siti** ogni sito ha sei riquadri. Ognuno ha un segno e una parola, non solo
 - **Online**: la home risponde (con il tempo di risposta) oppure "Giù dalle ...".
 - **Certificato**: quanti giorni mancano alla scadenza.
 - **Motori di ricerca**: "Visibile ai motori", oppure il sito nascosto (noindex), il robots.txt che blocca tutto, la sitemap che
-  non risponde.
+  non risponde. Dalla 2.66.0 anche gli avvisi del controllo settimanale del sito (pagine diventate invisibili, link rotti, clic in
+  calo, errori nei dati per Google, catene di redirect, robot bloccati), con il "Cosa fare".
 - **Ultimo rapporto**: quando è arrivato; da guardare dopo un giorno e mezzo, un problema dopo tre giorni.
 
 Dalla 2.60.0 i semafori restano sei, ma contano anche le cose nuove: la scadenza del dominio sta nel **Certificato**, il sito lento, le
