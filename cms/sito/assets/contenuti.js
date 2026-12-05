@@ -261,7 +261,7 @@
     if (rb.bottom + f.offsetHeight + 16 > window.innerHeight && rb.top > f.offsetHeight + 16) y = rb.top + window.scrollY - f.offsetHeight - 8;
     f.style.left = x + 'px'; f.style.top = y + 'px';
     b.setAttribute('aria-expanded', 'true');
-    aperto = { b: b, f: f };
+    aperto = { b: b, f: f, quando: Date.now() };
   }
   function glossario(r) {
     if (TELA) return;
@@ -310,7 +310,8 @@
       f.addEventListener('mouseleave', function () { timer = setTimeout(chiudiFumetto, 250); });
       f.addEventListener('mouseenter', function () { clearTimeout(timer); });
       b.addEventListener('focus', function () { apriFumetto(b, f); });
-      b.addEventListener('click', function () { if (aperto && aperto.b === b) chiudiFumetto(); else apriFumetto(b, f); });
+      // Al tocco il browser manda prima il passaggio e poi il clic: un fumetto appena aperto non si richiude subito.
+      b.addEventListener('click', function () { if (aperto && aperto.b === b) { if (Date.now() - aperto.quando > 400) chiudiFumetto(); } else apriFumetto(b, f); });
     });
     var nota = r.querySelector('.wt-gl-nota');
     if (nota && glossarioN) nota.hidden = false;

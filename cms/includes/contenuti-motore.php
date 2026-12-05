@@ -326,20 +326,49 @@ function wt_audio_sorgente(string $scelta, string $scritto): ?array {
     return ['url' => $p, 'scarica' => $p, 'tipo' => WT_AUDIO[strtolower(pathinfo($file, PATHINFO_EXTENSION))]];
 }
 
+/**
+ * Il PDF ha parti attive (codice JavaScript, programmi da lanciare, file allegati, moduli XFA o che mandano dati)? Si cerca nei primi 20 MB
+ * del file. Un PDF così non si mostra nel riquadro: il visualizzatore del browser lo isola, ma chi legge non deve trovarsi codice
+ * altrui dentro la pagina del sito. Limite: le parti dentro flussi compressi (object stream) non si vedono da qui.
+ */
+function wt_pdf_attivo(string $file): bool {
+    $h = @fopen($file, 'rb');
+    if (!$h) return true;
+    $coda = '';
+    $letti = 0;
+    while (!feof($h) && $letti < 20971520) {
+        $pezzo = (string)fread($h, 262144);
+        $letti += strlen($pezzo);
+        // i nomi PDF possono avere #xx al posto delle lettere (/J#61vaScript): si tolgono prima di cercare
+        $t = preg_replace_callback('/#([0-9a-fA-F]{2})/', fn($m) => chr(hexdec($m[1])), $coda . $pezzo);
+        if (preg_match('~/(JavaScript|JS|Launch|EmbeddedFile|EmbeddedFiles|RichMedia|XFA|SubmitForm|ImportData|GoToE)\b~', (string)$t)) { fclose($h); return true; }
+        $coda = substr($pezzo, -64);
+    }
+    fclose($h);
+    return false;
+}
+
 /** Un PDF scelto nel widget: ['url' => file da mostrare, 'scarica' => link (con il conteggio se è del Download manager), 'peso' => testo] oppure null. */
 function wt_pdf_sorgente(string $scelta, string $scritto): ?array {
+    $s = wt_pdf_sorgente_grezza($scelta, $scritto);
+    if (!$s) return null;
+    $GLOBALS['wt_pdf_attivo'] = wt_pdf_attivo($s['file']);
+    return $GLOBALS['wt_pdf_attivo'] ? null : $s;
+}
+
+function wt_pdf_sorgente_grezza(string $scelta, string $scritto): ?array {
     if ($scelta !== '') {
         if (!preg_match('/^[a-z0-9][a-z0-9._-]{0,120}$/', $scelta) || !function_exists('scaricabili_leggi')) return null;
         $f = scaricabili_leggi($scelta);
         if (!$f || $f['ext'] !== 'pdf' || !is_file((string)$f['percorso'])) return null;
         if (!str_starts_with((string)@file_get_contents((string)$f['percorso'], false, null, 0, 5), '%PDF')) return null;
-        return ['url' => cms_uploads_url() . '/scaricabili/' . rawurlencode((string)$f['file']), 'scarica' => (string)$f['url'], 'peso' => scaricabili_peso((int)$f['peso']), 'titolo' => (string)$f['titolo']];
+        return ['url' => cms_uploads_url() . '/scaricabili/' . rawurlencode((string)$f['file']), 'scarica' => (string)$f['url'], 'peso' => scaricabili_peso((int)$f['peso']), 'titolo' => (string)$f['titolo'], 'file' => (string)$f['percorso']];
     }
     $p = wt_percorso_sito($scritto);
     if ($p === '' || strtolower(pathinfo((string)parse_url($p, PHP_URL_PATH), PATHINFO_EXTENSION)) !== 'pdf') return null;
     $file = wt_file_uploads($p);
     if ($file === '' || !str_starts_with((string)@file_get_contents($file, false, null, 0, 5), '%PDF')) return null;
-    return ['url' => $p, 'scarica' => $p, 'peso' => function_exists('scaricabili_peso') ? scaricabili_peso((int)filesize($file)) : '', 'titolo' => ''];
+    return ['url' => $p, 'scarica' => $p, 'peso' => function_exists('scaricabili_peso') ? scaricabili_peso((int)filesize($file)) : '', 'titolo' => '', 'file' => $file];
 }
 
 // ------------------------------------------------------------

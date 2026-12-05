@@ -13,6 +13,11 @@
  *   addon <nome> <on|off>           accende o spegne un addon
  *   numero <fonte>                  il valore di Numeri dal vivo per una voce (senza memoria)
  *   svuota                          svuota le pagine pronte e la memoria dei numeri
+ *   robots <slug> <index|noindex> cambia il robots di una pagina
+ *   bozza <slug>                    rimette in bozza una pagina
+ *   struttura <slug>                l'albero salvato di una pagina (bozza o pubblicato)
+ *   id <slug>                       l'id di una pagina
+ *   glossario-cattivo <definizione|via> un termine "brodo" con la definizione data (o lo toglie)
  *   togli <slug>                    manda nel cestino la pagina o l'articolo
  *   file <percorso relativo> <base64> scrive un file nel sito (per gli attacchi: audio finti, CSV cattivi)
  */
@@ -143,6 +148,31 @@ switch ($azione) {
     case 'svuota':
         if (function_exists('pp_svuota')) pp_svuota('prova contenuti');
         save_setting('wt_numeri_memoria', '');
+        echo "ok\n";
+        break;
+    case 'robots':
+        db()->prepare('UPDATE ' . tbl('pages') . ' SET robots = ? WHERE slug = ?')->execute([$a4, $a3]);
+        if (function_exists('pp_svuota')) pp_svuota('prova');
+        echo "ok\n";
+        break;
+    case 'bozza':
+        db()->prepare('UPDATE ' . tbl('pages') . " SET status = 'draft' WHERE slug = ?")->execute([$a3]);
+        if (function_exists('pp_svuota')) pp_svuota('prova');
+        echo "ok\n";
+        break;
+    case 'struttura':
+        $st = db()->prepare('SELECT COALESCE(struttura_bozza, struttura) FROM ' . tbl('pages') . ' WHERE slug = ?');
+        $st->execute([$a3]);
+        echo (string)$st->fetchColumn(), "\n";
+        break;
+    case 'id':
+        $st = db()->prepare('SELECT id FROM ' . tbl('pages') . ' WHERE slug = ?');
+        $st->execute([$a3]);
+        echo (int)$st->fetchColumn(), "\n";
+        break;
+    case 'glossario-cattivo':
+        db()->prepare('DELETE FROM ' . tbl('glossario') . ' WHERE slug = ?')->execute(['cattivo']);
+        if ($a3 !== 'via') db()->prepare('INSERT INTO ' . tbl('glossario') . " (slug, title, definizione, status, publish_at) VALUES ('cattivo', ?, ?, 'published', NOW())")->execute(['brodo', $a3]);
         echo "ok\n";
         break;
     case 'togli':

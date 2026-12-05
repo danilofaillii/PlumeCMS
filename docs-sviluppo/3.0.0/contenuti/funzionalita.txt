@@ -1,0 +1,12 @@
+Righe da aggiungere nella pagina Funzionalità del sito di plumeCMS (sito-plumecms/costruisci.py, funzione funzionalita()), dentro le caratteristiche che ci sono già. Nessun blocco nuovo.
+
+1. Dentro "L'editor visuale: vedi quello che fai mentre lo fai" (blocco 'editor'), una riga nell'elenco:
+<li>Ricette con le dosi che si ricalcolano, PDF da sfogliare nella pagina, un lettore per i tuoi podcast con capitoli e trascrizione, grafici e tabelle che si cercano incollando i dati dal foglio di calcolo.</li>
+
+2. Dentro la caratteristica della SEO (blocco 'seo'), una riga nell'elenco:
+<li>Ricette, autori e puntate audio escono con i dati per Google già scritti, senza doppioni, e il glossario spiega le parole difficili dentro gli articoli.</li>
+
+3. Dentro la caratteristica della SEO o dell'editor, a scelta del coordinatore (una riga sola):
+<li>La casella "Hai una domanda?" cerca la risposta fra le domande frequenti e le pagine del sito, senza intelligenza artificiale, e ti dice quali domande sono rimaste senza risposta.</li>
+
+Numeri da cambiare nei testi: il conto dei widget sale di 11 (oggi il blocco 'editor' dice 113: diventa 113 + 11 più i widget degli altri gruppi della 3.0.0).

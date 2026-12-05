@@ -86,7 +86,7 @@
 .wt-autore-social svg{width:18px;height:18px}
 .wt-autore-tutti{display:inline-block;margin-top:10px;color:var(--wt-a);font-weight:600}
 /* Lo stesso autore del riquadro automatico in fondo all'articolo: uno solo, quello del widget. */
-.corpo:has(.wt-autore-sostituisce) .autore-box,body:has(.wt-autore-sostituisce) article .autore-box{display:none}
+body:has(.wt-autore-sostituisce) .autore-box{display:none}
 @media (max-width:560px){.wt-autore{flex-direction:column;padding:18px}}
 
 /* 3. Sfoglia il PDF */

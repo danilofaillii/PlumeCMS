@@ -347,6 +347,7 @@ wt_registra('sfoglia_pdf', 'Sfoglia il PDF', 'pdf', [
     $titolo = wt_testo($v['titolo'] ?? '', 200);
     if (!$s) {
         if (empty($ctx['anteprima'])) return '';
+        if (!empty($GLOBALS['wt_pdf_attivo'])) { $GLOBALS['wt_pdf_attivo'] = false; return '<div class="wt-pdf wt-pdf-esempio">' . wt_titolo($v) . ewx_vuoto('Questo PDF contiene codice, allegati o moduli che mandano dati: sul sito non si mostra. Salvalo di nuovo come PDF semplice e caricalo.') . '</div>'; }
         return '<div class="wt-pdf wt-pdf-esempio">' . wt_titolo($v) . ewx_vuoto('Scegli un PDF caricato in Download, oppure scrivi l\'indirizzo di un PDF del sito: qui si vedrà sfogliabile, con i pulsanti Apri e Scarica.') . '</div>';
     }
     $nomeT = $titolo !== '' ? $titolo : ($s['titolo'] ?: 'Documento PDF');
