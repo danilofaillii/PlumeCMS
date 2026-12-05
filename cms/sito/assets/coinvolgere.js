@@ -433,7 +433,7 @@
       da = origine; ferma = false;
       v = document.createElement("div");
       v.className = "wc-st-viewer";
-      v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Storie");
+      v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Storie"); v.tabIndex = -1;
       var barreHtml = storie.map(function () { return "<span><i></i></span>"; }).join("");
       v.innerHTML = '<div class="wc-st-barre" aria-hidden="true">' + barreHtml + '</div>'
         + '<span class="wc-st-zona wc-st-zona-p" aria-hidden="true"></span><span class="wc-st-zona wc-st-zona-s" aria-hidden="true"></span>'
@@ -459,13 +459,14 @@
       function stacca() { clearTimeout(lungo); if (v && v.getAttribute("data-lungo")) { v.removeAttribute("data-lungo"); premuto = 0; pausa(false); } }
       v.addEventListener("pointerup", stacca); v.addEventListener("pointercancel", stacca);
       v.addEventListener("contextmenu", function (e) { if (!e.target.closest("a")) e.preventDefault(); });
-      v.addEventListener("keydown", tasti);
+      document.addEventListener("keydown", tasti, true);
       mostra(i);
       $(".wc-st-chiudi", v).focus();
     }
     function chiudi() {
       if (!v) return;
       cancelAnimationFrame(raf);
+      document.removeEventListener("keydown", tasti, true);
       v.remove(); v = null;
       document.documentElement.classList.remove("wc-st-blocca");
       if (da) da.focus();
