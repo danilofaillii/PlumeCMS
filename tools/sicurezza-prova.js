@@ -4297,6 +4297,30 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(DIR, 'includes', 'avvisi-facili.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-clic-272.js')))
     await require('../prove/attacchi-clic-272.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  2.72.0, i clic sui contatti e le cose facili: saltato (serve CMS_DIR con la 2.72.0)');
+  // === 90. (3.0.0) le capacità del builder (quando si vede, campi dal sito, schede, sezioni globali, prova A/B, personalizzazione, AI nell'editor): le prove stanno in prove/attacchi-300-nucleo.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-300-nucleo.js')))
+    await require('../prove/attacchi-300-nucleo.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.0.0, nucleo: saltato (serve CMS_DIR e prove/attacchi-300-nucleo.js)');
+  // === 91. (3.0.0) i widget per vendere: le prove stanno in prove/attacchi-300-vendere.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-300-vendere.js')))
+    await require('../prove/attacchi-300-vendere.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.0.0, vendere: saltato (serve CMS_DIR e prove/attacchi-300-vendere.js)');
+  // === 92. (3.0.0) i widget per coinvolgere e navigare: le prove stanno in prove/attacchi-300-coinvolgere.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-300-coinvolgere.js')))
+    await require('../prove/attacchi-300-coinvolgere.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.0.0, coinvolgere: saltato (serve CMS_DIR e prove/attacchi-300-coinvolgere.js)');
+  // === 93. (3.0.0) i widget per prenotare e i servizi locali: le prove stanno in prove/attacchi-300-locali.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-300-locali.js')))
+    await require('../prove/attacchi-300-locali.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.0.0, locali: saltato (serve CMS_DIR e prove/attacchi-300-locali.js)');
+  // === 94. (3.0.0) i widget dei contenuti e dei dati: le prove stanno in prove/attacchi-300-contenuti.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-300-contenuti.js')))
+    await require('../prove/attacchi-300-contenuti.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.0.0, contenuti: saltato (serve CMS_DIR e prove/attacchi-300-contenuti.js)');
+  // === 95. (3.0.0) i widget degli effetti: le prove stanno in prove/attacchi-300-effetti.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-300-effetti.js')))
+    await require('../prove/attacchi-300-effetti.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.0.0, effetti: saltato (serve CMS_DIR e prove/attacchi-300-effetti.js)');
 
 
   // === pulizia: elimina il redattore di prova
