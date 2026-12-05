@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Costruisce i pacchetti del CMS (il prodotto, senza il modulo di danilofailli.it e senza i contenuti).
+Costruisce i pacchetti del CMS (il prodotto, senza i moduli di un sito e senza i contenuti).
 
     python3 tools/cms-pacchetto.py                 scrive releases/cms/<nome>-<versione>.zip (il CMS da estrarre in una cartella vuota)
                                                    e releases/hubble/hubble.plumecms-<versione>.zip (lo zip per installare la console
@@ -13,17 +13,17 @@ Costruisce i pacchetti del CMS (il prodotto, senza il modulo di danilofailli.it 
 prodotto. Lo zip completo e quello di aggiornamento di plumeCMS non lo contengono; solo i due zip di releases/hubble/ sì, firmati come
 gli altri (PLUME_FIRMA_CHIAVE).
     python3 tools/cms-pacchetto.py --sito <commit> <nome>
-                                                   il pacchetto per danilofailli.it (nucleo E modulo danilofailli) con i file
+                                                   il pacchetto per il sito con il modulo suo (nucleo E modulo) con i file
                                                    di cms/ cambiati o nuovi dopo <commit>: releases/pacchetti/<nome>.zip
                                                    (codice, SQL di cms/sql/<nome>*.sql, file spostati da togliere) e
                                                    <nome>-b.zip (i .htaccess, che solo il motore nuovo accetta: vedi sotto)
 
 Dentro il prodotto: includes/, admin/, sito/, api/, share/, install/, assets/css, i cron, index.php, VERSIONE, CHANGELOG.md, LICENSE,
 README.md, INSTALLA.md, i due manuali in docs/, un .htaccess per la radice del dominio, le cartelle vuote uploads/,
-logs/, aggiornamenti/, moduli/. Fuori: moduli/danilofailli/, config.local.php, sql/, data/, test/, test-definizioni/,
+logs/, aggiornamenti/, moduli/. Fuori: le cartelle dentro moduli/, config.local.php, sql/, data/, test/, test-definizioni/,
 privato/, le immagini degli articoli, i file ponte (shim) che rimandano al modulo, i vecchi file di radice del publisher.
 Il programma rifiuta il pacchetto per un errore di sintassi PHP, la parola "newdf_" fuori da cms.php e db.php o un riferimento
-a danilofailli nel codice del nucleo; per un carattere a 4 byte dà solo un avviso.
+al dominio vietato nel codice del nucleo; per un carattere a 4 byte dà solo un avviso.
 """
 import io, json, os, re, shutil, subprocess, sys, zipfile
 
@@ -40,9 +40,9 @@ CARTELLE = ['includes', 'admin', 'sito', 'api', 'share', 'install', 'assets/css'
 FILE_RADICE = ['index.php', 'cron-daily.php', 'cron-newsletter.php', 'VERSIONE', 'CHANGELOG.md', 'README.md', 'INSTALLA.md', 'LICENSE']
 DOCS = ['manuale-uso.md', 'manuale-temi.md']  # 1.6.4: nel prodotto solo i due manuali; il resto sta in docs-sviluppo/ del repository
 VUOTE = ['uploads', 'logs', 'aggiornamenti', 'moduli', 'temi']
-ESCLUDI_PREFISSI = ('moduli/danilofailli/', 'moduli/addon-attivi.json', 'includes/config.local.php', 'install/.installato', 'admin/infographics/',
+ESCLUDI_PREFISSI = ('moduli/addon-attivi.json', 'includes/config.local.php', 'install/.installato', 'admin/infographics/',
                     'includes/impronte.json')
-# I file ponte verso il modulo di danilofailli.it: nel prodotto non c'è il modulo, quindi non ci sono nemmeno loro.
+# I file ponte verso il modulo di un sito: nel prodotto non c'è il modulo, quindi non ci sono nemmeno loro.
 SHIM = {
     'admin': ['test', 'test-statistiche', 'burnout-dashboard', 'social-copy', 'diagnosi-articoli', 'importa-sql', 'import-articles', 'export-articles-sql',
               'generate-images', 'generate-images-static', 'generate-missing-images', 'seed-infographics', 'guida-infografiche'],
@@ -76,7 +76,8 @@ def elenco_file(console=False):
             cartelle[:] = sorted(d for d in cartelle if d not in ('.git', '__pycache__'))
             for f in sorted(file):
                 rel = os.path.relpath(os.path.join(radice, f), SITE).replace(os.sep, '/')
-                if rel.startswith(ESCLUDI_PREFISSI) or rel in ESCLUDI_FILE or f.endswith(('.log', '.pyc')) or f == '.DS_Store':
+                # i moduli di un sito (cartelle dentro moduli/) non entrano mai nel prodotto
+                if (rel.startswith('moduli/') and rel.count('/') >= 2) or rel.startswith(ESCLUDI_PREFISSI) or rel in ESCLUDI_FILE or f.endswith(('.log', '.pyc')) or f == '.DS_Store':
                     continue
                 if rel.startswith(CONSOLE) and not console:
                     continue
@@ -281,7 +282,7 @@ def scrivi_aggiornamento(versione, file, dest, console=False):
         # quello (il primo file passa anche sugli hosting che rifiutano il secondo file PHP di fila) e salta le voci *_dopo_motore,
         # che non conosce. Il motore nuovo le legge e scrive il resto (al secondo Applica ora, o subito se è già lui il motore).
         # 2.41.1: in "file" non più il motore ma il ponte, due file NUOVI (new/moduli/plume-motore/): il motore vecchio, prima di
-        # scrivere un file che c'è già, ne fa la copia nello snapshot, e su danilofailli.it (28 novembre) quella copia bastava a
+        # scrivere un file che c'è già, ne fa la copia nello snapshot, e su un hosting vero (28 novembre) quella copia bastava a
         # far rifiutare il motore stesso. Due file che non ci sono non hanno copia: il motore vecchio li scrive (prima il testo,
         # poi l'unico PHP) e il modulo del ponte mette il motore al suo posto alla pagina dopo (tools/motore-ponte/modulo.php).
         'file': [{'da': 'file/ponte/motore.txt', 'a': f'new/{PONTE}/motore.txt'}, {'da': 'file/ponte/modulo.php', 'a': f'new/{PONTE}/modulo.php'}],
@@ -351,7 +352,7 @@ def main():
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# --sito: il pacchetto di aggiornamento per danilofailli.it (il CMS sta in /new/, le immagini in wp-content/uploads).
+# --sito: il pacchetto di aggiornamento per il sito con il modulo suo (il CMS sta in /new/, le immagini in wp-content/uploads).
 # Due zip, perche un pacchetto lo applica il motore GIA installato (trappola in CLAUDE.md): quello di prima della 1.1.3
 # accetta come file nascosto solo root/.htaccess e rifiuterebbe tutto il pacchetto per un new/.htaccess.
 #   <nome>.zip    i file di cms/ cambiati o nuovi dopo <commit>, sotto new/; i file SQL cms/sql/<giorno>-*.sql
@@ -418,8 +419,8 @@ def sito(da, nome):
                 for q in sql:
                     shutil.copy2(os.path.join(SITE, 'sql', q), os.path.join(base, 'sql', q))
                 manifest = {
-                    'nome': f'CMS {versione}: nucleo, modulo danilofailli, versioni, menu Editor, sicurezza',
-                    'descrizione': f'Porta il sito alla versione {versione} del CMS: il pannello diventa un nucleo piu il modulo di danilofailli.it, '
+                    'nome': f'CMS {versione}: nucleo, modulo del sito, versioni, menu Editor, sicurezza',
+                    'descrizione': f'Porta il sito alla versione {versione} del CMS: il pannello diventa un nucleo piu il modulo del sito, '
                                    'arrivano Versioni, il menu Editor, la pagina Sicurezza (2FA, blocco dei tentativi, CSP) e Il mio accesso. '
                                    'Va applicato dopo il pacchetto 15. Subito dopo, il pacchetto ' + nome + '-b.',
                     'creato': __import__('datetime').date.today().isoformat(),

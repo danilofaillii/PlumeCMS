@@ -1,5 +1,5 @@
-// 2.40.1: il nome del mittente nelle email (segnalazione di un sito vero con la 2.39.0: con il nome "[Cucina Creativa]" il
-// programma di posta mostrava "MISSING_MAILBOX@MISSING_DOMAIN per conto di [ Cucina Creativa ]"). Il nome deve arrivare al
+// 2.40.1: il nome del mittente nelle email (segnalazione di un sito vero con la 2.39.0: con il nome "[Bottega Rossi]" il
+// programma di posta mostrava "MISSING_MAILBOX@MISSING_DOMAIN per conto di [ Bottega Rossi ]"). Il nome deve arrivare al
 // programma di posta esattamente come lo scrive chi usa il pannello.
 // Controlla, con i messaggi riletti dalla libreria standard di Python (prove/leggi-mittente.py, come un programma di posta):
 //   A. unità: posta_nome_indirizzo(), posta_leggi_indirizzo(), posta_oggetto() e i messaggi composti dalle funzioni vere
@@ -24,7 +24,7 @@ const [B, UTENTE, PASSWORD, CMS, PORTA_SMTP, PORTA_API, LAVORO] = process.argv.s
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra !== '' ? ' ' + JSON.stringify(extra).slice(0, 300) : '')); };
 const dorme = ms => new Promise(r => setTimeout(r, ms));
 
-const NOMI = ['[Cucina Creativa]', 'Rossi, Mario', 'Caffè "Da Mario"', 'Cucina Creativa', 'Pasta & Vino: il laboratorio'];
+const NOMI = ['[Bottega Rossi]', 'Rossi, Mario', 'Caffè "Da Mario"', 'Bottega Rossi', 'Pasta & Vino: il laboratorio'];
 const VISITATORI = ['Bianchi, Luca', 'Maria "Mimì" Verdi', '[Ospite] Anna <VIP>', 'Paolo Neri', 'Sara: tavolo 4; ore 20.30'];
 const AVVISI = ['form', 'richiesta', 'prenotazioni', 'vetrina', 'eventi'];
 const SMTP = path.join(LAVORO, 'smtp'), MAIL = path.join(LAVORO, 'mail'), API = path.join(LAVORO, 'api'), UNITA = path.join(LAVORO, 'unita');

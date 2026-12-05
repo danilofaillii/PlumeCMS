@@ -175,14 +175,14 @@ Controllati dall'installatore (`install/index.php:53-67`):
 
 MySQL 8.0 (o MariaDB compatibile). Il CMS lavora in modalità SQL stretta (capitolo 6).
 
-`iconv` **non** è un requisito (2.29.1): su Hostcare manca, e l'installatore si fermava con "Call to undefined function iconv()".
+`iconv` **non** è un requisito (2.29.1): su alcuni hosting veri manca, e l'installatore si fermava con "Call to undefined function iconv()".
 Ogni traslitterazione in ASCII (slug di `contenuti_slug()`, nomi dei campi e indirizzo dei form, `design.php`, un widget) passa da
 `cms_ascii()` (`includes/cms.php`): iconv se c'è, altrimenti `Transliterator` di intl, altrimenti una tabella delle lettere accentate.
 I chiamanti la usano con `function_exists('cms_ascii')` e iconv come riserva (trappola di opcache: l'aggiornamento lo applica il
 motore vecchio). Per provare: `php -d disable_functions=iconv -S ...`.
 
 Il CMS è provato su PHP 8.3 con MySQL 8.0, con Apache vero per i `.htaccess`. Il primo server di produzione
-(Hostcare) ha PHP 8.4.27, MySQL 8.0.46 in modalità stretta, Apache 2.4 con cPanel e ModSecurity: su PHP 8.4.27
+(un hosting vero) ha PHP 8.4.27, MySQL 8.0.46 in modalità stretta, Apache 2.4 con cPanel e ModSecurity: su PHP 8.4.27
 sono provate la sintassi di ogni file e i `.htaccess`, non ancora il CMS intero.
 
 ### 2.2 L'installatore, passo per passo
@@ -1816,7 +1816,7 @@ formule, capitolo 18.10).
   è solo `ok` o `errore` (i rimbalzi delle API arrivano dopo, con gli avvisi dei servizi: capitolo 35).
 - Gli avvisi (form, sicurezza) vanno all'indirizzo `notifica_email`.
 - **Il pulsante del pannello negli avvisi con il Reply-To del visitatore (dalla 2.31.0).** Segnalazione di Danilo (6 novembre
-  2026, sito di Cucina Creativa): l'avviso di una richiesta di prenotazione ha `Reply-To` il cliente e diceva "Rispondi a questa
+  2026, da un sito vero): l'avviso di una richiesta di prenotazione ha `Reply-To` il cliente e diceva "Rispondi a questa
   email"; rispondendo, il programma di posta citava l'avviso intero e il cliente riceveva il pulsante "Apri nel pannello" e, sotto,
   l'indirizzo del pannello in chiaro ("Se il pulsante non si apre, copia questo indirizzo nel browser", `moduli_email_html()`).
   Ora `moduli_email_avviso($titolo, $corpo, $pulsante, $link, ?bool $pulsanteAcceso = null)` (`includes/moduli.php:177`) chiama
@@ -3722,7 +3722,7 @@ dashboard, cron, Installa ora): un pacchetto applicato con le voci `*_dopo_motor
 nuovo, che legge `file` + `file_dopo_motore` insieme e segna `secondo_tempo`. Con il motore nuovo già installato tutto avviene in un tempo.
 Un `.php` in `root/` resta soggetto alla firma anche in `file_dopo_motore` (le voci si uniscono prima dei controlli).
 
-**Quando il motore installato è bloccato** (28 novembre 2026, danilofailli.it 2.39.2): la pagina `tools/diagnosi-aggiornamenti.php` ha
+**Quando il motore installato è bloccato** (28 novembre 2026, un sito 2.39.2): la pagina `tools/diagnosi-aggiornamenti.php` ha
 mostrato 75 scritture su 75 riuscite da una pagina qualsiasi (contenuti innocui, ponti, motore, in `includes/`, `moduli/` e
 `moduli/plume-motore/`), mentre dentro l'aggiornamento ogni scrittura del motore 2.39.2 (riga 755) è "Permission denied": l'antivirus
 dell'hosting blocca quel programma, non la cartella né il contenuto. Nessun pacchetto può aggirarlo, perché lo applica sempre lui.
@@ -3733,7 +3733,7 @@ aggiornamento come `pacchetto.txt`): si carica da Editor > Temi con la finestra 
 il motore) e si apre con Anteprima; `funzioni.php` gira solo con `?tema=aggiorna-plumecms` da amministratore, scrive il motore, registra il
 pacchetto, lo applica e si toglie. Provato su un 2.39.2 col simulatore: 2.41.2 in 93 secondi, nessun file diverso, nessun errore.
 
-**Il ponte, seconda forma** (2.41.2): su danilofailli.it la 2.41.1 si è fermata su `modulo.php` (primo file PHP, nuovo) dopo aver scritto
+**Il ponte, seconda forma** (2.41.2): su un hosting vero la 2.41.1 si è fermata su `modulo.php` (primo file PHP, nuovo) dopo aver scritto
 `motore.txt` (stesso codice del motore, 57 KB): il blocco dipende dal contenuto, non dall'ordine. L'antivirus dell'hosting rifiuta
 la scrittura diretta di un `.php` che sembra un dropper (legge un file e ne scrive un altro, con temporaneo, `chmod`, `random_bytes`;
 lo stesso per `includes/aggiornamenti.php`), ma non guarda un file scritto con un altro nome e poi rinominato (così scrive il motore
@@ -3741,7 +3741,7 @@ dalla 2.40.2, e su plumecms.it è passato). Dalla 2.41.2 `modulo.php` non scrive
 sposta con `rename()` al posto di `includes/aggiornamenti.php` e chiama `opcache_invalidate`. Nessun file di segno, nessuna
 cancellazione di sé: il ponte lo toglie `agg_ponte_togli()` del motore nuovo. Il resto sotto vale ancora (secondo tempo da solo).
 
-**Il ponte del motore** (2.41.1): su danilofailli.it (28 novembre 2026, motore 2.39.2) anche il pacchetto 2.41.0 con il solo motore in
+**Il ponte del motore** (2.41.1): su un hosting vero (28 novembre 2026, motore 2.39.2) anche il pacchetto 2.41.0 con il solo motore in
 `file` falliva: il motore vecchio, prima di scrivere un file che c'è già, lo copia nello snapshot (`agg_crea_snapshot()`, `copy()`), e
 quella copia era già il primo file PHP, quindi il motore stesso veniva rifiutato. Dalla 2.41.1 in `file` ci sono due file **nuovi**,
 `new/moduli/plume-motore/motore.txt` (la copia di `includes/aggiornamenti.php`, prima perché non è PHP) e
@@ -3756,7 +3756,7 @@ Niente secondo Applica ora. Il motore nuovo toglie da `file` ed `elimina` le voc
 dall'hosting farebbe tornare indietro tutta la versione) e alla fine chiama `agg_ponte_togli()`, che non ferma mai niente.
 `agg_scrivi_file()` dalla 2.41.1 riprova anche la creazione della cartella a ogni giro (prima solo al primo: una cartella rifiutata
 una volta faceva fallire tutti i tentativi). Prova: un sito 2.39.2 con `blocca.py` che imita l'hosting (dopo ogni file PHP scritto,
-anche nello snapshot, per 3 secondi nessun altro PHP e nessuna cartella del sito si scrive): 2.41.0 fallisce come su danilofailli.it,
+anche nello snapshot, per 3 secondi nessun altro PHP e nessuna cartella del sito si scrive): 2.41.0 fallisce come sull'hosting vero,
 2.41.1 un Applica ora e due minuti dopo il sito è alla 2.41.1, nessun file diverso, ponte tolto, nessun temporaneo.
 
 Il motore nuovo vale dal pacchetto **dopo** quello che lo porta. Su un sito con il blocco del secondo file il motore si porta da
@@ -3829,7 +3829,7 @@ parte anche dal giro quotidiano, con l'aggiornamento automatico: capitolo 57.
 
 Motore `includes/versione-nuova.php`. Il pannello chiede al sito ufficiale di plumeCMS l'ultima versione della serie
 `plumecms-ultima-aggiornamento`. Quale sito lo dice il codice (`versione_sito()`): `VERSIONE_SITO_UFFICIALE`
-(`includes/versione-nuova.php:30`, `https://plumecms.danilofailli.it`; fino alla 1.6.0 `https://duhtron.it/test`), e l'indirizzo
+(`includes/versione-nuova.php:30`, il vecchio indirizzo ufficiale; fino alla 1.6.0 l'installazione di prova in una cartella), e l'indirizzo
 arriva quindi con gli aggiornamenti stessi. Dalla 1.3.1 alla 1.6.1 c'era un campo in Aggiornamenti ("Indirizzo del sito da cui
 arrivano gli aggiornamenti", impostazione `versione_sito`): dalla 1.6.2 non c'è più, decisione di Danilo, e l'impostazione di un
 sito che l'aveva salvata si ignora. Solo per le prove, `CMS_AGGIORNAMENTI_URL` nel `config.local.php` lo sostituisce. La
@@ -3848,7 +3848,7 @@ nel suo download manager.
   scarica due volte.
 - **Sito ufficiale e indirizzo del sito** (2.4.0): `VERSIONE_SITO_UFFICIALE` (`includes/versione-nuova.php`) e `FIRMA_URL`
   (`includes/firma.php`) sono `https://plumecms.it`; `firma_pulisci()` porta al nuovo una frase salvata con
-  `plumecms.danilofailli.it`. In `admin/impostazioni.php` il riquadro **Indirizzo del sito** (`save_indirizzo`,
+  il vecchio indirizzo ufficiale. In `admin/impostazioni.php` il riquadro **Indirizzo del sito** (`save_indirizzo`,
   `indirizzo_sito_salva()`): solo l'origine (schema, host, porta), la cartella resta `cms_base()`; prima di salvare `sito_url`
   scrive in `uploads/` un file `prova-indirizzo-<codice>.txt`, lo chiede al nuovo indirizzo con `server_http()` e lo toglie;
   senza risposta giusta non salva (salvo "Salva lo stesso"). Registro di sicurezza. Prova: `prove/prova-indirizzo-sito.js`
@@ -4378,7 +4378,7 @@ CMS_DIR=<cartella del CMS installato> node tools/sicurezza-prova.js <base> <uten
 Il prefisso del pannello predefinito è `/new`; per un CMS nella radice si passa `""`. Prova XSS, CSRF, ruoli,
 pagine aperte senza login, CSV, open redirect, forza bruta, blocchi per nome utente e IP di casa, upload di PHP e
 SVG, file protetti, SQL injection, intestazioni, session fixation, cron dal web, firma della newsletter, CSP del
-pannello, pacchetti non firmati, copia del sito, aspetto del pannello e impostazioni delle foto (1.4.0); il gruppo 21 la pagina Social (ruolo, token, Origin, contenuti inventati, titolo con HTML, immagine con `javascript:`) (1.5.0); il gruppo 22 il riquadro di fine articolo (pagina senza login, ruolo, token, Origin, editor, editor-api e versioni del riquadro per il redattore, bozza in anteprima per il redattore e per chi non è entrato) (1.6.0). Oggi: 201 prove respinte, due saltate (il test del burnout, del modulo danilofailli, e la newsletter firmata senza `SEGRETO`).
+pannello, pacchetti non firmati, copia del sito, aspetto del pannello e impostazioni delle foto (1.4.0); il gruppo 21 la pagina Social (ruolo, token, Origin, contenuti inventati, titolo con HTML, immagine con `javascript:`) (1.5.0); il gruppo 22 il riquadro di fine articolo (pagina senza login, ruolo, token, Origin, editor, editor-api e versioni del riquadro per il redattore, bozza in anteprima per il redattore e per chi non è entrato) (1.6.0). Oggi: 201 prove respinte, due saltate (il test del burnout, del modulo di un sito, e la newsletter firmata senza `SEGRETO`).
 
 Dopo la prova l'IP di chi l'ha lanciata è bloccato: prima di altre prove si svuota la tabella
 `<prefisso>sicurezza_tentativi`.
@@ -4573,7 +4573,7 @@ può stare dentro una pagina che risponde 200.
 
 ## 27. Social e email del mattino (dalla 1.5.0)
 
-Prima stavano nel modulo di danilofailli.it (`includes/notifications.php`, `includes/social-pillar.php`,
+Prima stavano nel modulo di un sito (`includes/notifications.php`, `includes/social-pillar.php`,
 `admin/social-copy.php` del modulo), con indirizzi, hashtag e frasi di quel sito scritti nel codice. Dalla 1.5.0 sono del
 CMS, per qualunque sito: `includes/social.php` (motore), `admin/social.php` (pagina Social), il riquadro Social della
 scheda (`admin/contenuto.php`), un passo del cron del mattino (`includes/cron.php`).
@@ -4642,7 +4642,7 @@ Alla nascita delle tabelle, una volta (`settings.social_dati_vecchi`), `social_p
 del pannello da cui è nato plumeCMS, se ci sono: la colonna `articles.social_summary` diventa il testo per i social
 (`INSERT IGNORE`), la tabella `social_pillar` diventa il calendario (slug dell'articolo, "Giorno N di 7: capitolo",
 ancora, i tre testi, le immagini relative a `uploads`, lo stato di invio), solo se il calendario è vuoto. La prova:
-`prove/social-dati-vecchi.sql`. Su danilofailli.it, dopo l'aggiornamento, i passi `cron` "email del mattino" e "social
+`prove/social-dati-vecchi.sql`. Sul sito con quel modulo, dopo l'aggiornamento, i passi `cron` "email del mattino" e "social
 del pillar" del modulo vanno tolti, se no le email arrivano due volte.
 
 ## 28. Aggiungi sempre alla fine: il riquadro in fondo agli articoli (dalla 1.6.0)
@@ -4842,7 +4842,7 @@ ricomposto dalla dashboard, Definitivo), gruppo 23 di `tools/sicurezza-prova.js`
 
 ## 30. La frase in fondo al sito e il banner del sito ufficiale (dalla 1.8.0)
 
-Richiesta di Danilo: in fondo a ogni pagina "Un nuovo sito plumeCMS" con il link a `https://plumecms.danilofailli.it`,
+Richiesta di Danilo: in fondo a ogni pagina "Un nuovo sito plumeCMS" con il link al sito ufficiale di plumeCMS,
 modificabile da chi installa; nella dashboard, sempre, "Visita il sito ufficiale plumeCMS".
 
 **Motore**: `includes/firma.php`. `FIRMA_URL` (`:10`) è lo stesso indirizzo di `VERSIONE_SITO_UFFICIALE`
@@ -5663,7 +5663,7 @@ Sedici widget del gruppo Infografiche disegnati in SVG dal server, accanto alle 
 `igx_controlli_testa()`, `igx_controlli_coda()` in `includes/editor-widget.php`), stessa palette (`igx_palette()` e le classi
 `igx-c-*` di `sito.css`, che seguono le variabili `--ig-*` del tema del sito). Il disegno approvato da Danilo è la pagina
 "Quindici infografiche nuove" (anteprime SVG 360 x 240); i valori di partenza sono i suoi esempi. La sedicesima, Barre a confronto
-(2.26.0, 5 novembre 2026), è nata nel modulo del sito TascaPiena come `tp_barre` (cinque articoli la usavano: interesse
+(2.26.0, 5 novembre 2026), è nata nel modulo di un sito come `tp_barre` (cinque articoli la usavano: interesse
 composto, regola del 72, fondo emergenza, mutuo contro affitto, primo figlio) ed è entrata nel nucleo com'era, con il nome
 `ig_confronto` (`ig_barre` è già Barre di avanzamento, capitolo 9.7); nei siti che la usavano come `tp_barre` i widget salvati si rinominano (`"tipo":"tp_barre"` nelle colonne
 `struttura` e `struttura_bozza`).
@@ -7779,9 +7779,9 @@ avviso, non un rifiuto). Restano:
 
 ## 55. Il nome del mittente nelle email (dalla 2.40.1)
 
-**Il problema** (segnalazione da un sito vero con la 2.39.0). Con il nome del mittente "[Cucina Creativa]" un programma di posta
+**Il problema** (segnalazione da un sito vero con la 2.39.0). Con il nome del mittente "[Bottega Rossi]" un programma di posta
 mostrava l'email "Accesso amministratore da un indirizzo nuovo" con il mittente `MISSING_MAILBOX@MISSING_DOMAIN
-<MISSING_MAILBOX@MISSING_DOMAIN> per conto di [ Cucina Creativa ] <indirizzo>`. Richiesta del proprietario: "il nome deve arrivare
+<MISSING_MAILBOX@MISSING_DOMAIN> per conto di [ Bottega Rossi ] <indirizzo>`. Richiesta del proprietario: "il nome deve arrivare
 al programma di posta esattamente come lo scrive chi usa il pannello".
 
 **La causa.** Fino alla 2.40.0 il From era `'From: ' . posta_oggetto($nome) . " <$mittente>"` (con `mail()` e con SMTP, e uguale
@@ -7803,8 +7803,8 @@ nel From di SMTP: una riga `Bcc:` in più.
   le intestazioni le divide per righe, e le righe restano molto sotto i 998 caratteri (i nomi sono lunghi al massimo 100-150).
 - `posta_nome_indirizzo($nome, $email)` (`:347`), una sola per tutto il CMS. Nome vuoto: solo l'indirizzo fra parentesi angolari
   (`<a@b.it>`, come prima; il destinatario di `mail()` e un Reply-To senza nome restano l'indirizzo nudo, come prima). Un nome fatto solo di "atom" (lettere, cifre e `! # $ % & ' * + - / = ? ^ _` più
-  apice inverso, graffe, barra verticale e tilde) separati da uno spazio: com'è (`Cucina Creativa <a@b.it>`). Un nome ASCII con
-  altri segni, spazi doppi o in testa: fra virgolette, con `\` e `"` protetti (`"[Cucina Creativa]" <a@b.it>`,
+  apice inverso, graffe, barra verticale e tilde) separati da uno spazio: com'è (`Bottega Rossi <a@b.it>`). Un nome ASCII con
+  altri segni, spazi doppi o in testa: fra virgolette, con `\` e `"` protetti (`"[Bottega Rossi]" <a@b.it>`,
   `"Rossi, Mario" <a@b.it>`). Un nome con lettere non ASCII o con `=?` (che un programma leggerebbe come parola codificata): tutto
   in parole codificate (`Caffè "Da Mario"` diventa `=?UTF-8?B?Q2FmZsOoICJEYSBNYXJpbyI=?= <a@b.it>`).
 - `posta_leggi_indirizzo($v)` (`:361`) e `posta_leggi_frase($f)` (`:369`): rileggono "nome <indirizzo>" in `[nome, indirizzo]`
@@ -7841,8 +7841,8 @@ nel From di SMTP: una riga `Bcc:` in più.
   il nome salvato resta quello scritto. Nessun limite nuovo sui caratteri, niente di diverso in quello che si vede.
 
 **Prove.** `prove/prova-mittente.js` (con `prove/mittente-cli.php` e `prove/leggi-mittente.py`, che rilegge ogni messaggio con
-`email.policy.default` della libreria standard di Python): unità sui nomi `[Cucina Creativa]`, `Rossi, Mario`, `Caffè "Da Mario"`,
-`Cucina Creativa`, `Pasta & Vino: il laboratorio`, uno lungo non ASCII e uno con l'a capo dentro; poi per SMTP
+`email.policy.default` della libreria standard di Python): unità sui nomi `[Bottega Rossi]`, `Rossi, Mario`, `Caffè "Da Mario"`,
+`Bottega Rossi`, `Pasta & Vino: il laboratorio`, uno lungo non ASCII e uno con l'a capo dentro; poi per SMTP
 (`prove/smtp-finto.py`), `mail()` (`prove/sendmail-finto.py`), Brevo, Amazon SES e Mailgun (`prove/api-posta-finta.py`) e per
 ognuno dei cinque nomi scritti nel pannello: email di prova, avviso di prova, avviso "Accesso amministratore da un indirizzo nuovo"
 con un accesso vero, i cinque avvisi con il Reply-To del visitatore, la newsletter con il mittente confermato e il campo "A".

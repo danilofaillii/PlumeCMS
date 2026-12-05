@@ -1,7 +1,7 @@
 <?php
 // Router per php -S: fa quello che fa il .htaccess della radice (cms/.htaccess), così le prove di attacco valgono anche
 // senza Apache: cartelle e file vietati 403, file veri serviti, il resto a index.php. Più temi/.htaccess (temi, fase 6).
-// Con CMS_CARTELLA=/test nell'ambiente il CMS sta in <radice>/test e il sito si apre su /test (come duhtron.it/test).
+// Con CMS_CARTELLA=/test nell'ambiente il CMS sta in <radice>/test e il sito si apre su /test (come un sito vero in una cartella).
 $cartella = rtrim((string)getenv('CMS_CARTELLA'), '/');
 $u = rawurldecode((string)parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 if ($cartella !== '' && $u !== $cartella && !str_starts_with($u, $cartella . '/')) { http_response_code(404); exit; }

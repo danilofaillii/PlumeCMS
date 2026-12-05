@@ -119,7 +119,7 @@ le 24 nuove, gruppo 22, sono su Aggiungi sempre alla
 fine; 177 nella 1.5.0; 118 nella 1.4.0, con `CMS_DIR` e `SEGRETO`; le 21 nuove sono sul
 tipo di sito in prova, i primi passi, Esegui adesso del cron e Controlla il server). Si lanciano contro un'installazione locale, mai contro un sito vero:
 `CMS_DIR=<cartella del CMS installato> node tools/sicurezza-prova.js <base> <utente> <password> [prefisso-pannello]`.
-Le prove del modulo danilofailli (burnout) si saltano da sole dove il modulo non c'è.
+Le prove del modulo di un sito (burnout) si saltano da sole dove il modulo non c'è.
 Il gruppo 23 (1.7.0, sito su misura) gira prima del gruppo 20, che preme Definitivo. Le risposte cattive mandate davvero
 (il sito si ricompone, poi torna alle risposte di prima: restano due copie del sito in più) partono solo se il sito è in prova
 su misura; altrimenti si saltano con un OK motivato e l'escape si prova da riga di comando (`php`, con `CMS_DIR`). Gli attacchi a
@@ -129,15 +129,15 @@ Dopo, svuota la tabella `<prefisso>sicurezza_tentativi`: la prova della forza br
 
 ## Le altre prove
 
-Le prove in browser di editor, controlli, stile, modelli, menu, versioni e widget sono nate sul sito di prova di
-danilofailli.it e usano i suoi contenuti: restano in quel progetto. Da riscrivere qui sui contenuti di partenza
+Le prove in browser di editor, controlli, stile, modelli, menu, versioni e widget sono nate sul sito di prova del
+primo sito con il modulo suo e usano i suoi contenuti: restano in quel progetto. Da riscrivere qui sui contenuti di partenza
 dell'installatore.
 
 ## prova-vedi-sito.js
 
 Entra nel pannello, clicca "Vedi sito" e controlla che si apra il sito, anche con il CMS in una cartella.
 `node prove/prova-vedi-sito.js <base del CMS> <utente> <password>`. Nata il 27 ottobre 2026 per il caso di
-`duhtron.it/test` (vedi la trappola del 301 in `CLAUDE.md`).
+un sito vero in una cartella `/test` (vedi la trappola del 301 in `CLAUDE.md`).
 
 ## Foto del sito prima e dopo (temi, 27 ottobre 2026)
 
@@ -244,7 +244,7 @@ al pixel (11 su 11, pacchetto applicato con snapshot, 179 file).
 
 Il router per `php -S` fa quello che fa `cms/.htaccess` (cartelle e file vietati 403, file veri serviti, il resto a
 `index.php`), più `temi/.htaccess`. Con `CMS_CARTELLA=/test` nell'ambiente il CMS sta in `<radice>/test`, come
-duhtron.it/test. Le 78 prove di attacco ci passano tutte (`tools/sicurezza-prova.js <base> <utente> <password> ""`,
+un sito vero in una cartella. Le 78 prove di attacco ci passano tutte (`tools/sicurezza-prova.js <base> <utente> <password> ""`,
 con `SEGRETO` dalla impostazione `moduli_segreto` per la prova della newsletter firmata).
 
 ## prova-foto-effetti.js (1.2.2)
@@ -456,8 +456,8 @@ la versione dal nome del file in `FINTO_ZIP` (`plumecms-<versione del cliente pi
 
 ## prova-versione-sito.js (1.3.1, riscritta nella 1.6.2)
 
-L'indirizzo del sito ufficiale non si scrive più nel pannello: il campo della 1.3.1 non c'è, la pagina dice che chiede a
-`https://plumecms.danilofailli.it`, il vecchio POST `versione_sito` non fa niente e un'impostazione `versione_sito` salvata
+L'indirizzo del sito ufficiale non si scrive più nel pannello: il campo della 1.3.1 non c'è, la pagina dice che chiede al
+sito ufficiale (`VERSIONE_SITO_UFFICIALE`), il vecchio POST `versione_sito` non fa niente e un'impostazione `versione_sito` salvata
 in passato viene ignorata (scritta e tolta con `prove/settings-cli.php`, che legge e scrive un'impostazione di un CMS
 installato). Serve un sito senza `CMS_AGGIORNAMENTI_URL` nel config.
 `node prove/prova-versione-sito.js <base> <utente> <password> [cartella CMS installato]`. Atteso: 5 su 5.
@@ -486,7 +486,7 @@ mattino e la legge dal server finto (oggetto, testi, immagini, script scappato);
 (e uno con un'immagine `javascript:`, rifiutato), lancia "Esegui adesso" e controlla le due email, l'ancora, lo stato
 "inviato", e che il secondo giro non mandi niente. Atteso: 28 su 28. Una volta sola per installazione (il giorno resta segnato).
 
-I dati del pannello di prima (danilofailli.it): `prove/social-dati-vecchi.sql` crea `social_pillar` e la colonna
+I dati del pannello di prima (il modulo di un sito): `prove/social-dati-vecchi.sql` crea `social_pillar` e la colonna
 `social_summary` su un'installazione con prefisso `cms_` e toglie le tabelle dei social; poi
 `php -r 'require "includes/config.php"; require "includes/social.php"; social_installa();'` nella cartella del CMS, e le
 righe giuste devono essere nel calendario e nei testi (quella con uno slug che non esiste si salta).
@@ -1082,8 +1082,8 @@ si rilegge con la libreria standard di Python (`prove/leggi-mittente.py`: `email
 programma di posta: nome di From, To e Reply-To identico carattere per carattere, indirizzo giusto, nessun `MISSING_MAILBOX`,
 nessun difetto di lettura, parole codificate di 75 caratteri al massimo, righe sotto 998, nessun Bcc, Cc o secondo To o Content-Type.
 - A. unità (`prove/mittente-cli.php unita`): `posta_nome_indirizzo()`, `posta_leggi_indirizzo()`, `posta_oggetto()` e i messaggi
-  composti dalle funzioni vere (`consegna_mime_intero()` e `posta_mime()`) con `[Cucina Creativa]`, `Rossi, Mario`,
-  `Caffè "Da Mario"`, `Cucina Creativa`, `Pasta & Vino: il laboratorio`, un nome lungo non ASCII e uno con l'a capo dentro;
+  composti dalle funzioni vere (`consegna_mime_intero()` e `posta_mime()`) con `[Bottega Rossi]`, `Rossi, Mario`,
+  `Caffè "Da Mario"`, `Bottega Rossi`, `Pasta & Vino: il laboratorio`, un nome lungo non ASCII e uno con l'a capo dentro;
 - B. per ogni via (SMTP verso `prove/smtp-finto.py`, `mail()` verso `prove/sendmail-finto.py`, Brevo, Amazon SES e Mailgun verso
   `prove/api-posta-finta.py`) e per ognuno dei cinque nomi scritti nel pannello come un utente (Impostazioni > Configurazione email):
   il nome salvato resta quello scritto; l'email di prova e l'avviso di prova; l'avviso "Accesso amministratore da un indirizzo nuovo"

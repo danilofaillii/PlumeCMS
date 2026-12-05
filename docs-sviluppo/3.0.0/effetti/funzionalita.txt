@@ -1,0 +1,10 @@
+Righe da aggiungere nella pagina Funzionalità del sito di plumeCMS (sito-plumecms/costruisci.py), dentro le caratteristiche che ci
+sono già, una riga dell'elenco ciascuna. Nessun blocco nuovo.
+
+Nella caratteristica dell'editor visuale (i widget), una riga:
+- Sei effetti senza librerie: immagine con punti, testo che si rivela, livelli in profondità, foto a 360 gradi, lente sul prodotto e mappa cliccabile.
+
+Nella caratteristica dell'accessibilità o della leggerezza (dove si parla di telefono, velocità e tastiera; scelta del coordinatore), una riga:
+- Gli effetti rispettano "meno movimento", vanno da tastiera e senza JavaScript mostrano il contenuto fermo; il loro codice si carica solo dove servono.
+
+Numeri da aggiornare nei testi del sito: i widget dell'editor crescono di sei (gruppo Effetti).

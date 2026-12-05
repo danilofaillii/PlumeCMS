@@ -38,7 +38,7 @@ Formato di un articolo (articoli/slug.json), letto da sito_importa_articolo() in
   "estratto": "...", "seo_titolo": "...", "seo_descrizione": "...",
   "keyword": "...", "correlate": ["..."],
   "tldr": "40-60 parole", "faq": [{"domanda": "...", "risposta": "..."}],
-  "immagine": "https://www.danilofailli.it/wp-content/uploads/contenuti/<tema>/<file>.png",
+  "immagine": "https://www.esempio.it/wp-content/uploads/contenuti/<tema>/<file>.png",
   "cta": "laser coaching 15 min"
 }
 
@@ -71,7 +71,7 @@ def errore(msg):
 
 def controlla_sintassi_php(percorso, dest):
     """Un file PHP con un errore di sintassi manda in 500 la sua pagina sul server.
-    Si controlla con short_open_tag acceso, come nel PHP standard e su Hostcare: il 26 ottobre 2026
+    Si controlla con short_open_tag acceso, come nel PHP standard e sugli hosting veri: il 26 ottobre 2026
     un "<?xml" scritto come esempio in admin/seo.php passava qui (Ubuntu lo spegne) e rompeva la pagina SEO.
     Senza il comando php sulla macchina il controllo si salta con un avviso."""
     if not percorso.endswith('.php'):

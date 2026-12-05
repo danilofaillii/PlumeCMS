@@ -165,7 +165,7 @@ let br;
   fs.copyFileSync(path.join(DA, 'aggiornamenti/copie', copiaA), zipA);
   ok('preparazione: la copia di A è pronta, con server_versione nel manifest', !!copiaA && fs.existsSync(zipA) && /"server_versione"/.test(execFileSync('python3', ['-I', '-c', 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("manifest.json").decode())', zipA]).toString()), copiaA);
   const createA = createDi(zipA);
-  ok('la copia di A (MySQL 8) ha CREATE con COLLATE=utf8mb4_0900_ai_ci (il caso di arketypos)', (createA.match(/COLLATE=utf8mb4_0900_ai_ci/g) || []).length >= 10, (createA.match(/COLLATE=utf8mb4_0900_ai_ci/g) || []).length);
+  ok('la copia di A (MySQL 8) ha CREATE con COLLATE=utf8mb4_0900_ai_ci (il caso della segnalazione)', (createA.match(/COLLATE=utf8mb4_0900_ai_ci/g) || []).length >= 10, (createA.match(/COLLATE=utf8mb4_0900_ai_ci/g) || []).length);
   ok('la copia scrive gli INSERT a blocchi sotto 1 MB', !execFileSync('python3', ['-I', '-c', 'import sys,zipfile,gzip; print(max(len(r) for r in gzip.decompress(zipfile.ZipFile(sys.argv[1]).read("db.sql.gz")).decode("utf8").split("\\n")))', zipA]).toString().match(/^(1[1-9]\d{5,}|[2-9]\d{6,})/));
 
   // ---- a. Copia di A su C (prefisso diverso).

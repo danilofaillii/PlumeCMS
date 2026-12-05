@@ -54,8 +54,9 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   ok('home con il nome del sito nel titolo', /Bottega di prova/i.test(h1), h1);
   ok('header con il menu Principale', await p.locator('header a:has-text("Chi sono")').count() >= 1 && await p.locator('header a:has-text("Contatti")').count() >= 1);
   ok('footer presente', await p.locator('footer').count() >= 1);
-  // 1.8.0: il link al sito ufficiale (dalla 2.4.0 plumecms.it, la frase in fondo al sito) è voluto; nient'altro di danilofailli.
-  ok('nessuna traccia di danilofailli nella home (tranne il sito ufficiale)', !/danilofailli|FuoriDalCoso|Deep Office/i.test((await p.content()).split('https://plumecms.danilofailli.it').join('')));
+  // 1.8.0: il link al sito ufficiale (dalla 2.4.0 plumecms.it, la frase in fondo al sito) è voluto; nessun altro sito linkato.
+  { const _host = new URL(B).host; const _fuori = [...(await p.content()).matchAll(/<a\b[^>]*\shref="(https?:\/\/[^"\/]+)/gi)].map(m => new URL(m[1]).host).filter(h => h !== _host && h !== 'plumecms.it');
+    ok('nessun link ad altri siti nella home (tranne il sito ufficiale)', _fuori.length === 0, _fuori); }
   await shot('sito-home');
   const blog = await p.goto(B + '/blog/', { waitUntil: 'networkidle' }); ok('blog 200 con l\'articolo di benvenuto', blog.status() === 200 && (await p.content()).includes('Benvenuto'));
   const art = await p.goto(B + '/benvenuto/', { waitUntil: 'networkidle' }); ok('articolo di benvenuto 200', art.status() === 200 && /Benvenuto/.test(await p.locator('h1').first().innerText()));
@@ -77,7 +78,7 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   ok('dashboard senza errori fatali', !(await p.content()).includes('Fatal error') && await p.locator('.admin-sidebar').count() === 1);
   await shot('pannello-dashboard');
   const menu = await p.locator('.admin-sidebar a, .admin-sidebar summary').allInnerTexts();
-  ok('menu senza le voci del modulo danilofailli', !menu.some(t => /Aforismi|Test|Social copy|Diagnosi|Importa SQL/.test(t)), menu.filter(t => /Aforismi|Test|Social|Diagnosi|Importa/.test(t)));
+  ok('menu senza le voci del modulo del sito d\'origine', !menu.some(t => /Aforismi|Test|Social copy|Diagnosi|Importa SQL/.test(t)), menu.filter(t => /Aforismi|Test|Social|Diagnosi|Importa/.test(t)));
   // Stile
   await p.goto(B + CMSB + '/admin/design.php', { waitUntil: 'networkidle' }); ok('Stile del sito si apre', await p.locator('h1, h2').first().count() === 1 && !(await p.content()).includes('Fatal')); await shot('pannello-stile');
   // Pagina nuova nell'editor: titolo, testo, icona, galleria

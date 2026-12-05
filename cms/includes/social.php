@@ -1,6 +1,6 @@
 <?php
 /**
- * Social e email del mattino (1.5.0): funzioni del CMS, per qualunque sito. Prima stavano nel modulo di danilofailli.it.
+ * Social e email del mattino (1.5.0): funzioni del CMS, per qualunque sito. Prima stavano nel modulo di un sito.
  *
  * Tre cose:
  *   1. I testi social di ogni contenuto (scheda del contenuto, riquadro Social): un testo, e se serve uno diverso per

@@ -49,7 +49,7 @@ let n = 0, ko = 0; const ok = (t, c, x = '') => { n++; if (!c) ko++; console.log
   // La frase in fondo al sito con il vecchio indirizzo ufficiale.
   php(`save_setting('firma_sito', json_encode(['mostra' => true, 'testo' => 'Un nuovo sito plumeCMS', 'url' => 'https://plumecms.danilofailli.it']));`);
   const piede = await (await p.request.get(B + '/')).text();
-  ok('la frase salvata con plumecms.danilofailli.it ora porta a https://plumecms.it', /class="firma-sito"[\s\S]{0,300}href="https:\/\/plumecms\.it"/.test(piede) && !piede.includes('plumecms.danilofailli.it'), (piede.match(/firma-sito[\s\S]{0,200}/) || [''])[0]);
+  ok('la frase salvata con il vecchio indirizzo ufficiale ora porta a https://plumecms.it', /class="firma-sito"[\s\S]{0,300}href="https:\/\/plumecms\.it"/.test(piede) && !piede.includes('plumecms.danilofailli.it'), (piede.match(/firma-sito[\s\S]{0,200}/) || [''])[0]);
   php(`save_setting('firma_sito', '');`);
   ok('nessun errore JavaScript', err.length === 0, err);
   await br.close(); console.log(`\n${n - ko} su ${n} OK`); process.exit(ko ? 1 : 0);

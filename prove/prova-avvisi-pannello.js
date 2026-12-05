@@ -1,5 +1,5 @@
 // 2.31.0: il pulsante "Apri nel pannello" negli avvisi con il Reply-To del visitatore (segnalazione di Danilo, 6 novembre 2026,
-// sito di Cucina Creativa: rispondendo a una richiesta di prenotazione il cliente riceveva citati il pulsante e l'indirizzo del pannello).
+// un sito vero: rispondendo a una richiesta di prenotazione il cliente riceveva citati il pulsante e l'indirizzo del pannello).
 // Controlla: la casella in Impostazioni > Configurazione email (spenta di partenza), l'anteprima e la prova con e senza pulsante, e i
 // cinque avvisi veri (form, richiesta di prenotazione, Prenotazioni, Vetrina, Iscrizioni agli eventi) mandati da prove/avvisi-cli.php:
 // casella spenta, nessun indirizzo del pannello nel corpo (HTML e testo); accesa, il pulsante come prima. Anche a 390 px.

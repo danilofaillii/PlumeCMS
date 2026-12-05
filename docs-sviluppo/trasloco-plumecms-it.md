@@ -28,7 +28,7 @@ Durante il trasloco **non modificare contenuti**.
 ## 3. Copiare i file nella cartella di plumecms.it (cPanel)
 
 1. In cPanel apri **Domini** (Domains) e annota due cartelle (colonna **Radice documenti**):
-   - quella di `plumecms.danilofailli.it` (la **vecchia**), per esempio `/home/tuoutente/plumecms.danilofailli.it`;
+   - quella di `vecchio.esempio.it` (la **vecchia**), per esempio `/home/tuoutente/vecchio.esempio.it`;
    - quella di `plumecms.it` (la **nuova**), per esempio `/home/tuoutente/plumecms.it`.
 2. Apri **File Manager**. In alto a destra **Impostazioni** (Settings): spunta **Mostra i file nascosti (dotfiles)** e salva.
    Serve per copiare anche i file `.htaccess`, che proteggono il sito.
@@ -69,32 +69,32 @@ Il cron di cPanel lancia i file del sito con il percorso della cartella **vecchi
 
 ## 6. Il vecchio indirizzo porta al nuovo (redirect 301)
 
-Decisione di Danilo (1 novembre 2026): `plumecms.danilofailli.it` non si chiude, rimanda a `https://plumecms.it` con la stessa
+Decisione di Danilo (1 novembre 2026): `vecchio.esempio.it` non si chiude, rimanda a `https://plumecms.it` con la stessa
 pagina (`/funzionalita/` va a `https://plumecms.it/funzionalita/`). **Il sottodominio resta in cPanel**: se lo rimuovi, il suo
 certificato non si rinnova più e chi apre il vecchio indirizzo in https vede un errore prima di arrivare al redirect.
 
 Prima di cominciare: `https://plumecms.it` funziona e i controlli del punto 5 sono a posto.
 
-1. In **File Manager** entra nella cartella **vecchia** (quella di `plumecms.danilofailli.it`), con i file nascosti visibili.
+1. In **File Manager** entra nella cartella **vecchia** (quella di `vecchio.esempio.it`), con i file nascosti visibili.
 2. Seleziona tutto e **cancella** (la copia del punto 1 ce l'hai, e i file sono già nella cartella nuova). Non serve lasciare il CMS
    lì dentro: le sue regole `.htaccess` prenderebbero le richieste prima del redirect.
 3. Nella cartella vecchia, ormai vuota, premi **+ File**, nome `.htaccess`, crea. Poi **Modifica** e incolla queste tre righe:
 
    ```
    RewriteEngine On
-   RewriteCond %{HTTP_HOST} ^plumecms\.danilofailli\.it$ [NC]
+   RewriteCond %{HTTP_HOST} ^vecchio\.esempio\.it$ [NC]
    RewriteRule ^(.*)$ https://plumecms.it/$1 [R=301,L]
    ```
 
    Salva. (La seconda riga fa sì che il redirect valga solo per il vecchio indirizzo, anche se un giorno la cartella servisse ad altro.)
 4. Prova in una **finestra in incognito** (il browser ricorda i 301 per sempre, meglio non sbagliare nella finestra normale):
-   - `https://plumecms.danilofailli.it` deve portare a `https://plumecms.it`;
-   - `https://plumecms.danilofailli.it/funzionalita/` deve portare a `https://plumecms.it/funzionalita/`;
-   - `http://plumecms.danilofailli.it` (senza la s) deve portare anche lui a `https://plumecms.it`.
+   - `https://vecchio.esempio.it` deve portare a `https://plumecms.it`;
+   - `https://vecchio.esempio.it/funzionalita/` deve portare a `https://plumecms.it/funzionalita/`;
+   - `http://vecchio.esempio.it` (senza la s) deve portare anche lui a `https://plumecms.it`.
 5. Facoltativo: `www.plumecms.it` verso `plumecms.it`, in cPanel **Reindirizzamenti** (Redirects): tipo **Permanente (301)**, da
    `www.plumecms.it` a `https://plumecms.it`.
 
-Si può fare anche da cPanel > Reindirizzamenti (da `plumecms.danilofailli.it` a `https://plumecms.it`, 301, "Wild Card Redirect"
+Si può fare anche da cPanel > Reindirizzamenti (da `vecchio.esempio.it` a `https://plumecms.it`, 301, "Wild Card Redirect"
 spuntato), ma solo con la cartella vecchia vuota: cPanel scrive la regola in fondo al `.htaccess`, dopo quelle del CMS, e non scatterebbe.
 
 **Cosa il redirect non fa**: i siti con plumeCMS 2.3.2 o prima chiedono le versioni nuove al vecchio indirizzo e, per sicurezza, non

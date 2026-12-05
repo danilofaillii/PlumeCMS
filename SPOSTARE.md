@@ -1,7 +1,7 @@
 # Come aprire plumeCMS come progetto a sé
 
 Questo zip contiene tutto il progetto: il CMS (`cms/`), gli strumenti per costruire gli zip (`tools/`),
-le prove (`prove/`), `CLAUDE.md`. La memoria (stato, decisioni, diario) sta solo nel second brain, cartella `plumecms/`. Non serve niente del repository di danilofailli.it.
+le prove (`prove/`), `CLAUDE.md`. La memoria (stato, decisioni, diario) sta solo nel second brain, cartella `plumecms/`. Non serve niente del repository del primo sito.
 
 ## 1. Il repository su GitHub
 
@@ -25,8 +25,8 @@ le prove (`prove/`), `CLAUDE.md`. La memoria (stato, decisioni, diario) sta solo
 Nella scheda **Conoscenza del progetto** carica `CLAUDE.md`, e dal second brain `plumecms/INDEX.md`, `plumecms/decisioni.md`,
 `plumecms/contesto.md`; poi `cms/CHANGELOG.md`. Il codice va su GitHub: per lavorarci serve Claude Code.
 
-## 4. Cosa resta a danilofailli.it
+## 4. Cosa resta al primo sito
 
-danilofailli.it è la prima installazione di plumeCMS e ha in più il suo modulo `moduli/danilofailli/`.
-Quel modulo resta nel repository di danilofailli.it. Le versioni nuove del CMS arrivano al sito di Danilo
+Il primo sito è la prima installazione di plumeCMS e ha in più un suo modulo in `moduli/`.
+Quel modulo resta nel repository di quel sito. Le versioni nuove del CMS arrivano a quel sito
 solo come pacchetti fatti con `--sito` da quel repository, mai con lo zip `-aggiornamento` del prodotto.

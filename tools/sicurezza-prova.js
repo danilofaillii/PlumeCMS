@@ -203,7 +203,7 @@ async function post(p, url, body, headers = {}) {
     ok('CSV degli invii: nessuna cella che comincia con = + @', formule.length === 0, formule.slice(0, 3));
   }
 
-  // === 3f. (attacco 2, modulo danilofailli) il report del test del burnout non parte verso un indirizzo qualsiasi
+  // === 3f. (attacco 2, modulo di un sito) il report del test del burnout non parte verso un indirizzo qualsiasi
   {
     const r = await (await browser.newContext()).request.post(BASE + PAN + '/api/burnout-test.php', { headers: { 'Content-Type': 'application/json' }, data: JSON.stringify({ action: 'add_email', session_id: 'sic-prova-non-mio', email: 'vittima@esempio.it' }) });
     if (r.status() === 404) console.log('--  report del burnout: saltata (endpoint assente, prodotto senza il modulo)');

@@ -26,7 +26,7 @@ if (!defined('CMS_ADMIN')) define('CMS_ADMIN', dirname(__DIR__) . '/admin'); // 
 
 /** La versione del CMS (file VERSIONE nella radice). */
 /**
- * 2.29.1: un testo UTF-8 in lettere ASCII ("Caffè Città" -> "Caffe Citta"), per slug e nomi dei campi. Su Hostcare l'estensione
+ * 2.29.1: un testo UTF-8 in lettere ASCII ("Caffè Città" -> "Caffe Citta"), per slug e nomi dei campi. Su un hosting vero l'estensione
  * iconv manca e l'installatore si fermava con "Call to undefined function iconv()": qui iconv se c'è, altrimenti intl
  * (Transliterator), altrimenti una tabella delle lettere accentate. I caratteri che restano fuori si tolgono.
  */

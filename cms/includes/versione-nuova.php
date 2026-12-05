@@ -31,8 +31,8 @@
 
 require_once __DIR__ . '/aggiornamenti.php';
 
-// 1.6.1: il sito ufficiale di plumeCMS, un sottodominio del sito di Danilo (prima https://duhtron.it/test, l'installazione di prova).
-const VERSIONE_SITO_UFFICIALE = 'https://plumecms.it'; // 2.4.0: il dominio definitivo (prima https://plumecms.danilofailli.it)
+// 1.6.1: il sito ufficiale di plumeCMS (prima l'installazione di prova in una cartella).
+const VERSIONE_SITO_UFFICIALE = 'https://plumecms.it'; // 2.4.0: il dominio definitivo (prima il vecchio indirizzo ufficiale, vedi includes/firma.php)
 const VERSIONE_SERIE = 'plumecms-ultima-aggiornamento';
 // 2.47.0: la console Hubble (hubble.plumecms.it con l'addon acceso) prende il suo aggiornamento, che porta anche l'addon:
 // hubble.plumecms-<versione>-aggiornamento.zip nel Download del sito ufficiale (nascosto dalle pagine, includes/scaricabili.php).
