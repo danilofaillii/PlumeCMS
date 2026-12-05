@@ -21,4 +21,4 @@ all'informativa sui cookie, telefoni ed email cliccabili, e i dati per Google er
   la dashboard chiede "Completa i dati dell'attività: la legge chiede la partita IVA in ogni pagina" (la spunta "Questo sito non è di
   un'attività" toglie la richiesta).
 - Manuale d'uso: capitolo nuovo con 7 schermate. Manuale tecnico: capitolo nuovo. Prove: `prove/prova-310-attivita.js` (64),
-  `prove/attacchi-310-attivita.js` (gruppo 96, 45).
+  `prove/attacchi-310-attivita.js` (gruppo 96, 44).

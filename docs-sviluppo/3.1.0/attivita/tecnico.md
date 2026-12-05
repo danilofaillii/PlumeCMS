@@ -101,7 +101,7 @@ falsi positivi, per esempio date e codici).
 - `prove/prova-310-attivita.js` (con `prove/attivita-cli.php`): `node prove/prova-310-attivita.js <base> <cartella CMS> <utente> <password> [foto]`.
   `MODO=misura` misura come il rapporto (per ogni pagina della sitemap: telefono e email cliccabili, mappa, link ai cookie, nome+indirizzo+telefono insieme);
   `MODO=impronte-scrivi|impronte-confronta FILE=...` HTML e JSON-LD di tutte le pagine (sito senza dati identico); senza `MODO` la prova intera (64 controlli).
-- `prove/attacchi-310-attivita.js`: gruppo 96 degli attacchi (45 controlli). **Riga da aggiungere a `tools/sicurezza-prova.js`**, dopo il gruppo 95:
+- `prove/attacchi-310-attivita.js`: gruppo 96 degli attacchi (44 controlli). **Riga da aggiungere a `tools/sicurezza-prova.js`**, dopo il gruppo 95:
 
 ```js
   // === 96. (3.1.0) i dati dell'attività: le prove stanno in prove/attacchi-310-attivita.js.

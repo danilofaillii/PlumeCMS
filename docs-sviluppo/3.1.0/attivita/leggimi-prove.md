@@ -19,10 +19,11 @@ cookie di prova, footer rimesso com'era).
 
 Risultati della 3.1.0: 64/64 in radice e in cartella `/test` su un sito installato da zero, 64/64 su un sito 3.0.0 col kit aggiornato;
 impronte 6/6 sul sito aggiornato senza dati; 20 foto su 20 identiche (kit e Cosmo).
+Batteria intera degli attacchi con il gruppo 96 agganciato: 1738/1738 su un sito 3.1.0 col kit e la licenza "tutto".
 
 ## attacchi-310-attivita.js (gruppo 96 di tools/sicurezza-prova.js)
 
-45 controlli: HTML e script in tutti i campi (riga, JSON-LD, pannello, dashboard), pagamenti e modi di prenotazione inventati, link
+44 controlli: HTML e script in tutti i campi (riga, JSON-LD, pannello, dashboard), pagamenti e modi di prenotazione inventati, link
 alla mappa e di prenotazione con `javascript:`, `data:`, `http:`, virgolette, `//altro-sito`, host diversi da quelli delle mappe
 (anche `google.com@altro`), campi e azioni a elenco, valori lunghissimi, informativa in bozza o pagina inesistente come link, doppio
 "Crea l'informativa", richieste senza gettone, con il gettone sbagliato, da un'altra origine, con una GET, il redattore (pagina, voce
