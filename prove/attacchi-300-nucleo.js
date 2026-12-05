@@ -2,33 +2,33 @@
 //   segnaposto con HTML e script, valori cattivi nelle condizioni, conti A/B gonfiati o da un altro sito, sezione globale che
 //   punta a un modello di un altro tipo, la chiave dell'AI che non deve mai uscire, il redattore che prova le azioni dell'amministratore.
 //
-// uso: node prove/attacchi-300-nucleo.js <base> <cartella del CMS> [porta del servizio AI finto, 9813]
-// Lanciare dopo prove/prova-300-nucleo.js sullo stesso sito (o su un sito col kit Attività). Accende per la durata della prova
-// l'addon Statistiche (per i clic) e lo rispegne; alla fine svuota <prefisso>sicurezza_tentativi.
-const { chromium } = require('playwright');
+// Gruppo 90 di tools/sicurezza-prova.js (module.exports, con l'amministratore della batteria), oppure da sola:
+//   node prove/attacchi-300-nucleo.js <base> <cartella del CMS> [porta del servizio AI finto, 9813]
+// (da sola entra come prova / Collaudo-Officina-2026). Vuole un sito col kit Attività (articoli pubblicati). Crea il redattore
+// "redattore300", scrive CMS_AI_PROVA nel config, accende per la durata della prova l'addon Statistiche (per i clic) e lo lascia
+// come l'ha trovato; accende prove/ai-finto.php sulla porta SIC_AI_FINTO (di partenza 9813); alla fine svuota
+// <prefisso>sicurezza_tentativi.
 const { execFileSync, spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const pnConferme = require('./conferme-pannello.js');
 
-const B = (process.argv[2] || '').replace(/\/$/, ''), DIR = process.argv[3], PORTA_AI = process.argv[4] || '9813';
-if (!B || !DIR) { console.error('uso: node prove/attacchi-300-nucleo.js <base> <cartella del CMS> [porta AI finto]'); process.exit(2); }
-const ORIGINE = new URL(B).origin;
-const UTENTE = 'prova', PASSWORD = 'Collaudo-Officina-2026', CHIAVE = 'chiave-di-prova';
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'a300n-'));
-let ok = 0, ko = 0;
-function c(nome, cond, extra) { if (cond) { ok++; console.log('OK  ' + nome); } else { ko++; console.log('KO  ' + nome + (extra !== undefined ? ' -> ' + String(extra).slice(0, 300) : '')); } }
-const cli = (...a) => execFileSync('php', [path.join(__dirname, 'nucleo-cli.php'), DIR, ...a], { encoding: 'utf8' }).trim();
-const sql = (q) => JSON.parse(cli('sql', q));
-const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "''") + "'";
-function albero(nome, obj) { const f = path.join(TMP, nome + '.json'); fs.writeFileSync(f, JSON.stringify(obj)); return f; }
-const sez = (id, imp, figli) => ({ id, tipo: 'sezione', impostazioni: imp || {}, figli: figli || [] });
-const col = (id, figli) => ({ id, tipo: 'colonna', impostazioni: {}, figli });
-const wid = (id, tipo, imp) => ({ id, tipo, impostazioni: imp });
-const pagina = (slug, titolo, el) => JSON.parse(cli('pagina', slug, titolo, albero(slug, { elementi: el }))).id;
-const logFatali = () => { const f = path.join(DIR, 'logs', 'php-errori.log'); try { return (fs.readFileSync(f, 'utf8').match(/Fatal|Uncaught/g) || []).length; } catch (e) { return 0; } };
+const PASSWORD = 'Collaudo-Officina-2026', CHIAVE = 'chiave-di-prova';
 
-function chiedi(metodo, percorso, int, corpo) {
-  return new Promise((ris, rif) => {
+async function attacchi({ browser, BASE, ADMIN, DIR, ok, admin }) {
+  const B = BASE.replace(/\/$/, ''), A = (ADMIN || B + '/admin').replace(/\/$/, '');
+  const ORIGINE = new URL(B).origin, PORTA_AI = String(process.env.SIC_AI_FINTO || 9813);
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'a300n-'));
+  const c = (nome, cond, extra) => ok('3.0.0 nucleo: ' + nome, !!cond, extra === undefined ? '' : String(extra).slice(0, 200));
+  const cli = (...a) => execFileSync('php', [path.join(__dirname, 'nucleo-cli.php'), DIR, ...a], { encoding: 'utf8' }).trim();
+  const sql = (x) => JSON.parse(cli('sql', x));
+  const q = (t) => "'" + String(t).replace(/\\/g, '\\\\').replace(/'/g, "''") + "'";
+  const albero = (nome, obj) => { const f = path.join(TMP, nome + '.json'); fs.writeFileSync(f, JSON.stringify(obj)); return f; };
+  const sez = (id, imp, figli) => ({ id, tipo: 'sezione', impostazioni: imp || {}, figli: figli || [] });
+  const col = (id, figli) => ({ id, tipo: 'colonna', impostazioni: {}, figli });
+  const wid = (id, tipo, imp) => ({ id, tipo, impostazioni: imp });
+  const pagina = (slug, titolo, el) => JSON.parse(cli('pagina', slug, titolo, albero(slug, { elementi: el }))).id;
+  const logFatali = () => { const f = path.join(DIR, 'logs', 'php-errori.log'); try { return (fs.readFileSync(f, 'utf8').match(/Fatal|Uncaught/g) || []).length; } catch (e) { return 0; } };
+  const chiedi = (metodo, percorso, int, corpo) => new Promise((ris, rif) => {
     const u = new URL(B + percorso);
     const r = http.request({ host: u.hostname, port: u.port, path: u.pathname + u.search, method: metodo,
       headers: Object.assign({ 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Attacco300', 'Accept': 'text/html', 'Accept-Language': 'it-IT,it' }, int || {}, corpo ? { 'Content-Length': Buffer.byteLength(corpo) } : {}) }, (res) => {
@@ -36,18 +36,17 @@ function chiedi(metodo, percorso, int, corpo) {
     });
     r.on('error', rif); if (corpo) r.write(corpo); r.end();
   });
-}
-const html = async (p, int) => (await chiedi('GET', p, int)).corpo;
+  const html = async (p, int) => (await chiedi('GET', p, int)).corpo;
+  const entra = async (ctx, utente, password) => {
+    const p = await ctx.newPage();
+    await p.goto(A + '/login.php');
+    await p.fill('#username', utente); await p.fill('#password', password);
+    await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
+    return p;
+  };
+  const addonFile = path.join(DIR, 'moduli', 'addon-attivi.json');
+  let statPrima = false; try { statPrima = JSON.parse(fs.readFileSync(addonFile, 'utf8')).includes('statistiche'); } catch (e) {}
 
-async function entra(ctx, utente) {
-  const p = await ctx.newPage();
-  await p.goto(B + '/admin/login.php');
-  await p.fill('#username', utente); await p.fill('#password', PASSWORD);
-  await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
-  return p;
-}
-
-(async () => {
   cli('sql', 'DELETE FROM {p}sicurezza_tentativi');
   cli('config', 'CMS_AI_PROVA', 'true');
   cli('utente', 'redattore300', PASSWORD, 'editor');
@@ -55,7 +54,7 @@ async function entra(ctx, utente) {
   const aiDir = fs.mkdtempSync(path.join(os.tmpdir(), 'a300n-ai-'));
   const ai = spawn('php', ['-S', '127.0.0.1:' + PORTA_AI, path.join(__dirname, 'ai-finto.php')], { env: Object.assign({}, process.env, { AI_FINTO_DIR: aiDir }), stdio: 'ignore', detached: true });
   await new Promise((r) => setTimeout(r, 800));
-  const br = await chromium.launch();
+  let ctxA = null, ctxR = null, guarda = null, pa = null;
   try {
     // ------------------------------------------------------------------ segnaposto con HTML e script
     const nomeVecchio = sql("SELECT setting_value AS v FROM {p}settings WHERE setting_key='sito_nome'");
@@ -130,13 +129,11 @@ async function entra(ctx, utente) {
 
     // ------------------------------------------------------------------ conti A/B gonfiati o da un altro sito
     cli('addon', 'statistiche', '1');
-    const ctxA = await br.newContext({ viewport: { width: 1280, height: 900 } });
-    const pa = await entra(ctxA, UTENTE);
-    let nome = 'Attacco AB 300';
-    pnConferme.on(pa, (d) => (d.type() === 'prompt' ? d.accept(nome) : d.accept()));
+    if (admin && admin.p) pa = admin.p;
+    else { ctxA = await browser.newContext({ viewport: { width: 1280, height: 900 } }); pa = await entra(ctxA, 'prova', PASSWORD); }
     pagina('a300-ab', 'Attacco AB', [sez('abuno1', {}, [col('ab2', [wid('ab3', 'titolo', { testo: 'AB-A' })])])]);
     const idAb = sql("SELECT id FROM {p}pages WHERE slug='a300-ab'")[0].id;
-    await pa.goto(B + '/admin/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(2000);
+    await pa.goto(A + '/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(2000);
     const j = await pa.evaluate(() => window.edNucleoApi.api('nucleo_ab_crea', { nome: 'Attacco AB 300', sezione: 'abuno1' }).then((x) => x, (e) => ({ errore: e.message })));
     c('A/B: l\'amministratore crea la prova', j && j.prova > 0, JSON.stringify(j));
     const prova = j.prova;
@@ -165,27 +162,29 @@ async function entra(ctx, utente) {
     num = JSON.parse(cli('ab-numeri', String(prova)));
     c('A/B: un clic di chi non ha visto la pagina non conta', num.a.email + num.b.email === 0);
     // chiusa: non conta più
-    await pa.goto(B + '/admin/nucleo-ab.php?prova=' + prova);
+    await pa.goto(A + '/nucleo-ab.php?prova=' + prova);
+    pnConferme.once(pa, (d) => d.accept());
     await pa.locator('button', { hasText: 'Tieni la A' }).click(); await pa.waitForTimeout(1200);
     const ua2 = 'Mozilla/5.0 (X11; Linux x86_64) DopoChiusa300-' + Date.now();
     await chiedi('GET', '/a300-ab/', { 'User-Agent': ua2 });
     const num2 = JSON.parse(cli('ab-numeri', String(prova)));
     c('A/B: una prova chiusa non conta più', num2.a.vista + num2.b.vista === 1, JSON.stringify(num2));
-    await pa.goto(B + '/admin/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(1500);
+    await pa.goto(A + '/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(1500);
     const rAltra = await pa.evaluate(() => window.edNucleoApi.api('nucleo_ab_crea', { nome: '<script>x</script>', sezione: 'non-esiste' }).then(() => 'passato', (e) => e.message));
     c('A/B: un nome di sezione non valido è rifiutato', rAltra !== 'passato', rAltra);
-    cli('addon', 'statistiche', '0');
+    if (!statPrima) cli('addon', 'statistiche', '0');
 
     // ------------------------------------------------------------------ la chiave dell'AI non esce mai
-    await pa.goto(B + '/admin/nucleo-ai.php');
+    await pa.goto(A + '/nucleo-ai.php');
     await pa.check('input[name=acceso]'); await pa.selectOption('#wn-ai-formato', 'openai');
     await pa.fill('#wn-ai-indirizzo', 'http://127.0.0.1:' + PORTA_AI + '/v1'); await pa.fill('#wn-ai-modello', 'modello-prova');
     await pa.fill('#wn-ai-chiave', CHIAVE); await pa.fill('#wn-ai-ora', '30');
     await Promise.all([pa.waitForNavigation(), pa.click('form.form-card button[type=submit]')]);
     const viste = [];
-    pa.on('response', async (r) => { try { viste.push(await r.text()); } catch (e) {} });
-    await pa.goto(B + '/admin/nucleo-ai.php');
-    await pa.goto(B + '/admin/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(1500);
+    guarda = async (r) => { try { viste.push(await r.text()); } catch (e) {} };
+    pa.on('response', guarda);
+    await pa.goto(A + '/nucleo-ai.php');
+    await pa.goto(A + '/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(1500);
     const datiEditor = await pa.evaluate(() => JSON.stringify(window.edNucleoApi.D));
     const cifrata = String(JSON.parse(sql("SELECT setting_value AS v FROM {p}settings WHERE setting_key='wn_ai'")[0].v).chiave || '');
     c('AI: la chiave (in chiaro e cifrata) non è nei dati dell\'editor', cifrata.length > 10 && !datiEditor.includes(CHIAVE) && !datiEditor.includes(cifrata) && !datiEditor.includes('wn_ai'));
@@ -193,9 +192,9 @@ async function entra(ctx, utente) {
     c('AI: la risposta non contiene la chiave', !r1.includes(CHIAVE), r1);
     // servizio che rifiuta la chiave: l'errore non la ripete
     const guasta = JSON.parse(sql("SELECT setting_value AS v FROM {p}settings WHERE setting_key='wn_ai'")[0].v);
-    await pa.goto(B + '/admin/nucleo-ai.php'); await pa.fill('#wn-ai-chiave', 'chiave-sbagliata-123');
+    await pa.goto(A + '/nucleo-ai.php'); await pa.fill('#wn-ai-chiave', 'chiave-sbagliata-123');
     await Promise.all([pa.waitForNavigation(), pa.click('form.form-card button[type=submit]')]);
-    await pa.goto(B + '/admin/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(1200);
+    await pa.goto(A + '/editor.php?tipo=pagine&id=' + idAb); await pa.waitForTimeout(1200);
     const r2 = await pa.evaluate(() => window.edNucleoApi.api('nucleo_ai', { modo: 'breve', testo: 'prova', chiedi: '', contesto: '' }).then((x) => 'passato ' + x.testo, (e) => e.message));
     c('AI: chiave rifiutata detta in parole, senza la chiave', /rifiuta la chiave/.test(r2) && !r2.includes('chiave-sbagliata-123'), r2);
     cli('sql', 'UPDATE {p}settings SET setting_value = ' + q(JSON.stringify(guasta)) + " WHERE setting_key='wn_ai'");
@@ -204,7 +203,7 @@ async function entra(ctx, utente) {
     c('AI: la chiave non è nei registri', !logTutti.includes(CHIAVE) && !logTutti.includes('chiave-sbagliata-123'));
     // indirizzi pericolosi
     for (const ind of ['file:///etc/passwd', 'javascript:alert(1)', 'http://169.254.169.254/latest', 'gopher://127.0.0.1:25/']) {
-      await pa.goto(B + '/admin/nucleo-ai.php'); await pa.fill('#wn-ai-indirizzo', ind);
+      await pa.goto(A + '/nucleo-ai.php'); await pa.fill('#wn-ai-indirizzo', ind);
       await pa.evaluate(() => { const i = document.getElementById('wn-ai-indirizzo'); i.type = 'text'; });
       await Promise.all([pa.waitForNavigation(), pa.click('form.form-card button[type=submit]')]);
       const salv = JSON.parse(sql("SELECT setting_value AS v FROM {p}settings WHERE setting_key='wn_ai'")[0].v);
@@ -215,10 +214,11 @@ async function entra(ctx, utente) {
     c('AI: senza accesso niente', anon.codice !== 200 || !anon.corpo.includes('PROPOSTA'), anon.codice);
 
     // ------------------------------------------------------------------ il redattore e le azioni dell'amministratore
-    const ctxR = await br.newContext({ viewport: { width: 1280, height: 900 } });
-    const pr = await entra(ctxR, 'redattore300');
+    pa.off('response', guarda); guarda = null;
+    ctxR = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const pr = await entra(ctxR, 'redattore300', PASSWORD);
     const idVar = sql("SELECT id FROM {p}pages WHERE slug='a300-var'")[0].id;
-    await pr.goto(B + '/admin/editor.php?tipo=pagine&id=' + idVar); await pr.waitForTimeout(1800);
+    await pr.goto(A + '/editor.php?tipo=pagine&id=' + idVar); await pr.waitForTimeout(1800);
     const azioni = {
       globale_salva: () => window.edNucleoApi.api('nucleo_globale_salva', { nome: 'x', sezione: '{"id":"s","tipo":"sezione","impostazioni":{},"figli":[]}' }),
       ab_crea: () => window.edNucleoApi.api('nucleo_ab_crea', { nome: 'x', sezione: 'v1' }),
@@ -240,18 +240,36 @@ async function entra(ctx, utente) {
     const salvAi = JSON.parse(sql("SELECT setting_value AS v FROM {p}settings WHERE setting_key='wn_ai'")[0].v);
     c('redattore: le impostazioni dell\'AI non sono cambiate', !String(salvAi.indirizzo).includes('cattivo.example'));
     for (const pag of ['nucleo-sezioni.php?tipo=globale', 'nucleo-ab.php', 'nucleo-ai.php', 'editor.php?tipo=modelli&id=' + glob]) {
-      const r = await pr.goto(B + '/admin/' + pag);
+      const r = await pr.goto(A + '/' + pag);
       const testo = await pr.content();
       c('redattore: non apre ' + pag, (r && r.status() >= 400) || !/wn-ai-chiave|Sezioni globali<\/h1>|Prove A\/B<\/h1>|GLOB-ATTACCO/.test(testo) || /index\.php|login\.php/.test(pr.url()), pr.url());
     }
-    await ctxR.close(); await ctxA.close();
     c('nessun errore fatale nuovo nel registro', logFatali() === fataliPrima, logFatali() - fataliPrima);
   } finally {
-    await br.close();
+    if (guarda && pa) pa.off('response', guarda);
+    if (ctxR) await ctxR.close().catch(() => {});
+    if (ctxA) await ctxA.close().catch(() => {});
     try { process.kill(-ai.pid); } catch (e) { try { ai.kill(); } catch (e2) {} }
-    try { cli('addon', 'statistiche', '0'); } catch (e) {}
+    try { if (!statPrima) cli('addon', 'statistiche', '0'); } catch (e) {}
     cli('sql', 'DELETE FROM {p}sicurezza_tentativi');
   }
-  console.log('\n' + ok + '/' + (ok + ko) + (ko ? ' (' + ko + ' KO)' : ''));
-  process.exit(ko ? 1 : 0);
-})().catch((e) => { console.error(e); console.log('\n' + ok + '/' + (ok + ko + 1) + ' (interrotta)'); process.exit(1); });
+}
+
+module.exports = attacchi;
+
+if (require.main === module) {
+  const BASE = (process.argv[2] || '').replace(/\/$/, ''), DIR = process.argv[3];
+  if (!BASE || !DIR) { console.error('uso: node prove/attacchi-300-nucleo.js <base> <cartella del CMS> [porta AI finto]'); process.exit(2); }
+  if (process.argv[4]) process.env.SIC_AI_FINTO = process.argv[4];
+  let tot = 0, ko = 0;
+  const ok = (titolo, passato, extra = '') => { tot++; if (!passato) ko++; console.log((passato ? 'OK  ' : 'KO  ') + titolo + (extra && !passato ? '  ' + extra : '')); };
+  (async () => {
+    const { chromium } = require('playwright');
+    const browser = await chromium.launch();
+    try { await attacchi({ browser, BASE, ADMIN: BASE + '/admin', DIR, ok, admin: null }); }
+    catch (e) { console.error(e); tot++; ko++; }
+    finally { await browser.close(); }
+    console.log('\n' + (tot - ko) + '/' + tot + (ko ? ' (' + ko + ' KO)' : ''));
+    process.exit(ko ? 1 : 0);
+  })();
+}
