@@ -10,6 +10,7 @@
  *   buono_regalo       Buono regalo: la richiesta (motore dei form) e i buoni in Newsletter e form > Buoni regalo
  *   scelti_insieme     Spesso scelti insieme: prodotti della Vetrina abbinati, "Aggiungi tutti"
  *   scarica_email      Scarica in cambio dell'email: un Download riservato dopo la doppia conferma
+ *   paga_paypal        Pulsante di pagamento: link PayPal.me o modulo PayPal classico, senza script di terzi (editor-widget-vendere-c.php)
  *
  * Il motore (firme, prezzi, buoni, form di appoggio) sta in includes/vendere-motore.php; le richieste arrivano a
  * api/vendere.php. Classi pubbliche wv-*; fogli e script sito/assets/vendere.css e vendere.js, solo dove c'è un widget.
@@ -633,3 +634,4 @@ wv_registra('calcolatore', 'Calcolatore', 'calcolatrice', wv_controlli_calcolato
 });
 
 require_once __DIR__ . '/editor-widget-vendere-b.php';
+require_once __DIR__ . '/editor-widget-vendere-c.php';
