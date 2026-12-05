@@ -27,7 +27,9 @@ const MODELLI_VERSIONE_SCHEMA = '1';
 // Uno solo: lo sceglie modelli_fine(), non le condizioni; acceso quando è pubblicato.
 // 2.39.0: "popup" è il disegno di un popup costruito con l'editor (includes/popup.php, colonna popup.modello_id). Non sta nel
 // Theme Builder, non ha condizioni né stellina: dove e quando esce lo decide la scheda del popup (admin/popup.php).
-const MODELLI_TIPI = ['header' => 'Header', 'footer' => 'Footer', 'fine' => 'Fine articolo', 'popup' => 'Popup'];
+// 3.0.0 (nucleo): "globale" è una sezione globale (richiamata dalle pagine con wn_globale, includes/nucleo-globali.php), "scheda" il
+// disegno di una scheda per i widget elenco (wn_scheda, includes/nucleo-schede.php). Come il popup: niente condizioni né stellina.
+const MODELLI_TIPI = ['header' => 'Header', 'footer' => 'Footer', 'fine' => 'Fine articolo', 'popup' => 'Popup', 'globale' => 'Sezione globale', 'scheda' => 'Disegno della scheda'];
 /** Dove può uscire un modello: tutto il sito, ogni tipo di contenuto (anche dei moduli), gli archivi, una categoria, un contenuto preciso. */
 function modelli_dove(): array {
     static $d = null;

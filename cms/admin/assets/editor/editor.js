@@ -139,6 +139,13 @@
       case 'sposta': sposta(m.id, m.genitore, m.indice); break;
     }
   });
+  // 3.0.0 (nucleo): quello che serve a nucleo.js (sezioni globali, prova A/B, dati del sito, AI) per lavorare sull'albero.
+  window.edNucleoApi = {
+    D: D, api: api, trova: trova, clona: clona, nuovoId: nuovoId, stato: stato,
+    albero: function () { return albero; },
+    cambiato: function (id) { cambiato(id); }, mostraControlli: function () { mostraControlli(); },
+    selezionato: function () { return selezionato; }, seleziona: function (id) { selezionato = id; mostraControlli(); mandaTela({ tipo: 'seleziona', id: id }); }
+  };
   // 2.48.1: la tela manda "pronta" appena carica; se questo script arriva dopo (quill.js lento, tela già in memoria) il messaggio
   // si perde e la tela resta con il solo header e footer. Allora il pannello chiede lui alla tela se è pronta, subito e a ogni load.
   mandaTela({ tipo: 'ping' });
@@ -246,7 +253,7 @@
   // clic sotto la sezione selezionata (o in fondo), oppure trascinati nella tela. L'anteprima è un disegno schematico
   // fatto dai widget della variante: leggero, niente immagini, niente richieste al server.
   var PRONTE = {};
-  (D.sezioniPronte || []).forEach(function (v) { sistemaAlbero({ elementi: v.elementi }); PRONTE[v.id] = v; });
+  (D.sezioniPronte || []).forEach(function (v) { sistemaAlbero({ elementi: v.elementi }); if (v.anteprima) sistemaAlbero({ elementi: v.anteprima }); PRONTE[v.id] = v; });
   function miniWidget(w) {
     var v = w.impostazioni || {}, t = w.tipo, l = function (c, n) { var o = ''; for (var i = 0; i < (n || 1); i++) o += '<i class="' + c + '"></i>'; return o; };
     var allinea = (v.allineamento && v.allineamento.d === 'center') ? ' ed-mini-centro' : '';
@@ -293,7 +300,7 @@
       html += '<div class="ed-gruppo-sezioni" data-categoria="' + c + '"><h4>' + escapeHtml(cat[c]) + '</h4>';
       voci.forEach(function (v) {
         html += '<button type="button" class="ed-sezione-voce" draggable="true" data-id="' + escapeHtml(v.id) + '" data-cerca="' + escapeHtml((cat[c] + ' ' + v.nome + ' ' + v.descrizione).toLowerCase()) + '" title="' + escapeHtml(v.descrizione) + '">'
-          + miniatura(v.elementi) + '<b>' + escapeHtml(v.nome) + '</b><small>' + escapeHtml(v.descrizione) + '</small></button>';
+          + miniatura(v.anteprima || v.elementi) + '<b>' + escapeHtml(v.nome) + '</b><small>' + escapeHtml(v.descrizione) + '</small></button>';
       });
       html += '</div>';
     });
@@ -441,7 +448,7 @@
     azioni.innerHTML = '<button type="button" data-az="su" title="Sposta su">↑</button><button type="button" data-az="giu" title="Sposta giù">↓</button><button type="button" data-az="duplica" title="Duplica">⧉</button><button type="button" data-az="elimina" title="Elimina">\uD83D\uDDD1</button>';
     $$('button', azioni).forEach(function (b) { b.addEventListener('click', function () { azione(b.dataset.az, elx.id); }); });
     var presenti = [];
-    def.controlli.forEach(function (c) { if (presenti.indexOf(c.scheda) < 0) presenti.push(c.scheda); });
+    def.controlli.forEach(function (c) { if (!c.nascosto && presenti.indexOf(c.scheda) < 0) presenti.push(c.scheda); });
     var nomi = { contenuto: 'Contenuto', stile: 'Stile', avanzate: 'Avanzate' };
     if (presenti.indexOf(schedaAttiva) < 0) schedaAttiva = presenti[0];
     schede.innerHTML = presenti.map(function (s) { return '<button type="button" data-scheda="' + s + '" class="' + (s === schedaAttiva ? 'attivo' : '') + '">' + (nomi[s] || s) + '</button>'; }).join('');
@@ -451,7 +458,7 @@
     var dip = dipendenze(def);
     var sezioneCorrente = null, contenitore = cont, primaSezione = true;
     def.controlli.forEach(function (ctl) {
-      if (ctl.scheda !== schedaAttiva) return;
+      if (ctl.scheda !== schedaAttiva || ctl.nascosto) return; // 3.0.0: i campi nascosti (sezione globale, prova A/B) non si mostrano
       if (!condizioneOk(elx.impostazioni, def, ctl)) return;
       var sez = ctl.sezione || '';
       if (sez !== sezioneCorrente) {
@@ -476,6 +483,8 @@
       }, def));
       if (eTema) contenitore.appendChild(barraTemi(elx));
     });
+    // 3.0.0 (nucleo): sezione globale, prova A/B, segno delle condizioni (nucleo.js)
+    if (window.edNucleo && window.edNucleo.controlli) window.edNucleo.controlli(elx, cont, schedaAttiva);
     if (vista) vista.scrollTop = scroll;
   }
 
@@ -603,6 +612,8 @@
       scrivi(imp, ctl, v); dopo();
       if (ctl.responsive && mp) { var proprio = imp[ctl.nome] && typeof imp[ctl.nome] === 'object' && imp[ctl.nome][misura] !== undefined; mp.classList.toggle('ed-ereditato', !proprio); l.proprio = proprio; etichettaMisura(mp, proprio); }
     });
+    // 3.0.0 (nucleo): accanto ai campi di testo e ai link il menu "Inserisci dato del sito" e "Scrivi con l'AI" (nucleo.js).
+    if (window.edNucleo && window.edNucleo.campo) campo = window.edNucleo.campo(ctl, campo) || campo;
     if (ctl.tipo === 'interruttore') { etichetta.appendChild(campo); d.appendChild(etichetta); }
     else { if (ctl.etichetta !== '' || ctl.responsive) d.appendChild(etichetta); d.appendChild(campo); }
     // 2.2.0: un controllo 'solo_admin' (A chi arriva la richiesta) per chi non è amministratore si vede ma non si cambia:

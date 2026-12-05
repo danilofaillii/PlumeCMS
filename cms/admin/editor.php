@@ -60,7 +60,10 @@ if ($modello && ($pagina['tipo'] ?? '') === 'popup') {
 }
 $popupModello = $modello && ($pagina['tipo'] ?? '') === 'popup';
 $elenco = $fine ? 'fine-articolo.php' : ($popupModello ? 'popup.php' : ($modello ? 'modelli.php' : 'contenuti.php?tipo=' . $tipo));
-$scheda = $fine ? 'fine-articolo.php' : ($popupModello ? 'popup.php' . ($popupDi ? '?id=' . (int)$popupDi['id'] : '') : ($modello ? 'modelli.php' : 'contenuto.php?tipo=' . $tipo . '&id=' . $id));
+// 3.0.0 (nucleo): una sezione globale torna a Editor > Sezioni globali, un disegno della scheda a Editor > Disegni delle schede.
+$nucleoTipo = $modello && in_array($pagina['tipo'] ?? '', ['globale', 'scheda'], true) ? (string)$pagina['tipo'] : '';
+if ($nucleoTipo !== '') $elenco = 'nucleo-sezioni.php?tipo=' . $nucleoTipo;
+$scheda = $nucleoTipo !== '' ? $elenco : ($fine ? 'fine-articolo.php' : ($popupModello ? 'popup.php' . ($popupDi ? '?id=' . (int)$popupDi['id'] : '') : ($modello ? 'modelli.php' : 'contenuto.php?tipo=' . $tipo . '&id=' . $id)));
 if ($contenitore) $elenco = $scheda = (string)$pagina['scheda'];
 // Le tendine Header e Footer del contenuto (includes/modelli.php), se il Theme Builder c'è.
 $opzioniModelli = null;
@@ -146,7 +149,15 @@ $dati = [
     'widgetDisattivi' => editor_widget_disattivi(), 'colonneMax' => (int)editor_opzione('colonne_max'), 'puoPubblicare' => editor_puo_pubblicare(), 'admin' => is_admin(), // 2.2.0: i controlli solo_admin
     // 1.3.0: le sezioni pronte (includes/sezioni-pronte.php), non per header e footer.
     'sezioniPronte' => $modello ? [] : sezioni_pronte_per_editor(), 'categorieSezioni' => sezioni_pronte_categorie(),
+    // 3.0.0 (nucleo): dati del sito, sezioni globali, prova A/B, Scrivi con l'AI (includes/nucleo.php). null se il nucleo manca.
+    'nucleo' => function_exists('nucleo_editor_dati') ? nucleo_editor_dati($tipo, $pagina, $modello) : null,
 ];
+// 3.0.0 (nucleo): le sezioni globali in cima al pannello Sezioni (un clic mette il riferimento nella pagina).
+if (function_exists('nucleo_globali_per_editor') && ($_wn_g = nucleo_globali_per_editor((bool)$modello))) {
+    $dati['sezioniPronte'] = array_merge($_wn_g, $dati['sezioniPronte']);
+    $dati['categorieSezioni'] = ['wn_globali' => 'Sezioni globali'] + $dati['categorieSezioni'];
+}
+unset($_wn_g);
 ?>
 <!DOCTYPE html>
 <html lang="it" data-pannello="<?= h(pannello_aspetto()) ?>">
@@ -169,7 +180,7 @@ $dati = [
   <a class="ed-indietro" href="<?= h($scheda) ?>" title="Torna alla scheda" aria-label="Torna alla scheda">←</a>
   <?php /* 2.5.x (controllo UX): per header, footer e riquadro di fine articolo sotto il nome c'era l'indirizzo tecnico dell'anteprima
      (/?preview=1&header=3); ora si dice che cosa è. E l'avviso del titolo H1 si legge, non solo nel colore del nome. */ ?>
-  <div class="ed-nome"><b id="ed-titolo-pagina"><?= h($pagina['title']) ?></b><small id="ed-percorso"><?= h($modello ? ($fine ? 'Riquadro in fondo a ogni articolo' : ($popupModello ? 'Popup: la finestra che compare sopra le pagine' : (($pagina['tipo'] ?? '') === 'footer' ? 'Footer: il piede delle pagine' : 'Header: la testata delle pagine'))) : $percorso) ?></small><small class="ed-avviso-h1" id="ed-avviso-h1" hidden>Manca il titolo principale (H1)</small></div>
+  <div class="ed-nome"><b id="ed-titolo-pagina"><?= h($pagina['title']) ?></b><small id="ed-percorso"><?= h($modello ? ($nucleoTipo === 'globale' ? 'Sezione globale: la stessa in tutte le pagine che la usano' : ($nucleoTipo === 'scheda' ? 'Disegno della scheda: come esce ogni voce di un elenco' : ($fine ? 'Riquadro in fondo a ogni articolo' : ($popupModello ? 'Popup: la finestra che compare sopra le pagine' : (($pagina['tipo'] ?? '') === 'footer' ? 'Footer: il piede delle pagine' : 'Header: la testata delle pagine'))))) : $percorso) ?></small><small class="ed-avviso-h1" id="ed-avviso-h1" hidden>Manca il titolo principale (H1)</small></div>
   <p class="ed-solo-computer" role="note">L'editor visuale si usa da computer o tablet: su uno schermo così stretto la pagina non ci sta. Puoi cambiare i testi dalla <a href="<?= h($scheda) ?>">scheda</a>.</p>
   <div class="ed-misure" role="group" aria-label="Misura dello schermo">
     <button type="button" data-misura="d" class="attivo" title="Computer" aria-label="Guarda la pagina come su un computer" aria-pressed="true">&#128421;</button>
@@ -313,5 +324,6 @@ $dati = [
 <script src="<?= pannello_file('assets/editor/Sortable.min.js') ?>"></script>
 <script src="<?= pannello_file('assets/scegli-link.js') ?>"></script>
 <script src="<?= pannello_file('assets/editor/editor.js') ?>"></script>
+<?php if (!empty($dati['nucleo'])): ?><link rel="stylesheet" href="<?= pannello_file('assets/editor/nucleo.css') ?>"><script src="<?= pannello_file('assets/editor/nucleo.js') ?>"></script><?php endif; /* 3.0.0 */ ?>
 </body>
 </html>

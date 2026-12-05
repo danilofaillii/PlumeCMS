@@ -47,6 +47,11 @@ if (!in_array($azione, ['carica', 'media', 'markdown', 'carica_video', 'video'],
 $contenitore = editor_contenitore($tipo);
 if ($contenitore && !editor_contenitore_permesso($tipo)) api_esci(['errore' => 'Questo contenuto lo modifica solo un amministratore.'], 403);
 $percorso = $pagina ? editor_percorso_pagina($pagina) : '/';
+// 3.0.0 (nucleo): sezioni globali, prova A/B, Scrivi con l'AI (includes/nucleo.php). Stessi controlli di sopra (token, pagina, permessi).
+if (str_starts_with($azione, 'nucleo_') && function_exists('nucleo_editor_api')) {
+    try { api_esci(nucleo_editor_api($azione, $tipo, $pagina)); }
+    catch (NucleoErrore $e) { api_esci(['errore' => $e->getMessage()], $e->getCode() ?: 400); }
+}
 
 /**
  * 2.64.0 (proposta 24): l'anteprima del risultato di Google per la linguetta SEO: titolo come lo scrive il sito (formato di Globale

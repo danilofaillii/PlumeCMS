@@ -1,0 +1,9 @@
+Dentro la caratteristica "L'editor visuale: vedi quello che fai mentre lo fai" (blocco 'editor' di sito-plumecms/costruisci.py,
+elenco <ul>), quattro righe nuove prima di "Ogni salvataggio lascia una versione":
+
+<li>Ogni elemento si vede quando decidi tu: in certi giorni e orari, fino a una data, ai soli membri o a chi arriva da una campagna, con un titolo diverso per loro.</li>
+<li>Telefono, email, orari e indirizzo li inserisci come dati del sito: li cambi una volta e cambiano in tutte le pagine.</li>
+<li>Sezioni globali da cambiare una volta per tutte le pagine, e la scheda di articoli, prodotti ed eventi disegnata da te.</li>
+<li>Una prova A/B su una sezione ti dice quale versione porta più contatti, e un pulsante ti aiuta a scrivere o accorciare i testi con l'AI che scegli.</li>
+
+Nessuna schermata nuova da mettere in USATE: la foto della caratteristica resta editor.webp.

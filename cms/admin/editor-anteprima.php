@@ -35,6 +35,8 @@ if ($tipo === 'modelli' && ($pagina['tipo'] ?? '') === 'popup') {
     $GLOBALS['sito_senza_popup'] = true;
     $testa .= '<link rel="stylesheet" href="' . pannello_file('assets/editor/anteprima-popup.css') . '">';
 }
+// 3.0.0 (nucleo): una sezione globale si disegna come una pagina; una scheda, larga come una scheda di un elenco.
+if ($tipo === 'modelli' && in_array($pagina['tipo'] ?? '', ['globale', 'scheda'], true) && function_exists('nucleo_tela_corpo')) $corpo = nucleo_tela_corpo((string)$pagina['tipo']);
 // Un articolo fatto di sezioni "Articolo" (la conversione a blocchi) sta nella colonna di lettura, come sul sito.
 if ($tipo !== 'pagine' && $tipo !== 'modelli' && !editor_contenitore($tipo)) {
     $albero = editor_decodifica((string)($pagina['struttura_bozza'] ?: $pagina['struttura'])) ?? ['elementi' => []];
@@ -49,7 +51,7 @@ if ($cont = editor_contenitore($tipo)) {
 }
 $html = vista_pagina($meta, $corpo, $testa, editor_percorso_pagina($pagina));
 // Niente link del sito: gli script dell'editor e Sortable vanno in fondo.
-$html = str_replace('</body>', '<script src="' . pannello_file('assets/editor/Sortable.min.js') . '"></script><script src="' . pannello_file('assets/editor/anteprima.js') . '"></script></body>', $html);
+$html = str_replace('</body>', '<script src="' . pannello_file('assets/editor/Sortable.min.js') . '"></script><script src="' . pannello_file('assets/editor/anteprima.js') . '"></script>' . (function_exists('nucleo_editor_dati') ? '<script src="' . pannello_file('assets/editor/nucleo-tela.js') . '"></script>' : '') . '</body>', $html);
 // Gli script dei widget registrati (schede, fisarmonica, contatori...) servono anche nella tela.
 // I widget registrati (esterni), l'Apertura (le disposizioni, 1.2.6) e le infografiche disegnate: i widget del nucleo con fogli loro.
 // 2.17.0: più lo script dell'Apertura (video, prima e dopo), che si cerca con il suo segno.

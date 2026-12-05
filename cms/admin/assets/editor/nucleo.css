@@ -1,0 +1,25 @@
+/* plumeCMS 3.0.0 (gruppo nucleo): menu dei dati del sito, Scrivi con l'AI, riquadri della sezione globale e della prova A/B. */
+.wn-campo{display:flex;flex-direction:column;gap:4px}
+.wn-campo-barra{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.wn-dati-b,.wn-ai-b{font:inherit;font-size:12px;line-height:1.2;padding:4px 8px;min-height:28px;border:1px solid var(--ed-bordo);border-radius:6px;background:var(--ed-campo);color:var(--ed-testo);cursor:pointer}
+.wn-dati-b span{font-family:ui-monospace,monospace;font-weight:700}
+.wn-dati-b:hover,.wn-ai-b:hover,.wn-dati-b:focus-visible,.wn-ai-b:focus-visible{border-color:var(--ed-primo);outline:2px solid var(--ed-primo);outline-offset:1px}
+.wn-dati-menu{position:absolute;z-index:10050;width:300px;max-height:360px;overflow:auto;background:var(--ed-pannello);color:var(--ed-testo);border:1px solid var(--ed-bordo);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px}
+.wn-dati-testa{font-size:12px;margin:4px 6px 8px;color:var(--ed-muto)}
+.wn-dati-gruppo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:8px 6px 4px;color:var(--ed-muto)}
+.wn-dati-voce{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;font:inherit;font-size:13px;padding:6px 8px;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer}
+.wn-dati-voce small{color:var(--ed-muto);font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wn-dati-voce:hover,.wn-dati-voce:focus-visible{background:var(--ed-campo);outline:2px solid var(--ed-primo);outline-offset:-2px}
+.wn-ai{position:absolute;z-index:10050;width:360px;max-width:calc(100vw - 16px);background:var(--ed-pannello);color:var(--ed-testo);border:1px solid var(--ed-bordo);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 12px}
+.wn-ai label{display:flex;flex-direction:column;gap:4px;font-size:13px;margin:8px 0}
+.wn-ai label[hidden]{display:none}
+.wn-ai select,.wn-ai textarea{font:inherit;font-size:13px;padding:6px;border:1px solid var(--ed-bordo);border-radius:6px;background:var(--ed-pannello);color:inherit}
+.wn-ai-testa{display:flex;justify-content:space-between;align-items:center;margin:0}
+.wn-ai-x{font-size:20px;line-height:1;border:0;background:none;color:inherit;cursor:pointer;min-width:32px;min-height:32px}
+.wn-ai-propo{white-space:pre-wrap;background:var(--ed-campo);border-radius:6px;padding:8px;font-size:13px;max-height:220px;overflow:auto}
+.wn-ai-nota{font-size:12px;color:var(--ed-muto)}
+.wn-ai-errore{color:var(--ed-rosso);font-size:13px}
+.wn-ai-azioni{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.wn-riquadro{border:1px solid var(--ed-bordo);border-left:4px solid var(--ed-primo);border-radius:6px;padding:8px 10px;margin:0 0 10px;background:var(--ed-campo)}
+.wn-riquadro h5{margin:0 0 4px;font-size:13px}
+.wn-riquadro .ed-b{margin-top:6px}

@@ -215,6 +215,8 @@ function moduli_host(): string {
  *     campi [[etichetta, valore, tipo?, chiave?], ...], privacy (testo della casella, anche HTML), privacy_quando (facoltativo).
  */
 function moduli_inviato(array $d): void {
+    // 3.0.0 (nucleo): un modulo mandato conta come contatto per le prove A/B aperte (includes/nucleo-ab.php; senza prove, niente query).
+    if (is_file(__DIR__ . '/nucleo-ab.php')) { try { require_once __DIR__ . '/nucleo-ab.php'; nucleo_ab_contatto('form'); } catch (Throwable $e) { error_log('nucleo ab: ' . $e->getMessage()); } }
     try {
         if (!moduli_inviato_ascolta()) return;
         cms_evento('modulo_inviato', moduli_inviato_dati($d));

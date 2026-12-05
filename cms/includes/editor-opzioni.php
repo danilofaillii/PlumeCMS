@@ -112,7 +112,7 @@ function editor_esporta(): array {
     $modelli = [];
     foreach (modelli_tutti(true) as $m) {
         if (!empty($m['cestino'])) continue;
-        if ($m['tipo'] === 'popup') continue; // 2.39.0: il disegno di un popup vive con il suo popup, non con header e footer
+        if (in_array($m['tipo'], ['popup', 'globale', 'scheda'], true)) continue; // 3.0.0: sezioni globali e schede vivono con le pagine che le usano // 2.39.0: il disegno di un popup vive con il suo popup, non con header e footer
         $modelli[] = [
             'tipo' => (string)$m['tipo'], 'nome' => (string)$m['nome'], 'status' => (string)$m['status'], 'predefinito' => (int)$m['predefinito'],
             'condizioni' => $m['condizioni'], 'priorita' => (int)$m['priorita'],

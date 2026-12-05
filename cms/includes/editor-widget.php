@@ -545,6 +545,7 @@ function editor_definizioni(): array {
                 'selettore' => '', 'proprieta' => 'text-align', 'responsive' => true, 'giustifica' => true, 'parte' => 'contenuto',
                 'opzioni' => ['' => 'Come la sezione', 'left' => 'Sinistra', 'center' => 'Centro', 'right' => 'Destra', 'justify' => 'Giustificato']]);
         }
+        if (function_exists('nucleo_controlli_widget')) $def['controlli'] = array_merge($def['controlli'], nucleo_controlli_widget($tipo)); // 3.0.0 (nucleo)
         $def['controlli'] = array_merge($def['controlli'], editor_controlli_comuni());
     }
     unset($def);
@@ -624,6 +625,8 @@ function editor_link_sicuro(string $url): string {
     $url = trim(preg_replace('/[\x00-\x20\x7F]+/', '', $url) ?? '');
     if ($url === '') return '';
     if (preg_match('~^(https?://|/|#|\?|mailto:|tel:)~i', $url)) return $url;
+    // 3.0.0 (nucleo): un link fatto di un dato del sito ({{dato:telefono}}, {{campo:link}}): si sostituisce al disegno (includes/nucleo-dati.php).
+    if (preg_match('~^\{\{(?:dato|campo):[a-z0-9_.-]{1,80}\}\}$~', $url)) return $url;
     // 2.0.2: i link scritti come li scrive una persona. Prima si scartavano in silenzio e il pulsante puntava a "#":
     // www.sito.it e sito.it/pagina diventano https://..., un nome di pagina (laser-coaching, chi-sono/) la pagina interna.
     // Tutto quello che ha un "schema" diverso (javascript:, data:...) resta fuori.
