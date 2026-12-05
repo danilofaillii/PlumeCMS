@@ -93,7 +93,8 @@ async function elenco(nome, base, pagine, attesoIndex) {
   // 5. Sitemap: niente page/N/, la pagina del blog sì.
   const sm = await (await fetch(B + '/sitemap.xml')).text();
   const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  ok('sitemap senza indirizzi page/N/', locs.length > 30 && !locs.some(u => u.includes('/page/')), locs.filter(u => u.includes('/page/')));
+  // 3.1.0 (pacchetto D): le pagine page/N/ indicizzabili entrano nella sitemap (blog e categoria).
+  ok('sitemap con le pagine page/N/ indicizzabili', locs.length > 30 && locs.includes(B + '/blog-di-prova/page/2/') && locs.includes(B + '/category/pagine-prova/page/2/'), locs.filter(u => u.includes('/page/')));
   ok('sitemap con la pagina del blog e la categoria', locs.includes(B + '/blog-di-prova/') && locs.includes(B + '/category/pagine-prova/'));
 
   // 6. Doppioni: la Tabella SEO e site_audit non contano le pagine dell'elenco (e vedono un doppione vero).

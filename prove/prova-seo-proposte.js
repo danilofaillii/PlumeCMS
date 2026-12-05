@@ -66,7 +66,8 @@ async function blogEditor(variante, per, attesoTesto) {
     ok(`${nome} pagina ${n}: un solo h1`, x.h1 === 1, x.h1);
     ok(`${nome} pagina ${n}: ${n < M ? per : N - per * (M - 1)} articoli`, x.schede.length === (n < M ? per : N - per * (M - 1)), x.schede.length);
     const attesi = []; for (let k = 1; k <= M; k++) if (k !== n) attesi.push(cartella + pagina(base, k));
-    ok(`${nome} pagina ${n}: una paginazione con i link page/N/ veri`, x.pag.length === 1 && attesi.every(a => x.pag[0].includes(a)) && x.pag[0].length === M - 1, x.pag);
+    // 3.1.0 (pacchetto D): Precedenti e Successivi ripetono due numeri: si contano i link diversi.
+    ok(`${nome} pagina ${n}: una paginazione con i link page/N/ veri`, x.pag.length === 1 && attesi.every(a => x.pag[0].includes(a)) && new Set(x.pag[0]).size === M - 1, x.pag);
     seoPagina(nome, x, pagina(base, n), n, M);
     // 2.61.0: il blog e gli elenchi sono CollectionPage (con l'ItemList degli articoli).
     const wp = x.nodi.find(k => k['@type'] === 'WebPage' || k['@type'] === 'CollectionPage');
@@ -82,7 +83,8 @@ async function blogEditor(variante, per, attesoTesto) {
     ok(`${nome}: page/${strano}/ -> 404 vera`, d.s === 404 && /Pagina non trovata/.test(d.titolo || '') && !/Fatal|Warning:/.test(d.h), [d.s, d.titolo]);
   }
   const sm = await (await fetch(B + '/sitemap.xml')).text();
-  ok(`${nome}: sitemap con la pagina del blog e senza page/N/`, sm.includes('<loc>' + B + base + '</loc>') && !sm.includes('/page/'));
+  // 3.1.0 (pacchetto D): le pagine page/N/ indicizzabili entrano nella sitemap.
+  ok(`${nome}: sitemap con la pagina del blog e le sue pagine page/N/`, sm.includes('<loc>' + B + base + '</loc>') && (M < 2 || sm.includes('<loc>' + B + base + 'page/2/</loc>')));
   return v;
 }
 
@@ -150,7 +152,8 @@ async function confronto(nome, u) {
   cli('categoria', "Gli articoli di prova della paginazione, uno dopo l'altro.");
   cli('senza-descrizione');
   x = await leggi('/category/prova-senza-descrizione/');
-  ok('categoria senza descrizione: nessuna meta description, come prima', x.s === 200 && x.desc === null && !('og:description' in x.og), [x.s, x.desc]);
+  // 3.1.0 (pacchetto D): la descrizione non è mai vuota: per una categoria senza descrizione la scrive il sito.
+  ok('categoria senza descrizione: la descrizione la scrive il sito (3.1.0)', x.s === 200 && /^Gli articoli della categoria/.test(x.desc || ''), [x.s, x.desc]);
 
   // P3. Il tag (noindex di partenza: niente canonical e niente og:url) e il tag indicizzato.
   const t1 = await leggi('/tag/pagine-prova-tag/'), t2 = await leggi('/tag/pagine-prova-tag/page/2/');

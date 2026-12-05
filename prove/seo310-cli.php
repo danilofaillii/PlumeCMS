@@ -113,6 +113,19 @@ switch ($cmd) {
         $st = $pdo->prepare("SELECT content FROM $art WHERE slug = ?");
         $st->execute([(string)($argv[3] ?? '')]);
         $esci(['content' => (string)$st->fetchColumn()]);
+    case 'cattivo':
+        // per gli attacchi: un articolo escluso con il titolo che prova a scrivere HTML e un link rotto con l'HTML nell'indirizzo
+        $pdo->exec("DELETE FROM $art WHERE slug = 'bottega-rossi-nota-cattiva'");
+        $pdo->prepare("INSERT INTO $art (title, slug, status, publish_date, publish_time, content, content_format, meta_description, excerpt, category, categorie, robots, noindex)
+            VALUES (?, 'bottega-rossi-nota-cattiva', 'published', CURDATE(), '07:00:00', ?, 'html', '', '', 'storie-studio', 'storie-studio', 'noindex', 1)")
+            ->execute(['<script>window.__x310=1</script>Nota cattiva', '<p>Un <a href="/rotto/%3Csvg%20onload%3Dwindow.__x310%3D2%3E/">link</a>.</p>']);
+        $esci(['id' => (int)$pdo->lastInsertId()]);
+    case 'leggi':
+        $esci(['valore' => get_setting((string)$argv[3], null)]);
+    case 'seo-cfg':
+        $esci(seo_cfg()[(string)($argv[3] ?? 'robots')] ?? null);
+    case 'conta-redirect':
+        $esci(['n' => (int)$pdo->query('SELECT COUNT(*) FROM ' . tbl('redirect'))->fetchColumn()]);
     case 'pulisci':
         $pulisci();
         save_setting('blog_intro', '');
