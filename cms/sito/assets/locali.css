@@ -1,0 +1,294 @@
+/* 3.0.0, gruppo "locali": i dieci widget per attività del posto, prenotazioni e servizi (includes/editor-widget-locali*.php).
+   Classi wl-*. Si carica solo nelle pagine che hanno uno di questi widget, dopo sito.css (moduli, pulsanti .btn).
+   Colori solo dalle variabili del sito, così seguono il tema; le variabili --wl-* le scrivono i controlli di Stile. */
+
+.wl-nascosto{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+[data-wl-wa] [hidden],.wl-oc [hidden],.wl-disp [hidden]{display:none!important}
+:where(.ed-w-orario_corsi,.ed-w-calendario_eventi,.ed-w-arriviamo,.ed-w-zona_servita,.ed-w-calendario_disponibilita,.ed-w-piantina_sala,.ed-w-lista_attesa,.ed-w-posti_rimasti,.ed-w-biglietto_visita,.wl-anteprima-libera){
+  --wl-si:var(--successo,#4ade80);--wl-no:var(--errore,#f87171);--wl-forse:#f5b942;--wl-ac:var(--ciano);
+  --wl-tinta-1:var(--viola);--wl-tinta-2:var(--ciano);--wl-tinta-3:var(--accento,#4ade80);--wl-tinta-4:var(--primario-chiaro,#b874ff);--wl-tinta-5:var(--secondario-scuro,#0ea5c6);--wl-tinta-6:var(--errore-chiaro,#fca5a5)}
+.wl-oc,.wl-ce,.wl-cap,.wl-zona,.wl-disp,.wl-sala,.wl-attesa,.wl-posti,.wl-bv{color:var(--testo);min-width:0}
+.wl-oc a,.wl-ce a,.wl-cap a,.wl-zona a,.wl-disp a,.wl-sala a,.wl-attesa a,.wl-posti a,.wl-bv a{color:inherit}
+.wl-oc :is(a,button,select,input,summary):focus-visible,.wl-ce :is(a,button,summary):focus-visible,.wl-cap :is(a,button,input):focus-visible,.wl-zona :is(a,button):focus-visible,
+.wl-disp :is(a,button,input,td[data-wl-data]):focus-visible,.wl-sala :is(a,button,input,select):focus-visible,.wl-attesa :is(a,button,input):focus-visible,.wl-posti a:focus-visible,.wl-bv :is(a,button,summary):focus-visible,
+.wl-wa :is(a,button):focus-visible{outline:3px solid var(--ciano);outline-offset:3px}
+.wl-ok{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:14px;border:1px solid rgba(var(--successo-rgb),.55);background:rgba(var(--successo-rgb),.10);color:var(--testo);margin:0 0 16px}
+.wl-ok .ico,.wl-ok svg{width:28px;height:28px;flex:none;color:var(--successo)}
+.wl-ok p{margin:0}
+.wl-nota{margin:14px 0 0;font-size:14px;color:var(--testo-2)}
+.wl-segnaposto{font-size:13px;color:var(--testo-2);font-style:italic}
+.wl-etichetta{display:inline-block;padding:2px 8px;border-radius:999px;font:600 11px/1.4 var(--f-testo);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--bordo);color:var(--testo-2)}
+.wl-etichetta.wl-no{border-color:rgba(var(--errore-rgb),.6);color:var(--errore-testo)}
+.wl-modulo select,.wl-oc-filtri select,.wl-sala-quando select,.wl-sala-quando input{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--bordo);background:var(--vetro);color:var(--testo);font:500 16px var(--f-testo);color-scheme:dark light}
+.wl-modulo input[type=date],.wl-sala-quando input[type=date]{min-height:52px;color-scheme:dark light}
+.wl-modulo{margin-top:12px}
+.wl-legenda{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:0 0 14px;padding:0;font-size:14px;color:var(--testo-2)}
+.wl-legenda i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid var(--bordo)}
+.wl-legenda .wl-libero{background:rgba(var(--successo-rgb),.30);border-color:var(--wl-si)}
+.wl-legenda .wl-occupato{background:rgba(var(--errore-rgb),.25);border-color:var(--wl-no)}
+.wl-legenda .wl-richiesta{background:rgba(245,185,66,.25);border-color:var(--wl-forse)}
+.wl-legenda .wl-scelto{background:var(--wl-ac);border-color:var(--wl-ac)}
+
+/* ---------------- 1. Pulsante WhatsApp fisso ---------------- */
+.wl-wa{position:fixed;z-index:65;bottom:calc(var(--wl-b,24px) + var(--wl-sopra,0px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;max-width:min(320px,calc(100vw - 32px))}
+.wl-wa-destra{right:var(--wl-l,24px);align-items:flex-end}.wl-wa-sinistra{left:var(--wl-l,24px);align-items:flex-start}
+.wl-wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:var(--wl-dim,56px);height:var(--wl-dim,56px);padding:0;border-radius:999px;background:var(--wl-c2,#1f8f4c);color:var(--wl-c1,#fff);text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.35);font:700 15px/1 var(--f-testo);transition:transform .2s}
+.wl-wa-btn svg{width:52%;height:52%;max-width:30px;max-height:30px}
+.wl-wa-con-eti{padding:0 20px 0 16px}.wl-wa-con-eti svg{width:26px;height:26px}
+.wl-wa-btn:hover{transform:translateY(-2px)}
+.wl-wa-chiuso .wl-wa-btn{filter:saturate(.6)}
+.wl-wa-orario{padding:6px 12px;border-radius:999px;background:var(--bg-2,var(--bg));color:var(--testo);border:1px solid var(--bordo);font:600 13px/1.3 var(--f-testo);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.wl-wa-fumetto{position:relative;display:flex;gap:6px;align-items:flex-start;padding:12px 8px 12px 14px;border-radius:14px;background:var(--wl-fb,#fff);color:var(--wl-ft,#14231a);box-shadow:0 12px 32px rgba(0,0,0,.3);font:500 15px/1.4 var(--f-testo);animation:wl-wa-entra .35s ease-out}
+.wl-wa-fumetto p{margin:0}
+.wl-wa-chiudi{flex:none;display:grid;place-items:center;width:32px;height:32px;margin:-6px -2px 0 0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.wl-wa-chiudi svg{width:16px;height:16px}
+.wl-wa-chiudi:hover{background:rgba(0,0,0,.08)}
+@keyframes wl-wa-entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wl-wa-fumetto{animation:none}.wl-wa-btn{transition:none}}
+@media (min-width:768px){.wl-wa-telefono{display:none}}
+@media (max-width:767px){.wl-wa-computer{display:none}}
+/* Non copre la Barra contatti (fissa in fondo) né il pulsante "torna su" dello stesso angolo: sale sopra di loro. */
+@media (max-width:767px){body:has(.ew-barra-contatti) .wl-wa{--wl-sopra:calc(var(--ew-h,62px) + 4px)}}
+body:has(.ew-bc-sempre) .wl-wa{--wl-sopra:calc(var(--ew-h,62px) + 4px)}
+body:has(.ew-fisso-destra) .wl-wa-destra,body:has(.ew-fisso-sinistra) .wl-wa-sinistra{--wl-alza:calc(var(--ew-dim,48px) + 14px)}
+.wl-wa-destra,.wl-wa-sinistra{bottom:calc(var(--wl-b,24px) + var(--wl-sopra,0px) + var(--wl-alza,0px) + env(safe-area-inset-bottom,0px))}
+.wl-segnaposto{display:none}
+.ed-pagina [data-ed-id] .wl-wa,.wl-wa.wl-wa-anteprima{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;max-width:none}
+.ed-pagina [data-ed-id] .wl-wa .wl-segnaposto,.wl-wa-anteprima .wl-segnaposto{display:block;flex-basis:100%}
+.wl-wa-anteprima.wl-wa-telefono,.wl-wa-anteprima.wl-wa-computer{display:flex}
+.ed-pagina [data-ed-id] .wl-segnaposto,.wl-cap .wl-segnaposto,.wl-attesa .wl-segnaposto,.wl-posti .wl-segnaposto{display:block}
+
+/* ---------------- 2. Orario settimanale dei corsi ---------------- */
+.wl-oc{display:grid;gap:16px}
+.wl-oc-titolo{margin:0;color:var(--wl-tc,var(--testo))}
+.wl-oc-filtri{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.wl-oc-filtri label{display:flex;flex-direction:column;gap:6px;flex:1 1 160px;font:600 12px/1 var(--f-testo);letter-spacing:.12em;text-transform:uppercase;color:var(--testo-2)}
+.wl-oc-togli{font-size:14px;color:var(--ciano);align-self:center}
+.wl-oc-griglia{display:grid;grid-template-columns:52px repeat(var(--gg),minmax(0,1fr));border:1px solid var(--wl-gc,var(--bordo));border-radius:var(--r,18px);overflow:hidden;background:var(--vetro)}
+.wl-oc-ore{position:relative;margin-top:40px;height:calc(var(--ore) * var(--wl-ora,64px));border-right:1px solid var(--wl-gc,var(--bordo))}
+.wl-oc-ore span{position:absolute;top:calc(var(--da) * var(--wl-ora,64px));right:6px;transform:translateY(-50%);font:600 12px/1 var(--f-testo);color:var(--testo-2)}
+.wl-oc-ore span:first-child{transform:none}
+.wl-oc-giorno{min-width:0;border-right:1px solid var(--wl-gc,var(--bordo))}
+.wl-oc-giorno:last-child{border-right:0}
+.wl-oc-nome{height:40px;display:grid;place-items:center;font:700 14px/1 var(--f-titolo);border-bottom:1px solid var(--wl-gc,var(--bordo));color:var(--testo)}
+.wl-oc-colonna{position:relative;height:calc(var(--ore) * var(--wl-ora,64px));background:repeating-linear-gradient(180deg,transparent 0 calc(var(--wl-ora,64px) - 1px),var(--wl-gc,var(--bordo)) calc(var(--wl-ora,64px) - 1px) var(--wl-ora,64px))}
+.wl-oc-lezione{position:absolute;top:calc(var(--da) * var(--wl-ora,64px) + 2px);height:calc(var(--durata) * var(--wl-ora,64px) - 4px);left:calc(100% / var(--corsie) * var(--corsia) + 2px);width:calc(100% / var(--corsie) - 4px);overflow:hidden;display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:10px;border-left:4px solid var(--tinta);background:color-mix(in srgb,var(--tinta) 18%,var(--bg-2,var(--bg)));color:var(--wl-lc,var(--testo));font:400 12px/1.25 var(--f-testo)}
+.wl-oc-lezione b{font:700 13px/1.2 var(--f-titolo)}
+.wl-oc-lezione span{color:var(--testo-2)}
+.wl-oc-lezione .wl-oc-ora{color:var(--wl-lc,var(--testo));font-weight:600}
+.wl-oc-elenco{display:none;gap:14px}
+.wl-oc-di h3{margin:0 0 8px;font-size:18px}
+.wl-oc-di ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wl-oc-voce{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 12px;border:1px solid var(--bordo);border-left:4px solid var(--tinta);border-radius:12px;background:var(--vetro)}
+.wl-oc-voce .wl-oc-ora{font-weight:700;min-width:96px}
+.wl-oc-cosa{display:flex;flex-direction:column;flex:1 1 180px;min-width:0}
+.wl-oc-cosa span{color:var(--testo-2);font-size:14px}
+.wl-oc-prenota{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ciano);color:var(--testo)!important;text-decoration:none;font:600 14px/1 var(--f-testo)}
+.wl-oc-libero{margin:0;color:var(--testo-2);font-size:14px}
+.wl-oc-nessuna{margin:0;color:var(--testo-2)}
+.wl-oc-azioni{margin:0}
+.wl-oc-azioni .btn svg{width:18px;height:18px}
+.wl-oc-conta:empty{display:none}
+.wl-oc-conta{margin:0;font-size:14px;color:var(--testo-2)}
+.wl-oc [data-nascosta]{display:none!important}
+/* Il computer vede la griglia; il telefono (o una colonna stretta) l'elenco per giorno. */
+@container (max-width:640px){.wl-oc-griglia{display:none}.wl-oc-elenco{display:grid}}
+.wl-oc{container-type:inline-size}
+@media (max-width:767px){.wl-oc-griglia{display:none}.wl-oc-elenco{display:grid}}
+@supports not (container-type:inline-size){@media (max-width:900px){.wl-oc-griglia{display:none}.wl-oc-elenco{display:grid}}}
+.wl-oc-griglia[aria-hidden="true"]{speak:never}
+@media print{
+  body.wl-stampa-oc *{visibility:hidden}
+  body.wl-stampa-oc .wl-stampa-qui,body.wl-stampa-oc .wl-stampa-qui *{visibility:visible}
+  body.wl-stampa-oc .wl-stampa-qui{position:absolute;left:0;top:0;width:100%}
+  .wl-oc{color:#000}
+  .wl-oc-filtri,.wl-oc-azioni,.wl-oc-prenota,.wl-oc-conta{display:none!important}
+  .wl-oc-griglia{display:none!important}
+  .wl-oc-elenco{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .wl-oc-voce{border:1px solid #999;border-left:4px solid #555;background:none;color:#000;break-inside:avoid}
+  .wl-oc-cosa span,.wl-oc-libero{color:#333}
+  @page{size:A4;margin:14mm}
+}
+
+/* ---------------- 3. Calendario degli eventi (e i mesi del Calendario disponibilità) ---------------- */
+.wl-ce{display:grid;gap:14px}
+.wl-ce-titolo,.wl-disp-titolo,.wl-sala-titolo,.wl-cap-titolo,.wl-zona-titolo,.wl-attesa-titolo{margin:0;color:var(--wl-tc,var(--testo))}
+.wl-ce-mesi{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wl-ce-mese{margin:0;font-size:20px;text-align:center}
+.wl-ce-freccia{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--bordo);text-decoration:none;font:600 14px/1 var(--f-testo)}
+.wl-ce-freccia svg{width:16px;height:16px}
+.wl-ce-griglia{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.wl-ce-griglia caption{font:700 16px/1.3 var(--f-titolo);text-align:left;padding:0 4px 6px;color:var(--testo)}
+.wl-ce-griglia th{font:600 12px/1 var(--f-testo);color:var(--testo-2);padding:4px 0;text-transform:uppercase;letter-spacing:.06em}
+.wl-ce-griglia abbr{text-decoration:none}
+.wl-ce-griglia td{text-align:center;padding:0;height:46px;vertical-align:middle;border-radius:10px;font-size:15px}
+.wl-ce-griglia td>span,.wl-ce-griglia td>a{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:44px;border-radius:10px}
+.wl-ce-griglia td.wl-passato>span{color:var(--testo-3)}
+.wl-ce-griglia td.wl-oggi>span,.wl-ce-griglia td.wl-oggi>a{box-shadow:inset 0 0 0 2px var(--wl-oggi,var(--viola))}
+.wl-ce-griglia td.wl-con>a{background:color-mix(in srgb,var(--wl-ac) 22%,transparent);font-weight:700;text-decoration:none;color:var(--testo)}
+.wl-ce-griglia td.wl-con>a i{display:block;width:6px;height:6px;border-radius:50%;background:var(--wl-ac);margin-top:3px}
+.wl-ce-griglia td.wl-con.wl-passato>a{opacity:.65}
+.wl-ce-griglia td.wl-scelto>a{background:var(--wl-ac);color:var(--bg)}
+.wl-ce-griglia td.wl-scelto>a i{background:var(--bg)}
+.wl-ce-sotto{margin:6px 0 4px;font-size:18px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.wl-ce-tutti{font:500 14px var(--f-testo);color:var(--ciano)!important}
+.wl-ce-nessuno{margin:0;color:var(--testo-2)}
+.wl-ce-evento{padding:14px 16px;border:1px solid var(--bordo);border-radius:14px;background:var(--vetro);margin:0 0 10px;color:var(--wl-lc,var(--testo))}
+.wl-ce-evento h4{margin:4px 0 6px;font-size:18px}
+.wl-ce-evento p{margin:0 0 6px}
+.wl-ce-evento.wl-passato{opacity:.75}
+.wl-ce-evento.wl-annullato h4{text-decoration:line-through}
+.wl-ce-quando{font:600 14px var(--f-testo);color:var(--testo-2)}
+.wl-ce-luogo{display:flex;gap:6px;align-items:center;color:var(--testo-2);font-size:15px}
+.wl-ce-luogo svg{width:16px;height:16px;flex:none}
+.wl-aggiungi{margin-top:8px}
+.wl-aggiungi summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bordo);cursor:pointer;font:600 14px/1 var(--f-testo);list-style:none}
+.wl-aggiungi summary::-webkit-details-marker{display:none}
+.wl-aggiungi summary svg{width:16px;height:16px}
+.wl-aggiungi ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.wl-aggiungi li a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--bg-2,var(--bg));border:1px solid var(--bordo);font-size:14px;text-decoration:none}
+
+/* ---------------- 4. Arriviamo da te? ---------------- */
+.wl-cap{display:grid;gap:12px}
+.wl-cap-intro{margin:0;color:var(--testo-2)}
+.wl-cap-modulo label{display:block;margin-bottom:6px;font:600 12px/1 var(--f-testo);letter-spacing:.12em;text-transform:uppercase;color:var(--testo-2)}
+.wl-cap-riga{display:flex;gap:10px;flex-wrap:wrap}
+.wl-cap-riga input{flex:1 1 200px;min-width:0;min-height:52px;padding:12px 16px;border-radius:12px;border:1px solid var(--bordo);background:var(--vetro);color:var(--testo);font:500 17px var(--f-testo)}
+.wl-cap-riga .btn{min-height:52px}
+.wl-cap-esito{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:14px;border:1px solid var(--bordo);background:var(--vetro)}
+.wl-cap-esito>svg{width:28px;height:28px;flex:none}
+.wl-cap-esito p{margin:0 0 6px}
+.wl-cap-esito .btn{margin-top:6px}
+.wl-cap-si{border-color:var(--wl-si)}.wl-cap-si>svg{color:var(--wl-si)}
+.wl-cap-forse{border-color:var(--wl-forse)}.wl-cap-forse>svg{color:var(--wl-forse)}
+.wl-cap-no,.wl-cap-errore{border-color:var(--wl-no)}.wl-cap-no>svg{color:var(--wl-no)}
+.wl-cap-errore{padding:12px 16px;color:var(--errore-testo)}
+.wl-cap-dove{color:var(--testo-2);font-size:15px}
+.wl-cap-costo{font-weight:700}
+
+/* ---------------- 5. Zona servita ---------------- */
+.wl-zona{display:grid;gap:14px}
+.wl-zona-corpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+@media (max-width:700px){.wl-zona-corpo{grid-template-columns:minmax(0,1fr)}}
+.wl-zona-disegno{max-width:var(--wl-zl,460px);width:100%;margin:0 auto}
+.wl-zona-svg{display:block;width:100%;height:auto;overflow:visible}
+.wl-zona-alone{fill:color-mix(in srgb,var(--wl-ac) 8%,transparent)}
+.wl-zona-cerchio{fill:color-mix(in srgb,var(--wl-ac) 14%,transparent);stroke:var(--wl-ac);stroke-width:2;stroke-dasharray:6 6}
+.wl-zona-dentro{fill:none;stroke:var(--wl-ac);stroke-opacity:.35;stroke-width:1}
+.wl-zona-punto{fill:var(--wl-ac)}
+.wl-zona-svg text{font:600 13px var(--f-testo);fill:var(--wl-lc,var(--testo))}
+.wl-zona-sede path{fill:var(--viola)}.wl-zona-sede circle{fill:var(--bg)}
+.wl-zona-svg .wl-zona-centro{font:700 15px var(--f-titolo)}
+.wl-zona-svg .wl-zona-km{font:600 12px var(--f-testo);fill:var(--testo-2)}
+.wl-zona-raggio{display:flex;gap:8px;align-items:center;margin:0 0 10px;font:700 18px/1.3 var(--f-titolo)}
+.wl-zona-raggio svg{width:20px;height:20px;color:var(--wl-ac);flex:none}
+.wl-zona-comuni{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 10px;padding:0}
+.wl-zona-comuni li{padding:4px 10px;border-radius:999px;border:1px solid var(--bordo);background:var(--vetro);font-size:14px}
+.wl-zona-testo{margin:0;color:var(--testo-2)}
+.wl-zona-mappa.ew-mappa{height:320px}
+
+/* ---------------- 6. Calendario disponibilità ---------------- */
+.wl-disp{display:grid;gap:12px}
+.wl-disp-prezzo{margin:0;font:700 18px var(--f-titolo);color:var(--testo)}
+.wl-disp-mesi{display:grid;grid-template-columns:repeat(var(--mesi),minmax(0,1fr));gap:18px}
+@media (max-width:900px){.wl-disp-mesi{grid-template-columns:repeat(min(2,var(--mesi)),minmax(0,1fr))}}
+@media (max-width:600px){.wl-disp-mesi{grid-template-columns:minmax(0,1fr)}}
+.wl-disp-griglia td{height:48px;line-height:1.1;position:relative}
+.wl-disp-griglia td.wl-libero{background:rgba(var(--successo-rgb),.16);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wl-si) 60%,transparent)}
+.wl-disp-griglia td.wl-occupato{background:rgba(var(--errore-rgb),.14);color:var(--testo-2)}
+.wl-disp-griglia td.wl-occupato .wl-disp-n{text-decoration:line-through}
+.wl-disp-griglia td.wl-richiesta{background:rgba(245,185,66,.16);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wl-forse) 60%,transparent)}
+.wl-disp-griglia td.wl-passato{color:var(--testo-3)}
+.wl-disp-griglia td[data-wl-data]{cursor:pointer}
+.wl-disp-griglia td.wl-scelto{background:var(--wl-ac);color:var(--bg);box-shadow:none}
+.wl-disp-griglia td.wl-in-mezzo{box-shadow:inset 0 0 0 2px var(--wl-ac)}
+.wl-disp-n{display:block;font-weight:600}
+.wl-disp-euro{display:block;font-size:10px;color:var(--testo-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-disp-griglia td.wl-scelto .wl-disp-euro{color:var(--bg)}
+.wl-disp-chiedi{margin-top:6px;padding-top:14px;border-top:1px solid var(--bordo)}
+.wl-disp-aiuto{margin:0 0 10px;color:var(--testo-2);font-size:15px}
+
+/* ---------------- 7. Piantina della sala ---------------- */
+.wl-sala{display:grid;gap:14px}
+.wl-sala-quando{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.wl-sala-quando label{display:flex;flex-direction:column;gap:6px;flex:1 1 180px;font:600 12px/1 var(--f-testo);letter-spacing:.12em;text-transform:uppercase;color:var(--testo-2)}
+.wl-sala-quando .btn{min-height:52px}
+.wl-sala-pianta{border:0;margin:0;padding:0;min-width:0}
+.wl-sala-pianta legend{font:700 16px/1.3 var(--f-titolo);margin-bottom:8px;padding:0;color:var(--testo)}
+.wl-sala-griglia{display:grid;grid-template-columns:repeat(var(--col),minmax(0,1fr));grid-template-rows:repeat(var(--righe),minmax(28px,1fr));aspect-ratio:var(--col)/var(--righe);max-width:min(100%,calc(var(--col) * 64px));margin-inline:auto;gap:0;padding:6px;border-radius:var(--r,18px);border:1px solid var(--bordo);background:var(--wl-pav,var(--vetro))}
+.wl-tavolo{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:4px;border-radius:12px;border:2px solid var(--bordo);background:var(--bg-2,var(--bg));color:var(--testo);text-align:center;line-height:1.1;min-height:40px}
+.wl-tavolo-tondo{border-radius:50%}
+.wl-tavolo input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.wl-tavolo input:disabled{cursor:not-allowed}
+.wl-tavolo-n{font:700 16px var(--f-titolo)}
+.wl-tavolo-p{font-size:11px;color:var(--testo-2)}
+.wl-tavolo-p::after{content:" posti"}
+.wl-t-libero{border-color:var(--wl-si);background:rgba(var(--successo-rgb),.14)}
+.wl-t-occupato{border-color:transparent;background:rgba(var(--errore-rgb),.16);color:var(--testo-3)}
+.wl-t-occupato .wl-tavolo-n{text-decoration:line-through}
+.wl-tavolo:has(input:checked){background:var(--wl-ac);border-color:var(--wl-ac);color:var(--bg)}
+.wl-tavolo:has(input:checked) .wl-tavolo-p{color:var(--bg)}
+.wl-tavolo:has(input:focus-visible){outline:3px solid var(--ciano);outline-offset:3px}
+.wl-sala-note,.wl-sala-prima{margin:0;color:var(--testo-2)}
+.wl-sala-pieno{margin:0;padding:12px 16px;border-radius:12px;border:1px solid var(--wl-no);color:var(--testo)}
+.wl-sala-anteprima{opacity:.85}
+/* Al telefono (o in una colonna stretta) la sala diventa un elenco di tavoli da toccare. */
+.wl-sala{container-type:inline-size}
+@container (max-width:520px){
+  .wl-sala-griglia{display:flex;flex-wrap:wrap;aspect-ratio:auto;gap:8px}
+  .wl-tavolo{flex:1 1 calc(33% - 8px);min-width:90px;min-height:64px;margin:0;border-radius:12px!important}
+}
+
+/* ---------------- 8. Lista d'attesa ---------------- */
+.wl-attesa{display:grid;gap:10px;scroll-margin-top:96px}
+.wl-attesa-intro{margin:0;color:var(--testo-2)}
+.wl-attesa-offerta{padding:18px;border-radius:14px;border:1px solid var(--wl-si);background:rgba(var(--successo-rgb),.10)}
+.wl-attesa-offerta p{margin:0 0 10px}
+.wl-spunta-nl{margin-top:4px}
+
+/* ---------------- 9. Posti rimasti ---------------- */
+.wl-posti{display:grid;gap:8px}
+.wl-posti-center{justify-items:center;text-align:center}.wl-posti-right{justify-items:end;text-align:right}
+.wl-posti-frase{display:inline-flex;align-items:center;gap:8px;margin:0;font:700 18px/1.3 var(--f-titolo);color:var(--wl-tc,var(--testo))}
+.wl-posti-frase svg{width:22px;height:22px;flex:none;color:var(--wl-ac)}
+.wl-posti-pochi .wl-posti-frase svg{color:var(--wl-no)}
+.wl-posti-frase a{text-decoration:underline;text-underline-offset:3px}
+.wl-posti-barra{width:min(100%,360px);height:8px;border-radius:999px;background:var(--bordo);overflow:hidden}
+.wl-posti-barra span{display:block;height:100%;border-radius:inherit;background:var(--wl-ac)}
+.wl-posti-pochi .wl-posti-barra span{background:var(--wl-no)}
+
+/* ---------------- 10. Biglietto da visita digitale ---------------- */
+.wl-bv{display:grid;gap:16px;justify-items:center;text-align:center;max-width:520px;margin:0 auto;padding:clamp(20px,4vw,32px);border:1px solid var(--bordo);border-radius:var(--r,18px);background:var(--vetro)}
+.wl-bv-foto{width:var(--wl-foto,128px);height:var(--wl-foto,128px);border-radius:50%;overflow:hidden;flex:none;border:3px solid var(--bordo)}
+.wl-bv-foto img{width:100%;height:100%;object-fit:cover}
+.wl-bv-iniziali{display:grid;place-items:center;font:700 calc(var(--wl-foto,128px) / 2.6)/1 var(--f-titolo);background:var(--grad,var(--viola));color:#fff}
+.wl-bv-testo{display:grid;gap:8px;min-width:0}
+.wl-bv-nome{margin:0;font-size:clamp(24px,4vw,32px);color:var(--wl-tc,var(--testo))}
+.wl-bv-ruolo{margin:0;color:var(--wl-lc,var(--testo-2));font-weight:600}
+.wl-bv-frase{margin:0;color:var(--testo-2)}
+.wl-bv-dati{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px;justify-items:center}
+.wl-bv-dati li{display:flex;gap:8px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.wl-bv-dati svg{width:18px;height:18px;flex:none;color:var(--ciano)}
+.wl-bv-dati a{text-decoration:none}.wl-bv-dati a:hover{text-decoration:underline}
+.wl-bv-social{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;list-style:none;margin:4px 0 0;padding:0}
+.wl-bv-social a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--bordo)}
+.wl-bv-social svg{width:20px;height:20px}
+.wl-bv-pulsanti{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;width:100%}
+.wl-bv-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;padding:10px;border-radius:14px;background:var(--wl-bb,var(--bg-2,var(--bg)));color:var(--wl-bt,var(--testo))!important;border:1px solid var(--bordo);text-decoration:none;font:700 14px/1.1 var(--f-testo)}
+.wl-bv-btn svg{width:24px;height:24px}
+.wl-bv-rubrica{width:100%;justify-content:center;min-height:52px}
+.wl-bv-rubrica svg{width:20px;height:20px}
+.wl-bv-qr{width:100%}
+.wl-bv-qr summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font:600 14px/1 var(--f-testo);color:var(--testo-2)}
+.wl-bv-qr summary svg{width:18px;height:18px}
+.wl-bv-qr figure{margin:10px 0 0}
+.wl-bv-qr-img{display:inline-block;padding:10px;background:#fff;border-radius:12px;line-height:0}
+.wl-bv-qr-img svg{width:180px;height:180px}
+.wl-bv-qr figcaption{margin-top:6px;font-size:13px;color:var(--testo-2)}
+@media (min-width:700px){
+  .wl-bv-lato{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;max-width:760px;column-gap:28px}
+  .wl-bv-lato .wl-bv-foto{grid-row:span 2}
+  .wl-bv-lato .wl-bv-dati{justify-items:start}
+  .wl-bv-lato .wl-bv-social{justify-content:flex-start}
+  .wl-bv-lato .wl-bv-pulsanti,.wl-bv-lato .wl-bv-rubrica,.wl-bv-lato .wl-bv-qr{grid-column:1/-1}
+}

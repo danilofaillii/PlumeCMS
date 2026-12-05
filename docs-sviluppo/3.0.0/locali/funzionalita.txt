@@ -1,0 +1,5 @@
+Una riga nell'elenco della caratteristica "L'editor visuale: vedi quello che fai mentre lo fai" (sito-plumecms/costruisci.py, elenco dopo la riga dei widget), nessun blocco nuovo:
+
+<li>Per i locali e le attività sul territorio: tavoli scelti sulla piantina della sala, date libere con la richiesta, lista d'attesa che offre da sola il posto liberato, orario dei corsi da stampare, "Arriviamo da te?" con il CAP, pulsante WhatsApp e biglietto da visita con il QR.</li>
+
+Il numero dei widget scritto nei testi del sito (113 in Funzionalità e nella home, 112 nei numeri della home) cresce di dieci per questo gruppo: lo somma il coordinatore con gli altri gruppi della 3.0.0.
