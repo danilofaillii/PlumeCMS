@@ -48,3 +48,5 @@ body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
 .igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}
 body .ew-avviso{background:var(--ew-bg,transparent);--ew-tono:currentColor}
 body .ew-prezzo-testa{background:var(--ew-hbg,transparent);border-bottom:2px solid currentColor}
+/* 3.1.0: testo scuro sopra il giallo del colore primario (pulsanti dei widget di coinvolgimento) e parole ancora spente del Testo che si rivela più chiare sul blu: tutte e due sopra 4,5 a 1 */
+:root{--su-primario:#000000;--wf-spento:rgba(255,255,255,.8)}
