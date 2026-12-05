@@ -114,6 +114,25 @@ switch ($argv[2] ?? '') {
         // i file accanto a una foto vecchia (per vedere che l'originale c'è ancora, uguale)
         $f = cms_uploads_dir() . '/2025/03/' . basename((string)($argv[3] ?? ''));
         $esci(['originale' => is_file($f) ? md5_file($f) : null, 'accanto' => array_map('basename', array_values(array_filter(glob($f . '.*') ?: [], 'is_file')))]);
+    // per prove/attacchi-310-velocita.js: le funzioni chiamate con valori cattivi, senza toccare niente
+    case 'righe':
+        $esci(['righe' => vel_indirizzo_righe((string)$argv[3])]);
+    case 'testo-htaccess':
+        $esci(['testo' => vel_indirizzo_testo((string)file_get_contents($argv[3]), vel_indirizzo_righe((string)$argv[4]))]);
+    case 'unisci':
+        $_SERVER['HTTP_HOST'] = (string)($argv[4] ?? '127.0.0.1');
+        $esci(['html' => vel_css_unisci((string)file_get_contents($argv[3]))]);
+    case 'sizes-img':
+        $esci(['sizes' => vel_sizes_img((string)$argv[3], 1600, false)]);
+    case 'file-uploads':
+        $esci(['file' => vel_file_uploads((string)$argv[3])]);
+    case 'converti-uno':
+        // una foto finta (file messo nella cartella delle immagini) passa dal giro: l'esito e i file accanto
+        $f = cms_uploads_dir() . '/2025/03/' . basename((string)$argv[3]);
+        $prima = is_file($f) ? md5_file($f) : null;
+        vel_converti_avvia();
+        $g = vel_converti_giro(10);
+        $esci(['giro' => $g, 'uguale' => $prima !== null && is_file($f) && md5_file($f) === $prima, 'accanto' => array_map('basename', array_values(array_filter(glob($f . '.*') ?: [], 'is_file')))]);
     case 'articolo':
         $s = db()->query('SELECT slug FROM ' . tbl('articles') . " WHERE status <> 'draft' AND cestino IS NULL ORDER BY id LIMIT 1")->fetchColumn();
         $esci(['percorso' => $s ? '/' . $s . '/' : '']);

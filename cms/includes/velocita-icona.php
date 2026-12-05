@@ -24,9 +24,12 @@ function vel_file_uploads(string $u): string {
     $host = (string)parse_url($u, PHP_URL_HOST);
     if ($host !== '' && function_exists('cms_url_sito') && strcasecmp($host, (string)parse_url(cms_url_sito(), PHP_URL_HOST)) !== 0) return '';
     $base = rtrim((string)parse_url(cms_uploads_url(), PHP_URL_PATH), '/');
-    if ($p === '' || !str_starts_with($p, $base . '/') || str_contains($p, '..')) return '';
-    $f = cms_uploads_dir() . substr(rawurldecode($p), strlen($base));
-    return is_file($f) && !is_link($f) ? $f : '';
+    $p = rawurldecode($p);
+    if ($p === '' || !str_starts_with($p, $base . '/') || str_contains($p, '..') || str_contains($p, "\0")) return '';
+    $f = cms_uploads_dir() . substr($p, strlen($base));
+    $vero = realpath($f);
+    $up = realpath(cms_uploads_dir());
+    return $vero !== false && $up !== false && str_starts_with($vero, $up . '/') && is_file($vero) && !is_link($f) ? $vero : '';
 }
 
 /** Il colore di sfondo dello Stile del sito come [r, g, b] (scuro di partenza se non si legge). */

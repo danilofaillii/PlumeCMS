@@ -36,6 +36,8 @@ function vel_css_file(string $href): string {
     if (str_contains($p, '..')) return '';
     $base = function_exists('cms_base') ? rtrim((string)cms_base(), '/') : '';
     if ($base !== '') { if (!str_starts_with($p, $base . '/')) return ''; $p = substr($p, strlen($base)); }
+    // solo le cartelle che il sito serve davvero (mai includes, aggiornamenti, logs...)
+    if (!preg_match('~^/(sito|temi|uploads|addon|moduli)/~', $p)) return '';
     $radice = function_exists('cms_radice') ? cms_radice() : dirname(__DIR__);
     $up = function_exists('cms_uploads_url') ? rtrim((string)cms_uploads_url(), '/') : '';
     if ($up !== '' && str_starts_with($base . $p, $up . '/' . VEL_CSS_CARTELLA . '/')) return ''; // un foglio già unito

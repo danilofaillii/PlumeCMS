@@ -1,0 +1,4 @@
+Caratteristica "SEO e AEO: ti trovano Google e le intelligenze artificiali" (blocco 'seo' di sito-plumecms/costruisci.py).
+Si cambia la riga che comincia con "Le foto escono nella misura adatta a ogni schermo" in:
+
+<li>Le foto escono nella misura della colonna in cui stanno, su telefono, tablet e computer, e "Converti le foto vecchie" dà le misure anche a quelle di prima; la prima della pagina arriva subito; un foglio di stile solo, l'icona per iPhone e un rimando solo verso l'indirizzo giusto; i rimandi suggeriscono la pagina giusta e accorciano le catene, e un controllo dice se Google, Bing e le AI riescono a leggere il sito.</li>
