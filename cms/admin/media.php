@@ -30,6 +30,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(['giro' => $g, 'stato' => foto_misure_stato()]);
         exit;
     }
+    if (in_array($_POST['azione'] ?? '', ['converti_avvia', 'converti_giro'], true) && is_file(dirname(__DIR__) . '/includes/velocita.php')) {
+        // 3.1.0: "Converti le foto vecchie". Misure nuove e WebP accanto alle foto caricate prima e a quelle dei temi, a giri
+        // brevi (includes/velocita-foto.php). Solo l'amministratore. L'originale non si tocca mai.
+        if (!is_admin()) { http_response_code(403); exit('Solo l\'amministratore converte le foto.'); }
+        require_once dirname(__DIR__) . '/includes/foto.php';
+        require_once dirname(__DIR__) . '/includes/foto-misure.php';
+        require_once dirname(__DIR__) . '/includes/velocita.php';
+        if ($_POST['azione'] === 'converti_avvia') {
+            if (foto_motore() === '' || !foto_webp_possibile()) flash('error', 'Il server non sa scrivere le foto WebP: chiedi al fornitore dello spazio di attivare GD con WebP. Le foto restano come sono.');
+            elseif (!foto_impostazioni()['attivo']) flash('error', 'Prima accendi Foto più leggere qui sopra.');
+            else { vel_converti_avvia(); flash('success', 'Conversione avviata. Puoi restare su questa pagina o chiuderla: il lavoro continua a giri brevi.'); }
+            header('Location: media.php?foto=1#converti');
+            exit;
+        }
+        $g = vel_converti_giro(4.0);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['giro' => $g, 'stato' => vel_converti_stato()]);
+        exit;
+    }
     if (($_POST['azione'] ?? '') === 'foto_impostazioni') {
         // 1.4.0: foto più leggere, acceso o spento e lato massimo. Solo l'amministratore.
         if (!is_admin()) { http_response_code(403); exit('Solo l\'amministratore cambia questa impostazione.'); }
@@ -144,7 +164,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php if (!function_exists('foto_misure_stato')) require_once dirname(__DIR__) . '/includes/foto-misure.php'; $ms = foto_misure_stato(); ?>
 <details class="form-card md-foto" id="misure"<?= isset($_GET['foto']) || $ms['in_corso'] ? ' open' : '' ?>>
   <summary><b>Misure create</b> <span class="badge <?= $ms['totale'] > 0 && $ms['senza'] === 0 ? 'badge-published' : 'badge-draft' ?>"><?= (int)$ms['con'] ?> su <?= (int)$ms['totale'] ?></span></summary>
-  <p class="hint" style="margin:.6rem 0 1rem">Per ogni foto il CMS prepara copie più piccole (480, 768, 1200, 1600 e 2560 pixel, in WebP<?= $ms['avif'] ? ' e AVIF' : '' ?>) e il browser scarica quella giusta per lo schermo: al telefono la pagina pesa molto meno. Le foto nuove le hanno da sole; per quelle caricate prima c'è il pulsante qui sotto. Una foto senza misure esce come sempre.</p>
+  <p class="hint" style="margin:.6rem 0 1rem">Per ogni foto il CMS prepara copie più piccole (da 64 a 2560 pixel, in WebP<?= $ms['avif'] ? ' e AVIF' : '' ?>) e il browser scarica quella giusta per lo schermo: al telefono la pagina pesa molto meno. Le foto nuove le hanno da sole; per quelle caricate prima c'è il pulsante qui sotto. Una foto senza misure esce come sempre.</p>
   <div class="md-misure-stato" id="md-misure-stato" role="status" aria-live="polite">
     <span><b><?= (int)$ms['con'] ?></b> foto con le misure</span>
     <span><b><?= (int)$ms['senza'] ?></b> da preparare</span>
@@ -157,6 +177,24 @@ require_once __DIR__ . '/includes/admin-header.php';
   <?php endif; ?>
   <?php if ($ms['in_corso']): ?><div id="md-misure-giro" data-csrf="<?= h(csrf_token()) ?>" hidden></div><script src="<?= pannello_file('assets/media-misure.js') ?>" defer></script><?php endif; ?>
 </details>
+<?php if (is_file(dirname(__DIR__) . '/includes/velocita.php')): require_once dirname(__DIR__) . '/includes/velocita.php'; $cv = vel_converti_stato(); ?>
+<details class="form-card md-foto" id="converti"<?= isset($_GET['foto']) || $cv['in_corso'] ? ' open' : '' ?>>
+  <summary><b>Foto vecchie</b> <span class="badge <?= $cv['da_fare'] === 0 ? 'badge-published' : 'badge-draft' ?>"><?= $cv['da_fare'] === 0 ? 'tutte pronte' : (int)$cv['da_fare'] . ' da convertire' ?></span></summary>
+  <p class="hint" style="margin:.6rem 0 1rem">Le foto caricate con le versioni di prima, e quelle del tema, non hanno tutte le copie piccole e la versione WebP. "Converti le foto vecchie" le prepara accanto all'originale, che resta com'è e non si cancella mai: il sito manda poi a ogni schermo la copia giusta. SVG e GIF restano come sono. Se chiudi la pagina il lavoro continua a giri brevi e riprende da dove era rimasto quando riapri Media; una foto non riuscita resta com'era e si riprova premendo di nuovo il pulsante.</p>
+  <div class="md-misure-stato" id="md-converti-stato" role="status" aria-live="polite">
+    <span><b><?= (int)$cv['totale'] ?></b> foto in tutto</span>
+    <span><b><?= (int)$cv['da_fare'] ?></b> da convertire</span>
+    <span><b><?= (int)$cv['con_webp'] ?></b> con la WebP</span>
+    <span>Peso risparmiato: <b><?= h(number_format($cv['risparmio'] / 1048576, 1, ',', '.')) ?> MB</b></span>
+    <?php if ($cv['in_corso']): ?><span class="badge badge-draft">Conversione in corso: <?= (int)$cv['fatte'] ?> fatte<?= $cv['errori'] ? ', ' . (int)$cv['errori'] . ' non riuscite' : '' ?></span><?php endif; ?>
+  </div>
+  <?php if (!$cv['webp']): ?><div class="flash flash-info">Questo server non sa scrivere le foto WebP<?= $cv['motore'] === '' ? ' (mancano GD e Imagick)' : '' ?>: le foto vecchie non si possono convertire e restano come sono. Chiedi al fornitore dello spazio di attivare GD con WebP.</div>
+  <?php elseif ($cv['da_fare'] > 0 && !$cv['in_corso']): ?>
+  <form method="post" style="margin-top:.8rem"><?= csrf_field() ?><input type="hidden" name="azione" value="converti_avvia"><button class="btn btn-primary btn-sm">Converti le foto vecchie</button></form>
+  <?php endif; ?>
+  <?php if ($cv['in_corso']): ?><div id="md-converti-giro" data-csrf="<?= h(csrf_token()) ?>" hidden></div><script src="<?= pannello_file('assets/media-converti.js') ?>" defer></script><?php endif; ?>
+</details>
+<?php endif; ?>
 <style>.md-misure-stato{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center;font-size:.9rem}</style>
 <style>.md-foto{margin-bottom:1rem;padding:1rem 1.25rem}.md-foto summary{cursor:pointer;display:flex;gap:.6rem;align-items:center}.md-foto-campi{display:flex;flex-wrap:wrap;gap:1rem 1.5rem;align-items:center;font-size:.9rem}.md-foto-campi label{display:flex;gap:.5rem;align-items:center}.md-foto-campi input[type=number]{padding:.4rem .6rem;border:1px solid var(--border);border-radius:8px;font:inherit}</style>
 <?php endif; ?>

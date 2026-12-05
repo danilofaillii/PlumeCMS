@@ -9,6 +9,8 @@
 //   stato         lo stato di "Converti le foto vecchie"
 //   htaccess <url> le righe del rimando unico per un indirizzo e l'esito di vel_indirizzo_aggiorna() con quell'indirizzo
 //   indirizzo     l'indirizzo del sito salvato
+//   invecchia     le foto vecchie tornano senza misure né WebP, il giro si spegne
+//   file <nome>   impronta dell'originale di una foto vecchia e i file accanto
 //   pulisci       toglie la pagina e le foto della prova
 $_SERVER['HTTP_HOST'] = '127.0.0.1'; $_SERVER['REQUEST_URI'] = '/';
 $dir = $argv[1];
@@ -101,6 +103,17 @@ switch ($argv[2] ?? '') {
         $esci(['righe' => vel_indirizzo_righe($u), 'esito' => vel_indirizzo_aggiorna($u)]);
     case 'indirizzo':
         $esci(['sito_url' => function_exists('cms_url_sito') ? cms_url_sito() : SITO_URL]);
+    case 'invecchia':
+        // le foto vecchie tornano come prima della conversione (senza misure né WebP) e il giro si spegne
+        $vdir = cms_uploads_dir() . '/2025/03';
+        $tolti = 0;
+        foreach (glob($vdir . '/v310-vecchia-*') ?: [] as $f) if (!preg_match('/\.(jpg|png)$/', $f)) { @unlink($f); $tolti++; }
+        if (function_exists('save_setting') && defined('VEL_GIRO_CHIAVE')) save_setting(VEL_GIRO_CHIAVE, '');
+        $esci(['tolti' => $tolti, 'stato' => function_exists('vel_converti_stato') ? vel_converti_stato() : null]);
+    case 'file':
+        // i file accanto a una foto vecchia (per vedere che l'originale c'è ancora, uguale)
+        $f = cms_uploads_dir() . '/2025/03/' . basename((string)($argv[3] ?? ''));
+        $esci(['originale' => is_file($f) ? md5_file($f) : null, 'accanto' => array_map('basename', array_values(array_filter(glob($f . '.*') ?: [], 'is_file')))]);
     case 'pulisci':
         db()->prepare('DELETE FROM ' . tbl('pages') . ' WHERE slug = ?')->execute(['v310-foto']);
         $esci(['ok' => true]);
