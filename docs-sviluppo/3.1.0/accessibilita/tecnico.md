@@ -90,6 +90,10 @@ Riquadro con icona: il link dell'icona ripete quello del titolo, ora `tabindex="
 - `sito.css:204`: `.corpo a:not([class])` (**riga esistente cambiata**): i link dei widget dentro il contenuto (Testo del contenuto
   nei modelli delle pagine) non diventano più ciano sopra i loro sfondi; i link scritti nel testo non hanno classi e restano ciano.
 
+- `cms/sito/assets/locali.css:11` (**riga esistente cambiata**): `a:not(.btn)` nei widget dei locali, prima `.wl-bv a{color:inherit}`
+  vinceva su `.btn-viola` e il pulsante "Salva in rubrica" del Biglietto da visita usciva col colore del testo (in Inverno 1,9 a 1).
+  Ora i pulsanti dentro quei widget hanno il colore dei pulsanti del tema, in tutti i temi.
+
 ## 4. Il CSS (blocco `/* 3.1.0 accessibilita: ... */` in fondo a `cms/sito/assets/sito.css`, da riga 887)
 
 Asterisco (`content:" *" / ""`, il testo alternativo vuoto: si vede e non si legge) su `label > span:first-child` del campo
@@ -121,6 +125,12 @@ del telefono hanno `html` davanti: `widget.css` e i fogli dei widget arrivano do
 ```
 
 ## 6. Limiti
+
+- Restano sotto 4,5 a 1, solo nella pagina di prova con tutti i 159 widget (non nelle pagine del kit): in **Autunno** i pulsanti
+  dei widget di coinvolgimento (`coinvolgere.css`: testo `#fff` scritto fisso su `--primario-scuro`, 3,5 a 1, 10 elementi) e in
+  **Rosso** i fondi velati dei widget dei locali, del vendere e del coinvolgere (velo nero o rosso sopra lo sfondo `#ff0000` del
+  tema, testo nero: 3,5-3,7 a 1, 130-150 elementi). Correggerli vuole un colore "testo sul primario" per tema (proposta: variabile
+  `--su-primario` nei temi, letta da `coinvolgere.css`) e, per Rosso, un ripensamento dei veli: tocca file di altri gruppi, non fatto.
 
 - Un colore scritto a mano in un widget (Stile > colore del testo) non passa dal correttore: è una scelta di chi costruisce.
 - Le misure del correttore delle infografiche suppongono la tinta al 24% (in `sito.css` è al 16% sul bianco della tavolozza).
