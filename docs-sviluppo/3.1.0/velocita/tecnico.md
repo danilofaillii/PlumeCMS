@@ -140,3 +140,8 @@ che finisce allo stesso modo ma è un altro, cartella `/test`: un rimando solo o
 ```
 
 - `prove/prova-seo-261.js` adattata: misure da 64 a 2048 per una foto di 2400, sizes dalla colonna, prima foto con `loading="eager"`.
+- `prove/prova-seo-263.js` adattata: i fogli si cercano anche dentro il foglio unito (commento `/* /percorso */` prima di ogni foglio).
+- `prove/prova-272.js` (A5) adattata: `sito.css` può stare dentro il foglio unito.
+- `prove/prova-immagini.js` adattata: og:image può essere la copia 1200x630 in `uploads/anteprime-social/`; l'ImageObject resta l'originale.
+- `prove/prova-foto-leggere.js` adattata: Chromium prende una misura del srcset (`.jpg.1200w.webp` a 1280 px), non più la WebP intera.
+- Il KO di `prova-seo-261.js` "un solo script JSON-LD" (ne trova 3 sulla pagina con tutti i widget) c'è uguale sulla 3.0.0: non è di questo pacchetto.
