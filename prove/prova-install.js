@@ -55,7 +55,7 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   ok('header con il menu Principale', await p.locator('header a:has-text("Chi sono")').count() >= 1 && await p.locator('header a:has-text("Contatti")').count() >= 1);
   ok('footer presente', await p.locator('footer').count() >= 1);
   // 1.8.0: il link al sito ufficiale (dalla 2.4.0 plumecms.it, la frase in fondo al sito) è voluto; nessun altro sito linkato.
-  { const _host = new URL(BASE).host; const _fuori = [...(await p.content()).matchAll(/<a\b[^>]*\shref="(https?:\/\/[^"\/]+)/gi)].map(m => new URL(m[1]).host).filter(h => h !== _host && h !== 'plumecms.it');
+  { const _host = new URL(B).host; const _fuori = [...(await p.content()).matchAll(/<a\b[^>]*\shref="(https?:\/\/[^"\/]+)/gi)].map(m => new URL(m[1]).host).filter(h => h !== _host && h !== 'plumecms.it');
     ok('nessun link ad altri siti nella home (tranne il sito ufficiale)', _fuori.length === 0, _fuori); }
   await shot('sito-home');
   const blog = await p.goto(B + '/blog/', { waitUntil: 'networkidle' }); ok('blog 200 con l\'articolo di benvenuto', blog.status() === 200 && (await p.content()).includes('Benvenuto'));
