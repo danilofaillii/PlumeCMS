@@ -760,7 +760,9 @@ function sicurezza_csp_pagina(string $direttiva = '', string $origine = ''): arr
     // http://127.0.0.1:porta solo nelle prove (CMS_AGGIORNAMENTI_HTTP_PROVA), per il SumUp finto.
     $origineOk = preg_match('~^https://[a-z0-9-]+(\.[a-z0-9-]+)+$~', $origine)
         || (defined('CMS_AGGIORNAMENTI_HTTP_PROVA') && CMS_AGGIORNAMENTI_HTTP_PROVA === true && preg_match('~^http://127\.0\.0\.1:\d{2,5}$~', $origine));
-    if (in_array($direttiva, ['frame-src', 'script-src', 'connect-src'], true) && $origineOk) $raccolte[$direttiva][$origine] = $origine;
+    // 3.0.0: anche form-action, per la sola pagina con il widget Pulsante di pagamento in modo classico (modulo verso PayPal,
+    // editor-widget-vendere-c.php). Lo chiama il codice con un'origine fissa, mai un dato scritto da qualcuno.
+    if (in_array($direttiva, ['frame-src', 'script-src', 'connect-src', 'form-action'], true) && $origineOk) $raccolte[$direttiva][$origine] = $origine;
     return array_map('array_values', $raccolte);
 }
 
