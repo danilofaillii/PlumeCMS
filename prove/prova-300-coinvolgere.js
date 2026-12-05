@@ -23,6 +23,7 @@ const json = (...a) => JSON.parse(cli(...a));
 const LOG = path.join(DIR, 'logs', 'php-errori.log');
 const logOra = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8') : '');
 const MALI = /Fatal error|Eccezione non gestita|undefined function|Uncaught/i;
+const GIRO = Date.now().toString(36);
 const UA2 = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Altro';
 
 /** "Sono una persona": spunta e aspetta il segno verde. */
@@ -318,7 +319,7 @@ async function contrasto(p, sel) {
       await p.locator('.wc-idea-nuova summary').click();
       const f = p.locator('form[data-wc-idea]');
       const privVis1 = await f.locator('input[name=privacy]').isVisible();
-      await f.locator('input[name=titolo]').fill('<b>Corsi</b> serali per principianti');
+      await f.locator('input[name=titolo]').fill('<b>Corsi</b> serali per principianti ' + GIRO);
       await f.locator('textarea[name=testo]').fill('Dopo le 19, una volta a settimana.');
       await f.locator('input[name=email]').fill('idea.prova@esempio.it');
       const privVis2 = await f.locator('input[name=privacy]').isVisible();
@@ -327,32 +328,32 @@ async function contrasto(p, sel) {
       await f.locator('button[type=submit]').click(); await p.waitForTimeout(900);
       const msg = await f.locator('.wc-msg').innerText();
       const idee = json('idee');
-      const mia = idee.find(x => /Corsi/.test(x.titolo));
+      const mia = idee.find(x => x.titolo.includes(GIRO));
       s.ok('idee: la spunta privacy compare solo con l\'email; la proposta parte e dice grazie', !privVis1 && privVis2 && /Grazie/.test(msg), msg);
       s.ok('idee: nel database "Da approvare", con il titolo come testo, l\'email e il consenso', mia && mia.stato === 'attesa' && mia.titolo.startsWith('<b>') && mia.email === 'idea.prova@esempio.it' && +mia.consenso === 1, mia);
       await p.reload({ waitUntil: 'networkidle' });
-      s.ok('idee: prima dell\'approvazione l\'idea non si vede sul sito', !/Corsi/.test(await p.locator('.wc-idee-box').innerText()));
+      s.ok('idee: prima dell\'approvazione l\'idea non si vede sul sito', !(await p.locator('.wc-idee-box').innerText()).includes(GIRO));
       await adm.goto(`${B}/admin/coinvolgere.php`, { waitUntil: 'networkidle' });
-      const riga = adm.locator('tr', { hasText: 'serali per principianti' });
+      const riga = adm.locator('tr', { hasText: 'serali per principianti ' + GIRO });
       s.ok('pannello Sondaggi e idee: l\'idea c\'è, con "Da approvare" e il pulsante Approva', await riga.count() === 1 && /Da approvare/.test(await riga.innerText()));
       await Promise.all([adm.waitForNavigation(), riga.locator('button', { hasText: 'Approva' }).click()]);
       await p.reload({ waitUntil: 'networkidle' });
-      const li = p.locator('.wc-idea', { hasText: 'serali' });
+      const li = p.locator('.wc-idea', { hasText: GIRO });
       s.ok('idee: approvata, esce sul sito "In valutazione" con il titolo scritto come testo (niente grassetto)', await li.count() === 1 && /In valutazione/i.test(await li.textContent()) && await li.locator('h3 b').count() === 0 && /<b>Corsi<\/b>/.test(await li.locator('h3').innerText()));
       await li.locator('.wc-voti-btn').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
       s.ok('idee: il voto (da tastiera) porta il conteggio a 1 e segna il pulsante', (await li.locator('.wc-voti-n').innerText()) === '1' && await li.locator('.wc-voti-btn.wc-votato').count() === 1);
       const c2 = await br.newContext({ viewport: { width: 1280, height: 860 } }); const q = await c2.newPage();
       await q.goto(`${B}/c-idee/`, { waitUntil: 'networkidle' });
-      await q.locator('.wc-idea', { hasText: 'serali' }).locator('.wc-voti-btn').click(); await q.waitForTimeout(800);
+      await q.locator('.wc-idea', { hasText: GIRO }).locator('.wc-voti-btn').click(); await q.waitForTimeout(800);
       s.ok('idee: dallo stesso browser senza memoria il voto non conta di nuovo', json('idee').find(x => x.id === mia.id).voti == 1);
       await c2.close();
       await adm.goto(`${B}/admin/coinvolgere.php`, { waitUntil: 'networkidle' });
-      const r2 = adm.locator('tr', { hasText: 'serali per principianti' });
+      const r2 = adm.locator('tr', { hasText: 'serali per principianti ' + GIRO });
       await r2.locator('select[name=stato]').selectOption('fatto');
       await r2.locator('textarea[name=risposta]').fill('Fatto: il martedì alle 19.');
       await Promise.all([adm.waitForNavigation(), r2.locator('button', { hasText: 'Salva' }).click()]);
       await p.reload({ waitUntil: 'networkidle' });
-      const li2 = p.locator('.wc-idea', { hasText: 'serali' });
+      const li2 = p.locator('.wc-idea', { hasText: GIRO });
       s.ok('idee: "Fatto" con la risposta sul sito, e non si vota più', /Fatto/.test(await li2.innerText()) && /il martedì alle 19/.test(await li2.innerText()) && await li2.locator('form').count() === 0);
       await p.context().close();
     }
@@ -401,11 +402,20 @@ async function contrasto(p, sel) {
       const p = await pagina(br, err);
       const terzi = [];
       p.on('request', r => { if (/youtube|vimeo|ytimg/.test(r.url())) terzi.push(r.url()); });
+      // php -S non risponde a pezzi (Range) e Chromium non salta in un video senza Accept-Ranges anche se l'ha tutto: il video di
+      // prova lo serve la prova a pezzi, come Apache o Nginx.
+      let corpo = null;
+      await p.route(/\/uploads\/wc-prova\/pasta\.webm/, async route => {
+        if (!corpo) corpo = await (await route.fetch({ headers: {} })).body();
+        const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] || '');
+        if (!m) return route.fulfill({ status: 200, body: corpo, headers: { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Length': String(corpo.length) } });
+        const da = +m[1], a = m[2] ? Math.min(+m[2], corpo.length - 1) : corpo.length - 1;
+        return route.fulfill({ status: 206, body: corpo.subarray(da, a + 1), headers: { 'Content-Type': 'video/webm', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${da}-${a}/${corpo.length}`, 'Content-Length': String(a - da + 1) } });
+      });
       await p.goto(`${B}/c-video/`, { waitUntil: 'networkidle' });
       const box = p.locator('.wc-vc').first();
       const video = box.locator('video');
-      // Il video di prova è piccolo: il browser lo carica tutto, così si può saltare anche con php -S (che non risponde a pezzi).
-      await video.evaluate(v => new Promise(r => { v.preload = 'auto'; const fatto = () => { try { if (v.duration && v.buffered.length && v.buffered.end(v.buffered.length - 1) >= v.duration - 0.3) return r(); } catch (e) {} setTimeout(fatto, 200); }; v.load(); fatto(); setTimeout(r, 15000); }));
+      await video.evaluate(v => new Promise(r => { v.preload = 'auto'; const fatto = () => { try { if (v.duration && v.seekable.length && v.seekable.end(0) > 8) return r(); } catch (e) {} setTimeout(fatto, 200); }; v.load(); fatto(); setTimeout(r, 15000); }));
       await box.locator('.wc-vc-capitoli button').nth(1).click(); await p.waitForTimeout(600);
       const t = await video.evaluate(v => v.currentTime);
       s.ok('video: il capitolo "L\'impasto" porta il video a 0:04 e diventa il capitolo attuale', t >= 3.9 && t < 6 && await box.locator('.wc-vc-capitoli button').nth(1).getAttribute('aria-current') === 'true', t);

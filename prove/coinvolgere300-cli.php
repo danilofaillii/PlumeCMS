@@ -37,6 +37,9 @@ function cp_salva(string $slug, string $titolo, array $widget, bool $senzaTestat
     if (!$id) { $pdo->prepare('INSERT INTO ' . tbl('pages') . " (title, slug, status) VALUES (?, ?, 'published')")->execute([$titolo, $slug]); $id = (int)$pdo->lastInsertId(); }
     editor_salva($id, editor_valida(['elementi' => array_map($sez, $widget)]), true, 'prova', 'pagina di prova');
     if ($senzaTestata) $pdo->prepare('UPDATE ' . tbl('pages') . ' SET header_id = -1, footer_id = -1 WHERE id = ?')->execute([$id]);
+    // Come il pannello: dopo un salvataggio le pagine pronte (la cache del sito) si svuotano.
+    if (!function_exists('pp_svuota') && is_file(cms_radice() . '/includes/pagine-pronte.php')) require_once cms_radice() . '/includes/pagine-pronte.php';
+    if (function_exists('pp_svuota')) pp_svuota('prove dei widget per coinvolgere');
     return $id;
 }
 

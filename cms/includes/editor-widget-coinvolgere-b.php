@@ -138,9 +138,9 @@ wc_registra('storie', 'Storie', 'cerchio', [
 function wc_vtt(string $s): string {
     $s = str_replace(["\r\n", "\r"], "\n", $s);
     if (!preg_match('/^\x{FEFF}?WEBVTT(?:[ \t][^\n]*)?\n/u', $s . "\n")) return '';
-    // Le righe dei tempi restano come sono (con la freccia -->); dal resto si toglie ogni < e >, quindi anche i tag dei sottotitoli.
+    // Le righe dei tempi tengono solo la freccia --> (ogni altro < > " ' & va via); dal resto si toglie ogni < e >, quindi anche i tag.
     $righe = [];
-    foreach (explode("\n", $s) as $r) $righe[] = preg_match('/^\s*[\d:.]+\s+-->\s+[\d:.]+/', $r) ? (string)preg_replace('/[<>"\'&]/', '', $r) : str_replace(['<', '>'], '', $r);
+    foreach (explode("\n", $s) as $r) $righe[] = preg_match('/^\s*[\d:.]+\s+-->\s+[\d:.]+/', $r) ? (string)preg_replace('/[<"\'&]|(?<!--)>/', '', $r) : str_replace(['<', '>'], '', (string)preg_replace('/<[^<>\n]*>/', '', $r));
     return mb_substr(implode("\n", $righe), 0, 5000);
 }
 
