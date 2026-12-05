@@ -201,7 +201,7 @@ function seo310_autore_nascosto(): bool {
 function seo310_autore_html(array $c): string {
     $a = seo310_autore($c);
     if (!empty($a['profilo'])) return '';
-    return '<span class="art-autore">Scritto da <span class="autore-nome">' . h($a['nome']) . '</span></span>';
+    return '<span class="art-autore">Scritto da <span class="art-autore-nome">' . h($a['nome']) . '</span></span>';
 }
 
 /** Una data del sito (2026-12-05T10:00:00) con il fuso del server, come la vogliono i motori (2026-12-05T10:00:00+01:00). */
