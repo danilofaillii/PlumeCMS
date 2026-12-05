@@ -31,6 +31,7 @@ function vv_pagina_buono(string $codice, string $k): never {
     $ok = $b && $b['codice'] && hash_equals(vv_sigla('buono|' . $b['codice'], 24), $k);
     require_once __DIR__ . '/sito-seo.php';
     require_once dirname(__DIR__) . '/sito/viste.php';
+    require_once __DIR__ . '/icone.php';
     $testa = '<link rel="stylesheet" href="' . h(function_exists('sito_versione_asset') ? sito_versione_asset('vendere.css') : cms_base() . '/sito/assets/vendere.css') . '">';
     if (!$ok) {
         http_response_code(404);

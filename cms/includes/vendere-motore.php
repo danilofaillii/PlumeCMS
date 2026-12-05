@@ -412,7 +412,7 @@ function vv_ricevi_preventivo(array $p, string $pagina): array {
     $note = vv_testo($p['note'] ?? '', 2000, true);
     $val = $cfg['valuta'] ?? '€';
     $totale = vv_intervallo($r['min'], $r['max'], $val) . ' (prezzo indicativo)';
-    $riep = ($cfg['titolo'] ?? '') !== '' ? $cfg['titolo'] . "\n" : '';
+    $riep = ($cfg['titolo'] ?? '') !== '' ? str_replace('*', '', (string)$cfg['titolo']) . "\n" : ''; // senza gli asterischi dell'evidenza
     foreach ($r['righe'] as [$d, $x]) $riep .= $d . ': ' . $x . "\n";
     $campi = vv_campi_contatto([vv_campo('risposte', 'Risposte', 'testolungo', false), vv_campo('totale', 'Totale indicativo', 'testo', false), vv_campo('note', 'Note', 'testolungo', false)]);
     $e = vv_manda_al_form(vv_form_id('preventivo'), $campi, ['nome' => $nome, 'email' => $email, 'telefono' => $tel, 'risposte' => trim($riep), 'totale' => $totale, 'note' => $note], $p, $pagina);
@@ -645,7 +645,7 @@ function vv_ricevi_scarica(array $p, string $pagina): array {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return ['errore' => 'email'];
     $nome = vv_testo($p['nome'] ?? '', 100);
     if (!empty($cfg['nome']) && $nome === '') return ['errore' => 'nome'];
-    $id = vv_scarica_form($file, $lista, (string)($cfg['titolo'] ?? ''));
+    $id = vv_scarica_form($file, $lista, str_replace('*', '', (string)($cfg['titolo'] ?? '')));
     $campi = [vv_campo('nome', 'Nome', 'testo', !empty($cfg['nome']), 'nome'), vv_campo('email', 'Email', 'email', true, 'email')];
     if (function_exists('form_ultimo_omaggio')) form_ultimo_omaggio(['stato' => '']);
     $e = vv_manda_al_form($id, $campi, ['nome' => $nome, 'email' => $email], $p, $pagina);

@@ -12,7 +12,7 @@
 //   pulisci               toglie i limiti dei moduli e dei widget (invii per IP dell'ultima ora) per una prova nuova
 //   trova                 i conteggi del Trova il servizio in JSON
 //   paypal <id-pagina> <json>  cambia le impostazioni del widget paga_paypal della pagina /v-paypal/ (come l'amministratore)
-//   albero <slug>         l'albero salvato di una pagina, in JSON
+//   albero <slug>         l'albero pubblicato di una pagina e la bozza, in JSON (due righe)
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? '127.0.0.1'; $_SERVER['REQUEST_URI'] = '/';
 $dir = rtrim((string)($argv[1] ?? ''), '/');
 require $dir . '/includes/config.php';
@@ -78,8 +78,8 @@ switch ($cmd) {
                   ['nome' => 'Grembiule da bottega', 'prezzo' => '28,00', 'pubblicato' => 1, 'opzione1' => 'Taglia', 'varianti' => [['valore1' => 'S'], ['valore1' => 'M', 'prezzo' => '30,00'], ['valore1' => 'L', 'scorta' => '0']]]] as $d) {
             $st = db()->prepare('SELECT id FROM ' . tbl('vetrina_prodotti') . ' WHERE nome = ?'); $st->execute([$d['nome']]);
             $id = (int)$st->fetchColumn();
-            $r = vt_prodotto_salva($id, $d);
-            $ids[] = is_int($r) ? $r : $r;
+            if ($id) { $ids[] = $id; continue; } // già creato: salvarlo di nuovo aggiungerebbe le varianti un'altra volta
+            $ids[] = vt_prodotto_salva(0, $d);
         }
         echo json_encode($ids), "\n";
         break;
@@ -131,8 +131,10 @@ switch ($cmd) {
         echo json_encode(db()->query('SELECT * FROM ' . tbl('vendere_trova'))->fetchAll(), JSON_UNESCAPED_UNICODE), "\n";
         break;
     case 'albero':
-        $st = db()->prepare('SELECT struttura FROM ' . tbl('pages') . ' WHERE slug = ?'); $st->execute([(string)$argv[3]]);
-        echo (string)$st->fetchColumn(), "\n";
+        // la struttura pubblicata e la bozza (quella che salva l'editor), una per riga
+        $st = db()->prepare('SELECT struttura, struttura_bozza FROM ' . tbl('pages') . ' WHERE slug = ?'); $st->execute([(string)$argv[3]]);
+        $r = $st->fetch() ?: ['struttura' => '', 'struttura_bozza' => ''];
+        echo (string)$r['struttura'], "\n", (string)$r['struttura_bozza'], "\n";
         break;
     default:
         fwrite(STDERR, "comando sconosciuto\n"); exit(1);

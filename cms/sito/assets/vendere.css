@@ -74,7 +74,7 @@
 .wv-prezzi .wv-titolo{text-align:center}
 .wv-periodo{display:flex;width:max-content;max-width:100%;margin:0 auto 26px;padding:5px;gap:4px;border-radius:999px;background:var(--wv-sw,var(--vetro));border:1px solid var(--bordo);flex-wrap:wrap;justify-content:center}
 .wv-periodo-btn{border:0;background:transparent;color:var(--wv-t);font:700 15px/1 var(--f-testo);padding:12px 20px;border-radius:999px;cursor:pointer;min-height:44px}
-.wv-periodo-btn[aria-pressed=true]{background:var(--wv-acc-v);color:#fff}
+.wv-periodo-btn[aria-pressed=true]{background:var(--wv-acc,var(--wv-t));color:var(--wv-acct,var(--bg,#fff))}
 .wv-risparmio{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(var(--successo-rgb),.2);color:inherit}
 .wv-piani{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--wv-gap,24px);align-items:stretch}
 .wv-pp-alt{font-size:14px;color:var(--wv-t2);margin:0 18px 6px}

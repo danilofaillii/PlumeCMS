@@ -265,7 +265,7 @@
   document.querySelectorAll("form[data-wv-config]").forEach(function (form) {
     var out = form.querySelector("[data-wv-totale]"), riep = form.querySelector("[data-wv-riepilogo]");
     var box = form.closest(".wv-config"), foto = box && box.querySelector("[data-wv-foto]");
-    var base = parseFloat(form.getAttribute("data-base") || "0") || 0, valuta = form.getAttribute("data-valuta") || "€";
+    var base = parseFloat(form.getAttribute("data-wv-base") || "0") || 0, valuta = form.getAttribute("data-valuta") || "€"; // non "data-base": moduli.js lo legge come indirizzo del sito per la sfida del captcha
     function calcola() {
       var tot = base, assoluto = null, righe = [], img = "";
       form.querySelectorAll(".wv-cf-gruppo").forEach(function (g) {
@@ -402,5 +402,13 @@
 
   // Dopo un invio, il fuoco sul messaggio di fatto o d'errore.
   var esito = document.querySelector(".wv .wv-ok, .wv .modulo-errore");
-  if (esito && /[?&]wv=/.test(location.search)) { if (!esito.hasAttribute("tabindex")) esito.setAttribute("tabindex", "-1"); esito.focus({ preventScroll: false }); }
+  // Il salto all'ancora (#wv-...) dopo il caricamento toglie il fuoco se l'ancora non si può focalizzare: l'ancora passa al
+  // messaggio (che ha tabindex -1), così il browser stesso ci mette il fuoco; per sicurezza lo rimette anche lo script.
+  if (esito && /[?&]wv=/.test(location.search)) {
+    if (!esito.hasAttribute("tabindex")) esito.setAttribute("tabindex", "-1");
+    var sez = esito.closest(".wv[id]");
+    if (sez && location.hash === "#" + sez.id && !esito.id) { esito.id = sez.id; sez.removeAttribute("id"); }
+    var metti = function () { setTimeout(function () { esito.focus({ preventScroll: false }); }, 0); };
+    if (document.readyState === "complete") metti(); else window.addEventListener("load", metti);
+  }
 })();

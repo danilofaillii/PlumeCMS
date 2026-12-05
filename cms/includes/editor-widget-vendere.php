@@ -437,7 +437,7 @@ wv_registra('configuratore', 'Configuratore', 'ingranaggi', wv_controlli_configu
     $out .= '<div class="wv-cf-griglia">' . $foto . '<div class="wv-cf-dati"><h2 class="wv-titolo" id="wv-t-' . $id . '">' . h($nome) . '</h2>'
         . ($desc !== '' ? '<p class="wv-intro">' . nl2br(h($desc), false) . '</p>' : '')
         . wv_errore_html($esito)
-        . wv_form_apri('configurazione', $ctx, $firmata, 'wv-cf', ' data-wv-config data-base="' . h((string)$base) . '" data-valuta="' . h($val) . '"')
+        . wv_form_apri('configurazione', $ctx, $firmata, 'wv-cf', ' data-wv-config data-wv-base="' . h((string)$base) . '" data-valuta="' . h($val) . '"')
         . $scelte
         . '<div class="wv-totale" aria-live="polite"><span class="wv-totale-et">' . (!empty($v['indicativo']) ? 'Prezzo indicativo' : 'Prezzo') . '</span><b class="wv-totale-num" data-wv-totale>' . h(vv_euro($partenza, $val)) . '</b>'
         . '<ul class="wv-riepilogo" data-wv-riepilogo hidden></ul><noscript><span class="wv-totale-nota">Con le opzioni di partenza. Il prezzo della tua scelta te lo confermiamo per email.</span></noscript></div>'
