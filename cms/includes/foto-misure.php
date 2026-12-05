@@ -21,9 +21,10 @@
  * prima, al byte. Con "Foto più leggere" spento niente misure e niente srcset.
  */
 
-// 3.1.0 (velocità): anche 64, 128 e 256 per ritratti, icone e loghi (prima la più piccola era 480: una foto mostrata a 61 px
-// scaricava 480 px). Le foto preparate prima le prendono da "Converti le foto vecchie" (includes/velocita-foto.php).
-const FOTO_MISURE = [64, 128, 256, 480, 768, 1200, 1600, 2560];
+// 3.1.0 (velocità): da una misura alla successiva al massimo una volta e mezza, e anche le piccole per ritratti, icone e loghi
+// (prima 480, 768, 1200, 1600, 2560: una foto mostrata a 61 px scaricava 480 px, una a 275 ne scaricava 480)
+// Le foto preparate prima prendono le misure nuove da "Converti le foto vecchie" (includes/velocita-foto.php).
+const FOTO_MISURE = [64, 96, 128, 192, 256, 384, 480, 640, 768, 1024, 1200, 1600, 2048, 2560];
 const FOTO_MISURE_QUALITA_WEBP = 78;
 const FOTO_MISURE_QUALITA_AVIF = 55;
 const FOTO_MISURE_LATO_MAX = 12000;     // oltre, la foto non si lavora (un file strano o enorme)
@@ -56,8 +57,8 @@ function foto_misure_leggi(string $file, bool $dimentica = false): ?array {
     if (!is_array($d) || ($d['v'] ?? 0) !== 1 || (int)($d['w'] ?? 0) < 1 || (int)($d['h'] ?? 0) < 1) return $cache[$file] = null;
     if ((int)($d['t'] ?? 0) !== (int)@filemtime($file)) return $cache[$file] = null;
     $pulisci = fn($x) => array_values(array_filter(array_map('intval', (array)$x), fn($n) => in_array($n, FOTO_MISURE, true)));
-    // 3.1.0: 'piccole' = il file delle misure è stato scritto con le misure piccole (64, 128, 256): il segno p.
-    return $cache[$file] = ['w' => (int)$d['w'], 'h' => (int)$d['h'], 'webp' => $pulisci($d['webp'] ?? []), 'avif' => $pulisci($d['avif'] ?? []), 'piccole' => !empty($d['p'])];
+    // 3.1.0: 'piccole' = il file delle misure è stato scritto con la scala di misure della 3.1.0 (il segno p = 2).
+    return $cache[$file] = ['w' => (int)$d['w'], 'h' => (int)$d['h'], 'webp' => $pulisci($d['webp'] ?? []), 'avif' => $pulisci($d['avif'] ?? []), 'piccole' => (int)($d['p'] ?? 0) >= 2];
 }
 
 /** Tutti i file nati accanto a una foto (misure e file delle misure), che ci siano o no sul disco: per toglierli o rinominarli. */
@@ -105,6 +106,12 @@ function foto_misure_adatta(string $file): bool {
     return true;
 }
 
+/** 3.1.0: la misura $n della foto c'è già, non vuota e scritta dopo la foto. */
+function foto_misure_gia(string $file, int $n, int $tFoto, string $e): bool {
+    $f = "$file.{$n}w.$e";
+    return is_file($f) && filesize($f) > 0 && filemtime($f) >= $tFoto;
+}
+
 /**
  * Crea le misure di una foto. Le misure più piccole della larghezza dell'originale (con un margine: una misura quasi uguale
  * all'originale non serve), in WebP e, se si può, in AVIF. Ritorna ['fatto' => bool, 'webp' => [...], 'avif' => [...], 'motivo' => ''].
@@ -128,7 +135,13 @@ function foto_misure_crea(string $file): array {
             $img = @imagecreatefromstring((string)file_get_contents($file));
             if (!$img) { $esito['motivo'] = 'Il file non è una foto leggibile.'; return $esito; }
             if (!imageistruecolor($img)) imagepalettetotruecolor($img);
+            $tFoto = (int)filemtime($file);
             foreach ($misure as $n) {
+                // 3.1.0: una misura già scritta dopo la foto si tiene (Converti le foto vecchie aggiunge solo quelle nuove)
+                if (foto_misure_gia($file, $n, $tFoto, 'webp') && (!$avif || foto_misure_gia($file, $n, $tFoto, 'avif'))) {
+                    $esito['webp'][] = $n; if ($avif) $esito['avif'][] = $n;
+                    continue;
+                }
                 $h = max(1, (int)round($a * $n / $l));
                 $p = imagecreatetruecolor($n, $h);
                 imagealphablending($p, false); imagesavealpha($p, true);
@@ -163,7 +176,7 @@ function foto_misure_crea(string $file): array {
         return $esito;
     }
     // il file delle misure si scrive anche senza misure (foto già piccola): width e height escono lo stesso
-    $d = ['v' => 1, 'w' => $l, 'h' => $a, 'webp' => $esito['webp'], 'avif' => $esito['avif'], 't' => (int)filemtime($file), 'p' => 1];
+    $d = ['v' => 1, 'w' => $l, 'h' => $a, 'webp' => $esito['webp'], 'avif' => $esito['avif'], 't' => (int)filemtime($file), 'p' => 2];
     if (@file_put_contents(foto_misure_sidecar($file), json_encode($d), LOCK_EX) === false) {
         foreach ($scritti as $f) @unlink($f);
         $esito['webp'] = $esito['avif'] = [];

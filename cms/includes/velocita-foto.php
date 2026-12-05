@@ -66,6 +66,18 @@ function vel_colonna_info(array $sv, array $cv): array {
 }
 
 /**
+ * La foto dell'Apertura per disposizione e per fascia (telefono fino a 760 px, la soglia dei fogli delle aperture, tablet fino
+ * a 1024, computer): un intero è una
+ * larghezza fissa in px, un decimale la parte della larghezza utile della sezione. Misurato nel browser sulle 26 disposizioni
+ * a 360, 390, 600, 700, 767, 800, 900, 1024, 1100, 1180, 1280 e 1440 px, più il 2%. Le disposizioni che mancano usano la colonna.
+ */
+const VEL_HERO = ['classica' => [336, 372, 412], 'divisa' => [1.017, 765, 0.509], 'scheda' => [170, 282, 282], 'mosaico' => [0.544, 287, 0.267],
+    'inclinata' => [277, 0.370, 343], 'banner' => [64, 72, 0.081], 'diagonale' => [0.607, 300, 0.309], 'prospettiva' => [1.058, 805, 0.559],
+    'dispositivi' => [182, 0.474, 0.474], 'pila' => [339, 378, 0.387], 'orbita' => [158, 0.252, 253], 'terminale' => [1.017, 765, 0.479],
+    'nastro' => [202, 249, 0.287], 'faro' => [0.979, 0.789, 761], 'orizzonte' => [0.967, 733, 0.433], 'video' => [1.017, 765, 0.521],
+    'note' => [1.017, 765, 0.521], 'lente' => [1.017, 765, 0.521], 'primadopo' => [1.017, 765, 0.521], 'trittico' => [217, 309, 0.257]];
+
+/**
  * Quello che si sa del widget per misura: ['f' => frazione della colonna, 'cap' => px massimi o null, 'fisso' => px fissi o null].
  */
 function vel_widget_misure(string $tipo, array $v, string $bp): array {
@@ -76,6 +88,12 @@ function vel_widget_misure(string $tipo, array $v, string $bp): array {
         $cap = vel_px($v['larghezza_max'] ?? null, $bp);
     } elseif ($tipo === 'logo_sito') {
         $fisso = vel_px($v['larghezza_immagine'] ?? null, $bp) ?? 48.0;
+    } elseif ($tipo === 'hero') {
+        $t = VEL_HERO[(string)($v['disposizione'] ?? 'classica')] ?? null;
+        if ($t !== null) {
+            $x = $t[['m' => 0, 't' => 1, 'd' => 2][$bp] ?? 2];
+            if (is_int($x)) $fisso = (float)$x; else $f = (float)$x;
+        }
     } else {
         foreach (['colonne', 'per_vista'] as $k) {
             if (!array_key_exists($k, $v)) continue;
@@ -91,36 +109,38 @@ function vel_widget_misure(string $tipo, array $v, string $bp): array {
 function vel_sizes(array $col, string $tipo, array $v): string {
     $tab = function_exists('editor_soglia') ? editor_soglia('tablet') : 1024;
     $tel = function_exists('editor_soglia') ? editor_soglia('telefono') : 767;
+    // le aperture misurate cambiano disposizione a 760 px (i loro fogli), non alla soglia del telefono dell'editor
+    if ($tipo === 'hero' && isset(VEL_HERO[(string)($v['disposizione'] ?? 'classica')])) $tel = min($tel, 760);
     $piena = $col['tipo'] === 'piena';
     $num = fn(float $x) => rtrim(rtrim(number_format($x, 4, '.', ''), '0'), '.');
-    // una voce: [espressione, stima in px a una larghezza di schermo tipica]
-    $voce = function (string $bp, int $vwTipico, int $vwBasso) use ($col, $tipo, $v, $piena, $num): string {
+    $px = fn(float $x) => (int)ceil(max(1, $x)) . 'px';
+    // La larghezza utile della sezione è min(schermo, larghezza massima) meno i margini di .wrap (16 px per lato nella fascia
+    // del telefono, 24 altrove, niente per una sezione piena). Una voce: ['calc' => cresce con lo schermo, 'fisso' => px
+    // oltre la larghezza massima (null per una sezione piena), 'max' => larghezza massima, 'sempre' => px fissi comunque].
+    $voce = function (string $bp, int $vwTipico) use ($col, $tipo, $v, $piena, $num, $px): array {
         $wm = vel_widget_misure($tipo, $v, $bp);
-        if ($wm['fisso']) return (int)ceil($wm['fisso']) . 'px';
+        if ($wm['fisso']) return ['sempre' => $px($wm['fisso'])];
         $pad = $piena ? 0 : ($bp === 'm' ? 16 : 24);
         $w = $col['w'][$bp] / 100; $off = $col['g'][$bp] * (1 - $w);
         $k = $w * $wm['f']; $o = $off * $wm['f'];
-        $max = $col['max'][$bp];
-        // la sezione più stretta dello schermo più piccolo di questa fascia: larghezza fissa
-        if (!$piena && $max + 2 * $pad <= $vwBasso) $stima = $max * $k - $o;
-        else $stima = (min($piena ? $vwTipico : $vwTipico - 2 * $pad, $piena ? PHP_INT_MAX : $max)) * $k - $o;
-        if ($wm['cap'] && $wm['cap'] < $stima) return (int)ceil($wm['cap']) . 'px';
-        if (!$piena && $max + 2 * $pad <= $vwBasso) return (int)ceil(max(1, $max * $k - $o)) . 'px';
-        $base = $pad ? "(100vw - {$num(2 * $pad)}px)" : '100vw';
-        return 'calc(' . $base . ' * ' . $num($k) . ($o > 0.5 ? ' - ' . $num(round($o, 1)) . 'px' : '') . ')';
+        $max = $piena ? PHP_INT_MAX : (int)$col['max'][$bp];
+        $stima = (min($vwTipico, $max) - 2 * $pad) * $k - $o;
+        if ($wm['cap'] && $wm['cap'] < $stima) return ['sempre' => $px($wm['cap'])];
+        $calc = 'calc(' . ($pad ? "(100vw - {$num(2 * $pad)}px)" : '100vw') . ' * ' . $num($k) . ($o > 0.5 ? ' - ' . $num(round($o, 1)) . 'px' : '') . ')';
+        return ['calc' => $calc, 'fisso' => $piena ? null : $px(($max - 2 * $pad) * $k - $o), 'max' => $max];
     };
-    $out = ["(max-width: {$tel}px) " . $voce('m', 390, 320), "(max-width: {$tab}px) " . $voce('t', 900, $tel + 1)];
-    // computer: fino alla larghezza della sezione più i margini cresce con lo schermo, poi resta ferma
-    $wd = vel_widget_misure($tipo, $v, 'd');
-    if ($wd['fisso']) $out[] = (int)ceil($wd['fisso']) . 'px';
-    elseif ($piena) $out[] = $voce('d', 1440, $tab + 1);
+    $out = [];
+    foreach ([['m', $tel, 390, 320], ['t', $tab, 900, $tel + 1]] as [$bp, $soglia, $tipico, $basso]) {
+        $x = $voce($bp, $tipico);
+        // la sezione è più stretta del più piccolo schermo della fascia: larghezza fissa
+        $out[] = "(max-width: {$soglia}px) " . ($x['sempre'] ?? ($x['fisso'] !== null && $x['max'] <= $basso ? $x['fisso'] : $x['calc']));
+    }
+    $x = $voce('d', 1440);
+    if (isset($x['sempre'])) $out[] = $x['sempre'];
+    elseif ($x['fisso'] === null) $out[] = $x['calc'];
     else {
-        $max = $col['max']['d'];
-        $w = $col['w']['d'] / 100; $off = $col['g']['d'] * (1 - $w);
-        $fisso = (int)ceil(max(1, ($max * $w - $off) * $wd['f']));
-        if ($wd['cap'] && $wd['cap'] < $fisso) $fisso = (int)ceil($wd['cap']);
-        elseif ($max + 48 > $tab + 1) $out[] = '(max-width: ' . ($max + 48) . 'px) ' . $voce('d', $max + 48, $tab + 1);
-        $out[] = $fisso . 'px';
+        if ($x['max'] > $tab + 1) $out[] = '(max-width: ' . $x['max'] . 'px) ' . $x['calc'];
+        $out[] = $x['fisso'];
     }
     return implode(', ', $out);
 }
