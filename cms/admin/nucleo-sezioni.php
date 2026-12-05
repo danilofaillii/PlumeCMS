@@ -95,7 +95,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <table data-schede>
     <thead><tr><th>Nome</th><th>Stato</th><th>Dove è usata</th><th>Azioni</th></tr></thead>
     <tbody>
-    <?php if (!$tutti): ?><tr><td colspan="4"><div class="empty-state"><p><?= $tipo === 'globale' ? 'Nessuna sezione globale ancora.' : 'Nessun disegno della scheda ancora.' ?></p></div></td></tr><?php endif; ?>
+    <?php if (!$tutti): ?><tr><td colspan="4"><div class="empty-state"><p><?= $tipo === 'globale' ? 'Nessuna sezione globale ancora. Creane una qui sopra, oppure dall\'editor: seleziona una sezione, scheda Avanzate, Salva come sezione globale.' : 'Nessun disegno della scheda ancora. Creane uno qui sopra, poi sceglilo in un elenco (Ultimi articoli, Griglia di articoli, i prodotti della Vetrina, gli eventi) nel campo Disegno della scheda.' ?></p></div></td></tr><?php endif; ?>
     <?php foreach ($tutti as $m): $u = $dove[(int)$m['id']] ?? []; ?>
       <tr class="ct-riga">
         <td data-etichetta="Nome"><strong><?= h($m['nome']) ?></strong></td>

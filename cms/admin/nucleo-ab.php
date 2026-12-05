@@ -84,7 +84,7 @@ require_once __DIR__ . '/includes/admin-header.php';
     <table data-schede>
       <thead><tr><th>Prova</th><th>Stato</th><th>Visite A / B</th><th></th></tr></thead>
       <tbody>
-      <?php if (!$prove): ?><tr><td colspan="4"><div class="empty-state"><p>Nessuna prova A/B ancora.</p></div></td></tr><?php endif; ?>
+      <?php if (!$prove): ?><tr><td colspan="4"><div class="empty-state"><p>Nessuna prova A/B ancora. Si crea dall'editor: seleziona una sezione, scheda Avanzate, Crea la variante B, poi pubblica la pagina.</p></div></td></tr><?php endif; ?>
       <?php foreach ($prove as $r): $n = nucleo_ab_numeri((int)$r['id']); ?>
         <tr class="ct-riga">
           <td data-etichetta="Prova"><strong><?= h($r['nome']) ?></strong></td>
