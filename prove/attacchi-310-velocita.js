@@ -28,7 +28,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     const tR = await tokenDi(red.p, ADMIN + '/index.php');
     for (const az of ['converti_giro', 'converti_avvia']) {
       const r = await post(red.p, MEDIA, new URLSearchParams({ _csrf: tR, azione: az }).toString(), FORM);
-      ok('3.1.0 converti: il redattore non può ' + az + ' (403)', r.status === 403 && !/da_fare/.test(r.body), r.status);
+      ok('3.1.0 converti: il redattore non può ' + az + ' (403, o rimando all\'accesso se la sua sessione è chiusa)', (r.status === 403 || r.type === 'opaqueredirect') && !/da_fare/.test(r.body), r.status + ' ' + r.type);
     }
   }
   const tA = await tokenDi(admin.p, MEDIA);

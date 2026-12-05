@@ -81,7 +81,10 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   const corr = JSON.parse(php('colori', JSON.stringify({ testo: '#3a3a3a', sfondo: '#000000' })) || '{}');
   ok('3.1.0 accessibilità: con testo grigio scuro su nero il sito corregge il colore', !!corr.testo, corr);
   r = await prendi('/');
-  const g2 = (r.t.match(/<style id="g-css"[^>]*>([\s\S]*?)<\/style>/) || [])[1] || '';
+  let g2 = (r.t.match(/<style id="g-css"[^>]*>([\s\S]*?)<\/style>/) || [])[1] || '';
+  // dalla 3.1.0 (velocità) lo stile del sito può stare nel foglio unito: si legge anche quello.
+  const unito = (r.t.match(/<link[^>]*href="([^"]*fogli-uniti[^"]*\.css)"/) || [])[1];
+  if (unito) { const ru = await fetch(new URL(unito, B + '/').href); g2 += await ru.text(); }
   const decl = (g2.match(/--g-colore-testo:([^;}]*)/g) || []).pop() || '';
   ok('3.1.0 accessibilità: il colore corretto nel CSS è un esadecimale', /^--g-colore-testo:#[0-9a-f]{6}$/.test(decl), decl);
   await admin.p.goto(ADMIN + '/design.php', { waitUntil: 'networkidle' });
