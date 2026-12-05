@@ -152,6 +152,13 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   barre "Leggero", "Meno peso", "Più tempo" (`.chip`). Testo d'esempio quello del sito: "Il tuo sito, leggero come una piuma."
   Cambia solo la disposizione; con gli altri temi i colori seguono il tema. Proposte del 2 novembre: 15 tavole
   (`https://claude.ai/artifact/D72dbZ333x6ctQLqUk9Uzt`): Danilo ha scelto tutte e 15, fatte nella 2.17.0.
+- **Regola di Danilo (5 dicembre 2026): mai riferimenti a siti. "Io non voglio MAI che fai riferimento a siti. Io posso passarti documenti
+  e report di siti per farti vedere cosa fare o migliorare, ma tu non devi mai fare riferimento ai siti. Devi essere puro, pulito."**
+  Nelle risposte, nel prodotto (codice, commenti, CHANGELOG, manuali, sito di plumeCMS, novità), nelle prove, nei documenti di sviluppo e nei
+  messaggi di commit non si nomina mai un sito (né di clienti, né di Danilo, né quello di un report che lui passa): si scrive il problema e la
+  soluzione in generale ("un sito con la Barra contatti spenta", "segnalazione di Danilo"). Restano solo i nomi che fanno funzionare il codice
+  (plumecms.it, hubble.plumecms.it, il controllo di `cms-pacchetto.py` che rifiuta un dominio, la migrazione del vecchio indirizzo ufficiale in
+  `includes/firma.php`). Nei nomi di prova si usano nomi inventati (Bottega Rossi, Studio Faro).
 - **Regola di Danilo (30 novembre 2026): niente CRM Ads Evolution.** "Ads Evolution sparisce": l'addon che mandava i form al CRM esterno
   (2.41.0) è tolto nella 2.49.0, al suo posto il CRM interno (addon `crm`). Non riproporlo.
 - **Regola di Danilo (3 novembre 2026): niente import da WordPress.** "Funziona malissimo e non ho intenzione di proseguire
