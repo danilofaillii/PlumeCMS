@@ -178,6 +178,17 @@ const ATTIVITA_SLUG_COOKIE = ['cookie-policy', 'cookie', 'informativa-cookie', '
 function attivita_pagina_privacy(?array $d = null): ?array { $d = $d ?? attivita_valori(); return attivita_pagina($d['privacy_pagina'], ATTIVITA_SLUG_PRIVACY); }
 function attivita_pagina_cookie(?array $d = null): ?array { $d = $d ?? attivita_valori(); return attivita_pagina($d['cookie_pagina'], ATTIVITA_SLUG_COOKIE); }
 
+/** L'informativa sui cookie creata qui e non ancora pubblicata (fuori dal cestino): il suo id, o 0. */
+function attivita_cookie_bozza(?array $d = null): int {
+    $d = $d ?? attivita_valori();
+    if ($d['cookie_pagina'] <= 0) return 0;
+    try {
+        $st = db()->prepare('SELECT id FROM ' . tbl('pages') . " WHERE id = ? AND cestino IS NULL AND status <> 'published'");
+        $st->execute([$d['cookie_pagina']]);
+        return (int)$st->fetchColumn();
+    } catch (Throwable $e) { return 0; }
+}
+
 /** Il testo di partenza dell'informativa sui cookie (HTML semplice), con i dati che il sito conosce. */
 function attivita_cookie_testo(): string {
     $q = attivita_quadro();
@@ -420,6 +431,11 @@ function attivita_jsonld_org(array $org): array {
         $d = attivita_valori();
         $sede = function_exists('sedi_principale') ? sedi_principale() : null;
         // Social visibili e profili: un elenco solo.
+        // Un profilo scritto a mano nel database (copia, import) che non è un indirizzo web resta fuori.
+        if (!empty($org['sameAs']) && is_array($org['sameAs'])) {
+            $buoni = array_values(array_filter($org['sameAs'], fn($u) => is_string($u) && preg_match('~^https?://[^\s"\'<>]+$~i', $u)));
+            if (count($buoni) !== count($org['sameAs'])) { if ($buoni) $org['sameAs'] = $buoni; else unset($org['sameAs']); }
+        }
         $vis = attivita_social_visibili();
         if ($vis) {
             $same = array_values((array)($org['sameAs'] ?? []));

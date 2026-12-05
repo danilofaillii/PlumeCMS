@@ -89,6 +89,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'crea_cookie':
                 $p = attivita_pagina_cookie();
                 if ($p) throw new RuntimeException('L\'informativa sui cookie c\'è già: la trovi in Pagine.');
+                if (($b = attivita_cookie_bozza()) > 0) {
+                    flash('info', 'L\'informativa sui cookie c\'è già in bozza: eccola. Rileggila e pubblicala.');
+                    header('Location: contenuto.php?tipo=pagine&id=' . $b); exit;
+                }
                 $id = attivita_crea_cookie($autore);
                 flash('success', 'Informativa sui cookie creata in bozza. Rileggila, completa le parti segnate "Da completare" e pubblicala: il link "Cookie" comparirà in fondo a ogni pagina.');
                 header('Location: contenuto.php?tipo=pagine&id=' . $id); exit;
@@ -139,7 +143,7 @@ if ($valori !== null) {
 }
 $pagine = [];
 foreach (db()->query('SELECT id, title, slug, status, cestino FROM ' . tbl('pages') . ' ORDER BY title')->fetchAll() as $r) if (empty($r['cestino'])) $pagine[(int)$r['id']] = $r['title'] . ' (/' . $r['slug'] . '/' . ($r['status'] === 'published' ? '' : ', bozza: non esce finché non la pubblichi') . ')';
-$privacy = attivita_pagina_privacy($d); $cookie = attivita_pagina_cookie($d);
+$privacy = attivita_pagina_privacy($d); $cookie = attivita_pagina_cookie($d); $cookieBozza = $cookie ? 0 : attivita_cookie_bozza($d);
 $mancano = attivita_mancano($q);
 $nt = attivita_nome_titolo();
 $soc = attivita_social_confronto();
@@ -268,7 +272,10 @@ require_once __DIR__ . '/includes/admin-header.php';
   <?php else: ?>
     <p class="at-sotto empty-state">Ancora niente: scrivi almeno la ragione sociale, la Partita IVA o l'indirizzo e salva.</p>
   <?php endif; ?>
-  <?php if (!$cookie): ?>
+  <?php if (!$cookie && $cookieBozza): ?>
+    <p class="at-sotto" style="margin-top:.8rem">L'informativa sui cookie è pronta <b>in bozza</b>: rileggila, completa le parti segnate "Da completare" e pubblicala.</p>
+    <a class="btn btn-secondary" href="contenuto.php?tipo=pagine&amp;id=<?= (int)$cookieBozza ?>" id="at-apri-cookie">Apri la bozza dell'informativa</a>
+  <?php elseif (!$cookie): ?>
     <form method="post" style="margin-top:.8rem"><?= csrf_field() ?><input type="hidden" name="azione" value="crea_cookie">
       <p class="at-sotto">Non c'è ancora l'informativa sui cookie. plumeCMS ne prepara una <b>in bozza</b>, con i cookie che il sito usa e i tuoi dati: la rileggi, completi le parti segnate e la pubblichi.</p>
       <button class="btn btn-secondary" type="submit" id="at-crea-cookie">Crea l'informativa sui cookie in bozza</button></form>
