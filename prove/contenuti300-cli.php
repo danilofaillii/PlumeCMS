@@ -120,7 +120,8 @@ switch ($azione) {
         break;
     case 'modello-fine':
         $fine = modelli_fine_crea();
-        db()->prepare('UPDATE ' . tbl('modelli') . " SET struttura = ?, struttura_bozza = NULL, status = 'published', updated_at = NOW() WHERE id = ?")->execute([modelli_json(c300_albero($a3)), $fine]);
+        $alb = c300_albero($a3);
+        db()->prepare('UPDATE ' . tbl('modelli') . ' SET struttura = ?, struttura_bozza = NULL, status = ?, updated_at = NOW() WHERE id = ?')->execute([modelli_json($alb), $alb['elementi'] ? 'published' : 'draft', $fine]);
         echo $fine, "\n";
         break;
     case 'disegna':

@@ -151,7 +151,7 @@ body:has(.wt-autore-sostituisce) .autore-box{display:none}
 @media (max-width:600px){.wt-mappa-griglia{grid-template-columns:minmax(0,1fr)!important}}
 
 /* 6. Grafico dai tuoi dati */
-.wt-grafico{margin:0;--wt-g1:var(--wt-c1,var(--ciano));--wt-g2:var(--wt-c2,var(--viola));--wt-g3:var(--wt-c3,var(--accento));
+.wt-grafico{margin:0;--wt-g1:var(--wt-c1,var(--ciano));--wt-g2:var(--wt-c2,color-mix(in srgb,var(--viola) 60%,var(--testo) 40%));--wt-g3:var(--wt-c3,var(--accento));
   --wt-g4:var(--wt-c4,var(--primario-chiaro));--wt-g5:var(--wt-c5,var(--secondario-chiaro));--wt-g6:var(--wt-c6,var(--testo-2))}
 .wt-g-disegno{position:relative;overflow-x:auto}
 @media (max-width:600px){.wt-g-svg{min-width:540px}}

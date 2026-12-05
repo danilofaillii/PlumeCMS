@@ -321,6 +321,20 @@ const contrasto = (p, sel) => p.evaluate((sel) => {
     await p.context().close();
   }
 
+  // ---------------------------------------------------------------- "Aggiungi sempre alla fine": Chi ha scritto e Barra di lettura in tutti gli articoli
+  {
+    const P_FINE = pagina('articolo', 'c300-fine', [['testo', { contenuto: '<p>' + 'Un articolo senza widget suoi. '.repeat(200) + '</p>' }]]);
+    { const f = path.join(tmp, 'fine.json'); fs.writeFileSync(f, JSON.stringify([['chi_ha_scritto', {}], ['barra_lettura', {}]])); cli('modello-fine', f); }
+    cli('svuota');
+    const p = await nuova(1280);
+    await p.goto(B + P_FINE, { waitUntil: 'networkidle' });
+    const st = await p.evaluate(() => ({ nome: (document.querySelector('.fine-articolo .wt-autore-nome') || {}).textContent, base: [...document.querySelectorAll('.autore-box')].filter(x => x.offsetHeight > 0).length, barra: !!document.querySelector('.wt-lettura.wt-bl-viva') }));
+    ok('aggiungi sempre alla fine: Chi ha scritto prende l\'autore di ogni articolo, senza riquadro doppio, e la barra di lettura c\'è', st.nome === 'Anna Rossi' && st.base === 0 && st.barra, st);
+    { const f = path.join(tmp, 'fine0.json'); fs.writeFileSync(f, '[]'); cli('modello-fine', f); }
+    cli('togli', 'c300-fine'); cli('svuota');
+    await p.context().close();
+  }
+
   // ---------------------------------------------------------------- meno movimento: i numeri non salgono, la barra non scorre
   {
     const p = await nuova(1280, { reducedMotion: 'reduce' });
@@ -388,7 +402,8 @@ const contrasto = (p, sel) => p.evaluate((sel) => {
     ok('editor: nella tela il PDF è la copertina con la spiegazione (niente riquadro che carica il file)', await tela.locator('.wt-pdf-tela').count() === 1 && await tela.locator('.wt-pdf iframe').count() === 0);
     ok('editor: nella tela la ricetta risponde al + (il lettore di prova funziona anche lì)', await (async () => { await tela.locator('.wt-ric-piu').first().click(); return (await tela.locator('.wt-ric-porz-n').first().innerText()) === '5'; })());
     // aggiunge i widget dalla tavolozza in una pagina nuova
-    const idN = await idDi('c300-editor') || (pagina('pagina', 'c300-editor', [['testo', { contenuto: '<p>Pagina per l\'editor.</p>' }]]), cli('svuota'), await idDi('c300-editor'));
+    pagina('pagina', 'c300-editor', [['testo', { contenuto: '<p>Pagina per l\'editor.</p>' }]]); cli('svuota');
+    const idN = await idDi('c300-editor');
     await apri(idN);
     const voci = {};
     for (const [tipo, et] of [['ricetta', 'Ricetta'], ['chi_ha_scritto', 'Chi ha scritto'], ['sfoglia_pdf', 'Sfoglia il PDF'], ['lettore_audio', 'Lettore audio'], ['mappa_sito', 'Mappa del sito'], ['grafico_dati', 'Grafico dai tuoi dati'],
