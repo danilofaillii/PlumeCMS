@@ -49,6 +49,11 @@ function indirizzo_sito_salva(string $url, bool $forza): array {
     }
     $vecchio = cms_url_sito();
     save_setting('sito_url', $nuovo);
+    // 3.1.0: il rimando unico dell'altra forma del nome (con o senza www) nel .htaccess segue l'indirizzo nuovo
+    if (is_file(dirname(__DIR__) . '/includes/velocita-indirizzo.php')) {
+        require_once dirname(__DIR__) . '/includes/velocita-indirizzo.php';
+        if (function_exists('vel_indirizzo_aggiorna')) vel_indirizzo_aggiorna($nuovo);
+    }
     if (function_exists('sicurezza_log')) sicurezza_log('impostazioni', (string)($_SESSION['admin_username'] ?? ''), (int)($_SESSION['admin_user_id'] ?? 0), 'indirizzo del sito: ' . $vecchio . ' -> ' . $nuovo);
     return ['ok' => true, 'messaggio' => 'Indirizzo del sito cambiato: ' . $nuovo . '. Da ora link, sitemap, canonical ed email usano questo indirizzo. Ricordati di aggiungerlo in Search Console.'];
 }
