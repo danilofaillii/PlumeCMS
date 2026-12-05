@@ -33,6 +33,11 @@ function nucleo_controlli_nascosti(string $per): array {
     return $c;
 }
 
+/** I controlli del nucleo per un widget (dopo i suoi, prima di quelli comuni): disegno della scheda, testi diversi per chi arriva. */
+function nucleo_controlli_widget(string $tipo): array {
+    return array_merge(function_exists('nucleo_varianti_controlli') ? nucleo_varianti_controlli($tipo) : [], function_exists('nucleo_schede_controlli') ? nucleo_schede_controlli($tipo) : []);
+}
+
 /** Pulizia dei campi nascosti: zeri e id non validi via. */
 function nucleo_pulisci(array &$out): void {
     foreach (['wn_globale', 'wn_ab_prova'] as $k) if (isset($out[$k])) { if ((int)$out[$k] <= 0) unset($out[$k]); else $out[$k] = (int)$out[$k]; }
@@ -130,7 +135,9 @@ function nucleo_elemento_prepara(array $el, bool $anteprima, string $livello): ?
         $figli = [];
         foreach ($el['figli'] as $f) {
             $f = nucleo_elemento_prepara($f, $anteprima, $livello === 'sezione' ? 'colonna' : 'widget');
-            if ($f !== null) $figli[] = $f;
+            if ($f === null) continue;
+            if (isset($f['_wn_gemelli'])) { foreach ($f['_wn_gemelli'] as $g) $figli[] = $g; continue; } // varianti per prima visita e ritorno
+            $figli[] = $f;
         }
         $el['figli'] = $figli;
     }
