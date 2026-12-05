@@ -888,7 +888,7 @@ hr.ed-divisore-linea{background:var(--bordo)}
 /* 3.1.0 attivita: la riga dei dati dell'attività in fondo a ogni pagina, prima della firma (includes/attivita-piede.php). Colori del tema. */
 .attivita-piede{padding:18px 16px 0;font-size:13px;line-height:1.7;color:var(--testo-2);text-align:center}
 .attivita-piede .ap-dentro{font-style:normal;max-width:var(--max);margin:0 auto}
-.attivita-piede .ap-riga{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center}
+.attivita-piede .ap-riga{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline}
 .attivita-piede .ap-riga li{margin:0;overflow-wrap:anywhere}
 .attivita-piede .ap-riga li+li::before{content:"\00B7";padding:0 .55em}
 .attivita-piede a{color:inherit;text-decoration:underline;text-underline-offset:3px;display:inline-block;padding:3px 0}
