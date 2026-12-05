@@ -28,7 +28,7 @@ const FOTO_MISURE = [64, 96, 128, 192, 256, 384, 480, 640, 768, 1024, 1200, 1600
 const FOTO_MISURE_QUALITA_WEBP = 78;
 const FOTO_MISURE_QUALITA_AVIF = 55;
 const FOTO_MISURE_LATO_MAX = 12000;     // oltre, la foto non si lavora (un file strano o enorme)
-const FOTO_MISURE_CARTELLE_NO = ['newsletter', 'segnaposto', 'video', 'scaricabili'];
+const FOTO_MISURE_CARTELLE_NO = ['newsletter', 'segnaposto', 'video', 'scaricabili', 'icona-iphone', 'anteprime-social', 'fogli-uniti'];
 
 /** Il file con le misure accanto alla foto. */
 function foto_misure_sidecar(string $file): string {

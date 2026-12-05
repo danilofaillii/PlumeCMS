@@ -73,6 +73,8 @@ function media_elenco(): array {
             $n = $d->getFilename();
             // cache di miniature di un vecchio plugin: non è un media del sito.
             if ($n === 'elementor') continue;
+            // 3.1.0: file fatti dal CMS per la velocità (icona per iPhone, anteprime 1200x630, fogli uniti): non sono media
+            if (in_array($n, ['icona-iphone', 'anteprime-social', 'fogli-uniti'], true)) continue;
             $anno = (bool)preg_match('/^\d{4}$/', $n);
             $cartella = $anno ? 'uploads' : (isset(media_cartelle()[$n]) ? $n : 'uploads');
             $aggiungi($d->getPathname(), MEDIA_RADICE_UPLOADS . '/' . $n, $cartella, true, $anno ? $n : '');

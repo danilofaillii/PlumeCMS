@@ -6,15 +6,17 @@
  *    la trasparenza). Nasce da sola con GD dall'icona dello Stile del sito se è PNG, JPEG, WebP o GIF, altrimenti dal logo; senza
  *    nessuno dei due (o con un'icona SVG o ICO, che GD non legge) è quella di partenza di plumeCMS (sito/assets/apple-touch-icon.png).
  *    La foto si centra su un quadrato del colore di sfondo dello Stile del sito, con un margine. Il file sta in
- *    uploads/icone/apple-touch-icon-<impronta>.png (cambia l'icona e nasce un file nuovo). Va in ogni pagina del sito come
+ *    uploads/icona-iphone/apple-touch-icon-<impronta>.png (cambia l'icona e nasce un file nuovo). Va in ogni pagina del sito come
  *    <link rel="apple-touch-icon">, e risponde anche a /apple-touch-icon.png e /apple-touch-icon-precomposed.png (iOS li chiede
  *    anche senza link). vel_icona_url(), vel_icona_nel_html(), vel_icona_servi().
  * 2. Anteprima per i social: se og:image è una foto dei Media più piccola di 1200x630 o di altre proporzioni, la pagina dà una
- *    copia 1200x630 ritagliata al centro (uploads/social/<impronta>-1200x630.jpg), con misure e tipo giusti. L'originale non si
+ *    copia 1200x630 ritagliata al centro (uploads/anteprime-social/<impronta>-1200x630.jpg), con misure e tipo giusti. L'originale non si
  *    tocca. vel_og_nel_html().
  */
 
 const VEL_ICONA_LATO = 180;
+const VEL_ICONA_CARTELLA = 'icona-iphone';    // uploads/icona-iphone/: fuori da Media e dalle misure (media_elenco, foto_misure_adatta)
+const VEL_OG_CARTELLA = 'anteprime-social'; // uploads/anteprime-social/: idem
 
 /** Il file sul disco di un indirizzo di uploads ('' se non è un file dei Media). */
 function vel_file_uploads(string $u): string {
@@ -51,9 +53,9 @@ function vel_icona_url(): string {
     if ($sorgente === '') return $u = $pred;
     $sf = vel_icona_sfondo();
     $imp = substr(sha1($sorgente . '|' . filemtime($sorgente) . '|' . filesize($sorgente) . '|' . implode(',', $sf) . '|v1'), 0, 16);
-    $dir = cms_uploads_dir() . '/icone';
+    $dir = cms_uploads_dir() . '/' . VEL_ICONA_CARTELLA;
     $file = "$dir/apple-touch-icon-$imp.png";
-    $url = rtrim(cms_uploads_url(), '/') . "/icone/apple-touch-icon-$imp.png";
+    $url = rtrim(cms_uploads_url(), '/') . '/' . VEL_ICONA_CARTELLA . "/apple-touch-icon-$imp.png";
     if (is_file($file)) return $u = $url;
     $info = @getimagesize($sorgente);
     if (!$info || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 40000000 || (function_exists('foto_memoria_basta') && !foto_memoria_basta($info[0], $info[1]))) return $u = $pred;
@@ -114,7 +116,7 @@ function vel_og_copia(string $f): string {
     if ($info[0] >= 1200 && $info[1] >= 630 && abs($info[0] / $info[1] - 1200 / 630) < 0.03) return ''; // già giusta
     if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg') || $info[0] * $info[1] > 40000000) return '';
     $imp = substr(sha1($f . '|' . filemtime($f) . '|' . filesize($f) . '|og1'), 0, 16);
-    $dir = cms_uploads_dir() . '/social';
+    $dir = cms_uploads_dir() . '/' . VEL_OG_CARTELLA;
     $out = "$dir/$imp-1200x630.jpg";
     if (is_file($out)) return $out;
     if (function_exists('foto_memoria_basta') && !foto_memoria_basta($info[0], $info[1])) return '';
@@ -144,8 +146,8 @@ function vel_og_nel_html(string $html): string {
         $u = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $f = vel_file_uploads($u);
         if ($f === '' || !($c = vel_og_copia($f))) return $html;
-        $nuovo = (string)preg_replace('~^(https?://[^/]+).*$~', '$1', $u) . rtrim(cms_uploads_url(), '/') . '/social/' . basename($c);
-        if (!preg_match('~^https?://~', $u)) $nuovo = rtrim(cms_uploads_url(), '/') . '/social/' . basename($c);
+        $nuovo = (string)preg_replace('~^(https?://[^/]+).*$~', '$1', $u) . rtrim(cms_uploads_url(), '/') . '/' . VEL_OG_CARTELLA . '/' . basename($c);
+        if (!preg_match('~^https?://~', $u)) $nuovo = rtrim(cms_uploads_url(), '/') . '/' . VEL_OG_CARTELLA . '/' . basename($c);
         $html = (string)preg_replace_callback('~<meta (?:property|name)="(?:og:image|og:image:secure_url|twitter:image)" content="' . preg_quote($m[1], '~') . '">~', fn($x) => str_replace($m[1], htmlspecialchars($nuovo, ENT_QUOTES), $x[0]), $html);
         $html = (string)preg_replace('~<meta property="og:image:width" content="\d+">~', '<meta property="og:image:width" content="1200">', $html, 1);
         $html = (string)preg_replace('~<meta property="og:image:height" content="\d+">~', '<meta property="og:image:height" content="630">', $html, 1);
