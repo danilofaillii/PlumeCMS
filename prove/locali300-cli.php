@@ -139,6 +139,9 @@ switch ($cmd) {
         // Un servizio dell'addon Prenotazioni con una persona disponibile tutti i giorni (per la fonte "prenotazioni").
         require_once $dir . '/addon/prenotazioni/includes/prenotazioni.php';
         pren_schema();
+        // Una volta sola: con due persone nell'addon le email dell'addon cambiano (riga "Con") e altre prove lo notano.
+        $gia = db()->query('SELECT id, risorse FROM ' . tbl('pren_servizi') . " WHERE nome = 'Visita della casa' AND ordine = 98 ORDER BY id LIMIT 1")->fetch();
+        if ($gia) $esci(['id' => (int)$gia['id'], 'risorsa' => (int)$gia['risorse']]);
         $ora = date('Y-m-d H:i:s');
         $tutti = array_fill_keys(['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'], '9:00-18:00');
         db()->prepare('INSERT INTO ' . tbl('pren_risorse') . " (nome, descrizione, orari, ferie, attivo, ordine, creato) VALUES ('Prova locali', '', ?, '[]', 1, 98, ?)")->execute([json_encode($tutti), $ora]);

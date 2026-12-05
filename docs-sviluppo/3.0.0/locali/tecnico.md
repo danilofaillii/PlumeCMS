@@ -50,7 +50,7 @@ solo se `?w=` è questo widget), `wl_esito_html()` (:47), `wl_solo_editor()` (:5
 
 ## L'arrivo delle richieste (`includes/locali-api.php`)
 
-`wl_api_avvia()` (:72): GET `azione=ics` e `azione=vcf`, tutto il resto solo POST (405). Ogni modulo porta `cfg` (JSON in base64
+`wl_api_avvia()` (:72): GET `azione=ics` e `azione=vcf`, tutto il resto solo POST (405); un'azione che nessun widget manda risponde 404 senza rimandi. Ogni modulo porta `cfg` (JSON in base64
 url) e `firma` (HMAC con il segreto del sito e il nome dell'azione: `wl_firma()` e `wl_verifica()`, `locali-motore.php:160` e :166),
 così una configurazione cambiata o presa da un altro modulo vale "robot". Controlli comuni in `wl_api_controlli()` (:51): stesso
 sito (`wl_stesso_sito()`, `locali-motore.php:196`: Sec-Fetch-Site, Origin, Referer), campo esca, privacy, captcha

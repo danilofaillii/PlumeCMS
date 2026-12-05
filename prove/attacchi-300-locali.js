@@ -144,6 +144,8 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     }
     const rg = await fetch(API + '?azione=attesa&nome=x&email=x@y.it', { redirect: 'manual', headers: { 'User-Agent': UA } });
     ok('93.4 GET al posto di POST: 405', rg.status === 405);
+    const rz = await fetch(API, { method: 'POST', redirect: 'manual', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Origin: ORIG }, body: 'azione=elimina&id=1' });
+    ok('93.4 azione che nessun widget manda: 404, nessun rimando', rz.status === 404 && !rz.headers.get('location'), rz.status);
     for (const dove of ['//cattivo.esempio/', 'https://cattivo.esempio/', '/\\cattivo.esempio/', 'javascript:alert(93)', '/../../etc/passwd']) {
       libera();
       const r = await manda({ ...base({ pagina: dove, email: 'giro@attacco.test' }), captcha: '' });

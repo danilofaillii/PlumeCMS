@@ -75,6 +75,8 @@ function wl_api_avvia(): void {
     if ($metodo === 'GET' && $azione === 'ics') wl_api_ics($_GET);
     if ($metodo === 'GET' && $azione === 'vcf') wl_api_vcf($_GET);
     if ($metodo !== 'POST') wl_api_no(405, 'Metodo non ammesso.');
+    // Un'azione che nessun widget manda: 404, senza rimandare a una pagina del sito.
+    if (!in_array($azione, ['date', 'tavolo', 'attesa', 'prendi'], true)) wl_api_no(404, 'Richiesta non valida.');
     $p = $_POST;
     $pagina = wl_pagina($p['pagina'] ?? '/');
     $w = wl_id_widget($p['w'] ?? '') ?: 'x';
