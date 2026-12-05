@@ -1,0 +1,16 @@
+Righe da aggiungere nella pagina Funzionalità del sito di plumeCMS (sito-plumecms/costruisci.py), dentro le caratteristiche che ci
+sono già, una riga dell'elenco ciascuna. Nessun blocco nuovo.
+
+Nella caratteristica dell'editor visuale (i widget), una riga:
+- Nove widget per vendere: preventivo veloce con prezzo indicativo, prezzi mensili e annuali, configuratore, calcolatore, "trova il servizio giusto".
+
+Nella caratteristica del negozio (Vetrina), una riga:
+- Spesso scelti insieme e il configuratore con le varianti dei prodotti: tutto nel carrello con un clic.
+
+Nella caratteristica di newsletter e form, una riga:
+- Buoni regalo da chiedere sul sito e da generare e scalare dal pannello; guide da scaricare in cambio dell'email, con la doppia conferma.
+
+Nella caratteristica dell'editor visuale, o in quella del negozio (scelta del coordinatore), una riga:
+- Pulsante di pagamento con PayPal in qualsiasi pagina, senza script di terzi: link PayPal.me o pagamento classico con il tuo conto.
+
+Numeri da aggiornare nei testi del sito: i widget dell'editor crescono di nove (gruppo Vendere).
