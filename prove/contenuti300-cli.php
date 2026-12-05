@@ -136,6 +136,10 @@ switch ($azione) {
         if (function_exists('pp_svuota')) pp_svuota();
         echo "ok\n";
         break;
+    case 'utente-togli': // il redattore creato dagli attacchi (solo redattori con il nome delle prove)
+        if (preg_match('/^a300_[a-z]+$/', (string)$a3)) db()->prepare('DELETE FROM ' . tbl('users') . " WHERE username = ? AND role = 'editor'")->execute([$a3]);
+        echo "ok\n";
+        break;
     case 'disegna':
         [$html] = editor_disegna(c300_albero($a3), '/prova-cli/', false);
         echo $html, "\n";

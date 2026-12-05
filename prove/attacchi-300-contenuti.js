@@ -202,8 +202,22 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     await p.close();
   }
 
-  // 8. Il redattore: i numeri privati restano spenti
-  if (red && red.dentro) {
+  // 8. Il redattore: i numeri privati restano spenti. Un redattore suo, appena entrato: nella batteria intera la sessione del
+  // redattore comune può essere già chiusa dai gruppi prima (e allora l'editor risponde 401 e la prova non dimostra niente).
+  const RED3 = 'a300_red', RED3PW = 'Red-Contenuti-Prova-2026';
+  let red3 = null;
+  {
+    const tu = await tokenDi(admin.p, ADMIN + '/utenti.php');
+    await post(admin.p, ADMIN + '/utenti.php', new URLSearchParams({ _csrf: tu, username: RED3, email: 'a300_red@esempio.it', display_name: 'Prova contenuti', role: 'editor', password: RED3PW, password2: RED3PW }).toString(), { 'Content-Type': 'application/x-www-form-urlencoded' });
+    const ctx = await browser.newContext(); const p = await ctx.newPage();
+    await p.goto(ADMIN + '/login.php', { waitUntil: 'networkidle' });
+    await p.fill('#username', RED3); await p.fill('#password', RED3PW);
+    await Promise.all([p.waitForNavigation().catch(() => {}), p.click('button[type=submit]')]);
+    red3 = { ctx, p, dentro: !p.url().includes('login.php') };
+    ok('redattore: (preparazione) un redattore nuovo entra nel pannello', red3.dentro, p.url());
+  }
+  if (red3 && red3.dentro) {
+    const red = red3;
     pagina('a300-red', [['numeri_vivo', { privati: false, voci: [{ fonte: 'iscritti', etichetta: 'iscritti' }] }]]);
     const idR = cli('id', 'a300-red');
     const prima = JSON.parse(cli('struttura', 'a300-red'));
@@ -216,13 +230,15 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     const s = await post(red.p, ADMIN + '/editor-api.php', new URLSearchParams({ azione: 'salva', tipo: 'pagine', id: idR, _csrf: t, albero: JSON.stringify(alb) }).toString(), { 'Content-Type': 'application/x-www-form-urlencoded' });
     const dopo = JSON.parse(cli('struttura', 'a300-red'));
     const wd = trova(dopo.elementi || []);
-    ok('redattore: salvando dall\'editor "Numeri di contatti e clienti" resta spento', !!w && !!wd && !wd.impostazioni.privati, { s: s.status, imp: wd && wd.impostazioni.privati, wid: !!wid });
+    ok('redattore: salvando dall\'editor "Numeri di contatti e clienti" resta spento', s.status === 200 && !!w && !!wd && !wd.impostazioni.privati, { s: s.status, imp: wd && wd.impostazioni.privati, wid: !!wid });
     const d = await post(red.p, ADMIN + '/editor-api.php', new URLSearchParams({ azione: 'disegna', tipo: 'pagine', id: idR, _csrf: t, albero: JSON.stringify(alb) }).toString(), { 'Content-Type': 'application/x-www-form-urlencoded' });
     let h = ''; try { h = JSON.parse(d.body).html || ''; } catch (e) {}
     ok('redattore: nemmeno l\'anteprima della tela mostra il numero degli iscritti', !/class="wt-num-v"/.test(h) && /Numeri di contatti e clienti/.test(h), h.slice(0, 200));
     const r = await prendi('/a300-red/');
     ok('redattore: sul sito il numero degli iscritti non c\'è', !/wt-num-v/.test(r.h));
-  } else ok('redattore: saltato (il redattore di prova non è entrato)', true);
+  }
+  if (red3) await red3.ctx.close();
+  cli('utente-togli', RED3);
 
   ok('nessun errore PHP nuovo nel registro durante gli attacchi', errLog() === log0 || !/wt_|contenuti/.test((() => { try { return fs.readFileSync(path.join(DIR, 'logs', 'php-errori.log'), 'utf8').slice(log0); } catch (e) { return ''; } })()),
     (() => { try { return fs.readFileSync(path.join(DIR, 'logs', 'php-errori.log'), 'utf8').slice(log0, log0 + 300); } catch (e) { return ''; } })());
