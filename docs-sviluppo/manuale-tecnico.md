@@ -7751,6 +7751,862 @@ noindex (giusto).
 Prove: `prove/prova-seo-proposte.js` (con `prove/seo-proposte-cli.php`), gruppo 56 degli attacchi; `prove/prova-paginazione-seo.js`
 della 2.39.2 resta 92/92 (la sua pagina del blog ha titolo e Ultimi articoli con "Solo i pillar": esce il disegno con l'elenco sotto).
 
+## 74. Le capacità del builder (dalla 3.0.0)
+
+Sette capacità nuove dell'editor, scritte tutte nel nucleo con agganci piccoli. **Criterio di accettazione:** una pagina che non usa
+niente di questo esce identica al byte (provato con l'aggiornamento di un sito 2.72.0: HTML di tutte le pagine della sitemap
+uguale, 20 foto uguali tranne una a 1 livello). Il motivo tecnico: `nucleo_albero_prepara()` torna lo stesso array se nell'albero
+non c'è nessuna chiave `wn_*`, e `nucleo_dati_sostituisci()` parte solo se nell'HTML c'è `{{dato:` o `{{campo:`.
+
+Prefisso CSS `wn-`, chiavi delle impostazioni dei widget `wn_*`, impostazioni del sito `wn_*`, tabelle `<prefisso>wn_*`.
+
+### 74.1 Dove si aggancia il nucleo (file del nucleo dell'editor toccati)
+
+| File | Riga | Cosa |
+|---|---|---|
+| `includes/editor-controlli.php` | 919-920 | carica `includes/nucleo.php` (che carica gli altri sette file `nucleo-*.php`, `includes/nucleo.php:20-23`) |
+| `includes/editor-controlli.php` | 791-793 | in Avanzate di sezioni, colonne e widget: "Quando si vede" (`nucleo_condizioni_controlli`) e i campi nascosti `wn_globale`, `wn_ab_prova`, `wn_ab_di` (`nucleo_controlli_nascosti`) |
+| `includes/editor-controlli.php` | 825 | `nucleo_pulisci($out)` dentro la pulizia delle impostazioni: tiene solo valori validi |
+| `includes/editor-widget.php` | 548 | in `editor_definizioni()`: i controlli in più dei widget (`nucleo_controlli_widget`: testi diversi e Disegno della scheda) |
+| `includes/editor-widget.php` | 628 | `editor_link_sicuro()` lascia passare un link fatto solo di `{{dato:...}}` o `{{campo:...}}`: si sostituisce dopo il disegno |
+| `includes/editor.php` | 77 | un'immagine può valere `{{campo:immagine}}` (solo nei disegni delle schede) |
+| `includes/editor.php` | 377-378 | in testa a `editor_disegna()`: `nucleo_albero_prepara($albero, $anteprima)` |
+| `includes/editor.php` | 424, 434, 493 | `_wn_fisso`: nella tela i figli di una sezione globale non hanno `data-ed-id` (un clic seleziona il riferimento) |
+| `includes/editor.php` | 439-440 | in fondo a `editor_disegna()`: `nucleo_dati_sostituisci()` solo se c'è un segnaposto |
+| `includes/editor.php` | 486-487 | un widget elenco con `wn_scheda` si disegna con `nucleo_schede_disegna()`; `null` = come prima |
+| `includes/modelli.php` | 30-32 | `MODELLI_TIPI` con `globale` (Sezione globale) e `scheda` (Disegno della scheda). La colonna `tipo` è VARCHAR(10) |
+| `includes/editor-opzioni.php` | 115 | Esporta dell'editor salta `popup`, `globale`, `scheda` |
+| `includes/moduli.php` | 218-219 | `moduli_inviato()`: un modulo mandato conta per le prove A/B aperte (`nucleo_ab_contatto('form')`, dentro `try`) |
+| `addon/statistiche/includes/clic.php` | 111-113 | **aggancio in un addon:** il clic su telefono, email o WhatsApp già contato dalle Statistiche conta anche per le prove A/B. Una riga sola dopo l'INSERT, dentro `try`; senza prove aperte nessuna query |
+| `admin/editor.php` | 63-66, 152-153, 155-160, 321 | ritorno a Editor > Sezioni globali o Disegni delle schede; `'nucleo' => nucleo_editor_dati()` nei dati dell'editor; `nucleo.css` e `nucleo.js` dopo `editor.js`; 155-160 le sezioni globali in cima al pannello Sezioni |
+| `admin/editor-anteprima.php` | 38-39 | tela di una sezione globale come una pagina, di una scheda larga come una scheda (`nucleo_tela_corpo()`); carica `nucleo-tela.js` |
+| `admin/editor-api.php` | 50-52 | le azioni `nucleo_*` vanno a `nucleo_editor_api()` (stessi controlli di token, pagina e permessi); `NucleoErrore` diventa la risposta d'errore con il suo codice |
+| `admin/includes/admin-header.php` | 11, 57-60 | menu Editor (solo amministratore): Sezioni globali, Prove A/B, Scrivi con l'AI, Disegni delle schede |
+| `admin/assets/editor/editor.js` | 143 | `window.edNucleoApi` (D, api, trova, clona, nuovoId, stato, albero, cambiato, mostraControlli, selezionato, seleziona) |
+| `admin/assets/editor/editor.js` | 256, 303 | le voci del pannello Sezioni con `anteprima` (le sezioni globali) |
+| `admin/assets/editor/editor.js` | 461, 487, 616 | campi `nascosto` saltati; `edNucleo.controlli()` in fondo a `mostraControlli`; `edNucleo.campo()` intorno a ogni campo |
+
+File nuovi: `includes/nucleo.php`, `nucleo-condizioni.php`, `nucleo-dati.php`, `nucleo-globali.php`, `nucleo-schede.php`,
+`nucleo-ab.php`, `nucleo-varianti.php`, `nucleo-ai.php`; `admin/nucleo-sezioni.php`, `admin/nucleo-ab.php`, `admin/nucleo-ai.php`;
+`admin/assets/editor/nucleo.js`, `nucleo.css`, `nucleo-tela.js`; `sito/assets/nucleo-visita.js`, `nucleo-visita.css`.
+
+### 74.2 Il giro dell'albero (`includes/nucleo.php`)
+
+`nucleo_albero_prepara()` (`includes/nucleo.php:77`) fa, nell'ordine, per ogni sezione: sezione globale al posto del riferimento
+(`nucleo_globale_espandi`, 119), prova A/B (sceglie la variante e toglie l'altra), condizioni "Quando si vede", testi diversi; poi
+lo stesso per colonne e widget (`nucleo_elemento_prepara`, 125). Sul sito un elemento che non si vede **non è nell'HTML**. Nella tela
+(`$anteprima`) tutto resta e ogni elemento con qualcosa del nucleo riceve `data-wn-segno="<testo>"` attraverso `nucleo_attributo()`
+(68, che aggiunge all'impostazione `attributi`); `nucleo-tela.js` lo trasforma in un'etichetta viola (a destra dei widget, in basso a
+sinistra delle sezioni, per non coprire le barre dell'editor). `nucleo_ha_chiavi()` (50) e `nucleo_albero_ha()` (56) decidono se
+c'è qualcosa da fare.
+
+`nucleo_pulisci()` (42) chiama le pulizie delle singole capacità e porta `wn_globale` e `wn_ab_prova` a intero (0 o negativo: via).
+`nucleo_editor_dati()` (151) dà all'editor il menu dei dati, se si sta disegnando una scheda, i nomi delle sezioni globali, se
+mostrare i pulsanti di globale e A/B (solo amministratore) e se l'AI è pronta. `nucleo_editor_api()` (172) risponde a
+`nucleo_globale_salva` e `nucleo_ab_crea` (solo amministratore, 403 al redattore), `nucleo_globale_albero` (le sezioni per Stacca) e
+`nucleo_ai`.
+
+### 74.3 Quando si vede (`includes/nucleo-condizioni.php`)
+
+Chiavi (`NUCLEO_COND_CHIAVI`, 24): `wn_giorni_modo` (`scelti`) con `wn_g1`...`wn_g7` (1 lunedì, `date('N')`), `wn_ora_da` e `wn_ora_a`
+(HH:MM, anche a cavallo della mezzanotte), `wn_data_da` e `wn_data_a` (data e ora del sito), `wn_membri` (`entrati`, `non_entrati`:
+sessione dell'Area riservata, `nucleo_cond_membro_entrato`, 173; addon spento = nessuno entrato), `wn_campagna_modo` (`uguale`,
+`contiene`) con `wn_campagna_param` (`utm_campaign` o `utm_source`) e `wn_campagna_valore` (senza maiuscole), `wn_provenienza`
+(il Referer contiene; `nucleo_cond_provenienza`, 161). Più condizioni valgono tutte insieme. `nucleo_condizioni_pulisci()` (47)
+toglie valori non validi e accorcia i testi (100 e 120 caratteri). `nucleo_cond_visibile()` (88) decide.
+
+**Pagine pronte:** giorni, ore e date chiamano `pp_scade(<prossimo cambio>)` (107-125): la copia pronta scade quando la pagina cambia
+da sola. Campagna e provenienza dipendono dalla richiesta e chiamano `pp_no()` (136, 146): quella pagina non va nelle pagine pronte.
+I membri entrati hanno il cookie di sessione, che le pagine pronte non servono mai.
+
+### 74.4 Inserisci dato del sito (`includes/nucleo-dati.php`)
+
+Segnaposti `{{dato:<chiave>}}` (`nucleo_dati_voci`, 22): nome del sito, frase del sito, telefono, email, indirizzo, città, orari di
+oggi, anno, data di oggi; `{{dato:sede.<id>.<campo>}}` per una sede scelta (`includes/sedi.php`, la principale per i senza sede);
+`{{dato:prodotto.<id>.nome|prezzo}}` con la Vetrina accesa. Telefono, email e indirizzo senza sede prendono quelli dell'Organizzazione
+di SEO e AEO. `nucleo_dati_valore()` (81) con memoria per richiesta.
+
+`nucleo_dati_sostituisci()` (142), dopo il disegno: nei JSON-LD come stringa JSON (`JSON_HEX_TAG`), in `href`/`src` come link sicuro
+(`tel:` con sole cifre e `+`, `mailto:` solo con un'email valida, un telefono o un'email messi in un link diventano `tel:`/`mailto:`
+da soli, il resto passa da `editor_link_sicuro()`), nel testo con `h()`. Sul sito un segnaposto scritto male (maiuscole, barre) sparisce;
+nella tela resta, così si vede. Nella tela un dato vuoto dice "(telefono non impostato)", un campo della scheda "(qui: titolo)"
+(`nucleo_dati_vuoto`, 129). Il menu (`nucleo_dati_menu`, 38) ha il valore di adesso accanto a ogni voce; nei disegni delle schede i
+campi della voce vengono per primi. Il pulsante "{ }" sta accanto ai campi testo, testo lungo, link e testo ricco (`nucleo.js`,
+`edNucleo.campo`), mai in Avanzate né nei campi `wn_`, `id_css`, `classi`, `attributi`.
+
+### 74.5 Sezioni globali (`includes/nucleo-globali.php`, `admin/nucleo-sezioni.php`)
+
+Una sezione globale è un modello di tipo `globale` (tabella `modelli`, quindi versioni dell'editor e cestino come header e footer).
+Una pagina la richiama con una sezione vuota `{"tipo":"sezione","impostazioni":{"wn_globale":<id>},"figli":[]}`. Al disegno
+(`nucleo_globali_sezioni`, 33) il riferimento diventa le sezioni del modello: sul sito quelle pubblicate (nessuna se il modello è in
+bozza, nel cestino, di un altro tipo o non esiste: `nucleo_globali_modello`, 18, controlla `tipo === 'globale'`), nella tela la bozza,
+con il segno e i figli senza `data-ed-id`. Una globale dentro una globale non si apre (niente giri infiniti). Le condizioni messe sul
+riferimento valgono per tutte le sue sezioni.
+
+Inserirla in un'altra pagina: `nucleo_globali_per_editor()` (`nucleo-globali.php:173`) dà le sezioni globali come voci del
+pannello **Sezioni** dell'editor, categoria `wn_globali` in cima (aggiunte in `admin/editor.php:155-160`, subito dopo l'array `$dati`); ogni
+voce ha come `elementi` il solo riferimento e come `anteprima` le sezioni del modello (`editor.js:256` e `:303`, `miniatura(v.anteprima ||
+v.elementi)`, solo per il disegnino). Solo amministratore, mai dentro un modello.
+
+`nucleo_globali_crea()` (65): `modelli_crea`, `editor_salva(..., 'modelli')`, pubblicato. Dove è usata (`nucleo_globali_dove`, 84):
+LIKE su `"wn_globale":<id>` in pagine, articoli e modelli, poi controllo con l'espressione regolare. Stacca nell'editor
+(`nucleo_globali_stacca`, 105: le sezioni del modello con id nuovi), Stacca da tutte le pagine (`nucleo_globali_stacca_ovunque`, 122:
+riscrive struttura e bozza di ogni contenuto), Elimina (`nucleo_globali_elimina`, 155, con l'avviso "usata in N contenuti").
+**Pagine pronte:** ogni richiesta del pannello con il gettone le svuota già (2.63.0), quindi anche una modifica della sezione globale.
+
+### 74.6 Disegni delle schede (`includes/nucleo-schede.php`)
+
+Un modello di tipo `scheda` con i segnaposto `{{campo:titolo}}`, `link`, `immagine`, `riassunto`, `data`, `categoria`, `prezzo`,
+`data_evento`, `luogo`, `posti` (`nucleo_dati_campi`, `nucleo-dati.php:30`). I widget elenco (`nucleo_schede_widget`, 23: Ultimi
+articoli `articoli`, Griglia di articoli `griglia_contenuti`, Prodotti della Vetrina `vetrina_prodotti`, Iscrizione agli eventi
+`eventi_iscrizione`) hanno il campo "Disegno della scheda" (`wn_scheda`, `nucleo_schede_controlli`, 37; `'accetta' => /^\d{1,9}$/`).
+Vuoto: il widget esce identico a prima. Con un disegno: `nucleo_schede_disegna()` (155) prende le voci dall'adattatore
+(`nucleo_schede_voci`, 88, che rifà i filtri del widget), e per ogni voce chiama `editor_disegna()` del disegno con
+`$GLOBALS['nucleo_campo']` = la voce; il CSS del disegno entra una volta; griglia `.wn-schede` con le colonne del widget (2 sotto 1024
+px, 1 sotto 640). Un disegno in bozza, nel cestino o di un altro tipo: il widget torna come prima. Una scheda dentro una scheda non si
+apre.
+
+**Aggancio per gli addon** (piccolo e generico): `nucleo_schede_registra('<id del widget>', fn(array $v, array $ctx): array)` (16). La
+funzione restituisce le voci come array di campi. Il widget riceve da solo il campo Disegno della scheda.
+
+Limiti noti: con un disegno la Griglia di articoli non ha i numeri di pagina del blog (prende le prime N voci) e non usa i link
+`page/N/` della 2.40.0.
+
+### 74.7 Prova A/B (`includes/nucleo-ab.php`, `admin/nucleo-ab.php`)
+
+Tabelle (`nucleo_ab_installa`, 27; utf8mb4, impronta `BINARY(16)`): `wn_ab_prove` (nome, tipo e id del contenuto, id della sezione
+A, stato `aperta`/`chiusa`, vincitore), `wn_ab_conti` (prova, giorno, tipo, impronta, variante, chiave unica: una riga per persona per
+giorno per tipo), `wn_ab_totali` (i giorni passati riassunti). Tipi: vista, form, telefono, email, whatsapp (`NUCLEO_AB_TIPI`, 21).
+
+Nell'editor, Avanzate di una sezione, "Crea la variante B" (solo amministratore): `nucleo_ab_crea()` (63), la sezione A riceve
+`wn_ab_prova: <id>`, la B (copia subito sotto) `wn_ab_di: <id della A>`. Sul sito `nucleo_ab_scegli()` (119): prova chiusa = la
+vincitrice; aperta = `pp_no()`, impronta del giorno (`nucleo_ab_impronta`, 100: sha256 di sale del giorno + IP + user agent, 16 byte;
+il sale sta in `wn_ab_sale` e cambia ogni giorno; l'IP non si salva mai) e variante dal primo bit di sha256(impronta|prova). La stessa
+persona vede sempre la stessa variante nello stesso giorno, senza cookie. Si conta una vista al giorno (`INSERT IGNORE`), mai robot,
+programmi senza "Mozilla/", chi è entrato nel pannello, le anteprime (`nucleo_ab_da_contare`, 109).
+
+Contatti (`nucleo_ab_contatto`, 152): un modulo (`moduli_inviato`) o un clic delle Statistiche valgono per ogni prova aperta di cui
+quella impronta oggi ha una vista, una volta al giorno per tipo. Senza prove aperte (`nucleo_ab_aperte`, impostazione `wn_ab_aperte`)
+nessuna query. Con le Statistiche spente si contano solo visite e moduli, e la pagina dei risultati lo dice. Ogni giorno le righe dei
+giorni prima diventano totali e le impronte si cancellano (`nucleo_ab_riassumi`, 139).
+
+Verdetto (`nucleo_ab_verdetto`, 178): prima di 100 visite per variante e 20 contatti in tutto dice di aspettare; poi prova z sulla
+differenza dei tassi, |z| < 1,96 = "nessuna differenza chiara". "Tieni la A/B" (`nucleo_ab_chiudi`, 204) riscrive struttura e bozza
+del contenuto con la sola variante tenuta, senza i segni della prova, e chiude.
+
+### 74.8 Testi diversi per chi arriva (`includes/nucleo-varianti.php`)
+
+Il campo ripetibile `wn_varianti` (al massimo 10, `nucleo_varianti_controlli`, 33) nei widget di `NUCLEO_VAR_MAPPA` (22): Titolo
+(titolo, testo sotto), Testo, Pulsanti (testo e link del primo pulsante), Invito all'azione `cta` e `invito_libero` (titolo, testo,
+pulsante). Ogni voce: quando (campagna, sorgente, provenienza, prima visita, ritorno), come confronto, valore, i testi per loro. Vale
+la prima voce che corrisponde.
+
+Campagna, sorgente e provenienza le decide il server (`nucleo_varianti_applica`, 97, con `pp_no()`). Prima visita e ritorno no: il
+server mette nella pagina la versione normale con `data-wn-base` e i gemelli nascosti con `data-wn-visita="prima|ritorno"`;
+`sito/assets/nucleo-visita.js` (caricato solo dove c'è `data-wn-visita=`, `editor_registra_asset('wn_visita', ...)`, 30) li scambia
+**solo** se `localStorage.seo_consenso === 'si'` (il banner dei cookie): ricorda solo il momento della prima visita (`wn_prima`) e,
+per la scheda, se è una prima visita o un ritorno (`sessionStorage.wn_visita`). Senza consenso non legge e non scrive niente. Così la
+pagina resta adatta alle pagine pronte. Niente geolocalizzazione: il CMS non sa da dove arriva una persona.
+
+Limite noto: con il consenso la versione normale può vedersi per un attimo prima dello scambio (lo script parte con `defer`).
+
+### 74.9 Scrivi con l'AI (`includes/nucleo-ai.php`, `admin/nucleo-ai.php`)
+
+Impostazione `wn_ai` (JSON): acceso, formato, indirizzo, modello, chiave cifrata con `consegna_cifra()` (`includes/consegna.php`),
+richieste all'ora per persona (1-200, di partenza 30). Formati (`NUCLEO_AI_FORMATI`, 19):
+
+- `openai`: POST `<indirizzo>/chat/completions`, `Authorization: Bearer <chiave>`, corpo `{model, max_tokens, messages:[system, user]}`,
+  risposta `choices[0].message.content`. Lo accettano molti servizi e i modelli in casa.
+- `anthropic`: POST `<indirizzo>/messages`, intestazioni `x-api-key` e `anthropic-version: 2023-06-01`, corpo `{model, max_tokens,
+  system, messages:[user]}`, risposta `content[0].text`.
+
+Indirizzo solo `https` (`nucleo_ai_indirizzo_ok`, 49); `http` verso 127.0.0.1 solo con `CMS_AI_PROVA` nel config (le prove). cURL
+senza seguire i rimandi, 30 secondi (`nucleo_ai_http`, 149). `nucleo_ai_scrivi()` (107): solo amministratore e redattore (ruoli
+`admin` ed `editor`, `nucleo_ai_puo`, 63), limite per persona e ora (tabella `wn_ai_uso`, `nucleo_ai_conta`, 69), il testo scelto va
+fra `<<<` e `>>>` come materiale, mai come ordine; le istruzioni (`nucleo_ai_istruzioni`, 88) chiedono italiano, frasi brevi, niente
+premesse ed emoji, e aggiungono il profilo di stile dell'addon AI collegate (tabella `ai_stile`, `nucleo_ai_stile`, 80) se c'è. La
+risposta perde script, stili, tag e caratteri a 4 byte. Gli errori sono in parole e non contengono mai la chiave; la chiave non va
+nei dati dell'editor, nelle pagine, nei registri né nelle risposte.
+
+Nell'editor (`nucleo.js`, `pulsanteAi`) il pulsante sta accanto ai campi di testo (non ai link); la finestra propone il testo,
+"Usa questo testo" lo mette nel campo (o al posto della parte scelta) e l'editor segna "Modifiche non salvate": niente si salva da solo.
+**Non provato contro un servizio vero**: solo con `prove/ai-finto.php`, che imita i due formati.
+
+### 74.10 Prove
+
+- `prove/prova-300-nucleo.js <base> <cartella CMS> [porta AI]` (100): condizioni, dati, globale in tre pagine cambiata una volta,
+  inserita in un'altra pagina dal pannello Sezioni, disegno in Ultimi articoli, testi diversi (anche prima visita e ritorno nel browser, con e senza consenso), A/B (assegnazione stabile,
+  viste, moduli, telefono, verdetto, Tieni la B), AI con il servizio finto in tutti e due i formati, limite, redattore, tastiera, 390 px
+  in chiaro e scuro. Vuole il kit Attività.
+- `prove/attacchi-300-nucleo.js` (54, gruppo 90 di `tools/sicurezza-prova.js`, oppure da sola).
+- `prove/schermate-300-nucleo.js`: le 12 schermate `300-nucleo-*.jpg` del manuale d'uso.
+- `prove/nucleo-cli.php`, `prove/ai-finto.php`: vedi `prove/LEGGIMI.md`.
+
+## 75. I widget per vendere (dalla 3.0.0)
+
+Nove widget nel gruppo **Vendere** della tavolozza dell'editor. Nessuna libreria esterna, nessuno script di terzi. Le richieste
+dei visitatori passano dal motore dei form (`includes/form.php`, `form_ricevi()`): finiscono in Newsletter e form > Invii dei form,
+con l'avviso per email di sempre. I prodotti sono quelli della Vetrina, i file quelli di Download, le liste quelle della newsletter.
+
+| id | Nome | Dove |
+|---|---|---|
+| `preventivo_veloce` | Preventivo veloce | `cms/includes/editor-widget-vendere.php:198` |
+| `prezzi_periodo` | Prezzi mensili e annuali | `cms/includes/editor-widget-vendere.php:306` |
+| `configuratore` | Configuratore | `cms/includes/editor-widget-vendere.php:401` (dalla Vetrina: `:458`) |
+| `calcolatore` | Calcolatore | `cms/includes/editor-widget-vendere.php:589` |
+| `trova_servizio` | Trova il servizio giusto | `cms/includes/editor-widget-vendere-b.php:44` |
+| `buono_regalo` | Buono regalo | `cms/includes/editor-widget-vendere-b.php:112` |
+| `scelti_insieme` | Spesso scelti insieme | `cms/includes/editor-widget-vendere-b.php:176` |
+| `scarica_email` | Scarica in cambio dell'email | `cms/includes/editor-widget-vendere-b.php:243` |
+| `paga_paypal` | Pulsante di pagamento | `cms/includes/editor-widget-vendere-c.php:97` |
+
+### File
+
+- `cms/includes/editor-widget-vendere.php` (637 righe): aiuti comuni dei widget (`wv_*`, righe 29-165) e i primi quattro widget.
+  Lo carica `editor_carica_widget_esterni()` (`cms/includes/editor-controlli.php:64`, già nell'elenco); in fondo include `-b` e `-c`.
+- `cms/includes/editor-widget-vendere-b.php` (271), `cms/includes/editor-widget-vendere-c.php` (141): gli altri cinque.
+- `cms/includes/vendere-motore.php` (710): firme, prezzi, form di appoggio, buoni, Trova, limiti. Tabelle in `vv_tabelle()` (`:284`).
+- `cms/includes/vendere-formula.php` (216): il valutatore delle formule del Calcolatore (mai `eval`).
+- `cms/includes/vendere-api.php` (141) e `cms/api/vendere.php` (6, lo include): le richieste dei widget e la pagina del buono.
+- `cms/admin/vendere-buoni.php` (129): Newsletter e form > Buoni regalo, solo amministratore.
+- `cms/sito/assets/vendere.css` (170), `cms/sito/assets/vendere.js` (415): caricati solo dove c'è un widget (`WV_ASSET`,
+  `editor-widget-vendere.php:22`, con `editor_registra_asset()` dentro `wv_registra()`, `:46`). Classi pubbliche `wv-*`.
+
+### Agganci fuori dal gruppo (piccoli e motivati)
+
+- `cms/admin/includes/admin-header.php:30` e `:38`: la voce **Buoni regalo** sotto Newsletter e form, solo per l'amministratore
+  (`$sonoAdminMenu`), dopo Invii dei form; `vendere-buoni.php` nell'elenco delle pagine del gruppo (voce accesa).
+- `cms/includes/sicurezza.php:763-765`: `form-action` fra le direttive che `sicurezza_csp_pagina()` può allargare per
+  una sola pagina. Il Pulsante di pagamento in modo classico chiama `sicurezza_csp_pagina('form-action', 'https://www.paypal.com')`
+  (`editor-widget-vendere-c.php:124`, mai nell'anteprima): la CSP del sito ha `form-action 'self'` e senza l'aggancio il browser
+  bloccherebbe l'invio verso PayPal. L'origine è fissa nel codice, mai un dato scritto da qualcuno. Le altre pagine non cambiano.
+
+### Le richieste: firma della configurazione
+
+Ogni widget con un invio mette nel form la sua configurazione (domande, prezzi, importi, prodotti, file) in base64 con una firma:
+`vv_firma($tipo, $cfg)` (`vendere-motore.php:52`) aggiunge l'ora `t` e firma con HMAC-SHA256 su `vendere|tipo|base64` con
+`moduli_segreto()`. All'arrivo `vv_verifica()` (`:59`) controlla firma (in tempo costante), tipo, lunghezza (`VV_CFG_MAX` 24.000
+byte) e scadenza (`VV_CFG_DURATA`, due giorni: risponde `'scaduto'`). Il server **rifà sempre il conto** dalla configurazione
+firmata e dalle risposte: un prezzo o un totale scritto a mano nel POST non conta. Le risposte fuori dalle scelte danno `risposta`.
+
+`api/vendere.php` (`vendere-api.php:80-141`):
+1. `GET ?buono=<codice>&k=<sigla>`: la pagina del buono da stampare (`vv_pagina_buono()`, `:27`), 404 se la sigla non torna.
+2. Ogni altro GET o metodo: 405 con `Allow: POST`; un'azione che non esiste: 404 (anche per la prova 3b degli attacchi, che vuole
+   401/403/404/405 dai file `.php` aperti a chiunque).
+3. `vv_stessa_origine()` (`vendere-motore.php:75`): `Sec-Fetch-Site` solo `same-origin`/`none`, `Origin` (se c'è) uguale all'host
+   o a quello di `sito_url`. Fuori: ritorno con `wv=origine` (il conteggio del Trova: 403).
+4. `pagina` accettata solo come percorso del sito (`~^/(?!/)[a-z0-9/-]*$~`, `:84`): il ritorno non va mai su un altro sito.
+5. Azioni: `preventivo`, `configurazione`, `buono`, `scarica` (tutte nel motore dei form: captcha o domanda di controllo,
+   campo esca `sito_web`, privacy, 5 invii l'ora per IP di `moduli_troppi()`), `insieme` (carrello della Vetrina), `trova`.
+6. Il ritorno è un 303 `no-store` alla pagina con `?wv=<esito>&w=<widget>#wv-<widget>` (`vv_torna()`, `:18`). Il preventivo
+   aggiunge `tot=min_max&k=<sigla>`: il totale si mostra solo con la sigla giusta (`vv_sigla('tot|w|tot')`).
+
+Gli invii vanno in tre form di appoggio spenti (`VV_FORM`, `vendere-motore.php:29`: `vendere-preventivi`,
+`vendere-configurazioni`, `vendere-buoni-regalo`), creati alla prima richiesta da `vv_form_id()` (`:349`) con l'avviso acceso.
+`vv_manda_al_form()` (`:374`) li carica, mette in memoria i campi del widget e `attivo = 1`, e chiama `form_ricevi()`: invio,
+avviso, limiti, consenso e captcha sono quelli del motore dei form. Scarica usa un form di appoggio per file e lista
+(`vv_scarica_form()`, `:630`) con l'omaggio della newsletter (doppia conferma, poi il file riservato: `form_ultimo_omaggio()`).
+
+### I widget
+
+**Preventivo veloce.** Domande ripetibili (singola, multipla, numero, sì/no; al massimo `VV_DOMANDE_MAX` 15, risposte
+`VV_OPZIONI_MAX` 12) con prezzi scritti "120", "100-150" (intervallo) o "x1,2" (moltiplica): `vv_prezzo()` (`:112`), calcolo in
+`vv_preventivo_calcola()` (`:165`), uguale nello script (`vendere.js`, preventivo). Una domanda alla volta con Avanti/Indietro
+(`passi()` dello script); senza JavaScript tutte le domande in una pagina e il totale dopo l'invio. Invio: `vv_ricevi_preventivo()`.
+
+**Prezzi mensili e annuali.** Le carte della Tabella prezzi (`.ew-prezzo` di `widget.css`) con l'interruttore Mensile/Annuale
+(pulsanti con `aria-pressed`); senza JavaScript si vede il periodo di partenza. Dati per Google: `Product` con le `Offer` e
+`UnitPriceSpecification` MON/ANN, nel grafo della pagina (`wv_jsonld()`, `:156`, con `sito_jsonld_unisci`).
+
+**Configuratore.** Gruppi di opzioni con sovrapprezzo, foto e disponibilità (`vv_config_gruppi()`, `vv_config_calcola()`); totale e
+riepilogo nello script; richiesta con i dati del contatto in un `<details>` "Chiedi questa configurazione". Con la Vetrina accesa si
+sceglie "Il prodotto: della Vetrina": le varianti vere (prezzo, scorta; le esaurite disattivate) e "Aggiungi al carrello" verso
+`vt_base().'carrello/'` (`wv_configuratore_vetrina()`, `:458`). L'attributo del prezzo di partenza è `data-wv-base` e non `data-base`:
+`moduli.js` legge `data-base` del form come indirizzo del sito per la sfida del captcha (trappola pagata in questa versione).
+Dati per Google: `Product` con `AggregateOffer` (da... a...).
+
+**Calcolatore.** Campi (numero, cursore, scelta) e una formula. Esempi pronti: rata, metri, risparmio, dosi, libero
+(`wv_calcolatore_esempi()`, `:497`). `vendere-formula.php`: pezzi (`vv_formula_pezzi()`, `:29`), discesa ricorsiva (`:70-143`),
+valutazione (`:151`). Operatori `+ - * / ^ %` (postfisso: diviso 100), confronti, `se(cond; sì; no)`, `min`, `max`, `arrotonda`,
+`arrotonda_su`, `arrotonda_giu`, `abs`, `radice`. Limiti: 1000 caratteri, 300 pezzi, 30 livelli, esponente fino a 1000, numeri
+fino a 1e15; divisione per zero, radice di un negativo, nome sconosciuto: nessun risultato ("-"). Lo script ha la stessa grammatica
+(`vvFormula`) e la prova li confronta. Con una formula che non si legge il widget non esce sul sito (nella tela lo dice). Senza
+JavaScript il form va in GET alla pagina e il server calcola.
+
+**Trova il servizio giusto.** Domande con risposte che votano i risultati ("Testo | 1, 3"), una alla volta; il risultato con più voti
+si mostra e prende il fuoco. Con le Statistiche accese il risultato si conta (tabella `vendere_trova`, per giorno, chiave del widget
+e risultato, nessun dato della persona) con chiave e titoli firmati (`data-k`), 30 conteggi l'ora per connessione (`vv_limite()`,
+`:333`, impronta HMAC dell'IP del giorno, mai l'IP).
+
+**Buono regalo.** Importi a scelta più quello libero (minimo e massimo), nomi, messaggio, email; anteprima della carta dal vivo.
+`vv_ricevi_buono()` (`:456`): importo fra quelli della configurazione firmata o libero con al massimo due decimali, riga in
+`vendere_buoni` (stato `richiesto`) e invio nel form di appoggio. Il pagamento avviene fuori dal sito. In Buoni regalo:
+- "Segna pagato e genera" (`vv_buono_genera()`, `:547`): codice `BR-XXXX-XXXX` con un alfabeto senza 0, O, 1, I, scadenza in mesi,
+  UPDATE condizionato sullo stato, email con il link (`vv_buono_email()`, `:561`; link `vv_buono_url()`, `:535`, sigla di 24 cifre);
+- "Usa il buono" (`vv_buono_usa()`, `:572`): scala tutto o una parte con un UPDATE condizionato (`residuo_cent >= ?`): due usi nello
+  stesso istante non vanno sotto zero; il codice si scrive anche minuscolo o con gli spazi (`vv_buono_codice_pulito()`).
+Pagina da stampare: `vv_pagina_buono()`, `noindex`, nomi e messaggio sempre come testo. Dati per Google: `Product` con
+`AggregateOffer` sugli importi.
+
+**Spesso scelti insieme.** Da uno a quattro prodotti della Vetrina senza varianti, con la spunta e il totale; "Aggiungi tutti" manda
+`azione=insieme` e `vv_insieme()` (`vendere-api.php:62`) mette nel carrello solo i prodotti della configurazione firmata, disponibili,
+poi 303 al carrello. Vetrina spenta: nella tela "serve la Vetrina", sul sito niente.
+
+**Scarica in cambio dell'email.** Un file riservato di Download (`vv_file_riservati()`, `:620`) e una lista della newsletter:
+doppia conferma, poi il file (omaggio della newsletter). Già iscritto: esito `gia_iscritto` ("ti abbiamo mandato il link").
+L'esito buono non si chiama `email`, che è il codice d'errore dell'indirizzo storto (in una prima stesura i due si confondevano e chi
+sbagliava l'email leggeva "ti abbiamo mandato il file").
+
+**Pulsante di pagamento.** Due modi (`editor-widget-vendere-c.php`):
+- link PayPal.me: `wv_pp_link()` (`:17`) accetta solo `https://paypal.me/<nome>`, `https://www.paypal.me/<nome>` o
+  `https://www.paypal.com/paypalme/<nome>`, senza parametri, porta o utente, e lo riscrive come `https://paypal.me/<nome>`; con un
+  importo aggiunge `/25.50EUR`. Link in una scheda nuova con `rel="noopener noreferrer"`;
+- modulo classico: POST a `https://www.paypal.com/cgi-bin/webscr` (`WV_PP_AZIONE`, `:14`) con `cmd=_xclick`, `business` (email o ID
+  commerciante di 13 caratteri: `wv_pp_conto()`, `:27`), `item_name`, `amount` fisso o scritto da chi paga con il minimo
+  (`wv_pp_importo()`, `:35`: da 0,01 a 100.000, due decimali), `currency_code` (`WV_PP_VALUTE`), `quantity` facoltativa,
+  `no_shipping`, `return` e `cancel_return` con l'indirizzo intero del sito, cartella compresa (`wv_pp_ritorno()`, `:43`).
+I campi del pagamento (modo, link, conto, cosa, importo, minimo, valuta, quantità, spedizione, ritorno e annullo) sono
+`'solo_admin'`: il redattore non li cambia (`editor_blinda_solo_admin()` in `admin/editor-api.php`) e un pulsante nuovo suo resta senza
+conto. Senza conto o con valori storti: nella tela "Scrivi il tuo conto PayPal", sul sito niente. Il sito non riceve la conferma del
+pagamento: arriva l'email di PayPal. Segno disegnato in casa (`wv_pp_segno()`, `:57`), aspetto giallo o del tema.
+
+### Tabelle
+
+Create da `vv_installa()` (`vendere-motore.php:321`) al primo uso, utf8mb4, impronta in `vendere_schema_impronta`:
+`vendere_buoni` (richieste e buoni, codice unico), `vendere_limiti` (impronte HMAC per i limiti, ripulite dopo un giorno),
+`vendere_trova` (conteggi anonimi). Provate con il `sql_mode` stretto di `db()`.
+
+### Cosa si vede nella tela
+
+Ogni widget ha un esempio vero (imbiancatura, tre piani, tavolo su misura, rata, corsi in palestra, cena, tre prodotti, guida,
+caparra). Gli invii nell'anteprima non partono (`data-wv-anteprima`). Mancano Vetrina, file o conto: un avviso chiaro solo nella tela.
+
+### Prove
+
+`prove/prova-300-vendere.js` (75 controlli con le schermate, 74 senza), `prove/attacchi-300-vendere.js` (gruppo 91, 31 controlli),
+aiuti in `prove/vendere300-cli.php`. Dettaglio in `leggimi-prove.md`.
+
+## 76. Gruppo "locali": i widget per chi ha un locale o un'attività sul territorio (dalla 3.0.0)
+
+Dieci widget nel gruppo **Locali e prenotazioni** della tavolozza dell'editor, un motore comune, un indirizzo che riceve le
+richieste, una pagina del pannello. Riferimenti `file:riga` sul codice del ramo del gruppo (cartella `cms/`).
+
+### File
+
+| File | Cosa fa |
+|---|---|
+| `includes/locali-motore.php` | costanti, tabelle, firme, limiti, date, `.ics` e `.vcf`, calendari, piantine, liste d'attesa, CAP, orari del WhatsApp |
+| `includes/editor-widget-locali.php` | aiuti comuni dei widget e i widget 1-5 (WhatsApp, Orario dei corsi, Calendario degli eventi, Arriviamo da te?, Zona servita) |
+| `includes/editor-widget-locali-b.php` | i widget 6-10 (Calendario disponibilità, Piantina della sala, Lista d'attesa, Posti rimasti, Biglietto da visita); incluso in fondo al primo |
+| `includes/locali-api.php` | l'arrivo delle richieste: date, tavolo, lista d'attesa, prendi il posto, file `.ics` e `.vcf` |
+| `api/locali.php` | due righe: carica `includes/locali-api.php` e chiama `wl_api_avvia()` (vedi `serve-al-nucleo.md`) |
+| `includes/locali-pannello.php` | la pagina del pannello **Locali e prenotazioni**, solo amministratore |
+| `admin/locali.php` | una riga: include `includes/locali-pannello.php` (vedi `serve-al-nucleo.md`) |
+| `sito/assets/locali.css` | gli stili dei dieci widget, classi `wl-*`, variabili `--wl-*` dichiarate in `:where(.ed-w-<tipo>)` così la scheda Stile vince |
+| `sito/assets/locali.js` | le comodità che chiedono JavaScript: fumetto del WhatsApp, filtri e stampa dell'orario, giorno del calendario, scelta delle date |
+| `sito/assets/locali-pannello.js` | l'anteprima della piantina nel pannello, con il trascinamento dei tavoli (mouse e dito) |
+
+Il file del gruppo si carica dalla lista dei gruppi nuovi del nucleo 3.0.0 (`includes/editor-controlli.php:64`). Niente variabili
+in cima ai file: si caricano dentro `editor_carica_widget_esterni()` (trappola della 2.0.0).
+
+### Registrazione
+
+`wl_registra()` (`editor-widget-locali.php:23`) chiama `ewx_registra()` con il gruppo "Locali e prenotazioni" e i fogli
+`locali.css` e `locali.js`; con `$conWidget` aggiunge anche `widget.css` e `widget.js` (Zona servita, per il pulsante della mappa
+`data-ew-mappa` di `widget.js`). Ogni widget esce dentro `.ed-widget.ed-w-<tipo>.ed-<id>`.
+
+Aiuti comuni: `wl_wid()` (:30, l'id del widget nella pagina), `wl_percorso()` (:35), `wl_esito_qui()` (:40, l'esito `?wl=` vale
+solo se `?w=` è questo widget), `wl_esito_html()` (:47), `wl_solo_editor()` (:54, un avviso solo nella tela: sul sito niente),
+`wl_form_apri()` (:64, azione, configurazione firmata, pagina, widget, captcha di `moduli.js`), `wl_form_chiudi()` (:72, campo esca
+`sito_web`, privacy, "Sono una persona"), `wl_campi_persona()` (:88), `wl_ctl_email_a()` (:95, il campo "A chi arriva la richiesta"
+è `solo_admin`).
+
+### I dieci widget
+
+| Id | Riga | Note |
+|---|---|---|
+| `whatsapp_fisso` | `editor-widget-locali.php:154` | numero scritto o dalla sede (`sedi_per_widget`), orari "sempre", della sede o scritti qui (`wl_wa_stato()`, `locali-motore.php:828`); fuori orario frase, nascosto o normale; fumetto dopo N secondi, chiuso per la visita (`sessionStorage`), mai con "riduci il movimento" |
+| `orario_corsi` | `editor-widget-locali.php:251` | griglia per giorni al computer, elenco al telefono; filtri per corso, insegnante, livello (GET `oc_corso`, `oc_insegnante`, `oc_livello` con `w`: vanno anche senza JavaScript); pulsante "Stampa l'orario" (solo con JavaScript, stampa la sola tabella) |
+| `calendario_eventi` | `editor-widget-locali.php:390` | fonte addon Eventi (`evi_eventi`) o eventi scritti qui (`wl_ce_eventi()`, :362); `?mese=` e `?giorno=` con `w`; "Aggiungi al calendario" con `.ics`; dati per Google solo per gli eventi scritti qui (nodi `Event` nel `@graph` della pagina): quelli dell'addon li dà la pagina dell'evento |
+| `arriviamo` | `editor-widget-locali.php:505` | zone con CAP, comuni e prefissi (`401*`), più le zone del sito a richiesta (`dal_sito`); risposta sì, forse, no (`wl_cap_cerca()`, `locali-motore.php:787`); con le Statistiche accese il conteggio per giorno senza dati personali (`wl_cap_conta()`, :801: niente utenti collegati, niente robot né browser senza finestra) |
+| `zona_servita` | `editor-widget-locali.php:561` | cerchio disegnato in SVG con titolo, comuni in elenco; la mappa vera di OpenStreetMap solo al clic e solo con una sede con coordinate |
+| `calendario_disponibilita` | `editor-widget-locali-b.php:45` | giorni dal pannello (calendari per nome) o dall'addon Prenotazioni (giorni con posti liberi di un servizio, `pren_giorni`); tocchi su arrivo e partenza; modulo "Chiedi queste date" (azione `date`) |
+| `piantina_sala` | `editor-widget-locali-b.php:130` | passo 1 GET `sala_data` e `sala_fascia`; passo 2 i tavoli come radio sulla griglia (frecce da tastiera, elenco al telefono), occupati disattivati; modulo azione `tavolo` |
+| `lista_attesa` | `editor-widget-locali-b.php:221` | per un evento dell'addon (solo a posti finiti, se scelto) o una lista libera; con un evento che ha già la sua lista nell'addon rimanda alla pagina dell'evento; il link del posto liberato `?wl_posto=&wl_t=` mostra "Prendi il posto" (POST azione `prendi`); ancora `#wl-attesa` |
+| `posti_rimasti` | `editor-widget-locali-b.php:294` | solo eventi dell'addon con un limite di posti; mai numeri finti; soglia, barra, "Tutto esaurito" con il link |
+| `biglietto_visita` | `editor-widget-locali-b.php:353` | foto o iniziali, contatti scritti o dalla sede, "Salva il contatto" (`.vcf` firmato), QR della pagina (`sicurezza_qr_svg`) in un `details`, nodo `Person` nel `@graph` |
+
+### L'arrivo delle richieste (`includes/locali-api.php`)
+
+`wl_api_avvia()` (:72): GET `azione=ics` e `azione=vcf`, tutto il resto solo POST (405); un'azione che nessun widget manda risponde 404 senza rimandi. Ogni modulo porta `cfg` (JSON in base64
+url) e `firma` (HMAC con il segreto del sito e il nome dell'azione: `wl_firma()` e `wl_verifica()`, `locali-motore.php:160` e :166),
+così una configurazione cambiata o presa da un altro modulo vale "robot". Controlli comuni in `wl_api_controlli()` (:51): stesso
+sito (`wl_stesso_sito()`, `locali-motore.php:196`: Sec-Fetch-Site, Origin, Referer), campo esca, privacy, captcha
+(`moduli_captcha_valido`), limite (`wl_troppi()`, :179: 8 richieste all'ora per tipo di richiesta, per impronta e per IP). Si torna
+sempre alla pagina del widget con un 303 e `?wl=<esito>&w=<id>#<ancora>` (`wl_api_torna()`, :21); la pagina è ripulita da
+`wl_pagina()` (`locali-motore.php:214`): niente indirizzi verso altri siti.
+
+- `wl_api_date()` (:132): date vere, da oggi, al massimo un anno di soggiorno e due anni avanti, notti senza giorni occupati,
+  persone entro il massimo; riga in `wl_richieste` e `wl_registra_invio()`.
+- `wl_api_tavolo()` (:175): giorno entro "giorni avanti", turno della lista, tavolo della piantina, persone entro i posti del
+  tavolo; sotto `GET_LOCK` (nome con database, prefisso, piantina, giorno, turno) si controlla che il tavolo sia libero.
+- `wl_api_attesa()` (:220): lista `evento:<id>` o `lista:<nome>`; la stessa email due volte "gia"; 500 persone al massimo per lista;
+  la persona entra nei contatti della newsletter con lo stato `solo_crm` e il consenso `attesa` (`wl_contatto()`,
+  `locali-motore.php:603`), la newsletter solo con la sua spunta e la doppia conferma di sempre (`newsletter_richiesta`); email
+  "Sei in lista d'attesa"; con un evento il giro parte subito.
+- `wl_api_prendi()` (:263): il codice del link (48 esadecimali, nel database solo lo sha256) passa da "offerto" a "preso" con un
+  UPDATE condizionato; con un evento l'iscrizione la fa l'addon Eventi (`evi_iscrivi`, con la sua email); se il posto non c'è più
+  la persona torna in lista al suo posto ("esaurito"). Lista libera: avviso all'attività "Posto preso".
+
+`wl_registra_invio()` (`locali-motore.php:417`): ogni richiesta sta anche in **Invii dei form** sotto il form di sistema
+`richieste-locali` (nato al primo uso, `wl_form_id()`, :403), avviso all'attività con il Reply-To della persona
+(`moduli_intestazioni`), evento `modulo_inviato` per gli addon (il CRM la vede come le altre).
+
+### La lista d'attesa che gira da sola
+
+`wl_attesa_giro()` (`locali-motore.php:709`) senza cron: parte alla visita di una pagina con il widget, dal pannello e dopo ogni
+iscrizione a una lista, al massimo ogni 120 secondi (impostazione `wl_giro`). Offerte scadute diventano "scaduto"; per ogni evento
+con posti liberi e persone in attesa `wl_offri_al_primo()` (:654, transazione con `FOR UPDATE`, una offerta alla volta per lista)
+manda al primo l'email con il link (`wl_email_offerta()`, :690). Per le liste libere il posto lo offre l'attività dal pannello
+("Avvisa il primo").
+
+### Tabelle (nate al primo uso, `wl_installa()`, `locali-motore.php:132`)
+
+| Tabella | Colonne |
+|---|---|
+| `wl_disponibilita` | calendario, giorno (unici insieme), stato, prezzo, nota |
+| `wl_piantine` | nome, dati (JSON: larghezza, altezza, note, tavoli con id, numero, posti, forma, x, y, l, a, zona) |
+| `wl_richieste` | tipo (date, tavolo), chiave (calendario o piantina), dal, al, fascia, tavolo, persone, nome, email, telefono, note, stato, pagina, impronta |
+| `wl_attesa` | lista, titolo, evento_id, nome, email, contatto_id, stato, token (sha256), offerta_scade, ore, pagina, impronta |
+| `wl_cap` | giorno, chiave, esito, n (solo con le Statistiche) |
+| `wl_limiti` | impronta, azione, creato |
+
+Una piantina è pulita da `wl_piantina_pulisci()` (:531): lati 4-40 caselle, al massimo 80 tavoli, posti 1-40, forme quadrato,
+tondo, lungo, tavoli dentro la sala. Un tavolo è occupato con una richiesta "chiesta" o "confermata" (`wl_tavoli_occupati()`, :578);
+una data diventa occupata sul sito solo con la richiesta confermata.
+
+### Il pannello (`includes/locali-pannello.php`)
+
+`require_admin()`; schede Richieste (conferma, rifiuta, rimetti da confermare; non si confermano due persone sullo stesso tavolo e
+turno), Disponibilità (giorni a spunte o dal-al, stato, prezzo, nota), Piantine (tabella dei tavoli e anteprima con trascinamento),
+Liste d'attesa (chi c'è, "Avvisa il primo", togli, rimetti), CAP chiesti (solo con le Statistiche). POST con il gettone CSRF, poi
+Post/Redirect/Get (`wlp_vai()`, :23) e pagine pronte svuotate (`wlp_cache()`, :29). Variabili con il prefisso `$wlp` (trappola
+della 2.3.2).
+
+### Pagine pronte
+
+I widget che dipendono dal giorno o dalle richieste (disponibilità, piantina, lista, posti, il CAP con una domanda) scrivono
+`data-pp-no`: la pagina non va fra le pagine pronte. Il pannello svuota le pagine pronte quando cambia giorni, tavoli o liste.
+
+### Anti doppioni (regola di Danilo)
+
+Contatti nella base della newsletter (`solo_crm`, consenso `attesa`), richieste nel motore dei form (Invii dei form, evento
+`modulo_inviato`), eventi e posti dall'addon Eventi (mai una tabella di eventi in più), conteggi solo con le Statistiche, dati
+dell'attività dalle sedi (numero WhatsApp, orari, contatti del biglietto, centro della zona).
+
+## 77. I widget dei contenuti e dei dati (dalla 3.0.0)
+
+Undici widget nel gruppo "Contenuti e dati" della tavolozza dell'editor. Nessuna tabella dei contenuti nuova, nessuna libreria
+esterna, nessun file del nucleo toccato: il file dei widget si carica dall'elenco dei gruppi della 3.0.0 in
+`includes/editor-controlli.php:64` (`editor-widget-contenuti.php`).
+
+### File
+
+| File | Cosa fa |
+|---|---|
+| `includes/contenuti-motore.php` | il motore: testi, numeri all'italiana, tabelle da testo e da CSV, audio, PDF, numeri dal vivo, glossario, risposte, domande senza risposta, JSON-LD |
+| `includes/editor-widget-contenuti.php` | registrazione comune e i primi sei widget (Ricetta, Chi ha scritto, Sfoglia il PDF, Lettore audio, Mappa del sito, Grafico dai tuoi dati) |
+| `includes/editor-widget-contenuti-b.php` | gli altri cinque (Tabella che si cerca, Numeri dal vivo, Glossario nei testi, Barra di lettura, Risposte dal sito); incluso in fondo al primo |
+| `sito/assets/contenuti.css` | stile di tutti e undici, classi `wt-*`, solo variabili del tema |
+| `sito/assets/contenuti.js` | il comportamento nel browser; tutto si legge anche senza |
+
+Il motore carica `scaricabili.php` e `autori.php` se ci sono (`editor-widget-contenuti.php:25-26`); ogni funzione presa da
+un altro file si chiama con `function_exists` (addon, `sicurezza_ip`, `moduli_segreto`, `icona_svg`, `is_admin`).
+
+### Registrazione comune
+
+`wt_registra()` (`editor-widget-contenuti.php:31`) chiama `editor_registra_widget()` con il gruppo `WT_GRUPPO`
+(`editor-widget-contenuti.php:28`) e `editor_registra_asset()` con `contenuti.css` e `contenuti.js`. Il disegno è dentro un
+`try`: un errore va nel log e nella tela esce "Questo widget non si è potuto disegnare", sul sito niente. `wt_stile_comune()`
+(`:47`) dà a ogni widget titolo, testo, colore d'accento e riquadro; `wt_nota_tela()` (`:71`) scrive le note che solo la tela
+mostra.
+
+Nello script (`contenuti.js:405-430`) una tabella di selettori `data-wt-*` chiama la funzione del widget una volta sola per
+elemento (`el._wt`). Nella tela (`TELA`, c'è `#ed-pagina`) un `MutationObserver` prepara i widget ridisegnati dall'editor.
+
+### Limiti (`contenuti-motore.php:17-24`)
+
+`WT_TABELLA_RIGHE` 1000, `WT_TABELLA_COLONNE` 20, `WT_GRAFICO_RIGHE` 60, `WT_GRAFICO_SERIE` 6, `WT_CSV_BYTE` 2 MB,
+`WT_DOMANDE_ORA` 30, `WT_NUMERI_CACHE` 600 secondi, `WT_AUDIO` (mp3, m4a, ogg, oga, opus, wav con il loro tipo). Il campo
+`testolungo` dell'editor si ferma a 5000 caratteri (nucleo): per tabelle più lunghe si usa un CSV del Download.
+
+### I dati da tabella
+
+`wt_tabella_da_testo()` (`contenuti-motore.php:93`) legge testo incollato o CSV: `wt_separatore()` (`:81`) sceglie fra
+tabulazione, punto e virgola e virgola contando la prima riga; `wt_cella()` (`:72`) fa di ogni cella un testo pulito di
+300 caratteri: una formula (`=CMD(...)`, `+`, `@`) resta scritta com'è, il CMS non la calcola e non la rimette in un foglio,
+ed esce sempre con `h()`;
+`wt_numero()` (`:41`) legge "1.350", "1.350,5", "12,5%", "€ 30" all'italiana. `wt_csv_scaricabile()` (`:118`) apre solo un
+CSV del Download (`uploads/scaricabili/`, nome dalla tendina, mai un percorso), sotto i 2 MB.
+
+### Ricetta (`editor-widget-contenuti.php:95`)
+
+Porzioni con + e - (lo script ricalcola le quantità `data-wt-q` con `frazione()`, `contenuti.js:14`), tempi con il totale
+(`wt_durata_testo()`, `wt_durata_iso()` in `contenuti-motore.php:174-181`), gruppi di ingredienti con le caselle, passi,
+allergeni (`wt_allergeni()`, `:204`, l'elenco del Menu del ristorante), "Stampa la ricetta" (foglio `@media print`,
+`contenuti.css:59`). JSON-LD Recipe a `:210` con `@id` `<pagina>#ricetta-<id del widget>`: due ricette nella stessa pagina
+danno due nodi. Autore: il profilo dell'autore dell'articolo (`autori_jsonld()['@id']`) o la persona del sito
+(`seo_jsonld_id('persona')`), mai un nodo Person ripetuto.
+
+### Chi ha scritto (`editor-widget-contenuti.php:248`)
+
+Tre fonti: l'autore dell'articolo, un utente con il profilo pubblico (`wt_autori_opzioni()`, `:231`), scritto a mano.
+`wt_autore_html()` (`:307`). Quando è l'autore dell'articolo il riquadro ha la classe `wt-autore-sostituisce` e il riquadro
+automatico del nucleo sparisce con `body:has(.wt-autore-sostituisce) .autore-box{display:none}` (`contenuti.css:89`): il
+riquadro del nucleo sta fuori dall'articolo, per questo la regola parte da `body`. JSON-LD: niente quando la persona è già
+quella dell'articolo; un profilo scelto esce con `autori_jsonld()` (`:287`); scritto a mano arricchisce la persona del sito
+(`:300`), non un nodo nuovo. Il link della pagina passa da `editor_link_sicuro()` (`:295`).
+
+### Sfoglia il PDF (`editor-widget-contenuti.php:331`)
+
+Il PDF viene dal Download o da `uploads/` (`wt_pdf_sorgente()`, `contenuti-motore.php:352`, sopra
+`wt_pdf_sorgente_grezza()`, `:359`; `wt_file_uploads()`, `:233`, rifiuta `..` e percorsi fuori da `uploads/`).
+`wt_pdf_attivo()` (`:334`) legge i primi 20 MB a pezzi di 256 KB, decodifica i nomi scritti in `#xx` e rifiuta `JavaScript`,
+`JS`, `Launch`, `EmbeddedFile(s)`, `RichMedia`, `XFA`, `SubmitForm`, `ImportData`, `GoToE`: un PDF così non si mostra (sul
+sito niente, nella tela il messaggio a `:350`). `OpenAction` e `AA` sono ammessi da soli: li hanno molti PDF normali (aprire
+alla prima pagina); diventano pericolosi solo insieme a una delle azioni rifiutate. Sul sito un `<iframe>` con `#view=FitH`;
+nella tela la copertina (niente caricamento del file); sotto i 767 px e senza visualizzatore (`navigator.pdfViewerEnabled`
+falso, `contenuti.js:55`) la copertina con "Apri il PDF" (`contenuti.css:96-106`). "Scarica" passa da `/scarica/<nome>/`
+per i file del Download (conta).
+
+### Lettore audio (`editor-widget-contenuti.php:376`)
+
+Fonti: un MP3 del Download (`d:<nome>`) o un file in `uploads/audio/` (`wt_opzioni_audio()`, `contenuti-motore.php:296`;
+`wt_audio_sorgente()`, `:314`). `wt_audio_ok()` (`:258`) e `wt_audio_tipo()` (`:247`) guardano il contenuto (ID3 o frame
+MPEG, `ftyp`, `OggS`, `RIFF WAVE`), l'estensione deve combaciare, `<?php`, `<?=` e `<script>` in testa lo rifiutano.
+`wt_audio_carica()` (`:274`) è pronta per i Media ma non collegata (vedi `serve-al-nucleo.md`). Senza JavaScript esce
+`<audio controls>`; con lo script (`contenuti.js:67`) velocità, 15 secondi, capitoli, tastiera (frecce 5 secondi), etichette
+che cambiano. JSON-LD a `:462`: PodcastEpisode con `partOfSeries` quando c'è il nome del podcast, altrimenti AudioObject;
+durata ISO (`wt_secondi_iso()`, `contenuti-motore.php:197`).
+
+### Mappa del sito (`editor-widget-contenuti.php:478`)
+
+Le voci del menu principale, le altre pagine pubblicate, gli articoli per categoria con "Vedi tutti". `wt_mappa_ammesso()`
+(`:472`) toglie bozze, riservati e i contenuti con `noindex`.
+
+### Grafico dai tuoi dati (`editor-widget-contenuti.php:712`)
+
+`wt_grafico_dati()` (`:556`), `wt_grafico_svg()` (`:584`) disegna in SVG sul server i sei tipi di `WT_GRAFICO_TIPI`
+(`:553`), con l'asse da `wt_passo_asse()` (`:570`), trame per serie (`fill:url(#…)` nello `style`: l'attributo perde contro la
+classe), etichette scritte. `wt_tabella_html()` (`:700`) mette la tabella dei dati per i lettori di schermo (didascalia
+`wt-sr`). Colori `--wt-g1..6` (`contenuti.css:154`); la seconda serie mescola viola e testo per il contrasto sui temi chiari.
+Al telefono il disegno scorre dentro il suo riquadro (`.wt-g-disegno{overflow-x:auto}`), mai la pagina. Il fumetto al
+passaggio o al tocco è in `contenuti.js:117`.
+
+### Tabella che si cerca (`editor-widget-contenuti-b.php:12`)
+
+Tutta la tabella dal server (si legge senza JavaScript). Lo script (`contenuti.js:151`) mostra ricerca, filtro sulla colonna
+`data-wt-filtro`, ordinamento con `aria-sort`, pagine e il conteggio. Sotto i 640 px una scheda per riga con le etichette
+`data-etichetta` (`contenuti.css:212`).
+
+### Numeri dal vivo (`editor-widget-contenuti-b.php:72`)
+
+`wt_numeri_fonti()` (`contenuti-motore.php:382`) elenca le voci; quelle di un addon spento non ci sono
+(`wt_addon_acceso()`, `:398`). `wt_numeri_calcola()` (`:411`) conta in SQL sulle tabelle che esistono (`wt_tabella_c()`,
+`:404`), il risultato resta in memoria 10 minuti; `wt_numeri_arrotonda()` (`:469`) fa "oltre 1.200". Le voci personali
+(iscritti, partecipanti, studenti, visitatori, clienti) sono dietro l'interruttore `privati` con `solo_admin`
+(`editor-widget-contenuti-b.php:83`): il redattore non lo può accendere (lo blinda `editor_blinda_solo_admin()` del nucleo).
+L'animazione (`contenuti.js:225`) parte solo fuori vista e senza "meno movimento"; in stampa i valori finali.
+
+### Glossario nei testi (`editor-widget-contenuti-b.php:124`)
+
+Termini dal glossario del sito (`wt_glossario_sito()`, `contenuti-motore.php:480`, tabella `glossario`, solo pubblicati) e
+dal widget (40 al massimo). Escono in `<script type="application/json" class="wt-gl-dati">` con `JSON_HEX_TAG|AMP|APOS|QUOT`:
+un `</script>` o un tag nella definizione resta testo. Lo script (`contenuti.js:266`) scorre i testi con un TreeWalker che
+salta titoli, link, pulsanti, campi e codice, segna solo la prima volta; il fumetto si scrive con `textContent`, pulsante con
+`aria-describedby`, Esc chiude, un tocco entro 400 ms dall'apertura non lo richiude. Nel piè di pagina vale per tutto il sito.
+
+### Barra di lettura (`editor-widget-contenuti-b.php:161`)
+
+Sul sito esce `hidden` e la mostra lo script (`contenuti.js:335`): senza JavaScript non c'è. Si mette sotto l'intestazione
+fissa (`altoTestata()`, `:324`, legge l'altezza della testata in vista), minuti alla fine dalla lunghezza dell'articolo,
+"Torna all'inizio". Nella tela un esempio fermo.
+
+### Risposte dal sito (`editor-widget-contenuti-b.php:190`)
+
+Modulo GET (`wt_w` = id del widget, `wt_d` = domanda, `wt_sito` = esca): la risposta la scrive il server nella stessa pagina
+(`:213`), quindi funziona senza JavaScript; con lo script (`contenuti.js:377`) la pagina si richiede in sottofondo e si
+cambia solo `#wt-ri-esito-<id>` (`aria-live`). Le pagine con domanda non passano dalle pagine pronte (indirizzo con query).
+`wt_risposte_cerca()` (`contenuti-motore.php:569`) confronta parole (`wt_parole()`, `:505`, senza le parole vuote
+`WT_PAROLE_VUOTE`) e somiglianza (`wt_somiglianza()`, `:517`) con le domande del widget, le FAQ di pagine e articoli
+(`wt_faq_sito()`, `:535`) e i titoli delle pagine. Limite 30 domande all'ora per connessione (`wt_domande_permesso()`,
+`:626`, impronta HMAC dell'IP con il sale del giorno, `wt_impronta()`, `:619`; l'IP non si salva). Le domande senza risposta
+si contano anonime in `<prefisso>wt_domande` (`wt_domande_installa()`, `:597`, utf8mb4; `wt_domanda_pulita()`, `:645`,
+cambia email, indirizzi e numeri di 5 cifre o più in `[email]`, `[indirizzo]`, `[numero]`, testo a 120 caratteri, impronta
+sha1). L'amministratore le vede nella tela sotto il widget. I link delle risposte passano da `editor_link_sicuro()`.
+
+### JSON-LD
+
+`wt_jsonld()` (`contenuti-motore.php:699`) scrive `<script type="application/ld+json" data-pl-grafo>` con
+`JSON_HEX_TAG`: il nucleo lo unisce al `@graph` della pagina. Nella tela niente JSON-LD. `wt_assoluto()` (`:704`) fa
+indirizzi interi con la cartella del sito.
+
+### Accessibilità e stile
+
+Contrasto almeno 4,5 a 1 con il tema di partenza, Aria, Cosmo e Bottega (misurato dalla prova); niente scorrimento di lato a
+390 px; ogni comando ha un'etichetta, i pulsanti si usano da tastiera; `prefers-reduced-motion` toglie transizioni e
+animazioni (`contenuti.css:249`, `:272`).
+
+### Prove
+
+`prove/prova-300-contenuti.js` (133 controlli, con `prove/contenuti300-cli.php`) e `prove/attacchi-300-contenuti.js`
+(gruppo 94 di `tools/sicurezza-prova.js`). Come lanciarle: `leggimi-prove.md`.
+
+## 78. Gruppo coinvolgere: i dieci widget per coinvolgere e navigare (dalla 3.0.0)
+
+Frammento per il manuale tecnico. Riferimenti `file:riga` sulla worktree del gruppo (prima dell'unione).
+
+### File
+
+| File | Righe | Cosa fa |
+|---|---|---|
+| `cms/includes/editor-widget-coinvolgere.php` | 455 | aiuti comuni (`wc_*`) e widget 1-5; carica il motore (`:23`) e la seconda metà (`:455`) |
+| `cms/includes/editor-widget-coinvolgere-b.php` | 378 | widget 6-10 |
+| `cms/includes/coinvolgere-motore.php` | 488 | tabelle, firme, impronte, limiti, disegni, numeri dell'obiettivo |
+| `cms/includes/coinvolgere-api.php` | 93 | l'endpoint pubblico (voti, idee, clic) |
+| `cms/api/coinvolgere.php` | 6 | ingresso dell'endpoint: carica `includes/coinvolgere-api.php` |
+| `cms/admin/coinvolgere.php` | 187 | pagina "Sondaggi e idee" del pannello, solo amministratore |
+| `cms/sito/assets/coinvolgere.css` | 245 | stili, classi `wc-*` |
+| `cms/sito/assets/coinvolgere.js` | 568 | comportamento di tutti i widget, `defer` |
+
+Il file dei widget è nell'elenco dei file precaricati del nucleo (`includes/editor-controlli.php:64`). Ogni widget si registra con
+`wc_registra()` (`editor-widget-coinvolgere.php:31`): gruppo "Coinvolgere", icona dalle 252 di casa, asset `WC_ASSET`
+(`:25`: `widget.css`, `coinvolgere.css`, `coinvolgere.js`), quindi foglio e script solo nelle pagine che hanno uno di questi widget.
+
+### I widget
+
+| Id | Nome | Registrazione | Note |
+|---|---|---|---|
+| `barra_alto` | Barra in alto | `editor-widget-coinvolgere.php:135` | messaggi che girano, pausa (SVG in linea: fra le icone non c'è "pausa"), chiusura per N giorni in `localStorage` con l'impronta dei testi, date da/a con `pp_scade()` (`:180`) |
+| `menu_grande` | Menu grande | `:223` | menu del nucleo (`wc_menu_opzioni()` `:216`), voci con il pannello di un disegno (`wc_disegno()`), passaggio del mouse, frecce, Esc, modo telefono sotto la soglia |
+| `pannello_laterale` | Pannello laterale | `:312` | `role=dialog`, `aria-modal`, nome dal titolo del disegno, apertura da `#pannello-<nome>` (`wc_nome_pannello()` `:306`), trappola del fuoco, Esc, velo; senza JavaScript con `:target` |
+| `modulo_passi` | Modulo a passi | `:362` | un form del nucleo diviso in passi lato browser; l'invio è quello del form (`moduli`), riepilogo e privacy all'ultimo passo, Invio va avanti, ritorno al passo del campo con l'errore |
+| `sondaggio` | Sondaggio rapido | `:399` | configurazione firmata, voto via `api/coinvolgere.php`, risultati subito o a chiusura, `pp_scade(+300)` (`:418`) |
+| `idee_votate` | Idee votate | `editor-widget-coinvolgere-b.php:11` | proposte "Da approvare", voti alle approvate, stato e risposta dal pannello, lista della newsletter facoltativa, `pp_scade(+300)` (`:30`) |
+| `storie` | Storie | `:77` | cerchi e visore a tutto schermo (`role=dialog`), avanzamento a tempo, tieni premuto, tocchi a destra e sinistra, frecce, Esc; senza JavaScript galleria con ancore |
+| `video_capitoli` | Video con capitoli | `:160` | video dei Media o facciata di YouTube/Vimeo (`youtube-nocookie`, nessuna richiesta prima del clic), capitoli, pulsanti a tempo, WebVTT incollato (`wc_vtt()` `:138`, `wc_vtt_testo()` `:148`), VideoObject con Clip |
+| `raccolta_link` | Raccolta link | `:255` | pagina della bio (anche a tutta pagina), icone, social, conteggio anonimo dei clic con `sendBeacon` |
+| `obiettivo` | Obiettivo da raggiungere | `:329` | barra `role=progressbar` con un numero vero (`wc_obiettivo_numero()`), segnaposto nella frase, coriandoli, `pp_scade(+600)` (`:359`) |
+
+Aiuti comuni: `wc_id()` `:37` (id stabile del widget), `wc_percorso()` `:42`, `wc_esito()` `:48` e `wc_esito_html()` `:55` (esito
+del ritorno senza JavaScript, `?wc=<esito>&w=<id>`), `wc_jsonld()` `:65`, `wc_stile()` `:75`, `wc_testa()` `:93`, `wc_livello()`
+`:101`, `wc_form_apri()` `:106` (form verso l'endpoint con configurazione firmata e pagina), `wc_esca()` `:112` (campo esca),
+`wc_secondi()` `:117` (m:ss o h:mm:ss in secondi).
+
+### Tabelle (`coinvolgere-motore.php:33`, `wc_installa()` `:68`)
+
+Nascono al primo uso con `*_installa()`, utf8mb4, versione dello schema `WC_SCHEMA` (`:23`) in un'impostazione.
+
+| Tabella | Contenuto |
+|---|---|
+| `wc_sondaggi` | uno per chiave del widget: domanda, risposte, pagina, chiusura, date (per il pannello; scritto al primo voto) |
+| `wc_sondaggi_voti` | il conteggio per (chiave, scelta): niente righe per persona |
+| `wc_idee` | titolo, testo, email facoltativa, consenso, stato, risposta, voti, pagina |
+| `wc_impronte` | (giorno, impronta di 16 byte) di chi ha già votato oggi quel sondaggio o quell'idea; le righe dei giorni prima si cancellano al cambio del sale |
+| `wc_limiti` | contatori dei limiti (impronta dell'indirizzo, chiave, ora); righe oltre un giorno cancellate una volta su 50 |
+| `wc_raccolte` | una per chiave: nome, voci e pagina della Raccolta link |
+| `wc_clic` | clic per (giorno, chiave, voce): un contatore, niente dati della persona |
+
+Le chiavi dei widget sono 7 esadecimali (`wc_chiave()` `:90`). I voti delle idee si sommano in `wc_idee.voti`. Le idee non hanno chiave esterna verso la pagina: la pagina è un
+testo, il pannello la mostra come link.
+
+### Sicurezza
+
+- **Configurazione firmata** (`wc_firma()` `:95`, `wc_verifica()` `:101`): il widget mette nel form il JSON della sua
+  configurazione in base64 e l'HMAC di `coinvolgere|<tipo>|<b64>` con `moduli_segreto()`. L'endpoint ricontrolla la firma con
+  `hash_equals`, la lunghezza (`WC_CFG_MAX` `:26`) e il tipo; il numero di risposte, la data di chiusura, la lista della newsletter
+  e le voci della raccolta vengono solo da qui, mai dal POST.
+- **Impronta del giorno** (`wc_sale()` `:109`, `wc_impronta()` `:125`): HMAC di IP e browser con un sale che cambia ogni giorno
+  (come le Statistiche). Si salva solo l'impronta: niente IP, niente cookie. La stessa persona può rivotare il giorno dopo. In più
+  `WC_VOTI_IP_GIORNO` (`:27`) voti allo stesso sondaggio o idea per indirizzo e giorno, contro chi cambia browser.
+- **Limiti** (`wc_limite()` `:138`): voti `WC_VOTI_ORA`, idee `WC_IDEE_ORA`, clic `WC_CLIC_ORA` per ora e indirizzo.
+- **Stesso sito** (`wc_stesso_sito()` `:149`): `Sec-Fetch-Site` o `Origin` uguali all'host, altrimenti 403. `wc_robot()` `:163`
+  scarta programmi noti per i clic e i voti.
+- **Idee** (`wc_idea_proponi()` `:246`): campo esca, almeno `WC_IDEA_SECONDI` (`:31`) dal momento firmato del disegno della pagina
+  (`t` nella configurazione), testo pulito con `wc_testo()` `:82` (niente HTML: si stampa sempre con `h()`), email con
+  `filter_var` e senza a capo, consenso obbligatorio con l'email. Un'idea nuova è `attesa` e non si vede finché l'amministratore non
+  la approva; si votano solo le idee pubbliche (`WC_STATI_PUBBLICI` `:25`).
+- **Endpoint** (`coinvolgere-api.php`): solo POST (GET 405), azione sconosciuta 404 (`:44`), clic sempre 204 (`:49`), errori nel
+  log senza dettagli a chi chiama (`:91`). Il ritorno senza JavaScript è un 303 solo verso un percorso dello stesso sito.
+- **Pannello** (`admin/coinvolgere.php`): `require_admin`, CSRF su ogni azione, CSV con le celle che cominciano con `= + - @`,
+  tabulazione o a capo precedute da un apice.
+- **Link e video**: `editor_link_sicuro()` del nucleo su tutti gli indirizzi; video esterni solo YouTube e Vimeo con l'id estratto
+  (mai un iframe con un indirizzo arbitrario); WebVTT pulito riga per riga, testo stampato con `h()`.
+
+### Disegni dell'editor (Menu grande, Pannello laterale)
+
+Il contenuto dei pannelli è un **popup costruito con l'editor** (2.39.0): `wc_disegni_opzioni()` `:364` elenca i popup con
+`modello_id`, `wc_disegno()` `:380` rende il modello con i suoi fogli (le viste li aggiungono con `vista_asset_modelli()`). Il popup
+si tiene spento perché non esca da solo; la tendina dice se è acceso. Nessuna tabella nuova e nessun tipo di modello nuovo.
+
+### Obiettivo (`WC_OBIETTIVO_FONTI` `:414`, `wc_obiettivo_numero()` `:456`)
+
+Fonti: `mano`, `lista` (iscritti attivi a una lista, `wc_liste_opzioni()` `:423`), `contatti` (contatti attivi della newsletter),
+`evento` (posti presi, solo con l'addon Eventi acceso, `wc_eventi_opzioni()` `:433`), `form` (invii di un form,
+`wc_form_opzioni()` `:443`). Una fonte che non c'è (addon spento, lista tolta) dà 0 senza errori.
+
+### Pagine pronte (2.63.0)
+
+I widget con numeri che cambiano chiamano `pp_scade()`: la pagina in memoria vale al più 5 minuti (sondaggio, idee) o 10
+(obiettivo); la Barra con le date scade all'inizio e alla fine. Dopo un voto i numeri nuovi si vedono subito a chi ha votato (li dà
+la risposta JSON); gli altri possono vedere i numeri vecchi fino alla scadenza. Le azioni del pannello svuotano le pagine pronte.
+
+### Stili
+
+Classi `wc-*`. I pulsanti usano `var(--primario-scuro)` con il testo bianco: con `--viola` di Cosmo il contrasto sarebbe 3,96.
+Regola `[hidden]{display:none}` su ogni elemento che si nasconde. Blocco `prefers-reduced-motion`: niente rotazione della barra,
+niente avanzamento a tempo delle storie, niente coriandoli.
+
+### Prove
+
+`prove/prova-300-coinvolgere.js` (con `prove/coinvolgere300-cli.php`) e `prove/attacchi-300-coinvolgere.js` (gruppo 92 di
+`tools/sicurezza-prova.js`). Dettaglio in `leggimi-prove.md`.
+
+## 79. I widget degli effetti (dalla 3.0.0)
+
+Sei widget nel gruppo "Effetti" della tavolozza dell'editor: Immagine con punti, Testo che si rivela, Livelli in profondità, Foto a
+360 gradi, Lente sul prodotto, Mappa cliccabile. Nessuna tabella, nessun endpoint, nessuna libreria: tutto il contenuto esce
+nell'HTML del server, lo script aggiunge solo il movimento e le carte.
+
+### File
+
+| File | Cosa c'è |
+|---|---|
+| `cms/includes/editor-widget-effetti.php` | aiuti comuni e cinque widget; caricato da `editor_carica_widget_esterni()` (`editor-controlli.php:64`) |
+| `cms/includes/editor-widget-effetti-b.php` | la Mappa cliccabile (incluso in fondo al primo, riga 387) |
+| `cms/sito/assets/effetti.css` | stile, classi `wf-*`, blocco per "meno movimento" |
+| `cms/sito/assets/effetti.js` | comportamento dei sei widget, la carta, la finestra a tutto schermo, il WebGL |
+| `cms/sito/assets/effetti-*.jpg`, `effetti-*.svg` | le immagini d'esempio (scrivania, panorama, tre livelli, piantina) |
+
+Foglio e script si caricano solo sulle pagine che hanno un widget degli effetti: ogni widget registra l'asset `WF_ASSET`
+(`editor-widget-effetti.php:19` e `:87`), e `wf_lente_segno` (`:385`) con il segno `data-wf-lente` li carica anche su pagine
+dove un altro widget mette quell'attributo. Lo script ha `defer` (meccanismo di sempre di `editor_asset_pagina()`).
+
+### Aiuti comuni (`editor-widget-effetti.php`)
+
+- `wf_asset()` (:26): indirizzo di un file di `sito/assets/`, con `sito_versione_asset()` se c'è (riserva `function_exists`).
+- `wf_immagine()` (:31): un'immagine solo se è un percorso del sito o un indirizzo dei Media; scarta `..` anche codificato
+  (`%2e%2e`), spazi, virgolette, parentesi, `<`, `>`, barre rovesce e apici inversi, oltre 500 caratteri. Mai un altro sito.
+- `wf_testo()`, `wf_lungo()` (:43, :48): testi tagliati a misura (200 e 1500 caratteri di partenza).
+- `wf_perc()` (:53): una coordinata fra 0 e 100 con un decimale; testo, NaN e infiniti tornano al valore di partenza.
+- `wf_num()` (:60): numero per il CSS senza esponenti.
+- `wf_id()` (:65): l'id del widget sicuro per gli attributi.
+- `wf_file_media()` (:70): il file su disco di un'immagine dei Media (per il peso della foto a 360 gradi), solo dentro
+  `cms_uploads_dir()`, niente `..` dopo la decodifica.
+- `wf_link()` (:83): i link scritti a mano passano da `editor_link_sicuro()`.
+- `wf_registra()` (:87): gruppo `Effetti`, icona da `icona_svg()`, asset.
+- `wf_stile_carta()` (:93): i controlli di Stile della carta che si apre (sfondo, testo, tipografie, bordo, ombra).
+- `wf_voce_html()` (:105): il contenuto di un punto o di un'area (foto piccola, titolo, testo, link), uguale nell'elenco e nella carta.
+
+### I widget
+
+#### Immagine con punti (`immagine_punti`, :129)
+
+Campi: immagine (vuota: `effetti-scrivania.jpg`), alt, punti (ripetibile, al massimo `WF_MAX_PUNTI` = 30: X, Y, titolo, testo, foto
+piccola con alt, link, testo del link), apertura (clic o passaggio), segno (numero o icona fra sei), pulsazione, elenco al telefono;
+Stile: colore dei punti (anche al passaggio), colore del segno, misura, carta, bordo della foto.
+
+HTML: `.wf.wf-punti[data-wf=punti][data-apri]` > `.wf-pt-scena` (foto e `a.wf-pt-segno` con `--x` e `--y` in percentuale) e
+`ol.wf-pt-elenco.wf-elenco` con una voce per punto. Ogni segno è un link verso la sua voce: senza JavaScript porta all'elenco
+(che è sempre visibile); con lo script diventa un pulsante (`role=button`, `aria-expanded`, `aria-controls`, Spazio come Invio) che
+apre la carta (`role=dialog`, titolo come `aria-labelledby`, pulsante Chiudi, Esc che rimette il fuoco, clic fuori). Al telefono
+(sotto 640 px) con "elenco al telefono" il segno porta alla voce come senza script.
+
+#### Testo che si rivela (`testo_rivela`, :207)
+
+`wf_rivela_parole()` (:192) mette ogni parola in uno `span.wf-rv-p` (le parti fra asterischi con `wf-rv-em`), paragrafi divisi
+da una riga vuota. Il testo è tutto nell'HTML. Lo script accende le parole (o le righe, raggruppate per `offsetTop`) in base a quanto
+la sezione è salita nella finestra, con tre ritmi. Senza `.wf-vivo` (niente script, "meno movimento", tela dell'editor) tutte le
+parole hanno il colore acceso.
+
+#### Livelli in profondità (`livelli_profondita`, :240)
+
+Da 2 a 5 immagini (`img.wf-lv-s[data-v]`, velocità da -100 a 100), velo (`--wf-velo-a` calcolato dal server da "Forza del velo",
+0-90), testo sopra (occhiello, titolo con la parte in gradiente, testo, pulsante con `editor_link_sicuro()`), altezza responsive.
+Movimento allo scorrimento, al mouse o tutti e due (`data-moto`), intensità 0-100 (`data-forza`). Solo `transform`: la pagina non
+si sposta. Un livello senza immagine usa quella d'esempio.
+
+#### Foto a 360 gradi (`foto_360`, :300)
+
+Senza script: `.wf-360-piatta`, la foto in una regione che scorre di lato (focusabile, con nome). Con lo script, quando il widget
+si avvicina alla finestra (`IntersectionObserver`, 300 px), un WebGL scritto a mano (due shader in `effetti.js`, proiezione
+equirettangolare: direzione dello sguardo da yaw, pitch e campo visivo, poi longitudine e latitudine nella texture) disegna la vista
+in una `canvas` (`role=img`, descrizione); la foto piatta resta sotto, nascosta. Oltre `MAX_TEXTURE_SIZE` la foto si riduce su una
+canvas 2D prima di diventare texture. Comandi: trascinare (mouse e dito), pizzico, rotella solo con il fuoco sulla foto o con Ctrl
+(niente trappola dello scorrimento), frecce, + e -, pulsanti, tutto schermo con Esc. "Gira da sola" (classe `wf-gira`) solo
+senza "meno movimento" e fino al primo tocco. Nella tela il server avvisa se la foto pesa più di `WF_360_PESO_MAX` (8 MB), è larga
+più di `WF_360_LATO_MAX` (8192 px) o non è 2:1 (:319-321). Senza WebGL resta la foto piatta.
+
+#### Lente sul prodotto (`lente_prodotto`, :343)
+
+`figure.wf-lente[data-wf-lente][data-modo][data-zoom]`: la foto è un link all'originale (la misura più grande: `foto_misure_nel_html`
+mette `srcset` ma lascia l'originale in `src`, che lo script usa per la lente). Modi: lente rotonda, riquadro accanto, niente;
+ingrandimento 1,5-5; misura della lente 100-320 px; fino a 8 miniature che cambiano la foto (lo script toglie `srcset`). Lente e
+riquadro solo col mouse (`pointerType`). Al clic (o Invio) la foto a tutto schermo: finestra con nome, fuoco sul Chiudi che resta
+dentro, doppio clic, rotella, + e -, pizzico e trascinamento fino a 5 volte, Esc che rimette il fuoco.
+`lenteGenerica()` in `effetti.js` fa lo stesso per qualunque contenitore con `data-wf-lente` (vedi `serve-al-nucleo.md`).
+
+#### Mappa cliccabile (`mappa_cliccabile`, `editor-widget-effetti-b.php:34`)
+
+Un'immagine o un SVG dei Media, sempre come `<img>` (uno script dentro un SVG non parte; i Media puliscono comunque gli SVG al
+caricamento con `sicurezza_svg_pulito()`). Sopra, un `svg.wf-mp-aree` nostro (`viewBox 0 0 100 100`, `preserveAspectRatio=none`)
+con un `a.wf-mp-area` per area (link verso la sua voce nell'elenco, `aria-label` col nome) e dentro il `polygon`. `wf_vertici()`
+(:12) legge "x,y x,y ..." (virgola o punto e virgola, anche decimali con la virgola): da 3 a `WF_MAX_VERTICI` = 40 coppie, ogni numero
+fra 0 e 100, stringa al massimo 600 caratteri; un'area storta non esce e nella tela un avviso la nomina. Colore per area
+(`--wf-area` da `editor_colore_css()`), contorni sempre visibili o solo al passaggio e col fuoco, nomi sulla mappa, elenco al
+telefono. Al massimo `WF_MAX_AREE` = 30 aree.
+
+### La tela dell'editor
+
+Nella tela il widget ha la classe `wf-tela`: niente movimento (rivela, livelli, rotazione), una nota sopra (`.wf-nota-tela`) quando
+mostra l'esempio, e:
+- i punti si trascinano (`trascinabile()` in `effetti.js`, pointer capture, coordinate mostrate mentre si sposta);
+- la mappa ha una barra (`.wf-mp-strumenti`): l'area da disegnare (i nomi arrivano in `data-nomi`, solo nella tela), "Ridisegna
+  l'area" e poi un clic per angolo, "Fine", maniglie degli angoli da trascinare. Lo stato del disegno resta fra un ridisegno e
+  l'altro (`strumentiMappa`, chiave l'id del widget).
+A ogni cambiamento la tela manda `{ed:'tela', tipo:'campo', id, nome, indice, valori}` al pannello (`mandaCampo()`); lo riceve
+`editor.js` solo con la modifica descritta in `serve-al-nucleo.md`. Senza, X, Y e angoli si scrivono nei campi. Lo script si
+riaggancia a ogni disegno della tela con l'evento `ed:disegnato`.
+
+### Accessibilità, movimento, telefono
+
+- Tutto da tastiera: punti e aree con Tab, Invio e Spazio; la foto a 360 gradi con le frecce; la lente con Invio; Esc ovunque.
+- `prefers-reduced-motion: reduce`: niente pulsazione, testo acceso subito, livelli fermi, niente rotazione, transizioni spente
+  (blocco in fondo a `effetti.css`); lo script lo rilegge se cambia.
+- Un elemento con `hidden` resta nascosto anche con un `display` suo (`.wf [hidden]{display:none!important}`, trappola già pagata).
+- A 390 px nessuno scorrimento di lato (provato); la carta al telefono sta sotto la foto a tutta larghezza.
+
+### Dati per Google
+
+Nessuno: sono effetti di presentazione, il contenuto è testo e immagini normali (il loro testo alternativo arriva ai motori).
+
+### Prove
+
+`prove/prova-300-effetti.js` (con `prove/effetti300-cli.php`) e il gruppo 95 degli attacchi `prove/attacchi-300-effetti.js`:
+vedi `leggimi-prove.md`.
+
+### Agganci messi dal coordinatore nell'unione della 3.0.0
+
+- `admin/assets/editor/editor.js:140` e `:157`: `case 'campo'` nel gestore dei messaggi della tela e la funzione `campoDallaTela()`. La tela
+  (`sito/assets/effetti.js`, `mandaCampo`) manda `{ed:'tela', tipo:'campo', id, nome, indice, valori}`; l'editor cambia solo campi che
+  esistono nella voce di un controllo `ripetitore` del widget, parte dal predefinito se l'elenco non è ancora salvato, poi
+  `cambiato()` e `mostraControlli()`. Il valore passa dalla validazione del server al salvataggio come ogni altro. Generico: vale per
+  ogni widget con un campo ripetibile.
+- `includes/avvisi-facili.php:69` e `:88`: `af_contatti_scritti()` cerca nelle pagine e negli articoli pubblicati anche `whatsapp_fisso`;
+  `af_albero_ha_contatti()` conta il Pulsante WhatsApp fisso con un numero o con una sede.
+- `admin/includes/admin-header.php`: le voci Buoni regalo e Locali e prenotazioni in Newsletter e form, Sondaggi e idee dopo Popup,
+  Sezioni globali, Prove A/B, Scrivi con l'AI e Disegni delle schede nel gruppo Editor (tutte solo amministratore).
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

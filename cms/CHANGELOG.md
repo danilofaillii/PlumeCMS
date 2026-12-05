@@ -2,6 +2,220 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.0.0 (5 dicembre 2026) - Il nuovo mondo plumeCMS + Hubble: licenze e pagamenti, il builder che sa fare di più, 46 widget nuovi
+
+La 3.0.0 apre il nuovo mondo di plumeCMS. Il CMS resta gratis; chi vuole di più sblocca i blocchi con una licenza firmata, comprata
+con la carta dal sito ufficiale (2.68.0-2.71.0: licenze firmate, limiti del piano gratuito, il tuo marchio per le agenzie, licenze di
+prova e omaggio). Hubble, la console dei siti per i tecnici, ha la sua licenza dell'account: siti in più e il marchio dell'agenzia.
+Questa versione aggiunge al builder sette capacità che valgono per ogni sezione e ogni widget, e 46 widget nuovi in cinque gruppi.
+Una pagina che non usa niente di nuovo esce identica a prima.
+
+### Il builder: sette capacità per ogni sezione e ogni widget
+
+- **L'editor sa fare di più, per ogni widget e ogni sezione** (gruppo nucleo). Una pagina che non usa niente di questo esce identica
+  al byte: provato aggiornando un sito 2.72.0 col kit Attività (HTML di tutte le pagine della sitemap uguale, 20 foto uguali tranne la
+  ricerca al telefono a 1 livello).
+  - **Quando si vede** (Avanzate di sezioni, colonne e widget): giorni della settimana, dalle ore alle ore (anche a cavallo della
+    mezzanotte), dal giorno al giorno, membri entrati o no nell'Area riservata, chi arriva da una campagna (`utm_campaign`,
+    `utm_source`), chi arriva da un sito. Sul sito un elemento che non si vede non è nell'HTML; nella tela si vede sempre, con
+    un'etichetta viola. Le pagine con giorni e ore scadono nelle pagine pronte al prossimo cambio; quelle con campagna e provenienza
+    non ci vanno.
+  - **Testi diversi per chi arriva** in Titolo, Testo, Pulsanti e Invito all'azione: fino a dieci voci per campagna, sorgente,
+    provenienza, prima visita o ritorno. Prima visita e ritorno solo con il consenso ai cookie, scambiati nel browser
+    (`sito/assets/nucleo-visita.js`), così la pagina resta uguale per tutti.
+  - **Inserisci un dato del sito**: il pulsante "{ }" accanto ai campi di testo e ai link mette `{{dato:telefono}}`, l'email,
+    l'indirizzo, gli orari di oggi, il nome del sito, i dati di una sede o il prezzo di un prodotto della Vetrina. Si aggiorna da solo
+    quando cambi il dato; un telefono o un'email in un link diventano un link per chiamare o scrivere.
+  - **Sezioni globali**: Salva come sezione globale (Avanzate di una sezione), inserimento dal pannello Sezioni dell'editor, Modifica,
+    Stacca, ed Editor > Sezioni globali con dove è usata, Rinomina, Stacca da tutte le pagine, Elimina. Un modello di tipo `globale`.
+  - **Disegni delle schede** (Editor > Disegni delle schede, modello di tipo `scheda`): la scheda di articoli, prodotti ed eventi
+    disegnata con l'editor e usata in Ultimi articoli, Griglia di articoli, Prodotti della Vetrina e Iscrizione agli eventi; campo vuoto =
+    come prima. Aggancio per gli addon `nucleo_schede_registra()`.
+  - **Prova A/B di una sezione** (solo amministratore): Crea la variante B, metà dei visitatori vede ognuna, si contano visite, moduli e,
+    con le Statistiche, chiamate, email e WhatsApp; Editor > Prove A/B con il verdetto prudente (100 visite per variante e 20 contatti
+    prima di dire qualcosa, poi prova z) e Tieni la A o la B. Niente cookie: impronta del giorno con un sale che cambia ogni giorno,
+    nessun IP salvato, impronte cancellate il giorno dopo. Tabelle `wn_ab_prove`, `wn_ab_conti`, `wn_ab_totali`.
+  - **Scrivi con l'AI** (Editor > Scrivi con l'AI, spento di partenza): accanto ai campi di testo scrive un testo nuovo o riscrive la
+    parte scelta, nel tono del profilo di stile se c'è. Due formati di servizio, chiave cifrata e mai mostrata, solo https, limite di
+    richieste all'ora per persona (tabella `wn_ai_uso`); la proposta si usa o si scarta, niente si salva da solo. **Provato solo con un
+    servizio finto**, non con un servizio vero.
+  - Agganci piccoli fuori dall'editor: `includes/moduli.php` (un modulo mandato conta per le prove A/B) e
+    `addon/statistiche/includes/clic.php` (un clic sui contatti conta per le prove A/B), tutti e due dentro `try` e senza query se non
+    ci sono prove aperte.
+  - Prove: `prove/prova-300-nucleo.js` 100/100 in radice e in cartella, `prove/attacchi-300-nucleo.js` 54/54 (gruppo 90 degli attacchi),
+    installazione 38/38 in radice e in cartella, aggiornamento da 2.72.0 13/13.
+
+### Vendere: nove widget
+
+- **Gruppo Vendere nell'editor, nove widget**, ognuno con un esempio pronto nella tela, Stile e Avanzate come gli altri, a posto al
+  telefono e da tastiera, colori del tema:
+  - **Preventivo veloce**: domande una alla volta (scelta, più scelte, numero, sì/no) con prezzi fissi, da... a... o che
+    moltiplicano; prezzo indicativo mentre si risponde; la richiesta arriva in Invii dei form con le risposte e il prezzo rifatto dal
+    sito.
+  - **Prezzi mensili e annuali**: le carte dei prezzi con l'interruttore Mensile/Annuale e il risparmio calcolato; dati per Google con
+    le offerte al mese e all'anno.
+  - **Configuratore**: opzioni con sovrapprezzo, foto e disponibilità, prezzo che cambia, richiesta della configurazione; con la Vetrina
+    le varianti vere del prodotto e "Aggiungi al carrello".
+  - **Calcolatore**: rata, metri, risparmio, dosi o una formula libera (se, min, max, arrotonda, percentuali), calcolata con un
+    valutatore del sito, mai con codice eseguito; uguale nel browser e senza JavaScript.
+  - **Trova il servizio giusto**: tre o quattro domande che portano al servizio adatto; con le Statistiche, il conteggio dei risultati
+    senza dati delle persone.
+  - **Buono regalo**: importi a scelta o libero, messaggio e anteprima della carta; in **Newsletter e form > Buoni regalo** (pagina
+    nuova, solo amministratore) "Segna pagato e genera" crea il codice e manda l'email con il buono da stampare; "Usa un buono" lo scala
+    tutto o in parte. Il pagamento avviene fuori dal sito.
+  - **Spesso scelti insieme**: due, tre o quattro prodotti della Vetrina con il totale e "Aggiungi tutti al carrello".
+  - **Scarica in cambio dell'email**: un Download riservato dopo la doppia conferma, con l'iscrizione alla lista scelta.
+  - **Pulsante di pagamento**: "Paga con PayPal" con il link PayPal.me o il pagamento classico con il conto (importo fisso o scritto
+    da chi paga, valuta, quantità, pagine di ritorno); nessuno script di terzi; conto, link e importo li cambia solo l'amministratore. Il
+    sito non riceve la conferma del pagamento: arriva da PayPal.
+- Le configurazioni dei widget viaggiano firmate e il sito rifà sempre i conti: prezzi cambiati nella pagina, configurazioni manomesse
+  o scadute, risposte inventate, invii da un altro sito non passano. Indirizzo nuovo `api/vendere.php`.
+- Tabelle nuove, nate al primo uso: `vendere_buoni`, `vendere_limiti`, `vendere_trova`. Tre form di appoggio (spenti) per le
+  richieste: Preventivi veloci, Richieste di configurazione, Buoni regalo.
+- La CSP delle pagine con il pulsante di pagamento classico permette l'invio del form verso PayPal (`form-action`), solo lì.
+- Prove: `prove/prova-300-vendere.js` (74 controlli in radice e in cartella, 75 con le schermate), attacchi gruppo 91
+  (`prove/attacchi-300-vendere.js`, 31 controlli), aiuti `prove/vendere300-cli.php`. Manuale d'uso: capitolo dei widget per vendere con
+  13 schermate. Manuale tecnico: capitolo dei widget per vendere.
+
+### Locali e prenotazioni: dieci widget
+
+- **Dieci widget nuovi** nel gruppo "Locali e prenotazioni" della tavolozza: Pulsante WhatsApp fisso, Orario settimanale dei corsi,
+  Calendario degli eventi, Arriviamo da te?, Zona servita, Calendario disponibilità, Piantina della sala, Lista d'attesa, Posti
+  rimasti, Biglietto da visita digitale.
+- **Pulsante WhatsApp fisso**: nell'angolo, con il messaggio già scritto, un fumetto dopo qualche secondo (mai con "riduci il
+  movimento"), il numero e gli orari dalla sede; fuori orario dice quando rispondete o si nasconde.
+- **Orario dei corsi**: griglia per giorni al computer, elenco al telefono, filtri per corso, insegnante e livello (anche senza
+  JavaScript), "Stampa l'orario" su un foglio A4.
+- **Calendario degli eventi**: il mese con gli eventi dell'addon Eventi o scritti nel widget, il giorno toccato mostra i suoi
+  eventi, "Aggiungi al calendario" con un file .ics; dati per Google per gli eventi scritti nel widget.
+- **Arriviamo da te?**: la persona scrive il CAP o il comune e sa subito se ci arrivate (sì, forse, no), con il costo della zona e
+  il passo dopo; con le Statistiche accese, in Locali e prenotazioni > CAP chiesti i posti che chiedono e non servite.
+- **Zona servita**: il cerchio della zona disegnato, i comuni in elenco, la mappa vera solo se la persona la chiede.
+- **Calendario disponibilità**: i giorni liberi, occupati e su richiesta (dal pannello o dall'addon Prenotazioni), arrivo e
+  partenza con due tocchi e la richiesta "Chiedi queste date".
+- **Piantina della sala**: la sala disegnata nel pannello, la persona sceglie giorno, turno e un tavolo libero; due persone sullo
+  stesso tavolo nello stesso istante: ne passa una sola.
+- **Lista d'attesa**: per un evento pieno o per qualunque cosa; quando si libera un posto il primo riceve da solo un link che vale
+  qualche ora, poi il posto passa al secondo. Chi entra in lista finisce nei contatti senza essere iscritto alla newsletter.
+- **Posti rimasti**: i posti veri dell'evento, mai numeri finti.
+- **Biglietto da visita digitale**: foto, contatti, "Salva il contatto" (.vcf) e il codice QR della pagina.
+- **Pannello Locali e prenotazioni** (solo amministratore): Richieste (conferma o rifiuta), Disponibilità, Piantine, Liste
+  d'attesa, CAP chiesti. Le richieste arrivano anche per email e stanno in Invii dei form.
+- Prove: `prove/prova-300-locali.js` (99 controlli, radice e cartella), gruppo 93 degli attacchi (`prove/attacchi-300-locali.js`,
+  81).
+
+### Contenuti e dati: undici widget
+
+Undici widget nuovi nel gruppo **Contenuti e dati** dell'editor:
+
+- **Ricetta**: foto, porzioni con + e - che ricalcolano le dosi (frazioni leggibili: 1/2, 1/4), tempi di preparazione, cottura e
+  riposo con il totale calcolato, difficoltà, costo, ingredienti in gruppi con le caselle da spuntare in cucina, passi numerati
+  con foto, consigli, allergeni con l'elenco del Menu del ristorante, "Stampa la ricetta" pulita su A4. Dati per Google Recipe
+  completi (ingredienti, passi HowToStep, tempi ISO 8601, porzioni, foto, autore dal profilo o dal sito, calorie), un nodo per
+  ricetta anche con due ricette nella stessa pagina.
+- **Chi ha scritto**: il riquadro dell'autore dal profilo pubblico dell'utente (quello dell'articolo o uno scelto) oppure scritto
+  a mano, con foto, ruolo, biografia, profili sul web e "Tutti gli articoli di". Usabile in "Aggiungi sempre alla fine"; con lo
+  stesso autore il riquadro automatico in fondo all'articolo non si ripete; la persona nei dati per Google una volta sola.
+- **Sfoglia il PDF**: un PDF del Download o del sito nel visualizzatore del browser, con copertina, "Apri a tutto schermo" e
+  "Scarica" (conta gli scaricamenti del Download). Al telefono e nei browser senza visualizzatore la copertina con "Apri il PDF".
+  I PDF con codice JavaScript, allegati, moduli XFA o azioni che lanciano programmi non si mostrano.
+- **Lettore audio**: velocità da 0,75x a 2x, indietro e avanti di 15 secondi, capitoli con l'ora, trascrizione che si apre,
+  elenco di puntate, comandi da tastiera con le etichette; dati PodcastEpisode (con il nome del podcast) o AudioObject. L'audio
+  viene dagli MP3 del Download o dalla cartella audio dei media, controllato dal suo contenuto (mai dal nome).
+- **Mappa del sito**: le pagine come nel menu principale, le altre pagine, gli articoli per categoria con "Vedi tutti"; senza
+  bozze, riservati e pagine noindex.
+- **Grafico dai tuoi dati**: si incolla la tabella dal foglio di calcolo (tabulazioni, punto e virgola, virgole, numeri
+  all'italiana) o si sceglie un CSV del Download; barre, barre orizzontali, linee, area, torta e ciambella disegnati dal server
+  (si vedono anche senza JavaScript), trame diverse per chi non distingue i colori, etichette scritte sul grafico, tabella dei
+  dati per i lettori di schermo, valore al passaggio o al tocco.
+- **Tabella che si cerca**: ricerca, ordinamento per colonna, filtro su una colonna, pagine; al telefono una scheda per riga;
+  senza JavaScript tutta la tabella.
+- **Numeri dal vivo**: contatori con i numeri veri del sito (articoli, recensioni e voto medio, eventi fatti, corsi, e con il
+  permesso dell'amministratore iscritti, partecipanti, studenti, visitatori, clienti del CRM), arrotondati ("oltre 1.200"),
+  ricontati ogni 10 minuti; le voci di un addon spento non si vedono; il numero sale solo se chi guarda non ha chiesto meno
+  movimento.
+- **Glossario nei testi**: le parole del glossario del sito e quelle scritte nel widget diventano un segno discreto con la
+  definizione al passaggio o al tocco (pulsante con aria-describedby, Esc chiude), solo la prima volta in una pagina, mai nei
+  titoli, nei link e nei pulsanti. Nel piè di pagina vale per tutto il sito.
+- **Barra di lettura**: una barra sottile in cima che si riempie mentre si legge, i minuti che mancano alla fine, "Torna
+  all'inizio"; sotto l'intestazione fissa, mai sopra.
+- **Risposte dal sito**: la casella "Hai una domanda?" cerca, senza intelligenza artificiale, fra le domande frequenti delle
+  pagine e degli articoli, quelle scritte nel widget e le pagine; la risposta migliore con il link e "Non era questo? Scrivici".
+  Le domande senza risposta si contano anonime (niente email, numeri lunghi, indirizzi; niente IP), 30 domande all'ora per
+  connessione, funziona anche senza JavaScript.
+
+### Coinvolgere: dieci widget
+
+- **Gruppo Coinvolgere nell'editor, dieci widget**, ognuno con un esempio pronto nella tela, Stile e Avanzate come gli altri, a posto
+  al telefono e da tastiera, colori del tema, fermi con "meno movimento":
+  - **Barra in alto**: uno o più messaggi che girano, link e pulsante, pausa, chiusura ricordata per i giorni scelti (torna se cambi i
+    messaggi), date da... a...
+  - **Menu grande**: il menu del sito con voci che aprono un pannello largo costruito con l'editor (un popup spento); mouse, clic,
+    frecce ed Esc; sotto la larghezza scelta diventa il menu del telefono.
+  - **Pannello laterale**: un riquadro che entra da destra o da sinistra con un contenuto costruito con l'editor; si apre dal suo
+    pulsante o da qualsiasi link `#pannello-<nome>`; fuoco dentro, Esc, velo; anche senza JavaScript.
+  - **Modulo a passi**: un form del sito diviso in passi con la barra, Avanti e Indietro, riepilogo e privacy all'ultimo passo; l'invio
+    è quello del form (Invii dei form, avvisi, email di sempre); senza JavaScript il form intero.
+  - **Sondaggio rapido**: da due a sei risposte, risultati subito o a sondaggio chiuso, chiusura a una data; un voto al giorno per
+    dispositivo con un'impronta che cambia ogni giorno, senza cookie.
+  - **Idee votate**: chi visita propone un'idea (email facoltativa, con la privacy; newsletter facoltativa con la doppia conferma) e vota
+    le altre; un'idea esce solo dopo l'approvazione; stati In valutazione, In lavorazione, Fatto, Scartata, con la risposta sul sito.
+  - **Storie**: foto e video verticali a tutto schermo con le barre del tempo, tocchi, frecce, tieni premuto, Esc; i cerchi visti
+    cambiano colore; senza JavaScript una galleria.
+  - **Video con capitoli**: video dei Media o di YouTube e Vimeo (caricati solo al clic, senza cookie di terzi), capitoli cliccabili
+    con il capitolo attuale, pulsanti che compaiono a un minuto, sottotitoli WebVTT incollati e trascrizione, dati per Google con i
+    capitoli (VideoObject con Clip).
+  - **Raccolta link**: la pagina della bio dei social (anche a tutta pagina, con il nome in H1), pulsanti grandi con le icone, social,
+    clic contati per pulsante senza cookie.
+  - **Obiettivo da raggiungere**: una barra con un numero vero (iscritti a una lista, contatti, invii di un form, posti di un evento,
+    o a mano), frase con {mancano} {numero} {obiettivo} {unita} {percento}, festa e coriandoli al traguardo.
+- **Sondaggi e idee** nel pannello (pagina nuova, solo amministratore): idee da approvare, stato e risposta, eliminazione; voti dei
+  sondaggi con CSV e Azzera; clic della Raccolta link per 7, 30, 90 giorni e un anno.
+- Le configurazioni dei widget viaggiano firmate: risposte, chiusura, lista e voci non si cambiano dalla pagina. Voti ripetuti,
+  idee troppo veloci o da programmi, invii da un altro sito, clic inventati non passano; i CSV non eseguono formule. Indirizzo nuovo
+  `api/coinvolgere.php`.
+- Tabelle nuove, nate al primo uso: `wc_sondaggi`, `wc_sondaggi_voti`, `wc_idee`, `wc_impronte`, `wc_limiti`, `wc_raccolte`,
+  `wc_clic`.
+- Prove: `prove/prova-300-coinvolgere.js` (69 controlli in radice e in cartella), attacchi gruppo 92
+  (`prove/attacchi-300-coinvolgere.js`, 16 controlli), aiuti `prove/coinvolgere300-cli.php`. Manuale d'uso: capitolo dei
+  widget per coinvolgere con 14 schermate. Manuale tecnico: capitolo dei widget per coinvolgere.
+
+### Effetti: sei widget
+
+- **Gruppo Effetti nell'editor, sei widget**, ognuno con un esempio pronto nella tela, Stile e Avanzate come gli altri, colori del
+  tema, a posto al telefono e da tastiera; con "meno movimento" tutto fermo, senza JavaScript il contenuto si legge comunque, foglio e
+  script solo nelle pagine che li usano:
+  - **Immagine con punti**: fino a 30 punti numerati (o con un'icona) sopra una foto, ognuno con titolo, testo, foto piccola e link;
+    la carta si apre al clic o al passaggio; al telefono l'elenco sotto la foto. I punti si spostano scrivendo X e Y o trascinandoli
+    nella tela.
+  - **Testo che si rivela**: una frase che si accende parola per parola o riga per riga mentre la pagina scorre; il testo è tutto
+    nella pagina.
+  - **Livelli in profondità**: da 2 a 5 immagini che si muovono a velocità diverse allo scorrimento o al mouse, con titolo, testo e
+    pulsante sopra e il velo regolabile.
+  - **Foto a 360 gradi**: una panoramica da girare col dito, col mouse e con le frecce, da avvicinare e da vedere a tutto schermo,
+    disegnata con un WebGL del sito (nessuna libreria); senza WebGL la foto lunga che scorre di lato; nella tela l'avviso se la foto è
+    troppo pesante, troppo larga o non è 2:1.
+  - **Lente sul prodotto**: lente rotonda o riquadro accanto al passaggio del mouse, miniature, foto a tutto schermo con doppio clic,
+    rotella e pizzico.
+  - **Mappa cliccabile**: un'immagine o un SVG con fino a 30 aree a poligono, ognuna con nome, testo, link e colore; le aree si
+    disegnano con un clic per angolo nella tela o si scrivono a mano; al telefono l'elenco delle aree.
+- Le immagini dei widget vengono solo dai Media o dal sito; coordinate, angoli e numeri sono ristretti dal server.
+- Prove: `prove/prova-300-effetti.js` (68 controlli in radice e in cartella, 70 con la modifica del nucleo per trascinare nella
+  tela, 71 con le schermate), attacchi gruppo 95 (`prove/attacchi-300-effetti.js`, 15 controlli), aiuti `prove/effetti300-cli.php`.
+  Manuale d'uso: capitolo dei widget degli effetti con 9 schermate.
+
+### Altro
+
+- **La tela manda all'editor i campi cambiati trascinando** (`admin/assets/editor/editor.js`, messaggio `campo`): i punti dell'Immagine
+  con punti e gli angoli delle aree della Mappa cliccabile si spostano con il mouse nella tela; vale per ogni campo ripetibile.
+- **Le cose facili che mancano** riconoscono il pulsante WhatsApp fisso come modo per scriverti.
+- **Menu del pannello**: Newsletter e form ha Buoni regalo e Locali e prenotazioni; Sondaggi e idee sta accanto a Popup; Editor ha
+  Sezioni globali, Prove A/B, Scrivi con l'AI e Disegni delle schede.
+- **Niente nomi di siti** nel codice, nei commenti, nelle prove, negli strumenti e nei documenti di sviluppo: le segnalazioni sono
+  raccontate in generale. Lo zip esclude ogni modulo di un sito (ogni sottocartella di `moduli/`), non più un nome fisso.
+- Manuale d'uso: parte terza, capitoli 46-51 con 77 schermate nuove. Manuale tecnico: capitoli 74-79.
+- 159 widget in tutto (erano 113).
+
 ## 2.72.0 (5 dicembre 2026) - Fogli più leggeri, sfondi alla misura giusta, cose facili che mancano, clic sui contatti
 
 - **Fogli leggeri anche per il foglio generale del sito** (`sito.css`, Impostazioni > Velocità, "Carica solo il CSS che la pagina

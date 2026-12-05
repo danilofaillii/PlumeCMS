@@ -118,7 +118,7 @@ IN_BREVE = {
     'home': 'plumeCMS è un CMS italiano gratuito scritto in PHP e MySQL, con blocchi in più a pagamento solo se servono. Ha dentro editor visuale, temi, '
             'newsletter con automazioni, SEO e AEO, undici addon e il collegamento con le AI come Claude e ChatGPT. Si installa su un '
             'normale hosting in cinque minuti, dal browser.',
-    'funzionalita': 'plumeCMS ha già dentro editor visuale con 113 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
+    'funzionalita': 'plumeCMS ha già dentro editor visuale con 159 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
                     'addon da accendere solo se servono, fra cui prenotazioni, negozio e statistiche senza cookie. La tua AI si collega '
                     'al sito, lavora in bozza e propone: approvi tu. Niente plugin da installare né da tenere aggiornati.',
     'temi': 'plumeCMS ha trentuno temi pronti, dalle quattro stagioni ai dieci per chi insegna e ai dieci per le arti marziali. Un tema cambia colori, '
@@ -201,12 +201,12 @@ def home():
                     {'titolo': 'Scrivi e pubblica', 'testo': 'Trascini sezioni, colonne e widget, guardi l\'anteprima, premi Pubblica. Se sbagli, torni indietro: ogni modifica resta nelle versioni.'}]),
                 pulsanti(('Guarda l\'installatore, passo per passo', '/installazione/#passi', 'filo'), centro=True)]],
               **spazi(48, 72))
-    p.sezione([[w('numeri', colonne={'d': 4, 't': 2, 'm': 2}, voci=[{'valore': '5', 'etichetta': 'passi per installarlo'}, {'valore': '112', 'etichetta': 'widget nell\'editor'},
+    p.sezione([[w('numeri', colonne={'d': 4, 't': 2, 'm': 2}, voci=[{'valore': '5', 'etichetta': 'passi per installarlo'}, {'valore': '159', 'etichetta': 'widget nell\'editor'},
                                   {'valore': '31', 'etichetta': 'temi pronti da indossare'}, {'valore': '0', 'etichetta': 'plugin da tenere aggiornati'}])]],
               **tinta(), **spazi(56, 56))
     # Le armi del viaggio: cosa c'è dentro.
     funzioni = [
-        ('pennello', 'Editor visuale', 'Sezioni, colonne e 113 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
+        ('pennello', 'Editor visuale', 'Sezioni, colonne e 159 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
         ('tavolozza', 'Temi', 'Trentuno temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
         ('storia', 'Versioni', 'Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.', '/funzionalita/#editor'),
         ('grafico-su', 'SEO e AEO', 'Sitemap, robots, dati strutturati, llms.txt, IndexNow e Search Console. Per Google e per le intelligenze artificiali.', '/funzionalita/#seo'),
@@ -225,7 +225,8 @@ def home():
                      ricco('<ul><li><strong>Aggiornamenti anche di notte</strong>: vedi chi è indietro, aggiorni con un clic e sai com\'è andato l\'aggiornamento automatico.</li>'
                            '<li><strong>Il bordo rosso</strong>: un sito che ha qualcosa da sistemare si vede subito, con scritto in parole semplici cosa non va e cosa fare.</li>'
                            '<li><strong>Il rapporto del mese</strong> per ogni cliente, con il tuo logo: lo stampi, lo mandi o parte da solo.</li>'
-                           '<li><strong>Il cliente guarda e basta</strong>: gli dai un accesso in sola lettura al suo sito, e non tocca niente.</li></ul>',
+                           '<li><strong>Il cliente guarda e basta</strong>: gli dai un accesso in sola lettura al suo sito, e non tocca niente.</li>'
+                           '<li><strong>Cresci quando vuoi</strong>: più siti e il marchio della tua agenzia si sbloccano con una licenza, attivata dal sito in un minuto.</li></ul>',
                            '<p><strong>Gratis fino a 3 siti.</strong></p>'),
                      pulsanti(('Scopri Hubble', '/console-hubble/', 'viola'), ('Crea un account gratuito', HUBBLE_REGISTRATI, 'filo'))]),
                (55, [immagine('console-elenco.webp', 'Hubble: i siti di un tecnico con i sei semafori, e il bordo rosso sul sito che ha qualcosa da sistemare')])],
@@ -276,11 +277,15 @@ def funzionalita():
     blocchi = [
         ('editor', 'editor.webp', 'L\'editor visuale: vedi quello che fai mentre lo fai',
          ['Costruisci le pagine trascinando sezioni, colonne e widget. Ogni elemento ha le sue tre schede: <strong>Contenuto</strong>, <strong>Stile</strong> e <strong>Avanzate</strong>. Al computer, al tablet e al telefono, con misure diverse per ognuno.',
-          '<ul><li>113 widget: titoli, testi, foto, gallerie, prezzi, domande frequenti, orari di apertura, recensioni, eventi, menu del ristorante, le sedi, 30 infografiche (anche le barre a confronto, per i numeri uno accanto all\'altro) e Scorri di lato, le pagine che scorrono di lato come nei siti dei grandi marchi.</li>'
+          '<ul><li>159 widget: titoli, testi, foto, gallerie, prezzi, domande frequenti, orari di apertura, recensioni, eventi, menu del ristorante, le sedi, 30 infografiche (anche le barre a confronto, per i numeri uno accanto all\'altro) e Scorri di lato, le pagine che scorrono di lato come nei siti dei grandi marchi.</li>'
           '<li>26 aperture fra cui scegliere con una tendina, e 30 sezioni pronte per riempire una pagina in un minuto.</li>'
           '<li>Anche il blog si disegna con l\'editor: gli articoli si dividono in pagine da soli, con un indirizzo per ogni pagina.</li>'
           '<li>Ogni parte si allinea per conto suo: occhiello al centro, testo a sinistra, e un altro allineamento sul telefono.</li>'
           '<li>Le foto le prendi dai Media e i link dal sito, senza scrivere indirizzi. Le foto del telefono si raddrizzano e si alleggeriscono da sole.</li>'
+          '<li>Dentro anche i widget per vendere (preventivo con il prezzo indicativo, configuratore, calcolatore, buoni regalo, un pulsante di pagamento con PayPal in qualsiasi pagina), per i locali (tavoli sulla piantina, date libere, lista d\'attesa, WhatsApp fisso), per i contenuti (ricette, PDF da sfogliare, audio, grafici dai tuoi dati), per coinvolgere (menu grande, storie, sondaggi, video con capitoli) e gli effetti (foto a 360 gradi, immagine con punti, mappa cliccabile).</li>'
+          '<li>Ogni elemento si vede quando decidi tu: in certi giorni e orari, fino a una data, ai soli membri o a chi arriva da una campagna, con un titolo diverso per loro.</li>'
+          '<li>Telefono, orari e indirizzo li inserisci come dati del sito e cambiano dappertutto; sezioni globali da cambiare una volta per tutte le pagine; la scheda di articoli e prodotti disegnata da te.</li>'
+          '<li>Una prova A/B su una sezione ti dice quale versione porta più contatti, e un pulsante ti aiuta a scrivere i testi con l\'AI che scegli.</li>'
           '<li>Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.</li></ul>']),
         ('partenza', 'installa-4.webp', 'In cinque minuti hai un sito vero, non una pagina bianca',
          ['Carichi plumeCMS sul tuo spazio, apri il browser e rispondi a cinque domande. All\'ultima scegli che sito vuoi: personale, attività, blog, portfolio, formazione, una scuola di arti marziali, oppure <strong>su misura</strong>: dici che attività fai, in che città e quali servizi offri, e il sito si compone da solo.',
@@ -315,6 +320,7 @@ def funzionalita():
           '<ul><li>Il form ha la sua pagina da condividere, il codice da mettere in un altro sito e il QR da stampare.</li>'
           '<li>I popup li costruisci con l\'editor visuale, come una pagina, oppure con pochi campi; al centro, in basso a destra o come barra, e decidi tu quando e dove.</li>'
           '<li>Doppia conferma, dichiarazione per la privacy con la casella vuota, consenso registrato con data e ora.</li>'
+          '<li>Moduli a passi con il riepilogo, sondaggi rapidi e idee votate dai visitatori, guide da scaricare in cambio dell\'email, con la doppia conferma.</li>'
           '<li>Chi vuole uscire esce da una lista sola o sceglie cosa ricevere, e ti dice perché.</li></ul>']),
         ('seo', 'seo.webp', 'SEO e AEO: ti trovano Google e le intelligenze artificiali',
          ['Sitemap, robots.txt, dati strutturati, titoli e descrizioni per ogni pagina, redirect e pagine 404 sotto controllo. In più quello che serve alle risposte delle intelligenze artificiali: <code>llms.txt</code>, riassunti in testa, risposte brevi.',
@@ -374,7 +380,7 @@ def funzionalita():
               larghezza='stretta', **spazi(72, 80))
     return dict(slug='funzionalita', titolo='Funzionalità', struttura=p.albero(),
                 seo_titolo='Funzionalità di plumeCMS: editor, newsletter, SEO e AI',
-                seo_descrizione='Editor visuale con 113 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.',
+                seo_descrizione='Editor visuale con 159 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.',
                 **seo_pagina('funzionalita'))
 
 
@@ -661,7 +667,7 @@ def confronto():
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["plumecms-wordpress"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     righe = [{'celle': 'Cosa | plumeCMS | WordPress'},
              {'celle': 'Licenza e prezzo | gratuito, blocchi in più con una licenza | GNU GPL 2 o successiva, gratuito'},
-             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 113 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
+             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 159 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
              {'celle': 'Newsletter e automazioni | Già dentro, con i contatti nel tuo database | Con un plugin o un servizio esterno'},
              {'celle': 'Form e consenso | Già dentro | Con un plugin'},
              {'celle': 'SEO e AEO | Già dentro: sitemap, dati strutturati, llms.txt, avvisi ai motori | Sitemap di base già dentro; il resto con un plugin'},
@@ -982,6 +988,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.0.0', 'Il builder che sa fare di più', ['Quarantasei widget nuovi per vendere, prenotare, raccontare, coinvolgere e stupire; ogni elemento si mostra quando vuoi tu, prove A/B, sezioni globali e l\'AI che ti aiuta a scrivere. 159 widget.']),
     ('2.72.0', 'Più leggero, e chi ti chiama', ['Lo stile che blocca la pagina pesa la metà e anche le foto di sfondo arrivano della misura dello schermo; il pannello ti dice le cose facili che mancano al sito, e le statistiche contano quante persone ti chiamano o ti scrivono, e da quale pagina.']),
     ('2.71.1', 'Il nome accanto al logo', ['Con il tuo marchio il nome del prodotto si legge sempre, anche quando hai caricato il logo: nel pannello, nella pagina di accesso e nell\'anteprima.']),
     ('2.71.0', 'Prova prima di comprare, e Hubble per le agenzie', ['Chiedi qualche giorno di prova di un blocco direttamente dal pannello, prima di comprarlo: alla fine si ferma da solo, senza cancellare niente. Anche le licenze regalate e la licenza della console Hubble.', 'Nella console Hubble la pagina Licenze per avere più siti e il marchio della tua agenzia: i tuoi clienti vedono la console, gli inviti e il rapporto del mese con il tuo nome, il tuo logo e il tuo colore.']),

@@ -10,8 +10,8 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const [B, DIR, UTENTE, PASSWORD, ZIP, V] = process.argv.slice(2);
-// i widget dell'editor scritti nelle pagine: 113 dalla 2.65.0 (widget Risposta), 112 prima
-const NWIDGET = ((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112;
+// i widget dell'editor scritti nelle pagine: 159 dalla 3.0.0, 113 dalla 2.65.0 (widget Risposta), 112 prima
+const NWIDGET = (([a]) => a >= 3)(String(V || '0.0').split('.').map(Number)) ? 159 : (((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112);
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + JSON.stringify(extra).slice(0, 220) : '')); };
 
 // Lo stato del pacchetto si legge dal suo file in aggiornamenti/pacchetti (scritto dal motore alla fine).
@@ -265,6 +265,8 @@ async function contrastoParole(pg) {
     // 2.66.0: vedere i risultati e farsi trovare.
     if ((([a, b]) => a === 2 && b >= 66 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
     // 2.68.0: le licenze per i blocchi in più (con sei novità mostrate la 2.64.0 esce dall'elenco).
+    // 3.0.0: il builder che sa fare di più, senza nomi di terzi (niente PayPal nelle novità).
+    if ((([a]) => a >= 3)(V.split('.').map(Number))) ok('Scarica (3.0.0): fra le novità il builder che sa fare di più, senza nomi di terzi', r && r.voci.some(x => /^3\.0\.0: Il builder che sa fare di più/.test(x) && !/paypal/i.test(x)), r && r.voci);
     // 2.72.0: con la 2.72.0 (e la 2.70.1 nell'elenco) la 2.68.0 esce.
     if ((([a, b]) => a === 2 && b >= 72 && b < 78)(V.split('.').map(Number))) ok('Scarica (2.72.0): fra le novità il sito più leggero e chi ti chiama, senza nomi di terzi', r && r.voci.some(x => /^2\.72\.0: Più leggero, e chi ti chiama/.test(x)), r && r.voci);
     if ((([a, b]) => a === 2 && b >= 68 && b < 72)(V.split('.').map(Number))) ok('Scarica (2.68.0): fra le novità le licenze per i blocchi in più', r && r.voci.some(x => /^2\.68\.0: Licenze per i blocchi in più/.test(x)), r && r.voci);
@@ -359,6 +361,7 @@ async function contrastoParole(pg) {
   ok('Funzionalità (2.27.0): le sedi stanno nella riga della SEO, non in un blocco nuovo', /Le sedi dell'attività, anche una sola/.test(await v.locator('#seo').innerText()) && await v.locator('#sedi').count() === 0);
   ok('Funzionalità (2.28.0): le pagine per zona stanno nella riga della SEO, non in un blocco nuovo, e i widget sono ' + NWIDGET, /Le pagine per zona, "Idraulico a Casalecchio di Reno"/.test(await v.locator('#seo').innerText()) && await v.locator('#zone').count() === 0 && new RegExp(NWIDGET + ' widget').test(await v.locator('body').innerText()) && !/111 widget/.test(await v.locator('body').innerText()));
   ok('Funzionalità (2.29.0): gli strumenti SEO stanno nella riga della SEO, non in un blocco nuovo', /La Tabella SEO: ogni pagina con titolo, descrizione e un semaforo/.test(await v.locator('#seo').innerText()) && await v.locator('#tabella-seo, #strumenti-seo').count() === 0);
+  if ((([a]) => a >= 3)(V.split('.').map(Number))) ok('Funzionalità (3.0.0): i widget nuovi e le capacità del builder sono righe dentro L\'editor visuale, non un blocco nuovo, senza prezzi', /widget per vendere/.test(await v.locator('#editor').innerText()) && /Una prova A\/B su una sezione/.test(await v.locator('#editor').innerText()) && !/€|euro/i.test(await v.locator('#editor').innerText()) && await v.locator('#widget-nuovi, #builder').count() === 0);
   if ((([a, b]) => a > 2 || (a === 2 && b >= 72))(V.split('.').map(Number))) ok('Funzionalità (2.72.0): sfondi, cose facili e clic sui contatti sono una riga della SEO, non un blocco nuovo', /Anche le foto di sfondo arrivano nella misura dello schermo/.test(await v.locator('#seo').innerText()) && /contano chi ti chiama, ti scrive o apre WhatsApp/.test(await v.locator('#seo').innerText()) && await v.locator('#velocita, #contatti-sito').count() === 0);
   ok('Funzionalità (2.25.1): il ripristino sicuro della copia sta nella riga della copia, nel blocco della sicurezza', /anche con un database diverso\. Se il ripristino non può riuscire, niente si cancella/.test(await v.locator('#sicurezza').innerText()));
   ok('Funzionalità: il blocco degli addon nomina gli undici addon', /Prenotazioni e appuntamenti/.test(await v.locator('#addon').innerText()) && /Copia del sito altrove/.test(await v.locator('#addon').innerText()) && /Test e questionari/.test(await v.locator('#addon').innerText()) && /undici funzioni/.test(await v.locator('#addon').innerText()) && /CRM<\/strong>|CRM:/.test(await v.locator('#addon').innerHTML()) && !/Ads Evolution/.test(await v.locator('#addon').innerText()));

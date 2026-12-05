@@ -1465,3 +1465,250 @@ lascia gratis.
    pannello, tre clic veri da un telefono, richieste a mano da robot e altri siti, il limite di 30 l'ora, il riquadro, addon spento).
    Atteso 64 su 64, in radice e in cartella. Alla fine le Statistiche restano spente, le pagine `s272-*` tolte, nessun avviso chiuso.
 3. Gli attacchi sono il gruppo 89 di `tools/sicurezza-prova.js` (`prove/attacchi-clic-272.js`, serve `CMS_DIR`).
+
+## 3.0.0: le prove dei gruppi nuovi
+Ogni prova dei gruppi della 3.0.0 va su un sito suo, appena installato: le prove preparano dati (sedi, pagine, addon accesi o spenti) che cambiano quello che le altre si aspettano. Sullo stesso sito, per esempio, la prova dei locali dopo quella del nucleo non trova più la mappa della zona servita. La batteria intera degli attacchi va su un sito nuovo col kit (prefisso del pannello `''`, server con `router-php-s.php`): i gruppi 2.9.0, 2.14.0 e 2.50.0 non si possono ripetere sullo stesso sito.
+
+### prova-300-nucleo.js (3.0.0, le capacità nuove dell'editor)
+
+Quando si vede, testi diversi per chi arriva, dati del sito, sezioni globali, disegni delle schede, prova A/B, Scrivi con l'AI. Nel
+browser come una persona: editor, pannello e sito a 1280 e 390 px, tastiera, aspetto chiaro e scuro.
+
+```
+node prove/prova-300-nucleo.js <base> <cartella del CMS> [porta del servizio AI finto, 9812]
+# in cartella: node prove/prova-300-nucleo.js http://127.0.0.1:9805/test /percorso/del/sito/test
+```
+
+- Vuole un sito col **kit Attività** (`prove/prova-kit.js`): Ultimi articoli ha bisogno di articoli pubblicati. Su un sito senza kit
+  dà KO, non è un difetto.
+- Accende da sola `prove/ai-finto.php` sulla porta data e lo spegne alla fine; scrive `CMS_AI_PROVA` nel `config.local.php` del sito.
+- Entra come `prova` / `Collaudo-Officina-2026`; crea il redattore `redattore300` (ruolo `editor`).
+- Lascia pagine `p300-*`, modelli "di prova 300" e prove A/B sul sito: si lancia su un sito di prova, mai su quello delle schermate.
+- 100 controlli. Fra questi: la home senza segni del nucleo, la sezione globale in tre pagine cambiata una volta, l'inserimento dal
+  pannello Sezioni, prima visita e ritorno con e senza consenso, 16 visitatori finti per la prova A/B, i robot non contati, la chiave
+  dell'AI mai visibile e cifrata nel database, lo script tolto dalla proposta, il limite di richieste.
+
+## attacchi-300-nucleo.js (gruppo 90 degli attacchi)
+
+Agganciata come gruppo 90 in `tools/sicurezza-prova.js`, oppure da sola:
+
+```
+node prove/attacchi-300-nucleo.js <base> <cartella del CMS> [porta del servizio AI finto, 9813]
+```
+
+54 attacchi: segnaposti e titoli con HTML, valori di condizioni e testi diversi fuori dalle scelte, sezione globale che punta a un
+header, a una scheda, a un id che non c'è, a sé stessa o a una bozza, disegno della scheda che punta a una globale, prova A/B gonfiata
+(robot, clic da un altro sito, tipi inventati, chi non ha visto la pagina, prova chiusa, sezione non valida), chiave dell'AI cercata in
+pagine, dati dell'editor, risposte e registri, indirizzi pericolosi per il servizio dell'AI, accesso anonimo, redattore che prova le
+azioni dell'amministratore. Accende per la durata l'addon Statistiche (per i clic) e lo rimette com'era. Con `SIC_AI_FINTO` si cambia
+la porta del servizio finto quando gira dentro la batteria. Alla fine svuotare `<prefisso>sicurezza_tentativi`.
+
+**Attenzione:** la batteria completa oggi si ferma al gruppo 2.50.0 (casella IMAP) anche sulla 2.72.0, quindi i gruppi dopo, il 90
+compreso, non partono: il gruppo si prova da solo.
+
+## schermate-300-nucleo.js (le schermate del manuale d'uso)
+
+```
+node prove/schermate-300-nucleo.js <base> <cartella del CMS> [cartella di uscita] [porta del servizio AI finto, 9814]
+```
+
+Su un sito col kit Attività **appena installato**: prepara da sola gli esempi di Studio Faro e scrive le 12 schermate
+`cms/docs/immagini/manuale-uso/300-nucleo-*.jpg` (JPEG qualità 55, 1280x800, circa 800 KB in tutto).
+
+## nucleo-cli.php e ai-finto.php
+
+- `php prove/nucleo-cli.php <cartella CMS> <comando>`: prepara i dati delle prove. Comandi: `pagina`, `modello`, `albero`,
+  `modello-albero`, `impostazione`, `sql` (`{p}` = prefisso), `svuota` (pagine pronte), `ab-contatto`, `ab-numeri`, `sede`, `config`,
+  `utente`, `addon`. L'elenco con gli argomenti è in testa al file.
+- `prove/ai-finto.php`: un servizio di AI finto con i due formati (`/v1/chat/completions` con `Authorization: Bearer`, `/v1/messages`
+  con `x-api-key`). Chiave giusta `chiave-di-prova`; scrive l'ultima richiesta in `AI_FINTO_DIR/ultima.json` (senza la chiave); "ERRORE500"
+  nel testo risponde 500, "LENTO" aspetta 35 secondi; la proposta contiene apposta uno `<script>`, che il CMS deve togliere. Le prove lo
+  accendono da sole.
+
+### prova-300-vendere.js (3.0.0, i widget per vendere)
+
+```
+node prove/prova-300-vendere.js <base> <cartella del CMS> <porta smtp> [utente] [password]
+# es. node prove/prova-300-vendere.js http://127.0.0.1:9825 /percorso/sito 9827
+#     node prove/prova-300-vendere.js http://127.0.0.1:9824/test /percorso/sito/test 9826   (in cartella)
+```
+
+Prepara da sé il sito con `prove/vendere300-cli.php` (Vetrina accesa con tre prodotti, uno con le taglie e una esaurita; il file
+riservato "guida-prova" in Download; Statistiche accese; le pagine `/v-preventivo/`, `/v-prezzi/`, `/v-config/`, `/v-calc/`,
+`/v-calc-esempi/`, `/v-trova/`, `/v-buono/`, `/v-insieme/`, `/v-config-vetrina/`, `/v-scarica/`, `/v-paypal/`, `/v-editor/`,
+`/v-tutti/`), accende il server di posta finto (`prove/smtp-finto.py`) sulla porta data e lo mette in Impostazioni, Configurazione
+email (resta lì: va su un sito di prova). Lascia sul sito il redattore `vv_prova_red` e qualche invio e buono di prova.
+
+Controlla: tutte le pagine a 1280 e 390 px (200, widget, niente scorrimento di lato), foglio e script solo dove servono; tema chiaro
+(Aria) e scuro (Cosmo) in anteprima con il contrasto almeno 4,5; preventivo tutto da tastiera con l'invio vero, il totale rifatto dal
+server uguale a quello visto e l'avviso; prezzi annuali da tastiera e i dati per Google; configuratore (invio con il prezzo del server,
+dati per Google) e dalla Vetrina (variante esaurita non sceglibile, carrello); calcolatore (15 calcoli: browser e motore PHP danno lo
+stesso risultato); Trova (un risultato, il fuoco, il conteggio); buono (richiesta, pannello, email con il link nella cartella giusta,
+pagina da stampare con il messaggio in testo e noindex, firma sbagliata 404, uso in due volte, buono finito); Scarica (doppia
+conferma con un indirizzo nuovo a ogni giro, poi il file); Spesso scelti insieme (totale, tastiera, carrello); pulsante di pagamento
+(link e form con i campi e il target giusti senza mandare niente a PayPal, CSP con `form-action`, tastiera, 44 px); editor (widget dalla
+tavolozza, esempio nella tela, titolo cambiato, pagamento senza conto con l'avviso solo nella tela, pubblicato); redattore che non
+cambia conto e link; nessun errore fatale nel log. Risultati della 3.0.0: 74/74 in radice, in cartella e sul sito col kit dallo zip.
+
+Con `SCHERMATE=<cartella>` scrive prima le 13 schermate del manuale d'uso (`300-vendere-*.jpg`, JPEG 55, larghe 1280): si lancia su un
+sito col kit Attività appena installato, con `SCHERMATE=cms/docs/immagini/manuale-uso` (75 controlli).
+
+### attacchi-300-vendere.js (gruppo 91 di tools/sicurezza-prova.js)
+
+Lo lancia `tools/sicurezza-prova.js` con `CMS_DIR`. Prepara le pagine da sé (stessi comandi di `vendere300-cli.php`), lascia le pagine
+`/va-*/` e qualche buono. Gli invii li manda come un visitatore senza JavaScript, con la domanda di controllo risolta. 31 controlli:
+configurazioni manomesse e scadute, risposte inventate, totale finto nel ritorno, prezzo mandato a mano, Origin e Sec-Fetch-Site di un
+altro sito, ritorno verso un altro sito, metodi e azioni strani (405/404), 24 formule cattive, formula con codice nella pagina, buoni
+(importi storti, HTML nei nomi, link inventati, uso contemporaneo, buono finito, senza gettone, redattore, Origin), Spesso scelti
+insieme con prodotti fuori dalla configurazione, Scarica con un altro file o un'email con intestazioni, conteggi del Trova senza firma,
+pulsante di pagamento con link, importi e conti storti, redattore che prova a cambiare conto e link.
+
+### 3.0.0, gruppo "locali"
+
+- `prova-300-locali.js` (99 controlli): i dieci widget nel browser come amministratore e come visitatore. Editor (tavolozza, un
+  clic, tela, Pubblica), la pagina con tutti e dieci al computer e al telefono in tema chiaro e scuro (niente scorrimento di lato,
+  dati per Google senza @id doppi), WhatsApp (link, fumetto, crocetta, "riduci il movimento"), Orario (filtri con e senza
+  JavaScript, stampa), Calendario degli eventi (addon Eventi, giorno, .ics, evento scritto a mano con il nodo Event), Arriviamo da
+  te? (sì, forse, no, Invio da tastiera, HTML come testo, CAP chiesti nel pannello con le Statistiche), Zona servita (mappa solo al
+  clic), Calendario disponibilità (giorni dal pannello, tocchi e tastiera, richiesta vera con l'avviso per email, date occupate,
+  conferma), Piantina (pannello con trascinamento, tavolo da tastiera, tavolo già chiesto da chi aveva la pagina aperta, persone
+  oltre i posti, rifiuto che libera il tavolo), Lista d'attesa con un evento pieno (email, già in lista, posto liberato offerto da
+  solo alla visita, preso con l'iscrizione dell'addon, link usato due volte, offerta scaduta), lista libera con "Avvisa il primo",
+  Posti rimasti, Biglietto (.vcf, QR), addon Eventi e Prenotazioni spenti e accesi, il redattore fuori dal pannello.
+  Prima: `python3 -I prove/smtp-finto.py <porta> <cartella posta> &`.
+  Uso: `node prove/prova-300-locali.js <base> <cartella del CMS> <porta smtp> <cartella posta>` su un sito appena installato
+  (utente prova). Con `SCHERMATE=<cartella>` scrive le schermate `300-locali-*.jpg` del manuale d'uso (su un sito col kit Attività).
+  Aiuti da riga di comando in `locali300-cli.php` (pagine di prova, eventi, piantine, giorni, liste, offerte, servizio delle
+  Prenotazioni, redattore, pulizia). La prova cambia la posta in Impostazioni (server finto) e lascia spenti Eventi, Prenotazioni e
+  Statistiche.
+- `attacchi-300-locali.js`: gruppo 93 di `tools/sicurezza-prova.js` (81 attacchi): CAP con codice, date impossibili, configurazione
+  firmata cambiata, tavoli già presi e cinque richieste nello stesso istante, richieste da altri siti, pagina di ritorno verso fuori,
+  liste riempite dai robot (esca, captcha, limite, 500 persone), vCard con a capo nei campi, .ics di eventi in bozza, link del posto
+  liberato usati due volte o scaduti, il redattore sulle pagine e sulle azioni del pannello, gettone CSRF, HTML nelle note e nei
+  nomi delle piantine.
+
+### prova-300-contenuti.js e il gruppo 94 degli attacchi (3.0.0, i widget dei contenuti e dei dati)
+
+Gli undici widget del gruppo "Contenuti e dati": Ricetta, Chi ha scritto, Sfoglia il PDF, Lettore audio, Mappa del sito,
+Grafico dai tuoi dati, Tabella che si cerca, Numeri dal vivo, Glossario nei testi, Barra di lettura, Risposte dal sito.
+
+1. Un sito appena installato con il kit Attività (`DBPASS=... node prove/prova-kit.js <base> attivita <db> <foto>`, amministratore
+   `prova`), in radice o in cartella (base con la cartella, server con `CMS_CARTELLA=/test`). La prova prepara il sito da sola con
+   `prove/contenuti300-cli.php <cartella CMS> prepara`: un PDF, un MP3 e due CSV nel Download (`uploads/scaricabili/`), un MP3 in
+   `uploads/audio/` (con `ffmpeg`, se c'è, un suono vero di 20 e 12 secondi; senza, un'intestazione MPEG ripetuta), due termini
+   nel glossario, il profilo pubblico dell'utente 1 ("Anna Rossi"), e le pagine `/c300-*/` e l'articolo `/c300-ricetta/`.
+   Va su un sito da buttare.
+2. `node prove/prova-300-contenuti.js <base> <cartella CMS> [cartella foto]` (utente e password con `UTENTE` e `PASSWORD`, di
+   partenza `prova` e `Collaudo-Officina-2026`). Con `SCHERMATE=<cartella>` scrive anche le schermate del manuale d'uso
+   `300-contenuti-*.jpg` (JPEG 55, 1280 px): si fanno su un sito col kit appena installato.
+   Controlla: tutto senza JavaScript (ricetta, lettore del browser, grafico SVG del server, tabella intera, risposta alla domanda
+   dal modulo); a 1280 e 390 px porzioni e dosi, caselle, tabella (pagine, ricerca, filtro, ordinamento, schede al telefono),
+   fumetto del grafico e tabella dei dati, lettore audio (ascolta, 15 secondi, velocità, capitoli, trascrizione, puntate), PDF
+   (riquadro o copertina); indirizzi del PDF e dello scaricamento con la cartella; i dati per Google letti e controllati campo per
+   campo (Recipe, PodcastEpisode con AudioObject, Person senza doppioni, due ricette con due @id); numeri veri (letti anche da
+   riga di comando), addon spento e numeri privati; mappa senza noindex e bozze; grafici di sei tipi e da CSV ("1.350" = 1350),
+   trame; tabella da CSV di 120 righe; nell'articolo glossario (una volta, non nei titoli né nei link, al passaggio e al tocco,
+   Esc), barra di lettura sotto l'intestazione fissa con i minuti e "Torna all'inizio", autore dal profilo senza il riquadro
+   automatico doppio; tastiera; meno movimento; risposte (domanda frequente di un'altra pagina, nessuna risposta contata senza
+   email e telefono, limite di 30 all'ora); contrasto dei testi nel tema di partenza, Aria, Cosmo e Bottega; nell'editor la tela,
+   gli undici widget aggiunti dalla tavolozza come un utente, il PDF scelto dalla tendina, Pubblica e la pagina sul sito.
+   L'audio: `php -S` non risponde alle richieste a pezzi (Range) e il browser non sa spostarsi nel file; la prova dà l'audio al
+   lettore come blob prima di provare i salti (su Apache e Nginx non serve).
+3. Gli attacchi: `tools/sicurezza-prova.js` li chiama da `prove/attacchi-300-contenuti.js` (gruppo 94) con `CMS_DIR`. CSV con
+   formule e HTML, tabelle enormi (5000 righe e 50 colonne, oltre 2 MB, incollate oltre 5000 caratteri), numeri impossibili,
+   audio finti con PHP, percorsi con `..` e indirizzi di altri siti, PDF con JavaScript (anche con i nomi in `#xx`), allegati,
+   XFA e Launch, glossario con HTML e `</script>`, domande con SQL e script, a elenco e lunghissime, esca, link `javascript:` e
+   `data:`, il redattore che prova ad accendere i numeri privati. Lascia nel cestino le pagine `/a300-*/`.
+4. Atteso (3.0.0): prova 133 su 133 in radice e in cartella; gruppo 94 30 su 30 (con un redattore suo, `a300_red`, creato e
+   tolto dal gruppo); sul sito aggiornato dalla 2.72.0 le pagine di prima uguali. La prova rimette il riquadro "Aggiungi sempre
+   alla fine" com'era (le prove del gruppo 22 lo vogliono così).
+
+### prova-300-coinvolgere.js (3.0.0, i widget per coinvolgere e navigare)
+
+```
+node prove/prova-300-coinvolgere.js <base> <cartella del CMS> [utente] [password]
+# es. node prove/prova-300-coinvolgere.js http://127.0.0.1:9840 /percorso/sito
+#     node prove/prova-300-coinvolgere.js http://127.0.0.1:9841/test /percorso/sito/test   (in cartella)
+```
+
+Prepara da sé il sito con `prove/coinvolgere300-cli.php`: foto di prova fatte con GD e un video WebM di 12 secondi in
+`uploads/wc-prova/` (il Chromium delle prove non ha H.264), la lista "Amici della bottega" con cinque iscritti attivi, il form
+"Richiesta prova" (cinque campi), due popup costruiti con l'editor e spenti ("Pannello servizi" e "Pannello contatti"), il menu
+"Menu grande prova" e le pagine `/c-barra/`, `/c-menu/`, `/c-pannello/`, `/c-passi/`, `/c-sondaggio/`, `/c-idee/`, `/c-storie/`,
+`/c-video/`, `/c-link/` (header e footer su Nessuno), `/c-obiettivo/`, `/c-tutti/`. Dopo aver scritto le pagine svuota le pagine pronte
+(`pp_svuota`), altrimenti si leggono pagine vecchie. Lascia sul sito voti, idee (con titoli diversi a ogni giro) e un invio del form.
+
+Il video lo serve la prova a pezzi (Range) con `page.route`: `php -S` non risponde a pezzi e Chromium non salta a un minuto di un video
+senza `Accept-Ranges`, anche se lo ha tutto.
+
+Controlla: tutte le pagine a 1280 e 390 px (200, widget, niente scorrimento di lato), foglio e script solo dove servono (non nella
+home) e lo script con `defer`; barra (rotazione con `aria-hidden`, pausa da tastiera con `aria-pressed`, chiusura senza spostamenti
+al ricaricare, "meno movimento"); menu grande (mouse, frecce, Esc con il fuoco che torna, tendina normale, telefono); pannello laterale
+(finestra con il nome, Tab che resta dentro, Esc, link `#pannello-...`, velo, senza JavaScript con `:target`); modulo a passi (Avanti
+che controlla, Invio, riepilogo, Indietro con le risposte, invio vero negli Invii dei form, senza JavaScript intero); sondaggio (voto
+da tastiera, database, pannello, ricarica, stesso browser senza memoria, risultati a fine sondaggio, senza JavaScript con il 303);
+idee (privacy solo con l'email, proposta, "Da approvare" nel database con il titolo come testo, non visibile prima dell'approvazione,
+pannello, approvazione, voto, stato Fatto con la risposta); storie (cerchi, apertura da tastiera, frecce, video, avanzamento a tempo,
+tieni premuto, Esc con il fuoco e i cerchi visti, "meno movimento" al telefono, tocco, senza JavaScript in galleria); video (capitolo
+che salta a 0:04 ed è l'attuale, pulsante a tempo, sottotitoli come traccia con tre righe e trascrizione, VideoObject con tre Clip,
+esterno senza richieste prima del clic e con youtube-nocookie dopo); raccolta link (senza header e footer, un h1, pulsanti di almeno
+44 px, clic contati, pannello); obiettivo (a mano, dalla lista, dagli invii del form, coriandoli, niente coriandoli con "meno
+movimento"); contrasto almeno 4,5 in Aria e Cosmo in anteprima; editor (dieci widget nel gruppo Coinvolgere, il sondaggio con un clic
+entra con l'esempio, la domanda cambiata si vede nella tela); nessun errore JavaScript. Risultati della 3.0.0: 69/69 in radice e in cartella su un sito appena installato dallo zip, e sul sito col kit Attività con le schermate.
+
+Con `SCHERMATE=<cartella>` scrive prima le schermate del manuale d'uso (`300-coinvolgere-*.jpg`, JPEG 55, larghe 1280): si lancia su un
+sito col kit Attività appena installato, con `SCHERMATE=cms/docs/immagini/manuale-uso`.
+
+### attacchi-300-coinvolgere.js (gruppo 92 di tools/sicurezza-prova.js)
+
+Lo lancia `tools/sicurezza-prova.js` con `CMS_DIR`. Prepara le pagine da sé con `coinvolgere300-cli.php`. Gli invii li manda come un
+visitatore senza JavaScript (POST a `api/coinvolgere.php`), con Origin e Sec-Fetch-Site del sito. Controlli: la strada pulita passa;
+voti ripetuti dallo stesso browser, da browser diversi dello stesso indirizzo e con `X-Forwarded-For` inventati; configurazioni
+manomesse (firma tolta o sbagliata, risposte aggiunte, chiusura tolta, chiave cambiata, tipo scambiato, base64 rotto, troppo lunga) e
+scelte fuori elenco; Origin e Sec-Fetch-Site di un altro sito, ritorno verso un altro sito, GET 405 e azione sconosciuta 404, programmi;
+idee con HTML e script (salvate come testo e stampate senza tag), email con intestazioni, troppo veloci, campo esca, troppe in un'ora,
+redattore che prova ad approvare, voto a un'idea non approvata; clic inventati (voce fuori elenco, configurazione manomessa); video da
+un indirizzo che non è YouTube o Vimeo, sottotitoli con codice, link `javascript:`; il CSV del sondaggio con una risposta che comincia
+con `=` (esce con l'apice). 16 controlli. Risultati della 3.0.0: 16/16, batteria intera 1482/1482 su un sito appena installato in radice con la licenza "tutto" (i gruppi 90, 91, 93, 94, 95 saltati: i loro file non sono in questa worktree).
+
+### prova-300-effetti.js (3.0.0, i widget degli effetti)
+
+```
+node prove/prova-300-effetti.js <base> <cartella del CMS> [utente] [password]
+# es. node prove/prova-300-effetti.js http://127.0.0.1:9902 /percorso/sito
+#     node prove/prova-300-effetti.js http://127.0.0.1:9901/test /percorso/sito/test   (in cartella)
+```
+
+Prepara da sé le pagine con `prove/effetti300-cli.php pagine` (`/e-punti/`, `/e-punti-passaggio/`, `/e-rivela/`, `/e-livelli/`,
+`/e-360/`, `/e-lente/`, `/e-mappa/`, `/e-editor/`, `/e-tutti/`; salva come l'amministratore e svuota le Pagine pronte, che da riga di
+comando non si svuotano da sole). Chromium parte con `--use-gl=swiftshader` per avere WebGL anche senza scheda grafica.
+
+Controlla: ogni pagina a 1280 e 390 px (200, widget, niente scorrimento di lato), foglio e script solo dove servono (non in home, script
+con `defer`); punti al clic, Invio, Spazio, Esc con il fuoco che torna, clic fuori, al passaggio, elenco al telefono; testo che si
+accende scorrendo (spento in cima, a metà, tutto acceso) e riga per riga a righe intere; livelli che si muovono a velocità diverse;
+foto a 360 gradi con WebGL (frecce, +, trascinamento, rotella senza trappola, tutto schermo ed Esc); lente al passaggio, riquadro,
+tutto schermo con Invio, doppio clic, Esc con il fuoco che torna; mappa (clic in un'area, clic fuori dalle aree, Invio, contorno col
+fuoco, elenco al telefono); "meno movimento" emulato (punti fermi, testo acceso, livelli fermi, 360 che non gira da sola, e senza
+"meno movimento" la stessa gira); senza JavaScript (elenchi, testo intero, livelli, foto piatta che scorre senza pulsanti, lente come
+link, aree come link all'elenco); tema chiaro (Aria) e scuro (Cosmo) con la carta a contrasto almeno 4,5; editor (i sei widget nel
+gruppo Effetti, l'esempio nella tela, il punto trascinato manda `{ed:'tela', tipo:'campo'}` con X e Y giusti, la mappa con gli strumenti
+e tre clic che mandano l'area); nessun errore fatale nel log.
+
+Se il sito ha nel suo `admin/assets/editor/editor.js` la modifica di `docs-sviluppo/3.0.0/effetti/serve-al-nucleo.md`, controlla anche
+che il punto trascinato cambi nel pannello, nella tela ridisegnata e sulla pagina pubblicata (due controlli in più).
+
+Risultati della 3.0.0: 68/68 in radice e in cartella senza la modifica del nucleo, 70/70 con la modifica messa a mano sul sito di prova.
+
+Con `SCHERMATE=<cartella>` scrive prima le 9 schermate del manuale d'uso (`300-effetti-*.jpg`, JPEG 55, larghe 1280): si lancia su un
+sito col kit Attività appena installato, con la modifica del nucleo messa (71 controlli).
+
+### attacchi-300-effetti.js (gruppo 95 di tools/sicurezza-prova.js)
+
+Si lancia dentro `tools/sicurezza-prova.js` con `CMS_DIR` (usa `prove/effetti300-cli.php`). Niente endpoint nuovi: prova il
+salvataggio dell'editor e la tela. Coordinate impossibili (1e308, NaN, testo, CSS dentro il numero) e 64 punti: solo numeri fra 0 e
+100, al massimo 30 punti; angoli delle aree storti (un solo angolo, 10.000 vertici, 300 vertici, fuori misura, un attributo dentro la
+stringa) e 56 aree: da 3 a 40 vertici, al massimo 30 aree; HTML in titoli, testi, nomi, alt, testo che si rivela da 20.000 parole: in
+testo e tagliato; link `javascript:` e `data:`, immagini di un altro sito, percorsi con `..` anche codificato (`%2e%2e`): scartati;
+numeri dei controlli enormi: ristretti; un SVG con script, eventi, `foreignObject` e collegamenti esterni caricato nei Media: pulito e
+mostrato solo come `<img>`; una foto di 9000 pixel per la 360: il sito esce, la tela avvisa; la tela (`editor-api.php`, `disegna`) con
+i valori cattivi: niente codice. Lascia sul sito le pagine `/ea-*/` e due file nei Media. Risultato della 3.0.0: 15/15.
