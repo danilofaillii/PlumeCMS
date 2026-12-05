@@ -69,7 +69,7 @@ $menu = [
     ]))],
     // seo: Search Console, Bing, IndexNow, statistiche, robots, sitemap, redirect e 404, dati strutturati, llms.txt. Solo amministratore.
     // 2.29.0: il gruppo esiste anche per il redattore: il filtro dei ruoli (sotto) gli lascia solo la Tabella SEO, che può aprire.
-    ['SEO e AEO', 'seo.php', 'cerca', in_array($qui, ['seo.php', 'sedi.php', 'zone.php', 'seo-tabella.php', 'seo-velocita.php', 'seo-ai.php', 'seo-argomenti.php', 'seo-link.php', 'seo-audit.php'], true), array_values(array_filter([
+    ['SEO e AEO', 'seo.php', 'cerca', in_array($qui, ['seo.php', 'sedi.php', 'zone.php', 'seo-tabella.php', 'seo-velocita.php', 'seo-ai.php', 'seo-argomenti.php', 'seo-link.php', 'seo-audit.php', 'seo-esclusi.php'], true), array_values(array_filter([
         ['Panoramica', 'seo.php?scheda=panoramica', $qui === 'seo.php' && in_array($_GET['scheda'] ?? 'panoramica', ['panoramica'], true)],
         is_file(__DIR__ . '/../seo-audit.php') ? ['Controllo settimanale', 'seo-audit.php', $qui === 'seo-audit.php'] : null, // 2.66.0: il controllo di ogni settimana (includes/seo-audit.php)
         ['Tabella SEO', 'seo-tabella.php', $qui === 'seo-tabella.php'], // 2.29.0: titoli, descrizioni e semafori di tutto il sito (admin/seo-tabella.php)
@@ -83,6 +83,7 @@ $menu = [
         is_file(__DIR__ . '/../seo-ai.php') ? ['Le AI e il tuo sito', 'seo-ai.php', $qui === 'seo-ai.php'] : null,
         is_file(__DIR__ . '/../seo-argomenti.php') ? ['Gruppi di argomenti', 'seo-argomenti.php', $qui === 'seo-argomenti.php'] : null,
         is_file(__DIR__ . '/../seo-link.php') ? ['Salute dei link', 'seo-link.php', $qui === 'seo-link.php'] : null,
+        is_file(__DIR__ . '/../seo-esclusi.php') ? ['Esclusi da Google', 'seo-esclusi.php', $qui === 'seo-esclusi.php'] : null, // 3.1.0 seo
         ['Redirect e 404', 'seo.php?scheda=redirect', $qui === 'seo.php' && ($_GET['scheda'] ?? '') === 'redirect'],
         ['Sedi', 'sedi.php', $qui === 'sedi.php'], // 2.27.0: le sedi e la SEO geografica (admin/sedi.php)
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)

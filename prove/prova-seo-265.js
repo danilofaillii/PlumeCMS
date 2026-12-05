@@ -184,7 +184,8 @@ const parole = k => Array.from({ length: k }, (_, i) => ['la', 'caldaia', 'scald
   await foto(p, 'seo-ai');
   await p.goto(B + '/admin/seo.php?scheda=globale');
   ok('robots.txt: si possono fermare anche Claude-SearchBot, Claude-User, Perplexity-User', await p.locator('input[name="ai[Claude-SearchBot]"]').count() === 1 && await p.locator('input[name="ai[Claude-User]"]').count() === 1 && await p.locator('input[name="ai[Perplexity-User]"]').count() === 1);
-  ok('robots.txt di partenza invariato (nessun robot nuovo fermato da solo)', !/Claude-SearchBot|Perplexity-User/.test((await visita('/robots.txt')).testo));
+  // 3.1.0 (pacchetto D): il robots.txt nomina i robot delle AI permessi (User-agent con Allow: /): si controlla che nessuno sia fermato.
+  { const rt = (await visita('/robots.txt')).testo; ok('robots.txt di partenza: nessun robot nuovo fermato da solo', !rt.split(/\n\s*\n/).some(g => /User-agent: (Claude-SearchBot|Perplexity-User)\b/.test(g) && /^Disallow: \/\s*$/m.test(g))); }
   await p.goto(B + '/admin/seo-ai.php');
   await Promise.all([p.waitForNavigation(), p.locator('form:has(input[value=registro]) button').click()]);
   await visita('/s265-prezzi/', { 'User-Agent': 'Mozilla/5.0 (compatible; GPTBot/1.2)' });

@@ -957,3 +957,27 @@ html .wv-spento{opacity:1}html .wv-spento :is(input,select){border-style:dashed}
 }
 /* 3.1.0, unione dei pacchetti: la riga dei dati dell'attività segue le regole del telefono (testo e bersagli) */
 @media (max-width:767px){html .attivita-piede{font-size:16px}html .attivita-piede a{min-height:44px;display:inline-flex;align-items:center}}
+/* 3.1.0 seo: paginazione numerata, "Pagina N" nel titolo, autore e data nascosti alla vista, lente della ricerca */
+.pl-nascosto-vista{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pl-pagina-n{display:block;margin-top:.35em;font-size:.42em;font-weight:600;letter-spacing:.02em;line-height:1.3;color:var(--testo-2);text-transform:none}
+.paginazione a.pag-prec,.paginazione a.pag-succ{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:0 14px}
+.paginazione a .pag-freccia{display:inline;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;color:inherit;font-weight:inherit}
+.paginazione span.pag-salto{background:none;color:var(--testo-3);border-color:transparent;min-width:24px;padding:0 4px}
+.paginazione [aria-current="page"]{background:var(--testo);color:var(--bg)}
+.paginazione a:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.art-meta.pl-nascosto-vista{display:block}
+.ed-cerca-lente{position:relative;display:inline-block}
+.ed-cerca-lente>summary{list-style:none;cursor:pointer;display:inline-grid;place-items:center;width:42px;height:42px;border:1px solid var(--bordo);border-radius:12px;color:var(--testo);background:var(--vetro)}
+.ed-cerca-lente>summary::-webkit-details-marker{display:none}
+.ed-cerca-lente>summary:hover,.ed-cerca-lente[open]>summary{border-color:var(--ciano);color:var(--ciano)}
+.ed-cerca-lente>summary:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.ed-cerca-lente .ed-cerca-icona{width:18px;height:18px}
+.ed-cerca-lente-testo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.ed-cerca-lente-box{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:min(360px,calc(100vw - 32px));padding:10px;border:1px solid var(--bordo);border-radius:14px;background:var(--bg);box-shadow:0 12px 32px rgba(0,0,0,.25)}
+.ed-cerca-lente-box .ed-cerca{max-width:none}
+.ed-cerca-lente-box .ed-cerca input{flex:1;min-width:0;background:var(--vetro);border:1px solid var(--bordo);border-radius:12px;color:var(--testo);font:500 15px var(--f-testo);padding:11px 14px}
+.ed-cerca-lente-box .ed-cerca button{border:1px solid var(--bordo);background:var(--vetro);color:var(--testo);border-radius:12px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center}
+@media (max-width:640px){.ed-cerca-lente-box{position:fixed;left:16px;right:16px;top:72px;width:auto}}
+/* 3.1.0, unione: la lente della ricerca e la sua casella seguono le regole del telefono (44 px, testo 16 px) */
+.ed-cerca-lente>summary{width:44px;height:44px}
+@media (max-width:767px){html .ed-cerca-lente-box .ed-cerca input{font-size:16px}}

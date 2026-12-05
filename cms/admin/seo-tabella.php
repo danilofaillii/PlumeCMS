@@ -120,7 +120,7 @@ ul.st-coppie{list-style:none;margin:0;padding:0}
   <div class="st-numeri">
     <span><b id="st-n-tutti"><?= count($righe) ?></b>contenuti</span>
     <span><b id="st-n-problemi"><?= $conProblemi ?></b>con qualcosa da sistemare</span>
-    <span><b id="st-n-alt"><?= $senzaAlt ?></b>immagini senza alt <a href="media.php?scheda=alt">(Media &gt; Senza alt)</a></span>
+    <span><b id="st-n-alt"><?= $senzaAlt ?></b>immagini con l'alt da scrivere (vuoto o uguale al nome del file) <a href="media.php?scheda=alt">(Media &gt; Dati delle immagini)</a></span>
     <span><b id="st-n-aggiorna"><?= count($daAgg) ?></b>da aggiornare</span>
     <span><b id="st-n-conc"><?= $nConc ?></b><a href="#st-concorrenza">coppie che si fanno concorrenza</a></span>
   </div>
@@ -136,7 +136,7 @@ ul.st-coppie{list-style:none;margin:0;padding:0}
   </form>
   <div class="st-scorri"><?php /* al tablet la tabella scorre dentro il riquadro, sotto 640 px diventa schede (pannello.js) */ ?>
   <table class="st-tab" id="st-tabella" data-csrf="<?= h($csrf) ?>">
-    <thead><tr><th>Contenuto</th><th>Titolo per Google</th><th>Descrizione per Google</th><th>Robots</th><th>Immagini senza alt</th></tr></thead>
+    <thead><tr><th>Contenuto</th><th>Titolo per Google</th><th>Descrizione per Google</th><th>Robots</th><th>Alt da scrivere</th></tr></thead>
     <tbody>
     <?php foreach ($righe as $i => $r):
       $kc = $r['tipo'] . ':' . $r['id'];

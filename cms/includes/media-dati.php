@@ -142,7 +142,11 @@ function media_dati_file_info(string $url): array {
 function media_dati_pulisci(array $in, array $prima, ?array $soloQuesti = null): array {
     $d = $prima; $errori = [];
     $tocca = fn(string $c) => $soloQuesti === null ? array_key_exists($c, $in) : in_array($c, $soloQuesti, true);
-    if ($tocca('alt')) $d['alt'] = media_alt_pulito($in['alt'] ?? '');
+    if ($tocca('alt')) {
+        $d['alt'] = media_alt_pulito($in['alt'] ?? '');
+        // 3.1.0 seo: il nome del file non è un testo alternativo.
+        if ($d['alt'] !== '' && ($in['_url'] ?? '') !== '' && function_exists('seo310_alt_nome_file') && seo310_alt_nome_file($d['alt'], (string)$in['_url'])) { $errori['alt'] = 'Questo testo è il nome del file: scrivi cosa si vede nella foto.'; $d['alt'] = $prima['alt']; }
+    }
     foreach (MEDIA_DATI_TESTI as $c => $max) if ($tocca($c)) $d[$c] = media_dati_testo($in[$c] ?? '', $max, $c === 'descrizione');
     foreach (MEDIA_DATI_URL as $c) if ($tocca($c)) {
         $u = media_dati_url($in[$c] ?? '');
@@ -172,7 +176,7 @@ function media_dati_salva(string $url, array $in, ?array $soloQuesti = null, str
     if (!$voce) return ['errore' => 'Questa immagine non sta nella libreria dei Media.', 'errori' => []];
     $k = $voce['chiave'];
     $prima = media_dati_di($url, true);
-    $p = media_dati_pulisci($in, $prima, $soloQuesti);
+    $p = media_dati_pulisci($in + ['_url' => $url], $prima, $soloQuesti);
     if ($p['errori']) return ['errore' => count($p['errori']) === 1 ? 'Un campo da sistemare: lo trovi segnato in rosso.' : count($p['errori']) . ' campi da sistemare: li trovi segnati in rosso.', 'errori' => $p['errori']];
     $d = $p['dati'];
     if ($origine !== '') $d['origine'] = preg_replace('/[^a-z0-9-]/', '', strtolower($origine)) ?: '';
@@ -353,12 +357,14 @@ function media_dati_elenco(string $filtro = 'tutte'): array {
         $d = $dati[$k] ?? media_dati_vuoti();
         if ($d['alt'] === '') $d['alt'] = $alt[$k] ?? '';
         $manca = [];
-        if ($d['alt'] === '') $manca[] = 'alt';
+        // 3.1.0 seo: l'alt uguale al nome del file è un "alt da scrivere", con una proposta.
+        $altNome = $d['alt'] !== '' && function_exists('seo310_alt_nome_file') && seo310_alt_nome_file($d['alt'], $m['url']);
+        if ($d['alt'] === '' || $altNome) $manca[] = 'alt';
         if ($d['descrizione'] === '') $manca[] = 'descrizione';
         if (media_dati_importata($d) && !media_dati_ha_crediti($d)) $manca[] = 'crediti';
         if ($m['peso'] > MEDIA_DATI_PESANTE && !$m['svg']) $manca[] = 'pesanti';
         if ($filtro !== 'tutte' && !in_array($filtro, $manca, true)) continue;
-        $out[] = $m + ['chiave' => $k, 'dati' => $d, 'manca' => $manca];
+        $out[] = $m + ['chiave' => $k, 'dati' => $d, 'manca' => $manca, 'alt_nome' => $altNome, 'proposta' => $altNome && function_exists('seo310_alt_proposta') ? seo310_alt_proposta($m['url'], $d) : ''];
     }
     return $out;
 }

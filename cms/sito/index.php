@@ -80,6 +80,8 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     if (!empty($GLOBALS['sito_md_link']) && $codice === 200 && ($p = stripos($html, '</head>')) !== false) $html = substr($html, 0, $p) . $GLOBALS['sito_md_link'] . "\n" . substr($html, $p);
     // 2.29.0: l'alt scritto nella libreria dei Media entra nelle <img> con l'alt vuoto (includes/media-alt.php); senza alt salvati niente cambia.
     if (!function_exists('media_alt_applica') && is_file(dirname(__DIR__) . '/includes/media-alt.php')) require_once dirname(__DIR__) . '/includes/media-alt.php';
+    // 3.1.0 (pacchetto D): righe della testa (meta author) e alt uguale al nome del file con l'alt della libreria (includes/seo310-sito.php).
+    if (function_exists('seo310_html')) $html = seo310_html($html, $codice);
     if (function_exists('media_alt_applica')) $html = media_alt_applica($html);
     // 3.1.0 (accessibilità): campi obbligatori segnati, livello automatico dei titoli, nomi dei menu diversi (includes/accessibile-html.php).
     if (!function_exists('accessibile_html') && is_file(dirname(__DIR__) . '/includes/accessibile-html.php')) require_once dirname(__DIR__) . '/includes/accessibile-html.php';
@@ -408,6 +410,8 @@ try {
         // 2.63.0: da qui escono le pagine che si possono salvare fra le pagine pronte (home, contenuti, blog, archivi, glossario).
         if (function_exists('pp_pagina_della_mappa') && in_array($v['genere'], ['home', 'contenuto', 'blog', 'glossario', 'archivio'], true)) pp_pagina_della_mappa();
         $meta = sito_meta($percorso, $v);
+        // 3.1.0 (pacchetto D): una descrizione per ogni pagina, mai vuota (includes/seo310-sito.php); $v per riferimento.
+        if (function_exists('seo310_meta')) $meta = seo310_meta($meta, $v, $percorso);
         // Per i popup: blog, glossario e archivi sono "altro"; home, articoli e pagine lo precisano sotto.
         $GLOBALS['sito_percorso'] = $percorso; $GLOBALS['sito_genere'] = 'altro';
         switch ($v['genere']) {
@@ -453,6 +457,7 @@ try {
                     [$corpo, $cssFine] = vista_fine_articolo($corpo);
                     $testa .= $cssFine;
                     $nodi = array_merge(sito_jsonld_articolo($c), [sito_jsonld_briciole($briciole)]);
+                    if (function_exists('seo310_jsonld_articolo')) $nodi = seo310_jsonld_articolo($nodi, $c); // 3.1.0: autore con il nome, date con il fuso
                     if (function_exists('seo_schema_applica')) $nodi = seo_schema_applica($nodi, $c); // 2.29.0: Prodotto, How-to, Video scelti nella scheda
                     if (function_exists('media_dati_jsonld')) $nodi = media_dati_jsonld($nodi, $c); // 2.38.0
                     sito_html(200, $meta, $corpo, sito_jsonld_script($nodi) . $testa, SITO_PAGINA_BLOG);
@@ -497,6 +502,7 @@ try {
                     [$corpo, $testa] = vista_pagina_editor($c);
                     unset($GLOBALS['sito_blog_elenco']);
                     if (!$v['per_widget']) $corpo .= function_exists('vista_blog_sotto') ? vista_blog_sotto($v, !str_contains($corpo, '<h1')) : vista_blog($v);
+                    if (function_exists('seo310_h1_pagina')) $corpo = seo310_h1_pagina($corpo, (int)$v['pagina'], (int)$v['totale']); // 3.1.0: "Pagina N di M" nell'H1
                     $nodi = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
                     $faq = array_merge($c['faq'], $c['editor_disegno'][2]);
                     if ($faq && $v['pagina'] === 1) $nodi[] = sito_jsonld_faq(['faq' => $faq] + $c);
@@ -504,18 +510,22 @@ try {
                 }
                 // 2.61.0: il blog è una CollectionPage con l'elenco degli articoli della pagina (ItemList) e le briciole.
                 $nodiBlog = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
-                sito_html(200, $meta, vista_blog($v), sito_jsonld_script($nodiBlog), SITO_PAGINA_BLOG);
+                $corpoBlog = vista_blog($v);
+                if (function_exists('seo310_h1_pagina')) $corpoBlog = seo310_h1_pagina($corpoBlog, (int)$v['pagina'], (int)$v['totale']); // 3.1.0: anche nelle viste dei temi
+                sito_html(200, $meta, $corpoBlog, sito_jsonld_script($nodiBlog), SITO_PAGINA_BLOG);
             case 'glossario':
                 sito_html(200, $meta, vista_glossario($v['termini']),
                     sito_jsonld_script([sito_jsonld_pagina('/glossario/', (string)cms_impostazione('glossario_titolo', 'Glossario'), ''), sito_jsonld_glossario($v['termini'])]), '/glossario/');
             case 'archivio':
+                $corpoA = vista_archivio($v);
+                if (function_exists('seo310_h1_pagina')) $corpoA = seo310_h1_pagina($corpoA, (int)$v['pagina'], (int)$v['totale']); // 3.1.0: "Pagina N di M" nell'H1
                 // 2.61.0: categorie e tag come CollectionPage con l'elenco degli articoli (prima nessun dato per Google). Gli archivi
                 // per data restano senza (sempre noindex).
                 if (in_array($v['tassonomia'], ['category', 'tag'], true) && function_exists('sito_jsonld_elenco')) {
                     $nomeA = (string)$v['nome'] . ($v['pagina'] > 1 ? ' - Pagina ' . (int)$v['pagina'] : '');
-                    sito_html(200, $meta, vista_archivio($v), sito_jsonld_script(sito_jsonld_elenco($percorso, $nomeA, (string)$meta['descrizione'], $v['articoli'], [['Home', '/'], [(string)$v['nome'], (string)$v['base']]])));
+                    sito_html(200, $meta, $corpoA, sito_jsonld_script(sito_jsonld_elenco($percorso, $nomeA, (string)$meta['descrizione'], $v['articoli'], [['Home', '/'], [(string)$v['nome'], (string)$v['base']]])));
                 }
-                sito_html(200, $meta, vista_archivio($v));
+                sito_html(200, $meta, $corpoA);
             default:
                 // Un genere di un modulo (per esempio "test"): il modulo risponde e chiude.
                 cms_evento('sito_genere', $v, $meta);

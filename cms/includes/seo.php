@@ -147,7 +147,8 @@ function seo_predefiniti(): array {
             'pagina' => '%titolo% %sep% %sito%', 'archivio' => '%titolo% %sep% %sito%', 'altro' => '%titolo% %sep% %sito%'],
         'meta' => ['descrizione' => '', 'og_immagine' => '', 'twitter_account' => '', 'robots_avanzati' => 1],
         // Robots per tipo: 'auto' = la regola di oggi (quella del contratto). Si cambia solo con cognizione di causa.
-        'robots' => ['articoli' => 'auto', 'pagine' => 'auto', 'categorie' => 'auto', 'tag' => 'auto', 'autore' => 'auto', 'cerca' => 'auto', 'paginazione' => 'auto', 'data' => 'auto'],
+        // 3.1.0: glossario = i termini del glossario ('auto': come prima, noindex; finché non si sceglie seguono la regola delle Pagine).
+        'robots' => ['articoli' => 'auto', 'pagine' => 'auto', 'categorie' => 'auto', 'tag' => 'auto', 'autore' => 'auto', 'cerca' => 'auto', 'paginazione' => 'auto', 'data' => 'auto', 'glossario' => 'auto'],
         'robots_txt' => ['personale' => '', 'ai' => []],
         // 2.65.0: markdown = ogni pagina indicizzabile anche in testo semplice (/<pagina>/index.md), annunciata nella testa.
         'llms' => ['personale' => '', 'full' => 1, 'markdown' => 1],
@@ -872,9 +873,11 @@ function seo_robots_txt_predefinito(): string {
     foreach (SEO_CRAWLER_AI as $bot => $x) {
         if (!empty($ai[$bot])) $blocchi .= "User-agent: $bot\nDisallow: /\n\n";
     }
-    if ($blocchi === '') return $base;
+    // 3.1.0 (pacchetto D): le righe esplicite User-agent + Allow per i robot delle AI che non sono fermati (includes/seo310-sito.php).
+    $permessi = function_exists('seo310_robots_ai') ? seo310_robots_ai($base, $ai) : '';
+    if ($blocchi === '') return $permessi . $base;
     // I blocchi vanno prima della regola generale: per i crawler nominati vale il loro gruppo.
-    return "# Crawler delle intelligenze artificiali fermati dal pannello SEO\n" . $blocchi . $base;
+    return "# Crawler delle intelligenze artificiali fermati dal pannello SEO\n" . $blocchi . $permessi . $base;
 }
 
 /** Il robots.txt che il sito serve: quello scritto nel pannello, altrimenti il predefinito. */
@@ -967,6 +970,8 @@ function seo_sitemap_voci(): array {
             foreach ($articoli as $a) if ((int)($a['riga']['autore_id'] ?? 0) === (int)$uid) { $voci[] = ['loc' => SITO_URL . autori_url($au), 'lastmod' => $a['modificato'], 'tipo' => 'pagine', 'immagine' => '']; break; }
         }
     }
+    // 3.1.0 (pacchetto D): le pagine 2, 3... di blog, categorie e tag indicizzabili (includes/seo310-sito.php).
+    if (function_exists('seo310_sitemap_pagine')) $voci = seo310_sitemap_pagine($voci);
     // 2.0.0: gli indirizzi dei moduli e degli addon (per esempio le schede dei prodotti della Vetrina), nello stesso formato.
     return (array)cms_filtro('sitemap_voci', $voci);
 }
@@ -1487,3 +1492,6 @@ function seo_panoramica(): array {
     usort($out, fn($a, $b) => $a['punteggio'] <=> $b['punteggio']);
     return $out;
 }
+
+// 3.1.0 (pacchetto D, SEO e AI): pagine N, descrizioni, autore, robot delle AI (includes/seo310-sito.php).
+if (is_file(__DIR__ . '/seo310-sito.php')) require_once __DIR__ . '/seo310-sito.php';

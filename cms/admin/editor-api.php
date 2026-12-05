@@ -200,6 +200,11 @@ switch ($azione) {
             contenuti_salva_rapido($tipo, $id, $campi);
             db()->prepare('UPDATE ' . $tab . ' SET seo_title = ?, seo_description = ?, robots = ? WHERE id = ?')
                 ->execute([mb_substr(trim((string)($_POST['seo_titolo'] ?? '')), 0, 255), mb_substr(trim((string)($_POST['seo_descrizione'] ?? '')), 0, 1000), ($_POST['robots'] ?? '') === 'noindex' ? 'noindex' : '', $id]);
+            // 3.1.0 seo: negli articoli anche la colonna vecchia noindex (la legge sito_robots_articolo): prima un articolo rimesso
+            // a "Normale" dall'editor restava escluso da Google per il noindex lasciato dalla scheda.
+            if ($tipo === 'articoli') {
+                try { db()->prepare('UPDATE ' . $tab . ' SET noindex = ? WHERE id = ?')->execute([($_POST['robots'] ?? '') === 'noindex' ? 1 : 0, $id]); } catch (Throwable $e) {}
+            }
         } catch (RuntimeException $e) {
             api_esci(['errore' => $e->getMessage()], 400);
         }

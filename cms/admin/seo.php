@@ -19,6 +19,7 @@ $seoTitoli = ['home' => 'Home', 'articolo' => 'Articoli', 'pagina' => 'Pagine'];
 $seoRobots = ['articoli' => 'Articoli', 'pagine' => 'Pagine'];
 foreach (seo_tipi_moduli() as $k => $tm) { $seoTitoli[(string)$tm['uno']] = (string)$tm['Tanti']; $seoRobots[$k] = (string)$tm['Tanti']; }
 $seoTitoli += ['archivio' => 'Categorie, tag, archivi', 'altro' => 'Altre pagine (cerca, 404, glossario)'];
+$seoRobots['glossario'] = 'Termini del glossario (automatica: esclusi, come prima della 3.1.0)'; // 3.1.0 seo
 $seoRobots += ['categorie' => 'Categorie', 'tag' => 'Tag', 'data' => 'Archivi per data', 'cerca' => 'Pagina di ricerca', 'paginazione' => 'Pagine 2, 3... degli archivi e del blog'];
 
 $adminTitle = 'SEO e AEO';
@@ -168,6 +169,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach (array_keys($seoRobots) as $k) $r[$k] = in_array($_POST['robots'][$k] ?? '', ['index', 'noindex'], true) ? $_POST['robots'][$k] : 'auto';
                 seo_salva('robots', $r);
                 flash('success', 'Regole di indicizzazione salvate.');
+                break;
+            // 3.1.0 seo: autore e data, robot delle AI, pagine seguenti, filtri del blog e descrizioni di riserva (includes/seo310-sito.php).
+            case 'salva_310':
+                foreach (['seo310_autore_nascosto' => 0, 'seo310_robots_ai' => 1, 'seo310_sitemap_pagine' => 1, 'seo310_filtri_blog' => 1, 'seo310_descrizione_auto' => 1] as $k310 => $_pred) save_setting($k310, !empty($_POST[$k310]) ? '1' : '0');
+                flash('success', 'Impostazioni salvate: il sito le usa subito.');
                 break;
             case 'salva_robots_txt':
                 $ai = [];
@@ -707,6 +713,21 @@ pre.seo-pre{background:var(--codice-fondo);color:var(--codice-testo);padding:.9r
       <?php endforeach; ?>
       </div>
       <div style="display:flex;gap:.5rem;margin-top:.8rem"><button class="btn btn-primary" type="submit">Salva robots.txt</button><button class="btn btn-secondary" type="submit" name="ripristina" value="1" data-conferma="Tornare al robots.txt predefinito?">Ripristina il predefinito</button></div>
+    </form>
+  </div>
+
+  <div class="seo-card" id="seo-310">
+    <h3>Articoli, blog e robot delle AI</h3>
+    <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="salva_310">
+      <?php $_s310 = fn(string $k, string $pred) => (string)get_setting($k, $pred) === '1' ? 'checked' : ''; ?>
+      <div class="seo-interruttori">
+        <label><input type="checkbox" name="seo310_autore_nascosto" value="1" <?= $_s310('seo310_autore_nascosto', '0') ?>><span>Nascondi autore e data negli articoli<small>Restano per i motori e per chi usa un lettore di schermo (dati strutturati e testo nascosto alla vista): spariscono solo dalla pagina.</small></span></label>
+        <label><input type="checkbox" name="seo310_robots_ai" value="1" <?= $_s310('seo310_robots_ai', '1') ?>><span>Dichiara nel robots.txt i robot delle AI che possono leggere il sito<small>Una riga <code>User-agent</code> con <code>Allow: /</code> per ogni robot che non hai bloccato qui sopra. Con un robots.txt personalizzato vale il tuo testo.</small></span></label>
+        <label><input type="checkbox" name="seo310_sitemap_pagine" value="1" <?= $_s310('seo310_sitemap_pagine', '1') ?>><span>Pagine 2, 3... del blog e delle categorie nella sitemap<small>Solo quelle indicizzabili (vedi Indicizzazione per tipo, Pagine 2, 3...).</small></span></label>
+        <label><input type="checkbox" name="seo310_filtri_blog" value="1" <?= $_s310('seo310_filtri_blog', '1') ?>><span>Elenco delle categorie in cima al blog<small>Chi visita (e i motori) arriva a ogni categoria in un clic.</small></span></label>
+        <label><input type="checkbox" name="seo310_descrizione_auto" value="1" <?= $_s310('seo310_descrizione_auto', '1') ?>><span>Descrizione per Google mai vuota<small>Se un contenuto non ne ha una: la descrizione del blog, poi quella del sito, poi l'inizio del testo.</small></span></label>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top:.8rem">Salva</button>
     </form>
   </div>
 

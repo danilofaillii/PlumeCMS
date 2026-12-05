@@ -1,0 +1,8 @@
+Righe da aggiungere dentro la caratteristica SEO e AEO della pagina Funzionalità del sito di plumeCMS (una riga ciascuna, nessun
+blocco nuovo):
+
+- Ti avvisa quando un contenuto è escluso da Google e lo rimetti in un clic.
+- Trova i link interni rotti ogni giorno e li corregge con un redirect o riscrivendo il link.
+- Autore e data negli articoli, anche nei dati per Google; descrizione per Google mai vuota.
+- Pagine 2, 3... con il numero nel titolo, nella sitemap e una paginazione accessibile.
+- La lente della ricerca nell'header, che funziona anche senza JavaScript.

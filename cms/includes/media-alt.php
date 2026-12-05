@@ -18,6 +18,9 @@
 const MEDIA_ALT_MAX = 300;
 
 /** La tabella degli alt della libreria, creata al primo uso. */
+// 3.1.0 seo: seo310_alt_nome_file() (alt uguale al nome del file), anche dove seo.php non è caricato.
+if (!function_exists('seo310_alt_nome_file') && is_file(__DIR__ . '/seo310-sito.php')) require_once __DIR__ . '/seo310-sito.php';
+
 function media_alt_schema(): void {
     static $fatto = false;
     if ($fatto) return;
@@ -112,6 +115,8 @@ function media_alt_salva(string $url, $alt): array {
     foreach (media_elenco() as $m) if (media_alt_chiave($m['url']) === $k) { $nella = true; break; }
     if (!$nella) return ['errore' => 'Questa immagine non sta nella libreria dei Media.'];
     $a = media_alt_pulito($alt);
+    // 3.1.0 seo: il nome del file non è un testo alternativo (non dice cosa si vede nella foto).
+    if ($a !== '' && function_exists('seo310_alt_nome_file') && seo310_alt_nome_file($a, $url)) return ['errore' => 'Questo testo è il nome del file: scrivi cosa si vede nella foto.'];
     media_alt_schema();
     if ($a === '') {
         // 2.38.0: la riga resta se ha altri dati (titolo, didascalia, crediti...): si svuota solo l'alt.
@@ -190,7 +195,8 @@ function media_alt_widget(array $w): array {
     $out = [];
     $v = editor_valori((string)$w['tipo'], $w['impostazioni'] ?? []);
     $perNome = media_alt_per_nome($def['controlli']);
-    $manca = fn($img, $alt) => trim((string)$img) !== '' && trim((string)$alt) === '' && media_alt_di((string)$img) === '';
+    // 3.1.0 seo: un alt uguale al nome del file vale come mancante (alt da scrivere), se la libreria non ne ha uno vero.
+    $manca = fn($img, $alt) => trim((string)$img) !== '' && (trim((string)$alt) === '' || (function_exists('seo310_alt_nome_file') && seo310_alt_nome_file((string)$alt, (string)$img))) && media_alt_di((string)$img) === '';
     foreach ($def['controlli'] as $ctl) {
         $n = (string)($ctl['nome'] ?? ''); $t = (string)($ctl['tipo'] ?? '');
         if ($t === 'immagine') {
@@ -231,7 +237,9 @@ function media_alt_contenuto(string $tipo, array $r): array {
         if (($r['content_format'] ?? 'html') === 'markdown' && function_exists('markdown_to_html')) $html = markdown_to_html(preg_replace('/\[IG:[\s\S]*?\[\/IG\]/', ' ', $html));
         if (preg_match_all('~<img\b[^>]*>~i', $html, $imgs)) {
             foreach ($imgs[0] as $im) {
-                if (preg_match('/\balt\s*=\s*["\'][^"\']+["\']/i', $im) || !preg_match('/\ssrc\s*=\s*["\']([^"\']+)["\']/i', $im, $s)) continue;
+                if (!preg_match('/\ssrc\s*=\s*["\']([^"\']+)["\']/i', $im, $s)) continue;
+                // 3.1.0 seo: anche un alt uguale al nome del file (alt da scrivere)
+                if (preg_match('/\balt\s*=\s*(["\'])([^"\']+)\1/i', $im, $al) && !(function_exists('seo310_alt_nome_file') && seo310_alt_nome_file(html_entity_decode($al[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $s[1]))) continue;
                 if (media_alt_di($s[1]) !== '') continue;
                 $out[] = ['immagine' => html_entity_decode($s[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'dove' => 'Testo della scheda', 'widget_id' => ''];
             }
@@ -239,7 +247,8 @@ function media_alt_contenuto(string $tipo, array $r): array {
     }
     if (!empty($t['attributi'])) {
         $ev = trim((string)($r['immagine_url'] ?: ($r['featured_image'] ?? '')));
-        if ($ev !== '' && trim((string)($r['featured_image_alt'] ?? '')) === '' && media_alt_di($ev) === '') $out[] = ['immagine' => $ev, 'dove' => 'Immagine in evidenza', 'widget_id' => ''];
+        $evAlt = trim((string)($r['featured_image_alt'] ?? ''));
+        if ($ev !== '' && ($evAlt === '' || (function_exists('seo310_alt_nome_file') && seo310_alt_nome_file($evAlt, $ev))) && media_alt_di($ev) === '') $out[] = ['immagine' => $ev, 'dove' => 'Immagine in evidenza', 'widget_id' => ''];
     }
     return $out;
 }

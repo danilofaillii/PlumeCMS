@@ -186,6 +186,8 @@ function seo_motori_controlla(): array {
         $ferma = seo_motori_robots_ferma($robotsTesto, $bot);
         $aggiungi('robots.txt', "$bot ($nome)", 'ok', $ferma ? 'robots.txt chiede di non usare le pagine per addestrare ' . $nome . ' (la ricerca non cambia).' : 'Nessun divieto: le pagine possono servire anche ad addestrare ' . $nome . '.');
     }
+    // 3.1.0 seo: quanti contenuti chiedono ai motori di non indicizzarli (includes/seo310-pannello.php).
+    if (is_file(__DIR__ . '/seo310-pannello.php')) { require_once __DIR__ . '/seo310-pannello.php'; if (function_exists('seo310_motori_righe')) seo310_motori_righe($aggiungi); }
     save_setting('seo_motori_ultimo', json_encode($esito));
     return $esito;
 }

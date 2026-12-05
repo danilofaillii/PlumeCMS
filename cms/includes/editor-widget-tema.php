@@ -231,6 +231,8 @@ editor_registra_widget('menu_nav', ['etichetta' => 'Menu di navigazione', 'icona
 // ------------------------------------------------------------
 
 editor_registra_widget('ricerca', ['etichetta' => 'Ricerca', 'icona' => '?', 'gruppo' => 'Tema', 'controlli' => [
+    // 3.1.0 seo: "Lente" è una lente che apre la casella (details/summary: funziona senza JavaScript, si apre con Invio o Spazio).
+    ec('aspetto', 'scelta', 'Aspetto', 'casella', 'contenuto', ['sezione' => 'Ricerca', 'opzioni' => ['casella' => 'Casella sempre aperta', 'lente' => 'Lente che apre la casella (per l\'header)']]),
     ec('segnaposto', 'testo', 'Testo nella casella', 'Cerca nel sito', 'contenuto', ['sezione' => 'Ricerca']),
     ec('pulsante', 'scelta', 'Pulsante', 'icona', 'contenuto', ['sezione' => 'Ricerca', 'opzioni' => ['icona' => 'Icona della lente', 'testo' => 'Testo', 'nessuno' => 'Nessuno (si cerca con Invio)']]),
     ec('pulsante_testo', 'testo', 'Testo del pulsante', 'Cerca', 'contenuto', ['sezione' => 'Ricerca', 'condizione' => ['pulsante' => 'testo']]),
@@ -246,8 +248,12 @@ editor_registra_widget('ricerca', ['etichetta' => 'Ricerca', 'icona' => '?', 'gr
     $b = '';
     if ($v['pulsante'] === 'icona') $b = '<button type="submit" aria-label="Cerca">' . (function_exists('editor_icona') ? editor_icona('cerca', 'ed-cerca-icona') : 'Cerca') . '</button>';
     elseif ($v['pulsante'] === 'testo') $b = '<button type="submit">' . h($v['pulsante_testo'] !== '' ? $v['pulsante_testo'] : 'Cerca') . '</button>';
-    return '<form class="ed-cerca' . ($b === '' ? ' ed-cerca-solo' : '') . '" role="search" action="/" method="get"><label class="salta" for="' . h($ctx['id']) . '-s">Cerca</label>'
+    $form = '<form class="ed-cerca' . ($b === '' ? ' ed-cerca-solo' : '') . '" role="search" action="/" method="get"><label class="salta" for="' . h($ctx['id']) . '-s">Cerca</label>'
         . '<input id="' . h($ctx['id']) . '-s" type="search" name="s" placeholder="' . h($v['segnaposto']) . '" autocomplete="off">' . $b . '</form>';
+    if (($v['aspetto'] ?? 'casella') !== 'lente') return $form;
+    $lente = function_exists('editor_icona') ? editor_icona('cerca', 'ed-cerca-icona') : '';
+    return '<details class="ed-cerca-lente"><summary aria-label="Cerca nel sito" title="Cerca nel sito">' . $lente . '<span class="ed-cerca-lente-testo">Cerca</span></summary>'
+        . '<div class="ed-cerca-lente-box">' . $form . '</div></details>';
 });
 
 // ------------------------------------------------------------

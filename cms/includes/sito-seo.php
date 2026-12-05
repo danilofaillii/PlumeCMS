@@ -34,6 +34,8 @@ function sito_tipo_seo(array $c): string {
 /** La regola di indicizzazione di un tipo SEO: articoli, pagine, o la chiave del tipo del modulo. */
 function sito_robots_chiave(string $tipoSeo): string {
     if ($tipoSeo === 'articolo') return 'articoli';
+    // 3.1.0: i termini del glossario ('altro') hanno la loro regola appena la si sceglie; con 'auto' seguono le Pagine come prima.
+    if ($tipoSeo === 'altro' && in_array(seo_cfg()['robots']['glossario'] ?? 'auto', ['index', 'noindex'], true)) return 'glossario';
     foreach (seo_tipi_moduli() as $k => $t) if (($t['uno'] ?? '') === $tipoSeo) return (string)$k;
     return 'pagine';
 }
@@ -76,7 +78,9 @@ function sito_meta(string $percorso, array $v): array {
         return sito_meta_paginata($meta, (int)$v['pagina'], (int)$v['totale'], $c['titolo'], 'pagina', $c['seo']['titolo'] !== '');
     }
     if ($v['genere'] === 'glossario') {
-        return ['titolo' => seo_titolo('Glossario', 'altro'), 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []];
+        // 3.1.0 seo: con la regola "Termini del glossario" su indicizza anche l'indice del glossario si indicizza (con il canonical).
+        $rg = seo_robots_tipo('glossario', 'noindex');
+        return ['titolo' => seo_titolo('Glossario', 'altro'), 'descrizione' => '', 'robots' => $rg, 'canonical' => $rg === 'index' ? $url : '', 'og' => []];
     }
     if ($v['genere'] === 'archivio') {
         $robots = seo_robots_tipo(['category' => 'categorie', 'tag' => 'tag', 'data' => 'data'][$v['tassonomia']] ?? 'categorie', $v['robots']);
