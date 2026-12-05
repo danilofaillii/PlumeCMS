@@ -1,0 +1,131 @@
+/* 3.0.0: i widget degli effetti (includes/editor-widget-effetti*.php, sito/assets/effetti.js). Colori dalle variabili del
+   tema; lo Stile del widget li cambia con --wf-*. Senza JavaScript (manca .wf-vivo) tutto resta fermo e leggibile; con
+   "meno movimento" niente animazioni. Gli effetti muovono solo con transform: la pagina non si sposta. */
+.wf{--wf-a:var(--wf-acc,var(--viola));--wf-at:var(--wf-acc-t,var(--inchiostro,#fff));position:relative;color:var(--testo)}
+.wf img{max-width:100%;display:block}
+.wf :focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.wf-nota-tela{font:500 13px/1.4 var(--f-testo);color:var(--testo-2);margin:0 0 8px}
+.wf-avviso{color:var(--testo);background:rgba(var(--errore-rgb),.16);border:1px solid rgba(var(--errore-rgb),.6);border-radius:10px;padding:8px 12px}
+.sr-solo{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---- carta che si apre (punti e aree) e voci dell'elenco */
+.wf-carta{position:absolute;z-index:20;width:min(320px,calc(100vw - 32px));background:var(--wf-carta,var(--bg-2));color:var(--wf-carta-t,var(--testo));border:1px solid var(--bordo);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:16px 18px;text-align:left}
+.wf-carta[hidden]{display:none}
+.wf-carta .wf-c-chiudi{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:inherit;font:600 22px/1 var(--f-testo);cursor:pointer}
+.wf-carta .wf-c-chiudi:hover{background:var(--vetro-2)}
+.wf-c-foto{width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin:0 0 10px}
+.wf-c-titolo{font:700 18px/1.25 var(--f-titolo);margin:0 0 6px;padding-right:28px;color:inherit}
+.wf-c-testo{font-size:15px;line-height:1.5;color:inherit;opacity:.92}
+.wf-c-testo p{margin:0 0 8px}
+.wf-c-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.wf-elenco{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.wf-voce{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:var(--vetro);border:1px solid var(--bordo);border-radius:14px;padding:14px 16px;scroll-margin-top:90px}
+.wf-voce .wf-c-foto{grid-column:2;max-width:220px}
+.wf-voce .wf-c-corpo{grid-column:2}
+.wf-voce .wf-c-titolo{padding-right:0}
+.wf-voce-n{grid-row:1/span 2;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--wf-a);color:var(--wf-at);font:700 15px/1 var(--f-testo)}
+.wf-voce-n .ico{width:18px;height:18px}
+.wf-voce:target{border-color:var(--wf-a)}
+/* con lo script, al computer, l'elenco si legge nelle carte; al telefono resta (se acceso nello Stile) */
+.wf-vivo .wf-elenco{display:none}
+@media (max-width:640px){.wf-vivo.wf-elenco-tel .wf-elenco{display:grid}}
+
+/* ---- 1. Immagine con punti */
+.wf-pt-scena{position:relative;overflow:visible;border-radius:var(--r);line-height:0}
+.wf-pt-foto{width:100%;height:auto;border-radius:inherit;user-select:none}
+.wf-pt-segni{position:absolute;inset:0}
+.wf-pt-segno{--d:var(--wf-pt,34px);position:absolute;left:var(--x);top:var(--y);width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--wf-a);color:var(--wf-at);font:700 15px/1 var(--f-testo);text-decoration:none;box-shadow:0 0 0 4px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.35);transition:transform .15s;z-index:2;touch-action:none}
+.wf-pt-segno::after{content:"";position:absolute;inset:-6px}
+.wf-pt-segno .ico{width:55%;height:55%}
+.wf-pt-segno:hover,.wf-pt-segno[aria-expanded="true"]{transform:scale(1.12)}
+.wf-pt-segno:focus-visible{outline:3px solid var(--ciano);outline-offset:3px}
+.wf-pulsa .wf-pt-segno{animation:wf-pulsa 2.4s ease-out infinite}
+@keyframes wf-pulsa{0%{box-shadow:0 0 0 0 rgba(var(--viola-rgb),.55),0 4px 14px rgba(0,0,0,.35)}70%{box-shadow:0 0 0 14px rgba(var(--viola-rgb),0),0 4px 14px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 0 rgba(var(--viola-rgb),0),0 4px 14px rgba(0,0,0,.35)}}
+.wf-tela .wf-pt-segno{cursor:grab;animation:none}
+.wf-tela .wf-pt-segno.wf-trascina{cursor:grabbing;transform:scale(1.2)}
+.wf-coord{position:absolute;z-index:30;transform:translate(-50%,-160%);background:#111;color:#fff;font:600 12px/1 var(--f-testo);padding:5px 7px;border-radius:6px;white-space:nowrap;pointer-events:none} /* fisso: solo nella tela */
+@media (max-width:640px){
+  .wf-elenco-tel .wf-pt-segno{--d:28px;font-size:13px}
+  .wf-carta{position:fixed;left:16px!important;right:16px;bottom:16px;top:auto!important;width:auto}
+}
+
+/* ---- 2. Testo che si rivela */
+.wf-rivela{text-align:inherit}
+.wf-rv-testo{font:700 clamp(24px,3.4vw,44px)/1.25 var(--f-titolo);margin:0;max-width:var(--wf-rv-max,none);margin-inline:inherit;color:var(--wf-acceso,var(--testo))}
+.wf-rv-em{color:var(--wf-evid,var(--ciano))}
+.wf-rivela.wf-vivo .wf-rv-p{color:var(--wf-spento,rgba(var(--inchiostro-rgb),.22));transition:color .25s}
+.wf-rivela.wf-vivo .wf-rv-p.on{color:var(--wf-acceso,var(--testo))}
+.wf-rivela.wf-vivo .wf-rv-em.on{color:var(--wf-evid,var(--ciano))}
+
+/* ---- 3. Livelli in profondità */
+.wf-livelli{height:70vh;min-height:200px;overflow:hidden;border-radius:var(--r);isolation:isolate;display:flex;align-items:center;justify-content:center}
+.wf-lv-strati{position:absolute;inset:0}
+.wf-lv-s{position:absolute;left:0;top:-12%;width:100%;height:124%;object-fit:cover;will-change:transform;user-select:none;pointer-events:none}
+.wf-lv-s.wf-lv-contieni{object-fit:contain}
+.wf-lv-velo{position:absolute;inset:0;z-index:8;background:var(--wf-velo,var(--bg));opacity:var(--wf-velo-a,.35);pointer-events:none}
+.wf-lv-testo{position:relative;z-index:9;max-width:760px;padding:24px clamp(16px,4vw,40px);color:var(--wf-lv-t,var(--testo));text-align:inherit}
+.wf-lv-titolo{font:700 clamp(28px,4.4vw,56px)/1.1 var(--f-titolo);text-transform:uppercase;margin:8px 0 14px;color:inherit;text-shadow:0 2px 18px rgba(var(--bg-rgb),.55)}
+.wf-lv-titolo em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wf-lv-lead{font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:inherit;text-shadow:0 1px 10px rgba(var(--bg-rgb),.6)}
+.wf-lv-lead p{margin:0 0 10px}
+.wf-lv-azioni{margin-top:18px;justify-content:center}
+
+/* ---- 4. Foto a 360 gradi */
+.wf-360{height:520px;border-radius:var(--r);overflow:hidden;background:var(--bg-2);position:relative}
+.wf-360-piatta{height:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.wf-360-piatta img{height:100%;width:auto;max-width:none}
+.wf-360 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.wf-360 canvas:active{cursor:grabbing}
+.wf-360 canvas:focus-visible{outline:3px solid var(--ciano);outline-offset:-3px}
+.wf-360.wf-gl .wf-360-piatta{visibility:hidden}
+.wf-360-btn{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:3}
+.wf-360-btn button{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bordo);border-radius:12px;background:var(--wf-btn,rgba(var(--bg-rgb),.72));color:var(--wf-btn-t,var(--testo));cursor:pointer}
+.wf-360-btn button .ico{width:20px;height:20px}
+.wf-360-aiuto{position:absolute;left:12px;bottom:12px;margin:0;max-width:min(60%,420px);font:500 13px/1.35 var(--f-testo);color:var(--testo);background:rgba(var(--bg-rgb),.72);border-radius:10px;padding:8px 10px;z-index:3;pointer-events:none}
+.wf-360.wf-toccata .wf-360-aiuto{display:none}
+.wf-360.wf-pieno{position:fixed;inset:0;z-index:1000;height:100%!important;border-radius:0}
+@media (max-width:640px){.wf-360-aiuto{display:none}}
+
+/* ---- 5. Lente sul prodotto */
+.wf-lente{margin:0}
+.wf-ln-quadro{position:relative;display:flex;gap:16px;align-items:flex-start}
+.wf-ln-scena{position:relative;display:block;flex:1 1 auto;min-width:0;overflow:hidden;border-radius:var(--r);line-height:0}
+.wf-ln-foto{width:100%;height:auto;user-select:none}
+.wf-ln-icona{position:absolute;right:10px;bottom:10px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(var(--bg-rgb),.7);color:var(--testo)}
+.wf-ln-icona .ico{width:20px;height:20px}
+.wf-ln-lente{position:absolute;width:var(--wf-ln,180px);height:var(--wf-ln,180px);border-radius:50%;border:3px solid var(--wf-a);box-shadow:0 8px 24px rgba(0,0,0,.4);background-repeat:no-repeat;pointer-events:none;z-index:4}
+.wf-ln-riquadro{flex:0 0 45%;aspect-ratio:1;border:1px solid var(--bordo);border-radius:var(--r);background-repeat:no-repeat;background-color:var(--bg-2)}
+.wf-ln-riquadro[hidden]{display:none}
+.wf-ln-miniature{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.wf-ln-mini{display:block;width:72px;height:72px;border:2px solid var(--bordo);border-radius:10px;overflow:hidden}
+.wf-ln-mini[aria-current="true"]{border-color:var(--wf-a)}
+.wf-ln-mini img{width:100%;height:100%;object-fit:cover}
+.wf-ln-didascalia{margin:10px 0 0;color:var(--testo-2);font-size:15px}
+.wf-ln-schermo{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none} /* fisso: il fondo del tutto schermo è sempre scuro */
+.wf-ln-schermo img{max-width:100%;max-height:100%;transform-origin:0 0;user-select:none;cursor:zoom-in;will-change:transform}
+.wf-ln-schermo.wf-zoom img{cursor:grab}
+.wf-ln-schermo button{position:absolute;top:12px;right:12px;width:48px;height:48px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font:600 26px/1 var(--f-testo);cursor:pointer;z-index:2} /* fisso */
+.wf-ln-schermo button:focus-visible{outline:3px solid #22d3ee;outline-offset:2px} /* fisso */
+.wf-ln-schermo p{position:absolute;left:16px;bottom:12px;margin:0;color:#fff;font:500 14px/1.4 var(--f-testo);background:rgba(0,0,0,.55);padding:6px 10px;border-radius:8px} /* fisso */
+@media (max-width:640px){.wf-ln-quadro{flex-direction:column}.wf-ln-riquadro{display:none}}
+
+/* ---- 6. Mappa cliccabile */
+.wf-mp-scena{position:relative;line-height:0;border-radius:var(--r);overflow:hidden}
+.wf-mp-foto{width:100%;height:auto;user-select:none}
+.wf-mp-aree{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wf-mp-area polygon{fill:var(--wf-area,var(--wf-a));fill-opacity:0;stroke:var(--wf-area,var(--wf-a));stroke-width:2;stroke-opacity:0;vector-effect:non-scaling-stroke;transition:fill-opacity .15s,stroke-opacity .15s;cursor:pointer}
+.wf-contorni .wf-mp-area polygon{stroke-opacity:.8;fill-opacity:.08}
+.wf-mp-area:hover polygon,.wf-mp-area.wf-attiva polygon{fill-opacity:.35;stroke-opacity:1}
+.wf-mp-area:focus{outline:none}
+.wf-mp-area:focus-visible polygon{fill-opacity:.35;stroke-opacity:1;stroke:var(--ciano);stroke-width:4}
+.wf-mp-nome{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);font:700 13px/1.2 var(--f-testo);color:var(--wf-nome,var(--inchiostro,#fff));background:rgba(var(--bg-rgb),.72);padding:4px 8px;border-radius:8px;pointer-events:none;white-space:nowrap}
+.wf-tela .wf-mp-strumenti{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;font:500 13px/1.3 var(--f-testo);color:var(--testo-2)}
+.wf-tela .wf-mp-strumenti select,.wf-tela .wf-mp-strumenti button{font:500 13px var(--f-testo);padding:6px 10px;border-radius:8px;border:1px solid var(--bordo);background:var(--vetro);color:var(--testo);min-height:34px}
+.wf-mp-maniglia{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:2px solid #7c3aed;z-index:5;cursor:move;touch-action:none} /* fisso: solo nella tela */
+.wf-tela .wf-mp-scena.wf-disegna{cursor:crosshair}
+
+/* ---- meno movimento: niente animazioni né transizioni */
+@media (prefers-reduced-motion:reduce){
+  .wf *,.wf{animation:none!important;transition:none!important}
+  .wf-lv-s{transform:none!important}
+}
