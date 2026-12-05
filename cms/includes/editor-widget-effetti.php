@@ -30,7 +30,8 @@ function wf_asset(string $f): string {
 /** L'indirizzo di un'immagine del sito, oppure '' (niente indirizzi esterni né caratteri che escono dall'attributo). */
 function wf_immagine($u): string {
     $u = trim(is_scalar($u) ? (string)$u : '');
-    if ($u === '' || strlen($u) > 500 || str_contains($u, '..') || preg_match('~[\s"\'<>()\\\\`]~', $u)) return '';
+    // anche %2e%2e: il browser lo legge come .. e uscirebbe dalla cartella
+    if ($u === '' || strlen($u) > 500 || str_contains(rawurldecode($u), '..') || preg_match('~[\s"\'<>()\\\\`]~', $u)) return '';
     if (str_starts_with($u, '/') && !str_starts_with($u, '//')) return $u;
     foreach ([function_exists('cms_uploads_url') ? cms_uploads_url() : '', defined('SITO_URL') ? (string)SITO_URL : ''] as $base) {
         if (preg_match('~^https?://[^/]+~', $base) && str_starts_with($u, rtrim($base, '/') . '/')) return $u;

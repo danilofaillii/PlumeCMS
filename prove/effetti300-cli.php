@@ -2,7 +2,7 @@
 // Aiuti per le prove dei widget degli effetti (3.0.0): prove/prova-300-effetti.js e prove/attacchi-300-effetti.js.
 // Uso: php prove/effetti300-cli.php <cartella CMS> <comando> [argomenti]
 //   pagine                     crea le pagine di prova /e-<widget>/ (un widget per pagina, esempio), /e-tutti/, /e-editor/; JSON slug => id
-//   pagina-widget <slug> <tipo> <json>   una pagina /<slug>/ con un solo widget e quelle impostazioni (salvate come l'amministratore)
+//   pagina-widget <slug> <tipo> <json|->  una pagina /<slug>/ con un solo widget e quelle impostazioni (salvate come l'amministratore; - = il JSON dallo standard input)
 //   albero <slug>              l'albero pubblicato di una pagina e la bozza, in JSON (due righe)
 //   media <file> [nome]        mette un file nei Media come il pannello (media_carica con da_server); stampa il JSON del risultato
 //   foto <larghezza> <altezza> <file>  scrive un JPEG di quella misura (GD), per le prove del peso
@@ -20,6 +20,8 @@ function ef_salva(string $slug, string $titolo, array $widget): int {
     $id = (int)$st->fetchColumn();
     if (!$id) { $pdo->prepare('INSERT INTO ' . tbl('pages') . " (title, slug, status) VALUES (?, ?, 'published')")->execute([$titolo, $slug]); $id = (int)$pdo->lastInsertId(); }
     editor_salva($id, editor_valida(['elementi' => array_map($sez, $widget)]), true, 'prova', 'pagina di prova');
+    // da riga di comando le Pagine pronte (2.63.0) non si svuotano da sole: senza, il sito darebbe la pagina di prima
+    if (is_file(cms_radice() . '/includes/pagine-pronte.php')) { require_once cms_radice() . '/includes/pagine-pronte.php'; if (function_exists('pp_svuota')) pp_svuota('prova effetti'); }
     return $id;
 }
 
@@ -45,7 +47,7 @@ switch ($cmd) {
         break;
     case 'pagina-widget':
         editor_carica_widget_esterni();
-        echo ef_salva((string)$argv[3], 'Prova ' . $argv[3], [editor_widget((string)$argv[4], (array)json_decode((string)$argv[5], true))]), "\n";
+        echo ef_salva((string)$argv[3], 'Prova ' . $argv[3], [editor_widget((string)$argv[4], (array)json_decode(($argv[5] ?? '-') === '-' ? (string)stream_get_contents(STDIN) : (string)$argv[5], true))]), "\n";
         break;
     case 'albero':
         $st = db()->prepare('SELECT struttura, struttura_bozza FROM ' . tbl('pages') . ' WHERE slug = ?'); $st->execute([(string)$argv[3]]);
