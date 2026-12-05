@@ -19,7 +19,7 @@ const VERSIONE = fs.readFileSync(path.join(RADICE, 'cms', 'VERSIONE'), 'utf8').t
 // 2.1.0: il manuale d'uso torna un PDF solo, Parte prima e Parte seconda (gli addon) insieme, con le schermate nitide
 // (tools/manuale-uso-schermate.js, JPEG a 1200 px e qualità 65). Il limite di 1900 KB della 2.0.0 non serve più (Danilo ha
 // alzato il limite di caricamento del suo hosting, 31 ottobre 2026): il manuale-uso-addon.pdf non c'è più. Tetto: 8 MB.
-const MAX_KB = { 'manuale-uso': 18 * 1024 }; // 1 novembre 2026, decisione di Danilo: tetto alzato da 8 a 12 MB (il PDF era a 7989 KB);
+const MAX_KB = { 'manuale-uso': 20 * 1024 }; // 5 dicembre 2026, 3.0.0: da 18 a 20 MB (regola di Danilo del 4 dicembre: oltre il tetto si alza di 2 MB e si dice); // 1 novembre 2026, decisione di Danilo: tetto alzato da 8 a 12 MB (il PDF era a 7989 KB);
 // 5 novembre 2026, decisione di Danilo: da 12 a 14 MB (con le schermate della 2.29.0 il PDF pesa 12638 KB)
 // 1 dicembre 2026, decisione di Danilo: da 14 a 16 MB ("Procedi tranquillamente con il manuale"; con la 2.52.0 il PDF era a 14318 KB)
 // 4 dicembre 2026, decisione di Danilo: da 16 a 18 MB ("Non chiedermi più del tetto del pdf, fallo e basta": d'ora in poi si alza da soli quando serve)
