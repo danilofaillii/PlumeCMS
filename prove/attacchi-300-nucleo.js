@@ -231,6 +231,8 @@ async function attacchi({ browser, BASE, ADMIN, DIR, ok, admin }) {
     }
     const datiR = await pr.evaluate(() => JSON.stringify({ g: window.edNucleoApi.D.nucleo.globali, ab: window.edNucleoApi.D.nucleo.ab }));
     c('redattore: nell\'editor niente pulsanti per sezioni globali e prove A/B', /"g":false/.test(datiR) && /"ab":false/.test(datiR), datiR);
+    const globPannello = await pr.evaluate(() => (window.edNucleoApi.D.sezioniPronte || []).filter((v) => v.categoria === 'wn_globali').length);
+    c('redattore: nel pannello Sezioni niente sezioni globali da inserire', globPannello === 0, globPannello);
     const csrf = await pr.evaluate(() => window.edNucleoApi.D.csrf);
     for (const [pag, corpo] of [['nucleo-sezioni.php', 'tipo=globale&azione=elimina&id=' + glob], ['nucleo-sezioni.php', 'tipo=globale&azione=crea&nome=x'], ['nucleo-ab.php', 'id=' + prova + '&tieni=b'], ['nucleo-ai.php', 'acceso=1&indirizzo=https%3A%2F%2Fcattivo.example&modello=m&chiave=k']]) {
       const r = await pr.evaluate(async ([pp, cc, t]) => { const x = await fetch(pp, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: cc + '&_csrf=' + encodeURIComponent(t), redirect: 'manual' }); return x.status + ' ' + (x.type === 'opaqueredirect' ? 'rimando' : (await x.text()).slice(0, 80)); }, [pag, corpo, csrf]);

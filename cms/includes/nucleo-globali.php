@@ -164,3 +164,23 @@ function nucleo_globali_nomi(): array {
     try { foreach (modelli_tutti() as $m) if (($m['tipo'] ?? '') === 'globale' && empty($m['cestino'])) $o[(int)$m['id']] = (string)$m['nome']; } catch (Throwable $e) {}
     return $o;
 }
+
+/**
+ * Le sezioni globali nel pannello Sezioni dell'editor (categoria "Sezioni globali", in cima): un clic mette nella pagina il
+ * riferimento, non una copia. "anteprima" sono le sezioni del modello, solo per il disegnino della voce. Solo amministratore
+ * e solo nelle pagine e negli articoli (mai dentro un modello: niente globali dentro globali, header o footer).
+ */
+function nucleo_globali_per_editor(bool $modello): array {
+    if ($modello || !function_exists('is_admin') || !is_admin() || !function_exists('modelli_albero')) return [];
+    $out = [];
+    foreach (nucleo_globali_nomi() as $id => $nome) {
+        $m = nucleo_globali_modello($id);
+        if (!$m) continue;
+        try { $a = modelli_albero($m, true); } catch (Throwable $e) { $a = []; }
+        $anteprima = array_values(array_filter((array)($a['elementi'] ?? []), fn($s) => is_array($s) && ($s['tipo'] ?? '') === 'sezione'));
+        $out[] = ['id' => 'wn-globale-' . $id, 'categoria' => 'wn_globali', 'nome' => $nome,
+            'descrizione' => 'Sezione globale: la cambi una volta e cambia in tutte le pagine che la usano.',
+            'elementi' => [['id' => 'g' . $id, 'tipo' => 'sezione', 'impostazioni' => ['wn_globale' => $id], 'figli' => []]], 'anteprima' => $anteprima];
+    }
+    return $out;
+}

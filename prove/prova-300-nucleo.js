@@ -237,6 +237,20 @@ async function senzaScorrereDiLato(p) { return p.evaluate(() => document.documen
     h = await html('/p300-dati/');
     c('sito: la sezione globale esce uguale a prima', h.includes('href="mailto:info@studiofaro.it"') && h.includes('SEDE Studio Faro'));
 
+    // usarla in un'altra pagina: pannello Sezioni dell'editor, categoria Sezioni globali
+    pagina('p300-glob-usa', 'Globale usata', [sez('u1', {}, [col('u2', [wid('u3', 'titolo', { testo: 'PAGINA-USA' })])])]);
+    const idU = sql("SELECT id FROM {p}pages WHERE slug='p300-glob-usa'")[0].id;
+    await pa.goto(B + '/admin/editor.php?tipo=pagine&id=' + idU); await pa.waitForTimeout(2000);
+    await pa.locator('#ed-scheda-sezioni').click(); await pa.waitForTimeout(300);
+    const gruppoG = pa.locator('.ed-gruppo-sezioni[data-categoria=wn_globali]');
+    c('editor: il pannello Sezioni ha le sezioni globali in cima', await gruppoG.count() === 1 && await pa.locator('.ed-gruppo-sezioni').first().getAttribute('data-categoria') === 'wn_globali');
+    await gruppoG.locator('.ed-sezione-voce', { hasText: 'Contatti di prova 300' }).click(); await pa.waitForTimeout(1200);
+    await pubblica(pa);
+    const strU = cli('albero', 'p300-glob-usa');
+    c('editor: un clic mette il riferimento, non una copia', /"wn_globale":\d+/.test(strU) && !strU.includes('mailto'), strU.slice(0, 200));
+    h = await html('/p300-glob-usa/');
+    c('sito: la pagina mostra la sezione globale', h.includes('PAGINA-USA') && h.includes('href="mailto:info@studiofaro.it"'));
+
     // pannello Sezioni globali
     await pa.goto(B + '/admin/nucleo-sezioni.php?tipo=globale');
     const riga = pa.locator('tr', { has: pa.locator('a[href$="id=' + G + '"]') }).first();

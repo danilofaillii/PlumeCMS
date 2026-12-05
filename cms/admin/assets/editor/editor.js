@@ -253,7 +253,7 @@
   // clic sotto la sezione selezionata (o in fondo), oppure trascinati nella tela. L'anteprima è un disegno schematico
   // fatto dai widget della variante: leggero, niente immagini, niente richieste al server.
   var PRONTE = {};
-  (D.sezioniPronte || []).forEach(function (v) { sistemaAlbero({ elementi: v.elementi }); PRONTE[v.id] = v; });
+  (D.sezioniPronte || []).forEach(function (v) { sistemaAlbero({ elementi: v.elementi }); if (v.anteprima) sistemaAlbero({ elementi: v.anteprima }); PRONTE[v.id] = v; });
   function miniWidget(w) {
     var v = w.impostazioni || {}, t = w.tipo, l = function (c, n) { var o = ''; for (var i = 0; i < (n || 1); i++) o += '<i class="' + c + '"></i>'; return o; };
     var allinea = (v.allineamento && v.allineamento.d === 'center') ? ' ed-mini-centro' : '';
@@ -300,7 +300,7 @@
       html += '<div class="ed-gruppo-sezioni" data-categoria="' + c + '"><h4>' + escapeHtml(cat[c]) + '</h4>';
       voci.forEach(function (v) {
         html += '<button type="button" class="ed-sezione-voce" draggable="true" data-id="' + escapeHtml(v.id) + '" data-cerca="' + escapeHtml((cat[c] + ' ' + v.nome + ' ' + v.descrizione).toLowerCase()) + '" title="' + escapeHtml(v.descrizione) + '">'
-          + miniatura(v.elementi) + '<b>' + escapeHtml(v.nome) + '</b><small>' + escapeHtml(v.descrizione) + '</small></button>';
+          + miniatura(v.anteprima || v.elementi) + '<b>' + escapeHtml(v.nome) + '</b><small>' + escapeHtml(v.descrizione) + '</small></button>';
       });
       html += '</div>';
     });

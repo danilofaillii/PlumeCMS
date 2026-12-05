@@ -152,6 +152,12 @@ $dati = [
     // 3.0.0 (nucleo): dati del sito, sezioni globali, prova A/B, Scrivi con l'AI (includes/nucleo.php). null se il nucleo manca.
     'nucleo' => function_exists('nucleo_editor_dati') ? nucleo_editor_dati($tipo, $pagina, $modello) : null,
 ];
+// 3.0.0 (nucleo): le sezioni globali in cima al pannello Sezioni (un clic mette il riferimento nella pagina).
+if (function_exists('nucleo_globali_per_editor') && ($_wn_g = nucleo_globali_per_editor((bool)$modello))) {
+    $dati['sezioniPronte'] = array_merge($_wn_g, $dati['sezioniPronte']);
+    $dati['categorieSezioni'] = ['wn_globali' => 'Sezioni globali'] + $dati['categorieSezioni'];
+}
+unset($_wn_g);
 ?>
 <!DOCTYPE html>
 <html lang="it" data-pannello="<?= h(pannello_aspetto()) ?>">
