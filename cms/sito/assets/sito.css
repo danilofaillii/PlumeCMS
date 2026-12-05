@@ -7,7 +7,7 @@
 
 :root{
   --bg:#060a17; --bg-2:#0a1024; --vetro:rgba(var(--inchiostro-rgb),.045); --vetro-2:rgba(var(--inchiostro-rgb),.08);
-  --bordo:rgba(140,190,255,.16); --testo:#e6ebf5; --testo-2:#a7b1c6; --testo-3:#6f7a92;
+  --bordo:rgba(140,190,255,.16); --testo:#e6ebf5; --testo-2:#a7b1c6; --testo-3:#768197;
   --ciano:#22d3ee; --viola:#a855f7; --grad:linear-gradient(100deg,var(--ciano),var(--viola));
   --r:18px; --max:1180px;
   --f-titolo:var(--font-titolo),system-ui,sans-serif; --f-testo:var(--font-testo),system-ui,sans-serif;
@@ -884,3 +884,34 @@ hr.ed-divisore-linea{background:var(--bordo)}
 .gruppo-argomenti a{color:var(--testo);text-underline-offset:3px}.gruppo-argomenti [aria-current]{font-weight:700;text-decoration:none}
 .ed-risposta-d{margin:0 0 .5em}.ed-risposta-r{margin:0 0 .8em;padding:14px 18px;border-left:3px solid var(--ciano);background:rgba(var(--ciano-rgb),.06);border-radius:0 var(--r) var(--r) 0;font-size:1.06em}
 .ed-risposta-a p{margin:0 0 .8em}
+/* 3.1.0 accessibilita: campi obbligatori, "Vai al contenuto", bersagli e testo al telefono, niente scorrimento di lato.
+   Docs: docs-sviluppo/3.1.0/accessibilita/tecnico.md. L'asterisco e' contenuto generato con il testo alternativo vuoto:
+   si vede, ma il lettore di schermo non lo legge (il campo ha gia' required e aria-required). */
+.obbl-nota{margin:0 0 14px;font-size:14px;color:var(--testo-2)}
+.obbl-segno{font-weight:700}
+form label:has(> :is(input:not([type=radio]):not([type=checkbox]):not([type=hidden]),select,textarea)[required]) > span:first-child::after,
+form label:has(> input[type=checkbox][required]) > input[type=checkbox][required] ~ span:first-of-type::after,
+form label:has(+ :is(input:not([type=radio]):not([type=checkbox]):not([type=hidden]),select,textarea)[required])::after{content:" *";content:" *" / "";font-weight:700}
+.salta{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.salta:focus{width:auto;height:auto;min-height:44px;display:inline-flex;align-items:center;clip:auto;clip-path:none;overflow:visible;left:16px;top:12px;z-index:99;background:var(--testo);color:var(--bg);padding:10px 14px;border-radius:8px}
+.ed-cerca .salta:focus{position:absolute}
+.wv-br-carta{max-width:100%}
+@media (max-width:767px){
+  /* niente scorrimento di lato: una sezione non esce dallo schermo, la carta del buono regalo e il disegno della zona servita si stringono */
+  .ed-sezione{overflow-x:clip}
+  .wl-zona-disegno{width:84%}
+  /* bersagli da toccare di almeno 44 px */
+  .btn,button,summary,input[type=submit],input[type=button],input[type=reset],select{min-height:44px}
+  .marchio,.firma-sito a,.ed-briciole a,.filtri a,.paginazione a,.paginazione span{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  .mn-lista a,.mn-h-pannello a,.mn-h-extra{display:flex;align-items:center;min-height:44px}
+  .mn-h>summary{min-height:44px}
+  .ew-car-prev,.ew-car-next{min-width:44px;min-height:44px}
+  .ew-car-pallini{gap:0;flex-wrap:wrap}
+  .ew-car-pallini button{position:relative;width:44px;height:44px;background:transparent!important;transform:none!important}
+  .ew-car-pallini button::before{content:"";position:absolute;left:50%;top:50%;width:var(--ew-pdim,8px);height:var(--ew-pdim,8px);margin:calc(var(--ew-pdim,8px) / -2) 0 0 calc(var(--ew-pdim,8px) / -2);border-radius:50%;background:var(--ew-pc,rgba(var(--inchiostro-rgb),.3));transition:background .2s,transform .2s}
+  .ew-car-pallini button[aria-selected=true]::before{background:var(--ew-pca,var(--ciano));transform:scale(1.25)}
+  .ew-social-voce{min-width:44px;min-height:44px}
+  /* testo di lettura almeno 16 px, etichette secondarie almeno 14 */
+  .btn,.mn-lista a,.mn-h>summary,.mn-h-pannello a,.filtri a,.ed-briciole ol,.firma-sito,.ed-copyright,.ed-descrizione-sito,.modulo-campi label,.modulo-campi .spunta,.modulo label > span,.captcha{font-size:16px}
+  .occhiello,.card-meta{font-size:14px}
+}

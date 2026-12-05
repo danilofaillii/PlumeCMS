@@ -271,7 +271,7 @@ wc_registra('raccolta_link', 'Raccolta link', 'link', [
         'aiuto' => 'Solo quante volte, senza cookie e senza dati di chi clicca: li vedi in Sondaggi e idee > Raccolta link.']),
     ec('tutta_pagina', 'interruttore', 'A tutta pagina (per la pagina della bio dei social)', false, 'contenuto', ['sezione' => 'Disposizione',
         'aiuto' => 'Il riquadro riempie lo schermo al centro. Per una pagina senza header e footer, nella scheda della pagina scegli Header: Nessuno e Footer: Nessuno.']),
-    ec('livello', 'scelta', 'Livello del nome', 'h2', 'contenuto', ['sezione' => 'Disposizione', 'opzioni' => ['h1' => 'H1 (la pagina della bio)', 'h2' => 'H2', 'h3' => 'H3', 'p' => 'Nessun livello']]),
+    ec('livello', 'scelta', 'Livello del nome', 'auto', 'contenuto', ['auto_tag' => 'h2', 'sezione' => 'Disposizione', 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h1' => 'H1 (la pagina della bio)', 'h2' => 'H2', 'h3' => 'H3', 'p' => 'Nessun livello']]),
     ewx_var('larghezza', 'Larghezza massima', '--wc-rl-w', 'Disposizione', ['d' => ['v' => 520, 'u' => 'px']]),
     ewx_col('accento', 'Colore dei pulsanti in evidenza', '--wc-acc', 'Colori'),
     ewx_col('testo_colore', 'Colore del testo', '--wc-txt', 'Colori'),

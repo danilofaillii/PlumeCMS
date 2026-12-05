@@ -82,9 +82,11 @@ function ewx_carosello_html(array $v, array $ctx, array $voci, string $classe = 
     $n = count($voci);
     $attr = ' data-ew-car data-scorri="' . ($v['scorri'] === 'vista' ? 'vista' : 'uno') . '" data-ciclo="' . ($v['ciclo'] ? 1 : 0) . '"' . ($v['autoplay'] ? ' data-auto="' . max(1000, (int)$v['intervallo']) . '" data-pausa="' . ($v['pausa_hover'] ? 1 : 0) . '"' : '');
     $out = '<div class="ew-carosello ew-frecce-' . h($v['frecce_posizione']) . ($classe !== '' ? ' ' . $classe : '') . '"' . $attr . ' role="region" aria-roledescription="carosello" aria-label="Carosello">';
-    $out .= '<div class="ew-car-vista"><ul class="ew-car-traccia">';
-    foreach ($voci as $i => $x) $out .= '<li class="ew-car-voce" role="group" aria-roledescription="elemento" aria-label="' . ($i + 1) . ' di ' . $n . '">' . $x . '</li>';
-    $out .= '</ul></div>';
+    // 3.1.0: div al posto di ul e li (un li con role="group" non è ammesso, e la lista non aveva più voci di lista); la traccia
+    // si scorre di lato, quindi si raggiunge anche con il tasto Tab.
+    $out .= '<div class="ew-car-vista"><div class="ew-car-traccia" tabindex="0">';
+    foreach ($voci as $i => $x) $out .= '<div class="ew-car-voce" role="group" aria-roledescription="elemento" aria-label="' . ($i + 1) . ' di ' . $n . '">' . $x . '</div>';
+    $out .= '</div></div>';
     if ($v['frecce']) $out .= '<button type="button" class="ew-car-prev" aria-label="Precedente">' . icona_svg('chevron-sinistra') . '</button><button type="button" class="ew-car-next" aria-label="Successivo">' . icona_svg('chevron-destra') . '</button>';
     if ($v['pallini']) $out .= '<div class="ew-car-pallini" role="tablist" aria-label="Scegli l\'elemento"></div>';
     return $out . '</div>';

@@ -157,7 +157,7 @@ function editor_definizioni(): array {
         'titolo' => ['etichetta' => 'Titolo', 'icona' => 'H', 'gruppo' => 'Base', 'controlli' => [
             ec('occhiello', 'testo', 'Occhiello (riga piccola sopra)', ''),
             ec('testo', 'testo', 'Titolo', 'Scrivi il titolo', 'contenuto', ['aiuto' => 'Metti tra *asterischi* le parole da evidenziare con il gradiente.']),
-            ec('livello', 'scelta', 'Livello', 'h2', 'contenuto', ['opzioni' => ['h1' => 'H1 (uno per pagina)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4']]),
+            ec('livello', 'scelta', 'Livello', 'auto', 'contenuto', ['auto_tag' => 'h2', 'aiuto' => 'Automatico: H2 di aspetto, e per i lettori di schermo il livello giusto dopo il titolo che viene prima.', 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h1' => 'H1 (uno per pagina)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4']]),
             ec('sottotitolo', 'testolungo', 'Testo sotto il titolo', ''),
             ec('dimensione', 'numero', 'Dimensione (px, 0 = automatica)', ['d' => 0], 'stile', ['sezione' => 'Titolo', 'min' => 0, 'max' => 120, 'responsive' => true]),
             ec('maiuscolo', 'interruttore', 'Tutto maiuscolo', false, 'stile', ['sezione' => 'Titolo']),
@@ -358,7 +358,7 @@ function editor_definizioni(): array {
         // 2.65.0 (proposta 19): una domanda con la risposta breve subito sotto e l'approfondimento; entra anche nelle FAQ (FAQPage).
         'risposta' => ['etichetta' => 'Risposta', 'icona' => '?', 'gruppo' => 'Contenuto', 'controlli' => [
             ec('domanda', 'testo', 'Domanda', 'Quanto costa un sito fatto con plumeCMS?', 'contenuto', ['aiuto' => 'Scrivila come la cercherebbe una persona: è il sottotitolo.']),
-            ec('livello', 'scelta', 'Livello del sottotitolo', 'h2', 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3']]),
+            ec('livello', 'scelta', 'Livello del sottotitolo', 'auto', 'contenuto', ['auto_tag' => 'h2', 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h2' => 'H2', 'h3' => 'H3']]),
             ec('risposta', 'testolungo', 'Risposta breve (40-60 parole)', 'La risposta in poche frasi, quella che le AI possono citare così com\'è.', 'contenuto', ['aiuto' => 'Dì subito la risposta, senza giri: è la frase che motori e AI riprendono.']),
             ec('approfondimento', 'testolungo', 'Approfondimento (facoltativo)', '', 'contenuto', ['aiuto' => 'Dettagli, esempi, eccezioni. Una riga vuota fra i paragrafi.']),
             ec('nelle_faq', 'interruttore', 'Aggiungila alle domande frequenti per Google', true, 'contenuto', ['aiuto' => 'La domanda e la risposta breve entrano nei dati per Google (FAQPage) con quelle del widget Domande frequenti.']),

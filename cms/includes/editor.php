@@ -279,6 +279,9 @@ function editor_valori(string $tipo, array $imp): array {
             continue;
         }
         $v[$ctl['nome']] = editor_valore_normalizzato($ctl, $x, $ctl['predefinito']);
+        // 3.1.0: il livello "Automatico" di un titolo esce con il tag di prima ('auto_tag'); il livello giusto per i lettori di
+        // schermo lo dà il documento finito (includes/accessibile-html.php).
+        if (isset($ctl['auto_tag']) && $v[$ctl['nome']] === 'auto') $v[$ctl['nome']] = $ctl['auto_tag'];
     }
     return $v;
 }
@@ -487,6 +490,15 @@ function editor_disegna_elemento_widget(array $w, array &$css, bool $anteprima):
     if (!empty($v['wn_scheda']) && function_exists('nucleo_schede_disegna') && ($ns = nucleo_schede_disegna($w['tipo'], $v, $css, $anteprima)) !== null) $interno = $ns['html'];
     if ($interno === null) $interno = editor_disegna_registrato($w['tipo'], $v, $GLOBALS['editor_ctx'] + ['css' => &$css]);
     if ($interno === null) $interno = editor_disegna_widget($w['tipo'], $v);
+    // 3.1.0 (accessibilità): i titoli con un livello scelto a mano nel widget, e quelli scritti nel testo, restano al loro
+    // livello; gli altri prendono il livello automatico sul documento finito (includes/accessibile-html.php).
+    if (!$anteprima && is_string($interno) && stripos($interno, '<h') !== false) {
+        $livScelto = $w['impostazioni']['livello'] ?? null;
+        if (in_array($w['tipo'], ['testo', 'html'], true) || (is_string($livScelto) && $livScelto !== '' && $livScelto !== 'auto')) {
+            if (!function_exists('accessibile_titoli_fissi') && is_file(__DIR__ . '/accessibile-html.php')) require_once __DIR__ . '/accessibile-html.php';
+            if (function_exists('accessibile_titoli_fissi')) $interno = accessibile_titoli_fissi($interno);
+        }
+    }
     $av = editor_attributi_avanzate($v);
     return '<div class="ed-widget ed-w-' . $w['tipo'] . ' ed-' . $w['id'] . editor_classi_nascondi($v) . $av['classi'] . ($v['classe'] !== '' ? ' ' . h($v['classe']) : '') . '"'
         . ($v['ancora'] !== '' && $w['tipo'] !== 'titolo' ? ' id="' . h($v['ancora']) . '"' : '') . $av['attr']

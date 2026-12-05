@@ -64,7 +64,7 @@ function wt_titolo(array $v, string $pred = 'h3'): string {
 }
 
 function wt_livello(string $pred = 'h3'): array {
-    return ec('livello', 'scelta', 'Livello del titolo', $pred, 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4']]);
+    return ec('livello', 'scelta', 'Livello del titolo', 'auto', 'contenuto', ['auto_tag' => $pred, 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4']]);
 }
 
 /** Una nota visibile solo nella tela dell'editor. */

@@ -79,6 +79,9 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     // 2.29.0: l'alt scritto nella libreria dei Media entra nelle <img> con l'alt vuoto (includes/media-alt.php); senza alt salvati niente cambia.
     if (!function_exists('media_alt_applica') && is_file(dirname(__DIR__) . '/includes/media-alt.php')) require_once dirname(__DIR__) . '/includes/media-alt.php';
     if (function_exists('media_alt_applica')) $html = media_alt_applica($html);
+    // 3.1.0 (accessibilità): campi obbligatori segnati, livello automatico dei titoli, nomi dei menu diversi (includes/accessibile-html.php).
+    if (!function_exists('accessibile_html') && is_file(dirname(__DIR__) . '/includes/accessibile-html.php')) require_once dirname(__DIR__) . '/includes/accessibile-html.php';
+    if (function_exists('accessibile_html')) $html = accessibile_html($html);
     if (str_contains($html, '{versione:')) { require_once dirname(__DIR__) . '/includes/scaricabili.php'; $html = scaricabili_versioni_nel_testo($html); }
     // 2.61.0: i dati per Google dei widget (Orari, Eventi, Menu) nello stesso grafo della pagina (includes/sito-seo.php).
     if (function_exists('sito_jsonld_unisci')) $html = sito_jsonld_unisci($html);

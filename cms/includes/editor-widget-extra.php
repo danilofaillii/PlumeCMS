@@ -188,7 +188,7 @@ function ewx_link(string $nome = 'link', string $etichetta = 'Link'): array {
     return ec($nome, 'link', $etichetta, ['url' => '', 'nuova' => false]);
 }
 function ewx_livello(string $pred = 'h3', string $etichetta = 'Livello del titolo'): array {
-    return ec('livello', 'scelta', $etichetta, $pred, 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'h5' => 'H5', 'div' => 'Nessun livello (div)']]);
+    return ec('livello', 'scelta', $etichetta, 'auto', 'contenuto', ['auto_tag' => $pred, 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'h5' => 'H5', 'div' => 'Nessun livello (div)']]);
 }
 function ewx_hover(string $nome = 'animazione_hover'): array {
     return ec($nome, 'scelta', 'Animazione al passaggio', '', 'stile', ['opzioni' => ['' => 'Nessuna', 'cresce' => 'Cresce', 'riduce' => 'Si riduce', 'pulsa' => 'Pulsa', 'spinge' => 'Spinge', 'galleggia' => 'Galleggia', 'affonda' => 'Affonda', 'ruota' => 'Ruota', 'vibra' => 'Vibra'], 'sezione' => 'Effetti']);

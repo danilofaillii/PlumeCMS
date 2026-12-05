@@ -16,7 +16,7 @@ require_once __DIR__ . '/zone.php';
 // ---------------- Altre zone: le altre pagine per zona dello stesso servizio
 ewx_registra('zone', 'Altre zone', 'mappa', 'Dal sito', [
     ec('titolo', 'testo', 'Titolo', 'Lavoriamo anche a...', 'contenuto', ['sezione' => 'Altre zone', 'aiuto' => 'Vuoto: niente titolo. Il widget elenca le altre pagine per zona dello stesso servizio (SEO e AEO, Zone), solo quelle pubblicate.']),
-    ec('livello', 'scelta', 'Livello del titolo', 'h2', 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'p' => 'Testo semplice'], 'sezione' => 'Altre zone']),
+    ec('livello', 'scelta', 'Livello del titolo', 'auto', 'contenuto', ['auto_tag' => 'h2', 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'p' => 'Testo semplice'], 'sezione' => 'Altre zone']),
     ec('disposizione', 'scelta', 'Disposizione', 'riga', 'contenuto', ['opzioni' => ['riga' => 'In riga (etichette una accanto all\'altra)', 'elenco' => 'In elenco (una sotto l\'altra)'], 'sezione' => 'Altre zone']),
     ec('con_servizio', 'interruttore', 'Nel link anche il servizio ("Idraulico a Bologna" invece di "Bologna")', false, 'contenuto', ['sezione' => 'Altre zone']),
     // 2.36.0: con centinaia di zone un elenco di tutte è troppo lungo: quante mostrarne (0 = tutte, come prima) e quali.

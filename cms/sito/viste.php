@@ -286,6 +286,9 @@ function vista_articolo_editor(array &$c): array {
 
 function vista_articolo(array &$c): string {
     $html = sito_html_contenuto($c);
+    // 3.1.0: i titoli scritti nel testo dell'articolo restano al livello scelto (includes/accessibile-html.php).
+    if (!function_exists('accessibile_titoli_fissi') && is_file(dirname(__DIR__) . '/includes/accessibile-html.php')) require_once dirname(__DIR__) . '/includes/accessibile-html.php';
+    if (empty($c['editor']) && function_exists('accessibile_titoli_fissi')) $html = accessibile_titoli_fissi($html);
     if (($t = vista_tema('articolo', ['c' => $c, 'html' => $html])) !== null) return $t;
     $voci = vista_voci_sommario($html);
     $toc = '';
@@ -360,8 +363,11 @@ function vista_chiusura_article(string $html, int $da): int|false {
 /** Pagine fisse senza struttura dell'editor: il testo della scheda passa così com'è, dentro la grafica del sito. */
 function vista_pagina_generica(array &$c): string {
     if (($t = vista_tema('pagina', ['c' => $c, 'html' => vista_moduli_in_pagina($c['percorso'], sito_html_contenuto($c))])) !== null) return $t;
+    // 3.1.0: i titoli scritti nel testo della pagina restano al livello scelto (includes/accessibile-html.php).
+    $corpoP = vista_moduli_in_pagina($c['percorso'], sito_html_contenuto($c));
+    if (empty($c['editor']) && function_exists('accessibile_titoli_fissi')) $corpoP = accessibile_titoli_fissi($corpoP);
     return '<div class="wrap"><article class="pagina-generica"><h1>' . h($c['titolo']) . '</h1>' . vista_in_breve($c['tldr'])
-        . '<div class="corpo">' . vista_moduli_in_pagina($c['percorso'], sito_html_contenuto($c)) . '</div></article></div>';
+        . '<div class="corpo">' . $corpoP . '</div></article></div>';
 }
 
 /**
