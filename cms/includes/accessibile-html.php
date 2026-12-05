@@ -15,9 +15,12 @@
  *    ("Principale", "Principale 2").
  */
 
-/** Le parti del documento fuori da script, style, textarea, template e noscript passano dal callback; le altre restano. */
-function accessibile_fuori_dagli_script(string $html, callable $f): string {
-    $parti = preg_split('~(<(script|style|textarea|template|noscript)\b[^>]*>.*?</\2\s*>)~is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+/**
+ * Le parti del documento fuori da script, style, textarea, template e noscript passano dal callback; le altre restano.
+ * Per i moduli $tag è più corto: un textarea sta dentro il form e non deve spezzarlo.
+ */
+function accessibile_fuori_dagli_script(string $html, callable $f, string $tag = 'script|style|textarea|template|noscript'): string {
+    $parti = preg_split('~(<(' . $tag . ')\b[^>]*>.*?</\2\s*>)~is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
     if (!is_array($parti)) return $html;
     $out = '';
     // preg_split con due gruppi: [testo, blocco intero, nome del tag, testo, ...]
@@ -71,7 +74,7 @@ function accessibile_moduli(string $html): string {
             }
             return $apri . $dentro . $chiudi;
         }, $pezzo);
-    });
+    }, 'script|style|template');
 }
 
 // ------------------------------------------------------------ Titoli
@@ -121,9 +124,14 @@ function accessibile_ruolo(string $tag, string $attr): string {
 function accessibile_riferimenti(string $html): string {
     if (!preg_match('~\saria-label(?:ledby)?\s*=~i', $html)) return $html;
     // Il testo degli elementi con un id, per i nomi dati con aria-labelledby.
+    // Solo gli id citati: un'espressione su tutti gli id di una pagina lunga supera i limiti di PCRE e non trova niente.
     $testi = [];
-    if (preg_match_all('~<([a-z0-9]+)\b[^>]*\sid="([^"]+)"[^>]*>(.*?)</\1\s*>~is', $html, $mm, PREG_SET_ORDER)) {
-        foreach ($mm as $x) if (!isset($testi[$x[2]])) $testi[$x[2]] = trim(preg_replace('~\s+~', ' ', html_entity_decode(strip_tags($x[3]), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    if (preg_match_all('~\saria-labelledby\s*=\s*"([^"]+)"~i', $html, $citati)) {
+        foreach (array_unique(preg_split('~\s+~', trim(implode(' ', $citati[1])))) as $id) {
+            if ($id === '' || isset($testi[$id])) continue;
+            $testi[$id] = preg_match('~<([a-z0-9]+)\b[^>]*\sid="' . preg_quote($id, '~') . '"[^>]*>(.*?)</\1\s*>~is', $html, $x)
+                ? trim((string)preg_replace('~\s+~', ' ', html_entity_decode(strip_tags($x[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) : '';
+        }
     }
     $visti = [];
     return accessibile_fuori_dagli_script($html, function (string $pezzo) use (&$visti, $testi): string {

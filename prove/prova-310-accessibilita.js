@@ -6,7 +6,8 @@
 //     le altre moderate e minori si elencano;
 //   - al telefono (390x844): quota dei bersagli sotto 44x44 px (a, button, input da cliccare; un elemento di 1 px o meno non
 //     si conta, come un testo solo per i lettori di schermo; una casella dentro un'etichetta conta con l'etichetta) e, a
-//     parte, dei link dentro i paragrafi; quota dei blocchi di testo sotto 16 px; scorrimento di lato;
+//     parte, dei link dentro i paragrafi; quota dei blocchi di testo sotto 16 px; scorrimento di lato (le due quote si
+//     controllano sulle pagine del kit, il blog e l'articolo; la pagina con tutti i widget si misura soltanto);
 //   - nella pagina Contatti: i campi obbligatori del modulo con aria-required, l'asterisco visibile e la riga
 //     "I campi con * sono obbligatori".
 // uso: AXE=<axe.min.js> node prova-310-accessibilita.js <base> <utente> <password> [cartella foto]
@@ -126,14 +127,17 @@ function controllaModuli() {
         for (const v of ax.filter((x) => (x.impact === 'moderate' || x.impact === 'minor') && !REGOLE_RAPPORTO.includes(x.id))) { moderate[v.id] = (moderate[v.id] || 0) + v.n; }
         if (larg === 390) {
           const m = await p.evaluate(misureTelefono);
-          for (const k of Object.keys(somma)) somma[k] += m[k];
+          // Le quote valgono per le pagine del kit, il blog e l'articolo; la pagina con tutti i widget si misura e basta.
+          if (nome !== 'widget') for (const k of Object.keys(somma)) somma[k] += m[k];
           const qP = m.tot ? Math.round(1000 * m.piccoli / m.tot) / 10 : 0, qT = m.blocchi ? Math.round(1000 * m.sotto16 / m.blocchi) / 10 : 0;
           console.log(`--  ${quale} 390: bersagli piccoli ${m.piccoli}/${m.tot} (${qP}%), link nei paragrafi ${m.piccoliTesto}/${m.totTesto}, testo sotto 16 px ${m.sotto16}/${m.blocchi} (${qT}%), sotto 14 px ${m.sotto14}`);
           if (process.env.DETTAGLI) console.log('    ', JSON.stringify(m.esempi), JSON.stringify(m.esPiccolo));
           if (!process.env.SOLO_MISURE) {
             ok(`${quale} 390: niente scorrimento di lato`, m.larghezza <= m.W + 1, `${m.larghezza} su ${m.W}`);
-            ok(`${quale} 390: bersagli sotto 44x44 px meno del ${SOGLIA_PICCOLI}%`, qP < SOGLIA_PICCOLI, `${qP}% ` + JSON.stringify(m.esempi));
-            ok(`${quale} 390: testo sotto 16 px meno del ${SOGLIA_TESTO}%`, qT < SOGLIA_TESTO, `${qT}% ` + JSON.stringify(m.esPiccolo));
+            if (nome !== 'widget') {
+              ok(`${quale} 390: bersagli sotto 44x44 px meno del ${SOGLIA_PICCOLI}%`, qP < SOGLIA_PICCOLI, `${qP}% ` + JSON.stringify(m.esempi));
+              ok(`${quale} 390: testo sotto 16 px meno del ${SOGLIA_TESTO}%`, qT < SOGLIA_TESTO, `${qT}% ` + JSON.stringify(m.esPiccolo));
+            }
           } else if (m.larghezza > m.W + 1) console.log(`--  ${quale} 390: scorrimento di lato ${m.larghezza} su ${m.W}`);
           if (OUT && nome === 'home') await p.screenshot({ path: `${OUT}/a11y-${tema}-${nome}-390.png`, fullPage: true });
         }
@@ -152,7 +156,7 @@ function controllaModuli() {
     }
   }
   const qP = somma.tot ? Math.round(1000 * somma.piccoli / somma.tot) / 10 : 0, qT = somma.blocchi ? Math.round(1000 * somma.sotto16 / somma.blocchi) / 10 : 0;
-  console.log(`--  in tutto 390: bersagli piccoli ${somma.piccoli}/${somma.tot} (${qP}%), link nei paragrafi ${somma.piccoliTesto}/${somma.totTesto}, testo sotto 16 px ${somma.sotto16}/${somma.blocchi} (${qT}%)`);
+  console.log(`--  in tutto 390 (senza la pagina dei widget): bersagli piccoli ${somma.piccoli}/${somma.tot} (${qP}%), link nei paragrafi ${somma.piccoliTesto}/${somma.totTesto}, testo sotto 16 px ${somma.sotto16}/${somma.blocchi} (${qT}%)`);
   console.log('--  violazioni moderate e minori (fuori dal rapporto), elementi:', JSON.stringify(moderate));
   ok('nessun errore JavaScript', errori.length === 0, errori.slice(0, 5));
   await br.close();

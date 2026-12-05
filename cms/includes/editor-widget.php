@@ -487,7 +487,7 @@ function editor_definizioni(): array {
             'raggio' => 16, 'padding' => el_(2, null, null, null, 'rem'), 'margine' => el_(2.5, 0, 1, 0, 'rem'),
             'titolo_colore' => '#ffffff', 'titolo_tip' => ['dimensione' => em_(1.25, 'rem'), 'peso' => '800'],
             'testo_colore' => 'rgba(255,255,255,.85)', 'testo_tip' => ['dimensione' => em_(0.95, 'rem')], 'testo_larghezza' => em_(520),
-            'pulsante_sfondo' => 'ig:rosso', 'pulsante_colore' => '#ffffff', 'pulsante_tip' => ['dimensione' => em_(1, 'rem'), 'peso' => '700'], 'pulsante_padding' => el_(0.85, 2, 0.85, 2, 'rem'), 'pulsante_raggio' => 10,
+            'pulsante_sfondo' => 'ig:rosso-2', 'pulsante_colore' => '#ffffff', 'pulsante_tip' => ['dimensione' => em_(1, 'rem'), 'peso' => '700'], 'pulsante_padding' => el_(0.85, 2, 0.85, 2, 'rem'), 'pulsante_raggio' => 10,
         ]))],
         'riquadro_test' => ['etichetta' => 'Riquadro in evidenza', 'icona' => '✓', 'gruppo' => 'Dal sito', 'controlli' => array_merge([
             ec('titolo', 'testo', 'Titolo', 'Mettiti alla prova in tre minuti'),
