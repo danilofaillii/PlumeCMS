@@ -48,7 +48,7 @@ switch ($cmd) {
         $st = $pdo->prepare('SELECT id FROM ' . tbl('articles') . ' WHERE slug = ?'); $st->execute([$slug]);
         $id = (int)$st->fetchColumn();
         if ($id) $pdo->prepare('UPDATE ' . tbl('articles') . " SET content = ?, status = 'published' WHERE id = ?")->execute([$corpo, $id]);
-        else { $pdo->prepare('INSERT INTO ' . tbl('articles') . " (title, slug, content, status, published_at) VALUES (?, ?, ?, 'published', NOW())")->execute(['Prova ' . $slug, $slug, $corpo]); $id = (int)$pdo->lastInsertId(); }
+        else { $pdo->prepare('INSERT INTO ' . tbl('articles') . " (title, slug, content, status, publish_date) VALUES (?, ?, ?, 'published', CURDATE())")->execute(['Prova ' . $slug, $slug, $corpo]); $id = (int)$pdo->lastInsertId(); }
         a310_svuota();
         echo $id, "\n";
         break;

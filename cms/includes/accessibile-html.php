@@ -46,13 +46,20 @@ function accessibile_html(string $html): string {
 /** I titoli di un pezzo di HTML scelti da chi scrive: restano al loro livello (data-liv-fisso, tolto alla fine). */
 function accessibile_titoli_fissi(string $html): string {
     if (stripos($html, '<h') === false) return $html;
-    return (string)preg_replace('~<(h[1-6])(?=[\s>])(?![^>]*\bdata-liv-fisso\b)~i', '<$1 data-liv-fisso', $html);
+    // Mai dentro script, textarea, template: lì il passo finale non arriva e il segno resterebbe.
+    return accessibile_fuori_dagli_script($html, fn(string $p): string => preg_replace('~<(h[1-6])(?=[\s>])(?![^>]*\bdata-liv-fisso\b)~i', '<$1 data-liv-fisso', $p) ?? $p);
 }
 
 // ------------------------------------------------------------ Moduli
 
 function accessibile_moduli(string $html): string {
-    return accessibile_fuori_dagli_script($html, function (string $pezzo): string {
+    // Il testo dentro un textarea (anche un <form> scritto lì) resta com'è: si mette da parte e torna alla fine.
+    $aree = [];
+    $html = preg_replace_callback('~(<textarea\b[^>]*>)(.*?)(</textarea\s*>)~is', function ($m) use (&$aree) {
+        $aree[] = $m[2];
+        return $m[1] . "\x01" . (count($aree) - 1) . "\x01" . $m[3];
+    }, $prima = $html) ?? $prima;
+    $out = accessibile_fuori_dagli_script($html, function (string $pezzo): string {
         if (stripos($pezzo, '<form') === false) return $pezzo;
         return preg_replace_callback('~(<form\b[^>]*>)(.*?)(</form\s*>)~is', function ($m) {
             [$tutto, $apri, $dentro, $chiudi] = $m;
@@ -69,12 +76,15 @@ function accessibile_moduli(string $html): string {
                 $attr = $chiusa ? rtrim(substr(rtrim($attr), 0, -1)) : $attr;
                 return '<' . $t[1] . $attr . ' aria-required="true"' . ($chiusa ? ' /' : '') . '>';
             }, $prima = $dentro) ?? $prima;
-            if ($segnati > 0 && stripos($dentro, 'class="obbl-nota"') === false) {
+            // Un modulo di ricerca (un campo e un pulsante) non ha bisogno della riga.
+            $ricerca = (bool)preg_match('~\srole\s*=\s*"search"~i', $apri);
+            if ($segnati > 0 && !$ricerca && stripos($dentro, 'class="obbl-nota"') === false) {
                 $dentro = '<p class="obbl-nota">I campi con <span class="obbl-segno">*</span> sono obbligatori.</p>' . $dentro;
             }
             return $apri . $dentro . $chiudi;
         }, $pezzo) ?? $pezzo; // un errore di PCRE lascia il pezzo com'era
     }, 'script|style|template');
+    return $aree ? (preg_replace_callback("~\x01(\d+)\x01~", fn($m) => $aree[(int)$m[1]] ?? '', $out) ?? $out) : $out;
 }
 
 // ------------------------------------------------------------ Titoli

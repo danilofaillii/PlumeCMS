@@ -9,7 +9,8 @@
 //     parte, dei link dentro i paragrafi; quota dei blocchi di testo sotto 16 px; scorrimento di lato (le due quote si
 //     controllano sulle pagine del kit, il blog e l'articolo; la pagina con tutti i widget si misura soltanto);
 //   - nella pagina Contatti: i campi obbligatori del modulo con aria-required, l'asterisco visibile e la riga
-//     "I campi con * sono obbligatori".
+//     "I campi con * sono obbligatori" (anche nei moduli della pagina dei widget, tranne quelli di ricerca; MODULI_PIU=/a/,/b/
+//     aggiunge pagine, per esempio degli addon, dove si guardano solo i moduli).
 // uso: AXE=<axe.min.js> node prova-310-accessibilita.js <base> <utente> <password> [cartella foto]
 //   nell'ambiente: TEMI=base,cosmo,... (predefinito: base,cosmo,aria,bottega e gli otto a colori), PAGINE=home,contatti,...,
 //   SOGLIA_PICCOLI=10, SOGLIA_TESTO=15 (in percento), SOLO_MISURE=1 (niente esito, solo i numeri).
@@ -19,6 +20,8 @@ const AXE = process.env.AXE || '';
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)).slice(0, 500) : '')); };
 const TEMI = (process.env.TEMI || 'base,cosmo,aria,bottega,estate,inverno,autunno,primavera,giallo,rosso,verde,blu').split(',');
 const TUTTE = [['home', '/'], ['contatti', '/contatti/'], ['servizi', '/servizi/'], ['blog', '/blog/'], ['articolo', '/benvenuto/'], ['widget', '/tutti-i-widget/']];
+// MODULI_PIU=/fai-il-test/x/,/prenota/ aggiunge pagine dove si controllano solo i moduli (gli addon), col primo tema.
+for (const u of (process.env.MODULI_PIU || '').split(',').filter(Boolean)) TUTTE.push(['piu' + u.replace(/[^a-z0-9]+/gi, '-'), u]);
 const SOGLIA_PICCOLI = Number(process.env.SOGLIA_PICCOLI || 10), SOGLIA_TESTO = Number(process.env.SOGLIA_TESTO || 15);
 const REGOLE_RAPPORTO = ['aria-allowed-role', 'landmark-unique', 'heading-order', 'empty-heading', 'color-contrast'];
 
@@ -68,7 +71,7 @@ function misureTelefono() {
 // Nel browser: il modulo della pagina con i campi obbligatori segnati.
 function controllaModuli() {
   const out = [];
-  for (const f of document.querySelectorAll('form')) {
+  for (const f of document.querySelectorAll('form:not([role=search])')) {
     const obbl = [...f.querySelectorAll('input[required], select[required], textarea[required]')].filter((c) => c.type !== 'hidden' && c.getBoundingClientRect().width > 0);
     if (!obbl.length) continue;
     const senzaAria = obbl.filter((c) => c.getAttribute('aria-required') !== 'true').map((c) => c.name);
@@ -82,8 +85,10 @@ function controllaModuli() {
       return false;
     };
     const senzaSegno = obbl.filter((c) => !conAsterisco(c)).map((c) => c.name);
-    const nota = /I campi con \* sono obbligatori/.test(f.textContent);
-    out.push({ campi: obbl.length, senzaAria, senzaSegno, nota });
+    // La riga serve quando c'è un asterisco da spiegare: un modulo con solo scelte a pallino (un sondaggio) non la ha.
+    const nota = obbl.every((c) => c.type === 'radio') || /I campi con \* sono obbligatori/.test(f.textContent);
+    const w = f.closest('.ed-widget');
+    out.push({ dove: w ? [...w.classList].find((c) => c.startsWith('ed-w-')) : (f.className || f.id || 'form'), campi: obbl.length, senzaAria, senzaSegno, nota });
   }
   return out;
 }
@@ -112,6 +117,15 @@ function controllaModuli() {
         if (!r || r.status() !== 200) { ok(`${quale} ${larg}: la pagina si apre`, false, r ? r.status() : 'nessuna risposta'); continue; }
         await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((f) => setTimeout(f, 30)); } window.scrollTo(0, 0); });
         await p.waitForTimeout(400);
+        if (nome.startsWith('piu')) {
+          // solo i moduli, al computer e col primo tema
+          if (larg === 1280 && tema === TEMI[0]) for (const x of await p.evaluate(controllaModuli)) {
+            ok(`${quale}: campi obbligatori con aria-required (${x.dove})`, x.senzaAria.length === 0, x.senzaAria);
+            ok(`${quale}: campi obbligatori con l'asterisco visibile (${x.dove})`, x.senzaSegno.length === 0, x.senzaSegno);
+            ok(`${quale}: riga "I campi con * sono obbligatori" (${x.dove})`, x.nota);
+          }
+          continue;
+        }
         if (!await p.evaluate(() => !!window.axe)) await p.addScriptTag({ path: AXE });
         const ax = await p.evaluate(async () => {
           const r = await axe.run(document, { resultTypes: ['violations'] });
@@ -141,14 +155,15 @@ function controllaModuli() {
           } else if (m.larghezza > m.W + 1) console.log(`--  ${quale} 390: scorrimento di lato ${m.larghezza} su ${m.W}`);
           if (OUT && nome === 'home') await p.screenshot({ path: `${OUT}/a11y-${tema}-${nome}-390.png`, fullPage: true });
         }
-        if (nome === 'contatti' && larg === 1280) {
+        if ((nome === 'contatti' || nome === 'widget') && larg === 1280 && tema === TEMI[0]) {
           const f = await p.evaluate(controllaModuli);
           if (!process.env.SOLO_MISURE) {
-            ok(`${quale}: c'è un modulo con campi obbligatori`, f.length > 0);
+            if (nome === 'contatti') ok(`${quale}: c'è un modulo con campi obbligatori`, f.length > 0);
+            else console.log(`--  ${quale}: ${f.length} moduli con campi obbligatori`);
             for (const x of f) {
-              ok(`${quale}: campi obbligatori con aria-required`, x.senzaAria.length === 0, x.senzaAria);
-              ok(`${quale}: campi obbligatori con l'asterisco visibile`, x.senzaSegno.length === 0, x.senzaSegno);
-              ok(`${quale}: riga "I campi con * sono obbligatori"`, x.nota);
+              ok(`${quale}: campi obbligatori con aria-required (${x.dove})`, x.senzaAria.length === 0, x.senzaAria);
+              ok(`${quale}: campi obbligatori con l'asterisco visibile (${x.dove})`, x.senzaSegno.length === 0, x.senzaSegno);
+              ok(`${quale}: riga "I campi con * sono obbligatori" (${x.dove})`, x.nota);
             }
           } else console.log(`--  ${quale}: moduli`, JSON.stringify(f));
         }
