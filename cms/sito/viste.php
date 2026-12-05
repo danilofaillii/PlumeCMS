@@ -92,6 +92,9 @@ function vista_pagina(array $meta, string $corpo, string $jsonld = '', string $a
     [$testata, $piede, $cssModelli] = vista_header_footer($menu, $menuMobile);
     // 1.8.0: la firma sotto il piede ("Un nuovo sito plumeCMS"), che si cambia o si spegne in Impostazioni.
     require_once dirname(__DIR__) . '/includes/firma.php';
+    // 3.1.0 (pacchetto B): la riga dei dati dell'attività (P. IVA, indirizzo, telefono, privacy e cookie) prima della firma.
+    if (!function_exists('attivita_piede_html') && is_file(dirname(__DIR__) . '/includes/attivita-piede.php')) require_once dirname(__DIR__) . '/includes/attivita-piede.php';
+    if (function_exists('attivita_piede_html')) $piede .= attivita_piede_html($piede);
     $piede .= firma_html();
 
     $testa = '<meta charset="utf-8">

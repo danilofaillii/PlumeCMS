@@ -884,3 +884,15 @@ hr.ed-divisore-linea{background:var(--bordo)}
 .gruppo-argomenti a{color:var(--testo);text-underline-offset:3px}.gruppo-argomenti [aria-current]{font-weight:700;text-decoration:none}
 .ed-risposta-d{margin:0 0 .5em}.ed-risposta-r{margin:0 0 .8em;padding:14px 18px;border-left:3px solid var(--ciano);background:rgba(var(--ciano-rgb),.06);border-radius:0 var(--r) var(--r) 0;font-size:1.06em}
 .ed-risposta-a p{margin:0 0 .8em}
+
+/* 3.1.0 attivita: la riga dei dati dell'attività in fondo a ogni pagina, prima della firma (includes/attivita-piede.php). Colori del tema. */
+.attivita-piede{padding:18px 16px 0;font-size:13px;line-height:1.7;color:var(--testo-2);text-align:center}
+.attivita-piede .ap-dentro{font-style:normal;max-width:var(--max);margin:0 auto}
+.attivita-piede .ap-riga{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline}
+.attivita-piede .ap-riga li{margin:0;overflow-wrap:anywhere}
+.attivita-piede .ap-riga li+li::before{content:"\00B7";padding:0 .55em}
+.attivita-piede a{color:inherit;text-decoration:underline;text-underline-offset:3px;display:inline-block;padding:3px 0}
+.attivita-piede a:hover{color:var(--ciano)}
+.attivita-piede a:focus-visible{outline:2px solid var(--ciano);outline-offset:2px;border-radius:2px}
+.attivita-piede abbr{text-decoration:none;border:0;cursor:help}
+.attivita-piede .sr-solo{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
