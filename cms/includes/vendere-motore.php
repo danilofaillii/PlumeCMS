@@ -113,7 +113,7 @@ function vv_prezzo(mixed $s): array {
     $s = str_replace(['€', ' ', "\u{00A0}"], '', vv_testo($s, 40));
     $s = str_replace(',', '.', $s);
     if (preg_match('/^[x×*](\d+(?:\.\d+)?)$/iu', $s, $m)) { $f = min(100.0, (float)$m[1]); return ['min' => $f, 'max' => $f, 'per' => true]; }
-    if (preg_match('/^(\d+(?:\.\d+)?)(?:-|–|a)(\d+(?:\.\d+)?)$/u', $s, $m)) { $a = min(1e9, (float)$m[1]); $b = min(1e9, (float)$m[2]); return ['min' => min($a, $b), 'max' => max($a, $b), 'per' => false]; }
+    if (preg_match('/^(\d+(?:\.\d+)?)(?:-|\x{2013}|a)(\d+(?:\.\d+)?)$/u', $s, $m)) { $a = min(1e9, (float)$m[1]); $b = min(1e9, (float)$m[2]); return ['min' => min($a, $b), 'max' => max($a, $b), 'per' => false]; }
     if (preg_match('/^([+-]?\d+(?:\.\d+)?)$/', $s, $m)) { $a = max(-1e9, min(1e9, (float)$m[1])); return ['min' => $a, 'max' => $a, 'per' => false]; }
     return ['min' => 0.0, 'max' => 0.0, 'per' => false];
 }
