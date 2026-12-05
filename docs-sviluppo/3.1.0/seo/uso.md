@@ -14,6 +14,8 @@ dei link" la seconda (la sostituisce in parte: tiene il resto), dopo "Le immagin
 una prova), a volte è rimasto per sbaglio: un articolo escluso mesi fa e poi dimenticato, i termini del glossario che il sito esclude
 di partenza. Dalla 3.1.0 il pannello lo dice e ti lascia scegliere: non cambia mai niente da solo.
 
+![Gli avvisi nella dashboard](immagini/manuale-uso/310-seo-dashboard.jpg)
+
 Dove lo vedi:
 
 - nella **dashboard**, una riga gialla: "5 contenuti sono esclusi da Google (termini del glossario 3, articoli 2): è voluto?";
@@ -134,6 +136,8 @@ Per toglierli dalla pagina tenendoli per i motori:
 1. Apri **SEO e AEO > Globale SEO**, riquadro **Articoli, blog e robot delle AI**.
 2. Spunta **Nascondi autore e data negli articoli** e premi **Salva**.
 
+![Il riquadro Articoli, blog e robot delle AI](immagini/manuale-uso/310-seo-interruttori.jpg)
+
 Autore e data restano nei dati per Google e per chi usa un lettore di schermo; spariscono solo alla vista.
 
 Nello stesso riquadro:
@@ -156,6 +160,9 @@ Dalla 3.1.0 le pagine seguenti del blog, delle categorie e dei tag (e della pagi
 - hanno nel titolo grande, piccolo sotto, **Pagina 2 di 4**: chi arriva da Google capisce dove si trova;
 - mostrano l'introduzione del blog solo nella prima pagina;
 - hanno i numeri di tutte le pagine (1, 2, 3 ... ultima) con **Precedenti** e **Successivi**;
+
+  ![La paginazione](immagini/manuale-uso/310-seo-paginazione.jpg)
+
 - entrano nella sitemap (si spegne in Globale SEO).
 
 Non c'è niente da fare: succede da solo.
