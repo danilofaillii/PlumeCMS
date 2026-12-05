@@ -47,7 +47,9 @@ async function misura(br, etichetta, atteso) {
   const c = await br.newContext({ viewport: { width: 1280, height: 900 } }); const p = await c.newPage();
   const elenco = await pagine(p);
   const m = { pagine: elenco.length, tel: 0, mail: 0, mappa: 0, cookie: 0, napInsieme: 0, pivaHome: false, ragioneHome: false, indirizzoHome: false, social: new Set(), errori: [] };
-  const q = cli('quadro');
+  // Su un sito prima della 3.1.0 attivita_quadro() non c'è: nome, indirizzo e telefono dall'Organizzazione.
+  let q;
+  try { q = cli('quadro'); } catch (e) { const o = cli('org'); q = { nome: o.nome || '', ragione: o.nome_legale || '', indirizzo: o.indirizzo || '', telefono: o.telefono || '', via: '' }; }
   let g = [];
   for (const u of elenco) {
     const r = await p.goto(u, { waitUntil: 'domcontentloaded' });

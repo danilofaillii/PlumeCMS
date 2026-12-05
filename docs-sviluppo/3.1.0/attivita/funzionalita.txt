@@ -1,0 +1,7 @@
+# Righe da aggiungere dentro le caratteristiche esistenti della pagina Funzionalità (sito-plumecms/costruisci.py).
+
+Caratteristica "form" (Form e consenso: in regola senza fatica), una riga nel suo elenco:
+<li>Partita IVA, ragione sociale e indirizzo in fondo a ogni pagina, come chiede la legge, e un'informativa sui cookie pronta in bozza da completare.</li>
+
+Caratteristica "seo" (SEO e AEO: ti trovano Google e le intelligenze artificiali), una riga nel suo elenco:
+<li>I dati dell'attività in un posto solo: indirizzo, orari, telefono, prezzi, pagamenti e social arrivano a Google da soli, e il pannello ti dice se qualcosa non torna.</li>
