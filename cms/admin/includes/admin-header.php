@@ -56,6 +56,7 @@ $menu = [
         ['Menu di navigazione', 'menu.php', $qui === 'menu.php'],
         $sonoAdminMenu ? ['Sezioni globali', 'nucleo-sezioni.php?tipo=globale', $qui === 'nucleo-sezioni.php' && ($_GET['tipo'] ?? 'globale') !== 'scheda'] : null, // 3.0.0 (nucleo)
         $sonoAdminMenu ? ['Prove A/B', 'nucleo-ab.php', $qui === 'nucleo-ab.php'] : null, // 3.0.0 (nucleo)
+        $sonoAdminMenu ? ['Scrivi con l\'AI', 'nucleo-ai.php', $qui === 'nucleo-ai.php'] : null, // 3.0.0 (nucleo)
         $sonoAdminMenu ? ['Disegni delle schede', 'nucleo-sezioni.php?tipo=scheda', $qui === 'nucleo-sezioni.php' && ($_GET['tipo'] ?? '') === 'scheda'] : null, // 3.0.0 (nucleo)
         ['Colori delle infografiche', 'editor-temi.php', $qui === 'editor-temi.php'],
         $sonoAdminMenu ? ['Widget', 'editor-widget.php', $qui === 'editor-widget.php'] : null,
