@@ -34,6 +34,103 @@ const PAG = { 'e-punti': '.wf-punti', 'e-rivela': '.wf-rivela', 'e-livelli': '.w
     const pag = JSON.parse(cli('pagine'));
     s.ok('preparazione: le pagine di prova', pag['e-tutti'] > 0 && pag['e-editor'] > 0, pag);
 
+    // S. Con SCHERMATE=<cartella> le schermate del manuale d'uso (JPEG, qualità 55, larghe 1280), su un sito col kit Attività
+    // appena installato. I pallini numerati sono i passi del manuale (docs-sviluppo/3.0.0/effetti/uso.md).
+    if (process.env.SCHERMATE) {
+      const OUT = process.env.SCHERMATE; fs.mkdirSync(OUT, { recursive: true });
+      const segna = (p, voci) => p.evaluate((voci) => {
+        for (const v of voci) {
+          const e = document.querySelector(v.sel); if (!e) throw new Error('segno: non trovo ' + v.sel);
+          const r = e.getBoundingClientRect();
+          const box = document.createElement('div');
+          Object.assign(box.style, { position: 'absolute', left: (r.left + scrollX - 4) + 'px', top: (r.top + scrollY - 4) + 'px', width: (r.width + 8) + 'px', height: (r.height + 8) + 'px', border: '3px solid #e8553e', borderRadius: '8px', zIndex: 99998, pointerEvents: 'none', boxSizing: 'border-box' });
+          document.body.appendChild(box);
+          const b = document.createElement('div'); b.textContent = v.n;
+          Object.assign(b.style, { position: 'absolute', left: Math.max(2, (v.destra ? r.right : r.left) + scrollX - 16) + 'px', top: Math.max(2, r.top + scrollY - 16) + 'px', width: '26px', height: '26px', borderRadius: '50%', background: '#e8553e', color: '#fff', font: '700 15px/26px Inter, sans-serif', textAlign: 'center', zIndex: 99999, pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.35)' });
+          document.body.appendChild(b);
+        }
+      }, voci);
+      const foto = async (p, nome, sel, voci = [], margine = 28, fermo = true) => {
+        await p.evaluate(() => document.fonts && document.fonts.ready);
+        await p.locator(sel).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+        if (voci.length) await segna(p, voci);
+        const r = await p.locator(sel).first().evaluate(e => { const q = e.getBoundingClientRect(); return { y: q.top + scrollY, h: q.height }; });
+        if (fermo) { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150); }
+        const y = Math.max(0, r.y - margine);
+        await p.screenshot({ path: path.join(OUT, '300-effetti-' + nome + '.jpg'), type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y, width: 1280, height: Math.min(1400, r.h + margine * 2) } });
+      };
+      // senza fullPage (che ridimensiona la finestra e farebbe sparire la lente): solo quello che si vede, largo 1280
+      const vista = async (p, nome, sel) => { const r = await p.locator(sel).first().boundingBox(); const y = Math.max(0, r.y - 28); await p.screenshot({ path: path.join(OUT, '300-effetti-' + nome + '.jpg'), type: 'jpeg', quality: 55, clip: { x: 0, y, width: 1280, height: Math.min(900 - y, r.height + 56) } }); };
+      const ctx = await br.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }); const p = await ctx.newPage();
+      await p.goto(`${B}/e-punti/`, { waitUntil: 'networkidle' });
+      await p.locator('.wf-pt-segno').nth(1).click(); await p.waitForTimeout(300);
+      await foto(p, 'punti', '.wf-punti', [{ sel: '.wf-pt-segno[aria-expanded=true]', n: 1 }, { sel: '.wf-punti .wf-carta', n: 2, destra: true }]);
+      await p.goto(`${B}/e-rivela/`, { waitUntil: 'networkidle' });
+      const rv = p.locator('.wf-rivela').first();
+      await rv.evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight * 0.62)); await p.waitForTimeout(500);
+      const ry = await rv.evaluate(e => e.getBoundingClientRect().top + scrollY);
+      await p.screenshot({ path: path.join(OUT, '300-effetti-rivela.jpg'), type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y: Math.max(0, ry - 40), width: 1280, height: 260 } });
+      await p.goto(`${B}/e-livelli/`, { waitUntil: 'networkidle' });
+      await p.locator('.wf-livelli').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 60)); await p.waitForTimeout(500);
+      await vista(p, 'livelli', '.wf-livelli');
+      await p.goto(`${B}/e-360/`, { waitUntil: 'networkidle' });
+      await p.locator('.wf-360').scrollIntoViewIfNeeded(); await p.waitForTimeout(1500);
+      await p.locator('.wf-360 canvas').focus(); for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowRight');
+      await foto(p, '360', '.wf-360', [{ sel: '.wf-360 canvas', n: 1 }, { sel: '.wf-360-btn', n: 2, destra: true }], 28, false);
+      await p.goto(`${B}/e-lente/`, { waitUntil: 'networkidle' });
+      const lf = p.locator('.wf-lente').first().locator('.wf-ln-foto'); await lf.scrollIntoViewIfNeeded();
+      const lb = await lf.boundingBox(); await p.mouse.move(lb.x + lb.width * 0.4, lb.y + lb.height * 0.425); await p.waitForTimeout(300);
+      await vista(p, 'lente', '.wf-lente');
+      await p.goto(`${B}/e-mappa/`, { waitUntil: 'networkidle' });
+      const ms = await p.locator('.wf-mp-scena').boundingBox();
+      await p.locator('.wf-mappa').scrollIntoViewIfNeeded(); const ms2 = await p.locator('.wf-mp-scena').boundingBox(); void ms;
+      await p.mouse.click(ms2.x + ms2.width * 0.3, ms2.y + ms2.height * 0.75); await p.waitForTimeout(300);
+      await foto(p, 'mappa', '.wf-mappa', [{ sel: '.wf-mp-area.wf-attiva', n: 1 }, { sel: '.wf-mappa .wf-carta', n: 2, destra: true }], 28, false);
+      await ctx.close();
+      // Pannello: la tavolozza con il gruppo Effetti, i punti nella tela, la mappa nella tela.
+      const a = await br.newContext({ viewport: { width: 1280, height: 900 } }); const q = await a.newPage();
+      require('./conferme-pannello').on(q, d => d.accept());
+      await entraPannello(q, B, UTENTE, PASSWORD);
+      const ed = async (slug) => { await q.goto(`${B}/admin/editor.php?tipo=pagine&id=${pag[slug]}`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1500); if (await q.locator('#ed-chiudi-revisioni').isVisible()) await q.click('#ed-chiudi-revisioni'); };
+      await ed('e-editor');
+      await q.click('.ed-schede-pannello button[data-pannello=widget]');
+      await q.fill('#ed-cerca-widget', ''); await q.waitForTimeout(300);
+      await q.locator('.ed-gruppo-widget', { has: q.locator('h4', { hasText: 'Effetti' }) }).first().evaluate(e => { e.setAttribute('data-mu', 'g'); e.scrollIntoView({ block: 'start' }); });
+      await q.waitForTimeout(300);
+      await segna(q, [{ sel: '.ed-gruppo-widget[data-mu="g"] h4', n: 1 }, { sel: '.ed-widget-voce[data-tipo="immagine_punti"]', n: 2 }]);
+      await q.screenshot({ path: path.join(OUT, '300-effetti-tavolozza.jpg'), type: 'jpeg', quality: 55, clip: { x: 0, y: 0, width: 1280, height: 860 } });
+      await ed('e-punti');
+      const tela = q.frameLocator('#ed-iframe');
+      await tela.locator('.ed-w-immagine_punti').first().click(); await q.waitForTimeout(900);
+      await q.click('.ed-schede-pannello button[data-pannello=modifica]'); await q.waitForTimeout(400);
+      const pc = q.locator('#ed-controlli .ed-controllo:visible', { has: q.locator('.ed-ripetitore') }).first();
+      if (await pc.count()) { await pc.evaluate(e => { e.setAttribute('data-mu', '2'); e.scrollIntoView({ block: 'start' }); }); }
+      await q.locator('#ed-iframe').evaluate(f => { const d = f.contentDocument; const s = d.querySelector('.wf-pt-segno'); if (s) s.scrollIntoView({ block: 'center' }); });
+      await q.waitForTimeout(400);
+      const fr = q.frames().find(f => f !== q.mainFrame() && /editor-anteprima|anteprima/.test(f.url())) || q.frames()[1];
+      const seg = await fr.locator('.wf-pt-segno').first().boundingBox();
+      const ifr = await q.locator('#ed-iframe').boundingBox();
+      await q.evaluate(([x, y]) => { const b = document.createElement('div'); b.textContent = '1'; Object.assign(b.style, { position: 'fixed', left: (x - 13) + 'px', top: (y - 40) + 'px', width: '26px', height: '26px', borderRadius: '50%', background: '#e8553e', color: '#fff', font: '700 15px/26px Inter, sans-serif', textAlign: 'center', zIndex: 99999 }); document.body.appendChild(b); }, [seg.x + seg.width / 2, seg.y]);
+      void ifr;
+      if (await pc.count()) await segna(q, [{ sel: '#ed-controlli .ed-controllo[data-mu="2"]', n: 2, destra: true }]);
+      await q.screenshot({ path: path.join(OUT, '300-effetti-punti-editor.jpg'), type: 'jpeg', quality: 55, clip: { x: 0, y: 0, width: 1280, height: 860 } });
+      await ed('e-mappa');
+      await tela.locator('.ed-w-mappa_cliccabile .wf-nota-tela').first().click(); await q.waitForTimeout(900);
+      await q.click('.ed-schede-pannello button[data-pannello=modifica]'); await q.waitForTimeout(400);
+      await q.locator('#ed-iframe').evaluate(f => { const w = f.contentWindow, s = f.contentDocument.querySelector('.wf-mp-strumenti'); if (s) w.scrollTo(0, s.getBoundingClientRect().top + w.scrollY - 110); });
+      const ac = q.locator('#ed-controlli .ed-controllo:visible', { has: q.locator('.ed-ripetitore') }).first();
+      if (await ac.count()) await ac.evaluate(e => { e.setAttribute('data-mu', '4'); e.scrollIntoView({ block: 'start' }); });
+      await q.waitForTimeout(400);
+      const fm = q.frames().find(f => f !== q.mainFrame() && /anteprima/.test(f.url())) || q.frames()[1];
+      const bb = await fm.locator('.wf-mp-strumenti select').boundingBox(), bn = await fm.locator('.wf-mp-strumenti button').first().boundingBox(), mg = await fm.locator('.wf-mp-maniglia').first().boundingBox();
+      await q.evaluate((pp) => { pp.forEach(([x, y, n]) => { const b = document.createElement('div'); b.textContent = n; Object.assign(b.style, { position: 'fixed', left: (x - 13) + 'px', top: (y - 30) + 'px', width: '26px', height: '26px', borderRadius: '50%', background: '#e8553e', color: '#fff', font: '700 15px/26px Inter, sans-serif', textAlign: 'center', zIndex: 99999 }); document.body.appendChild(b); }); }, [[bb.x + 10, bb.y, 1], [bn.x + 10, bn.y, 2], [mg.x + 6, mg.y, 3]]);
+      if (await ac.count()) await segna(q, [{ sel: '#ed-controlli .ed-controllo[data-mu="4"]', n: 4, destra: true }]);
+      await q.screenshot({ path: path.join(OUT, '300-effetti-mappa-editor.jpg'), type: 'jpeg', quality: 55, clip: { x: 0, y: 0, width: 1280, height: 860 } });
+      await a.close();
+      const fatte = fs.readdirSync(OUT).filter(f => f.startsWith('300-effetti-'));
+      s.ok('schermate del manuale scritte', fatte.length >= 9, fatte);
+    }
+
     // 1. Ogni pagina a 1280 e 390: 200, il widget, niente scorrimento di lato; foglio e script solo dove servono.
     for (const w of [1280, 390]) {
       const p = await pagina(br, err, w, 900);
