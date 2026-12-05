@@ -52,7 +52,8 @@ function foto_sfondi_foto(string $u, string $url): ?array {
 
 /** Le fasce: per ogni misura N più piccola dell'originale (crescente) [N, foto per 1x, foto per 2x]. */
 function foto_sfondi_fasce(array $f): array {
-    $l = $f['mis']['webp']; sort($l);
+    // 3.1.0: le misure piccole (64, 128, 256) sono per le <img> piccole, non per gli sfondi: le fasce restano quelle di prima.
+    $l = array_values(array_filter($f['mis']['webp'], fn($n) => $n >= 480)); sort($l);
     $out = [];
     foreach ($l as $n) {
         if ($n >= $f['mis']['w']) continue;

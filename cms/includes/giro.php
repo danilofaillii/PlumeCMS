@@ -144,6 +144,13 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
                 if (function_exists('licenze_giro')) { $l = licenze_giro($da); if ($l !== '') $righe[] = 'Licenza: ' . $l; }
             } catch (Throwable $e) { $righe[] = 'Licenza: errore, ' . $e->getMessage(); }
         }
+        // 3.1.0 (velocità rifinita, includes/velocita.php): il .htaccess con il rimando in un salto e un pezzo di "Converti le foto vecchie".
+        if (is_file(__DIR__ . '/velocita.php')) {
+            try {
+                if (!function_exists('velocita_giro')) require_once __DIR__ . '/velocita.php';
+                if (function_exists('velocita_giro')) foreach (velocita_giro(5.0) as $x) $righe[] = 'Velocità: ' . $x;
+            } catch (Throwable $e) { $righe[] = 'Velocità: errore, ' . $e->getMessage(); }
+        }
         // 2.43.0: Hubble, se il sito è collegato a una console: i comandi rimasti in attesa e il rapporto del giorno.
         if (is_file(__DIR__ . '/hubble.php')) {
             try {

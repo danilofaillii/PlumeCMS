@@ -379,6 +379,7 @@ function editor_disegna(array $albero, string $percorso = '/', bool $anteprima =
     $css = [];
     $px = fn($x) => (is_numeric($x) ? $x . 'px' : null);
     $html = '';
+    if (!$anteprima && !function_exists('vel_img_segna') && is_file(__DIR__ . '/velocita-foto.php')) require_once __DIR__ . '/velocita-foto.php';
     foreach ($albero['elementi'] ?? [] as $s) {
         $sv = editor_valori('sezione', $s['impostazioni'] ?? []);
         $sel = '.ed-' . $s['id'];
@@ -414,7 +415,9 @@ function editor_disegna(array $albero, string $percorso = '/', bool $anteprima =
             editor_css_aggiungi($css, $csel, 'padding', $cv['spazio_interno'], fn($x) => $x > 0 ? $x . 'px' : null);
             editor_css_aggiungi($css, $csel, 'text-align', $cv['allineamento'], fn($x) => $x ?: null);
             $widget = '';
-            foreach ($c['figli'] as $w) $widget .= editor_disegna_elemento_widget($w, $css, $anteprima);
+            // 3.1.0 (velocità): sul sito ogni <img> del widget prende il sizes dalla larghezza vera della colonna (includes/velocita-foto.php).
+            $velCol = !$anteprima && !empty($GLOBALS['vel_segna_img']) && function_exists('vel_img_segna') ? vel_colonna_info($sv, $cv) : null;
+            foreach ($c['figli'] as $w) { $wh = editor_disegna_elemento_widget($w, $css, $anteprima); $widget .= $velCol ? vel_img_segna($wh, $w, $velCol) : $wh; }
             if ($anteprima && $widget === '') $widget = '<div class="ed-vuoto ed-colonna-vuota">Trascina qui un widget</div>';
             editor_css_elemento($css, $csel, 'colonna', $cv, 'colonna');
             $cav = editor_attributi_avanzate($cv);

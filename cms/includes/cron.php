@@ -182,6 +182,11 @@ function cron_newsletter(string $da = 'cron'): array {
         if (!function_exists('foto_misure_giro') && is_file(__DIR__ . '/foto-misure.php')) require_once __DIR__ . '/foto-misure.php';
         if (function_exists('foto_misure_giro')) { $fm = foto_misure_giro(10.0); if ($fm['fatte'] || $fm['errori']) $righe[] = 'Misure delle foto: ' . $fm['fatte'] . ' foto preparate' . ($fm['errori'] ? ', ' . $fm['errori'] . ' non riuscite' : '') . ($fm['finito'] ? ', finito' : ', ne restano ' . $fm['restano']); }
     } catch (Throwable $e) { $righe[] = 'ERRORE misure delle foto: ' . $e->getMessage(); }
+    // 3.1.0 (velocità rifinita, includes/velocita.php): il .htaccess con il rimando in un salto e "Converti le foto vecchie" a giri.
+    try {
+        if (!function_exists('velocita_giro') && is_file(__DIR__ . '/velocita.php')) require_once __DIR__ . '/velocita.php';
+        if (function_exists('velocita_giro')) $righe = array_merge($righe, velocita_giro(8.0));
+    } catch (Throwable $e) { $righe[] = 'ERRORE velocità: ' . $e->getMessage(); }
     // 2.0.0: i passi frequenti dei moduli e degli addon (promemoria delle prenotazioni, email dopo un servizio...).
     foreach (cms_moduli_elenco('cron_spesso') as $x) {
         try {

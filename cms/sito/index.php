@@ -35,6 +35,8 @@ require_once dirname(__DIR__) . '/includes/temi.php';
 temi_avvia_sito();
 
 function sito_rispondi(int $codice, string $tipo, string $corpo, array $intestazioni = []): never {
+    // 3.1.0 (velocità): i segni data-pl-sz dell'editor (sizes delle foto) non escono mai, nemmeno nei feed.
+    if (str_contains($corpo, ' data-pl-sz="')) $corpo = (string)preg_replace('~ data-pl-sz="[^"]*"~', '', $corpo);
     http_response_code($codice);
     header("Content-Type: $tipo; charset=UTF-8");
     // sicurezza: sulle pagine HTML anche la Content-Security-Policy (a nonce, modalita scelta nella pagina Sicurezza del pannello).
@@ -111,6 +113,9 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     // 2.63.0: i fogli che la pagina usa davvero (includes/sito-css.php): solo l'apertura scelta, widget.css a pezzi, il necessario
     // in linea e il resto senza bloccare. Con le impostazioni spente la pagina esce com'era.
     if (function_exists('sito_css_dieta')) $html = sito_css_dieta($html);
+    // 3.1.0 (velocità rifinita, includes/velocita.php): prima foto eager, fogli uniti in uno, icona per iPhone, anteprima social 1200x630.
+    if (!function_exists('velocita_nel_html') && is_file(dirname(__DIR__) . '/includes/velocita.php')) require_once dirname(__DIR__) . '/includes/velocita.php';
+    if (function_exists('velocita_nel_html')) $html = velocita_nel_html($html);
     // 2.63.0: la pagina si può salvare fra le pagine pronte? (includes/pagine-pronte.php: ETag, Last-Modified, mai con un gettone).
     if (function_exists('pp_prova')) $vary = array_merge($vary, pp_prova($codice, $html));
     sito_rispondi($codice, 'text/html', $html, $vary);
@@ -169,6 +174,8 @@ function cms_origine_o_sito(): string {
 // ------------------------------------------------------------
 
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
+// 3.1.0 (velocità): le pagine del sito disegnate dall'editor segnano le <img> con il sizes della colonna (includes/velocita-foto.php).
+$GLOBALS['vel_segna_img'] = true;
 // 2.61.0: una richiesta sull'altro nome dello stesso dominio (www.sito.it quando l'indirizzo del sito è sito.it, o il contrario)
 // va all'indirizzo del sito con un 301: prima rispondeva 200 con il canonical verso l'altro nome (un doppione per i motori).
 // Solo fra le due forme con e senza www: un host diverso (un indirizzo IP, un dominio di prova) non si tocca.
@@ -369,6 +376,11 @@ try {
         case '/sitemap.xml': sito_rispondi(200, 'application/xml', seo_sitemap());
         case '/llms.txt': sito_rispondi(200, 'text/plain', seo_llms());
         case '/favicon.ico': sito_favicon();
+        // 3.1.0 (velocità): l'icona per iPhone anche senza <link> (iOS la chiede da sola), includes/velocita-icona.php.
+        case '/apple-touch-icon.png': case '/apple-touch-icon-precomposed.png':
+            if (!function_exists('vel_icona_servi') && is_file(dirname(__DIR__) . '/includes/velocita.php')) require_once dirname(__DIR__) . '/includes/velocita.php';
+            if (function_exists('vel_icona_servi')) vel_icona_servi();
+            break;
     }
     // File di verifica dei motori, chiave IndexNow, llms-full.txt, sitemap divise.
     if ($speciale = seo_file_speciale($percorso)) sito_rispondi(200, $speciale[0], $speciale[1]);

@@ -21,7 +21,9 @@
  * prima, al byte. Con "Foto più leggere" spento niente misure e niente srcset.
  */
 
-const FOTO_MISURE = [480, 768, 1200, 1600, 2560];
+// 3.1.0 (velocità): anche 64, 128 e 256 per ritratti, icone e loghi (prima la più piccola era 480: una foto mostrata a 61 px
+// scaricava 480 px). Le foto preparate prima le prendono da "Converti le foto vecchie" (includes/velocita-foto.php).
+const FOTO_MISURE = [64, 128, 256, 480, 768, 1200, 1600, 2560];
 const FOTO_MISURE_QUALITA_WEBP = 78;
 const FOTO_MISURE_QUALITA_AVIF = 55;
 const FOTO_MISURE_LATO_MAX = 12000;     // oltre, la foto non si lavora (un file strano o enorme)
@@ -54,7 +56,8 @@ function foto_misure_leggi(string $file, bool $dimentica = false): ?array {
     if (!is_array($d) || ($d['v'] ?? 0) !== 1 || (int)($d['w'] ?? 0) < 1 || (int)($d['h'] ?? 0) < 1) return $cache[$file] = null;
     if ((int)($d['t'] ?? 0) !== (int)@filemtime($file)) return $cache[$file] = null;
     $pulisci = fn($x) => array_values(array_filter(array_map('intval', (array)$x), fn($n) => in_array($n, FOTO_MISURE, true)));
-    return $cache[$file] = ['w' => (int)$d['w'], 'h' => (int)$d['h'], 'webp' => $pulisci($d['webp'] ?? []), 'avif' => $pulisci($d['avif'] ?? [])];
+    // 3.1.0: 'piccole' = il file delle misure è stato scritto con le misure piccole (64, 128, 256): il segno p.
+    return $cache[$file] = ['w' => (int)$d['w'], 'h' => (int)$d['h'], 'webp' => $pulisci($d['webp'] ?? []), 'avif' => $pulisci($d['avif'] ?? []), 'piccole' => !empty($d['p'])];
 }
 
 /** Tutti i file nati accanto a una foto (misure e file delle misure), che ci siano o no sul disco: per toglierli o rinominarli. */
@@ -160,7 +163,7 @@ function foto_misure_crea(string $file): array {
         return $esito;
     }
     // il file delle misure si scrive anche senza misure (foto già piccola): width e height escono lo stesso
-    $d = ['v' => 1, 'w' => $l, 'h' => $a, 'webp' => $esito['webp'], 'avif' => $esito['avif'], 't' => (int)filemtime($file)];
+    $d = ['v' => 1, 'w' => $l, 'h' => $a, 'webp' => $esito['webp'], 'avif' => $esito['avif'], 't' => (int)filemtime($file), 'p' => 1];
     if (@file_put_contents(foto_misure_sidecar($file), json_encode($d), LOCK_EX) === false) {
         foreach ($scritti as $f) @unlink($f);
         $esito['webp'] = $esito['avif'] = [];
@@ -223,6 +226,8 @@ function foto_misure_nel_html(string $html, bool $webp, bool $avif = false): str
             $agg .= ' width="' . $mis['w'] . '" height="' . $mis['h'] . '" data-pl-dim';
             $sizes = ($lazy ? 'auto, ' : '') . '(max-width: ' . $mis['w'] . 'px) 100vw, ' . $mis['w'] . 'px';
         } else $sizes = ($lazy ? 'auto, ' : '') . '100vw';
+        // 3.1.0 (velocità): il sizes dalla larghezza vera della colonna e del widget (segno data-pl-sz, includes/velocita-foto.php).
+        if (function_exists('vel_sizes_img')) $sizes = vel_sizes_img($tag . ($haW ? '' : ' data-pl-dim'), $mis['w'], $lazy);
         $formato = $avif && $mis['avif'] ? 'avif' : 'webp';
         if ($webp && $mis[$formato]) {
             $cand = array_map(fn($n) => $src . ".{$n}w.$formato {$n}w", $mis[$formato]);

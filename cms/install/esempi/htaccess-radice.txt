@@ -19,6 +19,11 @@ RewriteEngine On
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+# 3.1.0: l'altra forma del nome (con o senza www) va all'indirizzo del sito con un solo rimando. Le righe fra i due
+# segni le scrive plumeCMS dall'indirizzo del sito (Impostazioni > Indirizzo del sito): non cambiarle a mano.
+# plumecms-indirizzo-inizio
+# plumecms-indirizzo-fine
+
 # Un solo indirizzo: https (togli queste tre righe se il certificato non c'è ancora)
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https

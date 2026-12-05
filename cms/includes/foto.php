@@ -183,10 +183,11 @@ function foto_con_imagick(string $file, string $ext, int $lato, bool $webp): ?ar
 
 /**
  * La WebP che accompagna una foto: "foto-abc123.jpg.webp". Le nasconde la libreria dei media.
+ * 3.1.0: le misure piccole hanno due cifre ("foto-abc123.jpg.64w.webp").
  * 2.61.0: anche le misure delle foto responsive ("foto-abc123.jpg.768w.webp", ".768w.avif", includes/foto-misure.php).
  */
 function foto_e_webp_compagna(string $nome): bool {
-    return (bool)preg_match('/\.(jpe?g|png)\.webp$/i', $nome) || (bool)preg_match('/\.(jpe?g|png|webp)\.\d{3,4}w\.(webp|avif)$/i', $nome);
+    return (bool)preg_match('/\.(jpe?g|png)\.webp$/i', $nome) || (bool)preg_match('/\.(jpe?g|png|webp)\.\d{2,4}w\.(webp|avif)$/i', $nome);
 }
 
 /** Il browser di questa richiesta dichiara di accettare le WebP? */

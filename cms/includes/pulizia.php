@@ -730,7 +730,7 @@ function pulizia_media_controlla(): array {
                 // la WebP accanto (foto.jpg.webp) cita la foto
                 if (preg_match('/^(.+\.(?:jpe?g|png))\.webp$/i', $base, $w)) $base = $w[1];
                 // 2.61.0: una misura della foto responsive (foto.jpg.768w.webp) cita la foto
-                elseif (preg_match('/^(.+\.(?:jpe?g|png|webp))\.\d{3,4}w\.(?:webp|avif)$/i', $base, $w)) $base = $w[1];
+                elseif (preg_match('/^(.+\.(?:jpe?g|png|webp))\.\d{2,4}w\.(?:webp|avif)$/i', $base, $w)) $base = $w[1]; // 3.1.0: anche 64w
                 $perc = $x[1];
                 if (!isset($citati[$base][$perc]) || $citati[$base][$perc] === 'versione') $citati[$base][$perc] = $fonte;
                 $st = preg_replace('/(-\d{2,4}x\d{2,4}(?:-\d+)?)?\.[A-Za-z0-9]+$/', '', $base);

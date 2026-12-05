@@ -1,4 +1,11 @@
 # Nginx, CMS nella radice del dominio. Dentro il blocco server { } con root puntata alla cartella del CMS.
+#
+# 3.1.0: un solo rimando per ogni variante dell'indirizzo. Fuori dal blocco server del sito, due blocchi che portano
+# http (con e senza www) e https con l'altro nome dritti all'indirizzo del sito, in un salto (qui l'indirizzo è
+# https://esempio.it; con www scambia i due nomi):
+#   server { listen 80; server_name esempio.it www.esempio.it; return 301 https://esempio.it$request_uri; }
+#   server { listen 443 ssl; server_name www.esempio.it; ssl_certificate ...; ssl_certificate_key ...; return 301 https://esempio.it$request_uri; }
+# Senza questi blocchi l'altro nome lo porta plumeCMS (sito/index.php) dritto all'indirizzo del sito; http resta al server.
 index index.php;
 server_tokens off;
 
