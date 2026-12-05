@@ -74,6 +74,7 @@ function editor_pulisci_valore(array $ctl, $val) {
             return array_key_exists($val, $ctl['opzioni']) ? $val : (string)(is_array($ctl['predefinito']) ? ($ctl['predefinito']['d'] ?? '') : $ctl['predefinito']);
         case 'immagine':
             $val = trim((string)$val);
+            if (preg_match('~^\{\{campo:[a-z_]{1,30}\}\}$~', $val)) return $val; // 3.0.0 (nucleo): l'immagine dell'elemento di una scheda
             return preg_match('~^(https?://|/)[^"\'<>\s]*$~', $val) ? mb_substr($val, 0, 500) : '';
         case 'video':
             // 2.17.0: un video caricato nel sito (Apertura "Video"): solo MP4 o WebM del sito, niente indirizzi esterni.
@@ -373,6 +374,8 @@ function editor_classi_nascondi(array $v): string {
  */
 function editor_disegna(array $albero, string $percorso = '/', bool $anteprima = false): array {
     $GLOBALS['editor_percorso'] = $percorso;
+    // 3.0.0 (nucleo): sezioni globali, prova A/B, condizioni e varianti. Un albero senza chiavi wn_* torna identico.
+    if (function_exists('nucleo_albero_prepara')) $albero = nucleo_albero_prepara($albero, $anteprima);
     $css = [];
     $px = fn($x) => (is_numeric($x) ? $x . 'px' : null);
     $html = '';
@@ -418,7 +421,7 @@ function editor_disegna(array $albero, string $percorso = '/', bool $anteprima =
             $ctag = editor_tag_html($cv, 'div');
             $colonne .= '<' . $ctag . ' class="ed-colonna ed-' . $c['id'] . ($cv['riquadro'] ? ' ed-riquadro' : '') . editor_classi_nascondi($cv) . $cav['classi'] . ($cv['classe'] !== '' ? ' ' . h($cv['classe']) : '') . '"'
                 . ($cv['ancora'] !== '' ? ' id="' . h($cv['ancora']) . '"' : '') . $cav['attr']
-                . ($anteprima ? ' data-ed-id="' . $c['id'] . '" data-ed-tipo="colonna"' : '') . '>' . $widget . '</' . $ctag . '>';
+                . ($anteprima && empty($c['_wn_fisso']) ? ' data-ed-id="' . $c['id'] . '" data-ed-tipo="colonna"' : '') . '>' . $widget . '</' . $ctag . '>';
         }
         $contenitore = ['contenuta' => 'wrap', 'stretta' => 'wrap ed-stretta', 'piena' => 'ed-piena', 'articolo' => 'ed-articolo', 'personalizzata' => 'wrap'][$sv['larghezza']] ?? 'wrap';
         if ($sv['larghezza'] === 'personalizzata') editor_css_resp($css, "$sel>.ed-contenitore", $sv['larghezza_px'], fn($x) => ['max-width' => editor_misura_css($x)]);
@@ -428,11 +431,13 @@ function editor_disegna(array $albero, string $percorso = '/', bool $anteprima =
         $tag = editor_tag_html($sv, 'section');
         $html .= '<' . $tag . ' class="ed-sezione ed-' . $s['id'] . ' ed-sfondo-' . h($sv['sfondo']) . editor_classi_nascondi($sv) . $sav['classi'] . ($sv['classe'] !== '' ? ' ' . h($sv['classe']) : '') . '"'
             . ($sv['ancora'] !== '' ? ' id="' . h($sv['ancora']) . '"' : '') . $sav['attr']
-            . ($anteprima ? ' data-ed-id="' . $s['id'] . '" data-ed-tipo="sezione"' : '') . '>'
+            . ($anteprima && empty($s['_wn_fisso']) ? ' data-ed-id="' . $s['id'] . '" data-ed-tipo="sezione"' : '') . '>'
             . '<div class="ed-contenitore ' . $contenitore . '"><div class="ed-riga">' . $colonne . '</div></div></' . $tag . '>';
     }
     // Nella tela dell'editor {versione:<serie>} mostra già il numero (sul sito lo fa sito_html su tutta la pagina). 1.2.5
     if ($anteprima && str_contains($html, '{versione:')) { require_once __DIR__ . '/scaricabili.php'; $html = scaricabili_versioni_nel_testo($html); }
+    // 3.0.0 (nucleo): i dati presi dal sito ({{dato:telefono}}, {{campo:titolo}}), solo se ce ne sono.
+    if (function_exists('nucleo_dati_sostituisci') && (str_contains($html, '{{dato:') || str_contains($html, '{{campo:'))) $html = nucleo_dati_sostituisci($html, $anteprima);
     return [$html, editor_css_testo($css)];
 }
 
@@ -482,7 +487,7 @@ function editor_disegna_elemento_widget(array $w, array &$css, bool $anteprima):
     $av = editor_attributi_avanzate($v);
     return '<div class="ed-widget ed-w-' . $w['tipo'] . ' ed-' . $w['id'] . editor_classi_nascondi($v) . $av['classi'] . ($v['classe'] !== '' ? ' ' . h($v['classe']) : '') . '"'
         . ($v['ancora'] !== '' && $w['tipo'] !== 'titolo' ? ' id="' . h($v['ancora']) . '"' : '') . $av['attr']
-        . ($anteprima ? ' data-ed-id="' . $w['id'] . '" data-ed-tipo="' . $w['tipo'] . '"' : '') . '>'
+        . ($anteprima && empty($w['_wn_fisso']) ? ' data-ed-id="' . $w['id'] . '" data-ed-tipo="' . $w['tipo'] . '"' : '') . '>'
         . $interno . '</div>';
 }
 

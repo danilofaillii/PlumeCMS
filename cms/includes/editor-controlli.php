@@ -788,6 +788,9 @@ function editor_controlli_avanzate(string $per = 'widget'): array {
         $c[] = ec('posizione_y_da', 'scelta_icone', 'Verticale da', 'alto', $A, ['sezione' => 'Posizionamento', 'opzioni' => ['alto' => 'Alto', 'basso' => 'Basso'], 'condizione' => ['!posizione' => '']]);
         $c[] = ec('posizione_y', 'misura', 'Spostamento verticale', ['d' => ['v' => 0, 'u' => 'px']], $A, ['sezione' => 'Posizionamento', 'responsive' => true, 'unita' => ['px', '%', 'vh'], 'intervalli' => ['px' => [-1000, 1000, 1], '%' => [-100, 100, 1], 'vh' => [-100, 100, 1]], 'condizione' => ['!posizione' => '']]);
     }
+    // 3.0.0 (nucleo): "Quando si vede" e i campi nascosti di sezioni globali e prove A/B (includes/nucleo.php)
+    if (function_exists('nucleo_condizioni_controlli')) foreach (nucleo_condizioni_controlli($per) as $x) $c[] = $x;
+    if (function_exists('nucleo_controlli_nascosti')) foreach (nucleo_controlli_nascosti($per) as $x) $c[] = $x;
     // Responsive
     $c[] = ec('nascondi_d', 'interruttore', 'Nascondi su desktop', false, $A, ['sezione' => 'Responsive']);
     $c[] = ec('nascondi_t', 'interruttore', 'Nascondi su tablet', false, $A, ['sezione' => 'Responsive']);
@@ -819,6 +822,7 @@ function editor_pulisci_avanzate(array &$out): void {
         require_once __DIR__ . '/sicurezza-html.php';
         $out['css_personalizzato'] = sicurezza_css_pulisci(mb_substr((string)$out['css_personalizzato'], 0, 20000));
     }
+    if (function_exists('nucleo_pulisci')) nucleo_pulisci($out); // 3.0.0 (nucleo)
 }
 
 /** Gli attributi dell'elemento (classi, attributi liberi) decisi dalla scheda Avanzate. Ritorna ['classi' => ' a b', 'attr' => ' data-x="y"']. */
@@ -911,3 +915,6 @@ function editor_tag_html(array $v, string $pred): string {
     $t = (string)($v['tag_html'] ?? '');
     return in_array($t, ['div', 'header', 'footer', 'main', 'article', 'aside', 'nav', 'section'], true) ? $t : $pred;
 }
+
+// 3.0.0 (gruppo nucleo): condizioni, dati del sito, sezioni globali, schede, prova A/B, varianti, AI (includes/nucleo.php).
+if (is_file(__DIR__ . '/nucleo.php')) require_once __DIR__ . '/nucleo.php';
