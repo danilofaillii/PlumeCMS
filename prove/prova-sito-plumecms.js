@@ -265,9 +265,9 @@ async function contrastoParole(pg) {
     // 2.66.0: vedere i risultati e farsi trovare.
     if ((([a, b]) => a === 2 && b >= 66 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
     // 2.68.0: le licenze per i blocchi in più (con sei novità mostrate la 2.64.0 esce dall'elenco).
-    // 2.72.0: con la 2.72.0 la 2.67.0 è uscita; la 2.68.0 esce con la versione dopo.
+    // 2.72.0: con la 2.72.0 (e la 2.70.1 nell'elenco) la 2.68.0 esce.
     if ((([a, b]) => a === 2 && b >= 72 && b < 78)(V.split('.').map(Number))) ok('Scarica (2.72.0): fra le novità il sito più leggero e chi ti chiama, senza nomi di terzi', r && r.voci.some(x => /^2\.72\.0: Più leggero, e chi ti chiama/.test(x)), r && r.voci);
-    if ((([a, b]) => a === 2 && b >= 68 && b < 73)(V.split('.').map(Number))) ok('Scarica (2.68.0): fra le novità le licenze per i blocchi in più', r && r.voci.some(x => /^2\.68\.0: Licenze per i blocchi in più/.test(x)), r && r.voci);
+    if ((([a, b]) => a === 2 && b >= 68 && b < 72)(V.split('.').map(Number))) ok('Scarica (2.68.0): fra le novità le licenze per i blocchi in più', r && r.voci.some(x => /^2\.68\.0: Licenze per i blocchi in più/.test(x)), r && r.voci);
     // 2.67.0: Hubble con i tuoi colori.
     // 2.71.1: con la 2.71.1 nell'elenco di sei la 2.67.0 esce.
     if ((([a, b, c]) => a === 2 && b >= 67 && (b < 71 || (b === 71 && !c)))(V.split('.').map(Number))) ok('Scarica (2.67.0): fra le novità Hubble con i tuoi colori', r && r.voci.some(x => /^2\.67\.0: Hubble con i tuoi colori/.test(x)), r && r.voci);
