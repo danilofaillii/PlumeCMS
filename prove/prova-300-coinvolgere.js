@@ -91,7 +91,12 @@ async function contrasto(p, sel) {
       await foto(p, 'barra', '.wc-barra', [{ sel: '.wc-barra .wc-bm-su a', n: 1 }, { sel: '.wc-barra .wc-btn', n: 2 }, { sel: '.wc-barra-chiudi', n: 3 }], 20, 200);
       await p.goto(`${B}/c-menu/`, { waitUntil: 'networkidle' });
       await p.locator('.wc-mm-con .wc-mm-apri').first().click(); await p.waitForTimeout(300);
-      await foto(p, 'menu', '.wc-mm', [{ sel: '.wc-mm-aperta > a', n: 1 }, { sel: '.wc-mm-aperta .wc-mm-pannello', n: 2 }], 20, 700);
+      // Il pannello sta sopra la pagina (fuori dall'altezza del menu): la foto prende il menu e il pannello aperto.
+      await segna(p, [{ sel: '.wc-mm-aperta > a', n: 1 }, { sel: '.wc-mm-aperta .wc-mm-pannello', n: 2 }]);
+      {
+        const q = await p.locator('.wc-mm').first().evaluate(e => { const a = e.getBoundingClientRect(), b = e.querySelector('.wc-mm-aperta .wc-mm-pannello').getBoundingClientRect(); return { y: a.top + scrollY, fine: b.bottom + scrollY }; });
+        await p.screenshot({ path: path.join(OUT, '300-coinvolgere-menu.jpg'), type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y: Math.max(0, q.y - 20), width: 1280, height: Math.min(800, q.fine - q.y + 44) } });
+      }
       await p.goto(`${B}/c-pannello/`, { waitUntil: 'networkidle' });
       await p.locator('.wc-pl-apri').click(); await p.waitForTimeout(500);
       await segna(p, [{ sel: '.wc-pl-su .wc-pl-finestra', n: 1 }, { sel: '.wc-pl-su .wc-pl-chiudi', n: 2 }]);
@@ -105,6 +110,11 @@ async function contrasto(p, sel) {
       await p.locator('.wc-idea-nuova summary').click();
       await p.locator('.wc-idea-form input[name=titolo]').fill('Corsi anche il sabato');
       await foto(p, 'idee', '.wc-idee-box', [{ sel: '.wc-idea-nuova summary', n: 1 }, { sel: '.wc-idea-form input[name=titolo]', n: 2 }, { sel: '.wc-idea-form button[type=submit]', n: 3 }]);
+      // L'idea parte davvero (dopo i 3 secondi), così la foto del pannello ne ha una da approvare.
+      await p.reload({ waitUntil: 'networkidle' }); await p.locator('.wc-idea-nuova summary').click();
+      await p.locator('.wc-idea-form input[name=titolo]').fill('Corsi anche il sabato');
+      await p.locator('.wc-idea-form textarea[name=testo]').fill('Per chi lavora in settimana.').catch(() => {});
+      await p.waitForTimeout(3300); await p.locator('.wc-idea-form button[type=submit]').click(); await p.waitForTimeout(800);
       await p.goto(`${B}/c-storie/`, { waitUntil: 'networkidle' });
       await foto(p, 'storie', '.wc-st-cerchi', [{ sel: '.wc-st-cerchio', n: 1 }], 28, 300);
       await p.locator('.wc-st-cerchio').first().click(); await p.waitForTimeout(700);
@@ -425,7 +435,7 @@ async function contrasto(p, sel) {
       const btnNo = !(await box.locator('.wc-vc-sopra a').isVisible());
       s.ok('video: il pulsante a tempo compare fra 0:02 e 0:07 sopra il video e poi sparisce', btnSi && btnNo);
       const cue = await video.evaluate(v => { const tt = v.textTracks[0]; if (!tt) return -1; tt.mode = 'showing'; return new Promise(r => setTimeout(() => r(tt.cues ? tt.cues.length : -2), 600)); });
-      s.ok('video: i sottotitoli WebVTT diventano una traccia del video (3 righe) e la trascrizione è nella pagina', cue === 3 && /Poi le uova/.test(await box.locator('.wc-vc-trascr').innerText()), cue);
+      s.ok('video: i sottotitoli WebVTT diventano una traccia del video (3 righe) e la trascrizione è nella pagina', cue === 3 && /Poi le uova/.test(await box.locator('.wc-vc-trascr').textContent()), cue);
       const ld = await p.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => s.textContent).join(' '));
       s.ok('video: i dati per Google hanno un VideoObject con tre Clip, nel grafo della pagina', (ld.match(/"@type":"VideoObject"/g) || []).length === 1 && (ld.match(/"@type":"Clip"/g) || []).length === 3);
       const est = p.locator('.wc-vc').nth(1);
