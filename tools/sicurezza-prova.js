@@ -4321,6 +4321,22 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-300-effetti.js')))
     await require('../prove/attacchi-300-effetti.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.0.0, effetti: saltato (serve CMS_DIR e prove/attacchi-300-effetti.js)');
+  // === 96. (3.1.0) accessibilità e telefono: le prove stanno in prove/attacchi-310-accessibilita.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-accessibilita.js')))
+    await require('../prove/attacchi-310-accessibilita.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.1.0, accessibilità e telefono: saltato (serve CMS_DIR e prove/attacchi-310-accessibilita.js)');
+  // === 97. (3.1.0) dati dell'attività: le prove stanno in prove/attacchi-310-attivita.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-attivita.js')))
+    await require('../prove/attacchi-310-attivita.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.1.0, dati dell\'attività: saltato (serve CMS_DIR e prove/attacchi-310-attivita.js)');
+  // === 98. (3.1.0) velocità: le prove stanno in prove/attacchi-310-velocita.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-velocita.js')))
+    await require('../prove/attacchi-310-velocita.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.1.0, velocità: saltato (serve CMS_DIR e prove/attacchi-310-velocita.js)');
+  // === 99. (3.1.0) SEO e AI: le prove stanno in prove/attacchi-310-seo.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-seo.js')))
+    await require('../prove/attacchi-310-seo.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.1.0, SEO e AI: saltato (serve CMS_DIR e prove/attacchi-310-seo.js)');
 
 
   // === pulizia: elimina il redattore di prova

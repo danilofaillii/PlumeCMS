@@ -51,3 +51,8 @@ body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
 .igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}
 body .ew-avviso{background:var(--ew-bg,transparent);--ew-tono:currentColor}
 body .ew-prezzo-testa{background:var(--ew-hbg,transparent);border-bottom:2px solid currentColor}
+/* 3.1.0: sul rosso pieno i fondi velati dei widget schiariscono invece di scurire, così il testo nero resta sopra 4,5 a 1 */
+:root{--successo-rgb:255,255,255;--wf-spento:rgba(0,0,0,.8)}
+html .wl-oc-lezione{background:color-mix(in srgb,#ffffff 40%,var(--bg))}
+html .wl-ce-griglia td.wl-con>a{background:color-mix(in srgb,#ffffff 35%,transparent)}
+html .wl-ce-griglia td.wl-con.wl-passato>a{opacity:1}
