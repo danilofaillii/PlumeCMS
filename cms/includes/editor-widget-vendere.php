@@ -616,7 +616,7 @@ wv_registra('calcolatore', 'Calcolatore', 'calcolatrice', wv_controlli_calcolato
             $out .= '</select>';
         } elseif ($c['tipo'] === 'cursore') {
             $out .= '<div class="wv-cursore"><input type="range" id="' . $fid . '" name="' . $nm . '" data-nome="' . $c['nome'] . '" min="' . h((string)$c['minimo']) . '" max="' . h((string)$c['massimo']) . '" step="' . h((string)$c['passo']) . '" value="' . h($vs) . '">'
-                . '<output for="' . $fid . '" class="wv-cursore-val">' . h(vv_numero_it($x, floor($x) == $x ? 0 : 2) . ($c['unita'] !== '' ? ' ' . $c['unita'] : '')) . '</output></div>';
+                . '<output for="' . $fid . '" class="wv-cursore-val" data-unita="' . h($c['unita']) . '">' . h(vv_numero_it($x, floor($x) == $x ? 0 : 2) . ($c['unita'] !== '' ? ' ' . $c['unita'] : '')) . '</output></div>';
         } else {
             $out .= '<span class="wv-numero"><input type="number" id="' . $fid . '" name="' . $nm . '" data-nome="' . $c['nome'] . '" min="' . h((string)$c['minimo']) . '" max="' . h((string)$c['massimo']) . '" step="' . h((string)$c['passo']) . '" value="' . h($vs) . '" inputmode="decimal">'
                 . ($c['unita'] !== '' ? '<span>' . h($c['unita']) . '</span>' : '') . '</span>';
