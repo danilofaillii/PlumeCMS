@@ -137,6 +137,17 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
                 if (function_exists('seo_audit_giro')) foreach (seo_audit_giro($da) as $x) $righe[] = 'SEO: ' . $x;
             } catch (Throwable $e) { $righe[] = 'SEO: errore, ' . $e->getMessage(); }
         }
+        // 3.1.0 seo: i link interni rotti, a pezzi, dal database e dalla mappa del sito (includes/seo310-pannello.php). Il giro completo
+        // riparte dall'inizio; gli altri giri riprendono un controllo lasciato a metà.
+        if (is_file(__DIR__ . '/seo310-pannello.php') && is_file(__DIR__ . '/seo-audit.php')) {
+            try {
+                require_once __DIR__ . '/seo-audit.php';
+                if (function_exists('seo_audit_carica')) seo_audit_carica();
+                require_once __DIR__ . '/seo310-pannello.php';
+                $_l310 = seo310_link_stato();
+                if (function_exists('seo310_link_giro') && ($completo || (int)$_l310['offset'] > 0)) $righe[] = 'SEO: ' . seo310_link_giro($completo && (int)$_l310['offset'] <= 0);
+            } catch (Throwable $e) { $righe[] = 'SEO, link interni: errore, ' . $e->getMessage(); }
+        }
         // 2.68.0: la licenza (includes/licenze.php): il rinnovo e lo stato dal sito ufficiale, solo se il sito ne ha una o la sta comprando.
         if ($completo && is_file(__DIR__ . '/licenze.php')) {
             try {

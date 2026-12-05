@@ -78,7 +78,9 @@ function sito_meta(string $percorso, array $v): array {
         return sito_meta_paginata($meta, (int)$v['pagina'], (int)$v['totale'], $c['titolo'], 'pagina', $c['seo']['titolo'] !== '');
     }
     if ($v['genere'] === 'glossario') {
-        return ['titolo' => seo_titolo('Glossario', 'altro'), 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []];
+        // 3.1.0 seo: con la regola "Termini del glossario" su indicizza anche l'indice del glossario si indicizza (con il canonical).
+        $rg = seo_robots_tipo('glossario', 'noindex');
+        return ['titolo' => seo_titolo('Glossario', 'altro'), 'descrizione' => '', 'robots' => $rg, 'canonical' => $rg === 'index' ? $url : '', 'og' => []];
     }
     if ($v['genere'] === 'archivio') {
         $robots = seo_robots_tipo(['category' => 'categorie', 'tag' => 'tag', 'data' => 'data'][$v['tassonomia']] ?? 'categorie', $v['robots']);

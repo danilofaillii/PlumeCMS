@@ -132,6 +132,16 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/avvisi-facili.php')) {
     } catch (Throwable $e) { error_log('dashboard, cose facili: ' . $e->getMessage()); }
     unset($_afa);
 }
+// 3.1.0 seo: contenuti esclusi da Google ("è voluto?") e link interni rotti trovati dal giro quotidiano (includes/seo310-pannello.php).
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo310-pannello.php')) {
+    try {
+        require_once dirname(__DIR__) . '/includes/seo.php';
+        require_once dirname(__DIR__) . '/includes/sito-seo.php';
+        require_once dirname(__DIR__) . '/includes/seo310-pannello.php';
+        if (function_exists('seo310_avvisi')) foreach (seo310_avvisi() as $_a310) $avvisi[] = $_a310;
+    } catch (Throwable $e) { error_log('dashboard, 3.1.0 seo: ' . $e->getMessage()); }
+    unset($_a310);
+}
 if (!$dbAdmin) $avvisi = [];
 // 1.3.0: c'è una versione nuova di plumeCMS? Solo per l'amministratore, da quello che il pannello sa già (includes/versione-nuova.php).
 $versioneNuova = null; $versioneDaControllare = false;

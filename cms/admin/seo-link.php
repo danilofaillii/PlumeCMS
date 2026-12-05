@@ -35,10 +35,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         header('Location: seo-link.php#esterni', true, 303); exit;
     }
+    // 3.1.0 seo: le correzioni con un clic dei link rotti e il controllo del giro quotidiano lanciato a mano (includes/seo310-pannello.php).
+    if (in_array($azione, ['redirect310', 'sostituisci310', 'giro310'], true) && is_file(dirname(__DIR__) . '/includes/seo310-pannello.php')) {
+        require_once dirname(__DIR__) . '/includes/seo310-pannello.php';
+        try {
+            if ($azione === 'redirect310') flash('success', seo310_link_redirect((string)($_POST['da'] ?? ''), (string)($_POST['a'] ?? '')));
+            elseif ($azione === 'sostituisci310') flash('success', seo310_link_sostituisci((string)($_POST['fonte'] ?? ''), (int)($_POST['id'] ?? 0), (string)($_POST['da'] ?? ''), (string)($_POST['a'] ?? '')));
+            else { @set_time_limit(60); flash('success', 'Controllo fatto: ' . seo310_link_giro(true) . '.'); }
+        } catch (InvalidArgumentException $e) { flash('error', $e->getMessage()); }
+        header('Location: seo-link.php#rotti', true, 303); exit;
+    }
     header('Location: seo-link.php', true, 303); exit;
 }
 
 $an = sl_analisi();
+// 3.1.0 seo: l'esito del controllo del giro quotidiano (quando e quanti), per la riga sopra la tabella.
+$giro310 = is_file(dirname(__DIR__) . '/includes/seo310-pannello.php') ? (function () { require_once dirname(__DIR__) . '/includes/seo310-pannello.php'; return seo310_link_stato(); })() : null;
 $est = sl_esterni_ultimo();
 $rottiEst = array_filter($est['voci'] ?? [], 'sl_esterno_rotto');
 $scheda = fn(array $d) => 'contenuto.php?tipo=' . ($d['tipo'] === 'post' ? 'articoli' : 'pagine') . '&amp;id=' . (int)$d['id'];
@@ -59,6 +71,8 @@ require_once __DIR__ . '/includes/admin-header.php';
 .sl-tab td.sl-num,.sl-tab th.sl-num{text-align:right;white-space:nowrap}
 .sl-no{color:var(--errore-testo);font-weight:600}
 .sl-azioni{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.8rem}
+.sl310-correggi label{display:block;font-size:.8rem;color:var(--text-muted);margin-bottom:.15rem}.sl310-correggi input[type=text]{width:100%;max-width:22rem}
+.sl310-correggi .sl-azioni{margin-top:.4rem}
 </style>
 <div class="sl-largo">
 <section class="form-card">
@@ -77,9 +91,18 @@ require_once __DIR__ . '/includes/admin-header.php';
   <h3>Link rotti</h3>
   <?php if (!$an['rotti']): ?><p class="sl-nota" style="margin-top:0">Nessuno: ogni link interno porta a una pagina che c'è.</p><?php else: ?>
   <p class="sl-nota" style="margin-top:0">Chi clicca trova "pagina non trovata". Correggi il link nel contenuto, oppure crea un redirect dal vecchio indirizzo in <a href="seo.php?scheda=redirect">Redirect e 404</a>.</p>
-  <table class="sl-tab" id="sl-tab-rotti"><thead><tr><th>Nella pagina</th><th>Link</th><th>Perché</th></tr></thead><tbody>
-  <?php foreach ($an['rotti'] as $r): ?><tr><td><a href="<?= $scheda($r) ?>"><?= h($r['titolo']) ?></a></td><td><code><?= h($r['link']) ?></code></td><td><?= $r['bozza'] !== '' ? 'porta a «' . h($r['bozza']) . '», che non è pubblicato' : 'nessuna pagina a questo indirizzo' ?></td></tr><?php endforeach; ?>
+  <table class="sl-tab" id="sl-tab-rotti"><thead><tr><th>Nella pagina</th><th>Link</th><th>Perché</th><?php if ($giro310 !== null): ?><th>Correggi con un clic</th><?php endif; ?></tr></thead><tbody>
+  <?php foreach ($an['rotti'] as $_i => $r): ?><tr><td><a href="<?= $scheda($r) ?>"><?= h($r['titolo']) ?></a></td><td><code><?= h($r['link']) ?></code></td><td><?= $r['bozza'] !== '' ? 'porta a «' . h($r['bozza']) . '», che non è pubblicato' : 'nessuna pagina a questo indirizzo' ?></td>
+    <?php if ($giro310 !== null): ?><td><form method="post" class="sl310-correggi"><?= csrf_field() ?><input type="hidden" name="da" value="<?= h($r['link']) ?>"><input type="hidden" name="fonte" value="<?= h($r['fonte']) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+      <label for="sl310-a-<?= (int)$_i ?>">Pagina giusta</label><input type="text" name="a" id="sl310-a-<?= (int)$_i ?>" required maxlength="500" placeholder="per esempio /servizi/" data-link-sito>
+      <span class="sl-azioni"><button class="btn btn-secondary btn-sm" type="submit" name="azione" value="sostituisci310">Cambia il link in questa pagina</button><button class="btn btn-secondary btn-sm" type="submit" name="azione" value="redirect310" data-conferma="Creare un redirect 301 da <?= h($r['link']) ?> alla pagina scelta? Varrà per tutti i link e per chi arriva da fuori.">Redirect 301 da questo indirizzo</button></span>
+    </form></td><?php endif; ?></tr><?php endforeach; ?>
   </tbody></table><?php endif; ?>
+  <?php if ($giro310 !== null): ?>
+  <form method="post" class="sl-azioni" id="sl310-giro"><?= csrf_field() ?><input type="hidden" name="azione" value="giro310">
+    <span class="hint"><?= (int)$giro310['quando'] ? 'Il giro quotidiano li controlla da solo: l\'ultimo controllo, il ' . h(date('d/m/Y H:i', (int)$giro310['quando'])) . ', ha trovato ' . count((array)$giro310['voci']) . ' link rotti in ' . (int)$giro310['contenuti'] . ' contenuti.' : 'Il giro quotidiano li controlla da solo, a pezzi, senza rallentare il sito: il primo controllo non è ancora finito.' ?></span>
+    <button class="btn btn-secondary btn-sm" type="submit">Controlla adesso</button></form>
+  <?php endif; ?>
 </section>
 
 <section class="form-card" id="redirect">
