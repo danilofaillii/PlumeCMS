@@ -137,6 +137,7 @@
       case 'aggiungi-widget': aggiungiWidget(m.widget, m.colonna, m.indice); break;
       case 'aggiungi-pronta': inserisciPronta(m.pronta, m.indice); break;
       case 'sposta': sposta(m.id, m.genitore, m.indice); break;
+      case 'campo': campoDallaTela(m); break; // 3.0.0: un campo di una voce cambiato nella tela (effetti)
     }
   });
   // 3.0.0 (nucleo): quello che serve a nucleo.js (sezioni globali, prova A/B, dati del sito, AI) per lavorare sull'albero.
@@ -150,6 +151,24 @@
   // si perde e la tela resta con il solo header e footer. Allora il pannello chiede lui alla tela se è pronta, subito e a ogni load.
   mandaTela({ tipo: 'ping' });
   iframe.addEventListener('load', function () { mandaTela({ tipo: 'ping' }); });
+
+  // 3.0.0: la tela manda il valore nuovo di alcuni campi di una voce di un elenco ripetibile (i punti trascinati, gli angoli di
+  // un'area). Solo campi che esistono nella voce; il valore passa poi dalla validazione del server al salvataggio come ogni altro.
+  function campoDallaTela(m) {
+    var p = trova(m.id);
+    if (!p || !DEF[p.el.tipo] || !m.valori || typeof m.valori !== 'object') return;
+    var ctl = DEF[p.el.tipo].controlli.filter(function (c) { return c.nome === m.nome && c.tipo === 'ripetitore'; })[0];
+    if (!ctl) return;
+    var imp = p.el.impostazioni;
+    var lista = JSON.parse(JSON.stringify(Array.isArray(imp[ctl.nome]) ? imp[ctl.nome] : (ctl.predefinito || [])));
+    var i = parseInt(m.indice, 10);
+    if (!(i >= 0 && i < lista.length) || !lista[i] || typeof lista[i] !== 'object') return;
+    var nomi = (ctl.campi || []).map(function (c) { return c.nome; });
+    Object.keys(m.valori).forEach(function (k) { var v = m.valori[k]; if (nomi.indexOf(k) >= 0 && (typeof v === 'number' || typeof v === 'string')) lista[i][k] = typeof v === 'string' ? v.slice(0, 600) : v; });
+    imp[ctl.nome] = lista;
+    cambiato(m.id);
+    mostraControlli();
+  }
 
   // ------------------------------------------------------------ azioni sull'albero
   function azione(az, id) {
