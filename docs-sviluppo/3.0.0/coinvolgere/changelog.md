@@ -30,6 +30,6 @@
   `api/coinvolgere.php`.
 - Tabelle nuove, nate al primo uso: `wc_sondaggi`, `wc_sondaggi_voti`, `wc_idee`, `wc_impronte`, `wc_limiti`, `wc_raccolte`,
   `wc_clic`.
-- Prove: `prove/prova-300-coinvolgere.js` (CONTEGGIO_PROVA controlli in radice e in cartella), attacchi gruppo 92
-  (`prove/attacchi-300-coinvolgere.js`, CONTEGGIO_ATTACCHI controlli), aiuti `prove/coinvolgere300-cli.php`. Manuale d'uso: capitolo dei
-  widget per coinvolgere con CONTEGGIO_SCHERMATE schermate. Manuale tecnico: capitolo dei widget per coinvolgere.
+- Prove: `prove/prova-300-coinvolgere.js` (69 controlli in radice e in cartella), attacchi gruppo 92
+  (`prove/attacchi-300-coinvolgere.js`, 16 controlli), aiuti `prove/coinvolgere300-cli.php`. Manuale d'uso: capitolo dei
+  widget per coinvolgere con 14 schermate. Manuale tecnico: capitolo dei widget per coinvolgere.

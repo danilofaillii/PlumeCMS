@@ -29,7 +29,7 @@ che salta a 0:04 ed è l'attuale, pulsante a tempo, sottotitoli come traccia con
 esterno senza richieste prima del clic e con youtube-nocookie dopo); raccolta link (senza header e footer, un h1, pulsanti di almeno
 44 px, clic contati, pannello); obiettivo (a mano, dalla lista, dagli invii del form, coriandoli, niente coriandoli con "meno
 movimento"); contrasto almeno 4,5 in Aria e Cosmo in anteprima; editor (dieci widget nel gruppo Coinvolgere, il sondaggio con un clic
-entra con l'esempio, la domanda cambiata si vede nella tela); nessun errore JavaScript. Risultati della 3.0.0: CONTEGGIO_PROVA.
+entra con l'esempio, la domanda cambiata si vede nella tela); nessun errore JavaScript. Risultati della 3.0.0: 69/69 in radice e in cartella su un sito appena installato dallo zip, e sul sito col kit Attività con le schermate.
 
 Con `SCHERMATE=<cartella>` scrive prima le schermate del manuale d'uso (`300-coinvolgere-*.jpg`, JPEG 55, larghe 1280): si lancia su un
 sito col kit Attività appena installato, con `SCHERMATE=cms/docs/immagini/manuale-uso`.
@@ -44,4 +44,4 @@ scelte fuori elenco; Origin e Sec-Fetch-Site di un altro sito, ritorno verso un 
 idee con HTML e script (salvate come testo e stampate senza tag), email con intestazioni, troppo veloci, campo esca, troppe in un'ora,
 redattore che prova ad approvare, voto a un'idea non approvata; clic inventati (voce fuori elenco, configurazione manomessa); video da
 un indirizzo che non è YouTube o Vimeo, sottotitoli con codice, link `javascript:`; il CSV del sondaggio con una risposta che comincia
-con `=` (esce con l'apice). Risultati della 3.0.0: CONTEGGIO_ATTACCHI.
+con `=` (esce con l'apice). 16 controlli. Risultati della 3.0.0: 16/16, batteria intera 1482/1482 su un sito appena installato in radice con la licenza "tutto" (i gruppi 90, 91, 93, 94, 95 saltati: i loro file non sono in questa worktree).
