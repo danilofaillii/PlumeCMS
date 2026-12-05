@@ -181,8 +181,9 @@ function wl_troppi(string $azione): bool {
     $imp = wl_impronta();
     $ip = substr(hash('sha256', wl_segreto() . '|ip|' . (string)($_SERVER['REMOTE_ADDR'] ?? '')), 0, 32);
     $ora = date('Y-m-d H:i:s', time() - 3600);
-    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('wl_limiti') . ' WHERE impronta IN (?, ?) AND creato > ?');
-    $st->execute([$imp, $ip, $ora]);
+    // Il conto è per tipo di richiesta: chi ha appena chiesto un tavolo e poi entra in una lista non si ferma per quello.
+    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('wl_limiti') . ' WHERE impronta IN (?, ?) AND azione = ? AND creato > ?');
+    $st->execute([$imp, $ip, substr($azione, 0, 12), $ora]);
     if ((int)$st->fetchColumn() >= WL_LIMITE_ORA * 2) return true;
     $ins = db()->prepare('INSERT INTO ' . tbl('wl_limiti') . ' (impronta, azione, creato) VALUES (?, ?, ?)');
     $ins->execute([$imp, substr($azione, 0, 12), date('Y-m-d H:i:s')]);

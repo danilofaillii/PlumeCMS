@@ -135,6 +135,27 @@ switch ($cmd) {
         $imp = editor_valori((string)$argv[3], editor_pulisci_impostazioni((string)$argv[3], json_decode($argv[4] ?? '{}', true) ?: []));
         $html = (string)editor_disegna_registrato((string)$argv[3], $imp, ['id' => 'w1', 'sel' => '.ed-w1', 'anteprima' => false, 'percorso' => (string)($argv[5] ?? '/'), 'css' => []]);
         $esci(['html' => $html]);
+    case 'servizio':
+        // Un servizio dell'addon Prenotazioni con una persona disponibile tutti i giorni (per la fonte "prenotazioni").
+        require_once $dir . '/addon/prenotazioni/includes/prenotazioni.php';
+        pren_schema();
+        $ora = date('Y-m-d H:i:s');
+        $tutti = array_fill_keys(['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'], '9:00-18:00');
+        db()->prepare('INSERT INTO ' . tbl('pren_risorse') . " (nome, descrizione, orari, ferie, attivo, ordine, creato) VALUES ('Prova locali', '', ?, '[]', 1, 98, ?)")->execute([json_encode($tutti), $ora]);
+        $rid = (int)db()->lastInsertId();
+        db()->prepare('INSERT INTO ' . tbl('pren_servizi') . " (nome, durata, pausa, prezzo, risorse, attivo, ordine, creato) VALUES ('Visita della casa', 60, 0, '', ?, 1, 98, ?)")->execute([(string)$rid, $ora]);
+        $esci(['id' => (int)db()->lastInsertId(), 'risorsa' => $rid]);
+    case 'smtp':
+        save_setting('posta_smtp', json_encode(['host' => '127.0.0.1', 'porta' => (int)$argv[3], 'sicurezza' => 'nessuna', 'utente' => '', 'password' => '', 'mittente' => 'sito@bottega.test', 'nome' => 'Bottega Rossi']));
+        save_setting('notifica_email', 'avvisi@bottega.test');
+        $esci(['ok' => true]);
+    case 'utente':
+        require_once $dir . '/includes/sicurezza-password.php';
+        [$nome, $ruolo, $pw] = [(string)$argv[3], (string)$argv[4], (string)$argv[5]];
+        $st = db()->prepare('SELECT id FROM ' . tbl('users') . ' WHERE username = ?'); $st->execute([$nome]);
+        if ($id = (int)$st->fetchColumn()) db()->prepare('UPDATE ' . tbl('users') . ' SET role = ?, password_hash = ? WHERE id = ?')->execute([$ruolo, sicurezza_password_hash($pw), $id]);
+        else { db()->prepare('INSERT INTO ' . tbl('users') . ' (username, email, display_name, role, password_hash) VALUES (?,?,?,?,?)')->execute([$nome, $nome . '@bottega.test', ucfirst($nome), $ruolo, sicurezza_password_hash($pw)]); $id = (int)db()->lastInsertId(); }
+        $esci(['id' => $id]);
     case 'pulisci':
         wl_installa();
         db()->query('DELETE FROM ' . tbl('pages') . " WHERE slug LIKE 'l300-%'");
