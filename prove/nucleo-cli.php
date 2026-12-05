@@ -8,6 +8,8 @@
  *   impostazione <nome> <valore>                     scrive un'impostazione (save_setting)
  *   sql <query>                                      esegue una query ({p} = prefisso delle tabelle)
  *   svuota                                           svuota le pagine pronte
+ *   ab-contatto <tipo> <ua> <ip>                     un contatto per le prove A/B, come da quel visitatore
+ *   ab-numeri <id>                                   i numeri di una prova A/B
  *   sede <json>                                      salva le sedi (sedi_salva) con quell'elenco
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
@@ -68,6 +70,17 @@ switch ($cmd) {
         require_once $dir . '/includes/pagine-pronte.php';
         pp_svuota('prova');
         echo "ok\n";
+        break;
+    case 'ab-contatto':
+        // ab-contatto <tipo> <user agent> <ip>: un contatto come se arrivasse da quel visitatore (impronta del giorno uguale)
+        $_SERVER['HTTP_USER_AGENT'] = (string)($argv[4] ?? ''); $_SERVER['REMOTE_ADDR'] = (string)($argv[5] ?? '127.0.0.1');
+        require_once $dir . '/includes/nucleo-ab.php';
+        nucleo_ab_contatto((string)$argv[3]);
+        echo "ok\n";
+        break;
+    case 'ab-numeri':
+        require_once $dir . '/includes/nucleo-ab.php';
+        echo json_encode(nucleo_ab_numeri((int)$argv[3])), "\n";
         break;
     case 'sede':
         require_once $dir . '/includes/seo.php';

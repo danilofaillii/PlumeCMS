@@ -8,7 +8,7 @@ $ctTipo = $_GET['tipo'] ?? '';
 $ctQui = in_array($qui, ['contenuti.php', 'contenuto.php', 'editor.php'], true);
 $sonoAdminMenu = is_admin();
 // Le pagine del gruppo Editor: con una di queste aperta il gruppo si apre da solo.
-const EDITOR_MENU_PAGINE = ['temi.php', 'design.php', 'modelli.php', 'menu.php', 'editor-temi.php', 'editor-widget.php', 'versioni.php', 'editor-impostazioni.php', 'informazioni.php', 'nucleo-sezioni.php', 'nucleo-ai.php'];
+const EDITOR_MENU_PAGINE = ['temi.php', 'design.php', 'modelli.php', 'menu.php', 'editor-temi.php', 'editor-widget.php', 'versioni.php', 'editor-impostazioni.php', 'informazioni.php', 'nucleo-sezioni.php', 'nucleo-ai.php', 'nucleo-ab.php'];
 $homeId = (int)db()->query('SELECT id FROM ' . tbl('pages') . ' WHERE slug = ' . db()->quote((string)get_setting('pagina_home', '')))->fetchColumn();
 
 /**
@@ -55,6 +55,7 @@ $menu = [
         ['Header e footer', 'modelli.php', $qui === 'modelli.php'],
         ['Menu di navigazione', 'menu.php', $qui === 'menu.php'],
         $sonoAdminMenu ? ['Sezioni globali', 'nucleo-sezioni.php?tipo=globale', $qui === 'nucleo-sezioni.php' && ($_GET['tipo'] ?? 'globale') !== 'scheda'] : null, // 3.0.0 (nucleo)
+        $sonoAdminMenu ? ['Prove A/B', 'nucleo-ab.php', $qui === 'nucleo-ab.php'] : null, // 3.0.0 (nucleo)
         $sonoAdminMenu ? ['Disegni delle schede', 'nucleo-sezioni.php?tipo=scheda', $qui === 'nucleo-sezioni.php' && ($_GET['tipo'] ?? '') === 'scheda'] : null, // 3.0.0 (nucleo)
         ['Colori delle infografiche', 'editor-temi.php', $qui === 'editor-temi.php'],
         $sonoAdminMenu ? ['Widget', 'editor-widget.php', $qui === 'editor-widget.php'] : null,

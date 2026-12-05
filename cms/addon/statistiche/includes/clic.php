@@ -108,6 +108,9 @@ function st_clic_conta(): bool {
             $chiave = md5($pagina . "\x1f" . $tipo, true);
             db()->prepare('INSERT INTO ' . tbl('stat_clic') . ' (giorno, chiave, pagina, tipo, clic) VALUES (?, ?, ?, ?, 1) ON DUPLICATE KEY UPDATE clic = clic + 1')
                 ->execute([$giorno, $chiave, $pagina, $tipo]);
+            // 3.0.0 (nucleo): lo stesso clic conta per le prove A/B aperte (includes/nucleo-ab.php; senza prove, niente query).
+            $ab = dirname(__DIR__, 3) . '/includes/nucleo-ab.php';
+            if (is_file($ab)) { try { require_once $ab; nucleo_ab_contatto($tipo); } catch (Throwable $e) { error_log('nucleo ab: ' . $e->getMessage()); } }
             return true;
         } catch (PDOException $e) {
             if ($giro === 0 && (string)$e->getCode() === '42S02') { st_installa(); continue; }
