@@ -300,7 +300,9 @@ function seo310_alt_nome_file(string $alt, string $url): bool {
     $file = $norma(basename((string)parse_url($url, PHP_URL_PATH)));
     $a = $norma($alt);
     if ($a === '') return false;
-    if ($a === $file) return true;
+    // Uguale al nome solo se è scritto come un nome di file (senza spazi: "vetrina-bottega-rossi-a1b2c3"); le stesse parole scritte
+    // come una frase ("Vetrina bottega rossi") sono un testo che qualcuno ha scelto e restano.
+    if ($a === $file && !preg_match('/\s/u', $alt)) return true;
     // un nome da macchina fotografica o telefono scritto come alt
     return function_exists('media_dati_nome_da_fotocamera') && media_dati_nome_da_fotocamera(str_replace(' ', '_', $a) . '.jpg') && preg_match('/\d{3,}/', $a);
 }
