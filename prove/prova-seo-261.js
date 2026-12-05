@@ -65,22 +65,25 @@ const configCon = righe => { const t = configBase.replace(/\s*$/, '\n') + '// pr
   const UP = vecchia.url.replace(/\/pagine\/.*$/, '');
   const URLN = UP + '/pagine/' + (file[0] || '');
   const mis = cli('misure', URLN);
-  ok('Media: la foto nuova ha le misure 480, 768, 1200 e 1600 in WebP', mis && JSON.stringify(mis.webp) === '[480,768,1200,1600]' && mis.w === 2400 && mis.h === 1600, mis);
-  ok('Media: i file delle misure stanno accanto all\'originale', file[0] && [480, 768, 1200, 1600].every(w => fs.existsSync(path.join(DIR, 'uploads/pagine', file[0] + '.' + w + 'w.webp'))));
+  // 3.1.0: la scala delle misure va da 64 a 2560 a passi di una volta e mezza (includes/foto-misure.php, FOTO_MISURE)
+  const MIS = [64, 96, 128, 192, 256, 384, 480, 640, 768, 1024, 1200, 1600, 2048];
+  ok('Media: la foto nuova ha le misure da 64 a 2048 in WebP', mis && JSON.stringify(mis.webp) === JSON.stringify(MIS) && mis.w === 2400 && mis.h === 1600, mis);
+  ok('Media: i file delle misure stanno accanto all\'originale', file[0] && MIS.every(w => fs.existsSync(path.join(DIR, 'uploads/pagine', file[0] + '.' + w + 'w.webp'))));
   await p.goto(B + '/admin/media.php?immagine=' + encodeURIComponent(URLN));
   const scheda = await p.locator('body').innerText();
-  ok('scheda della foto: "Misure create 480, 768, 1200, 1600 px"', /Misure create\s*480, 768, 1200, 1600 px/.test(scheda), (scheda.match(/Misure create.{0,40}/) || [''])[0]);
+  ok('scheda della foto: "Misure create 64, 96, ... 2048 px"', new RegExp('Misure create\\s*' + MIS.join(', ') + ' px').test(scheda), (scheda.match(/Misure create.{0,40}/) || [''])[0]);
 
   const piccola = cli('foto', 's261-piccola', 600, 400);
   const pg = cli('pagina', 's261-foto', 'auto', URLN, piccola.url, vecchia.url);
   let r = await html(c, pg.percorso);
   const i1 = tagImg(r.testo, path.basename(URLN)), i2 = tagImg(r.testo, path.basename(piccola.url)), i3 = tagImg(r.testo, 's261-vecchia.jpg');
-  ok('pagina: la foto nuova ha srcset con le quattro misure più l\'originale', (i1.match(/\d+w[,"]/g) || []).length === 5 && /\.480w\.webp 480w/.test(i1) && /2400w"/.test(i1), i1);
-  ok('pagina: width e height naturali e sizes', /width="2400" height="1600"/.test(i1) && /sizes="\(max-width: 2400px\) 100vw, 2400px"/.test(i1), i1);
-  ok('pagina: la prima foto (Automatico) non è lazy, ha fetchpriority="high"', !/loading=/.test(i1) && /fetchpriority="high"/.test(i1) && !/data-pl-carica/.test(i1), i1);
+  ok('pagina: la foto nuova ha srcset con le misure più l\'originale', (i1.match(/\d+w[,"]/g) || []).length === MIS.length + 1 && /\.480w\.webp 480w/.test(i1) && /2400w"/.test(i1), i1);
+  // 3.1.0: sizes dalla colonna in cui sta la foto (includes/velocita-foto.php), non più "tutto lo schermo fino alla foto"
+  ok('pagina: width e height naturali e sizes dalla colonna', /width="2400" height="1600"/.test(i1) && /sizes="\(max-width: 767px\) calc\(\(100vw - 32px\)[^"]*, \d+px"/.test(i1), i1);
+  ok('pagina: la prima foto (Automatico) non è lazy (3.1.0: loading="eager" scritto), ha fetchpriority="high"', !/loading="lazy"/.test(i1) && (!/loading=/.test(i1) || /loading="eager"/.test(i1)) && /fetchpriority="high"/.test(i1) && !/data-pl-carica/.test(i1), i1);
   const pre = (r.testo.match(/<link rel="preload" as="image"[^>]*>/) || [''])[0];
   ok('testa: il preload della prima foto con imagesrcset e imagesizes', pre.includes(path.basename(URLN)) && /imagesrcset="[^"]*480w/.test(pre) && /imagesizes=/.test(pre) && r.testo.indexOf(pre) < r.testo.indexOf('</head>'), pre);
-  ok('pagina: la seconda foto è lazy con sizes "auto, ..."', /loading="lazy"/.test(i2) && /sizes="auto, \(max-width: 600px\) 100vw, 600px"/.test(i2) && /width="600" height="400"/.test(i2), i2);
+  ok('pagina: la seconda foto è lazy con sizes "auto, ..."', /loading="lazy"/.test(i2) && /sizes="auto, \(max-width: 767px\) [^"]+"/.test(i2) && /width="600" height="400"/.test(i2), i2);
   ok('pagina: la foto di prima (senza misure) esce come sempre, al byte', /^<img src="[^"]*s261-vecchia\.jpg" alt="Foto 3" loading="lazy">$/.test(i3), i3);
   const senzaWebp = await html(c, pg.percorso, { 'Accept': 'text/html,*/*' });
   const s1 = tagImg(senzaWebp.testo, path.basename(URLN));
