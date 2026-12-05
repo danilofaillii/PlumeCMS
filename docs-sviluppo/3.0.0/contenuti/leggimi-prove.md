@@ -30,4 +30,6 @@ Grafico dai tuoi dati, Tabella che si cerca, Numeri dal vivo, Glossario nei test
    audio finti con PHP, percorsi con `..` e indirizzi di altri siti, PDF con JavaScript (anche con i nomi in `#xx`), allegati,
    XFA e Launch, glossario con HTML e `</script>`, domande con SQL e script, a elenco e lunghissime, esca, link `javascript:` e
    `data:`, il redattore che prova ad accendere i numeri privati. Lascia nel cestino le pagine `/a300-*/`.
-4. Atteso (3.0.0): tutto OK in radice e in cartella; sul sito aggiornato dalla 2.72.0 le pagine di prima uguali.
+4. Atteso (3.0.0): prova 133 su 133 in radice e in cartella; gruppo 94 30 su 30 (con un redattore suo, `a300_red`, creato e
+   tolto dal gruppo); sul sito aggiornato dalla 2.72.0 le pagine di prima uguali. La prova rimette il riquadro "Aggiungi sempre
+   alla fine" com'era (le prove del gruppo 22 lo vogliono così).
