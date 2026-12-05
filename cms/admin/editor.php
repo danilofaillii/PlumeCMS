@@ -62,7 +62,7 @@ $popupModello = $modello && ($pagina['tipo'] ?? '') === 'popup';
 $elenco = $fine ? 'fine-articolo.php' : ($popupModello ? 'popup.php' : ($modello ? 'modelli.php' : 'contenuti.php?tipo=' . $tipo));
 // 3.0.0 (nucleo): una sezione globale torna a Editor > Sezioni globali, un disegno della scheda a Editor > Disegni delle schede.
 $nucleoTipo = $modello && in_array($pagina['tipo'] ?? '', ['globale', 'scheda'], true) ? (string)$pagina['tipo'] : '';
-if ($nucleoTipo !== '') $elenco = $nucleoTipo === 'globale' ? 'nucleo-globali.php' : 'nucleo-schede.php';
+if ($nucleoTipo !== '') $elenco = 'nucleo-sezioni.php?tipo=' . $nucleoTipo;
 $scheda = $nucleoTipo !== '' ? $elenco : ($fine ? 'fine-articolo.php' : ($popupModello ? 'popup.php' . ($popupDi ? '?id=' . (int)$popupDi['id'] : '') : ($modello ? 'modelli.php' : 'contenuto.php?tipo=' . $tipo . '&id=' . $id)));
 if ($contenitore) $elenco = $scheda = (string)$pagina['scheda'];
 // Le tendine Header e Footer del contenuto (includes/modelli.php), se il Theme Builder c'è.

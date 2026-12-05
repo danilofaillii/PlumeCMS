@@ -115,6 +115,42 @@ function nucleo_globali_stacca(int $id): array {
     return $out;
 }
 
+/**
+ * Stacca da tutte le pagine (Editor > Sezioni globali): in ogni contenuto che la usa il riferimento diventa una copia delle sezioni
+ * pubblicate (id nuovi), nella struttura pubblicata e nella bozza. Ritorna quanti contenuti ha cambiato.
+ */
+function nucleo_globali_stacca_ovunque(int $id): int {
+    $m = nucleo_globali_modello($id);
+    if (!$m) throw new NucleoErrore('La sezione globale non esiste più.', 404);
+    $sezioni = [];
+    foreach ((array)(modelli_albero($m, false)['elementi'] ?? []) as $s) if (($s['tipo'] ?? '') === 'sezione') { unset($s['impostazioni']['wn_globale']); $sezioni[] = $s; }
+    $nuovoId = function (array $x) use (&$nuovoId): array { $x['id'] = editor_id(); foreach ((array)($x['figli'] ?? []) as $i => $f) $x['figli'][$i] = $nuovoId($f); return $x; };
+    $n = 0;
+    $tabelle = ['pagine' => 'pages', 'articoli' => 'articles', 'modelli' => 'modelli'];
+    foreach (nucleo_globali_dove($id) as $u) {
+        $tab = tbl($tabelle[$u['tipo']] ?? '');
+        $st = db()->prepare('SELECT struttura, struttura_bozza FROM ' . $tab . ' WHERE id = ?');
+        $st->execute([$u['id']]);
+        $r = $st->fetch();
+        if (!$r) continue;
+        $nuove = [];
+        foreach (['struttura', 'struttura_bozza'] as $c) {
+            $a = editor_decodifica((string)($r[$c] ?? ''));
+            if (!$a) { $nuove[$c] = $r[$c]; continue; }
+            $out = [];
+            foreach ((array)$a['elementi'] as $s) {
+                if ((int)($s['impostazioni']['wn_globale'] ?? 0) === $id) { foreach ($sezioni as $x) $out[] = $nuovoId($x); }
+                else $out[] = $s;
+            }
+            $a['elementi'] = $out;
+            $nuove[$c] = editor_json($a);
+        }
+        db()->prepare('UPDATE ' . $tab . ' SET struttura = ?, struttura_bozza = ? WHERE id = ?')->execute([$nuove['struttura'], $nuove['struttura_bozza'], $u['id']]);
+        $n++;
+    }
+    return $n;
+}
+
 /** Elimina una sezione globale: le pagine che la usano la perdono (il riferimento resta vuoto e non esce). Va nel cestino dei modelli. */
 function nucleo_globali_elimina(int $id): void {
     if (!nucleo_globali_modello($id)) throw new NucleoErrore('La sezione globale non esiste.', 404);

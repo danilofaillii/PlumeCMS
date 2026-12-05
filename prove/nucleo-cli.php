@@ -7,6 +7,7 @@
  *   albero <slug>                                    stampa l'albero pubblicato di una pagina
  *   impostazione <nome> <valore>                     scrive un'impostazione (save_setting)
  *   sql <query>                                      esegue una query ({p} = prefisso delle tabelle)
+ *   svuota                                           svuota le pagine pronte
  *   sede <json>                                      salva le sedi (sedi_salva) con quell'elenco
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
@@ -62,6 +63,11 @@ switch ($cmd) {
         $q = str_replace('{p}', DB_PREFIX, (string)($argv[3] ?? ''));
         $st = db()->query($q);
         echo json_encode($st->columnCount() ? $st->fetchAll() : ['righe' => $st->rowCount()], JSON_UNESCAPED_UNICODE), "\n";
+        break;
+    case 'svuota':
+        require_once $dir . '/includes/pagine-pronte.php';
+        pp_svuota('prova');
+        echo "ok\n";
         break;
     case 'sede':
         require_once $dir . '/includes/seo.php';

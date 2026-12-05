@@ -482,7 +482,10 @@ function editor_disegna_elemento_widget(array $w, array &$css, bool $anteprima):
             editor_css_aggiungi($css, "$sel .ed-griglia", 'grid-template-columns', $v['colonne'], fn($x) => 'repeat(' . max(1, min(4, (int)$x)) . ',minmax(0,1fr))');
             break;
     }
-    $interno = editor_disegna_registrato($w['tipo'], $v, $GLOBALS['editor_ctx'] + ['css' => &$css]);
+    $interno = null;
+    // 3.0.0 (nucleo): un widget elenco con il "Disegno della scheda" (includes/nucleo-schede.php); senza, tutto come prima.
+    if (!empty($v['wn_scheda']) && function_exists('nucleo_schede_disegna') && ($ns = nucleo_schede_disegna($w['tipo'], $v, $css, $anteprima)) !== null) $interno = $ns['html'];
+    if ($interno === null) $interno = editor_disegna_registrato($w['tipo'], $v, $GLOBALS['editor_ctx'] + ['css' => &$css]);
     if ($interno === null) $interno = editor_disegna_widget($w['tipo'], $v);
     $av = editor_attributi_avanzate($v);
     return '<div class="ed-widget ed-w-' . $w['tipo'] . ' ed-' . $w['id'] . editor_classi_nascondi($v) . $av['classi'] . ($v['classe'] !== '' ? ' ' . h($v['classe']) : '') . '"'

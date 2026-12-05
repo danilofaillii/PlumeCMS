@@ -545,6 +545,7 @@ function editor_definizioni(): array {
                 'selettore' => '', 'proprieta' => 'text-align', 'responsive' => true, 'giustifica' => true, 'parte' => 'contenuto',
                 'opzioni' => ['' => 'Come la sezione', 'left' => 'Sinistra', 'center' => 'Centro', 'right' => 'Destra', 'justify' => 'Giustificato']]);
         }
+        if (function_exists('nucleo_schede_controlli')) $def['controlli'] = array_merge($def['controlli'], nucleo_schede_controlli($tipo)); // 3.0.0 (nucleo)
         $def['controlli'] = array_merge($def['controlli'], editor_controlli_comuni());
     }
     unset($def);
