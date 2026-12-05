@@ -34,6 +34,8 @@ function sito_tipo_seo(array $c): string {
 /** La regola di indicizzazione di un tipo SEO: articoli, pagine, o la chiave del tipo del modulo. */
 function sito_robots_chiave(string $tipoSeo): string {
     if ($tipoSeo === 'articolo') return 'articoli';
+    // 3.1.0: i termini del glossario ('altro') hanno la loro regola appena la si sceglie; con 'auto' seguono le Pagine come prima.
+    if ($tipoSeo === 'altro' && in_array(seo_cfg()['robots']['glossario'] ?? 'auto', ['index', 'noindex'], true)) return 'glossario';
     foreach (seo_tipi_moduli() as $k => $t) if (($t['uno'] ?? '') === $tipoSeo) return (string)$k;
     return 'pagine';
 }

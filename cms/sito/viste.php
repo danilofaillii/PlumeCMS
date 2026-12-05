@@ -204,6 +204,8 @@ function vista_griglia(array $articoli): string {
 
 /** Paginazione: /base/, /base/page/2/, ... */
 function vista_paginazione(string $base, int $pagina, int $totale): string {
+    // 3.1.0 (pacchetto D): "Precedenti", "Successivi" e i numeri anche con tante pagine (includes/seo310-sito.php).
+    if (function_exists('seo310_paginazione')) return seo310_paginazione($base, $pagina, $totale);
     if ($totale < 2) return '';
     $out = '';
     for ($n = 1; $n <= $totale; $n++) {
@@ -246,7 +248,9 @@ function vista_articolo_testa(array $c, string $html): string {
     $chi = function_exists('autori_meta_html') ? autori_meta_html($c['riga'] ?? []) : '';
     $agg = function_exists('seo_c_aggiornato_visibile') ? seo_c_aggiornato_visibile($c['riga'] ?? [], (string)$c['data']) : '';
     return '<div class="wrap"><header class="art-testa"><span class="occhiello">' . $occhiello . '</span><h1>' . h($c['titolo']) . '</h1>'
-        . '<div class="art-meta">' . ($chi !== '' ? $chi : (cms_impostazione('autore_predefinito', '') !== '' ? '<span>' . h((string)cms_impostazione('autore_predefinito')) . '</span>' : '')) . '<time datetime="' . h($c['data']) . '">' . sito_data_estesa($c['data']) . '</time>'
+        // 3.1.0 (pacchetto D): senza profilo, "Scritto da" con il campo Autore della scheda (seo310_autore_html); autore e data
+        // nascosti alla vista ma presenti nella pagina con l'interruttore di SEO e AEO.
+        . '<div class="art-meta' . (function_exists('seo310_autore_nascosto') && seo310_autore_nascosto() ? ' pl-nascosto-vista' : '') . '">' . ($chi !== '' ? $chi : (function_exists('seo310_autore_html') ? seo310_autore_html($c) : (cms_impostazione('autore_predefinito', '') !== '' ? '<span>' . h((string)cms_impostazione('autore_predefinito')) . '</span>' : ''))) . '<time datetime="' . h(function_exists('seo310_iso') ? seo310_iso((string)$c['data']) : $c['data']) . '">' . sito_data_estesa($c['data']) . '</time>'
         . ($agg !== '' ? '<span class="art-aggiornato">Aggiornato il <time datetime="' . h($agg) . '">' . sito_data_estesa($agg) . '</time></span>' : '')
         . ($html !== '' ? '<span>' . (($m = sito_minuti_lettura($html)) === 1 ? '1 minuto' : $m . ' minuti') . ' di lettura</span>' : '') . '</div></header></div>';
 }
@@ -496,9 +500,10 @@ function vista_blog(array $v): string {
     if (($t = vista_tema('blog', ['v' => $v])) !== null) return $t;
     $filtri = '<a href="' . SITO_PAGINA_BLOG . '">Tutti</a>';
     $cat = sito_categorie();
-    foreach (sito_filtri_blog() as $s) if (isset($cat[$s])) $filtri .= '<a href="/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
+    // 3.1.0 (pacchetto D): senza filtri del modulo, le categorie con articoli; l'introduzione solo nella prima pagina.
+    foreach ((function_exists('seo310_filtri_blog') ? seo310_filtri_blog() : sito_filtri_blog()) as $s) if (isset($cat[$s])) $filtri .= '<a href="/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
     return '<div class="wrap" style="padding-top:56px;padding-bottom:40px">'
-        . vista_testa_sezione((string)cms_impostazione('blog_occhiello', 'Il blog'), (string)cms_impostazione('blog_titolo', 'Gli articoli'), (string)cms_impostazione('blog_intro', ''))
+        . vista_testa_sezione((string)cms_impostazione('blog_occhiello', 'Il blog'), (string)cms_impostazione('blog_titolo', 'Gli articoli'), (int)$v['pagina'] > 1 && function_exists('seo310_paginazione') ? '' : (string)cms_impostazione('blog_intro', ''))
         . '<nav class="filtri" aria-label="Categorie">' . $filtri . '</nav>'
         . vista_griglia($v['articoli']) . vista_paginazione(SITO_PAGINA_BLOG, $v['pagina'], $v['totale']) . '</div>';
 }
@@ -512,7 +517,7 @@ function vista_blog_sotto(array $v, bool $conTitolo): string {
     if ($conTitolo) return vista_blog($v);
     $filtri = '<a href="' . SITO_PAGINA_BLOG . '">Tutti</a>';
     $cat = sito_categorie();
-    foreach (sito_filtri_blog() as $s) if (isset($cat[$s])) $filtri .= '<a href="/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
+    foreach ((function_exists('seo310_filtri_blog') ? seo310_filtri_blog() : sito_filtri_blog()) as $s) if (isset($cat[$s])) $filtri .= '<a href="/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
     return '<div class="wrap" style="padding-top:24px;padding-bottom:40px"><nav class="filtri" aria-label="Categorie">' . $filtri . '</nav>'
         . vista_griglia($v['articoli']) . vista_paginazione(SITO_PAGINA_BLOG, $v['pagina'], $v['totale']) . '</div>';
 }
@@ -521,7 +526,7 @@ function vista_archivio(array $v): string {
     if (($t = vista_tema('archivio', ['v' => $v])) !== null) return $t;
     $etichetta = ['category' => 'Categoria', 'tag' => 'Tag'][$v['tassonomia']] ?? 'Archivio';
     return '<div class="wrap" style="padding-top:56px;padding-bottom:40px">'
-        . vista_testa_sezione($etichetta, h($v['nome']), h($v['descrizione']))
+        . vista_testa_sezione($etichetta, h($v['nome']), (int)$v['pagina'] > 1 && function_exists('seo310_paginazione') ? '' : h($v['descrizione'])) // 3.1.0: la descrizione solo nella prima pagina
         . vista_griglia($v['articoli']) . vista_paginazione($v['base'], $v['pagina'], $v['totale']) . '</div>';
 }
 
