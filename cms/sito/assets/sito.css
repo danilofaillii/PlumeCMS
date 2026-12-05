@@ -898,22 +898,32 @@ form label:has(+ :is(input:not([type=radio]):not([type=checkbox]):not([type=hidd
 .wv-br-carta{max-width:100%}
 /* contrasto: i colori delle infografiche usati come testo si scuriscono quanto basta (4,5 a 1 sulla carta chiara e sulle tinte),
    i pieni con il testo bianco anche; il colore scelto dal tema resta per testate e disegni. */
-:where(:root){--ig-muto:#816654}
-.igx-c-rosso{--c-testo:color-mix(in srgb,var(--c) 76%,#000);--c-pieno:color-mix(in srgb,var(--c) 76%,#000)}
-.igx-c-rosso_scuro{--c-testo:color-mix(in srgb,var(--c) 94%,#000);--c-pieno:color-mix(in srgb,var(--c) 94%,#000)}
-.igx-c-arancio{--c-testo:color-mix(in srgb,var(--c) 73%,#000);--c2-testo:color-mix(in srgb,var(--c2) 84%,#000)}
-.igx-c-oro{--c-testo:color-mix(in srgb,var(--c) 64%,#000);--c2-testo:color-mix(in srgb,var(--c2) 78%,#000)}
-.igx-c-oro_scuro{--c-testo:color-mix(in srgb,var(--c) 81%,#000);--c2-testo:color-mix(in srgb,var(--c2) 97%,#000)}
-.igx-c-giallo{--c-testo:color-mix(in srgb,var(--c) 57%,#000);--c2-testo:color-mix(in srgb,var(--c2) 64%,#000)}
-.igx-c-verde{--c-testo:color-mix(in srgb,var(--c) 83%,#000);--c-pieno:color-mix(in srgb,var(--c) 83%,#000)}
-.igx-c-verde_scuro{--c-testo:color-mix(in srgb,var(--c) 91%,#000);--c-pieno:color-mix(in srgb,var(--c) 91%,#000)}
+:where(:root){--ig-muto:#816654;--ig-rosso-t:#a73d2d;--ig-rosso-p:#ca4a36;--ig-rosso-2-t:#a73225;--ig-rosso-scuro-t:#a73225;--ig-rosso-scuro-2-t:#a43125;--ig-arancio-t:#945528;--ig-arancio-p:#ac622e;--ig-arancio-2-t:#a24100;--ig-oro-t:#87611c;--ig-oro-p:#976d1f;--ig-oro-2-t:#8a580c;--ig-oro-scuro-t:#815e08;--ig-oro-scuro-p:#976e09;--ig-oro-scuro-2-t:#785a11;--ig-giallo-t:#7d6c1a;--ig-giallo-p:#87741c;--ig-giallo-2-t:#7a660a;--ig-verde-t:#4e6852;--ig-verde-p:#5d7c62;--ig-verde-2-t:#46654b;--ig-verde-scuro-t:#316a3a;--ig-ciano-t:#3d676c;--ig-viola-t:#6b5291}
+.igx-c-rosso{--c-testo:var(--ig-rosso-t,var(--c));--c2-testo:var(--ig-rosso-2-t,var(--c2));--c-pieno:var(--ig-rosso-p,var(--c))}
+.igx-c-rosso_scuro{--c-testo:var(--ig-rosso-scuro-t,var(--c));--c2-testo:var(--ig-rosso-scuro-2-t,var(--c2));--c-pieno:var(--ig-rosso-scuro-p,var(--c))}
+.igx-c-arancio{--c-testo:var(--ig-arancio-t,var(--c));--c2-testo:var(--ig-arancio-2-t,var(--c2));--c-pieno:var(--ig-arancio-p,var(--c))}
+.igx-c-oro{--c-testo:var(--ig-oro-t,var(--c));--c2-testo:var(--ig-oro-2-t,var(--c2));--c-pieno:var(--ig-oro-p,var(--c))}
+.igx-c-oro_scuro{--c-testo:var(--ig-oro-scuro-t,var(--c));--c2-testo:var(--ig-oro-scuro-2-t,var(--c2));--c-pieno:var(--ig-oro-scuro-p,var(--c))}
+.igx-c-giallo{--c-testo:var(--ig-giallo-t,var(--c));--c2-testo:var(--ig-giallo-2-t,var(--c2));--c-pieno:var(--ig-giallo-p,var(--c))}
+.igx-c-verde{--c-testo:var(--ig-verde-t,var(--c));--c2-testo:var(--ig-verde-2-t,var(--c2));--c-pieno:var(--ig-verde-p,var(--c))}
+.igx-c-verde_scuro{--c-testo:var(--ig-verde-scuro-t,var(--c));--c2-testo:var(--ig-verde-scuro-2-t,var(--c2));--c-pieno:var(--ig-verde-scuro-p,var(--c))}
+.igx-c-ciano{--c-testo:var(--ig-ciano-t,var(--c));--c2-testo:var(--ig-ciano-2-t,var(--c2));--c-pieno:var(--ig-ciano-p,var(--c))}
+.igx-c-ciano_scuro{--c-testo:var(--ig-ciano-scuro-t,var(--c));--c2-testo:var(--ig-ciano-scuro-2-t,var(--c2));--c-pieno:var(--ig-ciano-scuro-p,var(--c))}
+.igx-c-viola{--c-testo:var(--ig-viola-t,var(--c));--c2-testo:var(--ig-viola-2-t,var(--c2));--c-pieno:var(--ig-viola-p,var(--c))}
+.igx-c-scuro{--c-testo:var(--ig-scuro-t,var(--c));--c2-testo:var(--ig-scuro-2-t,var(--c2));--c-pieno:var(--ig-scuro-p,var(--c))}
+.igx-c-marrone{--c-testo:var(--ig-marrone-t,var(--c));--c2-testo:var(--ig-marrone-2-t,var(--c2));--c-pieno:var(--ig-marrone-p,var(--c))}
 :where(button.btn){background:none}
 .btn[hidden]{display:none}
-html .ew-col-ufficiali .ew-social-facebook{--ew-uff:#0866ff}
-.ew-col-ufficiali :is(.ew-social-whatsapp,.ew-social-telegram,.ew-social-spotify,.ew-social-telefono,.ew-social-rss,.ew-social-youtube).ew-cond-voce{color:var(--ew-c2,#0b0b0b)}
+/* i colori ufficiali chiari dei social, nella versione scura che i temi usano già: il testo bianco sopra si legge */
+html .ew-col-ufficiali .ew-social-facebook{--ew-uff:#1465d0}html .ew-col-ufficiali .ew-social-whatsapp{--ew-uff:#0f7a3c}
+html .ew-col-ufficiali .ew-social-youtube{--ew-uff:#cc0000}html .ew-col-ufficiali .ew-social-telegram{--ew-uff:#1a6fa0}
+html .ew-col-ufficiali .ew-social-spotify{--ew-uff:#127a3a}html .ew-col-ufficiali .ew-social-telefono{--ew-uff:#15803d}
+html .ew-col-ufficiali .ew-social-rss{--ew-uff:#b8461a}
+/* la percentuale della barra si vede quando la barra si riempie */
+.ew-barra-riempi.ew-attesa .ew-barra-pct{visibility:hidden}
 .wf-rivela.wf-vivo .wf-rv-p:not(.on){color:var(--wf-spento,rgba(var(--inchiostro-rgb),.55))}
-/* il campo dell'importo libero non scelto resta leggibile: si attenua solo la casella */
-html .wv-spento{opacity:1}html .wv-spento :is(input,select){opacity:.55}
+/* il campo dell'importo libero non scelto resta leggibile: la casella ha il bordo tratteggiato invece di attenuarsi */
+html .wv-spento{opacity:1}html .wv-spento :is(input,select){border-style:dashed}
 @media (max-width:767px){
   /* niente scorrimento di lato: una sezione non esce dallo schermo, la carta del buono regalo e il disegno della zona servita si stringono */
   .ed-sezione{overflow-x:clip}

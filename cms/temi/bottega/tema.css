@@ -1,5 +1,5 @@
 /* Bottega: caldo editoriale. Solo ritocchi: i colori stanno in stile.json. */
-:root{--r:8px}
+:root{--r:8px;--errore:#a8321f;--successo:#15703d}
 .top,.ed-testata{background:rgba(250,246,239,.9)}
 .btn{border-radius:6px;letter-spacing:.06em}
 .btn-viola,.btn-ciano{box-shadow:none}

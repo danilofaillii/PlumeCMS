@@ -311,6 +311,9 @@ function temi_ig_css(array $ig): string {
     if (!$v) return '';
     $righe = [];
     foreach ($v as $k => $c) $righe[] = "--ig-$k:$c";
+    // 3.1.0: i colori usati come testo o come pieno sotto il testo bianco, scuriti quanto basta per leggersi (includes/accessibile-colori.php).
+    if (!function_exists('accessibile_ig_righe') && is_file(__DIR__ . '/accessibile-colori.php')) require_once __DIR__ . '/accessibile-colori.php';
+    if (function_exists('accessibile_ig_righe')) { try { $righe = array_merge($righe, accessibile_ig_righe($v, true)); } catch (Throwable $e) {} }
     return ':root{' . implode(';', $righe) . '}';
 }
 

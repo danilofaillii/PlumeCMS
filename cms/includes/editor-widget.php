@@ -1124,13 +1124,18 @@ function igx_esa($c): string {
 function igx_col(array $v, $voce, int $i, string $predefinito = 'sequenza'): array {
     $lib = is_array($voce) ? igx_esa($voce['colore_libero'] ?? '') : '';
     if ($lib === '' && (!is_array($voce) || trim((string)($voce['colore'] ?? '')) === '')) $lib = igx_esa($v['colore_libero'] ?? '');
-    if ($lib !== '') return [' igx-c-libero', '--c:' . $lib . ';--c2:' . $lib];
+    if ($lib !== '') return [' igx-c-libero', '--c:' . $lib . ';--c2:' . $lib . igx_libero_leggibile($lib)];
     return [igx_cl(igx_colore($v, $voce, $i, $predefinito)), ''];
+}
+/** 3.1.0: il colore libero usato come testo o come pieno sotto il testo bianco, scurito quanto basta (accessibile-colori.php). */
+function igx_libero_leggibile(string $lib): string {
+    if (!function_exists('accessibile_ig_libero') && is_file(__DIR__ . '/accessibile-colori.php')) require_once __DIR__ . '/accessibile-colori.php';
+    return function_exists('accessibile_ig_libero') ? accessibile_ig_libero($lib) : '';
 }
 /** Classe e attributo style per un colore fisso (colonne, prima/dopo, chiusura) con eventuale colore libero. */
 function igx_col_fisso(string $nome, $libero): array {
     $libero = igx_esa($libero);
-    if ($libero !== '') return [' igx-c-libero', ' style="--c:' . $libero . ';--c2:' . $libero . '"'];
+    if ($libero !== '') return [' igx-c-libero', ' style="--c:' . $libero . ';--c2:' . $libero . igx_libero_leggibile($libero) . '"'];
     return [igx_cl($nome), ''];
 }
 /** Apre un elemento colorato: <div class="classi igx-c-x" style="--c:..."> */

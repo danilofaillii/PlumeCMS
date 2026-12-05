@@ -54,11 +54,11 @@ function accessibile_titoli_fissi(string $html): string {
 function accessibile_moduli(string $html): string {
     return accessibile_fuori_dagli_script($html, function (string $pezzo): string {
         if (stripos($pezzo, '<form') === false) return $pezzo;
-        return (string)preg_replace_callback('~(<form\b[^>]*>)(.*?)(</form\s*>)~is', function ($m) {
+        return preg_replace_callback('~(<form\b[^>]*>)(.*?)(</form\s*>)~is', function ($m) {
             [$tutto, $apri, $dentro, $chiudi] = $m;
             if (stripos($apri, 'data-senza-obbligatori') !== false || stripos($dentro, 'required') === false) return $tutto;
             $segnati = 0;
-            $dentro = (string)preg_replace_callback('~<(input|select|textarea)\b([^>]*)>~i', function ($t) use (&$segnati) {
+            $dentro = preg_replace_callback('~<(input|select|textarea)\b([^>]*)>~i', function ($t) use (&$segnati) {
                 $attr = $t[2];
                 if (!preg_match('~\srequired(?=[\s>/=]|$)~i', $attr)) return $t[0];
                 $tipo = preg_match('~\stype\s*=\s*["\']?([a-z]+)~i', $attr, $tt) ? strtolower($tt[1]) : '';
@@ -68,12 +68,12 @@ function accessibile_moduli(string $html): string {
                 $chiusa = str_ends_with(rtrim($attr), '/');
                 $attr = $chiusa ? rtrim(substr(rtrim($attr), 0, -1)) : $attr;
                 return '<' . $t[1] . $attr . ' aria-required="true"' . ($chiusa ? ' /' : '') . '>';
-            }, $dentro);
+            }, $prima = $dentro) ?? $prima;
             if ($segnati > 0 && stripos($dentro, 'class="obbl-nota"') === false) {
                 $dentro = '<p class="obbl-nota">I campi con <span class="obbl-segno">*</span> sono obbligatori.</p>' . $dentro;
             }
             return $apri . $dentro . $chiudi;
-        }, $pezzo);
+        }, $pezzo) ?? $pezzo; // un errore di PCRE lascia il pezzo com'era
     }, 'script|style|template');
 }
 
@@ -83,7 +83,7 @@ function accessibile_titoli(string $html): string {
     if (!preg_match('~<h[1-6][\s>]~i', $html)) return $html;
     $pila = []; // [[livello di partenza, livello in uscita], ...]
     $out = accessibile_fuori_dagli_script($html, function (string $pezzo) use (&$pila): string {
-        return (string)preg_replace_callback('~<(h([1-6]))\b([^>]*)>(.*?)</\1\s*>~is', function ($m) use (&$pila) {
+        return preg_replace_callback('~<(h([1-6]))\b([^>]*)>(.*?)</\1\s*>~is', function ($m) use (&$pila) {
             [$tutto, $tag, $liv, $attr, $dentro] = $m;
             $o = (int)$liv;
             $fisso = (bool)preg_match('~\sdata-liv-fisso\b~i', $attr);
@@ -101,7 +101,7 @@ function accessibile_titoli(string $html): string {
             $pila[] = [$o, $u];
             if ($u !== (int)$liv && !preg_match('~\saria-level\s*=~i', $attr)) $attr .= ' aria-level="' . $u . '"';
             return '<' . $tag . $attr . '>' . $dentro . '</' . $tag . '>';
-        }, $pezzo);
+        }, $pezzo) ?? $pezzo;
     });
     return $out;
 }
@@ -124,18 +124,24 @@ function accessibile_ruolo(string $tag, string $attr): string {
 function accessibile_riferimenti(string $html): string {
     if (!preg_match('~\saria-label(?:ledby)?\s*=~i', $html)) return $html;
     // Il testo degli elementi con un id, per i nomi dati con aria-labelledby.
-    // Solo gli id citati: un'espressione su tutti gli id di una pagina lunga supera i limiti di PCRE e non trova niente.
+    // Solo gli id citati, e con un giro solo sui tag aperti: un'espressione con il contenuto su tutti gli id di una pagina
+    // lunga supera i limiti di PCRE e non trova niente; il testo si prende poi a partire dal punto del tag.
     $testi = [];
     if (preg_match_all('~\saria-labelledby\s*=\s*"([^"]+)"~i', $html, $citati)) {
-        foreach (array_unique(preg_split('~\s+~', trim(implode(' ', $citati[1])))) as $id) {
-            if ($id === '' || isset($testi[$id])) continue;
-            $testi[$id] = preg_match('~<([a-z0-9]+)\b[^>]*\sid="' . preg_quote($id, '~') . '"[^>]*>(.*?)</\1\s*>~is', $html, $x)
-                ? trim((string)preg_replace('~\s+~', ' ', html_entity_decode(strip_tags($x[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) : '';
+        $cerca = array_flip(array_filter(preg_split('~\s+~', trim(implode(' ', $citati[1])))));
+        if ($cerca && preg_match_all('~<([a-z0-9]+)\b[^>]*?\sid="([^"]+)"[^>]*>~i', $html, $aperti, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            foreach ($aperti as $a) {
+                $id = $a[2][0];
+                if (!isset($cerca[$id]) || isset($testi[$id])) continue;
+                $da = $a[0][1] + strlen($a[0][0]);
+                $testi[$id] = preg_match('~\G(.*?)</' . preg_quote($a[1][0], '~') . '\s*>~is', $html, $x, 0, $da)
+                    ? trim((string)preg_replace('~\s+~', ' ', html_entity_decode(strip_tags($x[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) : '';
+            }
         }
     }
     $visti = [];
     return accessibile_fuori_dagli_script($html, function (string $pezzo) use (&$visti, $testi): string {
-        return (string)preg_replace_callback('~<(nav|aside|section|form|div|ul|ol)\b([^>]*)>~i', function ($m) use (&$visti, $testi) {
+        return preg_replace_callback('~<(nav|aside|section|form|div|ul|ol)\b([^>]*)>~i', function ($m) use (&$visti, $testi) {
             [$tutto, $tag, $attr] = $m;
             $ruolo = accessibile_ruolo($tag, $attr);
             if ($ruolo === '') return $tutto;
@@ -157,6 +163,6 @@ function accessibile_riferimenti(string $html): string {
                 ? (string)preg_replace('~\saria-label\s*=\s*"[^"]*"~i', ' aria-label="' . htmlspecialchars($nuovo, ENT_QUOTES) . '"', $attr, 1)
                 : $attr . ' aria-label="' . htmlspecialchars($nuovo, ENT_QUOTES) . '"';
             return '<' . $tag . $attr . '>';
-        }, $pezzo);
+        }, $pezzo) ?? $pezzo;
     });
 }

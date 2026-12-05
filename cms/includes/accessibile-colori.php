@@ -130,3 +130,85 @@ function accessibile_colori_css(array $corr): array {
     }
     return $root;
 }
+
+// ------------------------------------------------------------ Infografiche
+
+/** Carta: i colori di partenza delle infografiche (sito.css, :where(:root)), per risolvere i riferimenti di un tema. */
+const ACCESSIBILE_IG_CARTA = ['rosso' => '#e8553e', 'rosso-2' => '#c0392b', 'rosso-scuro' => '#c0392b', 'rosso-scuro-2' => '#a93226', 'arancio' => '#e8853e',
+    'arancio-2' => '#d35400', 'oro' => '#e8a830', 'oro-2' => '#c07a10', 'oro-scuro' => '#b8860b', 'oro-scuro-2' => '#8b6914', 'giallo' => '#e8c830',
+    'giallo-2' => '#c8a810', 'verde' => '#6b8f71', 'verde-2' => '#4a6b50', 'verde-scuro' => '#3a7d44', 'verde-scuro-2' => '#2d5a2d', 'ciano' => '#4a7c82',
+    'ciano-2' => '#2d5a5f', 'ciano-scuro' => '#2d5a5f', 'ciano-scuro-2' => '#1f3f43', 'viola' => '#7b5ea7', 'viola-2' => '#5a3d7a', 'scuro' => '#2d1b0e',
+    'scuro-2' => '#4a3228', 'marrone' => '#6b4c35', 'marrone-2' => '#4a3228', 'bianco' => '#ffffff', 'sfondo' => '#fef9f0', 'situazione' => '#f5f0ec',
+    'titolo' => '#2d1b0e', 'testo' => '#6b4c35', 'muto' => '#9c7b65'];
+/** Le classi igx-c-* e la loro variabile della tavolozza. */
+const ACCESSIBILE_IG_CLASSI = ['rosso' => 'rosso', 'rosso_scuro' => 'rosso-scuro', 'arancio' => 'arancio', 'oro' => 'oro', 'oro_scuro' => 'oro-scuro',
+    'giallo' => 'giallo', 'verde' => 'verde', 'verde_scuro' => 'verde-scuro', 'ciano' => 'ciano', 'ciano_scuro' => 'ciano-scuro', 'viola' => 'viola',
+    'scuro' => 'scuro', 'marrone' => 'marrone'];
+
+/** Un colore libero di una voce (#rgb o #rrggbb): le stesse correzioni, da aggiungere al suo style ('' se non serve niente). */
+function accessibile_ig_libero(string $hex): string {
+    $c = accessibile_rgb($hex);
+    if ($c === null) return '';
+    $sup = [[255, 255, 255], accessibile_rgb(ACCESSIBILE_IG_CARTA['sfondo'])];
+    $tinta = array_map(fn($x) => (int)round($x), accessibile_mescola([255, 255, 255], $c, 0.24));
+    $t = accessibile_esa(accessibile_colore_leggibile($c, array_merge($sup, [$tinta])));
+    $p = accessibile_esa(accessibile_colore_leggibile($c, [[255, 255, 255]]));
+    $o = accessibile_esa($c);
+    return ($t !== $o ? ";--c-testo:$t;--c2-testo:$t" : '') . ($p !== $o ? ";--c-pieno:$p" : '');
+}
+
+/** I valori della tavolozza (esadecimali, var(--ig-x), color-mix in srgb di due colori) risolti in [r,g,b]. */
+function accessibile_ig_risolvi(array $v): array {
+    $tutti = array_merge(ACCESSIBILE_IG_CARTA, $v);
+    $out = [];
+    $uno = function (string $x) use (&$out): ?array {
+        $x = trim($x);
+        if (($c = accessibile_rgb($x)) !== null) return $c;
+        if (preg_match('~^var\(--ig-([a-z0-9-]+)\)$~', $x, $m)) return $out[$m[1]] ?? null;
+        return null;
+    };
+    for ($giro = 0; $giro < 6; $giro++) {
+        foreach ($tutti as $k => $x) {
+            if (isset($out[$k])) continue;
+            $x = (string)$x;
+            if (($c = $uno($x)) !== null) { $out[$k] = $c; continue; }
+            // color-mix(in srgb,A,B P%) o color-mix(in srgb,A,B): B pesa P% (50 senza numero)
+            if (preg_match('~^color-mix\(in srgb,\s*([^,]+?)\s*,\s*([^,]+?)(?:\s+(\d+(?:\.\d+)?)%)?\s*\)$~', $x, $m)) {
+                $a = $uno($m[1]); $b = $uno($m[2]);
+                if ($a !== null && $b !== null) $out[$k] = accessibile_mescola($a, $b, (isset($m[3]) && $m[3] !== '' ? (float)$m[3] : 50) / 100);
+            }
+        }
+    }
+    return array_map(fn($c) => array_map(fn($x) => (int)round($x), $c), $out);
+}
+
+/**
+ * Le dichiarazioni per :root con i colori delle infografiche che si leggono: --ig-<c>-t (il colore usato come testo sulle
+ * superfici chiare e sulla sua tinta, presa al 24% per stare larghi: in sito.css è al 16% sul bianco della tavolozza), --ig-<c>-p (il pieno con il testo bianco sopra) e le superfici di testo (titolo, testo,
+ * muto) corrette sul posto. $v: le variabili del tema senza "--ig-". Con $tutte anche i -t e -p che restano uguali al colore:
+ * un tema li scrive tutti, perché quelli di Carta in sito.css non valgono per i suoi colori.
+ */
+function accessibile_ig_righe(array $v, bool $tutte = false): array {
+    $c = accessibile_ig_risolvi($v);
+    if (!isset($c['bianco'], $c['sfondo'])) return [];
+    $sup = array_values(array_filter([$c['bianco'], $c['sfondo'], $c['situazione'] ?? null]));
+    $righe = [];
+    foreach (['titolo', 'testo', 'muto'] as $k) {
+        if (!isset($c[$k])) continue;
+        $n = accessibile_colore_leggibile($c[$k], $sup);
+        if (accessibile_esa($n) !== accessibile_esa($c[$k])) $righe[] = "--ig-$k:" . accessibile_esa($n);
+    }
+    foreach (array_unique(array_values(ACCESSIBILE_IG_CLASSI)) as $k) {
+        foreach ([$k, "$k-2"] as $kk) {
+            if (!isset($c[$kk])) continue;
+            $tinta = array_map(fn($x) => (int)round($x), accessibile_mescola($c['bianco'], $c[$kk], 0.24));
+            $t = accessibile_colore_leggibile($c[$kk], array_merge($sup, [$tinta]));
+            if ($tutte || accessibile_esa($t) !== accessibile_esa($c[$kk])) $righe[] = "--ig-$kk-t:" . accessibile_esa($t);
+            if ($kk === $k) {
+                $p = accessibile_colore_leggibile($c[$kk], [[255, 255, 255]]);
+                if ($tutte || accessibile_esa($p) !== accessibile_esa($c[$kk])) $righe[] = "--ig-$kk-p:" . accessibile_esa($p);
+            }
+        }
+    }
+    return $righe;
+}
