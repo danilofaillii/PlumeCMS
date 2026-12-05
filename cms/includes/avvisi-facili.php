@@ -66,7 +66,7 @@ function af_contatti_scritti(): bool {
     foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $s) if (af_albero_ha_contatti(editor_decodifica((string)$s), true)) return true;
     foreach (['pages', 'articles'] as $t) {
         try {
-            $q = db()->query('SELECT struttura FROM ' . tbl($t) . " WHERE status = 'published' AND cestino IS NULL AND struttura LIKE '%barra\\_contatti%'");
+            $q = db()->query('SELECT struttura FROM ' . tbl($t) . " WHERE status = 'published' AND cestino IS NULL AND (struttura LIKE '%barra\\_contatti%' OR struttura LIKE '%whatsapp\\_fisso%')");
             foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $s) if (af_albero_ha_contatti(editor_decodifica((string)$s), false)) return true;
         } catch (Throwable $e) { error_log('avvisi facili, ' . $t . ': ' . $e->getMessage()); }
     }
@@ -84,6 +84,10 @@ function af_albero_ha_contatti(?array $nodo, bool $ogniLink): bool {
         if (preg_replace('/\D/', '', (string)($v['whatsapp'] ?? '')) !== '') return true;
         if (filter_var(trim((string)($v['email'] ?? '')), FILTER_VALIDATE_EMAIL)) return true;
         if (($v['sede'] ?? '') !== '' && function_exists('sedi_per_widget') && ($sd = sedi_per_widget((string)$v['sede'])) && ($sd['email'] ?? '') !== '') return true;
+    }
+    if (($nodo['tipo'] ?? '') === 'whatsapp_fisso') { // 3.0.0: il pulsante WhatsApp fisso, con il numero o con la sede
+        $v = (array)($nodo['impostazioni'] ?? []);
+        if (preg_replace('/\D/', '', (string)($v['numero'] ?? '')) !== '' || ($v['sede'] ?? '') !== '') return true;
     }
     $trova = function ($x) use (&$trova): bool {
         if (is_string($x)) return (bool)preg_match('~mailto:|https?://(?:wa\.me|api\.whatsapp\.com|(?:www\.|web\.)?whatsapp\.com/send)~i', $x);
