@@ -13,7 +13,7 @@
 /* ---- carta che si apre (punti e aree) e voci dell'elenco */
 .wf-carta{position:absolute;z-index:20;width:min(320px,calc(100vw - 32px));background:var(--wf-carta,var(--bg-2));color:var(--wf-carta-t,var(--testo));border:1px solid var(--bordo);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:16px 18px;text-align:left}
 .wf-carta[hidden]{display:none}
-.wf-carta .wf-c-chiudi{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:inherit;font:600 22px/1 var(--f-testo);cursor:pointer}
+.wf-carta .wf-c-chiudi{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:inherit;font:600 22px/1 var(--f-testo);cursor:pointer}
 .wf-carta .wf-c-chiudi:hover{background:var(--vetro-2)}
 .wf-c-foto{width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin:0 0 10px}
 .wf-c-titolo{font:700 18px/1.25 var(--f-titolo);margin:0 0 6px;padding-right:28px;color:inherit}
@@ -37,8 +37,9 @@
 .wf-pt-foto{width:100%;height:auto;border-radius:inherit;user-select:none}
 .wf-pt-segni{position:absolute;inset:0}
 .wf-pt-segno{--d:var(--wf-pt,34px);position:absolute;left:var(--x);top:var(--y);width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--wf-a);color:var(--wf-at);font:700 15px/1 var(--f-testo);text-decoration:none;box-shadow:0 0 0 4px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.35);transition:transform .15s;z-index:2;touch-action:none}
-.wf-pt-segno::after{content:"";position:absolute;inset:-6px}
 .wf-pt-segno .ico{width:55%;height:55%}
+/* il bersaglio resta di almeno 44 px anche con il punto più piccolo (al telefono e con la misura scelta nello Stile) */
+.wf-pt-segno::after{content:"";position:absolute;inset:min(0px, calc((var(--d) - 44px) / 2));border-radius:50%}
 .wf-pt-segno:hover,.wf-pt-segno[aria-expanded="true"]{transform:scale(1.12)}
 .wf-pt-segno:focus-visible{outline:3px solid var(--ciano);outline-offset:3px}
 .wf-pulsa .wf-pt-segno{animation:wf-pulsa 2.4s ease-out infinite}

@@ -222,6 +222,16 @@
   if (ridotto.addEventListener) ridotto.addEventListener('change', function () { rivele.forEach(function (d) { d.n = -1; applicaRivela(d); }); livelli.forEach(muovi); });
 
   // ------------------------------------------------------------------ 4. Foto a 360 gradi
+  // I contesti WebGL aperti: nella tela dell'editor ogni disegno rifà il widget, e i browser ne tengono pochi (16 circa). Quelli delle
+  // tele tolte dalla pagina si chiudono al disegno dopo.
+  var contesti = [];
+  function chiudiContesti() {
+    contesti = contesti.filter(function (x) {
+      if (x.canvas.isConnected || x.radice.isConnected) return true;
+      try { var e = x.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch (er) { /* già chiuso */ }
+      return false;
+    });
+  }
   var VS = 'attribute vec2 p;varying vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}';
   var FS = 'precision highp float;varying vec2 q;uniform sampler2D t;uniform float yaw,pitch,th,asp;'
     + 'void main(){vec3 d=normalize(vec3(q.x*th*asp,q.y*th,-1.));float cp=cos(pitch),sp=sin(pitch);d=vec3(d.x,d.y*cp+d.z*sp,-d.y*sp+d.z*cp);'
@@ -236,6 +246,7 @@
     try { gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false }) || canvas.getContext('experimental-webgl'); } catch (e) { gl = null; }
     if (!gl) return; // niente WebGL: resta la foto piatta che scorre di lato
     r._wf360 = true;
+    contesti.push({ canvas: canvas, radice: r, gl: gl });
     function shader(tipo, src) { var s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; }
     var vs = shader(gl.VERTEX_SHADER, VS), fs = shader(gl.FRAGMENT_SHADER, FS);
     if (!vs || !fs) return;
@@ -505,6 +516,7 @@
   // ------------------------------------------------------------------ avvio
   var TIPI = { punti: punti, rivela: rivela, livelli: livelliPrepara, '360': foto360, lente: lente, mappa: mappa };
   function avvia(radice) {
+    chiudiContesti();
     [].forEach.call((radice || document).querySelectorAll('[data-wf]'), function (r) {
       if (r._wf) return; r._wf = true;
       var f = TIPI[r.getAttribute('data-wf')];
