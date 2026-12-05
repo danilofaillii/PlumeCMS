@@ -9,6 +9,8 @@ Si aggiungono come tutti gli altri widget: apri la pagina nell'editor, premi **W
 ricerca (per esempio "ricetta") e fai clic sul widget. Entra con un esempio già scritto: lo cambi nella scheda **Contenuto**,
 i colori e i caratteri nella scheda **Stile**.
 
+![L'editor con il widget Sfoglia il PDF scelto: a sinistra la tendina del PDF, nella tela la copertina](immagini/manuale-uso/300-contenuti-editor.jpg)
+
 Ognuno si legge anche dal telefono e anche se il browser ha JavaScript spento: le parti in più (il + delle porzioni, la ricerca
 nella tabella, il fumetto del grafico) si accendono quando il browser le sa usare.
 
@@ -68,7 +70,7 @@ Checklist:
 
 ### Sfoglia il PDF
 
-![Il PDF nel riquadro con i pulsanti Apri a tutto schermo e Scarica](immagini/manuale-uso/300-contenuti-pdf.jpg)
+![Il PDF con la copertina e i pulsanti Apri a tutto schermo e Scarica: nei browser con il visualizzatore si sfoglia nel riquadro](immagini/manuale-uso/300-contenuti-pdf.jpg)
 
 1. Carica il PDF in **Download** (Download, Carica un file).
 2. Nella pagina aggiungi il widget **Sfoglia il PDF** e in **PDF dal Download** scegli il file. In alternativa scrivi

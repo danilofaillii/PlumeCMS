@@ -124,6 +124,18 @@ switch ($azione) {
         db()->prepare('UPDATE ' . tbl('modelli') . ' SET struttura = ?, struttura_bozza = NULL, status = ?, updated_at = NOW() WHERE id = ?')->execute([modelli_json($alb), $alb['elementi'] ? 'published' : 'draft', $fine]);
         echo $fine, "\n";
         break;
+    case 'modello-fine-prima': // com'è il riquadro di fine articolo prima della prova (null se non c'è)
+        $m = modelli_fine();
+        echo json_encode($m ? db()->query('SELECT id, struttura, struttura_bozza, status FROM ' . tbl('modelli') . ' WHERE id = ' . (int)$m['id'])->fetch(PDO::FETCH_ASSOC) : null), "\n";
+        break;
+    case 'modello-fine-rimetti': // lo rimette com'era (e lo toglie se la prova lo aveva creato)
+        $prima = json_decode((string)file_get_contents($a3), true);
+        $m = modelli_fine();
+        if (!$prima && $m) db()->prepare('DELETE FROM ' . tbl('modelli') . ' WHERE id = ?')->execute([(int)$m['id']]);
+        elseif ($prima) db()->prepare('UPDATE ' . tbl('modelli') . ' SET struttura = ?, struttura_bozza = ?, status = ?, updated_at = NOW() WHERE id = ?')->execute([$prima['struttura'], $prima['struttura_bozza'], $prima['status'], (int)$prima['id']]);
+        if (function_exists('pp_svuota')) pp_svuota();
+        echo "ok\n";
+        break;
     case 'disegna':
         [$html] = editor_disegna(c300_albero($a3), '/prova-cli/', false);
         echo $html, "\n";
@@ -184,7 +196,8 @@ switch ($azione) {
         $dest = $dir . '/' . ltrim($a3, '/');
         if (str_contains($a3, '..')) exit(2);
         @mkdir(dirname($dest), 0755, true);
-        file_put_contents($dest, base64_decode($a4));
+        // "@<percorso>": il contenuto da un file (i file grandi non stanno in un argomento della riga di comando)
+        file_put_contents($dest, str_starts_with((string)$a4, '@') ? (string)file_get_contents(substr($a4, 1)) : base64_decode($a4));
         echo "ok\n";
         break;
     default:

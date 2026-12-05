@@ -20,7 +20,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   const CART = new URL(B).pathname.replace(/\/$/, '');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'a300-'));
   const pagina = (slug, widget) => { const f = path.join(tmp, slug + '.json'); fs.writeFileSync(f, JSON.stringify(widget)); return cli('pagina', slug, f); };
-  const scrivi = (rel, contenuto) => cli('file', rel, Buffer.from(contenuto).toString('base64'));
+  const scrivi = (rel, contenuto) => { const f = path.join(tmp, 'file-' + path.basename(rel)); fs.writeFileSync(f, contenuto); return cli('file', rel, '@' + f); };
   const prendi = async (u) => { const t0 = Date.now(); const r = await fetch(B + u, { headers: { 'User-Agent': 'Mozilla/5.0 Gruppo94' } }); return { s: r.status, h: await r.text(), ms: Date.now() - t0 }; };
   if (!fs.existsSync(path.join(DIR, 'includes', 'editor-widget-contenuti-b.php'))) { console.log('--  3.0.0, contenuti: saltato (widget non installati)'); return; }
   const prep = JSON.parse(cli('prepara'));
@@ -62,8 +62,9 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     ok('grafico da un CSV enorme: al massimo 60 voci e 6 serie', ((r.h.match(/<figure class="wt-grafico[\s\S]*?<\/svg>/) || [''])[0].match(/class="wt-m /g) || []).length <= 60 * 6);
     ok('CSV oltre 2 MB: non si legge (il widget non mostra niente sul sito)', (r.h.match(/class="wt-tabcerca"/g) || []).length === 1, (r.h.match(/class="wt-tabcerca"/g) || []).length);
     const s = JSON.parse(cli('struttura', 'a300-incollato'));
-    const dati = JSON.stringify(s).match(/"dati":"([^"]*)/);
-    ok('tabella incollata lunghissima: l\'editor la taglia ai 5000 caratteri del campo', dati && dati[1].length <= 5200, dati && dati[1].length);
+    const m = JSON.stringify(s).match(/"dati":("(?:[^"\\]|\\.)*")/);
+    const dati = m ? JSON.parse(m[1]) : null; // il testo vero, non quello scritto in JSON (dove ogni a capo vale due caratteri)
+    ok('tabella incollata lunghissima: l\'editor la taglia ai 5000 caratteri del campo', dati !== null && dati.length <= 5000, dati && dati.length);
     const r2 = await prendi('/a300-incollato/');
     ok('grafico con numeri impossibili (1e308, NaN, Infinity, 400 cifre): la pagina risponde 200 senza errori', r2.s === 200 && /class="wt-g-svg/.test(r2.h) && !/NAN|INF/i.test((r2.h.match(/<svg class="wt-g-svg[\s\S]*?<\/svg>/) || [''])[0].replace(/<title[\s\S]*?<\/title>|<desc[\s\S]*?<\/desc>|data-wt-v="[^"]*"/g, '')), r2.s);
   }
@@ -141,7 +142,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     const n = await b.count();
     for (let i = 0; i < n; i++) { await b.nth(i).hover(); await p.waitForTimeout(120); await b.nth(i).click(); }
     const st = await p.evaluate(() => ({ g: window.__g300 || 0, img: document.querySelectorAll('.wt-gl-fumetto img, .wt-gl-fumetto svg, .wt-gl-fumetto script').length, testo: [...document.querySelectorAll('.wt-gl-fumetto')].map(f => f.textContent).join(' | ') }));
-    ok('glossario: passando sulle parole le definizioni con HTML escono come testo, nessuno script parte', n >= 2 && st.g === 0 && st.img === 0 && /onerror/.test(st.testo), { n, ...st });
+    ok('glossario: passando sulle parole le definizioni con HTML escono come testo, nessuno script parte', n >= 2 && st.g === 0 && st.img === 0 && /window\.__g300=4/.test(st.testo), { n, ...st });
     await p.close();
     cli('glossario-cattivo', 'via');
   }

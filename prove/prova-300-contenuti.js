@@ -85,7 +85,19 @@ const contrasto = (p, sel) => p.evaluate((sel) => {
   const errori = (p) => { const e = []; p.on('pageerror', x => e.push(x.message.slice(0, 200))); p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_ABORTED|net::/.test(m.text())) e.push(m.text().slice(0, 200)); }); return e; };
   const nuova = async (w = 1280, extra = {}) => { const c = await br.newContext({ viewport: { width: w, height: 900 }, ...extra }); const p = await c.newPage(); p._err = errori(p); return p; };
   const foto = async (p, nome) => { if (FOTO) await p.screenshot({ path: path.join(FOTO, nome + '.png'), fullPage: true }); };
-  const sch = async (loc, nome) => { if (SCH) { await loc.scrollIntoViewIfNeeded(); await loc.page().waitForTimeout(300); await loc.screenshot({ path: path.join(SCH, '300-contenuti-' + nome + '.jpg'), type: 'jpeg', quality: 55 }); } };
+  // Nella foto di un widget l'intestazione fissa e la barra di lettura non devono coprirlo: si nascondono per la foto e poi tornano.
+  const sch = async (loc, nome, attesa = 300) => {
+    if (!SCH) return;
+    await loc.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const nascosti = await loc.evaluate(el => {
+      const n = [];
+      document.querySelectorAll('body *').forEach(x => { const s = getComputedStyle(x).position; if ((s === 'fixed' || s === 'sticky') && !x.contains(el) && !el.contains(x) && x.style.visibility !== 'hidden') { x.dataset.wtFoto = '1'; x.style.visibility = 'hidden'; n.push(1); } });
+      return n.length;
+    });
+    await loc.page().waitForTimeout(attesa);
+    await loc.screenshot({ path: path.join(SCH, '300-contenuti-' + nome + '.jpg'), type: 'jpeg', quality: 55 });
+    if (nascosti) await loc.page().evaluate(() => document.querySelectorAll('[data-wt-foto]').forEach(x => { x.style.visibility = ''; delete x.dataset.wtFoto; }));
+  };
 
   // ---------------------------------------------------------------- senza JavaScript: tutto si legge
   {
@@ -324,13 +336,14 @@ const contrasto = (p, sel) => p.evaluate((sel) => {
   // ---------------------------------------------------------------- "Aggiungi sempre alla fine": Chi ha scritto e Barra di lettura in tutti gli articoli
   {
     const P_FINE = pagina('articolo', 'c300-fine', [['testo', { contenuto: '<p>' + 'Un articolo senza widget suoi. '.repeat(200) + '</p>' }]]);
+    const finePrima = path.join(tmp, 'fine-prima.json'); fs.writeFileSync(finePrima, cli('modello-fine-prima'));
     { const f = path.join(tmp, 'fine.json'); fs.writeFileSync(f, JSON.stringify([['chi_ha_scritto', {}], ['barra_lettura', {}]])); cli('modello-fine', f); }
     cli('svuota');
     const p = await nuova(1280);
     await p.goto(B + P_FINE, { waitUntil: 'networkidle' });
     const st = await p.evaluate(() => ({ nome: (document.querySelector('.fine-articolo .wt-autore-nome') || {}).textContent, base: [...document.querySelectorAll('.autore-box')].filter(x => x.offsetHeight > 0).length, barra: !!document.querySelector('.wt-lettura.wt-bl-viva') }));
     ok('aggiungi sempre alla fine: Chi ha scritto prende l\'autore di ogni articolo, senza riquadro doppio, e la barra di lettura c\'è', st.nome === 'Anna Rossi' && st.base === 0 && st.barra, st);
-    { const f = path.join(tmp, 'fine0.json'); fs.writeFileSync(f, '[]'); cli('modello-fine', f); }
+    cli('modello-fine-rimetti', finePrima); // com'era prima della prova (le prove di attacco del riquadro lo vogliono così)
     cli('togli', 'c300-fine'); cli('svuota');
     await p.context().close();
   }
@@ -454,10 +467,11 @@ const contrasto = (p, sel) => p.evaluate((sel) => {
     await sch(p.locator('.wt-pdf').first(), 'pdf');
     await sch(p.locator('.wt-audio').first(), 'audio');
     await sch(p.locator('.wt-mappa').first(), 'mappa');
+    await p.locator('.wt-grafico').first().evaluate(el => el.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
     await p.locator('.wt-grafico .wt-m').nth(5).hover({ force: true });
     await sch(p.locator('.wt-grafico').first(), 'grafico');
     await sch(p.locator('.wt-tabcerca').first(), 'tabella');
-    await sch(p.locator('.wt-numeri').first(), 'numeri');
+    await sch(p.locator('.wt-numeri').first(), 'numeri', 2500); // il numero ha finito di salire
     await p.fill('.wt-risposte input[name=wt_d]', 'siete aperti la domenica?'); await p.click('.wt-risposte button[type=submit]'); await p.waitForTimeout(1200);
     await sch(p.locator('.wt-risposte').first(), 'risposte');
     cli('azzera-domande');
