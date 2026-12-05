@@ -5,6 +5,8 @@
 // il redattore fuori dal pannello, telefono e computer, tema chiaro e scuro, tastiera.
 // Prima: python3 -I prove/smtp-finto.py <porta smtp> <cartella posta> &
 // uso: node prove/prova-300-locali.js <base> <cartella del CMS installato> <porta smtp> <cartella posta>
+// Con SCHERMATE=<cartella> scrive anche le schermate del manuale d'uso (300-locali-*.jpg, JPEG qualità 55, finestra 1280):
+// da fare su un sito appena installato con il kit Attività.
 // Vuole un sito appena installato (utente prova). Lascia spenti gli addon che ha acceso e toglie le sue pagine "l300-*".
 const { chromium } = require('playwright');
 const path = require('path');
@@ -16,6 +18,21 @@ const CART = new URL(B).pathname.replace(/\/$/, '');
 const cli = (...a) => { const o = execFileSync('php', [path.join(__dirname, 'locali300-cli.php'), CMS, ...a.map(String)], { encoding: 'utf8', timeout: 60000 }); try { return JSON.parse(o.trim().split('\n').pop()); } catch (e) { return o; } };
 const giorno = n => { const d = new Date(); d.setDate(d.getDate() + n); const z = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 const mese = n => giorno(n).slice(0, 7);
+const SCHERMATE = process.env.SCHERMATE || '';
+// Una schermata del manuale: l'elemento con un po' di margine intorno (o la finestra intera).
+async function foto(p, nome, sel) {
+  if (!SCHERMATE) return;
+  require('fs').mkdirSync(SCHERMATE, { recursive: true });
+  const file = path.join(SCHERMATE, '300-locali-' + nome + '.jpg');
+  await p.waitForTimeout(400);
+  if (!sel) return p.screenshot({ path: file, type: 'jpeg', quality: 55 });
+  const el = p.locator(sel).first();
+  await el.scrollIntoViewIfNeeded().catch(() => {});
+  const b = await el.boundingBox(); const vp = p.viewportSize();
+  if (!b) return p.screenshot({ path: file, type: 'jpeg', quality: 55 });
+  const x = Math.max(0, b.x - 24), y = Math.max(0, b.y - 24);
+  return p.screenshot({ path: file, type: 'jpeg', quality: 55, clip: { x, y, width: Math.min(vp.width - x, b.width + 48), height: Math.min(vp.height - y, b.height + 48) } });
+}
 
 (async () => {
   const br = await chromium.launch();
@@ -40,6 +57,11 @@ const mese = n => giorno(n).slice(0, 7);
   const TIPI = ['whatsapp_fisso', 'orario_corsi', 'calendario_eventi', 'arriviamo', 'zona_servita', 'calendario_disponibilita', 'piantina_sala', 'lista_attesa', 'posti_rimasti', 'biglietto_visita'];
   const gruppi = await a.evaluate(T => T.map(t => { const el = document.querySelector('.ed-widget-voce[data-tipo=' + t + ']'); const g = el && el.closest('.ed-gruppo-widget'); return g ? (g.querySelector('h4') || {}).textContent : null; }), TIPI);
   ok('A1 i dieci widget sono nella tavolozza, nel gruppo "Locali e prenotazioni"', gruppi.every(g => /Locali e prenotazioni/.test(g || '')), gruppi);
+  await a.fill('#ed-cerca-widget', 'orario'); await a.waitForTimeout(200);
+  await a.fill('#ed-cerca-widget', 'Locali'); await a.waitForTimeout(200);
+  await a.evaluate(() => { const g = [...document.querySelectorAll('.ed-gruppo-widget')].find(x => /Locali e prenotazioni/.test(x.textContent)); if (g) { let d = g.closest('details') || g.querySelector('details'); if (d) d.open = true; g.scrollIntoView(); } });
+  await a.fill('#ed-cerca-widget', ''); await a.waitForTimeout(200);
+  await foto(a, 'tavolozza', '.ed-gruppo-widget:has(.ed-widget-voce[data-tipo=orario_corsi])');
   await a.fill('#ed-cerca-widget', 'orario'); await a.waitForTimeout(200);
   ok('A2 la ricerca "orario" trova l\'Orario dei corsi', await a.locator('.ed-widget-voce[data-tipo=orario_corsi]').isVisible());
   const tela = a.frameLocator('#ed-iframe');
@@ -89,6 +111,7 @@ const mese = n => giorno(n).slice(0, 7);
   ok('C2 il pulsante ha il nome per chi non vede e si apre in una scheda nuova sicura', /WhatsApp/.test((await wa.getAttribute('aria-label')) || '') && /noopener/.test((await wa.getAttribute('rel')) || ''));
   await v.waitForTimeout(2600);
   ok('C3 il fumetto compare dopo i secondi scelti (2)', await v.locator('.wl-wa-fumetto').isVisible());
+  if (SCHERMATE) { const vp = v.viewportSize(); await foto(v, 'whatsapp'); const fl = require('fs'); const file = path.join(SCHERMATE, '300-locali-whatsapp.jpg'); await v.screenshot({ path: file, type: 'jpeg', quality: 55, clip: { x: vp.width - 520, y: vp.height - 300, width: 520, height: 300 } }); }
   await v.locator('[data-wl-wa-chiudi]').click();
   ok('C4 la crocetta chiude il fumetto e il fuoco torna sul pulsante', !(await v.locator('.wl-wa-fumetto').isVisible()) && await v.evaluate(() => document.activeElement && document.activeElement.classList.contains('wl-wa-btn')));
   await vai(v, pt.percorso); await v.waitForTimeout(2600);
@@ -98,6 +121,7 @@ const mese = n => giorno(n).slice(0, 7);
 
   // ---------------- D. Orario dei corsi: filtri subito e senza JavaScript, stampa
   const oc = v.locator('.wl-oc').first();
+  await foto(v, 'orario', '.wl-oc');
   const tutte = await oc.locator('.wl-oc-voce:not([data-nascosta])').count();
   const sel = oc.locator('[data-wl-oc-filtro=corso]');
   const opzioni = await sel.locator('option').evaluateAll(os => os.map(o => o.value).filter(Boolean));
@@ -121,6 +145,7 @@ const mese = n => giorno(n).slice(0, 7);
   const idCe = await wid(v, '.wl-ce');
   await vai(v, `${pc.percorso}?w=${idCe}&mese=${mese(3)}`);
   const ce = v.locator('.wl-ce');
+  await foto(v, 'calendario', '.wl-ce');
   ok('E1 l\'evento dell\'addon nel mese, con il link alla sua pagina', /Serata di prova/.test(await ce.innerText()) && await ce.locator(`a[href$="${ev.percorso}"]`).count() >= 1);
   const icsUrl = await ce.locator('a[href*="azione=ics"]').first().getAttribute('href');
   const ics = await (await v.request.get(new URL(icsUrl, B).href)).text();
@@ -153,6 +178,7 @@ const mese = n => giorno(n).slice(0, 7);
   ok('F3 il comune in minuscolo con uno spazio in più va lo stesso', /wl-cap-si/.test(await es.getAttribute('class')));
   es = await chiedi('40199');
   ok('F4 CAP con il prefisso 401*: forse', /wl-cap-forse/.test(await es.getAttribute('class')));
+  await foto(vc, 'cap', '.wl-cap');
   es = await chiedi('20100');
   ok('F5 CAP fuori zona: no, con il testo del no', /wl-cap-no/.test(await es.getAttribute('class')) && /non arriviamo/.test(await es.innerText()));
   ok('F6 la risposta è annunciata (role status) e il campo tiene quello scritto', (await es.getAttribute('role')) === 'status' && await vc.inputValue('.wl-cap input[name=cap]') === '20100');
@@ -161,6 +187,7 @@ const mese = n => giorno(n).slice(0, 7);
   await vc.context().close();
   await vai(a, '/admin/locali.php?scheda=cap');
   const capTab = await a.locator('.admin-main, main').first().innerText();
+  await foto(a, 'pannello-cap', '.form-card');
   ok('F8 pannello, CAP chiesti (Statistiche accese): 20100 fra i non serviti', /20100/.test(capTab) && /non servito/i.test(capTab));
   await C.addon(a, B, 'statistiche', false);
 
@@ -170,6 +197,7 @@ const mese = n => giorno(n).slice(0, 7);
   const pz = cli('pagina', 'l300-zona', 'zona_servita', '{}');
   const richieste = []; v.on('request', r => { if (/openstreetmap/.test(r.url())) richieste.push(r.url()); });
   await vai(v, pz.percorso);
+  await foto(v, 'zona', '.wl-zona');
   ok('G1 il disegno della zona (SVG con titolo) e i comuni in elenco', await v.locator('.wl-zona svg[role=img] title').count() === 1 && await v.locator('.wl-zona-comuni li').count() >= 3);
   ok('G2 nessuna richiesta alla mappa prima del clic', richieste.length === 0 && await v.locator('.wl-zona iframe').count() === 0);
   await v.click('.wl-zona [data-ew-mappa]'); await v.waitForTimeout(400);
@@ -179,6 +207,7 @@ const mese = n => giorno(n).slice(0, 7);
   // ---------------- H. Calendario disponibilità: giorni dal pannello, richiesta, conferma
   await vai(a, '/admin/locali.php?scheda=disponibilita&calendario=casa-prova&mese=' + mese(0));
   await a.fill('#wlp-dal', giorno(10)); await a.fill('#wlp-al', giorno(12)); await a.selectOption('#wlp-stato-g', 'occupato');
+  await foto(a, 'pannello-giorni', '#wlp-giorni');
   await Promise.all([a.waitForNavigation(), a.click('#wlp-giorni button[type=submit]')]);
   ok('H1 pannello: tre giorni segnati occupati', /3/.test(await a.locator('.flash').first().innerText().catch(() => '')), await a.locator('.flash').first().innerText().catch(() => ''));
   const pd = cli('pagina', 'l300-casa', 'calendario_disponibilita', '{"calendario":"casa-prova","mesi":2}');
@@ -190,6 +219,7 @@ const mese = n => giorno(n).slice(0, 7);
   await dsp.locator(`td[data-wl-data="${giorno(25)}"]`).focus(); await v.keyboard.press('Enter');
   ok('H4 da tastiera (Invio sul giorno) si ricomincia dall\'arrivo', await dsp.locator('[name=dal]').inputValue() === giorno(25) && await dsp.locator('[name=al]').inputValue() === '');
   await dsp.locator('[name=dal]').fill(giorno(20)); await dsp.locator('[name=al]').fill(giorno(23));
+  await foto(v, 'disponibilita', '.wl-disp');
   const fd = dsp.locator('form.wl-modulo');
   await fd.locator('[name=nome]').fill('Giulia Bianchi'); await fd.locator('[name=email]').fill('giulia@cliente.test'); await fd.locator('[name=telefono]').fill('333 765 4321');
   await fd.locator('[name=note]').fill('Arriviamo tardi'); await fd.locator('[name=privacy]').check();
@@ -207,6 +237,7 @@ const mese = n => giorno(n).slice(0, 7);
   ok('H8 date con un giorno occupato in mezzo: "occupate", la richiesta non entra', /occupat/i.test(await v.locator('.wl-disp .wl-errore').innerText().catch(() => '')) && cli('sql', "SELECT COUNT(*) AS n FROM {p}wl_richieste WHERE email = 'paolo@cliente.test'")[0].n == 0);
   await vai(a, '/admin/locali.php');
   const riga = a.locator('#wlp-richieste tr', { hasText: 'Giulia Bianchi' });
+  await foto(a, 'pannello-richieste', '#wlp-richieste');
   ok('H9 pannello, Richieste: la richiesta da confermare', await riga.count() === 1 && /Da confermare/i.test(await riga.innerText()));
   await Promise.all([a.waitForNavigation(), riga.locator('button', { hasText: 'Conferma' }).click()]);
   await vai(v, pd.percorso);
@@ -215,6 +246,7 @@ const mese = n => giorno(n).slice(0, 7);
   // ---------------- I. Piantina della sala: il pannello, il tavolo, il tavolo già preso
   await vai(a, '/admin/locali.php?scheda=piantine&id=0');
   ok('I1 pannello, Piantine: anteprima con i quattro tavoli d\'esempio', await a.locator('[data-wlp-pianta] .wlp-t').count() === 4);
+  await foto(a, 'pannello-piantina', '#wlp-piantina');
   await a.fill('#wlp-nome', 'Sala grande');
   const t1 = a.locator('[data-wlp-pianta] .wlp-t').first(); const bb = await a.locator('[data-wlp-pianta]').boundingBox(); const tb = await t1.boundingBox();
   await a.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2); await a.mouse.down(); await a.mouse.move(bb.x + bb.width * 0.55, bb.y + bb.height * 0.75, { steps: 8 }); await a.mouse.up();
@@ -232,6 +264,7 @@ const mese = n => giorno(n).slice(0, 7);
   const vecchia = await C.pagina(br, err); await scegli(vecchia);
   ok('I5 giorno e turno scelti: quattro tavoli liberi da scegliere', /4 liberi/.test(await v.locator('.wl-sala legend').innerText()) && await v.locator('.wl-sala input[name=tavolo]:enabled').count() === 4);
   const fs = v.locator('form.wl-sala-modulo');
+  await foto(v, 'piantina', '.wl-sala');
   await tavolo(fs, 2).locator('input').focus(); await v.keyboard.press('Space');
   ok('I6 il tavolo si sceglie da tastiera', await tavolo(fs, 2).locator('input').isChecked());
   await fs.locator('[name=persone]').fill('2'); await fs.locator('[name=nome]').fill('Marco Neri'); await fs.locator('[name=email]').fill('marco@cliente.test'); await fs.locator('[name=telefono]').fill('333 111 2222'); await fs.locator('[name=privacy]').check();
@@ -268,8 +301,10 @@ const mese = n => giorno(n).slice(0, 7);
   await vai(v, pp.percorso);
   ok('J1 Posti rimasti a evento pieno: "Tutto esaurito" con il link alla pagina dell\'evento', /esaurito/i.test(await v.locator('.wl-posti').innerText()) && await v.locator(`.wl-posti a[href$="${pieno.percorso}"]`).count() === 1);
   await vai(v, pp2.percorso);
+  await foto(v, 'posti', '.wl-posti');
   ok('J2 Posti rimasti con 7 liberi su 10: "Restano 7 posti" e la barra al 30%', /Restano 7 posti/.test(await v.locator('.wl-posti').innerText()) && /30%/.test((await v.locator('.wl-posti-barra span').getAttribute('style')) || ''));
   const entra = async (p, nome, email) => { await vai(p, pj.percorso); const f = p.locator('.wl-attesa form.wl-modulo'); await f.locator('[name=nome]').fill(nome); await f.locator('[name=email]').fill(email); await f.locator('[name=privacy]').check(); await invia(p, f); };
+  if (SCHERMATE) { await vai(v, pj.percorso); await foto(v, 'attesa', '.wl-attesa'); }
   quante = C.posta(POSTA).length;
   await entra(v, 'Elena Blu', 'elena@cliente.test');
   ok('J3 in lista: il grazie e l\'ancora sulla lista', await v.locator('.wl-attesa .wl-ok').isVisible() && /#wl-attesa$/.test(v.url()));
@@ -281,6 +316,7 @@ const mese = n => giorno(n).slice(0, 7);
   ok('J6 la stessa email una seconda volta: "sei già in lista"', /già/i.test(await v.locator('.wl-attesa .wl-errore').innerText().catch(() => '')));
   await entra(v, 'Luca Rosa', 'luca@cliente.test');
   await vai(a, '/admin/locali.php?scheda=attesa&lista=' + encodeURIComponent('evento:' + pieno.id));
+  await foto(a, 'pannello-attesa', '#wlp-lista');
   ok('J7 pannello, Liste d\'attesa: due persone in fila nell\'ordine', /Elena Blu[\s\S]*Luca Rosa/.test(await a.locator('#wlp-lista').innerText()));
   quante = C.posta(POSTA).length;
   cli('cancella', pieno.id, 'iscritto1-' + pieno.id + '@prova.test');
@@ -293,6 +329,7 @@ const mese = n => giorno(n).slice(0, 7);
   ok('J9 il link porta alla pagina della lista (con la cartella del sito)', !!linkPosto && new URL(linkPosto).pathname.startsWith(CART + pj.percorso), linkPosto);
   ok('J10 al secondo non arriva niente: una offerta alla volta', !em.some(e => e.a === 'luca@cliente.test'));
   await vai(v, linkPosto);
+  await foto(v, 'posto-liberato', '.wl-attesa');
   ok('J11 dal link: "il posto è tuo" con il pulsante Prendi il posto', /il posto è tuo/i.test(await v.locator('.wl-attesa-offerta').innerText()));
   quante = C.posta(POSTA).length;
   await Promise.all([v.waitForNavigation(), v.click('.wl-attesa-offerta button')]);
@@ -335,6 +372,7 @@ const mese = n => giorno(n).slice(0, 7);
   // ---------------- L. Biglietto da visita: .vcf, QR, contatti
   await vai(v, pt.percorso);
   const bv = v.locator('.wl-bv');
+  await foto(v, 'biglietto', '.wl-bv');
   const vcfUrl = await bv.locator('a[href*="azione=vcf"]').getAttribute('href');
   const rv = await v.request.get(new URL(vcfUrl, B).href);
   const vcf = await rv.text();
