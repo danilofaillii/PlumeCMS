@@ -71,3 +71,23 @@
     if (c.tagName === 'INPUT') c.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salva(); } });
   });
 })();
+
+/*
+ * 3.1.0 seo: "Usa la proposta" accanto a un alt uguale al nome del file: scrive la proposta nella casella e la salva come se la
+ * persona l'avesse scritta (evento change). Quando la casella cambia, l'avviso "Alt da scrivere" sparisce.
+ */
+(function () {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-alt-proposta]'), function (b) {
+    b.addEventListener('click', function () {
+      var c = document.getElementById(b.getAttribute('data-alt-per'));
+      if (!c) return;
+      c.value = b.getAttribute('data-alt-proposta');
+      c.dispatchEvent(new Event('change'));
+      c.focus();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-alt-nome]'), function (n) {
+    var c = n.parentNode.querySelector('input[data-alt-url]');
+    if (c) c.addEventListener('change', function () { n.hidden = true; });
+  });
+})();

@@ -58,6 +58,7 @@ require_once __DIR__ . '/admin-header.php';
 .ma-esito{display:block;font-size:.76rem;margin-top:.2rem;min-height:1em;color:var(--text-muted)}
 .ma-esito.ma-ok{color:var(--successo-testo)}.ma-esito.ma-no{color:var(--errore-testo)}
 .ma-voce.ma-fatta{opacity:.6}
+.ma-alt-nome{font-size:.78rem;color:var(--attenzione-testo);margin-top:.3rem;line-height:1.5}.ma-alt-nome .btn{margin-left:.3rem}
 .ma-pagine{display:flex;gap:.4rem;justify-content:center;margin-top:1rem;flex-wrap:wrap}
 .ma-con{margin-top:1rem}
 .ma-con summary{cursor:pointer;font-weight:600;font-size:.9rem}
@@ -126,7 +127,7 @@ require_once __DIR__ . '/admin-header.php';
   ][$filtro]) ?></div>
   <?php else: ?>
   <div class="ma-elenco" id="ma-elenco-libreria">
-    <?php foreach ($vociAlt as $i => $m): $mancaTesto = array_map(fn($x) => ['alt' => 'alt', 'descrizione' => 'descrizione', 'crediti' => 'crediti', 'pesanti' => 'pesante'][$x], $m['manca']); ?>
+    <?php foreach ($vociAlt as $i => $m): $mancaTesto = array_map(fn($x) => ['alt' => !empty($m['alt_nome']) ? 'alt da scrivere' : 'alt', 'descrizione' => 'descrizione', 'crediti' => 'crediti', 'pesanti' => 'pesante'][$x], $m['manca']); ?>
     <div class="ma-voce" data-chiave="<?= h($m['chiave']) ?>">
       <img class="ma-foto" src="<?= h($m['url']) ?>" alt="" loading="lazy">
       <div>
@@ -141,6 +142,9 @@ require_once __DIR__ . '/admin-header.php';
         <?php else: ?>
         <label class="sr-solo" for="ma-l-<?= $i ?>">Testo alternativo di <?= h($m['nome']) ?></label>
         <input type="text" id="ma-l-<?= $i ?>" value="<?= h($m['dati']['alt']) ?>" maxlength="<?= MEDIA_ALT_MAX ?>" placeholder="Cosa si vede nella foto" data-alt-url="<?= h($m['url']) ?>" data-alt-csrf="<?= h($csrf) ?>">
+        <?php if (!empty($m['alt_nome'])): // 3.1.0 seo: l'alt uguale al nome del file, con la proposta ?>
+        <div class="ma-alt-nome" data-alt-nome>Alt da scrivere: ora è il nome del file e non dice cosa si vede.<?php if (($m['proposta'] ?? '') !== ''): ?> Proposta: «<?= h($m['proposta']) ?>» <button type="button" class="btn btn-secondary btn-sm" data-alt-proposta="<?= h($m['proposta']) ?>" data-alt-per="ma-l-<?= $i ?>">Usa la proposta</button><?php endif; ?></div>
+        <?php endif; ?>
         <?php endif; ?>
         <span class="ma-esito" role="status"></span>
       </div>

@@ -98,6 +98,8 @@ function modelli_albero_header_partenza(): array {
     return editor_valida(['elementi' => [editor_sezione([
         editor_widget('logo_sito', ['margine_sotto' => ['d' => 0]]),
         editor_widget('menu_nav', ['menu' => (string)($principale['id'] ?? ''), 'disposizione' => 'orizzontale', 'spingi' => true, 'collasso' => 960, 'hamburger_testo' => 'Menu', 'margine_sotto' => ['d' => 0]]),
+        // 3.1.0 seo: la lente della ricerca nell'header delle installazioni nuove (i siti già fatti tengono il loro header).
+        editor_widget('ricerca', ['aspetto' => 'lente', 'margine_sotto' => ['d' => 0]]),
     ], ['larghezza' => 'contenuta', 'spazio_sopra' => ['d' => 0, 'm' => 0], 'spazio_sotto' => ['d' => 0, 'm' => 0], 'spazio_colonne' => ['d' => 28]])]]);
 }
 

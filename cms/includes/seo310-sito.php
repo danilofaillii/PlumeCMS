@@ -304,3 +304,24 @@ function seo310_alt_nome_file(string $alt, string $url): bool {
     // un nome da macchina fotografica o telefono scritto come alt
     return function_exists('media_dati_nome_da_fotocamera') && media_dati_nome_da_fotocamera(str_replace(' ', '_', $a) . '.jpg') && preg_match('/\d{3,}/', $a);
 }
+
+/**
+ * Una proposta di testo alternativo per un'immagine con l'alt uguale al nome del file: il titolo della libreria, poi la prima
+ * frase della descrizione, poi il nome del file ripulito (solo se non è un nome da macchina fotografica). '' = nessuna proposta.
+ */
+function seo310_alt_proposta(string $url, array $dati = []): string {
+    foreach (['titolo', 'descrizione'] as $c) {
+        $t = trim((string)($dati[$c] ?? ''));
+        if ($c === 'descrizione' && $t !== '') $t = trim((string)preg_split('/(?<=[.!?])\s/u', $t)[0]);
+        if ($t !== '' && !seo310_alt_nome_file($t, $url)) return mb_substr($t, 0, 150);
+    }
+    $nome = basename((string)parse_url($url, PHP_URL_PATH));
+    if (function_exists('media_dati_nome_da_fotocamera') && media_dati_nome_da_fotocamera($nome)) return '';
+    $n = mb_strtolower(rawurldecode($nome));
+    $n = (string)preg_replace('/\.(jpe?g|png|webp|gif|svg|avif|heic|bmp)$/i', '', $n);
+    $n = (string)preg_replace('/[-_](?=[0-9a-f]*\d)[0-9a-f]{6}$/', '', $n);
+    $n = (string)preg_replace('/(-scaled|-\d{2,4}x\d{2,4})$/', '', $n);
+    $n = trim((string)preg_replace('/[\s._-]+/u', ' ', $n));
+    if (mb_strlen($n) < 3 || !preg_match('/\pL{3,}/u', $n)) return '';
+    return mb_strtoupper(mb_substr($n, 0, 1)) . mb_substr($n, 1);
+}
