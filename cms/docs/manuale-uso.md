@@ -22,9 +22,9 @@ Poi scegli quello che ti serve.
 Una parola sui nomi. **Il pannello** è la parte riservata, dove lavori tu. **Il sito** è quello che vedono le persone.
 **Pubblicare** vuol dire rendere visibile sul sito quello che hai preparato nel pannello.
 
-Il manuale ha tre parti. La **prima** (capitoli 1-30) è il CMS di sempre: c'è su ogni sito. La **seconda**
+Il manuale ha quattro parti. La **prima** (capitoli 1-30) è il CMS di sempre: c'è su ogni sito. La **seconda**
 (capitoli 31-45; il 42 non c'è più) racconta gli **addon**, le funzioni in più che accendi solo se ti servono: prenotazioni, eventi,
-recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, il CRM, e il marchio per le agenzie (capitolo 45, con la licenza). La **terza** (capitoli 46-51) racconta le capacità nuove dell'editor e i widget nuovi della 3.0.0. Tutte e tre stanno nello stesso PDF,
+recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, il CRM, e il marchio per le agenzie (capitolo 45, con la licenza). La **terza** (capitoli 46-51) racconta le capacità nuove dell'editor e i widget nuovi della 3.0.0. La **quarta** (capitoli 52-55) le correzioni della 3.1.0. Tutte e quattro stanno nello stesso PDF,
 `manuale-uso.pdf`.
 
 Questo manuale racconta come si usa plumeCMS. Per costruire un tema c'è il manuale dei temi. Per installarlo c'è il file
@@ -9849,6 +9849,378 @@ Se gli angoli di un'area non si leggono (meno di tre, o numeri sbagliati), l'are
 - [ ] Per la **lente** hai caricato la foto più grande che hai.
 - [ ] Hai guardato la pagina al telefono: niente scorre di lato, l'elenco dei punti e delle aree c'è.
 - [ ] Hai provato con la tastiera: Tab arriva a punti e aree, Invio apre, Esc chiude.
+
+## Parte quarta: le correzioni della 3.1.0
+
+La quarta parte (capitoli 52-55) racconta quello che la 3.1.0 ha corretto partendo da due analisi automatiche di siti fatti con
+plumeCMS: dati dell'attività e obblighi di legge (52), accessibilità e telefono (53), foto più leggere (54), farsi trovare meglio (55).
+
+## 52. I dati dell'attività e gli obblighi di legge (dalla 3.1.0)
+
+Chi ha la Partita IVA deve scriverla in ogni pagina del sito, con la ragione sociale e l'indirizzo, e deve avere un'informativa sui
+cookie. plumeCMS raccoglie questi dati in una pagina sola, **Impostazioni > Dati dell'attività**, e li mette da solo in una riga in
+fondo a ogni pagina, sotto il footer. Gli stessi dati vanno nei dati per Google (quello che Google legge per mostrare indirizzo,
+orari e telefono nei risultati).
+
+Niente si scrive due volte: nome, ragione sociale e Partita IVA sono gli stessi di **SEO e AEO > Chi sei sul web**; indirizzo,
+telefono ed email sono quelli della **sede principale** (SEO e AEO > Sedi). Cambiarli qui li cambia anche là, e viceversa.
+
+La pagina la vede solo l'amministratore.
+
+### L'avviso in dashboard
+
+Finché manca la Partita IVA, la dashboard lo ricorda:
+
+![L'avviso in dashboard](immagini/manuale-uso/310-attivita-dashboard.jpg)
+
+"Completa i dati dell'attività: la legge chiede la partita IVA in ogni pagina", con l'elenco di quello che manca. **Apri** porta alla
+pagina. Se il sito non è di un'attività (un blog personale, un'associazione senza Partita IVA), nella pagina c'è la spunta **Questo
+sito non è di un'attività**: l'avviso smette di chiedere Partita IVA, ragione sociale e indirizzo.
+
+### Esempio: Studio Faro compila i suoi dati
+
+1. Nel menu a sinistra apri **Impostazioni**, poi **Dati dell'attività**.
+
+   ![La pagina Dati dell'attività](immagini/manuale-uso/310-attivita-pannello.jpg)
+
+2. In alto il riquadro **Cosa manca e cosa non torna** dice cosa manca ("Da completare"), se il nome nei dati per Google è quello del
+   titolo della home e se i social mostrati nel sito sono gli stessi dei dati per Google. Quando qualcosa non torna c'è un pulsante
+   per sistemarlo con un clic: **Usa «...» come nome nei dati per Google** e **Aggiungi ai profili dell'attività**.
+3. In **Chi è l'attività** scrivi la **Ragione sociale** (Studio Faro srl) e la **Partita IVA** (le 11 cifre, anche con IT davanti).
+   Codice fiscale, numero REA e PEC sono facoltativi: il codice fiscale scrivilo solo se è diverso dalla Partita IVA.
+4. In **Dove siete e come contattarvi** scrivi via, CAP, **città** e provincia, il telefono e l'email.
+
+   ![Indirizzo, contatti e pagamenti](immagini/manuale-uso/310-attivita-modulo.jpg)
+
+   Se il sito non ha ancora una sede, scrivendo la città plumeCMS crea la **sede principale**: scegli il **Tipo di attività** (serve a
+   Google). Se la sede c'è già, cambi la sua via, città e telefono da qui.
+5. **Link alla scheda dell'attività sulla mappa** (facoltativo): dal Profilo dell'attività su Google, Condividi, copia il link
+   (comincia con `https://maps.app.goo.gl/` o `https://g.page/`). Se lo lasci vuoto, "Dove siamo" apre la mappa sull'indirizzo.
+6. In **Pagamenti, prezzi e prenotazioni** spunta come si paga (Contanti, Carte, Bonifico...), scegli la fascia di prezzo e se si
+   prenota per telefono o online (con il link della pagina di prenotazione).
+7. In **Privacy e cookie** scegli le pagine dell'informativa privacy e di quella sui cookie, o lascia "Trovala da solo" (plumeCMS
+   cerca `/privacy-policy/` e `/cookie-policy/`).
+8. In **In fondo a ogni pagina** lascia accesa **Mostra i dati dell'attività in fondo a ogni pagina** e premi **Salva i dati dell'attività**.
+9. Sotto, **Come esce in fondo al sito** mostra la riga com'è:
+
+   ![L'anteprima della riga](immagini/manuale-uso/310-attivita-anteprima.jpg)
+
+Se un campo è sbagliato (per esempio una Partita IVA di 10 cifre) resta segnato in rosso con la spiegazione; tutti gli altri si
+salvano lo stesso.
+
+### L'informativa sui cookie
+
+10. Se il sito non ha ancora un'informativa sui cookie, sotto l'anteprima premi **Crea l'informativa sui cookie in bozza**.
+11. Si apre la pagina nuova, **in bozza**, con un testo di partenza che usa i tuoi dati e i cookie che il sito usa davvero: il cookie
+    del banner, quelli di sessione, le statistiche anonime, i servizi esterni collegati in SEO e AEO.
+
+    ![La bozza dell'informativa](immagini/manuale-uso/310-attivita-cookie.jpg)
+
+12. Rileggila, completa le parti segnate **Da completare** e premi **Pubblica**. Da quel momento il link **Cookie** compare in fondo
+    a ogni pagina. Finché è in bozza il link non esce, e **Crea** riporta alla bozza (non ne crea un'altra).
+
+### Come esce sul sito
+
+La riga sta sotto il footer, prima della frase "Un nuovo sito plumeCMS", con i colori del tema:
+
+![La riga in fondo al sito](immagini/manuale-uso/310-attivita-sito.jpg)
+
+Telefono ed email si toccano per chiamare e scrivere; "Dove siamo" apre la mappa. Al telefono la riga va a capo:
+
+![La riga al telefono](immagini/manuale-uso/310-attivita-telefono.jpg)
+
+Se il footer che hai costruito con l'editor mostra già uno di questi dati (per esempio il telefono), la riga non lo ripete. Se li
+mostra già tutti, la riga non esce. Per toglierla del tutto: spegni **Mostra i dati dell'attività in fondo a ogni pagina** e salva (ricorda però che la Partita IVA
+deve comparire in ogni pagina in un altro modo).
+
+### Siti aggiornati alla 3.1.0
+
+- Se in SEO e AEO c'erano già Partita IVA o indirizzo, la riga compare da sola dopo l'aggiornamento.
+- Se mancano, il sito resta com'era e la dashboard mostra l'avviso: apri la pagina e completa i dati.
+
+### Checklist
+
+- [ ] Ragione sociale e Partita IVA scritte (o la spunta "Questo sito non è di un'attività").
+- [ ] Indirizzo con città: c'è la sede principale.
+- [ ] Telefono ed email: nella riga si toccano.
+- [ ] Informativa sui cookie creata, completata e **pubblicata**: il link "Cookie" c'è.
+- [ ] Informativa privacy pubblicata (`/privacy-policy/` o scelta nella pagina).
+- [ ] "Cosa manca e cosa non torna" dice tutto "A posto".
+- [ ] Guarda il fondo di una pagina del sito, al computer e al telefono.
+
+## 53. Un sito che tutti possono usare: titoli, contrasto, campi obbligatori (dalla 3.1.0)
+
+La 3.1.0 rende il sito più facile da usare per tutti, anche al telefono e con un lettore di schermo. Quasi tutto lo fa il sito da
+solo: i menu hanno nomi diversi, i caroselli sono letti bene, al telefono pulsanti e link si toccano con un dito (almeno 44 pixel) e il
+testo si legge senza ingrandire (almeno 16 pixel), nessuna pagina scorre di lato. Nel pannello si vedono tre cose, raccontate qui.
+
+### Il livello dei titoli: Automatico
+
+Nell'editor, nel widget Titolo (e negli altri widget con un titolo: Invito all'azione, Riquadro con icona, Elenco, Sedi,
+Zone e quelli delle parti terze), la tendina **Livello del titolo** ha una voce nuova, **Automatico (consigliato)**, ed è la
+scelta di partenza. Con Automatico il sito sceglie il livello giusto per i lettori di schermo e i motori di ricerca in base ai
+titoli che vengono prima: niente salti (da H2 a H4) anche se sposti le sezioni. La misura del testo non cambia.
+
+Scegli H1, H2... solo se vuoi un livello preciso. Le pagine fatte prima che avevano il titolo su H2 (quello di partenza) ora
+valgono come Automatico.
+
+Passi:
+1. Apri la pagina nell'editor e fai clic sul titolo.
+2. Nella scheda Contenuto trova **Livello del titolo** (schermata qui sotto, segno 1).
+3. Lascia **Automatico (consigliato)**, oppure scegli un livello preciso.
+4. Salva.
+
+Un titolo senza testo non viene più letto come titolo.
+
+![Il livello del titolo su Automatico nell'editor](immagini/manuale-uso/310-accessibilita-livello.jpg)
+
+### L'avviso del contrasto in Stile del sito
+
+In **Editor > Stile del sito > Colori**, se un colore del testo si legge poco sopra lo sfondo (rapporto sotto 4,5 a 1), sopra i
+colori compare il riquadro **"Il sito corregge da solo ... colori che si leggerebbero male"** (schermata qui sotto, segno 1). Per ogni colore dice quello che hai scelto, quello che esce sul sito e lo sfondo
+dove si leggeva peggio. Il colore salvato resta il tuo; il sito ne usa uno vicino che si legge.
+
+Cosa fare: niente, se ti va bene così. Se vuoi che sul sito esca proprio il tuo colore, sceglilo più scuro (su sfondo chiaro) o
+più chiaro (su sfondo scuro) finché l'avviso sparisce.
+
+![L'avviso del contrasto in Stile del sito](immagini/manuale-uso/310-accessibilita-contrasto.jpg)
+
+### Gli asterischi nei form
+
+Sul sito, ogni form con campi obbligatori mostra un **asterisco rosso** accanto all'etichetta del campo obbligatorio e, in cima
+al form, la riga **"I campi con * sono obbligatori."** (schermata qui sotto, segni 1 e 2). Vale per i
+form fatti in Form, il Modulo a passi, i form degli addon (Prenotazioni, Eventi, Area riservata, Recensioni, Vetrina, Test) e la
+newsletter. Non c'è niente da impostare: un campo è obbligatorio quando in Form ha la spunta **Obbligatorio**.
+
+![I campi obbligatori con l'asterisco nel modulo](immagini/manuale-uso/310-accessibilita-asterischi.jpg)
+
+### Checklist
+
+- [ ] I titoli nuovi sono su Automatico, salvo una ragione per un livello preciso.
+- [ ] In Stile del sito non c'è l'avviso del contrasto, o le correzioni proposte vanno bene.
+- [ ] Nei form i campi davvero necessari hanno la spunta Obbligatorio (e quindi l'asterisco).
+- [ ] Al telefono il sito non scorre di lato (si prova girando il dito da destra a sinistra).
+
+## 54. Foto più leggere: le misure nuove e le foto vecchie (dalla 3.1.0)
+
+La 3.1.0 fa scaricare a ogni visitatore la foto della misura giusta, in ogni widget, e unisce i fogli di stile in uno solo. Il sito fa
+da solo anche l'icona per iPhone e un solo rimando verso l'indirizzo giusto. Nel pannello cambia la pagina **Media** (capitolo 7).
+
+### Le misure delle foto
+
+Nel primo paragrafo, al posto di "(480, 768, 1200, 1600 e 2560 pixel di larghezza, in WebP)":
+
+> (da 64 a 2560 pixel di larghezza, a passi piccoli, in WebP)
+
+e al posto di "una foto di 900 pixel ha solo le copie da 480 e 768":
+
+> una foto di 900 pixel ha le copie fino a 768
+
+Poi, dopo il primo paragrafo:
+
+> Il sito sa anche quanto è larga ogni foto nella pagina: una foto in una colonna su tre, o un ritratto tondo della Squadra, non
+> chiede la copia per tutto lo schermo ma quella della sua misura, su telefono, tablet e computer.
+
+### Le foto vecchie
+
+Le foto caricate con le versioni di prima, e quelle del tema, possono non avere tutte le copie piccole e la versione WebP. Il
+riquadro **Foto vecchie** di Media le prepara tutte insieme. L'originale resta com'è e non si cancella mai: le copie nascono
+accanto. I disegni SVG e le GIF animate restano come sono.
+
+Dopo l'aggiornamento alla 3.1.0 il sito comincia da solo, poche foto alla volta. Se vuoi farlo subito:
+
+![Il riquadro Foto vecchie in Media, con le foto da convertire e il pulsante](immagini/manuale-uso/310-velocita-media.jpg)
+
+1. Vai in **Media** e apri il riquadro **Foto vecchie** (lo trovi sotto **Misure create**).
+2. Leggi i numeri: quante foto ci sono in tutto, quante sono **da convertire**, quante hanno già la WebP e quanto peso hai già
+   risparmiato.
+3. Premi **Converti le foto vecchie**. La pagina lavora a giri e aggiorna i numeri da sola.
+4. Puoi chiudere la pagina: il lavoro continua con il controllo automatico del sito (il cron) e, quando riapri Media, riprende da
+   dove era rimasto.
+5. Quando compare **Finito**, le foto da convertire sono 0.
+
+![Il riquadro Foto vecchie a lavoro finito, con il peso risparmiato](immagini/manuale-uso/310-velocita-media-finito.jpg)
+
+Se il riquadro dice che il server non sa scrivere le foto WebP, il pulsante non c'è: chiedi al fornitore dello spazio di attivare
+l'estensione GD di PHP con il supporto WebP. Le foto restano come sono e il sito funziona come prima.
+
+Se alla fine qualche foto è **non riuscita** (un file rovinato, una foto enorme per la memoria del server), resta com'era e si
+vede come prima; premi di nuovo il pulsante per riprovarla.
+
+Solo l'amministratore vede il riquadro e può premere il pulsante.
+
+**Checklist**
+
+- [ ] Il riquadro Foto vecchie dice 0 da convertire.
+- [ ] Le foto del sito si vedono come prima.
+- [ ] Al telefono le pagine con tante foto si aprono più in fretta.
+
+## 55. Farsi trovare meglio: contenuti esclusi, link rotti, autore e data, ricerca (dalla 3.1.0)
+
+La 3.1.0 aggiunge alla sezione SEO e AEO (capitolo 23) i controlli che un'analisi automatica del sito guarda: contenuti esclusi da
+Google per sbaglio, link che portano a pagine sparite, immagini senza un testo alternativo vero, autore e data degli articoli, la
+ricerca nell'intestazione, le pagine 2, 3... del blog.
+
+### I contenuti esclusi da Google
+
+![Esclusi da Google](immagini/manuale-uso/310-seo-esclusi.jpg)
+
+**A cosa serve.** Un contenuto con "non indicizzare" non esce nei risultati di Google. A volte è voluto (la pagina di ringraziamento,
+una prova), a volte è rimasto per sbaglio: un articolo escluso mesi fa e poi dimenticato, i termini del glossario che il sito esclude
+di partenza. Dalla 3.1.0 il pannello lo dice e ti lascia scegliere: non cambia mai niente da solo.
+
+![Gli avvisi nella dashboard](immagini/manuale-uso/310-seo-dashboard.jpg)
+
+Dove lo vedi:
+
+- nella **dashboard**, una riga gialla: "5 contenuti sono esclusi da Google (termini del glossario 3, articoli 2): è voluto?";
+- in **SEO e AEO > Esclusi da Google**, l'elenco diviso per tipo, con il motivo di ogni esclusione;
+- in **SEO e AEO > Motori di ricerca**, nel controllo "I motori riescono a leggere il sito?", la riga **Contenuti esclusi**.
+
+Passi:
+
+1. Nella dashboard premi **Apri** accanto alla riga "contenuti esclusi da Google". Si apre **Esclusi da Google**.
+2. Guarda il **Riepilogo**: quanti contenuti sono esclusi in tutto e per tipo (articoli, pagine, categorie, termini del glossario).
+3. In ogni tipo, la colonna **Perché è escluso** dice da dove viene il "non indicizzare":
+   - **scelto nella scheda del contenuto**: lo hai scelto tu (o chi lavora con te) nella voce Indicizzazione;
+   - **la regola per tutti i ... dice "non indicizzare"**: è la regola del tipo in **Globale SEO > Indicizzazione per tipo**;
+   - **i termini del glossario sono esclusi di partenza**: il sito li ha sempre esclusi;
+   - **lo decide un modulo del sito**: qui non si cambia.
+4. Se un contenuto deve tornare su Google, premi **Torna a indicizzare** nella sua riga. Per una regola che vale per tutto il tipo il
+   pulsante si chiama **Indicizza tutto il tipo** e chiede conferma.
+5. Se invece tutto l'elenco è voluto, premi **È voluto: non avvisarmi più**. La dashboard tace finché l'elenco non cambia (un
+   contenuto nuovo escluso, o uno che torna).
+
+Nella stessa pagina, il riquadro **Esclusi di proposito** ricorda le pagine fuori da Google di partenza perché ripetono contenuti che
+ci sono già: tag, archivi per data, pagine 2, 3... Non entrano nel conto.
+
+Da sapere: un articolo rimesso a **Normale** dall'editor (linguetta SEO, Indicizzazione) ora torna davvero su Google. Prima della
+3.1.0 poteva restare escluso se era stato escluso dalla scheda.
+
+- [ ] Ho guardato l'elenco degli esclusi e ogni riga è voluta.
+- [ ] Ho rimesso a "indicizzare" quello che era rimasto per sbaglio.
+
+---
+
+### I link rotti: il controllo di ogni giorno e la correzione con un clic
+
+![I link rotti con la correzione](immagini/manuale-uso/310-seo-link-rotti.jpg)
+
+**A cosa serve.** Un link interno che porta a "pagina non trovata" fa perdere chi visita e i motori. Dalla 3.1.0 il sito li cerca da
+solo una volta al giorno (con il giro quotidiano, a pezzi, senza rallentare il sito) e li corregge con un clic.
+
+Dove lo vedi:
+
+- nella **dashboard**: "Il controllo del giro quotidiano ha trovato 2 link interni rotti (per esempio in «Bottega Rossi, nota 03»):
+  correggili con un clic.";
+- in **SEO e AEO > Salute dei link**, riquadro **Link rotti**: per ogni link la pagina dove sta, il link e perché è rotto.
+
+Passi:
+
+1. Nella dashboard premi **Apri** accanto alla riga dei link rotti. Si apre **Salute dei link** al riquadro **Link rotti**.
+2. Nella riga del link, casella **Pagina giusta**: premi **Scegli dal sito** e scegli la pagina dove il link deve portare (oppure
+   scrivi l'indirizzo, per esempio `/servizi/`).
+3. Scegli come correggere:
+   - **Cambia il link in questa pagina**: il link viene riscritto nel testo e nel disegno dell'editor di quella pagina sola;
+   - **Redirect 301 da questo indirizzo**: chi apre l'indirizzo rotto arriva alla pagina scelta. Vale per tutti i link che puntano lì
+     e anche per chi arriva da fuori (un altro sito, un vecchio segnalibro). Chiede conferma.
+4. Compare un messaggio verde e la riga sparisce.
+5. Sotto la tabella, **Controlla adesso** rifà il controllo subito, senza aspettare il giro di domani. La riga accanto dice quando è
+   stato fatto l'ultimo controllo e quanti link rotti ha trovato.
+
+- [ ] Nella dashboard non c'è la riga dei link rotti.
+- [ ] Per un indirizzo vecchio molto linkato ho scelto il redirect 301, per un errore di battitura "Cambia il link".
+
+---
+
+### Le immagini con l'alt uguale al nome del file
+
+![Alt da scrivere](immagini/manuale-uso/310-seo-alt.jpg)
+
+**A cosa serve.** "vetrina-bottega-rossi-a1b2c3" o "IMG_2041.jpg" come testo alternativo non dicono cosa c'è nella foto: né a chi usa
+un lettore di schermo, né a Google. Dalla 3.1.0 il pannello li tratta come alt da scrivere.
+
+- In **Media > Dati delle immagini**, filtro **Senza alt**, le foto con l'alt uguale al nome del file hanno la scritta **Alt da
+  scrivere: ora è il nome del file**. Quando il pannello riesce a proporre un testo (dal titolo della foto, dalla descrizione o dal
+  nome del file ripulito) c'è il pulsante **Usa la proposta**: lo scrive nella casella e lo salva.
+- Nella **Tabella SEO** la colonna si chiama **Alt da scrivere** e conta anche questi.
+- Se scrivi il nome del file come alt, il pannello non lo salva: "Questo testo è il nome del file: scrivi cosa si vede nella foto".
+- Sul sito, se una pagina ha l'alt uguale al nome del file e la libreria ha un alt vero per quella foto, esce quello della libreria.
+
+Passi:
+
+1. Apri **Media > Dati delle immagini**, filtro **Senza alt**.
+2. Cerca le foto con **Alt da scrivere**.
+3. Premi **Usa la proposta** se va bene, oppure scrivi nella casella cosa si vede ed esci dalla casella: si salva da solo.
+
+- [ ] Nessuna foto usata nelle pagine ha come alt il nome del file.
+
+---
+
+### La ricerca nell'header
+
+![La lente della ricerca](immagini/manuale-uso/310-seo-cerca.jpg)
+
+**A cosa serve.** Chi arriva cerca subito quello che gli serve; anche i motori riconoscono un sito con la ricerca. Dalla 3.1.0 il
+widget **Ricerca** (gruppo Tema) ha la voce **Aspetto**:
+
+- **Casella sempre aperta**: come prima;
+- **Lente che apre la casella (per l'header)**: una piccola lente; un clic (o Invio) apre la casella, Invio cerca. Funziona anche senza
+  JavaScript e con la tastiera.
+
+Le installazioni nuove hanno la lente nell'header di partenza, accanto al menu. Un sito già fatto tiene il suo header: per aggiungerla
+apri **Editor > Header e footer**, l'header del sito, e trascina il widget **Ricerca** accanto al menu, con **Aspetto: Lente**.
+
+- [ ] Nell'header c'è la lente, e una ricerca porta ai risultati.
+
+---
+
+### Autore e data negli articoli
+
+![Autore e data](immagini/manuale-uso/310-seo-autore.jpg)
+
+**A cosa serve.** Google e le AI si fidano di più di un articolo che dice chi l'ha scritto e quando. Dalla 3.1.0 ogni articolo mostra
+**Scritto da** con il nome e la data, e li scrive anche nei dati per Google (l'autore con il nome e, se c'è, la sua pagina; la data di
+uscita e quella di modifica).
+
+Il nome viene, nell'ordine: dal profilo dell'autore (SEO e AEO, Autori), dal campo Autore della scheda, dalla persona di Schema e AEO,
+dall'autore predefinito, dal nome del sito. Quando l'autore è il nome del sito, per Google è l'organizzazione.
+
+Per toglierli dalla pagina tenendoli per i motori:
+
+1. Apri **SEO e AEO > Globale SEO**, riquadro **Articoli, blog e robot delle AI**.
+2. Spunta **Nascondi autore e data negli articoli** e premi **Salva**.
+
+![Il riquadro Articoli, blog e robot delle AI](immagini/manuale-uso/310-seo-interruttori.jpg)
+
+Autore e data restano nei dati per Google e per chi usa un lettore di schermo; spariscono solo alla vista.
+
+Nello stesso riquadro:
+
+- **Dichiara nel robots.txt i robot delle AI che possono leggere il sito** (acceso): il robots.txt nomina uno per uno i robot delle
+  AI che non hai bloccato, con il permesso di leggere il sito. Quelli che blocchi restano bloccati.
+- **Pagine 2, 3... del blog e delle categorie nella sitemap** (acceso).
+- **Elenco delle categorie in cima al blog** (acceso): chi visita arriva a ogni categoria in un clic.
+- **Descrizione per Google mai vuota** (acceso): se un contenuto non ne ha una, la descrizione del blog, poi quella del sito, poi
+  l'inizio del testo.
+
+---
+
+### Le pagine 2, 3... del blog
+
+![La pagina 2 del blog](immagini/manuale-uso/310-seo-pagina2.jpg)
+
+Dalla 3.1.0 le pagine seguenti del blog, delle categorie e dei tag (e della pagina Blog fatta con l'editor):
+
+- hanno nel titolo grande, piccolo sotto, **Pagina 2 di 4**: chi arriva da Google capisce dove si trova;
+- mostrano l'introduzione del blog solo nella prima pagina;
+- hanno i numeri di tutte le pagine (1, 2, 3 ... ultima) con **Precedenti** e **Successivi**;
+
+  ![La paginazione](immagini/manuale-uso/310-seo-paginazione.jpg)
+
+- entrano nella sitemap (si spegne in Globale SEO).
+
+Non c'è niente da fare: succede da solo.
 
 ## Checklist finale: prima di dire a tutti che il sito è online
 

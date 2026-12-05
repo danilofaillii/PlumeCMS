@@ -1712,3 +1712,159 @@ testo e tagliato; link `javascript:` e `data:`, immagini di un altro sito, perco
 numeri dei controlli enormi: ristretti; un SVG con script, eventi, `foreignObject` e collegamenti esterni caricato nei Media: pulito e
 mostrato solo come `<img>`; una foto di 9000 pixel per la 360: il sito esce, la tela avvisa; la tela (`editor-api.php`, `disegna`) con
 i valori cattivi: niente codice. Lascia sul sito le pagine `/ea-*/` e due file nei Media. Risultato della 3.0.0: 15/15.
+
+## 3.1.0: le prove dei quattro pacchetti
+
+Ogni pacchetto ha la sua prova, che misura come i rapporti di analisi, e il suo gruppo di attacchi (96 accessibilità, 97 dati
+dell'attività, 98 velocità, 99 SEO e AI). Ogni prova va lanciata su un sito suo col kit Attività, una alla volta. axe-core (solo per le
+prove, mai nel CMS) si installa a parte con `npm install axe-core@4.10.2` e si passa con `AXE=<percorso di axe.min.js>`.
+Dopo aver copiato il codice sopra un sito già installato si svuota `aggiornamenti/pagine-pronte/` (e `uploads/fogli-uniti/`),
+altrimenti il sito serve l'HTML vecchio; un aggiornamento vero lo fa da solo.
+
+#### Prove dell'accessibilità (3.1.0)
+
+### prove/prova-310-accessibilita.js
+
+```
+NODE_PATH=/opt/node-tools/node_modules CMS_DIR=<cartella del CMS> AXE=<axe.min.js> [TEMI=base,cosmo] \
+  node prove/prova-310-accessibilita.js <base> <utente> <password> [cartella foto]
+```
+
+- Vuole un sito col kit Attività (home, `/contatti/`, `/servizi/`, `/blog/`, `/benvenuto/`) e, se c'è, la pagina con tutti i
+  widget `/tutti-i-widget/` (fatta con `prove/pagina-widget.php`): quella si misura soltanto, le quote valgono per le altre.
+- `AXE`: il percorso di `axe.min.js` (axe-core 4.10.2), obbligatorio.
+- `TEMI`: elenco separato da virgole, `base` = senza tema; di partenza base, cosmo, aria, bottega e gli otto a colori. Ogni
+  tema si guarda con l'anteprima da amministratore (`?preview=1&tema=`). `PAGINE` limita le pagine.
+- `MODULI_PIU=/prenota/,/fai-il-test/x/`: pagine (degli addon accesi) dove si controllano solo i form, col primo tema.
+- Per ogni tema e pagina, a 1280 e 390: axe senza critiche e serie e senza le cinque regole dei rapporti, scorrimento di lato,
+  quote di bersagli e testo; i form nei Contatti e nella pagina dei widget. Sulla 3.0.0 la prova dà 118 su 190 (senza tema e
+  Cosmo); sulla 3.1.0 186 su 186.
+
+### prove/accessibile310-cli.php
+
+`php prove/accessibile310-cli.php <cartella CMS> <comando>`: `pagina`, `articolo`, `colori`, `colori-torna`, `passo`, `togli`
+(descritti in testa al file). Svuota le Pagine pronte dopo ogni scrittura.
+
+### prove/attacchi-310-accessibilita.js
+
+Gruppo per `tools/sicurezza-prova.js` (riga da agganciare in `tecnico.md`, punto 5), 26 controlli: nomi di menu e di regioni
+con virgolette e HTML (restano in entità, il numero dei doppi non apre attributi), titoli e form dentro textarea, script e
+template (non si toccano), `aria-level` sempre da 1 a 6, titoli vuoti, il segno `data-liv-fisso` mai nella pagina, articolo del
+redattore con titoli storti, una pagina enorme (3000 titoli, meno di 1,5 s, niente sparisce), colori con HTML in Stile del sito
+(non arrivano nella pagina né nel pannello), correzione del contrasto in esadecimale, il redattore non vede Stile del sito.
+Vuole `CMS_DIR`.
+
+### Attenzione
+
+- Le prove nel browser vanno lanciate una alla volta (un Chromium solo).
+- `prova-form-vecchi.js` (2.16.0) confronta l'HTML dei form al byte: dalla 3.1.0 i form con campi obbligatori hanno in più
+  `aria-required` e la riga degli asterischi. Il KO di quei controlli è voluto.
+- Le foto del sito prima e dopo l'aggiornamento cambiano dove è voluto: riga degli asterischi nei form, colori delle
+  infografiche e del pulsante dell'Invito all'azione, testo discreto un poco più scuro, misure al telefono.
+
+### prova-310-attivita.js (i dati dell'attività e gli obblighi di legge, 3.1.0)
+
+`node prove/prova-310-attivita.js <base> <cartella CMS> <utente> <password> [cartella foto]`, con `prove/attivita-cli.php`.
+Un sito appena installato (`prova-install.js`, amministratore `prova`), con o senza kit. La prova azzera i dati dell'attività
+all'inizio e alla fine (`attivita-cli.php azzera`: impostazione, campi dell'Organizzazione usati qui, sedi, pagine privacy e
+cookie di prova, footer rimesso com'era).
+
+- Senza `MODO`: la prova intera, 64 controlli. Sito senza dati senza riga; avviso in dashboard e voce del menu; Partita IVA sbagliata
+  segnata in rosso con gli altri campi salvati; i dati completi creano la sede principale; informativa sui cookie in bozza (il link
+  esce solo pubblicata), pagina privacy, orari della sede; nome e social a confronto con i loro pulsanti; le misure del rapporto su
+  tutte le pagine della sitemap; posizione della riga, `<address>`, axe-core (WCAG A e AA, contrasto compreso), 390 px senza
+  scorrimento di lato, link alti almeno 24 px; JSON-LD (indirizzo con CAP e città, geo, orari, telefono, prezzo, pagamenti, mappa,
+  logo, sameAs, taxID); footer che mostra già telefono e Partita IVA (la riga non li ripete); riga spenta e riaccesa; il redattore;
+  nessun errore JavaScript.
+- `MODO=misura`: solo le misure del rapporto, senza toccare niente (anche su un sito 3.0.0: per il "prima").
+- `MODO=impronte-scrivi FILE=<file>` e poi `MODO=impronte-confronta FILE=<file>`: HTML (senza le date dei fogli) e JSON-LD di tutte le
+  pagine della sitemap. Si scrive sul sito 3.0.0, si aggiorna, si confronta: un sito senza dati resta identico.
+- Axe-core 4.10.2 da `AXE=<percorso di axe.min.js>` (strumento delle prove, mai nel CMS).
+
+Risultati della 3.1.0: 64/64 in radice e in cartella `/test` su un sito installato da zero, 64/64 su un sito 3.0.0 col kit aggiornato;
+impronte 6/6 sul sito aggiornato senza dati; 20 foto su 20 identiche (kit e Cosmo).
+Batteria intera degli attacchi con il gruppo dei dati dell'attività agganciato: 1738/1738 su un sito 3.1.0 col kit e la licenza "tutto".
+
+### attacchi-310-attivita.js (gruppo 97 di tools/sicurezza-prova.js)
+
+44 controlli: HTML e script in tutti i campi (riga, JSON-LD, pannello, dashboard), pagamenti e modi di prenotazione inventati, link
+alla mappa e di prenotazione con `javascript:`, `data:`, `http:`, virgolette, `//altro-sito`, host diversi da quelli delle mappe
+(anche `google.com@altro`), campi e azioni a elenco, valori lunghissimi, informativa in bozza o pagina inesistente come link, doppio
+"Crea l'informativa", richieste senza gettone, con il gettone sbagliato, da un'altra origine, con una GET, il redattore (pagina, voce
+del menu, salva, crea, aggiungi social), valori cattivi scritti a mano nel database. Alla fine azzera i dati dell'attività.
+
+### prova-310-velocita.js (3.1.0, velocità rifinita)
+
+Misura come il rapporto di analisi, nel browser, a 390 px con densità 2 e a 1280 px con densità 1, sulle pagine del kit, sulla
+pagina `/v310-foto/` (apertura, tre colonne, Immagine al 50% in una colonna su due, galleria a 4 colonne, Squadra con i ritratti
+tondi, tre foto "vecchie" senza misure) e sul primo articolo:
+foto più grandi di 1,5 volte quello che si vede (pixel veri del file scaricato contro larghezza mostrata per densità; lo stesso file
+mostrato più volte conta una volta, alla misura più grande; SVG e file fino a 128 px non contano), JPEG o PNG del sito invece della
+WebP, fogli e script che bloccano nella testa, icona per iPhone, `loading` e `fetchpriority` della prima foto, il foglio unito,
+`/apple-touch-icon.png` (302 no-store, PNG 180x180 senza trasparenza), og:image dell'articolo a 1200x630, le righe del rimando unico
+nel `.htaccess` (con www, senza, IP), Media > Foto vecchie > "Converti le foto vecchie" (numeri, giri fino a Finito, originali uguali
+al byte, misure piccole e WebP accanto, niente cartelle del CMS nella libreria, senza accesso niente numeri).
+
+1. Un sito col kit Attività (`prova-kit.js`), servito con `PHP_CLI_SERVER_WORKERS=4`.
+2. `php prove/velocita310-cli.php <cartella CMS> semina` (foto fatte con GD: caricate come dal pannello, più tre "vecchie" scritte a
+   mano in `uploads/2025/03/`; la pagina `/v310-foto/`, il logo, la copertina degli articoli).
+3. `node prove/prova-310-velocita.js <base> <cartella CMS> prova Collaudo-Officina-2026 [cartella foto]`.
+   Con `APACHE=http://127.0.0.1:<porta> APACHE_DOC=<cartella servita>` prova anche le quattro varianti dell'indirizzo su un Apache
+   vero (per esempio `httpd:2.4` in Docker con `mod_rewrite` e `AllowOverride All`; la prova copia lì il `.htaccess` del sito).
+   Con `PRIMA=1` (su un sito 3.0.0) misura e stampa soltanto le righe `MISURA`.
+4. Atteso (3.1.0): 100 su 100 in radice con Apache, 96 in cartella senza Apache. Sulla 3.0.0, con `PRIMA=1`: a 1280 px su
+   `/v310-foto/` 16 foto troppo grandi su 19 e 3 JPEG/PNG, 2-4 fogli che bloccano per pagina, nessuna icona per iPhone,
+   `/apple-touch-icon.png` 404, og:image 2400x1600.
+5. Alla fine il `.htaccess` del sito torna com'era; le foto della prova restano (le toglie `velocita310-cli.php pulisci` per la pagina).
+
+`prove/velocita310-cli.php` ha anche: `giro <sec>`, `stato`, `invecchia` (le foto vecchie tornano senza misure né WebP), `file <nome>`,
+`htaccess <url>` (scrive il `.htaccess` del sito: la prova lo rimette com'era), `righe`, `testo-htaccess`, `unisci`, `sizes-img`,
+`file-uploads`, `converti-uno` (per gli attacchi), `articolo`.
+
+Le aperture: `prove/aperture310-cli.php <cartella CMS> <foto 2400x1600>` fa la pagina `/v310-hero/` con le 26 disposizioni,
+`prove/aperture310-misura.js` misura la larghezza delle loro foto, `prove/aperture310-tabella.py` ne fa la tabella `VEL_HERO` di
+`cms/includes/velocita-foto.php`. Si rifà quando cambia un foglio `hero*.css`.
+
+Gli attacchi sono in `prove/attacchi-310-velocita.js` (gruppo 98 di `tools/sicurezza-prova.js`):
+43 su un sito col kit e un redattore.
+
+`prova-seo-261.js` dalla 3.1.0: una foto di 2400 px ha 13 misure (da 64 a 2048), il sizes viene dalla colonna, la prima foto ha
+`loading="eager"`.
+
+### prova-310-seo.js (versione 3.1.0, pacchetto D: SEO e AI)
+
+Misura i nove punti di un rapporto di analisi SEO come li misura il rapporto, su un sito già installato con il kit Attività (radice o
+cartella). Semina i dati con `prove/seo310-cli.php semina` (45 articoli "Bottega Rossi, nota NN" in due categorie, tre termini del
+glossario, un articolo escluso dalla scheda, uno con il noindex vecchio ereditato, un articolo senza descrizione, due link rotti, due
+foto con l'alt uguale al nome del file) e alla fine li toglie (`pulisci`). Va anche su un sito 3.0.0: i KO di prima sono le cose che
+la 3.1.0 corregge.
+
+`node prove/prova-310-seo.js <base> <cartella del CMS> [utente] [password]` (utente e password di partenza: prova,
+Collaudo-Officina-2026).
+
+Controlli (36): noindex ereditato da un articolo rimesso a Normale dall'editor, scelta della persona tenuta, avviso in dashboard per
+tipo, pagina Esclusi da Google con "Indicizza tutto il tipo" e "È voluto", riga di "I motori riescono a leggere il sito?"; "Pagina N"
+nell'H1 di blog e categoria, introduzione solo a pagina 1, pagine 2 nella sitemap; paginazione con etichetta, `aria-current`,
+Precedenti e Successivi, categorie in un clic dal blog, profondità di ogni articolo dalla home con un piccolo crawler (al massimo 3
+clic); link rotti trovati dal giro con dove, avviso in dashboard, redirect 301 e link riscritto con un clic; robots.txt con i robot
+delle AI permessi, una sola riga Sitemap, un robot bloccato che resta bloccato; autore e `<time datetime>` con il fuso, JSON-LD con
+author e date, interruttore che li nasconde alla vista; meta description mai vuota in cinque pagine e inizio del testo per l'articolo
+senza descrizione; alt della libreria al posto del nome del file sul sito, "Alt da scrivere" con la proposta in Media, rifiuto del
+nome del file, "Usa la proposta", colonna della Tabella SEO; input type=search con etichetta nell'header, lente che si apre senza
+JavaScript, ricerca con la cartella.
+
+Risultati del 5 dicembre 2026: 3.0.0 6/36 in radice e in cartella (passano l'accesso, la scelta della persona tenuta, la
+profondità, che la 3.0.0 aveva già con la paginazione numerata, e pochi controlli che sulla 3.0.0 non hanno niente da misurare), 3.1.0 36/36 in radice e in cartella. Su un sito già usato da altre prove i conteggi non cambiano: la semina ripulisce prima.
+
+### attacchi-310-seo.js (versione 3.1.0, pacchetto D)
+
+Gruppo di attacchi da agganciare a `tools/sicurezza-prova.js` (stessa firma di `attacchi-clic-272.js`): Esclusi da Google, correzioni
+dei link rotti, interruttori di SEO e AEO, robots.txt, alt, ricerca e pagine seguenti. 37 controlli; 37/37 in radice e in cartella
+il 5 dicembre 2026. Usa `prove/seo310-cli.php` (comandi `cattivo`, `leggi`, `seo-cfg`, `conta-redirect`).
+
+### Prove adattate nella 3.1.0 (pacchetto D)
+
+- `prova-paginazione-seo.js`: "sitemap senza indirizzi page/N/" diventa "sitemap con le pagine page/N/ indicizzabili".
+- `prova-seo-proposte.js`: i link della paginazione si contano senza doppioni (Precedenti e Successivi ripetono due numeri); la
+  sitemap ha le pagine page/N/; la categoria senza descrizione ha la descrizione scritta dal sito.
+- `prova-seo-265.js`: il robots.txt di partenza nomina i robot delle AI permessi; si controlla che nessuno sia fermato da solo.

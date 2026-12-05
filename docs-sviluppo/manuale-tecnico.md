@@ -8607,6 +8607,535 @@ vedi `leggimi-prove.md`.
 - `admin/includes/admin-header.php`: le voci Buoni regalo e Locali e prenotazioni in Newsletter e form, Sondaggi e idee dopo Popup,
   Sezioni globali, Prove A/B, Scrivi con l'AI e Disegni delle schede nel gruppo Editor (tutte solo amministratore).
 
+## 80. Accessibilità e telefono (dalla 3.1.0)
+
+I due rapporti di analisi automatica (segnalazione di Danilo) davano gli stessi difetti su due siti diversi: campi obbligatori
+senza segno, titoli che saltano livelli o vuoti, menu e regioni con lo stesso nome, `li` con un ruolo non ammesso nei caroselli,
+contrasto sotto 4,5 a 1, bersagli piccoli e testo piccolo al telefono, scorrimento di lato. Sono difetti del prodotto e la
+correzione vale per ogni tema. Principio: **una pagina esce come prima tranne le correzioni volute**; i titoli cambiano solo
+per i lettori di schermo (`aria-level`, tag e misura uguali).
+
+### 1. Il passo finale sulla pagina (`cms/includes/accessibile-html.php`)
+
+Chiamato una volta da `sito_html()` (`cms/sito/index.php:82-84`) dopo `media_alt_applica()` e prima di `cms_con_cartella()`:
+vale per ogni pagina del sito pubblico, anche quelle degli addon (Vetrina, Prenotazioni, Area riservata, Test, Eventi,
+Recensioni, Corsi, preventivo del CRM passano tutte da `sito_html()`). Le pagine pronte (2.63.0) salvano l'HTML già passato.
+
+- `accessibile_fuori_dagli_script()` (`:22`): applica un callback solo fuori da `script`, `style`, `textarea`, `template`,
+  `noscript` (preg_split con i blocchi come delimitatori). Ogni `preg_replace_callback` del file ha `?? $pezzo`: un errore di
+  PCRE lascia il pezzo com'era, la pagina non si svuota mai.
+- `accessibile_html()` (`:35`): moduli (solo se c'è `<form`), titoli, punti di riferimento, dentro un `try`.
+- `accessibile_titoli_fissi()` (`:47`): aggiunge `data-liv-fisso` ai titoli di un pezzo di HTML (mai dentro script, textarea,
+  template). Il segno lo toglie sempre `accessibile_titoli()`.
+- `accessibile_moduli()` (`:54`): per ogni `<form>...</form>` con almeno un `required` (e senza `data-senza-obbligatori`):
+  `aria-required="true"` su `input`, `select`, `textarea` con `required` (non `hidden`); se c'è un campo non a pallino e il modulo
+  non ha `role="search"`, in testa al modulo `<p class="obbl-nota">I campi con <span class="obbl-segno">*</span> sono
+  obbligatori.</p>`. Il contenuto dei `textarea` si mette da parte prima (`\x01N\x01`) e torna alla fine: un `<form>` scritto
+  dentro un textarea non si tocca. L'asterisco lo disegna il CSS (punto 4).
+- `accessibile_titoli()` (`:84`): il livello automatico. Una pila di `[livello di partenza, livello in uscita]`: per ogni titolo
+  si tolgono dalla pila i livelli di partenza maggiori o uguali; con `data-liv-fisso`, con un `aria-level` già scritto o con la
+  pila vuota esce com'è; altrimenti `min(partenza, ultimo in uscita + 1)` (mai sotto 2 per un titolo che non è h1). Se cambia,
+  `aria-level` sul tag. Un titolo senza testo, senza immagine con alt e senza `aria-label` diventa un `div` con gli stessi
+  attributi (classi e misura uguali).
+- `accessibile_ruolo()` (`:114`) e `accessibile_riferimenti()` (`:126`): nav, aside, section/form con nome, `role` di punto di
+  riferimento. Il nome viene da `aria-label` o dal testo degli id di `aria-labelledby` (un giro solo sui tag aperti con un id
+  citato, poi il testo dal punto del tag: un'espressione con il contenuto su tutti gli id di una pagina lunga supera i limiti di
+  PCRE). Dal secondo con lo stesso ruolo e nome: `aria-label="Nome 2"` (in entità), `aria-labelledby` tolto. Senza nome: Menu,
+  Riquadro, Ricerca e il numero.
+
+Dove nasce `data-liv-fisso`:
+- widget con un livello scelto a mano: `cms/includes/editor.php:493-506` (in `editor_disegna_elemento_widget`, fuori
+  dall'anteprima). Un livello salvato uguale al tag di partenza di prima (`auto_tag`, per esempio l'H2 del Titolo nei kit e in
+  tutte le pagine fino alla 3.0.0) vale come Automatico: prima non c'era modo di distinguerlo da una scelta. I widget Testo e
+  HTML sono sempre fissi (i titoli li ha scritti chi scrive);
+- corpo degli articoli e delle pagine senza editor: `cms/sito/viste.php:289-291` (`vista_articolo`) e `:366-370`
+  (`vista_pagina_generica`); widget Testo del contenuto: `cms/includes/editor-widget-tema.php:288-295`;
+- `sito_senza_segni_titoli()` (`cms/includes/sito-dati.php:205-209`) toglie il segno dai tre rami editor di
+  `sito_html_contenuto()` (`:191`, `:194`, `:200`): feed, ricerca, SEO e AI non lo vedono mai.
+
+### 2. Il livello "Automatico" nei widget
+
+Nuova chiave dei controlli `'auto_tag'`: `editor_valori()` (`cms/includes/editor.php:282-284`) trasforma il valore `auto` nel tag di
+prima, quindi il disegno dei widget non cambia. Tendine con `'auto' => 'Automatico (consigliato)'` e predefinito `auto`:
+`cms/includes/editor-widget.php:160` (Titolo, con l'aiuto), `:361`, `:490`; `ewx_livello()` (`editor-widget-extra.php:191`);
+`wc_livello()` (`editor-widget-coinvolgere.php:102`); `wt_livello()` (`editor-widget-contenuti.php:67`);
+`editor-widget-coinvolgere-b.php:274`; `editor-widget-sedi.php:116`; `editor-widget-zone.php:19`. Non cambiati: il titolo
+della pagina (`editor-widget-tema.php`, sempre h1) e "Tipo di testo" degli effetti (un `p`).
+
+Menu: `etichetta_aria` di partenza vuota (`editor-widget-tema.php:161`): vuota = il nome del menu (`:200`).
+
+Caroselli: `ewx_carosello_html()` (`editor-widget-extra-b.php:85-89`) scrive `div.ew-car-traccia tabindex="0"` e
+`div.ew-car-voce role="group"` al posto di `ul`/`li`: stessi nomi di classe, quindi stesso aspetto.
+
+Riquadro con icona: il link dell'icona ripete quello del titolo, ora `tabindex="-1" aria-hidden="true"`; senza titolo prende un
+`aria-label` dal testo (`editor-widget-extra-a.php:46-52`).
+
+### 3. Il contrasto (`cms/includes/accessibile-colori.php`)
+
+- `accessibile_colori_corretti()` (`:95`): i colori di testo di Stile del sito (Testo, Secondario, Testo attenuato `testo-2`,
+  Testo discreto `testo-3`; i due ultimi con il valore di sito.css se un tema li toglie) contro gli sfondi di
+  `accessibile_sfondi()` (`:68`: Sfondo del sito, colore della scheda Sfondo, Sfondo secondario, i vetri con il 4,5% di inchiostro).
+  Sotto 4,5 a 1 `accessibile_colore_leggibile()` (`:48`) cerca a passi dell'1% verso il bianco e verso il nero il primo colore a 4,6
+  e tiene la direzione che cambia meno.
+- `accessibile_colori_css()` (`:123`): `--g-colore-<id>`, `--ciano-rgb` per il Secondario, `--testo-2`/`--testo-3`. Agganciato in
+  `design_css()` (`cms/includes/design.php:727-729`), quindi nel `<style id="g-css">` di ogni pagina e nell'anteprima. Il valore
+  salvato non cambia.
+- Avviso in Stile del sito > Colori globali: `cms/admin/design.php:225-232` (`#dg-contrasto`, `role="status"`), con scelto, in
+  uscita, rapporto prima e dopo e lo sfondo peggiore.
+- Partenze: `testo-3` `#768197` (era `#6f7a92`) in `design.php:110`, `editor-controlli.php:167`, `sito.css:10`; Aria
+  `testo-3` `#676d7b` (`temi/aria/stile.json:24`), Bottega `#756557` (`temi/bottega/stile.json:24`); Aria e Bottega hanno
+  `--errore` e `--successo` scuri (`temi/aria/tema.css:2`, `temi/bottega/tema.css:2`: prima ereditavano quelli chiari di Cosmo).
+- Infografiche: le 15 regole `color:var(--c)`, le 9 `color:var(--c2)` e le 18 `background:var(--c)` del blocco delle
+  infografiche di `sito.css` (righe 538-809) leggono `var(--c-testo,var(--c))`, `var(--c2-testo,var(--c2))`,
+  `var(--c-pieno,var(--c))`: **righe esistenti cambiate apposta** (erano loro il difetto). Le classi `igx-c-*` (blocco 3.1.0)
+  prendono `--ig-<c>-t` (testo sulla carta e sulla tinta), `--ig-<c>-2-t`, `--ig-<c>-p` (pieno sotto il testo bianco).
+  `accessibile_ig_righe()` (`accessibile-colori.php:191`) li calcola dalla tavolozza (`accessibile_ig_risolvi()` `:161` risolve
+  esadecimali, `var(--ig-x)` e `color-mix(in srgb,...)`): i valori di Carta stanno scritti nel blocco 3.1.0 di sito.css,
+  quelli di un tema li aggiunge `temi_ig_css()` (`cms/includes/temi.php:314-316`, tutti, anche quelli uguali, perché quelli di
+  Carta non valgono per i suoi colori). Le superfici `titolo`, `testo`, `muto` si correggono sul posto (Carta: `--ig-muto`
+  `#816654`, era `#9c7b65`). Un colore libero di una voce: `accessibile_ig_libero()` (`:149`) dentro lo style, da `igx_col()` e
+  `igx_col_fisso()` (`editor-widget.php:1127-1138`) e `igs_c()` (`editor-infografiche.php:317`).
+- Invito all'azione: pulsante di partenza `ig:rosso-2` (era `ig:rosso`, 3,6 a 1 con il bianco), `editor-widget.php:490`.
+- `sito.css:204`: `.corpo a:not([class])` (**riga esistente cambiata**): i link dei widget dentro il contenuto (Testo del contenuto
+  nei modelli delle pagine) non diventano più ciano sopra i loro sfondi; i link scritti nel testo non hanno classi e restano ciano.
+
+- `cms/sito/assets/locali.css:11` (**riga esistente cambiata**): `a:not(.btn)` nei widget dei locali, prima `.wl-bv a{color:inherit}`
+  vinceva su `.btn-viola` e il pulsante "Salva in rubrica" del Biglietto da visita usciva col colore del testo (in Inverno 1,9 a 1).
+  Ora i pulsanti dentro quei widget hanno il colore dei pulsanti del tema, in tutti i temi.
+
+### 4. Il CSS (blocco `/* 3.1.0 accessibilita: ... */` in fondo a `cms/sito/assets/sito.css`, da riga 887)
+
+Asterisco (`content:" *" / ""`, il testo alternativo vuoto: si vede e non si legge) su `label > span:first-child` del campo
+obbligatorio, sulla casella e su `label + campo`; `.obbl-nota`; `.salta` nascosto con clip e visibile a 44 px al fuoco; valori
+di Carta delle infografiche e regole `igx-c-*`; `button.btn` senza il fondo del browser e `.btn[hidden]` nascosto (il pulsante
+"Stampa l'orario" usciva grigio anche nascosto); colori ufficiali dei social nella versione scura che i temi usano già;
+percentuale della barra nascosta finché la barra non si riempie; parole del Testo che si rivela al 55% (era 22%); campo
+dell'importo libero del buono regalo con il bordo tratteggiato invece dell'opacità. Sotto 768 px: `.ed-sezione{overflow-x:clip}`,
+zona servita all'84%, bersagli di 44 px (pulsanti, campi, menu, briciole, filtri, paginazione, link dei riquadri, frecce e pallini
+dei caroselli con il punto disegnato da `::before`, chiudi dell'avviso, sommario, condividi), 16 px per pulsanti, menu, piede,
+briciole, etichette dei moduli, ruoli delle testimonianze, prezzi, date degli articoli, 14 px per occhielli e nastri. Le regole
+del telefono hanno `html` davanti: `widget.css` e i fogli dei widget arrivano dopo `sito.css`.
+
+### 5. Prove
+
+- `prove/prova-310-accessibilita.js`: per ogni tema (anteprima `?preview=1&tema=`) home, contatti, servizi, blog, articolo e la
+  pagina dei widget a 1280 e 390: axe-core 4.10.2 (zero critiche e serie, `aria-allowed-role`, `landmark-unique`,
+  `heading-order`, `empty-heading`, `color-contrast` a zero), quote di bersagli piccoli (< 10%) e testo sotto 16 px (< 15%)
+  sulle pagine del kit, scorrimento di lato, moduli (aria-required, asterisco, riga) nei Contatti e nella pagina dei widget,
+  `MODULI_PIU` per le pagine degli addon.
+- `prove/accessibile310-cli.php`: pagine e articoli di prova, colori di Stile del sito, il passo su un file.
+- `prove/attacchi-310-accessibilita.js`: gruppo 96 di `tools/sicurezza-prova.js`, agganciato così:
+
+```js
+  // === 96. (3.1.0) accessibilità e telefono: le prove stanno in prove/attacchi-310-accessibilita.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-accessibilita.js')))
+    await require('../prove/attacchi-310-accessibilita.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.1.0, accessibilità: saltato (serve CMS_DIR e prove/attacchi-310-accessibilita.js)');
+```
+
+### 6. Limiti
+
+- Restano sotto 4,5 a 1, solo nella pagina di prova con tutti i 159 widget (non nelle pagine del kit): in **Autunno** i pulsanti
+  dei widget di coinvolgimento (`coinvolgere.css`: testo `#fff` scritto fisso su `--primario-scuro`, 3,5 a 1, 10 elementi) e in
+  **Rosso** i fondi velati dei widget dei locali, del vendere e del coinvolgere (velo nero o rosso sopra lo sfondo `#ff0000` del
+  tema, testo nero: 3,5-3,7 a 1, 130-150 elementi). Correggerli vuole un colore "testo sul primario" per tema (proposta: variabile
+  `--su-primario` nei temi, letta da `coinvolgere.css`) e, per Rosso, un ripensamento dei veli: tocca file di altri gruppi, non fatto.
+
+- Un colore scritto a mano in un widget (Stile > colore del testo) non passa dal correttore: è una scelta di chi costruisce.
+- Le misure del correttore delle infografiche suppongono la tinta al 24% (in `sito.css` è al 16% sul bianco della tavolozza).
+- Il livello automatico guarda l'ordine nel documento: una sezione nascosta al telefono conta lo stesso.
+
+## 81. I dati dell'attività e gli obblighi di legge (dalla 3.1.0)
+
+Pacchetto B della 3.1.0. Dai due rapporti di analisi: nei siti di un'attività mancavano in ogni pagina la ragione sociale, la Partita
+IVA e l'indirizzo (obbligo di legge per chi ha la Partita IVA), il link all'informativa sui cookie, i telefoni e le email cliccabili
+fuori dai widget, e i dati per Google erano poveri (niente CAP e città separati, orari, coordinate, telefono, prezzi, pagamenti,
+logo, social del sito).
+
+### 80.1 Un posto solo, niente doppioni
+
+I dati stanno dove stavano già; si aggiunge solo quello che mancava.
+
+| Dato | Dove sta | Chi lo legge |
+|---|---|---|
+| nome, ragione sociale, Partita IVA | gruppo `org` della configurazione SEO (`nome`, `nome_legale`, `piva`, come "Chi sei sul web" dalla 2.65.0) | JSON-LD dell'Organizzazione, riga in fondo |
+| via, CAP, città, provincia, telefono, email, link alla scheda, fascia di prezzo | la **sede principale** (`includes/sedi.php`, gruppo `sedi`) se c'è; altrimenti `org.indirizzo`, `org.telefono`, `org.email`, `org.p_google` | idem, e il JSON-LD delle sedi |
+| codice fiscale, REA, PEC, pagamenti, prenotazioni, pagine privacy e cookie, riga accesa o spenta, "non è un'attività" | impostazione nuova `attivita_dati` (JSON) | solo questo pacchetto |
+
+- `cms/includes/attivita-dati.php`: il motore.
+  - `:19` `ATTIVITA_IMPOSTAZIONE`, `:22` `ATTIVITA_PAGAMENTI` (chiave => [etichetta nel pannello, testo per `paymentAccepted`]), `:33` `ATTIVITA_PRENOTA`,
+    `:36` `ATTIVITA_TIPI_LOCALI` (i tipi di schema.org per cui si completa l'indirizzo dalla sede), `:50` `ATTIVITA_TIPI_PRENOTA` (solo qui esce `acceptsReservations`),
+    `:53` `ATTIVITA_RETI_PROFILO` (le reti dei widget Social che sono profili: non email, telefono, WhatsApp, feed).
+  - `:55` `attivita_predefiniti()`, `:61` `attivita_testo()` (niente tag né caratteri di controllo, tagliato), `:69` `attivita_cf()` (16 caratteri o 11 cifre),
+    `:76` `attivita_rea()` (`BO-123456`), `:83` `attivita_piva()` / `:92` `attivita_piva_testo()` (11 cifre senza IT, per la riga), `:98` `attivita_link_ok()`
+    (solo `/percorso` del sito o `https://`, senza virgolette, spazi, `<>`, `\`; `//altro-sito` no).
+  - `:107` `attivita_valori()` legge e **ripulisce sempre** (`:112` `attivita_pulisci()`): un valore scritto a mano nel database (copia, import) non esce mai
+    com'è. `:137` `attivita_valida($in, $prima)` dà [dati, errori]: un campo sbagliato resta al valore di prima e ha il suo messaggio. `:151` `attivita_salva()`.
+  - `:242` `attivita_quadro($azzera)`: tutti i dati uniti, una lettura per richiesta, chiavi sempre presenti. Ordine: sede principale, poi Organizzazione. La mappa:
+    `google_scheda` della sede, poi `org.p_google`, poi `sedi_link_mappa()`, poi una ricerca di Google sull'indirizzo. Il codice fiscale uguale alla Partita IVA si toglie.
+  - `:286` `attivita_link_mappa_ok()`: solo `https://` e host di mappe (google, g.page, goo.gl, openstreetmap, apple, bing, waze); `google.com@altro` ha host `altro`.
+  - `:297` `attivita_tel_href()`.
+
+### 80.2 La pagina del pannello
+
+`cms/admin/attivita.php` (Impostazioni > Dati dell'attività, `:19` `require_admin()`: il redattore non la apre, la voce del menu non la vede,
+`cms/admin/includes/admin-header.php:91` e `:94`).
+
+- `:30` `salva`: nome, ragione sociale e Partita IVA vanno in `seo_salva('org', ...)` (stessi campi di SEO e AEO). Con la sede principale si aggiornano via,
+  CAP, città (obbligatoria), provincia, telefono, email, `google_scheda` (solo host di Google, `sedi_link_google_ok()`) e prezzo, con `sedi_salva()`. Senza sede
+  ma con la città si crea la sede principale (`sedi_valida()` con il tipo scelto). Senza città: `org.indirizzo`, `org.telefono`, `org.email`, `org.p_google`
+  (`seo_aeo_profilo_valida()`). Il resto passa da `attivita_valida()`. Con errori: messaggio per campo (`aria-invalid`, `role=alert`), gli altri campi si salvano.
+- `:89` `crea_cookie`: rifiuta se c'è già l'informativa pubblicata; se c'è la bozza creata qui (`attivita_cookie_bozza()`, `attivita-dati.php:182`) porta a lei.
+- `:99` `nome_titolo`: mette nel nome dell'Organizzazione la proposta (il primo pezzo del titolo della home), solo se il valore mandato è proprio la proposta.
+- `:106` `social_aggiungi`: aggiunge a `org.sameas` i profili che il sito mostra e i dati per Google no.
+- `:183` riquadro "Cosa manca e cosa non torna" (`#at-controlli`), `:214` il modulo (`#at-modulo`), `:265` l'anteprima della riga e il pulsante dell'informativa.
+- Stili `.at-*` dentro la pagina, solo con le variabili degli aspetti del pannello.
+
+### 80.3 La riga in fondo al sito
+
+`cms/includes/attivita-piede.php`, agganciata in `cms/sito/viste.php:96-97`, subito prima di `firma_html()` (come la firma della 1.8.0).
+
+- `:14` `attivita_piede_voci($q)`: `<li>` con le classi `ap-ragione`, `ap-piva` (`<abbr title="Partita IVA">`), `ap-cf`, `ap-rea`, `ap-indirizzo`, `ap-tel`
+  (`tel:` con "Telefono" per i lettori di schermo), `ap-email` (`mailto:`), `ap-pec`, `ap-mappa` ("Dove siamo", nuova scheda con l'avviso per i lettori di schermo),
+  `ap-privacy`, `ap-cookie`. Ogni valore con `htmlspecialchars`; i link con `cms_con_cartella()` (siti in cartella).
+- `:32` `attivita_piede_gia($q, $piede)`: guarda l'HTML del footer del Theme Builder e toglie dalla riga quello che il footer mostra già (testo, cifre di Partita
+  IVA e telefono, `tel:` e `mailto:`, host delle mappe, percorso di privacy e cookie). **Scelta**: il rapporto chiedeva "niente riga se il footer ha già la
+  Partita IVA"; così invece la riga non ripete voce per voce e sparisce solo quando non resta niente.
+- `:62` `attivita_piede_html($piede)`: `''` se la riga è spenta, se ragione sociale, Partita IVA e indirizzo sono tutti vuoti, o se resta niente. Altrimenti
+  `<div class="attivita-piede" id="attivita-piede"><address class="ap-dentro" aria-label="Dati dell'attività"><ul class="ap-riga ap-legale">…</ul><ul class="ap-riga ap-contatti">…</ul></address></div>`.
+- **Siti aggiornati**: senza ragione sociale, Partita IVA e indirizzo la riga non esce (HTML identico al byte, provato con le impronte di tutte le pagine
+  della sitemap); con la Partita IVA o l'indirizzo già scritti in SEO e AEO esce da sola. Senza Partita IVA l'avviso in dashboard
+  (`cms/admin/index.php:91-94`, solo amministratore; `attivita_avviso_dashboard()` in `attivita-dati.php:315`): "Completa i dati dell'attività: la legge chiede
+  la partita IVA in ogni pagina". La spunta "Questo sito non è di un'attività" toglie la richiesta di Partita IVA, ragione sociale e indirizzo.
+- CSS in fondo a `cms/sito/assets/sito.css:888` (blocco `/* 3.1.0 attivita: ... */`): 13 px, `--testo-2`, al centro, separatori `·` con `::before`,
+  link sottolineati alti almeno 24 px (padding), contorno del fuoco `--ciano`, `.sr-solo`. Righe allineate sulla linea del testo (`align-items:baseline`).
+  I fogli leggeri della 2.72.0 tengono le regole perché le classi stanno nell'HTML. Colori del tema: con i temi seguono `--testo-2` e `--ciano`.
+
+### 80.4 L'informativa sui cookie
+
+`attivita_cookie_testo()` (`attivita-dati.php:193`) prepara l'HTML di partenza: "Da rileggere prima di pubblicare", titolare con i dati del quadro, cosa sono
+i cookie, i cookie tecnici del sito (`plume_rifiuta` del banner, i cookie di sessione dell'area riservata e del carrello), le statistiche
+anonime senza cookie, i servizi esterni che il sito usa davvero (dalle impostazioni di analisi della SEO: GA4, Tag Manager, pixel, Clarity) con "Da completare",
+i diritti, la data. `attivita_crea_cookie()` (`:221`) crea la pagina **in bozza**, `cookie-policy` (o `cookie-policy-2`...), formato HTML, e la segna in
+`cookie_pagina`. Il link "Cookie" nella riga esce solo quando la pagina è pubblicata (`attivita_pagina()`, `:162`: id scelto o slug noti, `contenuti_stato()`
+pubblicato); privacy uguale con `privacy-policy`, `privacy`, `informativa-privacy`.
+
+### 80.5 I dati per Google (JSON-LD)
+
+`cms/includes/seo.php:1160-1162`, dentro `seo_jsonld_fissi()` (`:1134`), dopo `$org['location']`: `$org = attivita_jsonld_org($org)` (`attivita-dati.php:429`).
+
+- `sameAs`: prima toglie le voci che non sono indirizzi web (un `javascript:` scritto a mano nel database); poi unisce i social che header e footer pubblicati
+  mostrano (`attivita_social_visibili()`, `:341`: widget con una rete di `ATTIVITA_RETI_PROFILO` e un link https con un percorso: i segnaposto senza percorso
+  del kit restano fuori) senza doppioni (`attivita_url_norma()`, `:330`). La pagina del pannello mostra le differenze (`attivita_social_confronto()`, `:377`).
+- `taxID` dal codice fiscale se diverso dalla Partita IVA.
+- Tipo locale (`attivita_tipo_locale()`, `:415`) con la sede principale: `address` completo (via, CAP, città, provincia, paese) se mancava CAP o città, `telephone`,
+  `email`, `geo`, `openingHoursSpecification` (`sedi_orari_schema()`), `hasMap`, `priceRange`. Gli orari vengono solo dalla sede (non dal widget Orari).
+- Sempre: `hasMap` da `org.p_google` se è una mappa, `priceRange` dai dati, `paymentAccepted` e `currenciesAccepted` EUR dai pagamenti, `acceptsReservations`
+  solo per i tipi di ristorazione. Gli stessi pagamenti e prenotazioni nei nodi `location`.
+- Nome uguale al titolo: `attivita_nome_titolo()` (`:398`) confronta `org.nome` con il titolo della home e propone il primo pezzo; il pannello avvisa e
+  offre "Usa «...» come nome nei dati per Google".
+- Tutto dentro `try`: un errore lascia il JSON-LD com'era. **Senza sede, senza dati nuovi e senza social nel footer il JSON-LD esce identico al byte**
+  (provato con le impronte su un sito 3.0.0 aggiornato).
+
+### 80.6 Telefoni ed email cliccabili
+
+I widget del nucleo con telefono ed email (Barra contatti, Dati dell'attività, Sedi e gli altri di `editor-widget*.php`) usavano già `tel:` e `mailto:`. La riga in fondo li aggiunge in ogni pagina,
+anche su siti che non hanno un widget di contatto. Il testo libero degli articoli non si tocca (scelta: trasformare numeri dentro i testi in link ha troppi
+falsi positivi, per esempio date e codici).
+
+### 80.7 Prove
+
+- `prove/prova-310-attivita.js` (con `prove/attivita-cli.php`): `node prove/prova-310-attivita.js <base> <cartella CMS> <utente> <password> [foto]`.
+  `MODO=misura` misura come il rapporto (per ogni pagina della sitemap: telefono e email cliccabili, mappa, link ai cookie, nome+indirizzo+telefono insieme);
+  `MODO=impronte-scrivi|impronte-confronta FILE=...` HTML e JSON-LD di tutte le pagine (sito senza dati identico); senza `MODO` la prova intera (64 controlli).
+- `prove/attacchi-310-attivita.js`: gruppo 97 degli attacchi (44 controlli), agganciato in `tools/sicurezza-prova.js` così:
+
+```js
+  // === 97. (3.1.0) i dati dell'attività: le prove stanno in prove/attacchi-310-attivita.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-attivita.js')))
+    await require('../prove/attacchi-310-attivita.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.1.0, dati dell\'attività: saltato (serve CMS_DIR e prove/attacchi-310-attivita.js)');
+```
+
+## 82. Velocità rifinita: foto della misura giusta, foto vecchie, un foglio solo, icona per iPhone, un rimando solo (dalla 3.1.0)
+
+Dal rapporto di analisi di due siti fatti con plumeCMS: foto scaricate molto più grandi di come si vedono (sizes "100vw" quasi
+dappertutto e la misura più piccola a 480 px), foto vecchie senza WebP, quattro fogli di stile che bloccano la pagina, nessuna
+apple-touch-icon, due rimandi per `http://www`, og:image non a 1200x630. Tutto sta in cinque file nuovi, chiamati da poche righe.
+
+### Dove si aggancia
+
+| Dove | Cosa |
+|---|---|
+| `cms/sito/index.php:116-118` | `sito_html()`: `velocita_nel_html()` dopo `sito_css_dieta()` e prima di `pp_prova()` (le pagine pronte salvano l'HTML già lavorato) |
+| `cms/sito/index.php:177-178` | `$GLOBALS['vel_segna_img'] = true`: solo il sito pubblico segna le foto dell'editor (non la tela, non le email) |
+| `cms/sito/index.php` (`sito_rispondi`) | toglie ogni ` data-pl-sz="..."` rimasto prima di mandare la pagina |
+| `cms/sito/index.php:379-382` | rotte `/apple-touch-icon.png` e `/apple-touch-icon-precomposed.png` verso `vel_icona_servi()` |
+| `cms/includes/editor.php:382`, `:418-420` | `editor_disegna()`: per ogni colonna `vel_colonna_info()`, per ogni widget `vel_img_segna()` |
+| `cms/includes/foto-misure.php:243` | `foto_misure_nel_html()`: il sizes viene da `vel_sizes_img()` (segno della colonna o, senza, la regola di prima con la larghezza mostrata) |
+| `cms/includes/foto-misure.php:27` | `FOTO_MISURE` = 64, 96, 128, 192, 256, 384, 480, 640, 768, 1024, 1200, 1600, 2048, 2560 |
+| `cms/includes/foto-misure.php` (`foto_misure_gia`, ciclo GD di `foto_misure_crea`) | una misura già scritta dopo la foto si tiene: la conversione aggiunge solo le nuove |
+| `cms/includes/foto-misure.php` (`foto_misure_leggi`, sidecar) | `p => 2` nel file delle misure = scala della 3.1.0; `piccole` lo legge |
+| `cms/includes/foto-misure.php:31` | `FOTO_MISURE_CARTELLE_NO` più `icona-iphone`, `anteprime-social`, `fogli-uniti` |
+| `cms/includes/media.php` (`media_elenco`) | le stesse tre cartelle fuori da Media (e quindi da Pulizia e dalle misure) |
+| `cms/includes/foto.php` (`foto_e_webp_compagna`), `cms/includes/pulizia.php:733` | la misura nel nome ora ha da 2 a 4 cifre (`64w`, `96w`) |
+| `cms/includes/foto-sfondi.php:55` | le foto di sfondo usano solo le misure da 480 in su, come prima (niente cambio per le fasce) |
+| `cms/includes/cron.php:185-188` | `velocita_giro(8.0)` nel giro del cron |
+| `cms/includes/giro.php:147-151` | `velocita_giro(5.0)` nel giro quotidiano (righe "Velocità: ...") |
+| `cms/admin/media.php:33-51` | azioni `converti_avvia` (form, rimanda a `#converti`) e `converti_giro` (JSON), solo `is_admin()`, dopo `verify_csrf()` |
+| `cms/admin/media.php:180-200` | riquadro `#converti` "Foto vecchie"; `cms/admin/assets/media-converti.js` chiede i giri finché il giro è acceso |
+| `cms/admin/impostazioni.php:52-56` | salvando l'indirizzo del sito, `vel_indirizzo_aggiorna($nuovo)` |
+| `cms/.htaccess:22-25`, `cms/install/esempi/htaccess-radice.txt` | i segni vuoti del rimando unico prima della regola https |
+| `cms/install/esempi/nginx.txt:3-9` | i blocchi `server` per Nginx (a mano: Nginx non legge file del sito) |
+
+### 1. Il sizes dalla colonna (`includes/velocita-foto.php`)
+
+`editor_disegna()` conosce sezione e colonna di ogni widget. `vel_colonna_info($sv, $cv)` (`:47`) dà per le tre fasce (d, t, m):
+il tipo della sezione (normale, stretta 860, piena, personalizzata), la larghezza massima (`design_valori()['layout']['larghezza']`,
+1180 di partenza), la larghezza della colonna in % e lo spazio fra le colonne. `vel_img_segna()` (`:152`) scrive su ogni `<img>` del
+widget senza srcset e senza segno ` data-pl-sz="<sizes>"`; `foto_misure_nel_html()` lo usa per il sizes della foto con le misure
+(`vel_sizes_img()`, `:178`, che accetta solo `[a-z0-9 .:,()*+/-]{1,600}`); `vel_togli_segni()` (`:169`) e `sito_rispondi()` tolgono i
+segni rimasti (foto senza misure: escono al byte come prima).
+
+`vel_sizes()` (`:109`): la larghezza utile della sezione è `min(schermo, max) - 2 * margine` (16 px per lato fino alla soglia del
+telefono, 24 altrove, 0 per una sezione piena; `.wrap` di `sito.css`), la colonna ne prende `w%` meno `gap * (1 - w%)` (come il flex
+di `editor-pagina.css`), il widget la sua parte (`vel_widget_misure()`, `:83`): Immagine con `larghezza` e `larghezza_max`, logo con
+la sua larghezza, gallerie e caroselli con `colonne` o `per_vista`, ritratti tondi della Squadra con `foto_dimensione` (140), Apertura
+con la tabella `VEL_HERO` (`:74`). Esce così (Immagine in una colonna su tre, larghezza 1180):
+
+    (max-width: 767px) calc((100vw - 32px) * 1), (max-width: 1024px) calc((100vw - 48px) * 0.3333 - 21.3px),
+    (max-width: 1180px) calc((100vw - 48px) * 0.3333 - 21.3px), 356px
+
+Una sezione più stretta dello schermo più piccolo della fascia dà px fissi. Le soglie sono `editor_soglia('telefono')` e
+`('tablet')`; per l'Apertura la prima soglia è 760 (quella dei suoi fogli `hero*.css`). `VEL_HERO` è misurata nel browser sulle 26
+disposizioni (pagina con tutte, foto 2400x1600) a 360, 390, 600, 700, 767, 800, 900, 1024, 1100, 1180, 1280 e 1440 px, più il 2%:
+un intero è px fissi in quella fascia, un decimale la parte della larghezza utile. Le disposizioni senza foto (minimale, traforata,
+costellazione) e quelle che la riempiono (centrata, copertina, rivista) usano la colonna. Se cambia un foglio delle aperture si
+rimisura (`prove/aperture310-cli.php`, `prove/aperture310-misura.js`, `prove/aperture310-tabella.py`).
+
+Con la foto lazy il sizes comincia con `auto, ` (Chromium usa la misura vera, gli altri il resto). La prima foto della pagina (quella
+con `fetchpriority="high"` dopo `<main id="contenuto"`) prende `loading="eager"` scritto (`vel_prima_eager()`, `:192`).
+
+**Scala delle misure.** Con 480 come più piccola, una foto mostrata a 140 px scaricava 480; con passi fino a due volte (480, 768,
+1200) una foto di 275 px scaricava 480 (1,75). La scala nuova ha passi di una volta e mezza al massimo: il file scelto non supera mai
+1,5 volte il necessario (la sonda del rapporto lo conta così). Costo: fino a 13 copie per foto invece di 4 (le piccole pesano pochi KB).
+
+### 2. Converti le foto vecchie (`includes/velocita-foto.php:200-340`)
+
+`vel_foto_da_fare($f)` (`:207`): foto della libreria senza misure, con misure di prima della 3.1.0 (`p` < 2) e più larga di 72 px, o
+JPEG/PNG senza la WebP accanto né il segno `.webp-no`. `vel_temi_foto()` (`:216`): le JPEG e PNG dei temi installati.
+`vel_webp_accanto()` (`:232`) scrive la WebP con temporaneo e rinomina; se pesa più dell'originale scrive `foto.jpg.webp-no` e la
+foto resta servita com'è.
+
+Il giro (`vel_converti_giro()`, `:291`) ha l'impostazione `vel310_converti` (`attivo`, `fatte`, `errori`, `saltate`), un blocco
+`GET_LOCK('plume_vel_converti_' . md5(DB_NAME|DB_PREFIX))` (due siti sullo stesso MySQL non si fermano a vicenda), lavora fino ai
+secondi dati e lascia il resto al giro dopo; una foto che fallisce va in `saltate` e non si riprova nello stesso giro (si riprova
+premendo di nuovo). Senza GD con WebP si spegne. Gira dalla pagina Media (4 s per richiesta), dal cron (8 s) e dal giro quotidiano
+(5 s); `velocita_giro()` (`includes/velocita.php:34`) lo accende da solo una volta dopo l'aggiornamento (`vel310_auto`) se c'è
+lavoro. L'originale non si apre mai in scrittura.
+
+Le foto dei temi in WebP: `vel_temi_webp_nel_html()` (`:343`) cambia `/temi/...jpg|png` in `.webp` negli attributi delle immagini e
+nei `<style>` quando la WebP c'è e il browser la accetta.
+
+### 3. Un foglio solo (`includes/velocita-css.php`)
+
+`vel_css_unisci()` (`:78`) cerca nella testa la prima fila di `<link rel="stylesheet">` locali che bloccano (media all o screen, senza
+onload, title, disabled, integrity), con dentro i `<style id="g-css">` e `<style id="ed-css-tema">` (`VEL_CSS_STILI_GLOBALI`); la fila
+si ferma a un altro `<style>`, a uno script che non è JSON-LD, a un noscript o a un foglio che non si può unire. Servono almeno due
+fogli. Un foglio si unisce se `vel_css_file()` (`:31`) lo trova: stesso host, solo `/sito/`, `/temi/`, `/uploads/`, `/addon/`,
+`/moduli/`, niente `..` (anche codificato), `realpath` dentro la cartella del CMS, al massimo 600 KB, e se `vel_css_leggi()` (`:51`)
+non trova `@import` o `@namespace` (toglie BOM e `@charset`, rende assoluti gli `url()` relativi). Il file è
+`uploads/fogli-uniti/<sha1 a 24>.css`, impronta di percorso, data e peso di ogni foglio e del testo di ogni `<style>`: un foglio
+cambiato fa un file nuovo. Al posto del primo link: `<link rel="stylesheet" href="..." data-pl-uniti="N">`, nello stesso punto,
+stesso ordine delle regole: la cascata non cambia. `vel_css_pulisci()` (`:148`) toglie una volta al giorno i file non usati da 60
+giorni. Spento con l'impostazione `fogli_uniti` = 0; mai nell'anteprima (`SITO_ANTEPRIMA`).
+
+**CSS critico in linea: non fatto.** Capire quali regole servono sopra la piega vuole il layout calcolato in un browser; farlo a mano
+cambia l'aspetto (font, colori dei temi, aperture). Con un foglio solo e le pagine pronte il guadagno che resta è piccolo.
+
+### 4. Icona per iPhone e anteprima social (`includes/velocita-icona.php`)
+
+`vel_icona_url()` (`:45`): sorgente l'icona dello Stile del sito se raster, altrimenti il logo; centrata su 180x180 con il colore di
+sfondo dello Stile (`vel_icona_sfondo()`), margine 84% (quadrata) o 76%; PNG in `uploads/icona-iphone/apple-touch-icon-<impronta>.png`
+(impronta di file, data, peso e colore). Senza sorgente: `sito/assets/apple-touch-icon.png` (la piuma su `#2f323d`).
+`vel_icona_nel_html()` (`:89`) mette `<link rel="apple-touch-icon" href sizes="180x180">` dopo le icone; `vel_icona_servi()` (`:103`)
+rimanda con 302 e `no-store` (l'icona cambia con lo Stile).
+
+`vel_og_nel_html()` (`:146`): se og:image è una foto dei Media (`vel_file_uploads()`, `:22`: stesso host, dentro la cartella delle
+immagini dopo la decodifica, `realpath`) più piccola di 1200x630 o di altre proporzioni, `vel_og_copia()` (`:116`) fa una copia
+ritagliata al centro in `uploads/anteprime-social/<impronta>-1200x630.jpg`; og:image, secure_url, twitter:image, width, height e
+type cambiano insieme.
+
+### 5. Un rimando solo (`includes/velocita-indirizzo.php`)
+
+Prima: `http://www.sito.it` -> regola https del `.htaccess` (tiene il nome) -> `sito/index.php` 2.61.0 manda all'indirizzo del sito: due
+salti. `vel_indirizzo_righe($url)` (`:29`) scrive, per l'altra forma del nome (www se il sito è senza, senza se è con):
+
+    RewriteCond %{HTTP_HOST} ^bottega\-rossi\.it(:\d+)?$ [NC]
+    RewriteRule ^ https://www.bottega-rossi.it%{REQUEST_URI} [L,R=301]
+
+niente per un IP, una porta, localhost, un nome senza punto o con caratteri fuori da `[a-z0-9.-]`. Le righe stanno fra
+`# plumecms-indirizzo-inizio` e `# plumecms-indirizzo-fine`, prima di `# Un solo indirizzo: https`: la destinazione non soddisfa mai
+la condizione (niente cicli), la regola https resta com'era con `X-Forwarded-Proto` (proxy). Il percorso viene da `REQUEST_URI`: in
+una cartella resta la cartella. `vel_indirizzo_aggiorna()` (`:61`) lavora solo su `cms_radice()/.htaccess` (mai un file del sito
+fuori dal CMS): aggiunge i segni ai `.htaccess` di prima (accanto alla riga https), copia il file di prima in
+`aggiornamenti/htaccess-prima-310.txt` una volta, scrive con temporaneo e rinomina tenendo i permessi; non tocca un file senza la riga
+https (cambiato a mano), con un segno solo, o non scrivibile. Gira dal giro del cron e quotidiano e da Impostazioni > Indirizzo del
+sito. Nginx: blocchi a mano in `install/esempi/nginx.txt`.
+
+Provato su Apache vero (httpd 2.4 in Docker, https con `X-Forwarded-Proto`): http e https, con e senza www, porta, maiuscole, un nome
+che finisce allo stesso modo ma è un altro, cartella `/test`: un rimando solo o nessuno.
+
+### Prove
+
+- `prove/prova-310-velocita.js` (con `prove/velocita310-cli.php`, vedi `leggimi-prove.md`).
+- Attacchi: `prove/attacchi-310-velocita.js`, gruppo 98 di `tools/sicurezza-prova.js`, agganciato così:
+
+```js
+  // === 98. (3.1.0) velocità rifinita: Converti le foto vecchie, icona per iPhone, fogli uniti, sizes, rimando unico, og:image.
+  if (DIR && fs.existsSync(path.join(DIR, 'includes', 'velocita.php')) && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-velocita.js')))
+    await require('../prove/attacchi-310-velocita.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.1.0, velocità: saltato (serve CMS_DIR e prove/attacchi-310-velocita.js)');
+```
+
+- `prove/prova-seo-261.js` adattata: misure da 64 a 2048 per una foto di 2400, sizes dalla colonna, prima foto con `loading="eager"`.
+- `prove/prova-seo-263.js` adattata: i fogli si cercano anche dentro il foglio unito (commento `/* /percorso */` prima di ogni foglio).
+- `prove/prova-272.js` (A5) adattata: `sito.css` può stare dentro il foglio unito.
+- `prove/prova-immagini.js` adattata: og:image può essere la copia 1200x630 in `uploads/anteprime-social/`; l'ImageObject resta l'originale.
+- `prove/prova-foto-leggere.js` adattata: Chromium prende una misura del srcset (`.jpg.1200w.webp` a 1280 px), non più la WebP intera.
+- Il KO di `prova-seo-261.js` "un solo script JSON-LD" (ne trova 3 sulla pagina con tutti i widget) c'è uguale sulla 3.0.0: non è di questo pacchetto.
+
+## 83. SEO e AI: esclusi da Google, pagine seguenti, link rotti, robots delle AI, autore e data, alt, ricerca (dalla 3.1.0)
+
+Gruppo di attacchi 99 (`prove/attacchi-310-seo.js`). Due file nuovi del motore, tutto il resto sono aggiunte piccole con `function_exists`.
+
+### 1. I file
+
+| File | Cosa fa |
+|---|---|
+| `cms/includes/seo310-sito.php` | lato sito: paginazione, "Pagina N" nell'H1, filtri del blog, pagine N nella sitemap, descrizioni di riserva, autore e data, JSON-LD dell'articolo, robots.txt con i robot delle AI, alt uguale al nome del file. Caricato da `includes/seo.php:1494` (e da `includes/media-alt.php:22` dove seo.php non c'è) |
+| `cms/includes/seo310-pannello.php` | lato pannello: contenuti esclusi, link rotti del giro e correzioni, avvisi della dashboard, riga dei motori. Caricato solo da pannello, giro e controllo dei motori |
+| `cms/admin/seo-esclusi.php` | SEO e AEO > Esclusi da Google (solo amministratore) |
+| `prove/prova-310-seo.js`, `prove/seo310-cli.php` | la prova dei nove punti (36 controlli) e i suoi dati |
+| `prove/attacchi-310-seo.js` | gli attacchi (37), stessa firma di `prove/attacchi-clic-272.js`: da agganciare a `tools/sicurezza-prova.js` |
+
+Impostazioni nuove (tabella settings): `seo310_autore_nascosto` ('1' nasconde alla vista), `seo310_robots_ai`, `seo310_sitemap_pagine`,
+`seo310_filtri_blog`, `seo310_descrizione_auto` (tutte '1' di partenza: '0' spegne), `seo310_esclusi_ok` (impronta dell'elenco
+degli esclusi detta "voluta"), `seo310_link_rotti` (stato del controllo dei link: voci, quando, offset, parziale, contenuti).
+Regola nuova in `seo_cfg()['robots']`: `glossario` (`includes/seo.php:150`). Nessuna tabella nuova, nessuna colonna nuova.
+
+### 2. Contenuti esclusi da Google (punto 1)
+
+- `seo310_esclusi()` (`includes/seo310-pannello.php:38`): per ogni contenuto di `sito_contenuti_elenco('elenco')` non rediretto con
+  `seo_robots_effettivo() === 'noindex'`, e per ogni categoria con articoli noindex, il motivo e l'azione:
+  regola del tipo (`['regola', chiave]`), glossario (`['regola', 'glossario']`), scheda (`['scheda', fonte, id]`: robots della riga,
+  negli articoli anche la colonna vecchia `noindex`), categoria (`['categoria', '', id]`), modulo (nessuna azione). Tag, archivi per
+  data e pagine seguenti non si contano (sono esclusi di proposito): escono in `regole`. `impronta` = md5 dei percorsi ordinati.
+- `seo310_esclusi_indicizza()` (`:89`): 'regola' torna 'auto' (il glossario va a 'index', perché per lui 'auto' vuol dire escluso),
+  solo chiavi di `seo_predefiniti()['robots']`; 'scheda' solo `articles`/`pages`, id intero > 0, robots vuoto ("Normale") e
+  `noindex = 0`; 'categoria' robots vuoto (automatica). Ogni altro valore: `InvalidArgumentException`.
+- "È voluto": `seo310_esclusi_voluto()` (`:76`) salva l'impronta; `seo310_esclusi_da_avvisare()` (`:80`) confronta.
+- Dashboard: `seo310_avvisi()` (`:244`), chiamato da `admin/index.php:135-144` solo per l'amministratore.
+- "I motori riescono a leggere il sito?": `seo310_motori_righe()` (`:263`), chiamato da `includes/seo-motori.php:189-190` prima del
+  salvataggio dell'esito (riga "Contenuti esclusi", esito `att` se ce ne sono).
+- Glossario: `sito_robots_chiave()` (`includes/sito-seo.php:37-38`) dà 'glossario' ai contenuti 'altro' solo quando la regola è
+  index o noindex (con 'auto' seguono le Pagine come prima: identico al byte). L'indice `/glossario/` segue la regola
+  (`includes/sito-seo.php:81-84`), con il canonical quando è index.
+- Il difetto del noindex ereditato: `admin/editor-api.php:203-207` (azione `impostazioni`) aggiorna anche `articles.noindex`.
+  Prima `contenuti_salva_rapido()` riscriveva `noindex` dal robots vecchio e l'UPDATE dopo toccava solo `robots`:
+  `sito_robots_articolo()` (`includes/sito.php:215`) leggeva `noindex = 1` con robots vuoto e l'articolo restava escluso.
+
+### 3. Pagine seguenti e profondità (punti 2 e 3)
+
+- `seo310_paginazione()` (`includes/seo310-sito.php:31`), chiamata da `vista_paginazione()` (`sito/viste.php:207-208`), quindi blog,
+  archivi e widget Ultimi articoli e Griglia: `nav.paginazione` con `aria-label`, Precedenti e Successivi (`rel=prev/next`), numeri con
+  `aria-label="Pagina N"`, corrente `<span aria-current="page">`, puntini `aria-hidden`. Tutte fino a `SEO310_PAGINE_TUTTE` (15),
+  oltre: prima, ultima, ±`SEO310_PAGINE_VICINE` (3) e le decine.
+- `seo310_h1_pagina()` (`:60`): dalla pagina 2 aggiunge `seo310_pagina_n_html()` (`:52`, `<span class="pl-pagina-n">` con la virgola
+  nascosta alla vista per i lettori di schermo) prima del primo `</h1>`, se l'H1 non dice già "Pagina N". Si applica dopo il disegno
+  (`sito/index.php:490`, `:499`, `:506`: pagina Blog dell'editor, blog classico, archivi), quindi vale anche con le viste dei temi.
+- Introduzione del blog e descrizione della categoria solo a pagina 1 (`sito/viste.php:506` e `:529`). Nella pagina Blog dell'editor
+  gli altri widget del disegno restano su tutte le pagine (non si sa quali sono "introduzione").
+- Sitemap: `seo310_sitemap_pagine()` (`:87`), chiamata da `seo_sitemap_voci()` (`includes/seo.php:973-974`) prima del filtro
+  `sitemap_voci`: dalla `sito_mappa()` le pagine N >= 2 di blog e archivi, salvo archivi per data, categorie se la sitemap delle
+  categorie è spenta, redirect e doppioni; solo con `sito_meta()` robots 'index' e canonical (rispetta la regola "paginazione").
+- Filtri del blog: `seo310_filtri_blog()` (`:73`) dà quelli dei moduli (`sito_filtri_blog()`), altrimenti le categorie con articoli
+  (al massimo 30), usato da `sito/viste.php:504` e `:520`.
+
+### 4. Link interni rotti (punto 4)
+
+- `seo310_link_giro($nuovo, $max)` (`includes/seo310-pannello.php:134`): stesse regole di `sl_analisi()` (`includes/seo-link-salute.php:50`)
+  solo per i rotti, dalla mappa del sito, dai redirect e dalle bozze; niente HTTP. Contenuti ordinati per fonte e id, si riprende da
+  `offset`; ogni chiamata lavora per `SEO310_LINK_SECONDI` (12) poi salva; a fine elenco `parziale` diventa `voci` (al massimo
+  `SEO310_LINK_MAX_VOCI`, 500).
+- Dal giro quotidiano: `includes/giro.php:140-150`, dopo il controllo SEO: il giro completo riparte da capo, gli altri giri riprendono
+  un controllo lasciato a metà. Il giro gira dopo la risposta (finish_request) o dal cron: nessun peso sulle pagine visitate.
+- Correzioni (`admin/seo-link.php:38-47`, azioni `redirect310`, `sostituisci310`, `giro310`): `seo310_link_redirect()` (`:201`,
+  partenza che comincia con `/`, non `//`, non la home; arrivo da `seo310_link_arrivo_valido()` `:188`: `/...` o http(s), niente
+  spazi, virgolette, `<>` o barre rovesce; arrivo diverso dalla partenza; `sito_salva_redirect($da, $a, 301, 'exact', 'pannello')`),
+  `seo310_link_sostituisci()` (`:213`, solo articles e pages, colonne content/html/struttura/struttura_bozza con
+  `sl_sostituisci_html()` e `sl_sostituisci_json()`). Dopo ogni correzione `seo310_link_togli()` (`:194`) toglie le voci.
+- Tabella dei rotti con il modulo di correzione e "Scegli dal sito" (`data-link-sito`): `admin/seo-link.php:94-106`.
+
+### 5. robots.txt (punto 5)
+
+- `seo310_robots_ai($base, $fermati)` (`includes/seo310-sito.php:247`): un commento, una riga `User-agent:` per ogni robot di
+  `SEO_CRAWLER_AI` non fermato, `Allow: /` e le righe `Disallow` del predefinito (un robot con un gruppo suo ignora quelle di `*`).
+  Chiamata da `seo_robots_txt_predefinito()` (`includes/seo.php:876-877`). Con un robots.txt personalizzato vale il testo della
+  persona. Una sola riga Sitemap (quella di `extra_robots()`).
+
+### 6. Autore e data (punto 6)
+
+- `seo310_autore()` (`:181`): profilo dell'autore (`autori_di()`), colonna `author`, persona di Schema e AEO, `autore_predefinito`,
+  nome del sito; tipo Organization quando il nome è quello del sito o dell'organizzazione, altrimenti Person (con url se c'è).
+  Mai il nome dell'amministratore preso da solo.
+- `vista_articolo_testa()` (`sito/viste.php:251-253`): "Scritto da" (`seo310_autore_html()` `:201`, vuoto quando c'è il profilo, che
+  disegna già il suo), `<time datetime>` con il fuso (`seo310_iso()` `:208`); con `seo310_autore_nascosto()` (`:193`) la fascia ha la
+  classe `pl-nascosto-vista` (nascosta alla vista, letta dai lettori di schermo).
+- JSON-LD: `seo310_jsonld_articolo()` (`:217`) da `sito/index.php:445`: author in linea (Organization con l'@id del sito, o Person
+  con nome e url), datePublished e dateModified con il fuso; aggiunge `<meta name="author">` iniettato da `seo310_html()` (`:265`).
+
+### 7. Descrizione mai vuota (punto 7)
+
+- `seo310_meta()` (`:138`), da `sito/index.php:398-399`: solo se la descrizione è vuota. home e contenuti: inizio del testo
+  (`seo310_testo_inizio()` `:114`), poi la descrizione del sito (`seo310_descrizione_sito()` `:123`); blog: `blog_intro`, sito, titoli;
+  archivio: "Gli articoli della categoria «X» di Sito: titoli."; glossario: il numero dei termini. Sulle pagine seguenti
+  " Pagina N di M.". Anche og:description.
+
+### 8. Alt uguale al nome del file (punto 8)
+
+- `seo310_alt_nome_file()` (`:289`): estensione d'immagine in fondo; uguale al nome del file senza estensione, maiuscole, separatori,
+  suffisso casuale di 6 esadecimali e -scaled/-LxA, solo se scritto senza spazi; nome da macchina fotografica con almeno tre cifre.
+  Le stesse parole scritte come frase ("Vetrina bottega rossi") non sono il nome del file.
+- `seo310_alt_proposta()` (`:314`): titolo della libreria, prima frase della descrizione, nome ripulito (mai per i nomi da fotocamera).
+- Sul sito `seo310_html()` (`:265`) svuota l'alt uguale al nome del file quando la libreria ha un alt: poi `media_alt_applica()` lo riempie.
+- Pannello: `media_dati_elenco()` (`includes/media-dati.php:361-367`, `alt_nome` e `proposta`), avviso e "Usa la proposta"
+  (`admin/includes/media-alt-pagina.php:145-148`, `admin/assets/media-alt.js:76`), widget e testo dei contenuti
+  (`includes/media-alt.php:199`, `:242`, `:251`) quindi la colonna "Alt da scrivere" della Tabella SEO, rifiuto al salvataggio
+  (`includes/media-alt.php:119`, `includes/media-dati.php:148`).
+
+### 9. Ricerca (punto 9)
+
+- Widget `ricerca` (`includes/editor-widget-tema.php:233-256`): controllo `aspetto` ('casella' di partenza, identico a prima;
+  'lente': `details.ed-cerca-lente` con `summary` `aria-label="Cerca nel sito"` e lo stesso form `role=search` con `label` e
+  `input type=search`). Senza JavaScript: details e summary sono del browser.
+- Header di partenza delle installazioni nuove: `modelli_albero_header_partenza()` (`includes/modelli.php:101-102`). I siti già fatti
+  non cambiano.
+
+### 10. CSS
+
+Blocco in fondo a `cms/sito/assets/sito.css` (`/* 3.1.0 seo: ... */`, riga 888): `.pl-nascosto-vista`, `.pl-pagina-n`, i ritocchi
+di `.paginazione` (la regola vecchia `.paginazione span` colorava anche le frecce e i puntini), `.ed-cerca-lente*` (al telefono la
+casella si apre a tutta larghezza sotto l'header).
+Precedenti e Successivi sono `inline-flex` su una riga (`.paginazione a` è una griglia: la freccia e la parola andavano a capo).
+Il nome dell'autore nella riga dell'articolo ha la classe `art-autore-nome`, non `autore-nome`: quella è del riquadro dell'autore
+(`sito.css:864`, blocco a 20 px) e spezzava la riga in due.
+
+### 11. Opcache e aggiornamento
+
+Ogni chiamata da un file vecchio a uno nuovo passa da `function_exists` o `is_file`: un aggiornamento applicato dal motore vecchio
+con un file nuovo e uno vecchio insieme non dà errori fatali.
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

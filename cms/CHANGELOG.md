@@ -2,6 +2,139 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.1.0 (5 dicembre 2026) - Più punti nelle analisi dei siti: accessibilità e telefono, dati dell'attività, velocità, SEO e AI
+
+La 3.1.0 nasce da due analisi automatiche fatte su due siti costruiti con plumeCMS (voto 7 su 10 tutti e due): i punti persi erano
+quasi gli stessi, quindi difetti del prodotto. Quattro pacchetti li correggono per tutti i siti: accessibilità e telefono, dati
+dell'attività e obblighi di legge, velocità rifinita, SEO e AI. I siti aggiornati prendono le correzioni da soli; le pagine cambiano
+solo dove la correzione lo vuole (asterischi nei form, misure al telefono, la riga dei dati dell'attività dove ci sono i dati,
+paginazione e autore negli articoli).
+
+### Accessibilità e telefono (pacchetto A)
+
+Dai rapporti di analisi automatica su due siti fatti con plumeCMS: gli stessi difetti in tutti e due, quindi del prodotto.
+Valgono per tutti i temi; i siti aggiornati li prendono da soli, senza niente da fare a mano.
+
+- **Campi obbligatori**: ogni campo con `required` prende `aria-required="true"`, accanto all'etichetta compare l'asterisco
+  (contenuto generato che il lettore di schermo non legge: il campo è già annunciato come obbligatorio) e sopra il modulo la riga
+  "I campi con * sono obbligatori". Vale per il Modulo, il Modulo a passi, la Richiesta di prenotazione e i moduli degli addon:
+  il lavoro lo fa un passo unico sulla pagina finita (`includes/accessibile-html.php`).
+- **Titoli in ordine**: nei widget con un titolo il livello di partenza è "Automatico (consigliato)": un titolo che salta dei
+  livelli rispetto a quello prima esce con `aria-level` del livello giusto, senza cambiare tag né misura. Un livello scelto a mano
+  resta com'è, come i titoli scritti nel Testo e negli articoli. Un titolo vuoto non esce più come titolo.
+- **Menu e regioni con nomi diversi**: due menu, due moduli o due riquadri con lo stesso nome prendono un numero ("Principale 2").
+  Il widget Menu senza nome usa il nome del menu.
+- **Caroselli**: le voci non sono più `li` con un ruolo che una voce di elenco non può avere; la traccia si raggiunge con la tastiera.
+- **Contrasto**: Testo discreto di partenza un po' più scuro (`#768197`, era `#6f7a92`), anche in Aria e Bottega; il sito corregge da
+  solo, quanto basta, i colori di testo di Stile del sito che non arrivano a 4,5 a 1 sugli sfondi, e Stile del sito dice quali
+  (il valore salvato resta quello scelto). Le infografiche usano come testo e come pieno sotto il bianco una versione leggibile dei loro
+  colori, anche con le tavolozze dei temi e con i colori liberi; il pulsante dell'Invito all'azione di partenza è rosso scuro; i link
+  dei widget dentro il contenuto della pagina non diventano più ciano; i pulsanti di condivisione con i colori ufficiali chiari hanno il
+  testo scuro; le parole del Testo che si rivela non ancora accese si leggono.
+- **Telefono** (sotto 768 px): pulsanti, link del menu, briciole, paginazione, pallini dei caroselli e frecce alti almeno 44 px;
+  "Vai al contenuto" nascosto finché non ci si arriva con la tastiera; testi di lettura, pulsanti, menu, piede e date a 16 px, occhielli
+  a 14; nessuna pagina scorre di lato (buono regalo e zona servita si stringono).
+- Pannello: Stile del sito > Colori ha l'avviso delle correzioni del contrasto; le tendine "Livello del titolo" hanno "Automatico
+  (consigliato)".
+
+### I dati dell'attività e gli obblighi di legge (pacchetto B)
+
+Dai due rapporti di analisi: nei siti di un'attività mancavano in ogni pagina la ragione sociale, la Partita IVA e l'indirizzo, il link
+all'informativa sui cookie, telefoni ed email cliccabili, e i dati per Google erano poveri.
+
+- **Impostazioni > Dati dell'attività** (solo amministratore): una pagina per ragione sociale, Partita IVA, codice fiscale, REA, PEC,
+  indirizzo, telefono, email, link alla scheda sulla mappa, pagamenti, fascia di prezzo, prenotazioni, pagine privacy e cookie. Niente
+  doppioni: nome, ragione sociale e Partita IVA sono quelli di SEO e AEO (Chi sei sul web), indirizzo e contatti quelli della sede
+  principale (scrivendo la città, se la sede non c'è, la crea). Il riquadro "Cosa manca e cosa non torna" dice cosa manca, se il nome nei
+  dati per Google è quello del titolo della home e se i social del sito coincidono con quelli dei dati per Google, con un pulsante per
+  sistemare. Un campo sbagliato resta segnato con la spiegazione, gli altri si salvano.
+- **Una riga in fondo a ogni pagina**, sotto il footer e prima della firma: ragione sociale, Partita IVA, REA, indirizzo, telefono
+  (`tel:`), email (`mailto:`), PEC, "Dove siamo", Privacy, Cookie. Accesa di partenza, i campi vuoti non escono, si spegne dalla pagina.
+  Colori del tema, dentro un `<address>`, link alti almeno 24 px, va a capo al telefono. Non ripete quello che il footer mostra già.
+- **Informativa sui cookie in bozza**: un pulsante crea la pagina con un testo di partenza (cookie tecnici, `plume_rifiuta`, banner,
+  statistiche anonime, servizi esterni collegati, parti "Da completare"). Il link "Cookie" esce quando è pubblicata.
+- **Dati per Google più completi**: con la sede principale indirizzo con CAP e città, coordinate, orari, telefono, email, mappa, fascia
+  di prezzo; sempre pagamenti accettati, prenotazioni (ristorazione), codice fiscale se diverso, social mostrati nel sito uniti ai profili.
+  Senza sede, senza dati nuovi e senza social nel footer il JSON-LD resta identico al byte.
+- **Siti aggiornati**: con Partita IVA o indirizzo già scritti in SEO e AEO la riga compare da sola; altrimenti il sito resta identico e
+  la dashboard chiede "Completa i dati dell'attività: la legge chiede la partita IVA in ogni pagina" (la spunta "Questo sito non è di
+  un'attività" toglie la richiesta).
+- Manuale d'uso: capitolo nuovo con 7 schermate. Manuale tecnico: capitolo nuovo. Prove: `prove/prova-310-attivita.js` (64),
+  `prove/attacchi-310-attivita.js` (gruppo 96, 44).
+
+### Velocità rifinita (pacchetto C)
+
+Dal rapporto di analisi: foto molto più grandi di come si vedono, nessuna icona per iPhone, più fogli di stile che bloccano la
+pagina, due rimandi per arrivare all'indirizzo giusto.
+
+- **Le foto nella misura giusta.** Il `sizes` di ogni foto dell'editor nasce dalla sua colonna: larghezza utile della sezione
+  (larghezza massima dello Stile del sito meno i margini), larghezza della colonna e spazio fra le colonne per telefono, tablet
+  e computer, poi il widget (Immagine con la sua larghezza, gallerie e caroselli con le colonne, ritratti tondi della Squadra con
+  la loro misura, logo). Per le 23 aperture con la foto la misura è stata presa nel browser disposizione per disposizione. Prima
+  `sizes` diceva quasi sempre "tutto lo schermo".
+- **Misure a passi piccoli.** Le copie WebP di ogni foto ora sono 64, 96, 128, 192, 256, 384, 480, 640, 768, 1024, 1200, 1600, 2048
+  e 2560 pixel (prima 480, 768, 1200, 1600, 2560): da una alla successiva al massimo una volta e mezza, quindi il browser non scarica
+  mai più di una volta e mezza quello che serve. Un ritratto da 140 px scaricava 480 px, ora 192.
+- **Media, "Converti le foto vecchie".** Le foto caricate con le versioni di prima, e quelle JPEG e PNG dei temi, prendono le copie
+  nuove e la WebP accanto, a giri brevi (dalla pagina, dal cron e una volta da sole dopo l'aggiornamento). L'originale non si tocca
+  mai; SVG e GIF restano come sono; senza GD con WebP il riquadro lo dice e non fa niente. Solo l'amministratore.
+- **Un foglio di stile solo.** I fogli del sito che bloccano la pagina (sito.css, i fogli dei widget, il tema, gli stili del sito
+  scritti nella pagina) escono uniti in un file solo, nello stesso ordine, salvato una volta in `uploads/fogli-uniti/` e rifatto
+  quando un foglio cambia. Le pagine restano identiche al pixel (provato con tre temi). Il CSS critico in linea non c'è: non si
+  può fare senza rischio di cambiare l'aspetto.
+- **Icona per iPhone.** 180x180 PNG con lo sfondo pieno, fatta da sola dall'icona dello Stile del sito o dal logo (altrimenti la
+  piuma di plumeCMS), in ogni pagina e a `/apple-touch-icon.png`.
+- **La prima foto** ha `loading="eager"` scritto, oltre a `fetchpriority="high"`.
+- **Un rimando solo.** Il `.htaccess` ha due righe scritte da plumeCMS dall'indirizzo del sito: l'altra forma del nome (con o senza
+  www) va subito all'indirizzo giusto, con https. Prima `http://www` faceva due salti. I siti aggiornati prendono le righe da soli
+  (con una copia del `.htaccess` di prima in `aggiornamenti/`); cambiando l'indirizzo in Impostazioni le righe si riscrivono.
+  Esempio per Nginx in `install/esempi/nginx.txt`.
+- **Anteprima per i social a 1200x630.** Se la foto di og:image è più piccola o di altre proporzioni, la pagina dà una copia
+  ritagliata al centro con le misure giuste.
+
+### SEO e AI (pacchetto D)
+
+I nove punti di un rapporto di analisi SEO, corretti in generale per tutti i siti.
+
+- **Contenuti esclusi da Google**: avviso in dashboard ("N contenuti sono esclusi da Google: è voluto?"), pagina nuova SEO e AEO >
+  Esclusi da Google divisa per tipo con il motivo e il pulsante per tornare a "indicizza", "È voluto" che fa tacere l'avviso finché
+  l'elenco non cambia, una riga in "I motori riescono a leggere il sito?". La scelta resta della persona: niente cambia da solo.
+- **Corretto**: un articolo rimesso a "Normale" dall'editor restava escluso da Google se era stato escluso dalla scheda (la colonna
+  vecchia `noindex` non si aggiornava).
+- Termini del glossario: regola nuova "Termini del glossario" in Indicizzazione per tipo (automatica = esclusi come prima); con
+  "indicizza" anche l'indice del glossario si indicizza.
+- **Pagine seguenti**: "Pagina N di M" piccolo nell'H1 dalla pagina 2 (blog, categorie, tag, archivi, pagina Blog dell'editor),
+  introduzione del blog e descrizione della categoria solo a pagina 1, pagine N indicizzabili nella sitemap.
+- **Paginazione** numerata accessibile: tutte le pagine fino a 15, oltre prima, ultima, le vicine e le decine, con Precedenti e
+  Successivi (rel prev e next), pagina corrente con `aria-current`, puntini nascosti ai lettori di schermo.
+- Elenco delle categorie in cima al blog quando i moduli non danno filtri loro: ogni categoria a un clic.
+- **Link interni rotti** controllati dal giro quotidiano, a pezzi, solo dal database e dalla mappa del sito (niente richieste,
+  niente peso sulle pagine visitate); avviso in dashboard con dove; in Salute dei link la correzione con un clic: redirect 301 verso
+  una pagina scelta con "Scegli dal sito", oppure il link riscritto nel contenuto; "Controlla adesso".
+- **robots.txt**: i robot delle AI non bloccati dichiarati con `User-agent` e `Allow: /` (le righe chiuse del predefinito restano per
+  loro); i blocchi della persona restano; una sola riga Sitemap. Si spegne in Globale SEO.
+- **Autore e data** negli articoli: "Scritto da" con il nome, `<time datetime>` con il fuso; nel JSON-LD l'autore con nome (e
+  indirizzo se c'è), organizzazione quando è il nome del sito, datePublished e dateModified con il fuso; interruttore "Nascondi autore
+  e data" che li toglie solo alla vista.
+- **Descrizione per Google mai vuota**: descrizione del blog, poi del sito, poi l'inizio del testo; per le categorie "Gli articoli
+  della categoria ..."; "Pagina N di M." sulle pagine seguenti.
+- **Alt uguale al nome del file**: segnato come "alt da scrivere" in Media > Dati delle immagini (con la proposta e "Usa la
+  proposta") e nella Tabella SEO (colonna "Alt da scrivere"); rifiutato al salvataggio; sul sito vince l'alt vero della libreria.
+- **Ricerca**: il widget Ricerca ha l'aspetto "Lente che apre la casella" (details e summary: funziona senza JavaScript), nell'header
+  di partenza delle installazioni nuove.
+- SEO e AEO > Globale SEO, riquadro nuovo "Articoli, blog e robot delle AI" con i cinque interruttori.
+- Prove: `prove/prova-310-seo.js` (36, con `prove/seo310-cli.php`), attacchi in `prove/attacchi-310-seo.js` (37); adattate
+  `prova-paginazione-seo.js`, `prova-seo-proposte.js` e `prova-seo-265.js` dove i conti cambiano per scelta (sitemap con le pagine N,
+  Precedenti e Successivi, categoria con la descrizione scritta dal sito, robots.txt con i robot permessi).
+
+### Altro
+
+- Contrasto dei temi Autunno (variabile nuova `--su-primario`, testo scuro sui pulsanti arancio dei widget di coinvolgimento) e Rosso
+  (sul rosso pieno i fondi velati dei widget schiariscono invece di scurire): la pagina con tutti i 159 widget passa il controllo del
+  contrasto in tutti i temi.
+- Gruppi di attacchi 96 (accessibilità), 97 (dati dell'attività), 98 (velocità), 99 (SEO e AI).
+- Manuale d'uso: parte quarta, capitoli 52-55, con 21 schermate `310-*`. Manuale tecnico: capitoli 80-83.
+
 ## 3.0.0 (5 dicembre 2026) - Il nuovo mondo plumeCMS + Hubble: licenze e pagamenti, il builder che sa fare di più, 46 widget nuovi
 
 La 3.0.0 apre il nuovo mondo di plumeCMS. Il CMS resta gratis; chi vuole di più sblocca i blocchi con una licenza firmata, comprata
