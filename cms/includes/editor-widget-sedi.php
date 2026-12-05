@@ -113,7 +113,7 @@ ewx_registra('sedi', 'Sedi', 'pin-mappa', 'Dal sito', [
     ], 'titolo_voce' => 'sede', 'max_voci' => SEDI_MAX, 'condizione' => ['quali' => 'scelte'], 'sezione' => 'Sedi']),
     ec('disposizione', 'scelta', 'Disposizione', 'griglia', 'contenuto', ['opzioni' => ['griglia' => 'Griglia (schede affiancate)', 'elenco' => 'Elenco (una sotto l\'altra)'], 'sezione' => 'Disposizione']),
     ec('colonne', 'numero', 'Colonne', ['d' => 2, 't' => 2, 'm' => 1], 'contenuto', ['min' => 1, 'max' => 3, 'responsive' => true, 'sezione' => 'Disposizione', 'condizione' => ['disposizione' => 'griglia'], 'aiuto' => 'Al telefono sempre una colonna.']),
-    ec('livello', 'scelta', 'Livello del nome della sede', 'h3', 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4'], 'sezione' => 'Disposizione']),
+    ec('livello', 'scelta', 'Livello del nome della sede', 'auto', 'contenuto', ['auto_tag' => 'h3', 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4'], 'sezione' => 'Disposizione']),
     ...ews_controlli_mostra(true),
     ec('mostra_pagina', 'interruttore', 'Pulsante verso la pagina della sede (solo se c\'è)', true, 'contenuto', ['sezione' => 'Pulsanti']),
     ec('testo_pagina', 'testo', 'Testo del pulsante', 'La sede', 'contenuto', ['sezione' => 'Pulsanti', 'condizione' => ['mostra_pagina' => true]]),

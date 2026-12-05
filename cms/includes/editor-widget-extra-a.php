@@ -43,7 +43,13 @@ ewx_registra('riquadro_icona', 'Riquadro con icona', 'lampadina', 'Elementi', [
     [$a, $z] = ewx_a($v['link'], 'ew-ribox-link', 'span');
     $ic = ewx_icona_html($v);
     $out = '<div class="ew-ribox ew-pos-' . $pos . ($v['icona_in_alto'] === 'center' ? ' ew-ic-centro' : '') . ($v['animazione_hover'] !== '' ? ' ew-hov-' . h($v['animazione_hover']) : '') . '">';
-    if ($ic !== '') $out .= '<div class="ew-ribox-icona">' . $a . $ic . $z . '</div>';
+    if ($ic !== '') {
+        // 3.1.0: il link dell'icona ripete quello del titolo; senza titolo prende un nome (un link senza testo non si legge).
+        $conLink = editor_link_sicuro((string)(is_array($v['link']) ? ($v['link']['url'] ?? '') : $v['link'])) !== '';
+        [$ai, $zi] = !$conLink ? [$a, $z] : (trim($v['titolo']) !== '' ? ewx_a($v['link'], 'ew-ribox-link', 'span', ' tabindex="-1" aria-hidden="true"')
+            : ewx_a($v['link'], 'ew-ribox-link', 'span', ' aria-label="' . h(mb_substr(trim(strip_tags((string)$v['testo'])) ?: 'Apri il collegamento', 0, 80)) . '"'));
+        $out .= '<div class="ew-ribox-icona">' . $ai . $ic . $zi . '</div>';
+    }
     $out .= '<div class="ew-ribox-corpo">';
     if (trim($v['titolo']) !== '') $out .= "<$tag class=\"ew-ribox-titolo\">" . $a . h($v['titolo']) . $z . "</$tag>";
     if (trim($v['testo']) !== '') $out .= '<div class="ew-ribox-testo">' . editor_paragrafi($v['testo']) . '</div>';

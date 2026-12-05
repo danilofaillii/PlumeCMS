@@ -99,7 +99,7 @@ function wc_testa(array $v, string $id, string $livello = 'h2'): string {
 }
 
 function wc_livello(string $pred = 'h2'): array {
-    return ec('livello', 'scelta', 'Livello del titolo', $pred, 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'p' => 'Nessun livello'], 'sezione' => 'Testi']);
+    return ec('livello', 'scelta', 'Livello del titolo', 'auto', 'contenuto', ['auto_tag' => $pred, 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'p' => 'Nessun livello'], 'sezione' => 'Testi']);
 }
 
 /** Apertura di un form verso api/coinvolgere.php con la configurazione firmata. */

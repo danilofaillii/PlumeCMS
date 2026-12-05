@@ -8,7 +8,7 @@
   --wl-si:var(--successo,#4ade80);--wl-no:var(--errore,#f87171);--wl-forse:#f5b942;--wl-ac:var(--ciano);
   --wl-tinta-1:var(--viola);--wl-tinta-2:var(--ciano);--wl-tinta-3:var(--accento,#4ade80);--wl-tinta-4:var(--primario-chiaro,#b874ff);--wl-tinta-5:var(--secondario-scuro,#0ea5c6);--wl-tinta-6:var(--errore-chiaro,#fca5a5)}
 .wl-oc,.wl-ce,.wl-cap,.wl-zona,.wl-disp,.wl-sala,.wl-attesa,.wl-posti,.wl-bv{color:var(--testo);min-width:0}
-.wl-oc a,.wl-ce a,.wl-cap a,.wl-zona a,.wl-disp a,.wl-sala a,.wl-attesa a,.wl-posti a,.wl-bv a{color:inherit}
+.wl-oc a:not(.btn),.wl-ce a:not(.btn),.wl-cap a:not(.btn),.wl-zona a:not(.btn),.wl-disp a:not(.btn),.wl-sala a:not(.btn),.wl-attesa a:not(.btn),.wl-posti a:not(.btn),.wl-bv a:not(.btn){color:inherit}
 .wl-oc :is(a,button,select,input,summary):focus-visible,.wl-ce :is(a,button,summary):focus-visible,.wl-cap :is(a,button,input):focus-visible,.wl-zona :is(a,button):focus-visible,
 .wl-disp :is(a,button,input,td[data-wl-data]):focus-visible,.wl-sala :is(a,button,input,select):focus-visible,.wl-attesa :is(a,button,input):focus-visible,.wl-posti a:focus-visible,.wl-bv :is(a,button,summary):focus-visible,
 .wl-wa :is(a,button):focus-visible{outline:3px solid var(--ciano);outline-offset:3px}

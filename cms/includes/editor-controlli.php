@@ -164,7 +164,7 @@ function editor_globali(): array {
             ['id' => 'testo', 'nome' => 'Testo', 'valore' => '#e6ebf5', 'var' => '--g-colore-testo'], ['id' => 'accento', 'nome' => 'Accento', 'valore' => '#4ade80', 'var' => '--g-colore-accento'],
             ['id' => 'sfondo', 'nome' => 'Sfondo', 'valore' => '#060a17', 'var' => '--g-colore-sfondo'],
             ['id' => 'sfondo-2', 'nome' => 'Sfondo 2', 'valore' => '#0a1024', 'var' => '--g-colore-sfondo-2'], ['id' => 'testo-2', 'nome' => 'Testo 2', 'valore' => '#a7b1c6', 'var' => '--g-colore-testo-2'],
-            ['id' => 'testo-3', 'nome' => 'Testo 3', 'valore' => '#6f7a92', 'var' => '--g-colore-testo-3'], ['id' => 'bordo', 'nome' => 'Bordo', 'valore' => 'rgba(140,190,255,.16)', 'var' => '--g-colore-bordo'],
+            ['id' => 'testo-3', 'nome' => 'Testo 3', 'valore' => '#768197', 'var' => '--g-colore-testo-3'], ['id' => 'bordo', 'nome' => 'Bordo', 'valore' => 'rgba(140,190,255,.16)', 'var' => '--g-colore-bordo'],
         ],
         'font' => [
             ['id' => 'primario', 'nome' => 'Primario (titoli)', 'valore' => '"Space Grotesk",system-ui,sans-serif', 'var' => '--g-font-primario'], ['id' => 'secondario', 'nome' => 'Secondario', 'valore' => '"Inter",system-ui,sans-serif', 'var' => '--g-font-secondario'],

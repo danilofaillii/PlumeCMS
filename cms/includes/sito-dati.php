@@ -188,18 +188,23 @@ function sito_html_contenuto(array &$c): string {
     $id = (int)$r['id'];
     switch ($c['fonte']) {
         case 'articles':
-            if (!empty($c['editor'])) return $c['html'] = sito_pagina_editor($c)[0];
+            if (!empty($c['editor'])) return $c['html'] = sito_senza_segni_titoli(sito_pagina_editor($c)[0]);
             return $c['html'] = sito_html_articolo($r + ['content' => sito_campo('articles', 'content', $id)]);
         case 'pages':
-            if (!empty($c['editor'])) return $c['html'] = sito_pagina_editor($c)[0];
+            if (!empty($c['editor'])) return $c['html'] = sito_senza_segni_titoli(sito_pagina_editor($c)[0]);
             return $c['html'] = sito_campo('pages', 'html', $id);
         default:
             // Un tipo di un modulo (per esempio un catalogo) disegna il suo HTML; altrimenti la colonna html.
             $html = cms_filtro('sito_html_contenuto', null, $c);
             if (is_string($html)) return $c['html'] = $html;
-            if (!empty($c['editor'])) return $c['html'] = sito_pagina_editor($c)[0];
+            if (!empty($c['editor'])) return $c['html'] = sito_senza_segni_titoli(sito_pagina_editor($c)[0]);
             return $c['html'] = sito_campo($c['fonte'], 'html', $id);
     }
+}
+
+/** 3.1.0: l'HTML dell'editor senza i segni dei titoli a livello fisso (data-liv-fisso), per chi lo usa fuori dalla pagina. */
+function sito_senza_segni_titoli(string $html): string {
+    return str_contains($html, ' data-liv-fisso') ? str_replace(' data-liv-fisso', '', $html) : $html;
 }
 
 /** Una pagina fatta con l'editor: [html, css, faq]. Calcolata una volta per richiesta. */

@@ -107,7 +107,7 @@ function design_predefiniti(): array {
             'personalizzati' => [
                 ['id' => 'sfondo-2', 'nome' => 'Sfondo secondario', 'valore' => '#0a1024'],
                 ['id' => 'testo-2', 'nome' => 'Testo attenuato', 'valore' => '#a7b1c6'],
-                ['id' => 'testo-3', 'nome' => 'Testo discreto', 'valore' => '#6f7a92'],
+                ['id' => 'testo-3', 'nome' => 'Testo discreto', 'valore' => '#768197'], // 3.1.0: era #6f7a92, 4,2 a 1 sui riquadri
                 ['id' => 'bordo', 'nome' => 'Bordi', 'valore' => 'rgba(140,190,255,.16)'],
             ],
         ],
@@ -724,6 +724,9 @@ function design_css(?array $v = null): string {
         [$r, $g, $b] = array_map('intval', explode(',', $bg));
         if (0.2126 * $r + 0.7152 * $g + 0.0722 * $b > 140) { $deriva[] = '--inchiostro:#000'; $deriva[] = '--inchiostro-rgb:0,0,0'; }
     }
+    // 3.1.0 (accessibilità): i colori dei testi che non arrivano a 4,5 a 1 sui loro sfondi si correggono del minimo (includes/accessibile-colori.php).
+    if (!function_exists('accessibile_colori_corretti') && is_file(__DIR__ . '/accessibile-colori.php')) require_once __DIR__ . '/accessibile-colori.php';
+    if (function_exists('accessibile_colori_corretti')) { try { foreach (accessibile_colori_css(accessibile_colori_corretti($v)) as $x) $root[] = $x; } catch (Throwable $e) { error_log('contrasto: ' . $e->getMessage()); } }
     $root[] = '--f-titolo:var(--g-font-primario)';
     $root[] = '--f-testo:var(--g-font-testo)';
     $root[] = '--max:var(--g-larghezza)';

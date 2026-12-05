@@ -1,0 +1,8 @@
+Caratteristica "L'editor visuale: vedi quello che fai mentre lo fai" (blocco 'editor'), una riga in più nell'elenco:
+<li>I titoli dei widget prendono da soli il livello giusto (Automatico), e sul telefono testi e pulsanti hanno la misura comoda per leggere e toccare.</li>
+
+Caratteristica "Temi e stile: il vestito cambia, i contenuti restano" (blocco 'aspetto'), una riga in più nell'elenco:
+<li>Se un colore scelto non si legge bene sullo sfondo, il sito lo corregge da solo quanto basta e Stile del sito ti dice quale.</li>
+
+Caratteristica "Form e consenso: in regola senza fatica" (blocco 'form'), una riga in più nell'elenco:
+<li>I campi obbligatori hanno l'asterisco e la riga "I campi con * sono obbligatori", anche per chi usa un lettore di schermo.</li>

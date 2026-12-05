@@ -222,6 +222,14 @@ $contenuto = [];
 
 // Colori
 $o = '<p class="dg-intro">I colori di sistema hanno un nome fisso e li usa tutto il sito. I personalizzati li aggiungi tu, con il nome che vuoi: ogni colore diventa una variabile CSS e compare nelle tendine dell\'editor, così cambiandolo qui cambia ovunque.</p>';
+// 3.1.0 (accessibilità): i colori dei testi che non si leggono abbastanza sui loro sfondi il sito li corregge da solo; qui si dice quali.
+if (!function_exists('accessibile_colori_corretti') && is_file(dirname(__DIR__) . '/includes/accessibile-colori.php')) require_once dirname(__DIR__) . '/includes/accessibile-colori.php';
+$dgCorr = function_exists('accessibile_colori_corretti') ? accessibile_colori_corretti($v) : [];
+if ($dgCorr) {
+    $o .= '<div class="flash flash-info" role="status" id="dg-contrasto"><b>Il sito corregge da solo ' . (count($dgCorr) === 1 ? 'un colore' : count($dgCorr) . ' colori') . ' che si leggerebbe' . (count($dgCorr) === 1 ? '' : 'ro') . ' male</b> (meno di 4,5 a 1 sul suo sfondo, il minimo per un testo leggibile da tutti):<ul>';
+    foreach ($dgCorr as $x) $o .= '<li>' . h($x['nome']) . ': scelto ' . h($x['da']) . ', sul sito esce ' . h($x['a']) . ' (su ' . h(mb_strtolower($x['su'])) . ' da ' . str_replace('.', ',', (string)$x['prima']) . ' a ' . str_replace('.', ',', (string)$x['dopo']) . ' a 1).</li>';
+    $o .= '</ul>Il valore salvato resta il tuo. Per non avere correzioni, scegli un colore più chiaro o più scuro finché questo avviso sparisce.</div>';
+}
 $s = '';
 foreach (DESIGN_SISTEMA_COLORI as $k => $n) $s .= '<div class="dg-sistema"><span class="dg-swatch dg-swatch-grande" data-globale="' . $k . '"></span><div>' . dg_colore("colori.sistema.$k", $v['colori']['sistema'][$k], $n, false, $dove[$k], true) . '<div class="dg-var">--g-colore-' . $k . '</div></div></div>';
 $o .= dg_scatola('Colori di sistema', $s);

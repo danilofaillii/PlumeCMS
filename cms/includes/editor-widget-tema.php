@@ -158,7 +158,7 @@ editor_registra_widget('menu_nav', ['etichetta' => 'Menu di navigazione', 'icona
     ec('titolo', 'testo', 'Titolo sopra il menu (facoltativo)', '', 'contenuto', ['sezione' => 'Menu']),
     ec('disposizione', 'scelta', 'Disposizione', 'orizzontale', 'contenuto', ['sezione' => 'Menu', 'opzioni' => ['orizzontale' => 'Orizzontale', 'verticale' => 'Verticale', 'tendina' => 'A tendina (pulsante che apre il menu)']]),
     ec('sottomenu', 'interruttore', 'Mostra le sottovoci', true, 'contenuto', ['sezione' => 'Menu']),
-    ec('etichetta_aria', 'testo', 'Nome per i lettori di schermo', 'Principale', 'contenuto', ['sezione' => 'Menu']),
+    ec('etichetta_aria', 'testo', 'Nome per i lettori di schermo', '', 'contenuto', ['sezione' => 'Menu', 'aiuto' => 'Vuoto: il nome del menu. Due menu nella stessa pagina hanno nomi diversi.']),
     ec('collasso', 'numero', 'Sotto questa larghezza (px) il menu diventa il pulsante del telefono (0 = mai)', 960, 'contenuto', ['sezione' => 'Menu del telefono', 'min' => 0, 'max' => 2000, 'condizione' => ['disposizione' => 'orizzontale']]),
     ec('hamburger_testo', 'testo', 'Testo del pulsante', 'Menu', 'contenuto', ['sezione' => 'Menu del telefono', 'condizione' => ['disposizione' => ['orizzontale', 'tendina']]]),
     ec('hamburger_icona', 'scelta', 'Icona del pulsante', '', 'contenuto', ['sezione' => 'Menu del telefono', 'opzioni' => ['' => 'Nessuna', 'menu' => 'Tre linee', 'punti' => 'Tre punti', 'chevron-giu' => 'Freccia in giù'], 'condizione' => ['disposizione' => ['orizzontale', 'tendina']]]),
@@ -285,7 +285,14 @@ editor_registra_widget('testo_contenuto', ['etichetta' => 'Testo del contenuto',
         return $ctx['anteprima'] ? '<div class="ed-testo-contenuto corpo"><p>Qui esce il testo del contenuto su cui si applica il modello.</p><p>Nel sito prende il corpo dell\'articolo o della pagina corrente.</p></div>' : '';
     }
     $dentro = true;
-    try { $html = sito_html_contenuto($c['c']); } finally { $dentro = false; }
+    try {
+        // 3.1.0 (accessibilità): i titoli scelti da chi scrive restano al loro livello (includes/accessibile-html.php).
+        if (!empty($c['c']['editor']) && function_exists('sito_pagina_editor')) $html = sito_pagina_editor($c['c'])[0];
+        else {
+            $html = sito_html_contenuto($c['c']);
+            if (function_exists('accessibile_titoli_fissi')) $html = accessibile_titoli_fissi($html);
+        }
+    } finally { $dentro = false; }
     return '<div class="ed-testo-contenuto corpo">' . $html . '</div>';
 });
 

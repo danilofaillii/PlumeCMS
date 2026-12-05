@@ -314,7 +314,7 @@ function igs_c($voce, array $v, int $i, string $pred = 'sequenza'): string {
     $lib = igx_esa($voce['colore_libero'] ?? '');
     $nome = trim((string)($voce['colore'] ?? ''));
     if ($lib === '' && $nome === '') $lib = igx_esa($v['colore_libero'] ?? '');
-    if ($lib !== '') return ' style="--c:' . $lib . ';--c2:' . $lib . '"';
+    if ($lib !== '') return ' style="--c:' . $lib . ';--c2:' . $lib . (function_exists('igx_libero_leggibile') ? igx_libero_leggibile($lib) : '') . '"';
     $ok = fn($n) => $n === 'grigio' || isset(igx_palette()[$n]);
     if (!$ok($nome)) $nome = (string)($v['colore'] ?? $pred);
     if (!$ok($nome) && $nome !== 'sequenza') $nome = $pred;

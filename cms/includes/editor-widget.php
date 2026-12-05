@@ -157,7 +157,7 @@ function editor_definizioni(): array {
         'titolo' => ['etichetta' => 'Titolo', 'icona' => 'H', 'gruppo' => 'Base', 'controlli' => [
             ec('occhiello', 'testo', 'Occhiello (riga piccola sopra)', ''),
             ec('testo', 'testo', 'Titolo', 'Scrivi il titolo', 'contenuto', ['aiuto' => 'Metti tra *asterischi* le parole da evidenziare con il gradiente.']),
-            ec('livello', 'scelta', 'Livello', 'h2', 'contenuto', ['opzioni' => ['h1' => 'H1 (uno per pagina)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4']]),
+            ec('livello', 'scelta', 'Livello', 'auto', 'contenuto', ['auto_tag' => 'h2', 'aiuto' => 'Automatico: H2 di aspetto, e per i lettori di schermo il livello giusto dopo il titolo che viene prima.', 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h1' => 'H1 (uno per pagina)', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4']]),
             ec('sottotitolo', 'testolungo', 'Testo sotto il titolo', ''),
             ec('dimensione', 'numero', 'Dimensione (px, 0 = automatica)', ['d' => 0], 'stile', ['sezione' => 'Titolo', 'min' => 0, 'max' => 120, 'responsive' => true]),
             ec('maiuscolo', 'interruttore', 'Tutto maiuscolo', false, 'stile', ['sezione' => 'Titolo']),
@@ -358,7 +358,7 @@ function editor_definizioni(): array {
         // 2.65.0 (proposta 19): una domanda con la risposta breve subito sotto e l'approfondimento; entra anche nelle FAQ (FAQPage).
         'risposta' => ['etichetta' => 'Risposta', 'icona' => '?', 'gruppo' => 'Contenuto', 'controlli' => [
             ec('domanda', 'testo', 'Domanda', 'Quanto costa un sito fatto con plumeCMS?', 'contenuto', ['aiuto' => 'Scrivila come la cercherebbe una persona: è il sottotitolo.']),
-            ec('livello', 'scelta', 'Livello del sottotitolo', 'h2', 'contenuto', ['opzioni' => ['h2' => 'H2', 'h3' => 'H3']]),
+            ec('livello', 'scelta', 'Livello del sottotitolo', 'auto', 'contenuto', ['auto_tag' => 'h2', 'opzioni' => ['auto' => 'Automatico (consigliato)', 'h2' => 'H2', 'h3' => 'H3']]),
             ec('risposta', 'testolungo', 'Risposta breve (40-60 parole)', 'La risposta in poche frasi, quella che le AI possono citare così com\'è.', 'contenuto', ['aiuto' => 'Dì subito la risposta, senza giri: è la frase che motori e AI riprendono.']),
             ec('approfondimento', 'testolungo', 'Approfondimento (facoltativo)', '', 'contenuto', ['aiuto' => 'Dettagli, esempi, eccezioni. Una riga vuota fra i paragrafi.']),
             ec('nelle_faq', 'interruttore', 'Aggiungila alle domande frequenti per Google', true, 'contenuto', ['aiuto' => 'La domanda e la risposta breve entrano nei dati per Google (FAQPage) con quelle del widget Domande frequenti.']),
@@ -487,7 +487,7 @@ function editor_definizioni(): array {
             'raggio' => 16, 'padding' => el_(2, null, null, null, 'rem'), 'margine' => el_(2.5, 0, 1, 0, 'rem'),
             'titolo_colore' => '#ffffff', 'titolo_tip' => ['dimensione' => em_(1.25, 'rem'), 'peso' => '800'],
             'testo_colore' => 'rgba(255,255,255,.85)', 'testo_tip' => ['dimensione' => em_(0.95, 'rem')], 'testo_larghezza' => em_(520),
-            'pulsante_sfondo' => 'ig:rosso', 'pulsante_colore' => '#ffffff', 'pulsante_tip' => ['dimensione' => em_(1, 'rem'), 'peso' => '700'], 'pulsante_padding' => el_(0.85, 2, 0.85, 2, 'rem'), 'pulsante_raggio' => 10,
+            'pulsante_sfondo' => 'ig:rosso-2', 'pulsante_colore' => '#ffffff', 'pulsante_tip' => ['dimensione' => em_(1, 'rem'), 'peso' => '700'], 'pulsante_padding' => el_(0.85, 2, 0.85, 2, 'rem'), 'pulsante_raggio' => 10,
         ]))],
         'riquadro_test' => ['etichetta' => 'Riquadro in evidenza', 'icona' => '✓', 'gruppo' => 'Dal sito', 'controlli' => array_merge([
             ec('titolo', 'testo', 'Titolo', 'Mettiti alla prova in tre minuti'),
@@ -1124,13 +1124,18 @@ function igx_esa($c): string {
 function igx_col(array $v, $voce, int $i, string $predefinito = 'sequenza'): array {
     $lib = is_array($voce) ? igx_esa($voce['colore_libero'] ?? '') : '';
     if ($lib === '' && (!is_array($voce) || trim((string)($voce['colore'] ?? '')) === '')) $lib = igx_esa($v['colore_libero'] ?? '');
-    if ($lib !== '') return [' igx-c-libero', '--c:' . $lib . ';--c2:' . $lib];
+    if ($lib !== '') return [' igx-c-libero', '--c:' . $lib . ';--c2:' . $lib . igx_libero_leggibile($lib)];
     return [igx_cl(igx_colore($v, $voce, $i, $predefinito)), ''];
+}
+/** 3.1.0: il colore libero usato come testo o come pieno sotto il testo bianco, scurito quanto basta (accessibile-colori.php). */
+function igx_libero_leggibile(string $lib): string {
+    if (!function_exists('accessibile_ig_libero') && is_file(__DIR__ . '/accessibile-colori.php')) require_once __DIR__ . '/accessibile-colori.php';
+    return function_exists('accessibile_ig_libero') ? accessibile_ig_libero($lib) : '';
 }
 /** Classe e attributo style per un colore fisso (colonne, prima/dopo, chiusura) con eventuale colore libero. */
 function igx_col_fisso(string $nome, $libero): array {
     $libero = igx_esa($libero);
-    if ($libero !== '') return [' igx-c-libero', ' style="--c:' . $libero . ';--c2:' . $libero . '"'];
+    if ($libero !== '') return [' igx-c-libero', ' style="--c:' . $libero . ';--c2:' . $libero . igx_libero_leggibile($libero) . '"'];
     return [igx_cl($nome), ''];
 }
 /** Apre un elemento colorato: <div class="classi igx-c-x" style="--c:..."> */
