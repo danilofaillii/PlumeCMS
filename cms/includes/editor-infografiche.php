@@ -2,7 +2,7 @@
 /**
  * Le sedici infografiche disegnate: imbuto, piramide, matrice, ciclo, ciambella, cerchi che si toccano, ragnatela,
  * lancetta, iceberg, omini, viaggio, bilancia, mappa di calore, cerchi concentrici, barre al cento per cento e, dalla 2.26.0,
- * barre a confronto (ig_confronto: ig_barre è già Barre di avanzamento; nata nel modulo del sito TascaPiena come tp_barre, 5 novembre 2026).
+ * barre a confronto (ig_confronto: ig_barre è già Barre di avanzamento; nata come tp_barre nel modulo di un sito, 5 novembre 2026).
  * Widget del nucleo nel gruppo Infografiche (prefisso ig_), con la stessa cornice delle altre quattordici (igx_cornice,
  * igx_controlli_testa, igx_controlli_coda in editor-widget.php).
  *
@@ -1034,7 +1034,7 @@ function igs_barre100(array $v, int $W): array {
 // ------------------------------------------------------------
 // 16. Barre a confronto (2.26.0)
 // ------------------------------------------------------------
-/** Da 2 a 8 voci con un valore: barre orizzontali in proporzione al valore più alto, il numero alla fine. Nata come tp_barre nel modulo di TascaPiena. */
+/** Da 2 a 8 voci con un valore: barre orizzontali in proporzione al valore più alto, il numero alla fine. Nata come tp_barre nel modulo di un sito. */
 function igs_confronto(array $v, int $W): array {
     $voci = igs_voci($v['voci'] ?? [], ['nome', 'valore'], 8);
     $note = [igs_nota_troppe($v['voci'] ?? [], 8, 'voci')];

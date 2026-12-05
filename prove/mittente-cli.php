@@ -30,10 +30,10 @@ require_once $dir . '/includes/consegna.php';
 
 /** I nomi delle prove: i cinque della richiesta, uno lungo non ASCII e uno con l'a capo dentro (iniezione). */
 const MITT_NOMI = [
-    '[Cucina Creativa]',
+    '[Bottega Rossi]',
     'Rossi, Mario',
     'Caffè "Da Mario"',
-    'Cucina Creativa',
+    'Bottega Rossi',
     'Pasta & Vino: il laboratorio',
     'Trattoria della Città Àlta: cucina più genuina, già così da trent\'anni',
     "Cucina\r\nBcc: spia@esempio.it",

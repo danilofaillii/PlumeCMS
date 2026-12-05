@@ -1206,7 +1206,7 @@ def main():
     dividi_e_costruisci(out, manifest, MAX_KB)
 
 
-# Il limite di caricamento dei server: su Hostcare passava un pacchetto da 1,2 MB e non uno da 5 (27 ottobre 2026), e fino
+# Il limite di caricamento dei server: sul primo hosting vero passava un pacchetto da 1,2 MB e non uno da 5 (27 ottobre 2026), e fino
 # alla 2.0.3 ogni parte restava sotto 1900 KB. Il 31 ottobre 2026 Danilo ha alzato il limite del suo hosting e ha chiesto un
 # file solo per aggiornamento: dalla 2.1.0 il predefinito è un pacchetto solo. --max-kb 1900 rifà le parti piccole.
 MAX_KB = 200000

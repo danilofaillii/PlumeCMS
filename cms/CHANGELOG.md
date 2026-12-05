@@ -1037,8 +1037,8 @@ Il pannello Aggiornamenti scrive i file in un modo più robusto e, se non ci rie
 
 Il nome del mittente arriva al programma di posta esattamente come lo scrivi nel pannello.
 
-- **Cosa si vedeva**: con un nome del mittente come "[Cucina Creativa]" il programma di posta mostrava come mittente
-  `MISSING_MAILBOX@MISSING_DOMAIN per conto di [ Cucina Creativa ]`, per esempio nell'email "Accesso amministratore da un indirizzo
+- **Cosa si vedeva**: con un nome del mittente come "[Bottega Rossi]" il programma di posta mostrava come mittente
+  `MISSING_MAILBOX@MISSING_DOMAIN per conto di [ Bottega Rossi ]`, per esempio nell'email "Accesso amministratore da un indirizzo
   nuovo". Succedeva con tutti i nomi che hanno dentro parentesi, virgole, due punti, punti e virgola, chiocciole o virgolette
   ("Rossi, Mario", "Pasta & Vino: il laboratorio").
 - **Perché**: questi segni nell'intestazione del mittente hanno un significato preciso (la virgola separa due indirizzi, le
@@ -1385,7 +1385,7 @@ Le quattro proposte del controllo SEO della 2.39.2, tutte fatte.
 
 ## 2.31.0 (6 novembre 2026) - Avvisi senza il pannello in vista
 
-- **Il pulsante "Apri nel pannello" non arriva più al cliente** (segnalazione di Danilo dal sito di Cucina Creativa: rispondendo a
+- **Il pulsante "Apri nel pannello" non arriva più al cliente** (segnalazione di Danilo da un sito vero: rispondendo a
   una richiesta di prenotazione, il programma di posta citava l'avviso intero e il cliente riceveva il pulsante e, sotto,
   l'indirizzo del pannello in chiaro). Gli avvisi che hanno come risposta il visitatore (form, Richiesta di prenotazione, addon
   Prenotazioni, Vetrina, Iscrizioni agli eventi) escono senza pulsante e senza indirizzo del pannello, né nell'HTML né nel testo
@@ -1406,7 +1406,7 @@ Le quattro proposte del controllo SEO della 2.39.2, tutte fatte.
 ## 2.29.1 (6 novembre 2026) - Installazione senza iconv
 
 - **L'installazione si fermava su alcuni hosting** con "Call to undefined function iconv()" subito dopo aver creato
-  l'amministratore (segnalazione di Danilo, installazione su Hostcare: l'estensione PHP iconv non c'è). Quattro punti la usavano
+  l'amministratore (segnalazione di Danilo, installazione su un hosting vero: l'estensione PHP iconv non c'è). Quattro punti la usavano
   senza controllare che esistesse: gli indirizzi delle pagine (`contenuti_slug()`), il nome dei campi e l'indirizzo dei form, un
   widget. Ora passano tutti da `cms_ascii()` (`includes/cms.php`): iconv se c'è, altrimenti intl, altrimenti una tabella delle
   lettere accentate. Con iconv presente il risultato è lo stesso di prima.
@@ -1510,7 +1510,7 @@ Le quattro proposte del controllo SEO della 2.39.2, tutte fatte.
   un nome e un valore (euro, anni, percentuali...), barre orizzontali in proporzione al valore più alto, il numero alla fine
   (si può spegnere), l'unità dopo il numero. Serve per un capitale che cresce negli anni, gli anni per raddoppiare, i costi a
   confronto. Al computer il nome sta a sinistra della barra, al telefono sopra; chi non vede sente tutti i valori. Nata nel
-  modulo del sito TascaPiena come `tp_barre`, dove cinque articoli la usano, entra nel nucleo com'era: in quei siti i widget
+  modulo di un sito come `tp_barre`, dove cinque articoli la usano, entra nel nucleo com'era: in quei siti i widget
   salvati si rinominano in `ig_confronto` con le stesse impostazioni. 109 widget. Manuale d'uso capitolo 8, tecnico 41.
 
 
@@ -1955,7 +1955,7 @@ esperti con le regole scritte in `docs-sviluppo/regole-interfaccia.md` e i detta
 
 - **Il sito ufficiale è https://plumecms.it** (decisione di Danilo, dominio nuovo): da qui ogni installazione chiede se c'è una
   versione nuova e la scarica con Installa ora, e qui porta la frase "Un nuovo sito plumeCMS" in fondo ai siti. Chi aveva salvato
-  la frase con il vecchio indirizzo (plumecms.danilofailli.it) passa da solo al nuovo.
+  la frase con il vecchio indirizzo ufficiale passa da solo al nuovo.
 - **I siti con la 2.3.2 o prima** cercano gli aggiornamenti sul vecchio indirizzo, che chiude: questa versione si carica una volta
   a mano (Impostazioni > Aggiornamenti > Carica un pacchetto). Dalla 2.4.0 Installa ora torna a funzionare.
 - **Impostazioni > Sito pubblico, Indirizzo del sito** (nuovo): per spostare un sito su un altro dominio. Si scrive il dominio
@@ -2227,8 +2227,8 @@ Correzioni della newsletter (Newsletter e form):
 
 ## 1.8.0 (29 ottobre 2026) - La frase in fondo al sito e il sito ufficiale nella dashboard
 
-- **Richiesta di Danilo**: sotto il piede di ogni pagina una riga piccola, **Un nuovo sito plumeCMS**, con il link a
-  `https://plumecms.danilofailli.it`. Chi installa la cambia o la spegne in **Impostazioni > Sito pubblico**, riquadro
+- **Richiesta di Danilo**: sotto il piede di ogni pagina una riga piccola, **Un nuovo sito plumeCMS**, con il link al
+  sito ufficiale di plumeCMS. Chi installa la cambia o la spegne in **Impostazioni > Sito pubblico**, riquadro
   "La frase in fondo al sito": testo, indirizzo del link (vuoto: niente link), acceso o spento. Il testo è solo testo
   (HTML ed emoji tolti); un indirizzo che non è http o https torna quello ufficiale. Esce anche con i temi.
 - **Dashboard**: in cima, sempre e per tutti, la riga "Visita il sito ufficiale **plumeCMS**", con il link al sito
@@ -2268,7 +2268,7 @@ Correzioni della newsletter (Newsletter e form):
 
 ## 1.6.2 (28 ottobre 2026) - L'indirizzo degli aggiornamenti arriva con gli aggiornamenti
 
-- **Decisione di Danilo**: tutte le installazioni chiedono le versioni nuove a `https://plumecms.danilofailli.it`, e
+- **Decisione di Danilo**: tutte le installazioni chiedono le versioni nuove al sito ufficiale di plumeCMS, e
   nessuno scrive più quell'indirizzo a mano. In Impostazioni > Aggiornamenti il campo "Indirizzo del sito da cui arrivano gli
   aggiornamenti" (nato nella 1.3.1) non c'è più; se un sito ci aveva scritto un indirizzo suo, da questa versione lo ignora.
   L'indirizzo sta nel codice e cambia solo con un aggiornamento.
@@ -2278,7 +2278,7 @@ Correzioni della newsletter (Newsletter e form):
 ## 1.6.1 (28 ottobre 2026) - Il sito ufficiale cambia indirizzo
 
 - Il sito da cui plumeCMS si scarica, e a cui il pannello chiede "c'è una versione nuova?", diventa
-  `https://plumecms.danilofailli.it` (prima `https://duhtron.it/test`, l'installazione di prova). Vale per chi installa da
+  il sottodominio ufficiale di plumeCMS (prima l'installazione di prova in una cartella). Vale per chi installa da
   zero e per chi in Aggiornamenti ha lasciato il campo vuoto; chi ha scritto un indirizzo suo non cambia niente.
 - Nient'altro: nessuna modifica al pannello né al sito.
 
@@ -2311,7 +2311,7 @@ Correzioni della newsletter (Newsletter e form):
 
 ## 1.5.0 (28 ottobre 2026) - I social, ogni mattina
 
-Prima stavano nel modulo di danilofailli.it, scritti per quel sito. Ora sono del CMS, per qualunque sito.
+Prima stavano nel modulo di un sito, scritti per quel sito. Ora sono del CMS, per qualunque sito.
 
 - **Social**, voce nuova del pannello (amministratore), con quattro linguette: Email del mattino, Calendario, Testi dei
   contenuti, Impostazioni.
@@ -2330,7 +2330,7 @@ Prima stavano nel modulo di danilofailli.it, scritti per quel sito. Ora sono del
 - I colori dei canali nelle email sono leggibili: pulsanti e titoli passano 4,5 a 1 (il blu di Facebook e il verde di
   WhatsApp dei marchi non ci arrivano, e sono un poco più scuri).
 - **I dati di prima entrano da soli**: i trafiletti social degli articoli e i testi del pillar del pannello di
-  danilofailli.it diventano i testi per i social e il calendario, con lo stato di invio.
+  prima diventano i testi per i social e il calendario, con lo stato di invio.
 - Manuale d'uso: capitolo 20 nuovo, "I social e l'email del mattino" (ora i capitoli sono 30). Manuale tecnico:
   capitolo 27. Prove: `prove/prova-social.js` (28 controlli), 14 prove di attacco nuove per la pagina Social (177 in tutto, tutte passate).
 
@@ -2444,7 +2444,7 @@ Prima stavano nel modulo di danilofailli.it, scritti per quel sito. Ora sono del
 
 - **Licenza**: plumeCMS è software libero con la GNU GPL, versione 3 o successiva. Il testo è nel file `LICENSE` e la
   pagina Informazioni del pannello lo dice.
-- **Niente più cose di un sito solo**: plumeCMS nasce dal pannello di danilofailli.it, e se ne portava dietro dei pezzi.
+- **Niente più cose di un sito solo**: plumeCMS nasce dal pannello di un sito, e se ne portava dietro dei pezzi.
   Ora sono fuori dal prodotto:
   - i moduli ebook e Laser Coaching (motore, pagina Contatti del pannello, pagine di conferma e di download);
   - l'invito finale con le offerte di quel sito nella scheda articolo, e il box del test sul burnout negli articoli;
@@ -2603,7 +2603,7 @@ Solo documentazione: il codice è quello della 1.2.0.
 ## 1.1.4 (26 ottobre 2026) - La pagina SEO e AEO su PHP con short_open_tag
 
 - La pagina SEO e AEO dava errore 500 sui server con `short_open_tag` acceso, che è il valore predefinito di PHP
-  (Hostcare compreso). L'esempio del file BingSiteAuth.xml nel segnaposto cominciava con `<?xml` e PHP lo leggeva
+  (anche sugli hosting veri). L'esempio del file BingSiteAuth.xml nel segnaposto cominciava con `<?xml` e PHP lo leggeva
   come inizio di codice. Ora l'esempio è scritto con le entità.
 - `tools/pacchetto.py` e `tools/cms-pacchetto.py` controllano la sintassi di ogni file PHP con `short_open_tag` acceso
   e rifiutano il pacchetto se c'è un errore.

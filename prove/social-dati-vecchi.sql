@@ -1,4 +1,4 @@
--- Dati finti come quelli del pannello di prima (danilofailli.it), per provare social_porta_dati_vecchi() (1.5.0).
+-- Dati finti come quelli del pannello di prima (il modulo di un sito), per provare social_porta_dati_vecchi() (1.5.0).
 -- Prefisso cms_: si cambia se l installazione ne ha un altro. Poi: php -r con social_installa(), vedi prove/LEGGIMI.md.
 DROP TABLE IF EXISTS cms_social_contenuti; DROP TABLE IF EXISTS cms_social_programmati;
 DELETE FROM cms_settings WHERE setting_key IN ('social_schema','social_dati_vecchi');

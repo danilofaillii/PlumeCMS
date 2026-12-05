@@ -350,9 +350,9 @@ function posta_parole_codificate(string $s): string {
 /**
  * 2.40.1: "nome <indirizzo>" per From, To, Reply-To, senza cambiare il nome (RFC 5322 e 2047). Una funzione sola per tutto il CMS.
  *  - nome vuoto: solo l'indirizzo fra parentesi angolari (<a@b.it>), come le versioni di prima;
- *  - solo lettere, cifre, spazi singoli e i segni ammessi in un "atom": com'è (Cucina Creativa <a@b.it>);
+ *  - solo lettere, cifre, spazi singoli e i segni ammessi in un "atom": com'è (Bottega Rossi <a@b.it>);
  *  - ASCII con caratteri speciali ( ) < > [ ] : ; @ \ , . " o spazi doppi, in testa o in coda: fra virgolette, con \ e " protetti
- *    ("[Cucina Creativa]" <a@b.it>);
+ *    ("[Bottega Rossi]" <a@b.it>);
  *  - con lettere non ASCII, o con "=?" (che un programma leggerebbe come parola codificata): parole codificate.
  * Prima toglie dal nome e dall'indirizzo gli a capo e i caratteri di controllo (posta_nome_pulito()).
  */

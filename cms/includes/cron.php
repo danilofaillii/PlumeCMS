@@ -71,7 +71,7 @@ function cron_giornaliero(string $da = 'cron'): string {
     }
 
     // 1.5.0: le email del mattino del CMS (Social): "Oggi sul sito" con i contenuti che escono oggi, e i testi social
-    // del calendario con la data di oggi. Prima le mandava il modulo di danilofailli.it.
+    // del calendario con la data di oggi. Prima le mandava il modulo di un sito.
     try {
         require_once __DIR__ . '/social.php';
         foreach (social_cron() as $r) $righe[] = $r;

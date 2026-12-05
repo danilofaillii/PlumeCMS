@@ -7,7 +7,7 @@
  */
 // Lo stesso indirizzo di VERSIONE_SITO_UFFICIALE (includes/versione-nuova.php), scritto qui per non caricare il motore
 // degli aggiornamenti a ogni visita del sito. Se cambia uno, cambia anche l'altro.
-const FIRMA_URL = 'https://plumecms.it'; // 2.4.0 (prima https://plumecms.danilofailli.it)
+const FIRMA_URL = 'https://plumecms.it'; // 2.4.0 (prima il vecchio indirizzo ufficiale, migrato qui sotto)
 const FIRMA_IMPOSTAZIONE = 'firma_sito';
 const FIRMA_TESTO = 'Un nuovo sito plumeCMS';
 
