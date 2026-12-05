@@ -1,0 +1,16 @@
+Righe da aggiungere nella pagina Funzionalità del sito di plumeCMS (sito-plumecms/costruisci.py), dentro le caratteristiche che ci
+sono già, una riga dell'elenco ciascuna. Nessun blocco nuovo.
+
+Nella caratteristica dell'editor visuale (i widget), una riga:
+- Dieci widget per coinvolgere: barra in alto con i messaggi, menu grande, pannello laterale, storie a tutto schermo, video con capitoli e sottotitoli.
+
+Nella caratteristica di newsletter e form, una riga:
+- Modulo a passi con il riepilogo, sondaggi rapidi e idee votate dai visitatori, con l'approvazione nel pannello e senza cookie.
+
+Nella caratteristica della SEO (o dei dati per Google), una riga:
+- Video con i capitoli nei dati per Google (VideoObject con le Clip), sottotitoli e trascrizione leggibili da tutti.
+
+Nella caratteristica delle pagine e del sito (o dell'editor, scelta del coordinatore), una riga:
+- Raccolta link per la bio dei social: una pagina senza header e footer, con i clic contati in modo anonimo.
+
+Numeri da aggiornare nei testi del sito: i widget dell'editor crescono di dieci (gruppo Coinvolgere).

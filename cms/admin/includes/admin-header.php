@@ -19,6 +19,7 @@ $menu = [
     ['Articoli', 'contenuti.php?tipo=articoli', 'documento-testo', ($ctQui && ($ctTipo === '' || $ctTipo === 'articoli')) || $qui === 'fine-articolo.php'],
     ['Pagine', 'contenuti.php?tipo=pagine', 'documento', $ctQui && $ctTipo === 'pagine', [['Home nell\'editor', $homeId ? 'editor.php?id=' . $homeId : 'contenuti.php?tipo=pagine', false]]],
     ['Popup', 'popup.php', 'finestra', $qui === 'popup.php'],
+    $sonoAdminMenu ? ['Sondaggi e idee', 'coinvolgere.php', 'lampadina', $qui === 'coinvolgere.php'] : null, // 3.0.0: widget Sondaggio rapido, Idee votate, Raccolta link
     ['Categorie', 'categories.php', 'cartella', $qui === 'categories.php' && ($_GET['tipo'] ?? '') !== 'tag'],
     ['Tag', 'categories.php?tipo=tag', 'etichetta', $qui === 'categories.php' && ($_GET['tipo'] ?? '') === 'tag'],
     ['Media', 'media.php', 'immagine', $qui === 'media.php'],
