@@ -65,7 +65,7 @@ wv_registra('trova_servizio', 'Trova il servizio giusto', 'bussola', wv_controll
         foreach ($d['risposte'] as $j => $r) $out .= '<label class="wv-scelta"><input type="radio" name="r[' . $i . ']" value="' . $j . '"' . ($j === 0 ? ' required' : '') . '><span>' . h($r['testo']) . '</span></label>';
         $out .= '</div></fieldset>';
     }
-    $out .= '<div class="wv-azioni"><button type="button" class="wv-btn wv-btn-filo" data-wv-indietro hidden>Indietro</button><button class="wv-btn btn btn-viola" type="submit" data-wv-invia>' . h(trim((string)$v['pulsante']) ?: 'Vedi il risultato') . '</button></div></form>'
+    $out .= '<div class="wv-azioni"><button type="button" class="wv-btn wv-btn-filo" data-wv-indietro hidden>Indietro</button><button type="button" class="wv-btn" data-wv-avanti hidden>Avanti</button><button class="wv-btn btn btn-viola" type="submit" data-wv-invia>' . h(trim((string)$v['pulsante']) ?: 'Vedi il risultato') . '</button></div></form>'
         . '<div class="wv-trova-risultati">';
     foreach ($ris as $i => $r) {
         $url = editor_link_sicuro((string)($r['pulsante_link'] ?? ''));
@@ -265,7 +265,7 @@ wv_registra('scarica_email', 'Scarica in cambio dell\'email', 'download', wv_con
         . wv_campo_html('Email', '<input type="email" name="email" maxlength="190" autocomplete="email" required>') . '</div>'
         . wv_verifica_html($v, $id, $cons)
         . '<button class="wv-btn btn btn-viola" type="submit">' . icona_svg('download') . ' ' . h(trim((string)$v['pulsante']) ?: 'Mandami il file') . '</button>'
-        . '<p class="wv-nota">' . h(strtoupper((string)$x['ext'])) . ($x['peso'] > 0 ? ', ' . h(number_format($x['peso'] / 1048576, 1, ',', '.')) . ' MB' : '') . '. Ti chiediamo di confermare l&#039;email: il link al file arriva subito dopo.</p>'
+        . '<p class="wv-nota">' . h(strtoupper((string)$x['ext'])) . ($x['peso'] > 0 ? ', ' . ($x['peso'] < 1048576 ? max(1, (int)round($x['peso'] / 1024)) . ' KB' : h(number_format($x['peso'] / 1048576, 1, ',', '.')) . ' MB') : '') . '. Ti chiediamo di confermare l&#039;email: il link al file arriva subito dopo.</p>'
         . '</form>' . wv_script_moduli() . '</div></div></section>';
     return $out;
 });

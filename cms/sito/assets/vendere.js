@@ -109,7 +109,7 @@
           case "*": r = x * y; break;
           case "/": if (y === 0) throw new Error("div0"); r = x / y; break;
           case "^":
-            if (Math.abs(y) > 100) throw new Error("esponente");
+            if (Math.abs(y) > 1000) throw new Error("esponente");
             if (x < 0 && Math.floor(y) !== y) throw new Error("radice");
             if (x === 0 && y < 0) throw new Error("div0");
             r = Math.pow(x, y); break;
@@ -211,12 +211,7 @@
     form.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && e.target.tagName === "INPUT" && i < fs.length - 1 && ava) { e.preventDefault(); if (valido(fs[i])) mostra(i + 1, true); }
     });
-    // Scelta singola: si va avanti da soli (dopo un attimo, per vedere la scelta).
-    if (opzioni && opzioni.avantiDaSolo) fs.forEach(function (f, k) {
-      f.addEventListener("change", function (e) {
-        if (e.target.type === "radio" && k === i && k < fs.length - 1 && ava) setTimeout(function () { mostra(i + 1, true); }, 250);
-      });
-    });
+    // Niente "avanti da solo" alla scelta: con le frecce della tastiera ogni freccia cambierebbe domanda.
     mostra(0, false);
     return { mostra: mostra, fine: function () { return fs.length - 1; } };
   }
@@ -227,29 +222,29 @@
     if (!d) return;
     var out = form.querySelector("[data-wv-totale]");
     function calcola() {
-      var b = prezzo(d.base), min = b.per ? 0 : b.min, max = b.per ? 0 : b.max, fmin = 1, fmax = 1, manca = false;
+      var b = prezzo(d.base), min = b.per ? 0 : b.min, max = b.per ? 0 : b.max, fmin = 1, fmax = 1, manca = false, risposte = 0;
       function piu(p, volte) { if (p.per) { fmin *= p.min; fmax *= p.max; } else { min += p.min * volte; max += p.max * volte; } }
       d.domande.forEach(function (q, i) {
         if (q.tipo === "singola") {
           var r = form.querySelector('input[name="r[' + i + ']"]:checked');
-          if (r && q.opzioni[+r.value]) piu(prezzo(q.opzioni[+r.value].prezzo), 1); else manca = true;
+          if (r && q.opzioni[+r.value]) { piu(prezzo(q.opzioni[+r.value].prezzo), 1); risposte++; } else manca = true;
         } else if (q.tipo === "multipla") {
           form.querySelectorAll('input[name="r[' + i + '][]"]:checked').forEach(function (c) { if (q.opzioni[+c.value]) piu(prezzo(q.opzioni[+c.value].prezzo), 1); });
         } else if (q.tipo === "numero") {
           var n = form.querySelector('input[name="r[' + i + ']"]'), x = n ? parseFloat(String(n.value).replace(",", ".")) : NaN;
-          if (isFinite(x) && n.checkValidity()) piu(prezzo(q.prezzo), x); else manca = true;
+          if (isFinite(x) && n.checkValidity()) { piu(prezzo(q.prezzo), x); risposte++; } else manca = true;
         } else {
           var s = form.querySelector('input[name="r[' + i + ']"]:checked');
-          if (s) { if (s.value === "si") piu(prezzo(q.prezzo), 1); } else manca = true;
+          if (s) { risposte++; if (s.value === "si") piu(prezzo(q.prezzo), 1); } else manca = true;
         }
       });
       var a = Math.max(0, arrotonda(min * fmin, 2)), c = Math.max(0, arrotonda(max * fmax, 2));
-      if (out) out.textContent = (manca ? "almeno " : "") + intervallo(Math.min(a, c), Math.max(a, c), d.valuta);
+      if (out) out.textContent = !risposte ? "rispondi alle domande" : (manca ? "almeno " : "") + intervallo(Math.min(a, c), Math.max(a, c), d.valuta);
     }
     form.addEventListener("input", calcola);
     form.addEventListener("change", calcola);
     calcola();
-    if (form.classList.contains("wv-a-passi")) passi(form, { avantiDaSolo: true });
+    if (form.classList.contains("wv-a-passi")) passi(form);
   });
 
   // ---------------------------------------------------------------- prezzi mensili e annuali
@@ -333,7 +328,7 @@
     var d = json(box, "data-wv-trova"), form = box.querySelector("form");
     if (!d || !form) return;
     var ris = box.querySelectorAll(".wv-risultato");
-    var guida = passi(form, { avantiDaSolo: true });
+    var guida = passi(form);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (form.hasAttribute("data-wv-anteprima")) return;

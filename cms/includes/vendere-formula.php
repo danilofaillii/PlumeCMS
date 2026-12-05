@@ -16,7 +16,7 @@
  *   primario := numero | nome | nome '(' espr ( (',' | ';') espr )* ')' | '(' espr ')'
  * Numeri con il punto per i decimali (1.5). Nomi: i campi del calcolatore (minuscole, cifre, trattino basso).
  * Funzioni: se(condizione; sì; no), min, max, arrotonda(x; decimali), arrotonda_su, arrotonda_giu, abs, radice.
- * Limiti: formula fino a 1000 caratteri, 300 pezzi, 30 livelli di parentesi, numeri fino a 1e15, esponente fino a 100.
+ * Limiti: formula fino a 1000 caratteri, 300 pezzi, 30 livelli di parentesi, numeri fino a 1e15, esponente fino a 1000 (le rate di un mutuo di trenta anni: -360).
  * Ogni errore (divisione per zero, risultato infinito, nome sconosciuto) dà null: il widget mostra il trattino.
  */
 
@@ -165,7 +165,7 @@ function vv_f_val(array $a, array $val): float {
                 case '*': $r = $x * $y; break;
                 case '/': if ($y == 0) throw new RuntimeException('div0'); $r = $x / $y; break;
                 case '^':
-                    if (abs($y) > 100) throw new RuntimeException('esponente');
+                    if (abs($y) > 1000) throw new RuntimeException('esponente');
                     if ($x < 0 && floor($y) != $y) throw new RuntimeException('radice di un negativo');
                     if ($x == 0 && $y < 0) throw new RuntimeException('div0');
                     $r = $x ** $y; break;
