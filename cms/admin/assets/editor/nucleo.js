@@ -2,7 +2,7 @@
  * plumeCMS 3.0.0 (gruppo nucleo): le parti del pannello dell'editor che valgono per tutti gli elementi.
  *   - "Inserisci dato del sito": accanto ai campi di testo, ai testi lunghi, ai link e al testo ricco un pulsante che apre l'elenco
  *     dei dati del sito (telefono, email, orari di oggi...) e mette nel campo il segnaposto {{dato:...}}; sul sito diventa il valore.
- *   - "Scrivi con l'AI" (se acceso in Impostazioni > Scrivi con l'AI): testo nuovo o riscrittura della parte scelta.
+ *   - "Scrivi con l'AI" (se acceso in Editor > Scrivi con l'AI): testo nuovo o riscrittura della parte scelta.
  *   - Nella scheda Avanzate di una sezione: Salva come sezione globale / Stacca, e la prova A/B (crea la variante B).
  * Lavora con window.edNucleoApi, che editor.js espone. Senza i dati del nucleo (D.nucleo) non fa niente.
  */
@@ -205,7 +205,7 @@
   function provaAb(el, cont) {
     if (!N.ab) return;
     var imp = el.impostazioni || {};
-    if (imp.wn_ab_di) { riquadro(cont, 'Prova A/B', 'Questa è la <strong>variante B</strong>: metà dei visitatori vede lei, l\'altra metà la variante A. Cambiala come vuoi; i risultati sono in Statistiche > Prove A/B.'); return; }
+    if (imp.wn_ab_di) { riquadro(cont, 'Prova A/B', 'Questa è la <strong>variante B</strong>: metà dei visitatori vede lei, l\'altra metà la variante A. Cambiala come vuoi; i risultati sono in Editor > Prove A/B.'); return; }
     if (imp.wn_ab_prova) {
       var r = riquadro(cont, 'Prova A/B', 'Questa è la <strong>variante A</strong> di una prova. La B è la sezione subito sotto nella tela.');
       var vedi = mk('a', 'ed-b', 'Vedi i risultati'); vedi.href = 'nucleo-ab.php?prova=' + encodeURIComponent(imp.wn_ab_prova); vedi.target = '_blank'; vedi.rel = 'noopener';

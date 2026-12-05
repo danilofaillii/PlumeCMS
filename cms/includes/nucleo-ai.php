@@ -62,7 +62,7 @@ function nucleo_ai_pronta(): bool {
 /** Può usarla chi è entrato come amministratore o redattore. */
 function nucleo_ai_puo(): bool {
     if (!function_exists('current_user')) return false;
-    return in_array((string)(current_user()['role'] ?? ''), ['admin', 'redattore'], true);
+    return in_array((string)(current_user()['role'] ?? ''), ['admin', 'editor'], true);
 }
 
 /** Conta una richiesta di questo utente in quest'ora: false se ha superato il limite. */
