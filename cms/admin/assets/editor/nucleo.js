@@ -28,7 +28,9 @@
     var m = mk('div', 'wn-dati-menu'); m.setAttribute('role', 'menu'); m._torna = pulsante;
     m.appendChild(mk('p', 'wn-dati-testa', 'Inserisci un dato del sito: sul sito esce il valore, e si aggiorna da solo quando lo cambi.'));
     var conScheda = !!(A.D.nucleo.scheda);
-    (N.dati || []).forEach(function (g) {
+    // In un disegno della scheda i campi della voce vengono per primi.
+    var gruppi = (N.dati || []).slice(); if (conScheda) gruppi.sort(function (a, b) { return (b.scheda ? 1 : 0) - (a.scheda ? 1 : 0); });
+    gruppi.forEach(function (g) {
       if (g.scheda && !conScheda) return;
       m.appendChild(mk('div', 'wn-dati-gruppo', testo(g.gruppo)));
       g.voci.forEach(function (v) {

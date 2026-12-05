@@ -130,6 +130,8 @@ function nucleo_dati_vuoto(string $fonte, string $chiave): string {
     $nomi = $fonte === 'campo' ? nucleo_dati_campi() : nucleo_dati_voci();
     $k = preg_replace('/^(sede\.[a-z0-9-]+|prodotto\.\d+)\./', '', $chiave);
     $n = $nomi[$k] ?? ($k === 'nome' ? 'nome' : $chiave);
+    // Nel disegno di una scheda il campo si riempie con la voce dell'elenco: nella tela dice che cosa ci andrà.
+    if ($fonte === 'campo') return '(qui: ' . mb_strtolower($n) . ')';
     return '(' . mb_strtolower($n) . ' non impostato)';
 }
 

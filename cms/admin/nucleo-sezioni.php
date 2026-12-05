@@ -65,6 +65,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .wn-dove li{margin:.1rem 0}
 .wn-azioni{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .wn-azioni form{display:inline}
+.wn-input{padding:.5rem .75rem;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:.9rem;min-height:2.3rem;max-width:100%}
 </style>
 
 <nav class="wn-schede" aria-label="Sezioni e schede">
@@ -85,7 +86,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <form method="post" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
     <?= csrf_field() ?><input type="hidden" name="azione" value="crea"><input type="hidden" name="tipo" value="<?= $tipo ?>">
     <label for="wn-nome-nuovo" class="sr-solo">Nome</label>
-    <input type="text" id="wn-nome-nuovo" name="nome" maxlength="150" placeholder="<?= $tipo === 'globale' ? 'Nome della sezione' : 'Nome del disegno' ?>" style="min-width:200px">
+    <input type="text" id="wn-nome-nuovo" name="nome" class="wn-input" maxlength="150" placeholder="<?= $tipo === 'globale' ? 'Nome della sezione' : 'Nome del disegno' ?>" style="min-width:200px">
     <button type="submit" class="btn btn-primary">+ <?= $tipo === 'globale' ? 'Nuova sezione globale' : 'Nuovo disegno' ?></button>
   </form>
 </div>
@@ -106,7 +107,7 @@ require_once __DIR__ . '/includes/admin-header.php';
         <td data-etichetta="Azioni"><div class="wn-azioni">
           <a class="btn btn-primary btn-sm" href="editor.php?tipo=modelli&amp;id=<?= (int)$m['id'] ?>">Modifica</a>
           <form method="post"><?= csrf_field() ?><input type="hidden" name="tipo" value="<?= $tipo ?>"><input type="hidden" name="azione" value="rinomina"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
-            <label class="sr-solo" for="wn-n<?= (int)$m['id'] ?>">Nuovo nome</label><input id="wn-n<?= (int)$m['id'] ?>" type="text" name="nome" value="<?= h($m['nome']) ?>" maxlength="150" style="width:11rem"> <button type="submit" class="btn btn-secondary btn-sm">Rinomina</button></form>
+            <label class="sr-solo" for="wn-n<?= (int)$m['id'] ?>">Nuovo nome</label><input id="wn-n<?= (int)$m['id'] ?>" type="text" name="nome" class="wn-input" value="<?= h($m['nome']) ?>" maxlength="150" style="width:11rem"> <button type="submit" class="btn btn-secondary btn-sm">Rinomina</button></form>
           <?php if ($tipo === 'globale' && $u): ?>
           <form method="post" data-conferma="Ogni pagina che la usa riceve una copia sua della sezione: da adesso cambiarla qui non cambia più quelle pagine. Continuo?"><?= csrf_field() ?><input type="hidden" name="tipo" value="globale"><input type="hidden" name="azione" value="stacca"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>"><button type="submit" class="btn btn-secondary btn-sm">Stacca da tutte le pagine</button></form>
           <?php endif; ?>

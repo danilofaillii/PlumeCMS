@@ -7,8 +7,10 @@
   'use strict';
   var st = document.createElement('style');
   st.textContent = '.wn-segnato{position:relative;outline:2px dashed rgba(124,58,237,.55);outline-offset:-2px}' +
-    '.wn-segno{position:absolute;z-index:30;top:-11px;left:6px;max-width:calc(100% - 8px);background:#5b21b6;color:#fff;font:600 12px/1.35 system-ui,sans-serif;' +
-    'padding:3px 8px;border-radius:4px;pointer-events:none;white-space:normal;text-align:left;letter-spacing:0;text-transform:none}';
+    '.wn-segno{position:absolute;z-index:30;top:-11px;right:6px;max-width:calc(100% - 140px);background:#5b21b6;color:#fff;font:600 12px/1.35 system-ui,sans-serif;' +
+    'padding:3px 8px;border-radius:4px;pointer-events:none;white-space:normal;text-align:left;letter-spacing:0;text-transform:none}' +
+    /* a destra, lontano dalla barra del widget; nelle sezioni in basso a sinistra, lontano dalle due barre della sezione */
+    '[data-ed-tipo=sezione]>.wn-segno{top:auto;bottom:6px;right:auto;left:6px;max-width:calc(100% - 12px)}';
   document.head.appendChild(st);
   function segna(radice) {
     (radice || document).querySelectorAll('[data-wn-segno]').forEach(function (el) {
