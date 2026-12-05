@@ -104,7 +104,8 @@
       c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocca(c); } });
     });
     if (aiuto) aiuto.setAttribute('aria-live', 'polite');
-    dal.addEventListener('change', segna); al.addEventListener('change', segna);
+    var scritte = function () { segna(); if (aiuto && dal.value && al.value) aiuto.textContent = 'Date scelte: controllale qui sotto e completa il modulo.'; };
+    dal.addEventListener('change', scritte); al.addEventListener('change', scritte);
   }
 
   function avvia(root) {

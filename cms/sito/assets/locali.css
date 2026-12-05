@@ -215,7 +215,7 @@ body:has(.ew-fisso-destra) .wl-wa-destra,body:has(.ew-fisso-sinistra) .wl-wa-sin
 .wl-sala-quando .btn{min-height:52px}
 .wl-sala-pianta{border:0;margin:0;padding:0;min-width:0}
 .wl-sala-pianta legend{font:700 16px/1.3 var(--f-titolo);margin-bottom:8px;padding:0;color:var(--testo)}
-.wl-sala-griglia{display:grid;grid-template-columns:repeat(var(--col),minmax(0,1fr));grid-template-rows:repeat(var(--righe),minmax(28px,1fr));aspect-ratio:var(--col)/var(--righe);gap:0;padding:6px;border-radius:var(--r,18px);border:1px solid var(--bordo);background:var(--wl-pav,var(--vetro))}
+.wl-sala-griglia{display:grid;grid-template-columns:repeat(var(--col),minmax(0,1fr));grid-template-rows:repeat(var(--righe),minmax(28px,1fr));aspect-ratio:var(--col)/var(--righe);max-width:min(100%,calc(var(--col) * 64px));margin-inline:auto;gap:0;padding:6px;border-radius:var(--r,18px);border:1px solid var(--bordo);background:var(--wl-pav,var(--vetro))}
 .wl-tavolo{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:4px;border-radius:12px;border:2px solid var(--bordo);background:var(--bg-2,var(--bg));color:var(--testo);text-align:center;line-height:1.1;min-height:40px}
 .wl-tavolo-tondo{border-radius:50%}
 .wl-tavolo input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}

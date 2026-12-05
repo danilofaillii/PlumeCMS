@@ -19,26 +19,33 @@ const cli = (...a) => { const o = execFileSync('php', [path.join(__dirname, 'loc
 const giorno = n => { const d = new Date(); d.setDate(d.getDate() + n); const z = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 const mese = n => giorno(n).slice(0, 7);
 const SCHERMATE = process.env.SCHERMATE || '';
-// Una schermata del manuale: l'elemento con un po' di margine intorno (o la finestra intera).
+// Una schermata del manuale: l'elemento intero (testata del sito ferma in cima, per non coprirlo) o la finestra.
 async function foto(p, nome, sel) {
   if (!SCHERMATE) return;
   require('fs').mkdirSync(SCHERMATE, { recursive: true });
   const file = path.join(SCHERMATE, '300-locali-' + nome + '.jpg');
   await p.waitForTimeout(400);
   if (!sel) return p.screenshot({ path: file, type: 'jpeg', quality: 55 });
-  const el = p.locator(sel).first();
-  await el.scrollIntoViewIfNeeded().catch(() => {});
-  const b = await el.boundingBox(); const vp = p.viewportSize();
-  if (!b) return p.screenshot({ path: file, type: 'jpeg', quality: 55 });
-  const x = Math.max(0, b.x - 24), y = Math.max(0, b.y - 24);
-  return p.screenshot({ path: file, type: 'jpeg', quality: 55, clip: { x, y, width: Math.min(vp.width - x, b.width + 48), height: Math.min(vp.height - y, b.height + 48) } });
+  await p.evaluate(() => [...document.querySelectorAll('body *')].filter(h => { const c = getComputedStyle(h); return (c.position === 'fixed' || c.position === 'sticky') && h.getBoundingClientRect().top < 10 && h.getBoundingClientRect().height < 200; }).forEach(h => { h.dataset.posPrima = h.style.position; h.style.position = 'static'; }));
+  await p.locator(sel).first().screenshot({ path: file, type: 'jpeg', quality: 55 }).catch(e => console.log('--  schermata ' + nome + ': ' + e.message.slice(0, 80)));
+  await p.evaluate(() => document.querySelectorAll('[data-pos-prima]').forEach(h => { h.style.position = h.dataset.posPrima; delete h.dataset.posPrima; }));
+}
+// Come C.pagina, in italiano (date dei campi e numeri come li vede chi usa il sito).
+const pnConferme = require('./conferme-pannello');
+async function pagina(br, err) {
+  const ctx = await br.newContext({ viewport: { width: 1280, height: 900 }, locale: 'it-IT', timezoneId: 'Europe/Rome' });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => err.push(e.message.slice(0, 200)));
+  p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_ABORTED|status of 4(0[34]|10|22)/.test(m.text() + (m.location().url || ''))) err.push(m.text().slice(0, 200)); });
+  pnConferme.on(p, d => d.accept());
+  return p;
 }
 
 (async () => {
   const br = await chromium.launch();
   const err = [];
-  const a = await C.pagina(br, err);
-  const v = await C.pagina(br, err);
+  const a = await pagina(br, err);
+  const v = await pagina(br, err);
   const vai = (p, u) => p.goto(u.startsWith('http') ? u : B + u, { waitUntil: 'networkidle' });
   const wid = async (p, sel) => ((await p.locator(sel).first().getAttribute('id')) || '').replace(/^wl-/, '');
   const invia = async (p, f) => { await C.captcha(f, p); await Promise.all([p.waitForNavigation(), f.locator('button[type=submit]').click()]); };
@@ -261,7 +268,7 @@ async function foto(p, nome, sel) {
   const tavolo = (f, n) => f.locator('.wl-tavolo').filter({ has: f.page().locator('.wl-tavolo-n', { hasText: new RegExp('^' + n + '$') }) }).first();
   const scegli = async (p) => { await vai(p, ps.percorso); await p.fill('.wl-sala [name=sala_data]', giorno(2)); await p.selectOption('.wl-sala [name=sala_fascia]', 'Cena'); await Promise.all([p.waitForNavigation(), p.click('.wl-sala-quando button')]); };
   await scegli(v);
-  const vecchia = await C.pagina(br, err); await scegli(vecchia);
+  const vecchia = await pagina(br, err); await scegli(vecchia);
   ok('I5 giorno e turno scelti: quattro tavoli liberi da scegliere', /4 liberi/.test(await v.locator('.wl-sala legend').innerText()) && await v.locator('.wl-sala input[name=tavolo]:enabled').count() === 4);
   const fs = v.locator('form.wl-sala-modulo');
   await foto(v, 'piantina', '.wl-sala');
@@ -402,7 +409,7 @@ async function foto(p, nome, sel) {
 
   // ---------------- N. Redattore fuori dal pannello Locali
   cli('utente', 'redl300', 'editor', 'Redattore-Prova-2026!');
-  const r = await C.pagina(br, err);
+  const r = await pagina(br, err);
   await C.entra(r, B, 'redl300', 'Redattore-Prova-2026!');
   for (const s of ['', '?scheda=disponibilita', '?scheda=piantine', '?scheda=attesa', '?scheda=cap']) {
     const risp = await r.goto(B + '/admin/locali.php' + s, { waitUntil: 'networkidle' });
