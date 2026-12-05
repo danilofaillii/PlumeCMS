@@ -494,6 +494,11 @@ function editor_disegna_elemento_widget(array $w, array &$css, bool $anteprima):
     // livello; gli altri prendono il livello automatico sul documento finito (includes/accessibile-html.php).
     if (!$anteprima && is_string($interno) && stripos($interno, '<h') !== false) {
         $livScelto = $w['impostazioni']['livello'] ?? null;
+        // Un livello salvato uguale al tag di partenza di prima (l'H2 del Titolo nei kit e nelle pagine fatte fino alla 3.0.0)
+        // vale come Automatico: prima della 3.1.0 non c'era modo di distinguerlo da una scelta.
+        if (is_string($livScelto)) foreach (editor_definizioni()[$w['tipo']]['controlli'] ?? [] as $ctl) {
+            if (($ctl['nome'] ?? '') === 'livello' && isset($ctl['auto_tag']) && $ctl['auto_tag'] === $livScelto) { $livScelto = 'auto'; break; }
+        }
         if (in_array($w['tipo'], ['testo', 'html'], true) || (is_string($livScelto) && $livScelto !== '' && $livScelto !== 'auto')) {
             if (!function_exists('accessibile_titoli_fissi') && is_file(__DIR__ . '/accessibile-html.php')) require_once __DIR__ . '/accessibile-html.php';
             if (function_exists('accessibile_titoli_fissi')) $interno = accessibile_titoli_fissi($interno);
