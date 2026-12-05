@@ -116,7 +116,7 @@ function vel_css_unisci(string $html): string {
         foreach ($file as $fl) {
             // gli <style> in coda alla fila (dopo l'ultimo foglio) restano dove sono
             while ($fl && end($fl)['t'] === 'style') array_pop($fl);
-            $imp = substr(sha1(implode("\n", array_column($fl, 'k')) . "\nv1"), 0, 24);
+            $imp = substr(sha1(implode("\n", array_column($fl, 'k')) . "\nv2"), 0, 24);
             $nomeFile = $dir . '/' . $imp . '.css';
             if (!is_file($nomeFile)) {
                 $parti = [];
@@ -124,7 +124,9 @@ function vel_css_unisci(string $html): string {
                     if ($x['t'] === 'style') { $parti[] = $x['css']; continue; }
                     $c = vel_css_leggi($x['file'], $x['href']);
                     if ($c === null) continue 2; // questa fila resta com'era
-                    $parti[] = $x['media'] === 'screen' ? "@media screen{\n$c\n}" : $c;
+                    // il nome del foglio in un commento: si vede da dove viene ogni parte (e le prove lo cercano)
+                    $nomeF = str_replace('*/', '', (string)preg_replace('~[?#].*$~', '', html_entity_decode($x['href'], ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                    $parti[] = '/* ' . $nomeF . " */\n" . ($x['media'] === 'screen' ? "@media screen{\n$c\n}" : $c);
                 }
                 $tmp = $nomeFile . '.' . bin2hex(random_bytes(4)) . '.tmp';
                 if (@file_put_contents($tmp, implode("\n", $parti), LOCK_EX) === false || !@rename($tmp, $nomeFile)) { @unlink($tmp); continue; }

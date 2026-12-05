@@ -53,7 +53,8 @@ const pagina = async u => (await fetch(B + u, { headers: BROWSER })).text();
   const stiliAcceso = await stili();
   await vai('/admin/velocita.php'); await p.uncheck('#fogli-acceso'); await Promise.all([p.waitForNavigation(), p.click('#fogli-leggeri button[type=submit]')]);
   const casaSpento = await pagina('/');
-  ok('A5 spenti: sito.css torna un link e niente dentro la pagina', /<link[^>]+\/sito\/assets\/sito\.css/.test(casaSpento) && !/data-pl-foglio/.test(casaSpento));
+  // 3.1.0 (velocità): il link di sito.css può stare dentro il foglio unito (data-pl-uniti, includes/velocita-css.php)
+  ok('A5 spenti: sito.css torna un link (anche dentro il foglio unito) e niente dentro la pagina', (/<link[^>]+\/sito\/assets\/sito\.css/.test(casaSpento) || /<link[^>]+fogli-uniti\/[0-9a-f]+\.css" data-pl-uniti=/.test(casaSpento)) && !/data-pl-foglio/.test(casaSpento));
   const stiliSpento = await stili();
   ok('A6 stessi stili calcolati con i fogli leggeri accesi e spenti', JSON.stringify(stiliAcceso) === JSON.stringify(stiliSpento), stiliAcceso.filter((x, i) => x !== stiliSpento[i]));
   await vai('/admin/velocita.php'); await p.check('#fogli-acceso'); await Promise.all([p.waitForNavigation(), p.click('#fogli-leggeri button[type=submit]')]);

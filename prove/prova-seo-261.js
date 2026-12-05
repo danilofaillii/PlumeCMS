@@ -135,7 +135,7 @@ const configCon = righe => { const t = configBase.replace(/\s*$/, '\n') + '// pr
     cli('pagina', sl, car, URLN, piccola.url);
     const t = (await html(c, '/' + sl + '/')).testo; const im = tagImg(t, nomeN);
     if (attesa === 'lazy') ok('Caricamento "Quando serve": lazy, senza fetchpriority né preload', /loading="lazy"/.test(im) && !/fetchpriority/.test(im) && !/<link rel="preload" as="image"/.test(t), im);
-    else ok('Caricamento "Subito": fetchpriority alta, niente lazy, preload', /fetchpriority="high"/.test(im) && !/loading=/.test(im) && /<link rel="preload" as="image"/.test(t), im);
+    else ok('Caricamento "Subito": fetchpriority alta, niente lazy, preload', /fetchpriority="high"/.test(im) && !/loading="lazy"/.test(im) && (!/loading=/.test(im) || /loading="eager"/.test(im)) && /<link rel="preload" as="image"/.test(t), im);
   }
   const hero = cli('pagina-hero', 's261-hero', URLN);
   let t = (await html(c, hero.percorso)).testo;

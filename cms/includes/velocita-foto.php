@@ -195,7 +195,8 @@ function vel_prima_eager(string $html): string {
     if ($pos === false || !preg_match('~<img\b[^>]*>~i', $html, $m, PREG_OFFSET_CAPTURE, $pos)) return $html;
     [$tag, $off] = $m[0];
     if (!preg_match('~\sfetchpriority\s*=\s*["\']?high~i', $tag) || preg_match('~\sloading\s*=~i', $tag)) return $html;
-    $nuovo = (string)preg_replace('~^<img\b~i', '<img loading="eager"', $tag, 1);
+    // accanto a fetchpriority, così l'ordine degli altri attributi resta quello di prima
+    $nuovo = (string)preg_replace('~(\sfetchpriority\s*=\s*(["\']?)high\2)~i', '$1 loading="eager"', $tag, 1);
     return substr_replace($html, $nuovo, $off, strlen($tag));
 }
 

@@ -35,6 +35,16 @@ const visita = (p, { metodo = 'GET', h = {}, corpo = null } = {}) => new Promise
   });
   r.on('error', rif); if (corpo) r.write(corpo); r.end();
 });
+// 3.1.0 (velocità): i fogli che bloccano escono uniti in uploads/fogli-uniti/ (includes/velocita-css.php), con il nome di ogni
+// foglio in un commento. Qui il testo della pagina più i commenti dei fogli uniti, per cercare i fogli per nome come prima.
+const conUniti = async r => {
+  let t = r.testo;
+  for (const m of t.matchAll(/<link rel="stylesheet" href="([^"]+fogli-uniti\/[0-9a-f]+\.css)" data-pl-uniti=/g)) {
+    const u = m[1].replace(/^https?:\/\/[^/]+/, '').replace(new RegExp('^' + CART), '');
+    const f = await visita(u); t += '\n' + [...f.testo.matchAll(/\/\* ([^*]+) \*\//g)].map(x => '<link rel="stylesheet" href="' + x[1] + '">').join('\n');
+  }
+  return Object.assign({}, r, { testo: t });
+};
 const pp = r => r.h['x-pagine-pronte'] || '';
 const nonceCsp = r => ((r.h['content-security-policy'] || '').match(/'nonce-([A-Za-z0-9_-]+)'/) || [])[1] || '';
 const nonceCorpo = t => [...new Set([...t.matchAll(/nonce="([^"]+)"/g)].map(m => m[1]))];
@@ -185,9 +195,9 @@ let fontiPrima;
   ok('la mappa delle aperture copre ogni disposizione col suo foglio', mappa.mancano.length === 0 && mappa.fuori.length === 0 && JSON.stringify(mappa.file.sort()) === JSON.stringify(mappa.mappa.slice().sort()), mappa);
   const ap = cli('apertura', 's263-copertina', 'copertina');
   const apB = cli('apertura', 's263-mosaico', 'mosaico');
-  const f1 = await visita(ap.percorso);
+  const f1 = await conUniti(await visita(ap.percorso));
   ok('fogli leggeri: solo hero-a.css (la Copertina), non gli altri tre', /hero-a\.css/.test(f1.testo) && !/hero-[bcd]\.css/.test(f1.testo), (f1.testo.match(/hero-[a-d]\.css/g) || []));
-  const f2 = await visita(apB.percorso);
+  const f2 = await conUniti(await visita(apB.percorso));
   ok('fogli leggeri: Mosaico carica solo hero-b.css', /hero-b\.css/.test(f2.testo) && !/hero-[acd]\.css/.test(f2.testo), (f2.testo.match(/hero-[a-d]\.css/g) || []));
   const st = (f1.testo.match(/<style data-pl-foglio="widget">([\s\S]*?)<\/style>/) || [])[1] || '';
   ok('fogli leggeri: le regole dei widget dentro la pagina, niente widget.css', st.length > 500 && !/sito\/assets\/widget\.css/.test(f1.testo), st.length);
@@ -197,7 +207,7 @@ let fontiPrima;
   const scatto = async u => { await pg.goto(B + u, { waitUntil: 'networkidle' }); await pg.evaluate(() => document.fonts.ready); await dorme(300); return pg.screenshot({ fullPage: true, animations: 'disabled' }); };
   const conF = await scatto(ap.percorso);
   cli('fogli', 0);
-  const f0 = await visita(ap.percorso);
+  const f0 = await conUniti(await visita(ap.percorso));
   ok('spenti: tornano i quattro fogli delle aperture e widget.css', ['a', 'b', 'c', 'd'].every(x => f0.testo.includes('hero-' + x + '.css')) && /sito\/assets\/widget\.css/.test(f0.testo) && !/data-pl-foglio/.test(f0.testo));
   const senzaF = await scatto(ap.percorso);
   ok('la Copertina si vede uguale con i fogli leggeri e senza (al pixel)', Buffer.compare(conF, senzaF) === 0, [conF.length, senzaF.length]);
