@@ -88,9 +88,10 @@ $menu = [
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)
     ]))],
     // Il gruppo Impostazioni è dell'amministratore: per il redattore il filtro dei ruoli qui sotto lo toglie tutto (anche Log cron, cron-log.php è solo admin).
-    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php'], true), array_values(array_filter([
+    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'attivita.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php'], true), array_values(array_filter([
         $sonoAdminMenu ? ['Configurazione email', 'impostazioni.php', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') !== 'sito'] : null,
         $sonoAdminMenu ? ['Sito', 'impostazioni.php?scheda=sito', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') === 'sito'] : null, // UX 2026-11: indirizzo e frase in fondo al sito
+        $sonoAdminMenu ? ['Dati dell\'attività', 'attivita.php', $qui === 'attivita.php'] : null, // 3.1.0 (pacchetto B): dati legali e riga in fondo al sito (includes/attivita-dati.php)
         $sonoAdminMenu ? ['Il tuo marchio', 'marchio.php', $qui === 'marchio.php'] : null, // 2.70.0: il white label (includes/marchio.php)
         $sonoAdminMenu ? ['Consegna delle email', 'consegna.php', $qui === 'consegna.php'] : null, // 2.1.0: dominio, servizi, mittenti, rimbalzi, riscaldamento
         $sonoAdminMenu ? ['Velocità', 'velocita.php', $qui === 'velocita.php'] : null, // 2.63.0: pagine pronte, fogli leggeri, caratteri dal sito

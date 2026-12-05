@@ -1157,6 +1157,9 @@ function seo_jsonld_fissi(): array {
         // 2.27.0: le sedi come location (LocalBusiness o sottotipo, una per sede). Senza sedi il nodo resta quello di prima.
         $sedi = sedi_jsonld_elenco();
         if ($sedi) $org['location'] = $sedi;
+        // 3.1.0 (pacchetto B): i dati dell'attività (includes/attivita-dati.php). Senza sede, dati in più e social nel footer il nodo resta com'era.
+        if (!function_exists('attivita_jsonld_org') && is_file(__DIR__ . '/attivita-dati.php')) require_once __DIR__ . '/attivita-dati.php';
+        if (function_exists('attivita_jsonld_org')) $org = attivita_jsonld_org($org);
         $nodi[] = $org;
     }
     if (!empty($s['person'])) {

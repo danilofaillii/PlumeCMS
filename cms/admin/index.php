@@ -87,6 +87,11 @@ if ($dbAdmin && function_exists('nl_passi_senza_modello')) {
     unset($_x);
 }
 
+// 3.1.0 (pacchetto B): i dati che la legge chiede in ogni pagina (Partita IVA, ragione sociale, indirizzo, informativa cookie).
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/attivita-dati.php')) {
+    try { require_once dirname(__DIR__) . '/includes/attivita-dati.php'; if (function_exists('attivita_avviso_dashboard') && ($_atv = attivita_avviso_dashboard())) $avvisi[] = $_atv; } catch (Throwable $e) { error_log('dashboard, dati dell\'attività: ' . $e->getMessage()); }
+    unset($_atv);
+}
 // 2.41.0: gli avvisi degli addon (fino alla 2.48.0 CRM Ads Evolution; dalla 2.49.0 nessuno del prodotto), solo per l'amministratore.
 if ($dbAdmin) { try { $avvisi = (array)cms_filtro('dashboard_avvisi', $avvisi); } catch (Throwable $e) { error_log('dashboard, avvisi degli addon: ' . $e->getMessage()); } }
 // 2.42.0: il controllo dei file del CMS (includes/impronte.php) ha trovato differenze; e il giro quotidiano a fine pagina
