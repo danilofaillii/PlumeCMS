@@ -212,7 +212,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     for (const slug of ['ca-link2', 'ca-barra', 'ca-storie', 'ca-pannello', 'ca-obiettivo']) {
       const x = await html(slug);
       const corpo = x.slice(x.indexOf('<main'), x.lastIndexOf('</main>'));
-      if (/href="\s*(java|data:|vbscript)/i.test(corpo) || /src="javascript/i.test(corpo) || /<script>alert\(|onerror=alert|<b>Messaggio/.test(corpo)) male.push(['link o codice', slug]);
+      if (/href="\s*(java|data:|vbscript)/i.test(corpo) || /src="javascript/i.test(corpo) || /<script>alert\(|<img[^>]+onerror|<b>Messaggio/.test(corpo)) male.push(['link o codice', slug]);
     }
     ok('3.0.0 coinvolgere: sottotitoli e video finti, YouTube finto, link javascript:/data:/vbscript: in Video, Raccolta, Barra, Storie, nomi con codice: niente esce', male.length === 0, male);
   }

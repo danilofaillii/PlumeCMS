@@ -180,7 +180,11 @@ switch ($cmd) {
         echo json_encode(wc_idee_tutte(), JSON_UNESCAPED_UNICODE), "\n";
         break;
     case 'approva':
-        echo wc_idea_stato((int)$argv[3], (string)($argv[4] ?? 'valutazione')) ? "ok\n" : "no\n";
+        $fatto = wc_idea_stato((int)$argv[3], (string)($argv[4] ?? 'valutazione'));
+        // Dal pannello le pagine pronte si svuotano da sole (richiesta con CSRF); da qui no.
+        if (!function_exists('pp_svuota') && is_file(cms_radice() . '/includes/pagine-pronte.php')) require_once cms_radice() . '/includes/pagine-pronte.php';
+        if (function_exists('pp_svuota')) pp_svuota('prove dei widget per coinvolgere');
+        echo $fatto ? "ok\n" : "no\n";
         break;
     case 'sondaggi':
         echo json_encode(wc_sondaggi(), JSON_UNESCAPED_UNICODE), "\n";
