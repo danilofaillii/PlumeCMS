@@ -195,7 +195,7 @@ wc_registra('barra_alto', 'Barra in alto', 'megafono', [
     $html = '<div class="wc-barra wc-al-' . $al . (!empty($v['fissa']) && !$ant ? ' wc-barra-fissa' : '') . '" id="wc-' . $id . '" role="region" aria-label="' . h(trim((string)$v['etichetta']) ?: 'Avviso') . '"'
         . ' data-wc-barra="' . $chiave . '" data-giorni="' . $giorni . '" data-secondi="' . ($giro ? max(2, (int)$v['secondi']) : 0) . '">'
         . '<div class="wc-barra-dentro"><div class="wc-bm-elenco">' . $righe . '</div>'
-        . ($giro ? '<button type="button" class="wc-barra-ctl" data-wc-pausa aria-pressed="false" hidden><span class="wc-sr">Ferma i messaggi</span>' . icona_svg('chevron-destra') . '</button>' : '')
+        . ($giro ? '<button type="button" class="wc-barra-ctl" data-wc-pausa aria-pressed="false" hidden><span class="wc-sr">Ferma i messaggi</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>' : '')
         . $btn
         . (!empty($v['chiudibile']) ? '<button type="button" class="wc-barra-chiudi" data-wc-chiudi aria-label="Chiudi l\'avviso">' . icona_svg('croce') . '</button>' : '')
         . '</div></div>';

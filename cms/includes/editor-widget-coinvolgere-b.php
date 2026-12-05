@@ -57,7 +57,7 @@ wc_registra('idee_votate', 'Idee votate', 'lampadina', [
         $cons = $cons !== '' ? h($cons) : 'Ho letto l&#039;<a href="/privacy-policy/" target="_blank">informativa privacy</a> e accetto che usiate la mia email per rispondermi su questa idea.';
         $ok = $esito === 'ok';
         $form = '<details class="wc-idea-nuova"' . ($esito !== '' && !$ok ? ' open' : '') . '><summary class="wc-btn">' . icona_svg('piu') . '<span>' . h(trim((string)$v['pulsante']) ?: 'Proponi un\'idea') . '</span></summary>'
-            . wc_form_apri('idea', $ctx, $f, 'wc-idea-form', ' data-wc-idea' . ($ant ? ' data-wc-anteprima' : ''))
+            . wc_form_apri('idea', $ctx, $f, 'wc-idea-form', ' data-wc-idea data-grazie="' . h(trim((string)$v['grazie']) ?: 'Grazie!') . '"' . ($ant ? ' data-wc-anteprima' : ''))
             . '<label class="wc-campo"><span class="wc-etichetta">Titolo dell\'idea</span><input type="text" name="titolo" maxlength="120" minlength="3" required></label>'
             . '<label class="wc-campo"><span class="wc-etichetta">In due righe <small>(facoltativo)</small></span><textarea name="testo" rows="3" maxlength="400"></textarea></label>'
             . '<label class="wc-campo"><span class="wc-etichetta">La tua email <small>(facoltativa: per risponderti)</small></span><input type="email" name="email" maxlength="190" autocomplete="email" data-wc-email></label>'
@@ -233,7 +233,7 @@ wc_registra('video_capitoli', 'Video con capitoli', 'video', [
         $assoluto = fn(string $u) => str_starts_with($u, '/') ? rtrim(cms_url_sito(), '/') . (str_starts_with($u, cms_sito_base() . '/') ? substr($u, strlen(cms_sito_base())) : $u) : $u;
         $pag = rtrim(cms_url_sito(), '/') . wc_percorso($ctx);
         $nodo = ['@type' => 'VideoObject', 'name' => $titolo, 'description' => trim((string)$v['descrizione']), 'thumbnailUrl' => $assoluto($cop), 'uploadDate' => $data];
-        if ($locale !== '') $nodo['contentUrl'] = $assoluto($locale); else $nodo['embedUrl'] = (string)preg_replace('/[?&]autoplay=1/', '', (string)$emb);
+        if ($locale !== '') $nodo['contentUrl'] = $assoluto($locale); else $nodo['embedUrl'] = str_replace(['autoplay=1&', '?autoplay=1', '&autoplay=1'], '', (string)$emb);
         if ($cap) $nodo['hasPart'] = array_map(fn($c, $i) => ['@type' => 'Clip', 'name' => $c[1], 'startOffset' => $c[0]] + (isset($cap[$i + 1]) ? ['endOffset' => $cap[$i + 1][0]] : []) + ['url' => $pag . '#t=' . $c[0]], $cap, array_keys($cap));
         $ld = wc_jsonld($nodo);
     }
