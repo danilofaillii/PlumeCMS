@@ -121,6 +121,9 @@ Regola nuova in `seo_cfg()['robots']`: `glossario` (`includes/seo.php:150`). Nes
 Blocco in fondo a `cms/sito/assets/sito.css` (`/* 3.1.0 seo: ... */`, riga 888): `.pl-nascosto-vista`, `.pl-pagina-n`, i ritocchi
 di `.paginazione` (la regola vecchia `.paginazione span` colorava anche le frecce e i puntini), `.ed-cerca-lente*` (al telefono la
 casella si apre a tutta larghezza sotto l'header).
+Precedenti e Successivi sono `inline-flex` su una riga (`.paginazione a` è una griglia: la freccia e la parola andavano a capo).
+Il nome dell'autore nella riga dell'articolo ha la classe `art-autore-nome`, non `autore-nome`: quella è del riquadro dell'autore
+(`sito.css:864`, blocco a 20 px) e spezzava la riga in due.
 
 ## 11. Opcache e aggiornamento
 
