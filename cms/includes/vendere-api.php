@@ -81,14 +81,14 @@ function vv_insieme(array $p): string {
 $metodo = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
 if ($metodo === 'GET' && isset($_GET['buono'])) vv_pagina_buono(is_string($_GET['buono']) ? $_GET['buono'] : '', is_string($_GET['k'] ?? null) ? $_GET['k'] : '');
 
-$pagina = is_string($_POST['pagina'] ?? null) && preg_match('~^/[a-z0-9/-]*$~', $_POST['pagina']) ? $_POST['pagina'] : '/';
+$pagina = is_string($_POST['pagina'] ?? null) && preg_match('~^/(?!/)[a-z0-9/-]*$~', $_POST['pagina']) ? $_POST['pagina'] : '/';
 $w = is_string($_POST['w'] ?? null) && preg_match('/^[a-z0-9]{1,12}$/', $_POST['w']) ? $_POST['w'] : 'x';
 $azione = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : '';
 
-if ($metodo !== 'POST' || !in_array($azione, ['preventivo', 'configurazione', 'buono', 'scarica', 'insieme', 'trova'], true)) {
-    header('Location: ' . (cms_sito_base() ?: '') . '/', true, 303);
-    exit;
-}
+// Fuori dalle azioni dei widget l'indirizzo non risponde: 405 per i metodi, 404 per le azioni che non esistono (come vuole
+// anche la prova dei file .php aperti a chiunque, tools/sicurezza-prova.js punto 3b).
+if ($metodo !== 'POST') { header('Allow: POST'); http_response_code(405); exit; }
+if (!in_array($azione, ['preventivo', 'configurazione', 'buono', 'scarica', 'insieme', 'trova'], true)) { http_response_code(404); exit; }
 
 if (!vv_stessa_origine()) {
     if ($azione === 'trova') { http_response_code(403); exit; }
@@ -125,7 +125,7 @@ try {
             vv_torna($pagina, $w, $r['errore'] === '' ? 'ok' : $r['errore']);
         case 'scarica':
             $r = vv_ricevi_scarica($_POST, $pagina);
-            vv_torna($pagina, $w, $r['errore'] === '' ? ($r['stato'] === 'email' ? 'email' : 'conferma') : $r['errore']);
+            vv_torna($pagina, $w, $r['errore'] === '' ? ($r['stato'] === 'email' ? 'gia_iscritto' : 'conferma') : $r['errore']);
         case 'insieme':
             $e = vv_insieme($_POST);
             if ($e === '') {

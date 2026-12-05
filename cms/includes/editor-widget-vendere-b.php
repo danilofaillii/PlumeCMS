@@ -253,8 +253,8 @@ wv_registra('scarica_email', 'Scarica in cambio dell\'email', 'download', wv_con
     $out = '<section class="wv wv-box wv-scarica" id="wv-' . $id . '" aria-labelledby="wv-t-' . $id . '"><div class="wv-sc-griglia">'
         . '<figure class="wv-sc-copertina">' . ($cop !== '' ? '<img src="' . h($cop) . '" alt="' . h('Copertina: ' . $x['titolo']) . '">' : '<span class="wv-sc-segnaposto" aria-hidden="true">' . icona_svg('documento-testo') . '<b>' . h(strtoupper((string)$x['ext'])) . '</b></span>') . '</figure><div>'
         . wv_testa($v, $id);
-    if ($esito === 'conferma' || $esito === 'email' || $esito === 'ok') {
-        $t = $esito === 'email' ? 'Sei già iscritto: ti abbiamo mandato per email il link per scaricare «' . $x['titolo'] . '».' : (string)$v['grazie'];
+    if ($esito === 'conferma' || $esito === 'gia_iscritto' || $esito === 'ok') {
+        $t = $esito === 'gia_iscritto' ? 'Sei già iscritto: ti abbiamo mandato per email il link per scaricare «' . $x['titolo'] . '».' : (string)$v['grazie'];
         return $out . wv_ok_html($t) . '</div></div></section>';
     }
     $firmata = vv_firma('scarica', ['file' => $file, 'lista' => $lista, 'nome' => !empty($v['chiedi_nome']), 'titolo' => vv_testo($x['titolo'], 100)]);

@@ -12,6 +12,9 @@
 //   pulisci               toglie i limiti dei moduli e dei widget (invii per IP dell'ultima ora) per una prova nuova
 //   trova                 i conteggi del Trova il servizio in JSON
 //   paypal <id-pagina> <json>  cambia le impostazioni del widget paga_paypal della pagina /v-paypal/ (come l'amministratore)
+//   conta                 quanti invii nei form dei widget e quanti buoni, in JSON
+//   firma <tipo> <json> [secondi fa]  una configurazione firmata come la firma il widget (per le prove della scadenza)
+//   pagina-widget <slug> <tipo> <json>  una pagina /<slug>/ con un solo widget e quelle impostazioni (salvate come l'amministratore)
 //   albero <slug>         l'albero pubblicato di una pagina e la bozza, in JSON (due righe)
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? '127.0.0.1'; $_SERVER['REQUEST_URI'] = '/';
 $dir = rtrim((string)($argv[1] ?? ''), '/');
@@ -129,6 +132,23 @@ switch ($cmd) {
         require_once $dir . '/includes/vendere-motore.php';
         vv_installa();
         echo json_encode(db()->query('SELECT * FROM ' . tbl('vendere_trova'))->fetchAll(), JSON_UNESCAPED_UNICODE), "\n";
+        break;
+    case 'conta':
+        require_once $dir . '/includes/vendere-motore.php';
+        vv_installa();
+        $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('moduli_invii') . ' i JOIN ' . tbl('moduli') . ' m ON m.id = i.modulo_id WHERE m.slug LIKE ?'); $st->execute(['vendere-%']);
+        echo json_encode(['invii' => (int)$st->fetchColumn(), 'buoni' => (int)db()->query('SELECT COUNT(*) FROM ' . tbl('vendere_buoni'))->fetchColumn()]), "\n";
+        break;
+    case 'firma':
+        require_once $dir . '/includes/vendere-motore.php';
+        [$b, $f] = vv_firma((string)$argv[3], (array)json_decode((string)$argv[4], true));
+        $fa = (int)($argv[5] ?? 0);
+        if ($fa) { $c = json_decode(base64_decode($b), true); $c['t'] = time() - $fa; $b = base64_encode((string)json_encode($c, JSON_UNESCAPED_UNICODE)); $f = hash_hmac('sha256', 'vendere|' . $argv[3] . '|' . $b, moduli_segreto()); }
+        echo json_encode(['cfg' => $b, 'firma' => $f]), "\n";
+        break;
+    case 'pagina-widget':
+        editor_carica_widget_esterni();
+        echo vp_salva((string)$argv[3], 'Prova ' . $argv[3], [editor_widget((string)$argv[4], (array)json_decode((string)$argv[5], true))]), "\n";
         break;
     case 'albero':
         // la struttura pubblicata e la bozza (quella che salva l'editor), una per riga

@@ -137,7 +137,7 @@ function wv_script_moduli(): string {
 
 /** Il messaggio d'errore di un invio, oppure ''. */
 function wv_errore_html(string $esito): string {
-    if ($esito === '' || $esito === 'ok' || $esito === 'conferma' || $esito === 'email') return '';
+    if ($esito === '' || $esito === 'ok' || $esito === 'conferma' || $esito === 'gia_iscritto') return ''; // 'email' è l'errore dell'indirizzo storto, non un esito buono
     return '<p class="modulo-errore" role="alert">' . h(vv_errore($esito)) . '</p>';
 }
 

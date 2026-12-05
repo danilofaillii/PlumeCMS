@@ -459,7 +459,7 @@ function vv_ricevi_buono(array $p, string $pagina): array {
     if (!is_array($cfg)) return ['errore' => $cfg === 'scaduto' ? 'scaduto' : 'robot'];
     $x = is_scalar($p['importo'] ?? null) ? str_replace([',', '€', ' '], ['.', '', ''], (string)$p['importo']) : '';
     if ($x === 'libero' || $x === '') $x = is_scalar($p['importo_libero'] ?? null) ? str_replace([',', '€', ' '], ['.', '', ''], (string)$p['importo_libero']) : '';
-    if (!is_numeric($x)) return ['errore' => 'importo'];
+    if (!preg_match('/^\d{1,6}(\.\d{1,2})?$/', $x)) return ['errore' => 'importo']; // niente segni, esponenti o più di due decimali
     $imp = vv_arrotonda((float)$x, 2);
     $ok = in_array($imp, array_map('floatval', (array)($cfg['importi'] ?? [])), false);
     if (!$ok && !empty($cfg['libero']) && $imp >= (float)$cfg['min'] && $imp <= (float)$cfg['max']) $ok = true;

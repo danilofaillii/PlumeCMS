@@ -314,7 +314,7 @@ const numero = (t) => { const m = String(t).replace(/\./g, '').replace(',', '.')
       await f.locator('input[name=privacy]').check(); await verifica(p, f);
       const da = posta(POSTA).length;
       await Promise.all([p.waitForNavigation(), f.locator('button[type=submit]').click()]);
-      s.ok('scarica: dopo l\'invio chiede di confermare dall\'email (il file non c\'è ancora)', /wv=(conferma|email)/.test(p.url()) && await p.locator('.wv-ok').isVisible() && await p.locator('a[href*="guida-prova"]').count() === 0, p.url());
+      s.ok('scarica: dopo l\'invio chiede di confermare dall\'email (il file non c\'è ancora)', /wv=(conferma|gia_iscritto)/.test(p.url()) && await p.locator('.wv-ok').isVisible() && await p.locator('a[href*="guida-prova"]').count() === 0, p.url());
       const m = await aspettaEmail(POSTA, chi, da);
       const link = m ? (linkDa(m, '/newsletter-conferma/') || linkDa(m, 'conferma')) : '';
       s.ok('scarica: l\'email di conferma arriva con il link', !!m && link !== '', m && m.oggetto);
