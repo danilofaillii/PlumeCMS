@@ -81,7 +81,7 @@ const disco = (url) => path.join(CMS, url.replace(/^.*?\/uploads\//, 'uploads/')
   const rv = await v.goto(B + '/prova-foto/', { waitUntil: 'networkidle' });
   ok('la pagina dice Vary: Accept', /accept/i.test(rv.headers()['vary'] || ''), rv.headers()['vary']);
   const src = await v.$eval('.ed-immagine img', i => [i.currentSrc, i.naturalWidth]);
-  ok('Chromium (accetta WebP): l\'immagine arriva in WebP e si vede', src[0].endsWith('.jpg.webp') && src[1] === 1920, src);
+  ok('Chromium (accetta WebP): l\'immagine arriva in WebP e si vede', /\.jpg(\.\d+w)?\.webp$/.test(src[0]) && src[1] > 0, src); // dalla 3.1.0 una misura del srcset (la colonna)
   const sfondo = await v.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).join('').match(/url\([^)]*prova-foto[^)]*\)|url\([^)]*uploads[^)]*\)/g) || []);
   ok('anche lo sfondo della sezione punta alla WebP', sfondo.length > 0 && sfondo.every(u => u.includes('.webp')), sfondo);
   const og = await v.$eval('meta[property="og:image"]', m => m.content).catch(() => '');

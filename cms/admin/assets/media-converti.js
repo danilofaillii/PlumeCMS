@@ -28,6 +28,11 @@
       ? 'Conversione in corso: ' + s.fatte + ' fatte' + (s.errori ? ', ' + s.errori + ' non riuscite' : '')
       : 'Finito' + (s.errori ? ': ' + s.errori + ' foto non riuscite (restano come prima)' : '');
     stato.appendChild(bd);
+    var conta = document.getElementById('md-converti-conta');
+    if (conta) {
+      conta.className = 'badge ' + (s.da_fare === 0 ? 'badge-published' : 'badge-draft');
+      conta.textContent = s.da_fare === 0 ? 'tutte pronte' : s.da_fare + ' da convertire';
+    }
   }
   function giro() {
     var fd = new FormData();

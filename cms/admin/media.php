@@ -179,7 +179,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 </details>
 <?php if (is_file(dirname(__DIR__) . '/includes/velocita.php')): require_once dirname(__DIR__) . '/includes/velocita.php'; $cv = vel_converti_stato(); ?>
 <details class="form-card md-foto" id="converti"<?= isset($_GET['foto']) || $cv['in_corso'] ? ' open' : '' ?>>
-  <summary><b>Foto vecchie</b> <span class="badge <?= $cv['da_fare'] === 0 ? 'badge-published' : 'badge-draft' ?>"><?= $cv['da_fare'] === 0 ? 'tutte pronte' : (int)$cv['da_fare'] . ' da convertire' ?></span></summary>
+  <summary><b>Foto vecchie</b> <span id="md-converti-conta" class="badge <?= $cv['da_fare'] === 0 ? 'badge-published' : 'badge-draft' ?>"><?= $cv['da_fare'] === 0 ? 'tutte pronte' : (int)$cv['da_fare'] . ' da convertire' ?></span></summary>
   <p class="hint" style="margin:.6rem 0 1rem">Le foto caricate con le versioni di prima, e quelle del tema, non hanno tutte le copie piccole e la versione WebP. "Converti le foto vecchie" le prepara accanto all'originale, che resta com'è e non si cancella mai: il sito manda poi a ogni schermo la copia giusta. SVG e GIF restano come sono. Se chiudi la pagina il lavoro continua a giri brevi e riprende da dove era rimasto quando riapri Media; una foto non riuscita resta com'era e si riprova premendo di nuovo il pulsante.</p>
   <div class="md-misure-stato" id="md-converti-stato" role="status" aria-live="polite">
     <span><b><?= (int)$cv['totale'] ?></b> foto in tutto</span>
