@@ -24,6 +24,8 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { if (PRIMA) return; n++; if
 const misura = (t, x) => console.log('MISURA ' + t + ' ' + JSON.stringify(x));
 const cli = (...a) => JSON.parse(execFileSync('php', [path.join(__dirname, 'velocita310-cli.php'), DIR, ...a.map(String)], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim().split('\n').pop());
 const foto = async (p, nome, el) => { if (FOTO) await (el || p).screenshot({ path: path.join(FOTO, nome + '.png'), fullPage: !el }); };
+// il riquadro sotto la testata fissa del pannello, per la schermata
+const sotto = p => p.evaluate(() => { const e = document.getElementById('converti'); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 140); });
 const pngMisure = b => b.length > 24 && b.readUInt32BE(0) === 0x89504e47 ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null;
 const jpgMisure = b => { if (b[0] !== 0xff || b[1] !== 0xd8) return null; let i = 2; while (i < b.length - 9) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
 const U = new URL(B);
@@ -86,7 +88,7 @@ async function misuraPagina(br, u, larghezza, dpr) {
     const t0 = (await box.count()) ? await box.innerText() : '';
     ok('Media: il riquadro "Foto vecchie" con le foto da convertire', /Foto vecchie/.test(t0) && +((t0.match(/(\d+)\s*da convertire/) || [0, 0])[1]) >= 3, t0.slice(0, 200));
     ok('Media: dice che l\'originale non si cancella mai', /non si cancella mai/.test(t0));
-    await box.scrollIntoViewIfNeeded(); await foto(p, '310-velocita-media', box);
+    await sotto(p); await foto(p, '310-velocita-media', box);
     const btn = box.locator('button:has-text("Converti le foto vecchie")');
     ok('Media: il pulsante "Converti le foto vecchie"', await btn.count() === 1);
     if (await btn.count()) {
@@ -95,7 +97,7 @@ async function misuraPagina(br, u, larghezza, dpr) {
       const t1 = await p.locator('#md-converti-stato').innerText();
       ok('Media: la conversione lavora a giri e arriva a Finito con 0 da convertire', /finito/i.test(t1) && /\b0\s*da convertire/.test(t1), t1);
       ok('Media: il peso risparmiato in MB', /Peso risparmiato:\s*[\d,]+ MB/.test(t1), t1);
-      await foto(p, '310-velocita-media-finito', p.locator('#converti'));
+      await sotto(p); await foto(p, '310-velocita-media-finito', p.locator('#converti'));
     }
     const dopo = vecchie.map(v => cli('file', v));
     ok('le foto originali sono ancora lì, uguali al byte', dopo.every((d, i) => d.originale && d.originale === md5Prima[i]), dopo.map(d => d.originale));
