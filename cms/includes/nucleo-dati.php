@@ -163,9 +163,12 @@ function nucleo_dati_sostituisci(string $html, bool $anteprima = false): string 
         return 'href="' . ($u !== '' ? h($u) : '#') . '"';
     }, $html) ?? $html;
     // Il resto: testo
-    return preg_replace_callback('~' . $re . '~', function ($m) use ($anteprima) {
+    $html = preg_replace_callback('~' . $re . '~', function ($m) use ($anteprima) {
         $v = nucleo_dati_valore($m[1], $m[2]);
         if ($v === '' && $anteprima) return h(nucleo_dati_vuoto($m[1], $m[2]));
         return h($v);
     }, $html) ?? $html;
+    // Un segnaposto scritto male (maiuscole, barre, spazi) sul sito non si vede; nella tela resta, così chi scrive lo corregge.
+    if (!$anteprima && str_contains($html, '{{')) $html = preg_replace('~\{\{(dato|campo):[^{}<>"\r\n]{0,120}\}\}~', '', $html) ?? $html;
+    return $html;
 }

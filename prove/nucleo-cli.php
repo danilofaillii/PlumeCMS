@@ -14,6 +14,7 @@
  *   sede <json>                                      salva le sedi (sedi_salva) con quell'elenco
  *   config <costante> <valore>                       aggiunge o cambia una define nel config.local.php
  *   utente <nome> <password> <ruolo>                 crea un utente del pannello (o gli rimette password e ruolo)
+ *   addon <nome> <1|0>                               accende o spegne un addon
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 if ($dir === '' || $cmd === '') { fwrite(STDERR, "uso: nucleo-cli.php <cartella CMS> <comando> ...\n"); exit(2); }
@@ -108,6 +109,12 @@ switch ($cmd) {
         $riga = "define('$k', " . var_export(in_array($val, ['true', 'false'], true) ? $val === 'true' : $val, true) . ");";
         $s = preg_match("~^define\('$k',.*$~m", $s) ? preg_replace("~^define\('$k',.*$~m", $riga, $s) : rtrim($s) . "\n" . $riga . "\n";
         file_put_contents($f, $s);
+        echo "ok\n";
+        break;
+    case 'addon':
+        // addon <nome> <1|0>: accende o spegne un addon (come Impostazioni > Addon)
+        require_once $dir . '/includes/addon.php';
+        addon_attiva((string)($argv[3] ?? ''), ($argv[4] ?? '1') === '1');
         echo "ok\n";
         break;
     case 'utente':
