@@ -57,6 +57,89 @@ const numero = (t) => { const m = String(t).replace(/\./g, '').replace(',', '.')
     await postaFinta(adm, B, SMTP, AVVISI);
     const sessione = await adm.context().storageState();
 
+    // S. Con SCHERMATE=<cartella> le schermate del manuale d'uso (JPEG, qualità 55, larghe 1280), prima delle prove, su un sito col
+    // kit Attività appena installato. I pallini numerati sono i passi del manuale (docs-sviluppo/3.0.0/vendere/uso.md).
+    if (process.env.SCHERMATE) {
+      const OUT = process.env.SCHERMATE; fs.mkdirSync(OUT, { recursive: true });
+      const segna = (p, voci) => p.evaluate((voci) => {
+        for (const v of voci) {
+          const e = document.querySelector(v.sel); if (!e) throw new Error('segno: non trovo ' + v.sel);
+          const r = e.getBoundingClientRect();
+          const box = document.createElement('div');
+          Object.assign(box.style, { position: 'absolute', left: (r.left + scrollX - 4) + 'px', top: (r.top + scrollY - 4) + 'px', width: (r.width + 8) + 'px', height: (r.height + 8) + 'px', border: '3px solid #e8553e', borderRadius: '8px', zIndex: 99998, pointerEvents: 'none', boxSizing: 'border-box' });
+          document.body.appendChild(box);
+          const b = document.createElement('div'); b.textContent = v.n;
+          Object.assign(b.style, { position: 'absolute', left: Math.max(2, (v.destra ? r.right : r.left) + scrollX - 16) + 'px', top: Math.max(2, r.top + scrollY - 16) + 'px', width: '26px', height: '26px', borderRadius: '50%', background: '#e8553e', color: '#fff', font: '700 15px/26px Inter, sans-serif', textAlign: 'center', zIndex: 99999, pointerEvents: 'none', boxShadow: '0 1px 4px rgba(0,0,0,.35)' });
+          document.body.appendChild(b);
+        }
+      }, voci);
+      const foto = async (p, nome, sel, voci = [], margine = 28) => {
+        await p.evaluate(() => document.fonts && document.fonts.ready);
+        await p.locator(sel).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+        if (voci.length) await segna(p, voci);
+        const r = await p.locator(sel).first().evaluate(e => { const q = e.getBoundingClientRect(); return { y: q.top + scrollY, h: q.height }; });
+        await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150); // la testata fissa resta in cima, non sopra al widget
+        const y = Math.max(0, r.y - margine);
+        await p.screenshot({ path: path.join(OUT, '300-vendere-' + nome + '.jpg'), type: 'jpeg', quality: 55, fullPage: true, clip: { x: 0, y, width: 1280, height: Math.min(1600, r.h + margine * 2) } });
+      };
+      const ctx = await br.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 }); const p = await ctx.newPage();
+      await p.goto(`${B}/v-preventivo/`, { waitUntil: 'networkidle' });
+      await p.locator('input[name="r[0]"]').nth(1).check();
+      await foto(p, 'preventivo', '.wv-preventivo', [{ sel: '.wv-preventivo .wv-passo:not([hidden]) .wv-scelte', n: 1 }, { sel: '.wv-preventivo .wv-totale', n: 2 }, { sel: '.wv-preventivo [data-wv-avanti]', n: 3 }]);
+      await p.goto(`${B}/v-prezzi/`, { waitUntil: 'networkidle' });
+      await foto(p, 'prezzi', '.wv-prezzi', [{ sel: '.wv-periodo', n: 1 }]);
+      await p.goto(`${B}/v-config/`, { waitUntil: 'networkidle' });
+      await p.locator('.wv-cf-gruppo').nth(0).locator('input').nth(1).check(); await p.locator('.wv-cf-gruppo').nth(2).locator('input').nth(1).check();
+      await foto(p, 'configuratore', '.wv-config', [{ sel: '.wv-config .wv-cf-gruppo', n: 1 }, { sel: '.wv-config .wv-totale', n: 2 }, { sel: '.wv-config .wv-cf-chiedi summary', n: 3 }]);
+      await p.goto(`${B}/v-calc/`, { waitUntil: 'networkidle' });
+      await foto(p, 'calcolatore', '.wv-calc', [{ sel: '.wv-calc .wv-campo', n: 1 }, { sel: '.wv-calc .wv-calc-risultato', n: 2 }]);
+      await p.goto(`${B}/v-trova/`, { waitUntil: 'networkidle' });
+      await foto(p, 'trova', '.wv-trova', [{ sel: '.wv-trova .wv-avanzamento', n: 1 }, { sel: '.wv-trova .wv-passo:not([hidden]) .wv-scelte', n: 2 }]);
+      await p.goto(`${B}/v-buono/`, { waitUntil: 'networkidle' });
+      const fb = p.locator('form[data-wv-buono]');
+      await fb.locator('input[name=importo][value="80"]').check(); await fb.locator('input[name=destinatario]').fill('Lucia'); await fb.locator('input[name=nome]').fill('Paolo');
+      await fb.locator('textarea[name=messaggio]').fill('Buon compleanno! Una cena per due, quando vuoi tu.');
+      await foto(p, 'buono', '.wv-buono', [{ sel: '.wv-buono .wv-scelte', n: 1 }, { sel: '.wv-buono textarea[name=messaggio]', n: 2 }, { sel: '.wv-buono .wv-br-carta', n: 3 }]);
+      await fb.locator('input[name=email]').fill('paolo.regalo@esempio.it'); await fb.locator('input[name=privacy]').check(); await verifica(p, fb);
+      await Promise.all([p.waitForNavigation(), fb.locator('button[type=submit]').click()]);
+      await p.goto(`${B}/v-insieme/`, { waitUntil: 'networkidle' });
+      await foto(p, 'insieme', '.wv-insieme', [{ sel: '.wv-insieme .wv-ins-elenco', n: 1 }, { sel: '.wv-insieme button[type=submit]', n: 2 }]);
+      await p.goto(`${B}/v-scarica/`, { waitUntil: 'networkidle' });
+      await foto(p, 'scarica', '.wv-scarica, .wv-sc', []);
+      await p.goto(`${B}/v-paypal/`, { waitUntil: 'networkidle' });
+      await foto(p, 'pagamento', '.ed-pagina', [{ sel: '.wv-paypal a.wv-pp-btn', n: 1 }, { sel: 'form.wv-pp-form input[name=amount]', n: 2 }]);
+      await ctx.close();
+      // Pannello: Buoni regalo con la richiesta, la pagina da stampare, l'editor.
+      const a = await br.newContext({ viewport: { width: 1280, height: 900 }, storageState: sessione }); const q = await a.newPage();
+      require('./conferme-pannello').on(q, d => d.accept());
+      await q.goto(B + '/admin/vendere-buoni.php', { waitUntil: 'networkidle' });
+      await foto(q, 'buoni-pannello', '.admin-main', [{ sel: '#vb-usa', n: 4 }, { sel: '.vb-schede', n: 1 }, { sel: 'td .vb-azioni button.btn-primary', n: 2 }], 0);
+      const b0 = json('buoni').pop();
+      const g = json('genera', b0.id);
+      await q.goto(g.url, { waitUntil: 'networkidle' });
+      await foto(q, 'buono-stampa', '.wv-stampa', [{ sel: '.wv-stampa [data-wv-stampa]', n: 3 }]);
+      await q.goto(`${B}/admin/editor.php?tipo=pagine&id=${pag['v-editor']}`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1300);
+      if (await q.locator('#ed-chiudi-revisioni').isVisible()) await q.click('#ed-chiudi-revisioni');
+      await q.click('.ed-schede-pannello button[data-pannello=widget]');
+      await q.fill('#ed-cerca-widget', 'prev'); await q.waitForTimeout(400);
+      await segna(q, [{ sel: '#ed-cerca-widget', n: 1 }, { sel: '.ed-widget-voce[data-tipo="preventivo_veloce"]', n: 2 }]);
+      await q.screenshot({ path: path.join(OUT, '300-vendere-editor.jpg'), type: 'jpeg', quality: 55, clip: { x: 0, y: 0, width: 1280, height: 860 } });
+      await q.goto(`${B}/admin/editor.php?tipo=pagine&id=${pag['v-paypal']}`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1300);
+      if (await q.locator('#ed-chiudi-revisioni').isVisible()) await q.click('#ed-chiudi-revisioni');
+      await q.frameLocator('#ed-iframe').locator('.ed-w-paga_paypal').nth(1).click(); await q.waitForTimeout(900);
+      await q.click('.ed-schede-pannello button[data-pannello=modifica]'); await q.waitForTimeout(500);
+      await q.locator('#ed-controlli summary', { hasText: 'Pulsante' }).first().click().catch(() => {});
+      await q.locator('#ed-controlli summary', { hasText: 'Pagamento' }).first().click(); await q.waitForTimeout(400);
+      const sv = async (testo) => { const c = q.locator('#ed-controlli .ed-controllo:visible', { hasText: testo }).first(); return (await c.count()) ? c : null; };
+      const segni = [];
+      for (const [testo, n] of [['Come si paga', 1], ['Il tuo conto PayPal', 2], ['Importo', 3], ['Pagina dopo il pagamento', 4]]) { const c = await sv(testo); if (c) { await c.evaluate((e, n) => e.setAttribute('data-mu', n), n); segni.push({ sel: `#ed-controlli .ed-controllo[data-mu="${n}"]`, n, destra: true }); } }
+      await q.locator('#ed-controlli').evaluate(e => { e.scrollTop = 0; });
+      if (segni.length) await segna(q, segni);
+      await q.screenshot({ path: path.join(OUT, '300-vendere-editor-pagamento.jpg'), type: 'jpeg', quality: 55, clip: { x: 0, y: 0, width: 1280, height: 860 } });
+      await a.close();
+      s.ok('schermate del manuale scritte', fs.readdirSync(OUT).filter(f => f.startsWith('300-vendere-')).length >= 13, fs.readdirSync(OUT).filter(f => f.startsWith('300-vendere-')));
+    }
+
     // 1. Ogni pagina: 200, il widget c'è, niente scorrimento di lato a 1280 e 390.
     const tipi = { 'v-preventivo': 'preventivo_veloce', 'v-prezzi': 'prezzi_periodo', 'v-config': 'configuratore', 'v-calc': 'calcolatore', 'v-calc-esempi': 'calcolatore', 'v-trova': 'trova_servizio', 'v-buono': 'buono_regalo', 'v-insieme': 'scelti_insieme', 'v-config-vetrina': 'configuratore', 'v-scarica': 'scarica_email', 'v-paypal': 'paga_paypal' };
     for (const [w, h] of [[1280, 900], [390, 844]]) {

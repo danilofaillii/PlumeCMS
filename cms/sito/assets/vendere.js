@@ -239,7 +239,8 @@
         }
       });
       var a = Math.max(0, arrotonda(min * fmin, 2)), c = Math.max(0, arrotonda(max * fmax, 2));
-      if (out) out.textContent = !risposte ? "rispondi alle domande" : (manca ? "almeno " : "") + intervallo(Math.min(a, c), Math.max(a, c), d.valuta);
+      // "almeno 0" non dice niente: finché manca una risposta e il conto è ancora a zero, l'invito a rispondere.
+      if (out) out.textContent = !risposte || (manca && Math.max(a, c) === 0) ? "rispondi alle domande" : (manca ? "almeno " : "") + intervallo(Math.min(a, c), Math.max(a, c), d.valuta);
     }
     form.addEventListener("input", calcola);
     form.addEventListener("change", calcola);

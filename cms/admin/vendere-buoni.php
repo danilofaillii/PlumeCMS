@@ -73,6 +73,8 @@ require_once __DIR__ . '/includes/admin-header.php';
 .vb-azioni form{display:inline}
 .vb-usa{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,9rem) auto auto;gap:.6rem;align-items:end}
 .vb-usa .form-group{margin:0}
+.vb-cerca{display:flex;gap:.4rem;margin:0 0 1rem;max-width:30rem}
+.vb-cerca input{flex:1;min-width:0;padding:.5rem .7rem;border:1px solid var(--bordo-campo,var(--border));border-radius:8px;min-height:40px}
 .vb-usa label.vb-tutto{display:flex;gap:.4rem;align-items:center;font-size:.9rem;min-height:44px}
 @media (max-width:760px){.vb-usa{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -95,7 +97,7 @@ require_once __DIR__ . '/includes/admin-header.php';
       <a href="vendere-buoni.php?filtro=<?= $k ?>"<?= $filtro === $k ? ' aria-current="page"' : '' ?>><?= h($et) ?><?= isset($conti[$k]) ? ' (' . $conti[$k] . ')' : '' ?></a>
     <?php endforeach; ?>
   </nav>
-  <form method="get" class="filtri"><input type="hidden" name="filtro" value="<?= h($filtro) ?>"><label for="vb-cerca" class="sr-only">Cerca</label><input type="search" id="vb-cerca" name="cerca" value="<?= h($cerca) ?>" placeholder="Codice, nome o email" maxlength="100"> <button class="btn btn-secondary" type="submit">Cerca</button></form>
+  <form method="get" class="vb-cerca"><input type="hidden" name="filtro" value="<?= h($filtro) ?>"><input type="search" id="vb-cerca" name="cerca" value="<?= h($cerca) ?>" placeholder="Codice, nome o email" maxlength="100" aria-label="Cerca un buono per codice, nome o email"><button class="btn btn-secondary btn-sm" type="submit">Cerca</button></form>
   <?php if (!$buoni): ?>
     <div class="empty-state"><?= $filtro === 'da_pagare' ? 'Nessuna richiesta da pagare. Le richieste arrivano dal widget <b>Buono regalo</b> (editor, gruppo Vendere) e anche in Invii dei form, sotto il form «Buoni regalo».' : 'Nessun buono qui.' ?></div>
   <?php else: ?>
