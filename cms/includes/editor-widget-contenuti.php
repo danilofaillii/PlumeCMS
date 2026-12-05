@@ -426,7 +426,7 @@ wt_registra('lettore_audio', 'Lettore audio', 'cuffie', [
     $vel = '';
     if (!empty($v['mostra_velocita'])) {
         $vel = '<label class="wt-au-vel"><span class="wt-sr">Velocità</span><select data-wt-vel>';
-        foreach (['0.75' => '0,75x', '1' => '1x', '1.25' => '1,25x', '1.5' => '1,5x', '1.75' => '1,75x', '2' => '2x'] as $k => $t) $vel .= '<option value="' . $k . '"' . ($k === '1' ? ' selected' : '') . '>' . $t . '</option>';
+        foreach (['0.75' => '0,75x', '1' => '1x', '1.25' => '1,25x', '1.5' => '1,5x', '1.75' => '1,75x', '2' => '2x'] as $k => $t) $vel .= '<option value="' . $k . '"' . ((string)$k === '1' ? ' selected' : '') . '>' . $t . '</option>';
         $vel .= '</select></label>';
     }
     $salto = !empty($v['mostra_salto']);
@@ -594,7 +594,7 @@ function wt_grafico_svg(string $tipo, array $et, array $serie, array $o): string
         . '</defs>';
     $riemp = function (int $i) use ($o): string {
         $k = ($i % WT_GRAFICO_SERIE) + 1;
-        return $o['trame'] && $k > 1 ? ' fill="url(#' . $o['id'] . '-t' . $k . ')"' : '';
+        return $o['trame'] && $k > 1 ? ' style="fill:url(#' . $o['id'] . '-t' . $k . ')"' : '';
     };
     $svg = '';
     $n = count($et);
@@ -705,7 +705,7 @@ function wt_tabella_html(array $testa, array $righe, string $classe = '', string
         foreach ($r as $j => $c) $tb .= $j === 0 ? '<th scope="row" data-etichetta="' . h($testa[0] ?? '') . '">' . h($c) . '</th>' : '<td data-etichetta="' . h($testa[$j] ?? '') . '">' . h($c) . '</td>';
         $tb .= '</tr>';
     }
-    return '<table class="' . $classe . '">' . ($didascalia !== '' ? '<caption>' . h($didascalia) . '</caption>' : '') . '<thead><tr>' . $th . '</tr></thead><tbody>' . $tb . '</tbody></table>';
+    return '<table class="' . $classe . '">' . ($didascalia !== '' ? '<caption class="wt-sr">' . h($didascalia) . '</caption>' : '') . '<thead><tr>' . $th . '</tr></thead><tbody>' . $tb . '</tbody></table>';
 }
 
 wt_registra('grafico_dati', 'Grafico dai tuoi dati', 'grafico-barre', [

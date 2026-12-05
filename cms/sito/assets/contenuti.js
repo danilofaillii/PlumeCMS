@@ -225,7 +225,10 @@
   function numeri(r) {
     if (TELA || ridotto.matches || !r.hasAttribute('data-wt-anima') || !('IntersectionObserver' in window)) return;
     var vv = [].slice.call(r.querySelectorAll('[data-wt-n]'));
+    var finale = function () { vv.forEach(function (v) { v.textContent = numIt(parseFloat(v.getAttribute('data-wt-n')), parseInt(v.getAttribute('data-dec'), 10) || 0); }); };
+    if (r.getBoundingClientRect().top < window.innerHeight) return; // già in vista all'apertura: il numero resta fermo
     vv.forEach(function (v) { v.textContent = numIt(0, 0); });
+    window.addEventListener('beforeprint', finale);
     var io = new IntersectionObserver(function (voci) {
       voci.forEach(function (e) {
         if (!e.isIntersecting) return;
