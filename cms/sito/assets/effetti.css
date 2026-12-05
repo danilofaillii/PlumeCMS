@@ -3,6 +3,8 @@
    "meno movimento" niente animazioni. Gli effetti muovono solo con transform: la pagina non si sposta. */
 .wf{--wf-a:var(--wf-acc,var(--viola));--wf-at:var(--wf-acc-t,var(--inchiostro,#fff));position:relative;color:var(--testo)}
 .wf img{max-width:100%;display:block}
+/* un elemento con hidden e un display suo resterebbe visibile (trappola già pagata): hidden vince sempre */
+.wf [hidden],.wf-ln-schermo [hidden]{display:none!important}
 .wf :focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
 .wf-nota-tela{font:500 13px/1.4 var(--f-testo);color:var(--testo-2);margin:0 0 8px}
 .wf-avviso{color:var(--testo);background:rgba(var(--errore-rgb),.16);border:1px solid rgba(var(--errore-rgb),.6);border-radius:10px;padding:8px 12px}
@@ -73,7 +75,7 @@
 /* ---- 4. Foto a 360 gradi */
 .wf-360{height:520px;border-radius:var(--r);overflow:hidden;background:var(--bg-2);position:relative}
 .wf-360-piatta{height:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-.wf-360-piatta img{height:100%;width:auto;max-width:none}
+.wf-360-piatta img{height:100%;width:auto;min-width:220%;max-width:none;object-fit:cover;object-position:50% 55%}
 .wf-360 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
 .wf-360 canvas:active{cursor:grabbing}
 .wf-360 canvas:focus-visible{outline:3px solid var(--ciano);outline-offset:-3px}
