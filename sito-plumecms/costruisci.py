@@ -281,6 +281,7 @@ def funzionalita():
           '<li>26 aperture fra cui scegliere con una tendina, e 30 sezioni pronte per riempire una pagina in un minuto.</li>'
           '<li>Anche il blog si disegna con l\'editor: gli articoli si dividono in pagine da soli, con un indirizzo per ogni pagina.</li>'
           '<li>Ogni parte si allinea per conto suo: occhiello al centro, testo a sinistra, e un altro allineamento sul telefono.</li>'
+          '<li>I titoli dei widget prendono da soli il livello giusto, e sul telefono testi e pulsanti hanno la misura comoda per leggere e toccare.</li>'
           '<li>Le foto le prendi dai Media e i link dal sito, senza scrivere indirizzi. Le foto del telefono si raddrizzano e si alleggeriscono da sole.</li>'
           '<li>Dentro anche i widget per vendere (preventivo con il prezzo indicativo, configuratore, calcolatore, buoni regalo, un pulsante di pagamento con PayPal in qualsiasi pagina), per i locali (tavoli sulla piantina, date libere, lista d\'attesa, WhatsApp fisso), per i contenuti (ricette, PDF da sfogliare, audio, grafici dai tuoi dati), per coinvolgere (menu grande, storie, sondaggi, video con capitoli) e gli effetti (foto a 360 gradi, immagine con punti, mappa cliccabile).</li>'
           '<li>Ogni elemento si vede quando decidi tu: in certi giorni e orari, fino a una data, ai soli membri o a chi arriva da una campagna, con un titolo diverso per loro.</li>'
@@ -296,6 +297,7 @@ def funzionalita():
          ['Trentuno temi pronti, da Cosmo alle quattro stagioni: un clic e il sito cambia aspetto, i tuoi testi restano dove sono.',
           '<ul><li>Dieci temi per le scuole di arti marziali, da Tatami a Podio, e il tipo di sito Dojo con discipline, orario, maestri e lezione di prova già pronti.</li>'
           '<li>Stile del sito: colori, caratteri, logo e pulsanti in un posto solo. Cambi il colore principale e cambia ovunque.</li>'
+          '<li>Se un colore scelto non si legge bene sullo sfondo, il sito lo corregge da solo quanto basta e Stile del sito ti dice quale.</li>'
           '<li>Header, footer e menu li costruisci con lo stesso editor delle pagine.</li>'
           '<li>Dieci temi per chi insegna, dalla lavagna di Aula ai foglietti di Bacheca, e un sito per i corsi già pronto all\'installazione.</li>'
           '<li>Vuoi un tema tutto tuo? C\'è il manuale dei temi, con un tema d\'esempio da cui partire.</li>'
@@ -320,6 +322,7 @@ def funzionalita():
           '<ul><li>Il form ha la sua pagina da condividere, il codice da mettere in un altro sito e il QR da stampare.</li>'
           '<li>I popup li costruisci con l\'editor visuale, come una pagina, oppure con pochi campi; al centro, in basso a destra o come barra, e decidi tu quando e dove.</li>'
           '<li>Doppia conferma, dichiarazione per la privacy con la casella vuota, consenso registrato con data e ora.</li>'
+          '<li>I campi obbligatori hanno l\'asterisco, anche per chi usa un lettore di schermo; Partita IVA, ragione sociale e indirizzo escono in fondo a ogni pagina, come chiede la legge, e l\'informativa sui cookie nasce pronta in bozza.</li>'
           '<li>Moduli a passi con il riepilogo, sondaggi rapidi e idee votate dai visitatori, guide da scaricare in cambio dell\'email, con la doppia conferma.</li>'
           '<li>Chi vuole uscire esce da una lista sola o sceglie cosa ricevere, e ti dice perché.</li></ul>']),
         ('seo', 'seo.webp', 'SEO e AEO: ti trovano Google e le intelligenze artificiali',
@@ -331,7 +334,9 @@ def funzionalita():
           '<li>Il controllo del testo vale per ogni pagina: leggibilità, parola chiave nel titolo e nelle prime righe, lunghezza confrontata con il resto del sito; nell\'editor la linguetta SEO mostra il risultato su Google mentre scrivi, gli autori hanno la loro pagina e la Tabella SEO trova i contenuti da aggiornare e quelli che si fanno concorrenza.</li>'
           '<li>Le pagine arrivano già pronte in pochi millesimi di secondo, ognuna con il solo stile che usa e i caratteri serviti dal sito; un controllo dice quanto è veloce ogni pagina e cosa sistemare.</li>'
           '<li>Anche le foto di sfondo arrivano nella misura dello schermo e lo stile da scaricare è la metà; Controlla il server dice le cose facili che mancano (il logo, i profili social, un modo per scriverti) e le Statistiche contano chi ti chiama, ti scrive o apre WhatsApp, pagina per pagina.</li>'
-          '<li>Le foto escono nella misura adatta a ogni schermo, la prima della pagina arriva subito; i rimandi suggeriscono la pagina giusta e accorciano le catene, e un controllo dice se Google, Bing e le AI riescono a leggere il sito.</li>'
+          '<li>Le foto escono nella misura della colonna in cui stanno, e "Converti le foto vecchie" dà le misure leggere anche a quelle di prima; la prima della pagina arriva subito; un foglio di stile solo, l\'icona per iPhone e un rimando solo verso l\'indirizzo giusto; i rimandi suggeriscono la pagina giusta, e un controllo dice se Google, Bing e le AI riescono a leggere il sito.</li>'
+          '<li>I dati dell\'attività in un posto solo: indirizzo, orari, telefono, prezzi, pagamenti e social arrivano a Google da soli. Il pannello ti avvisa quando un contenuto è escluso da Google e trova ogni giorno i link interni rotti, da correggere con un clic.</li>'
+          '<li>Autore e data negli articoli, anche nei dati per Google, descrizione mai vuota, pagine 2, 3... del blog numerate e nella sitemap, la lente della ricerca nell\'header.</li>'
           '<li>Search Console più a fondo: periodi a confronto, opportunità da sistemare e uno storico che resta nel sito; Bing Webmaster con la sua chiave; un controllo ogni settimana con le tre cose da fare, anche per email e in Hubble; nome, indirizzo e telefono uguali dappertutto con un clic; negli addon prezzi, spedizione e resi, voti, corsi ed eventi completi nei dati per Google.</li>'
           '<li>Per le intelligenze artificiali: ogni pagina anche in testo semplice, chi sei sul web con nome legale, Partita IVA e profili ufficiali, i consigli per farsi citare, e una pagina che dice quali AI leggono il sito e quante persone ne arrivano; in più i gruppi di argomenti, guida e approfondimenti collegati, e la salute dei link, con link rotti, pagine orfane e link esterni da controllare.</li>'
           '<li>Ogni foto ha la sua scheda: testo alternativo, titolo, didascalia, descrizione, autore e licenza, che diventano i dati della foto principale per Google Immagini; e l\'elenco delle foto a cui manca qualcosa.</li></ul>']),
@@ -988,6 +993,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.1.0', 'Più punti nelle analisi del sito', ['Campi obbligatori segnati, colori corretti da soli e pulsanti comodi sul telefono; Partita IVA e informativa sui cookie in ogni pagina; foto più leggere; avviso sui contenuti esclusi dai motori e link rotti corretti con un clic.']),
     ('3.0.0', 'Il builder che sa fare di più', ['Quarantasei widget nuovi per vendere, prenotare, raccontare, coinvolgere e stupire; ogni elemento si mostra quando vuoi tu, prove A/B, sezioni globali e l\'AI che ti aiuta a scrivere. 159 widget.']),
     ('2.72.0', 'Più leggero, e chi ti chiama', ['Lo stile che blocca la pagina pesa la metà e anche le foto di sfondo arrivano della misura dello schermo; il pannello ti dice le cose facili che mancano al sito, e le statistiche contano quante persone ti chiamano o ti scrivono, e da quale pagina.']),
     ('2.71.1', 'Il nome accanto al logo', ['Con il tuo marchio il nome del prodotto si legge sempre, anche quando hai caricato il logo: nel pannello, nella pagina di accesso e nell\'anteprima.']),
