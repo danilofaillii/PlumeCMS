@@ -47,3 +47,5 @@ body .ew-barra-riempi{background:var(--ew-c1,#ff4d4d);color:var(--ew-ic,#12121a)
 body .ew-sl-occhiello{color:var(--ew-ac,rgba(255,255,255,.9))}
 :where(.corpo) h2.ew-sl-titolo,:where(.corpo) h3.ew-sl-titolo{color:var(--ew-tc,#fff)}
 .igx-occhiello-auto[class*="igx-testata-scuro"]{--occ:var(--ig-oro-chiaro)}
+/* 3.1.0: il testo sopra il colore primario (pulsanti dei widget di coinvolgimento): lo stesso dei pulsanti del tema, perche' il bianco qui sta sotto 4,5 a 1 */
+:root{--su-primario:#12121a}

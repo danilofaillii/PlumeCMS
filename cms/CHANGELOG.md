@@ -129,9 +129,10 @@ I nove punti di un rapporto di analisi SEO, corretti in generale per tutti i sit
 
 ### Altro
 
-- Contrasto dei temi Autunno (variabile nuova `--su-primario`, testo scuro sui pulsanti arancio dei widget di coinvolgimento) e Rosso
-  (sul rosso pieno i fondi velati dei widget schiariscono invece di scurire): la pagina con tutti i 159 widget passa il controllo del
-  contrasto in tutti i temi.
+- Contrasto dei temi: variabile nuova `--su-primario`, il colore del testo sopra il colore primario (i pulsanti dei widget di
+  coinvolgimento la usano, di partenza bianco): scura in Autunno, Blu, Aula, Bussola, Diretta, Palco, Podio, Rete, Rosso e Scudo, dove il
+  bianco stava sotto 4,5 a 1; nel Rosso i fondi velati dei widget schiariscono invece di scurire, nel Blu e nel Rosso le parole ancora
+  spente del Testo che si rivela si leggono. La pagina con tutti i 159 widget passa il controllo del contrasto in tutti i 31 temi.
 - Gruppi di attacchi 96 (accessibilità), 97 (dati dell'attività), 98 (velocità), 99 (SEO e AI).
 - Manuale d'uso: parte quarta, capitoli 52-55, con 21 schermate `310-*`. Manuale tecnico: capitoli 80-83.
 
