@@ -92,6 +92,15 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/attivita-dati.php')) {
     try { require_once dirname(__DIR__) . '/includes/attivita-dati.php'; if (function_exists('attivita_avviso_dashboard') && ($_atv = attivita_avviso_dashboard())) $avvisi[] = $_atv; } catch (Throwable $e) { error_log('dashboard, dati dell\'attività: ' . $e->getMessage()); }
     unset($_atv);
 }
+// 3.2.0: la pagina di sempre corretta dopo la copia di una versione programmata del Palinsesto (includes/palinsesto.php).
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/palinsesto.php') && get_setting('palinsesto_schema', '') !== '') {
+    try {
+        require_once dirname(__DIR__) . '/includes/palinsesto.php';
+        $_pal = palinsesto_da_allineare();
+        if ($_pal) $avvisi[] = ['Hai corretto la pagina di sempre dopo aver preparato ' . (count($_pal) === 1 ? 'la versione programmata «' . $_pal[0]['nome'] . '» (' . $_pal[0]['pagina'] . ')' : count($_pal) . ' versioni programmate') . ': guarda la differenza e porta la correzione anche lì.', 'palinsesto.php' . (count($_pal) === 1 ? '?id=' . (int)$_pal[0]['id'] : '?correzioni=1')];
+    } catch (Throwable $e) { error_log('dashboard, palinsesto: ' . $e->getMessage()); }
+    unset($_pal);
+}
 // 2.41.0: gli avvisi degli addon (fino alla 2.48.0 CRM Ads Evolution; dalla 2.49.0 nessuno del prodotto), solo per l'amministratore.
 if ($dbAdmin) { try { $avvisi = (array)cms_filtro('dashboard_avvisi', $avvisi); } catch (Throwable $e) { error_log('dashboard, avvisi degli addon: ' . $e->getMessage()); } }
 // 2.42.0: il controllo dei file del CMS (includes/impronte.php) ha trovato differenze; e il giro quotidiano a fine pagina

@@ -1299,7 +1299,7 @@
       if (fImp.header_id) { D.headerId = Number(campi.header_id); D.footerId = Number(campi.footer_id); disegna(); }
       D.seo = { titolo: campi.seo_titolo, descrizione: campi.seo_descrizione, robots: campi.robots };
       if (pseoAperta) { pseoCampo('seo-titolo').value = campi.seo_titolo; pseoCampo('seo-descrizione').value = campi.seo_descrizione; pseoConta(); } // 2.64.0
-      $('#ed-titolo-pagina').textContent = D.titolo; if (!D.modello) $('#ed-percorso').textContent = D.percorso; if (!D.contenitore) $('#ed-vedi').href = D.percorso + (D.pubblicato === false ? '?preview=1' : '');
+      $('#ed-titolo-pagina').textContent = D.titolo; if (!D.modello) $('#ed-percorso').textContent = (D.contenitore && D.contenitore.etichetta) || D.percorso; /* 3.2.0: la versione programmata tiene l'etichetta con le date */ if (!D.contenitore) $('#ed-vedi').href = D.percorso + (D.pubblicato === false ? '?preview=1' : '');
       dImp.close();
     }).catch(function (er) { var p = $('#ed-impostazioni-errore'); p.textContent = er.message; p.hidden = false; });
   });

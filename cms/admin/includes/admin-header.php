@@ -17,7 +17,8 @@ $homeId = (int)db()->query('SELECT id FROM ' . tbl('pages') . ' WHERE slug = ' .
 $menu = [
     ['Dashboard', 'index.php', 'grafico-barre', $qui === 'index.php'],
     ['Articoli', 'contenuti.php?tipo=articoli', 'documento-testo', ($ctQui && ($ctTipo === '' || $ctTipo === 'articoli')) || $qui === 'fine-articolo.php'],
-    ['Pagine', 'contenuti.php?tipo=pagine', 'documento', $ctQui && $ctTipo === 'pagine', [['Home nell\'editor', $homeId ? 'editor.php?id=' . $homeId : 'contenuti.php?tipo=pagine', false]]],
+    ['Pagine', 'contenuti.php?tipo=pagine', 'documento', ($ctQui && $ctTipo === 'pagine') || $qui === 'palinsesto.php', array_values(array_filter([['Home nell\'editor', $homeId ? 'editor.php?id=' . $homeId : 'contenuti.php?tipo=pagine', false],
+        $sonoAdminMenu && is_file(dirname(__DIR__, 2) . '/includes/palinsesto.php') ? ['Palinsesto', 'palinsesto.php', $qui === 'palinsesto.php'] : null]))], // 3.2.0: le versioni programmate delle pagine
     ['Popup', 'popup.php', 'finestra', $qui === 'popup.php'],
     $sonoAdminMenu ? ['Sondaggi e idee', 'coinvolgere.php', 'lampadina', $qui === 'coinvolgere.php'] : null, // 3.0.0: widget Sondaggio rapido, Idee votate, Raccolta link
     ['Categorie', 'categories.php', 'cartella', $qui === 'categories.php' && ($_GET['tipo'] ?? '') !== 'tag'],

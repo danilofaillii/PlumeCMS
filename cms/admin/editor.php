@@ -65,6 +65,9 @@ $nucleoTipo = $modello && in_array($pagina['tipo'] ?? '', ['globale', 'scheda'],
 if ($nucleoTipo !== '') $elenco = 'nucleo-sezioni.php?tipo=' . $nucleoTipo;
 $scheda = $nucleoTipo !== '' ? $elenco : ($fine ? 'fine-articolo.php' : ($popupModello ? 'popup.php' . ($popupDi ? '?id=' . (int)$popupDi['id'] : '') : ($modello ? 'modelli.php' : 'contenuto.php?tipo=' . $tipo . '&id=' . $id)));
 if ($contenitore) $elenco = $scheda = (string)$pagina['scheda'];
+// 3.2.0: una versione programmata del Palinsesto (includes/palinsesto.php): l'etichetta con le date, "Torna al palinsesto", un solo salvataggio.
+$palinsesto = $tipo === 'palinsesto' && function_exists('palinsesto_etichetta') ? (array)($pagina['palinsesto'] ?? []) : null;
+$palEtichetta = $palinsesto ? palinsesto_etichetta($palinsesto) : '';
 // Le tendine Header e Footer del contenuto (includes/modelli.php), se il Theme Builder c'è.
 $opzioniModelli = null;
 if (!$modello && !$contenitore && is_file(dirname(__DIR__) . '/includes/modelli.php')) {
@@ -136,7 +139,7 @@ $dati = [
     'id' => $id, 'tipo' => $tipo, 'titolo' => $pagina['title'], 'slug' => $pagina['slug'], 'percorso' => $percorso, 'home' => $home, 'pubblicato' => $pagina['status'] === 'published',
     'stato' => $pagina['status'], 'slugFisso' => $modello || $contenitore, 'modello' => $modello,
     // 2.1: un contenitore di un modulo: la finestra Impostazioni ha solo il titolo, "Torna al contenuto della scheda" torna alla sua pagina.
-    'contenitore' => $contenitore ? ['uno' => (string)$contenitore['uno'], 'scheda' => (string)$pagina['scheda'], 'vedi' => (string)($pagina['vedi'] ?? '')] : null,
+    'contenitore' => $contenitore ? ['uno' => (string)$contenitore['uno'], 'scheda' => (string)$pagina['scheda'], 'vedi' => (string)($pagina['vedi'] ?? ''), 'etichetta' => $palEtichetta] : null,
     'headerId' => (int)($pagina['header_id'] ?? 0), 'footerId' => (int)($pagina['footer_id'] ?? 0), 'opzioniModelli' => $opzioniModelli,
     'globali' => editor_globali(), 'icone' => editor_icone_set(), 'seo' => ['titolo' => (string)$pagina['seo_title'], 'descrizione' => (string)$pagina['seo_description'], 'robots' => $pagina['robots'] === 'noindex' ? 'noindex' : ''],
     'controlloSeo' => !$modello && !$contenitore && function_exists('seo_analisi'),
@@ -180,7 +183,7 @@ unset($_wn_g);
   <a class="ed-indietro" href="<?= h($scheda) ?>" title="Torna alla scheda" aria-label="Torna alla scheda">←</a>
   <?php /* 2.5.x (controllo UX): per header, footer e riquadro di fine articolo sotto il nome c'era l'indirizzo tecnico dell'anteprima
      (/?preview=1&header=3); ora si dice che cosa è. E l'avviso del titolo H1 si legge, non solo nel colore del nome. */ ?>
-  <div class="ed-nome"><b id="ed-titolo-pagina"><?= h($pagina['title']) ?></b><small id="ed-percorso"><?= h($modello ? ($nucleoTipo === 'globale' ? 'Sezione globale: la stessa in tutte le pagine che la usano' : ($nucleoTipo === 'scheda' ? 'Disegno della scheda: come esce ogni voce di un elenco' : ($fine ? 'Riquadro in fondo a ogni articolo' : ($popupModello ? 'Popup: la finestra che compare sopra le pagine' : (($pagina['tipo'] ?? '') === 'footer' ? 'Footer: il piede delle pagine' : 'Header: la testata delle pagine'))))) : $percorso) ?></small><small class="ed-avviso-h1" id="ed-avviso-h1" hidden>Manca il titolo principale (H1)</small></div>
+  <div class="ed-nome"><b id="ed-titolo-pagina"><?= h($pagina['title']) ?></b><small id="ed-percorso"><?= h($modello ? ($nucleoTipo === 'globale' ? 'Sezione globale: la stessa in tutte le pagine che la usano' : ($nucleoTipo === 'scheda' ? 'Disegno della scheda: come esce ogni voce di un elenco' : ($fine ? 'Riquadro in fondo a ogni articolo' : ($popupModello ? 'Popup: la finestra che compare sopra le pagine' : (($pagina['tipo'] ?? '') === 'footer' ? 'Footer: il piede delle pagine' : 'Header: la testata delle pagine'))))) : ($palinsesto ? $palEtichetta : $percorso)) ?></small><small class="ed-avviso-h1" id="ed-avviso-h1" hidden>Manca il titolo principale (H1)</small></div>
   <p class="ed-solo-computer" role="note">L'editor visuale si usa da computer o tablet: su uno schermo così stretto la pagina non ci sta. Puoi cambiare i testi dalla <a href="<?= h($scheda) ?>">scheda</a>.</p>
   <div class="ed-misure" role="group" aria-label="Misura dello schermo">
     <button type="button" data-misura="d" class="attivo" title="Computer" aria-label="Guarda la pagina come su un computer" aria-pressed="true">&#128421;</button>
@@ -192,12 +195,18 @@ unset($_wn_g);
     <button type="button" id="ed-ripeti" title="Ripeti (Ctrl+Y)" aria-label="Ripeti la modifica annullata" disabled>↷</button>
   </div>
   <?php if ($popupModello): ?><a class="ed-b" id="ed-torna-popup" href="<?= h($scheda) ?>">Torna al popup</a><?php endif; ?>
+  <?php if ($palinsesto): ?><a class="ed-b" id="ed-torna-palinsesto" href="<?= h($scheda) ?>">Torna al palinsesto</a><?php endif; ?>
   <span class="ed-stato" id="ed-stato" role="status"></span>
   <button type="button" class="ed-b" id="ed-apri-impostazioni">Impostazioni</button>
   <button type="button" class="ed-b" id="ed-apri-revisioni">Revisioni</button>
   <a class="ed-b" id="ed-vedi" href="<?= h($contenitore ? (string)($pagina['vedi'] ?? cms_sito_base() . $percorso) : ($modello ? '..' . $percorso : cms_sito_base() . $percorso . ($pagina['status'] === 'published' ? '' : '?preview=1'))) ?>" target="_blank"><?= $modello ? 'Vedi sul sito' : 'Vedi la pagina' ?></a>
+  <?php if ($palinsesto): /* 3.2.0: una versione programmata non ha bozza: si salva e basta, la pagina di sempre non cambia */ ?>
+  <button type="button" class="ed-b" id="ed-salva" hidden style="display:none">Salva bozza</button>
+  <button type="button" class="ed-b ed-b-primo" id="ed-pubblica" title="Salva questa versione programmata: la pagina di sempre non cambia">Salva la versione</button>
+  <?php else: ?>
   <button type="button" class="ed-b" id="ed-salva">Salva bozza</button>
   <button type="button" class="ed-b ed-b-primo" id="ed-pubblica"<?= $dati['puoPubblicare'] ? '' : ' disabled title="Solo un amministratore pubblica (Editor > Impostazioni dell\'editor)"' ?>>Pubblica</button>
+  <?php endif; ?>
 </header>
 <div class="ed-corpo">
   <aside class="ed-pannello">
