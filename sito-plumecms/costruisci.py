@@ -287,6 +287,7 @@ def funzionalita():
           '<li>Ogni elemento si vede quando decidi tu: in certi giorni e orari, fino a una data, ai soli membri o a chi arriva da una campagna, con un titolo diverso per loro.</li>'
           '<li>Telefono, orari e indirizzo li inserisci come dati del sito e cambiano dappertutto; sezioni globali da cambiare una volta per tutte le pagine; la scheda di articoli e prodotti disegnata da te.</li>'
           '<li>Una prova A/B su una sezione ti dice quale versione porta più contatti, e un pulsante ti aiuta a scrivere i testi con l\'AI che scegli.</li>'
+          '<li>Il palinsesto: prepari una versione della pagina per la serata speciale o le ferie, dici quando esce, e la vedi su un diagramma nel tempo che sposti con il mouse.</li>'
           '<li>Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.</li></ul>']),
         ('partenza', 'installa-4.webp', 'In cinque minuti hai un sito vero, non una pagina bianca',
          ['Carichi plumeCMS sul tuo spazio, apri il browser e rispondi a cinque domande. All\'ultima scegli che sito vuoi: personale, attività, blog, portfolio, formazione, una scuola di arti marziali, oppure <strong>su misura</strong>: dici che attività fai, in che città e quali servizi offri, e il sito si compone da solo.',
@@ -993,6 +994,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.2.0', 'Il palinsesto delle pagine', ['Versioni di una pagina che escono da sole in certe date o ore, da vedere e spostare su un diagramma nel tempo.']),
     ('3.1.0', 'Più punti nelle analisi del sito', ['Campi obbligatori segnati, colori corretti da soli e pulsanti comodi sul telefono; Partita IVA e informativa sui cookie in ogni pagina; foto più leggere; avviso sui contenuti esclusi dai motori e link rotti corretti con un clic.']),
     ('3.0.0', 'Il builder che sa fare di più', ['Quarantasei widget nuovi per vendere, prenotare, raccontare, coinvolgere e stupire; ogni elemento si mostra quando vuoi tu, prove A/B, sezioni globali e l\'AI che ti aiuta a scrivere. 159 widget.']),
     ('2.72.0', 'Più leggero, e chi ti chiama', ['Lo stile che blocca la pagina pesa la metà e anche le foto di sfondo arrivano della misura dello schermo; il pannello ti dice le cose facili che mancano al sito, e le statistiche contano quante persone ti chiamano o ti scrivono, e da quale pagina.']),
