@@ -19,6 +19,8 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   'form.php?id=1', // 2.7.0: la scheda di un form, con il riquadro Email di conferma
   'popup.php?nuovo=1', 'popup.php?id=1', 'popup.php?id=2', // 2.39.0: la scheda del popup con le carte (il popup 2 costruito con l'editor, se c'è)
   'media.php?scheda=dati', 'media.php?scheda=dati&filtro=tutte', 'media.php?scheda=dati&filtro=descrizione', // 2.38.0: Dati delle immagini (la scheda di una foto: UX_SCHEDA=<indirizzo>)
+  'palinsesto.php', 'palinsesto.php?vista=settimana', 'palinsesto.php?vista=giorno', 'palinsesto.php?nuova=1',
+  ...(process.env.UX_PALINSESTO ? ['palinsesto.php?id=' + process.env.UX_PALINSESTO, 'palinsesto.php?id=' + process.env.UX_PALINSESTO + '&differenza=1'] : []),
   ...(process.env.UX_SCHEDA ? ['media.php?immagine=' + encodeURIComponent(process.env.UX_SCHEDA)] : []),
   'addon-pagina.php?a=ai-collegate&p=idee&vista=piano', 'addon-pagina.php?a=ai-collegate&p=idee&vista=tutte', // 2.34.0: Idee per articoli (con l'addon acceso)
   // 2.8.0: Contatti, scheda del contatto, Attributi dei contatti (le voci del menu ci sono già)

@@ -311,9 +311,10 @@ const giorno = d => d.slice(0, 10);
   // ===== 1. di nuovo: tutto tolto, pagina identica
   cli('elimina-tutte');
   cli('config', 'CMS_PALINSESTO_ADESSO', '-'); cli('config', 'CMS_PALINSESTO_DA', '-');
+  cli('svuota-pronte'); await attendi(3000);
   // la base è cambiata (correzioni della prova 9): si confronta la SEO con l'inizio e la pagina con sé stessa senza palinsesto
   const fine1 = await vedi('/' + PAG + '/');
-  ok('1. senza versioni il sito non legge la tabella e la SEO è quella di partenza', cli('n').n === 0 && seo(fine1.testo) === seo(base0.testo));
+  ok('1. senza versioni il sito non legge la tabella e la SEO è quella di partenza', cli('n').n === 0 && seo(fine1.testo) === seo(base0.testo), { prima: seo(base0.testo), dopo: seo(fine1.testo) });
   ok('nessun errore JavaScript nel pannello', errori.length === 0, errori.slice(0, 3));
   await br.close();
   console.log(`\n${n - ko} su ${n} OK`);
