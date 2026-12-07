@@ -1,0 +1,2 @@
+Caratteristica: 'editor' (L'editor visuale: vedi quello che fai mentre lo fai), una riga del suo elenco, prima di "Ogni salvataggio lascia una versione":
+'<li>Il palinsesto: prepari una versione della pagina per la serata speciale o le ferie, dici quando esce, e la vedi su un diagramma nel tempo che sposti con il mouse.</li>'
