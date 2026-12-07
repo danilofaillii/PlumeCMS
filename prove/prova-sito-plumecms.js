@@ -94,7 +94,7 @@ async function contrastoParole(pg) {
   v.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errV.push(m.text().slice(0, 200)); });
   // Con la hero tenuta (2.18.0, "l'apertura resta quella del sito") il titolo della home è quello del sito, non quello del pacchetto.
   const tenuta = /l'apertura resta quella del sito/.test(log);
-  const pagine = [...(conHome ? [['/', tenuta ? /./ : /leggero come una piuma/i]] : []), ['/funzionalita/', /vuoto/], ['/temi/', /Cambia vestito/], ['/documentazione/', /da leggere anche offline/],
+  const pagine = [...(conHome ? [['/', tenuta ? /./ : /leggero come una piuma/i]] : []), ['/funzionalita/', /gli altri CMS non hanno/i], ['/temi/', /Cambia vestito/], ['/documentazione/', /da leggere anche offline/],
     ['/installazione/', /Installalo in 5 minuti/], ['/scarica/', new RegExp('Scarica plumeCMS ' + V.replace(/\./g, '\\.') + '$')], ['/domande-frequenti/', /Domande frequenti/], ['/plumecms-wordpress/', /plumeCMS e WordPress, a confronto/], ['/console-hubble/', /Tutti i tuoi siti, in un colpo d'occhio/i]];
   for (const [u, re] of pagine) {
     const r = await v.goto(B + u, { waitUntil: 'networkidle' });
@@ -139,11 +139,6 @@ async function contrastoParole(pg) {
   const imgF = await v.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; } await new Promise(r => setTimeout(r, 1500)); return [...document.images].filter(i => i.naturalWidth === 0).map(i => i.src); });
   ok('nessuna immagine rotta in Funzionalità', imgF.length === 0, imgF);
   ok('Funzionalità (1.8.0): la frase in fondo al sito, con il link al sito ufficiale', await v.locator('#firma-sito a[href="https://plumecms.it"]').count() === 1);
-  // Regola di Danilo (2 novembre 2026): Funzionalità mostra le 10 caratteristiche principali, non un blocco per versione.
-  ok('Funzionalità: dieci caratteristiche, non una per versione', await v.locator('#editor, #partenza, #aspetto, #newsletter, #automazioni, #form, #seo, #social, #addon, #sicurezza').count() === 10 && await v.locator('#report, #test-ab, #firma, #download, #installa-ora, #kit, #versioni').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 58))(V.split('.').map(Number))) ok('Funzionalità (2.58.0): i temi delle arti marziali sono una riga dell\'aspetto e il Dojo è fra i tipi di sito, niente blocco nuovo', /Dieci temi per le scuole di arti marziali/.test(await v.locator('#aspetto').innerText()) && /arti marziali/.test(await v.locator('#partenza').innerText()) && await v.locator('#arti-marziali, #dojo').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 69))(V.split('.').map(Number))) ok('Funzionalità (2.69.0): il piano gratuito è una riga della newsletter, niente blocco nuovo e niente prezzi', /Gratis fino a 1\.000 contatti/.test(await v.locator('#newsletter').innerText()) && !/euro|€/i.test(await v.locator('#newsletter').innerText()) && await v.locator('#licenze, #limiti, #prezzi').count() === 0);
-  ok('Funzionalità (2.0.0): più di 500 attacchi respinti, addon compresi', /più di 500 attacchi, addon compresi/.test(await v.locator('#sicurezza').innerText()));
   ok('favicon del sito', await v.locator('link[rel=icon][href*="favicon.png"]').count() === 1);
 
   // "Installalo in 5 minuti" (pagina Installazione): cosa serve prima e il carosello delle cinque schermate vere
@@ -354,64 +349,54 @@ async function contrastoParole(pg) {
     if ((([a, b]) => a === 2 && b >= 44 && b < 49)(V.split('.').map(Number))) ok('Scarica (2.44.0): fra le novità il rapporto mensile della console', r && r.voci.some(x => /^2\.44\.0: Rapporto mensile per i clienti dalla console/.test(x)), r && r.voci);
     else ok('Scarica: le novità di una versione non ancora uscita (2.44.0 con VERSIONE ' + V + ') non si vedono', r && !r.voci.some(x => /^2\.44\.0/.test(x)), r && r.voci);
     ok('Scarica: le novità finiscono non oltre il riquadro Cosa serve', r && r.fondo <= r.sinistra + 2, r && { fondo: r.fondo, sinistra: r.sinistra }); }
-  // 2.6.0: il blocco del pannello più chiaro in Funzionalità, con la sua schermata caricata; il logo di header e footer dallo Stile.
+  // 3.3.1, richiesta di Danilo ("stravolgi la pagina funzionalità"): otto fasce con le cose che gli altri CMS non hanno, ognuna con
+  // occhiello numerato, tre punti, il riquadro "Di solito" e la schermata vera del pannello; poi le cose di sempre in dieci tessere.
   await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
-  // Le immagini dei blocchi si caricano quando si arriva lì (loading=lazy): la pagina si scorre tutta prima di guardarle.
-  await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } });
-  await v.waitForLoadState('networkidle'); await v.waitForTimeout(500);
-  const DIECI = [['editor', 'editor', 'L\'editor visuale'], ['partenza', 'installa-4', 'In cinque minuti hai un sito vero'], ['aspetto', 'stile', 'Temi e stile'],
-    ['newsletter', 'campagne', 'Newsletter: contatti, campagne e report'], ['automazioni', 'automazioni', 'Automazioni: lavora anche quando dormi'], ['form', 'form-passi', 'Form e consenso'],
-    ['seo', 'seo', 'SEO e AEO'], ['social', 'social', 'Social ogni mattina'], ['addon', 'addon', 'Gli addon'], ['sicurezza', 'sicurezza', 'Al sicuro']];
-  for (const [id, img, t] of DIECI)
-    ok(`Funzionalità: ${t}, con la schermata`, (await v.locator('#' + id).innerText()).includes(t)
-      && await v.evaluate((img) => [...document.images].some(i => new RegExp(img + '\\.webp').test(i.currentSrc || i.src) && i.complete && i.naturalWidth > 0), img));
-  ok('Funzionalità (2.20.0): nessun blocco e nessuna riga sull\'import da WordPress', await v.locator('#wordpress, #ponte').count() === 0 && !/Importa da WordPress|importare da WordPress|plugin Ponte/i.test(await v.locator('main, body').first().innerText()));
-  ok('Funzionalità (2.21.0): l\'allineamento delle parti sta nel blocco dell\'editor, non in un blocco nuovo', /Ogni parte si allinea per conto suo/.test(await v.locator('#editor').innerText()) && await v.locator('#allinea, #allineamento').count() === 0);
-  ok('Funzionalità (2.23.0): i tag stanno nel blocco della newsletter, non in un blocco nuovo', /Ogni persona ha i suoi tag/.test(await v.locator('#newsletter').innerText()) && await v.locator('#tag').count() === 0);
-  ok('Funzionalità (2.24.0): le pagine del test stanno nella riga del test, non in un blocco nuovo', /trascinandole, e un telefono accanto/.test(await v.locator('body').innerText()));
-  ok('Funzionalità (2.25.0): Scorri di lato sta nella riga dei widget', /Scorri di lato, le pagine che scorrono/.test(await v.locator('body').innerText()));
-  ok('Funzionalità (2.26.0): le barre a confronto stanno nella riga dei widget, 30 infografiche', /30 infografiche \(anche le barre a confronto/.test(await v.locator('#editor').innerText()));
-  ok('Funzionalità (2.27.0): le sedi stanno nella riga della SEO, non in un blocco nuovo', /Le sedi dell'attività, anche una sola/.test(await v.locator('#seo').innerText()) && await v.locator('#sedi').count() === 0);
-  ok('Funzionalità (2.28.0): le pagine per zona stanno nella riga della SEO, non in un blocco nuovo, e i widget sono ' + NWIDGET, /Le pagine per zona, "Idraulico a Casalecchio di Reno"/.test(await v.locator('#seo').innerText()) && await v.locator('#zone').count() === 0 && new RegExp(NWIDGET + ' widget').test(await v.locator('body').innerText()) && !/111 widget/.test(await v.locator('body').innerText()));
-  ok('Funzionalità (2.29.0): gli strumenti SEO stanno nella riga della SEO, non in un blocco nuovo', /La Tabella SEO: ogni pagina con titolo, descrizione e un semaforo/.test(await v.locator('#seo').innerText()) && await v.locator('#tabella-seo, #strumenti-seo').count() === 0);
-  if ((([a]) => a >= 3)(V.split('.').map(Number))) ok('Funzionalità (3.0.0): i widget nuovi e le capacità del builder sono righe dentro L\'editor visuale, non un blocco nuovo, senza prezzi', /widget per vendere/.test(await v.locator('#editor').innerText()) && /Una prova A\/B su una sezione/.test(await v.locator('#editor').innerText()) && !/€|euro/i.test(await v.locator('#editor').innerText()) && await v.locator('#widget-nuovi, #builder').count() === 0);
-  // 3.2.0: il palinsesto è una riga dentro la caratteristica dell'editor.
-  if ((([a, b]) => a > 3 || (a === 3 && b >= 2))(V.split('.').map(Number))) ok('Funzionalità (3.2.0): il palinsesto è una riga dell\'editor', /Il palinsesto: prepari una versione della pagina/.test(await v.locator('#editor').innerText()));
-  // 3.1.0: le correzioni sono righe dentro le caratteristiche (editor, aspetto, form, seo), nessun blocco nuovo.
-  if ((([a, b]) => a > 3 || (a === 3 && b >= 1))(V.split('.').map(Number))) ok('Funzionalità (3.1.0): asterischi, Partita IVA in ogni pagina, foto vecchie e link rotti sono righe dentro le caratteristiche', /livello giusto/.test(await v.locator('#editor').innerText()) && /Partita IVA, ragione sociale e indirizzo escono in fondo/.test(await v.locator('#form').innerText()) && /Converti le foto vecchie/.test(await v.locator('#seo').innerText()) && /link interni rotti/.test(await v.locator('#seo').innerText()));
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 72))(V.split('.').map(Number))) ok('Funzionalità (2.72.0): sfondi, cose facili e clic sui contatti sono una riga della SEO, non un blocco nuovo', /Anche le foto di sfondo arrivano nella misura dello schermo/.test(await v.locator('#seo').innerText()) && /contano chi ti chiama, ti scrive o apre WhatsApp/.test(await v.locator('#seo').innerText()) && await v.locator('#velocita, #contatti-sito').count() === 0);
-  ok('Funzionalità (2.25.1): il ripristino sicuro della copia sta nella riga della copia, nel blocco della sicurezza', /anche con un database diverso\. Se il ripristino non può riuscire, niente si cancella/.test(await v.locator('#sicurezza').innerText()));
-  ok('Funzionalità: il blocco degli addon nomina gli undici addon', /Prenotazioni e appuntamenti/.test(await v.locator('#addon').innerText()) && /Copia del sito altrove/.test(await v.locator('#addon').innerText()) && /Test e questionari/.test(await v.locator('#addon').innerText()) && /undici funzioni/.test(await v.locator('#addon').innerText()) && /CRM<\/strong>|CRM:/.test(await v.locator('#addon').innerHTML()) && !/Ads Evolution/.test(await v.locator('#addon').innerText()));
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 42))(V.split('.').map(Number))) ok('Funzionalità (2.42.0): gli aggiornamenti automatici sono una riga della sicurezza, non un blocco nuovo', /Gli aggiornamenti arrivano anche da soli, di notte/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#aggiornamenti').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 51))(V.split('.').map(Number))) ok('Funzionalità (2.51.0): le email personali del commerciale sono una riga delle automazioni, il CRM usa l\'importazione della newsletter, niente blocco nuovo e niente "compiti"', /email personali del commerciale in testo semplice, che si fermano da sole quando la persona risponde/.test(await v.locator('#automazioni').innerText()) && /importi i contatti dalla newsletter, con le colonne del CRM/.test(await v.locator('#addon').innerText()) && await v.locator('#sequenze, #agenda').count() === 0 && !/trattative a colonne e compiti/.test(await v.locator('body').innerText()));
-  ok('Funzionalità (2.50.0): email, calendario e importazione del CRM sono una riga negli addon, non un blocco nuovo', /Dal CRM scrivi ai contatti e leggi le loro risposte/.test(await v.locator('#addon').innerText()) && await v.locator('#crm, #calendario').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 54))(V.split('.').map(Number))) ok('Funzionalità (2.54.0): l\'area dei commerciali sul telefono è una riga negli addon, non un blocco nuovo', /I commerciali lavorano dal telefono, in un'area loro fuori dal pannello/.test(await v.locator('#addon').innerText()) && await v.locator('#area-commerciali, #commerciali').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 57))(V.split('.').map(Number))) ok('Funzionalità (2.57.0): i dieci temi per chi insegna sono una riga dentro i temi, non un blocco nuovo', /Dieci temi per chi insegna/.test(await v.locator('#aspetto').innerText()) && /(Ventuno|Trentuno) temi pronti/.test(await v.locator('#aspetto').innerText()) && await v.locator('#formatori, #formazione').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 56))(V.split('.').map(Number))) ok('Funzionalità (2.56.0): la guida a schede dell\'area è una riga negli addon, non un blocco nuovo', /una guida a schede: per ogni cosa da fare/.test(await v.locator('#addon').innerText()) && await v.locator('#guida').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 55))(V.split('.').map(Number))) ok('Funzionalità (2.55.0): il calendario e i cinque aspetti dell\'area sono una riga negli addon, non un blocco nuovo', /calendario del mese con gli appuntamenti passati e futuri/.test(await v.locator('#addon').innerText()) && /cinque aspetti/.test(await v.locator('#addon').innerText()) && await v.locator('#calendario, #aspetti').count() === 0);
-  ok('Funzionalità (2.52.0): chi è sul sito e i preventivi sono una riga negli addon, non un blocco nuovo', /chi dei tuoi contatti è sul sito adesso e manda preventivi/.test(await v.locator('#addon').innerText()) && await v.locator('#preventivi, #sul-sito').count() === 0);
-  ok('Funzionalità (2.49.0): il CRM interno è una riga dentro la newsletter, non un blocco nuovo (dieci caratteristiche)', /Con il CRM le stesse persone diventano clienti/.test(await v.locator('#newsletter').innerText()) && await v.locator('#crm').count() === 0 && !/Ads Evolution/.test(await v.locator('body').innerText()));
-  ok('Funzionalità (2.40.0): il blog disegnato con l\'editor è una riga dentro l\'editor, non un blocco nuovo (dieci caratteristiche)', /Anche il blog si disegna con l'editor/.test(await v.locator('#editor').innerText()) && await v.locator('#blog').count() === 0);
-  // 2.34.0, richiesta di Danilo: il collegamento con le AI ben visibile, in una fascia sua prima delle dieci caratteristiche.
-  const ai = v.locator('#ai'); const aiT = await ai.innerText();
-  ok('Funzionalità (2.34.0): la fascia AI collegate c\'è, è la prima dopo il titolo, prima dell\'editor', await ai.count() === 1 && await v.evaluate(() => { const a = document.getElementById('ai'); return ['editor', 'partenza', 'aspetto', 'newsletter', 'automazioni', 'form', 'seo', 'social', 'addon', 'sicurezza'].every(id => { const e = document.getElementById(id); return e && (a.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING); }); }));
-  ok('Funzionalità (2.34.0): nella fascia AI audit, navigazione, stile, foto e "Non pubblica mai", senza nomi di servizi', /Collega la tua AI/.test(aiT) && /Non pubblica mai/.test(aiT) && /audit SEO/.test(aiT) && /menu nuovo accanto/.test(aiT) && /nel tuo stile/i.test(aiT) && /foto/.test(aiT) && !/Claude|ChatGPT|OpenAI|Anthropic|Openverse|Pexels|Unsplash/.test(aiT));
-  ok('Funzionalità (2.34.0): la schermata del menu proposto è caricata', await v.evaluate(() => { const i = document.querySelector('#ai img'); return !!i && i.complete && i.naturalWidth >= 1000 && /ai-collegate\.webp/.test(i.currentSrc || i.src); }));
-  ok('Funzionalità (2.34.0): le quattro garanzie sotto la fascia (permesso, bozza, proposte, qualsiasi AI)', await v.evaluate(() => { const t = document.body.innerText; return ['Con il tuo permesso', 'Sempre in bozza', 'Proposte da approvare', 'Qualsiasi AI'].every(x => t.includes(x)); }));
-  ok('Funzionalità (2.34.0): nel blocco degli addon la riga AI collegate rimanda alla fascia, senza ripetere tutto', /AI collegate/.test(await v.locator('#addon').innerText()) && await v.locator('#addon a[href$="#ai"]').count() === 1 && !/Impara lo stile|Rivede anche i menu/.test(await v.locator('#addon').innerText()));
-  ok('Funzionalità (2.37.0): Cambia database è una riga dentro la sicurezza, non un blocco nuovo (dieci caratteristiche)', /Cambia database/.test(await v.locator('#sicurezza').innerText()) && /database di prima resta intatto/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#cambia-database, #cambia-db').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 59))(V.split('.').map(Number))) ok('Funzionalità (2.59.0): lo spazio e Pulisci di Hubble sono una riga dentro la sicurezza, non un blocco nuovo', /In Hubble vedi quanto pesa ogni sito/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#hubble-spazio, #spazio').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 70))(V.split('.').map(Number))) ok('Funzionalità (2.70.0): Il tuo marchio è una riga dentro Temi e stile, non un blocco nuovo, senza prezzi', /Con Il tuo marchio il pannello/.test(await v.locator('#aspetto').innerText()) && !/€|euro/i.test(await v.locator('#aspetto').innerText()) && await v.locator('#marchio, #white-label').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 62))(V.split('.').map(Number))) ok('Funzionalità (2.62.0): note, promemoria, etichette e finestra di Hubble sono una riga dentro la sicurezza, non un blocco nuovo', /Ogni sito in Hubble ha le sue note e i suoi promemoria/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#hubble-organizza, #finestra').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 60))(V.split('.').map(Number))) ok('Funzionalità (2.60.0): copie, dominio, velocità, email e accessi di Hubble sono una riga dentro la sicurezza, non un blocco nuovo', /Sempre in Hubble chiedi la copia di uno o di tanti siti/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#hubble-copie, #copie').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 66))(V.split('.').map(Number))) ok('Funzionalità (2.66.0): Search Console a fondo, Bing, controllo settimanale, stessi dati e dati per Google degli addon sono una riga dentro la SEO, non un blocco nuovo', /Search Console più a fondo: periodi a confronto/.test(await v.locator('#seo').innerText()) && /un controllo ogni settimana con le tre cose da fare/.test(await v.locator('#seo').innerText()) && await v.locator('#controllo-settimanale, #bing, #nap').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 65))(V.split('.').map(Number))) ok('Funzionalità (2.65.0): testo semplice, chi sei sul web, le AI, gruppi di argomenti e salute dei link sono una riga dentro la SEO, non un blocco nuovo', /ogni pagina anche in testo semplice, chi sei sul web/.test(await v.locator('#seo').innerText()) && /salute dei link/.test(await v.locator('#seo').innerText()) && await v.locator('#aeo, #salute-link, #argomenti').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 64))(V.split('.').map(Number))) ok('Funzionalità (2.64.0): controllo del testo, linguetta SEO, autori e concorrenza sono una riga dentro la SEO, non un blocco nuovo', /Il controllo del testo vale per ogni pagina/.test(await v.locator('#seo').innerText()) && await v.locator('#autori, #concorrenza, #controllo-testo').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 63))(V.split('.').map(Number))) ok('Funzionalità (2.63.0): pagine pronte e controllo della velocità sono una riga dentro la SEO, non un blocco nuovo', /Le pagine arrivano già pronte in pochi millesimi/.test(await v.locator('#seo').innerText()) && await v.locator('#velocita, #pagine-pronte').count() === 0);
-  if ((([a, b]) => a > 2 || (a === 2 && b >= 61))(V.split('.').map(Number))) ok('Funzionalità (2.61.0): misure delle foto, rimandi e lettura dei motori sono una riga dentro la SEO, non un blocco nuovo', /Le foto escono nella misura (adatta a ogni schermo|della colonna in cui stanno)/.test(await v.locator('#seo').innerText()) && await v.locator('#misure, #motori').count() === 0);
-  ok('Funzionalità (2.38.0): la Pulizia è una riga dentro la sicurezza, non un blocco nuovo (dieci caratteristiche)', /Pulizia: il pannello ti dice quanto pesano/.test(await v.locator('#sicurezza').innerText()) && await v.locator('#pulizia').count() === 0);
-  ok('Funzionalità (2.39.0): i popup con l\'editor visuale sono una riga dentro i form, non un blocco nuovo (dieci caratteristiche)', /I popup li costruisci con l'editor visuale/.test(await v.locator('#form').innerText()) && await v.locator('#popup, #popup-editor').count() === 0);
-  ok('Funzionalità (2.38.0): la scheda delle foto è una riga dentro la SEO, non un blocco nuovo (dieci caratteristiche)', /Ogni foto ha la sua scheda/.test(await v.locator('#seo').innerText()) && /Google Immagini/.test(await v.locator('#seo').innerText()) && await v.locator('#dati-immagini, #immagini').count() === 0);
+  // Le immagini delle fasce si caricano quando si arriva lì (loading=lazy): la pagina si scorre tutta prima di guardarle.
+  await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } });
+  await v.evaluate(async () => { for (const i of document.querySelectorAll('.ed-pagina img')) { i.scrollIntoView(); if (!i.complete) await new Promise(r => { i.onload = r; i.onerror = r; setTimeout(r, 4000); }); } });
+  await v.waitForLoadState('networkidle'); await v.waitForTimeout(300);
+  const OTTO = [['ai', 'ai-collegate', '01 · AI collegate'], ['palinsesto', 'palinsesto', '02 · Palinsesto'], ['hubble', 'console-riepilogo', '03 · Hubble'],
+    ['crm', 'crm-telefono', '04 · CRM'], ['aggiornamenti', 'aggiornamenti-auto', '05 · Aggiornamenti'], ['si-corregge', 'controllo-sito', '06 · Il sito si corregge'],
+    ['seo', 'seo-motori', '07 · SEO e AEO'], ['editor', 'editor-widget', '08 · Editor e widget']];
+  const tF = await v.locator('.ed-pagina').innerText();
+  ok('Funzionalità (3.3.1): l\'apertura con il titolo nuovo, Scarica e "Guarda le otto cose" verso la prima fascia', /gli altri CMS non hanno/i.test(await v.locator('h1').first().innerText()) && await v.locator('.ed-pagina a[href$="/scarica/"]').count() >= 1 && await v.locator('.ed-pagina a[href="#ai"]').count() >= 1);
+  ok('Funzionalità (3.3.1): l\'indice delle otto cose, ognuna con il link alla sua fascia', await v.evaluate((ids) => ids.every(id => document.querySelector(`.ed-pagina a[href="#${id}"]`)), OTTO.map(x => x[0])));
+  for (const [id, img, occ] of OTTO) {
+    const f = await v.evaluate(([id, img]) => { const s = document.getElementById(id); if (!s) return null; const t = s.innerText;
+      const i = [...s.querySelectorAll('img')].find(x => new RegExp(img + '\\.webp').test(x.currentSrc || x.src));
+      return { t, punti: s.querySelectorAll('li').length, img: !!i && i.complete && i.naturalWidth >= 1000, alt: !!i && (i.getAttribute('alt') || '').length > 10 }; }, [id, img]);
+    ok(`Funzionalità (3.3.1): la fascia #${id} con "${occ}", tre punti, "Di solito" e la schermata ${img} caricata`, !!f && f.t.toUpperCase().includes(occ.toUpperCase()) && f.punti >= 3 && /Di solito:/.test(f.t) && f.img && f.alt, f && { punti: f.punti, img: f.img, alt: f.alt, inizio: f.t.slice(0, 80) });
+  }
+  ok('Funzionalità (3.3.1): le otto fasce sono in quest\'ordine', await v.evaluate((ids) => ids.every((id, k) => k === 0 || (document.getElementById(ids[k - 1]).compareDocumentPosition(document.getElementById(id)) & Node.DOCUMENT_POSITION_FOLLOWING)), OTTO.map(x => x[0])));
+  ok('Funzionalità (3.3.1): i numeri veri (' + NWIDGET + ' widget, 31 temi, oltre 1900 attacchi), niente prezzi, niente nomi di altri prodotti nominati', new RegExp(NWIDGET + ' widget').test(tF) && /31 temi/.test(tF) && /oltre 1900 attacchi/.test(tF) && !/€|euro\b/i.test(tF) && !/WordPress|Joomla|Drupal|Wix|Squarespace|Webflow|Elementor|Claude|ChatGPT|OpenAI|Anthropic/.test(tF));
+  ok('Funzionalità (3.3.1): "Le cose di sempre, fatte bene" in dieci tessere, con #newsletter e #sicurezza', /Le cose di sempre/.test(tF) && await v.locator('.ed-pagina .ed-w-riquadro_icona').count() === 10 && await v.locator('#newsletter').count() === 1 && await v.locator('#sicurezza').count() === 1);
+  ok('Funzionalità (3.3.1): l\'invito in fondo con Scarica e Come si installa', /leggero come una piuma\. E con tutto dentro/.test(tF) && await v.locator('.ed-pagina a[href$="/installazione/"]').count() >= 1);
+  ok('Funzionalità (3.3.1): nessuna immagine della pagina rotta o senza alt', await v.evaluate(() => [...document.querySelectorAll('.ed-pagina img')].every(i => i.complete && i.naturalWidth > 0 && i.hasAttribute('alt'))));
+  // Le ancore della home verso Funzionalità portano ancora a un punto della pagina.
+  if (conHome) { await v.goto(B + '/', { waitUntil: 'domcontentloaded' });
+    const ancH = await v.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="/funzionalita/#"]')].map(a => a.getAttribute('href').split('#')[1]))]);
+    await v.goto(B + '/funzionalita/', { waitUntil: 'domcontentloaded' });
+    const manc = await v.evaluate((l) => l.filter(id => !document.getElementById(id)), ancH);
+    ok('Funzionalità (3.3.1): le ancore che la home usa (' + ancH.join(', ') + ') esistono tutte', ancH.length >= 3 && manc.length === 0, manc); }
+  // Al telefono: niente scorrimento di lato, una colonna sola.
+  const telF = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await telF.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
+  await telF.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } });
+  ok('Funzionalità (3.3.1) al telefono: niente scorrimento orizzontale', await telF.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await telF.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
+  ok('Funzionalità (3.3.1) al telefono: testo e schermata di una fascia uno sotto l\'altro', await telF.evaluate(() => { const s = document.getElementById('palinsesto'); const i = s.querySelector('img'); const h = s.querySelector('h2, h3'); return !!i && !!h && i.getBoundingClientRect().top >= h.getBoundingClientRect().bottom - 1; }));
+  // Contrasto con axe-core (4.10.2): AXE è il percorso di axe.min.js; senza, il controllo si salta e lo si dice.
+  if (process.env.AXE) {
+    for (const [nome, pg] of [['computer', v], ['telefono', telF]]) {
+      if (pg === v) await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
+      // La CSP del sito (nonce) blocca uno script in linea: axe entra dal protocollo del browser, che la CSP non tocca.
+      await pg.evaluate(fs.readFileSync(process.env.AXE, 'utf8'));
+      const viol = await pg.evaluate(async () => (await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] } })).violations.flatMap(x => x.nodes.map(n => n.target.join(' ') + ': ' + (n.any[0] && n.any[0].message || '').slice(0, 120))));
+      ok(`Funzionalità (3.3.1): contrasto dei testi almeno 4,5 a 1 (axe-core, ${nome})`, viol.length === 0, viol.slice(0, 6));
+    }
+  } else console.log('SALTATO: contrasto con axe-core (manca la variabile AXE)');
+  await telF.close();
+  await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
   ok('Header e footer (2.6.0): il logo è quello dello Stile del sito', await v.evaluate(() => [...document.querySelectorAll('.marchio img')].length >= 2 && [...document.querySelectorAll('.marchio img')].every(i => /marchio/.test(i.getAttribute('src')))));
   // 2.5.0: la pagina Temi con le stagioni e le tinte piene, ogni immagine caricata.
   await v.goto(B + '/temi/', { waitUntil: 'networkidle' });
@@ -444,7 +429,7 @@ async function contrastoParole(pg) {
     ok('2.35.0: il resoconto ha SEO e AEO dal pacchetto', /SEO e AEO: titolo \(sito\), meta \(descrizione\), org \(/.test(log), (log.match(/SEO e AEO:[^\n]*/) || [''])[0]);
     const V268 = ((([a, b]) => a > 2 || (a === 2 && b >= 68))(String(V || '0.0').split('.').map(Number)));
     const attesi = { '/': ['plumeCMS, il CMS italiano leggero con editor visuale', V268 ? 'plumeCMS è un CMS italiano gratuito in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.' : 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'],
-      '/funzionalita/': ['Funzionalità di plumeCMS: editor, newsletter, SEO e AI', 'Editor visuale con ' + NWIDGET + ' widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.'],
+      '/funzionalita/': ['Funzionalità di plumeCMS: quello che gli altri CMS non hanno', 'AI collegata, pagine che cambiano da sole, CRM, aggiornamenti che tornano indietro e ' + NWIDGET + ' widget: le funzionalità che plumeCMS ha già dentro, senza plugin.'],
       '/temi/': ['Temi di plumeCMS: trentuno pronti e il tuo', 'Trentuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
       '/documentazione/': [V33 ? 'Manuali di plumeCMS: guida d\'uso in cinque volumi e temi' : 'Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
       '/scarica/': [V268 ? 'Scarica plumeCMS: il CMS italiano gratuito' : 'Scarica plumeCMS: CMS gratuito e open source', null],
@@ -500,8 +485,6 @@ async function contrastoParole(pg) {
       await v.goto(B + u, { waitUntil: 'networkidle' });
       ok(`2.35.0: ${u} finisce con "Leggi anche" verso altre pagine`, /Leggi anche/.test(await v.locator('.ed-pagina').innerText()) && await v.locator('.ed-pagina a.btn-filo, .ed-pagina .ed-pulsanti a').count() >= 2);
     }
-    await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
-    ok('2.35.0: Funzionalità ha una riga (non un blocco) verso il confronto', await v.locator('.ed-pagina a[href$="/plumecms-wordpress/"]').count() === 1 && await v.locator('#confronto, #wordpress').count() === 0);
     const llms = await (await v.request.get(B + '/llms.txt')).text();
     ok('2.35.0: llms.txt con la sezione Pagine (le pagine del pacchetto con il loro In breve), senza Glossario e senza sezioni vuote', /\n## Pagine\n/.test(llms) && /\/funzionalita\/\): plumeCMS ha già dentro/.test(llms) && /\/plumecms-wordpress\/\)/.test(llms) && !/glossario/i.test(llms) && !/Guide complete/.test(llms), llms.slice(0, 300));
     const cfg = cliP('seo_cfg');
@@ -599,8 +582,8 @@ async function contrastoParole(pg) {
       }
     }
     await v.goto(B + '/funzionalita/', { waitUntil: 'networkidle' });
-    ok('2.44.0 Hubble: in Funzionalità una riga dentro la sicurezza, non un blocco nuovo (dieci caratteristiche)', await v.locator('#sicurezza a[href$="/console-hubble/"]').count() === 1 && await v.locator('#hubble, #console-hubble').count() === 0
-      && await v.locator('#editor, #partenza, #aspetto, #newsletter, #automazioni, #form, #seo, #social, #addon, #sicurezza').count() === 10);
+    // 3.3.1: Hubble è una delle otto fasce di Funzionalità, con il pulsante verso la sua pagina (era una riga della sicurezza).
+    ok('2.44.0 e 3.3.1 Hubble: in Funzionalità la fascia #hubble con il pulsante verso la pagina della console', await v.locator('#hubble a[href$="/console-hubble/"]').count() === 1 && await v.locator('#console-hubble').count() === 0);
     await v.goto(B + '/domande-frequenti/', { waitUntil: 'networkidle' });
     ok('2.44.0 Hubble: domanda frequente "Seguo più siti: c\'è un posto unico per controllarli?" con il rimando alla pagina', /Seguo più siti: c'è un posto unico per controllarli\?/.test(await v.locator('body').textContent()) && await v.locator('.ed-pagina a[href$="/console-hubble/"]').count() >= 1);
   }

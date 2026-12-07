@@ -374,7 +374,9 @@ def funzionalita():
             parole.append(pulsanti(('Scopri Hubble', '/console-hubble/', 'filo')))
         foto = [immagine(img, alt)]
         colonne = [(45, parole), (55, foto)] if i % 2 == 0 else [(55, foto), (45, parole)]
-        p.sezione(colonne, allineamento_verticale='center', ancora=ancora, **(tinta() if i % 2 == 0 else {}), **spazi(72, 72))
+        # Sul telefono le colonne vanno una sotto l'altra: nelle fasce con la foto a sinistra si invertono, così il titolo viene prima.
+        p.sezione(colonne, allineamento_verticale='center', ancora=ancora, **({} if i % 2 == 0 else {'inverti_colonne_m': True}),
+                  **(tinta() if i % 2 == 0 else {}), **spazi(72, 72))
     # Le cose di sempre, fatte bene: dieci tessere, cinque per riga (due per riga su tablet e telefono).
     riq = lambda t: w('riquadro_icona', icona=t[0], titolo=t[1], testo=t[2], livello='h3', vista='impilata', allineamento={'d': 'left'},
                       **({'ancora': t[3]} if t[3] else {}))

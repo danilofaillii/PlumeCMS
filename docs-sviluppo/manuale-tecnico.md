@@ -4362,6 +4362,21 @@ su un plumeCMS appena estratto e mai installato con un database vuoto, installa 
 (`installa-1.png` ... `installa-5.png`); nelle foto server, database, indirizzo e cartella diventano quelli d'esempio
 di `tuosito.it`. I testi delle novità per chi scarica sono in `NOVITA`, dentro il costruttore.
 
+Dalla 3.3.1 (richiesta di Danilo, 7 dicembre 2026: "stravolgi la pagina funzionalità") la pagina Funzionalità (`funzionalita()`)
+non è più l'elenco delle dieci caratteristiche: apre con l'h1 "Le cose che gli altri CMS non hanno", l'indice delle otto cose
+(widget Schede con le ancore), poi otto fasce alternate (`OTTO`: ancora, occhiello "01 · ...", titolo con la parte in evidenza,
+testo, tre punti in grassetto, il riquadro "Di solito: ..." fatto con Frase in evidenza a bordo giallo, la schermata vera del
+pannello), con le ancore `#ai`, `#palinsesto`, `#hubble`, `#crm`, `#aggiornamenti`, `#si-corregge`, `#seo`, `#editor`; poi "Le cose
+di sempre, fatte bene" in dieci Riquadri con icona (`TESSERE`, due con le ancore `#newsletter` e `#sicurezza` che la home usa) e
+l'invito finale. `Pagina.sezione()` accetta `tablet=` e `telefono=` (un numero o una lista per colonna) per le colonne di tablet e
+telefono. Le sei schermate nuove (`palinsesto`, `crm-telefono`, `aggiornamenti-auto`, `controllo-sito`, `seo-motori`,
+`editor-widget`) le fa `node sito-plumecms/schermate-331.js <base> <cartella del CMS> <cartella png>` su un sito col kit Attività
+appena installato (utente `prova`): semina il palinsesto, accende il CRM con una licenza di prova e un commerciale, fotografa l'area
+del CRM a 390 px e compone le due foto del telefono in `crm-telefono.png`. `USATE` ha solo le immagini che una pagina del pacchetto
+usa davvero: le altre restano in `sito-plumecms/immagini/` ma non vanno più nel pacchetto (da 45 492 KB a 43 529 KB). Le controlla
+`prove/prova-sito-plumecms.js` (fasce, ancore della home, immagini caricate dopo averle scorse, niente scorrimento di lato a 390 px,
+contrasto con axe-core quando la variabile `AXE` dà il percorso di `axe.min.js`).
+
 Fino alla 2.0.3 il pacchetto si divideva in parti sotto 1900 KB, perché molti hosting non accettano caricamenti più grandi di
 2 MB (`upload_max_filesize` e `post_max_size`, mostrati nei Controlli della pagina Aggiornamenti): un pacchetto da 5 MB è stato
 rifiutato dal primo server vero, il 27 ottobre 2026. Il 31 ottobre 2026 Danilo ha alzato il limite del suo hosting: dalla 2.1.0
