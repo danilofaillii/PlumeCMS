@@ -444,10 +444,10 @@ function palinsesto_giro(bool $invia = true): string {
         $urls = [];
         foreach (array_keys($pagine) as $pid) { $p = palinsesto_pagina($pid); if ($p && $p['status'] === 'published' && ($p['robots'] ?? '') !== 'noindex') $urls[] = palinsesto_percorso($p); }
         if (!$urls) return 'cambi di versione su pagine non pubblicate';
-        if (!function_exists('seo_indexnow_attivo') || !seo_indexnow_attivo()) return count($urls) . ' pagine cambiate (sitemap aggiornata; IndexNow spento)';
+        if (!function_exists('seo_indexnow_attivo') || !seo_indexnow_attivo()) return (count($urls) === 1 ? '1 pagina cambiata' : count($urls) . ' pagine cambiate') . ' (sitemap aggiornata; IndexNow spento)';
         $base = defined('SITO_URL') ? (string)SITO_URL : (function_exists('cms_url_sito') ? cms_url_sito() : '');
         foreach ($urls as $u) seo_coda_aggiungi($base . $u, 'palinsesto');
-        return count($urls) . ' pagine cambiate' . ($invia ? ': ' . seo_coda_invia(1000, 10) : ', in coda per IndexNow');
+        return (count($urls) === 1 ? '1 pagina cambiata' : count($urls) . ' pagine cambiate') . ($invia ? ': ' . seo_coda_invia(1000, 10) : ', in coda per IndexNow');
     } catch (Throwable $e) {
         error_log('palinsesto, giro: ' . $e->getMessage());
         return 'errore, ' . $e->getMessage();
@@ -751,8 +751,12 @@ function palinsesto_base_allinea(int $id, ?array $p = null): void {
 /** Il primo titolo principale (h1) di un albero, in testo semplice. */
 function palinsesto_h1(?array $albero, string $percorso): string {
     if (!$albero) return '';
+    // Come editor-api.php: il disegno di alcuni widget (Modulo) vuole le viste del sito.
+    require_once __DIR__ . '/sito-seo.php';
+    require_once dirname(__DIR__) . '/sito/viste.php';
+    require_once __DIR__ . '/moduli.php';
     require_once __DIR__ . '/editor.php';
-    [$html] = editor_disegna($albero, $percorso);
+    try { [$html] = editor_disegna($albero, $percorso); } catch (Throwable $e) { error_log('palinsesto, h1: ' . $e->getMessage()); return ''; }
     if (!preg_match('~<h1\b[^>]*>(.*?)</h1>~is', $html, $m)) return '';
     return trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 }
