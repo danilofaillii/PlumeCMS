@@ -12,6 +12,8 @@ const path = require('path');
 const [B, DIR, UTENTE, PASSWORD, ZIP, V] = process.argv.slice(2);
 // i widget dell'editor scritti nelle pagine: 159 dalla 3.0.0, 113 dalla 2.65.0 (widget Risposta), 112 prima
 const NWIDGET = (([a]) => a >= 3)(String(V || '0.0').split('.').map(Number)) ? 159 : (((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112);
+// 3.3.0: il manuale d'uso in cinque volumi; con una versione prima i controlli dei volumi non valgono (un sito di partenza con il pacchetto vecchio).
+const V33 = (([a, b]) => a > 3 || (a === 3 && b >= 3))(String(V || '0.0').split('.').map(Number));
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + JSON.stringify(extra).slice(0, 220) : '')); };
 
 // Lo stato del pacchetto si legge dal suo file in aggiornamenti/pacchetti (scritto dal motore alla fine).
@@ -82,7 +84,7 @@ async function contrastoParole(pg) {
     // 2.1.0, il pacchetto unico: nello stesso giro anche il codice del CMS.
     ok(`pacchetto unico: il CMS è passato alla ${V} (VERSIONE e pannello Informazioni)`, fs.readFileSync(path.join(DIR, 'VERSIONE'), 'utf8').trim() === V
       && (await (async () => { await p.goto(B + '/admin/informazioni.php', { waitUntil: 'networkidle' }); return (await p.locator('body').innerText()).includes(V); })()));
-    ok('pacchetto unico: il resoconto ha i file del CMS e le pagine del sito', /File (scritto|uguale, lasciato com.era): new\/includes\/aggiornamenti\.php/.test(log) && /File (scritto|uguale, lasciato com.era): uploads\/scaricabili\/manuale-generale\.pdf/.test(log));
+    ok('pacchetto unico: il resoconto ha i file del CMS e le pagine del sito', /File (scritto|uguale, lasciato com.era): new\/includes\/aggiornamenti\.php/.test(log) && new RegExp('File (scritto|uguale, lasciato com.era): uploads/scaricabili/' + (V33 ? 'manuale-generale' : 'manuale-uso') + '\\.pdf').test(log));
   }
   ok('nessun errore JavaScript nel pannello', err.length === 0, err);
 
@@ -176,7 +178,7 @@ async function contrastoParole(pg) {
   // I file da scaricare: i link delle pagine portano a file veri, con il tipo giusto.
   await v.goto(B + '/scarica/', { waitUntil: 'networkidle' });
   const link = await v.locator('a[href*="/scarica/"]').evaluateAll(as => [...new Set(as.map(a => a.getAttribute('href')).filter(h => /\/scarica\/[^/]+\/$/.test(h)))]);
-  ok('la pagina Scarica, widget Download: nove file (dalla 3.3.0 il manuale d\'uso è in cinque volumi), tutti presenti', await v.locator('.ed-dl-voce').count() === 9 && await v.locator('.ed-dl-mancante').count() === 0, await v.locator('.ed-dl-titolo').allInnerTexts());
+  ok('la pagina Scarica, widget Download: nove file (dalla 3.3.0 il manuale d\'uso è in cinque volumi), tutti presenti', await v.locator('.ed-dl-voce').count() === (V33 ? 9 : 5) && await v.locator('.ed-dl-mancante').count() === 0, await v.locator('.ed-dl-titolo').allInnerTexts());
   // Dalla 1.2.5 i link sono quelli della serie, che porta sempre all'ultima versione caricata.
   ok('la pagina Scarica punta alle serie (sempre l\'ultima versione)', link.some(h => h.endsWith('/plumecms-ultima/')) && link.some(h => h.endsWith('/plumecms-ultima-aggiornamento/')), link);
   ok('nessun segnaposto {versione:...} rimasto nella pagina', !/\{versione:/.test(await v.content()));
@@ -184,8 +186,8 @@ async function contrastoParole(pg) {
   const rSerie = await v.request.get(B + '/scarica/plumecms-ultima/');
   ok(`/scarica/plumecms-ultima/ manda plumecms-${V}.zip`, rSerie.status() === 200 && (rSerie.headers()['content-disposition'] || '').includes(`plumecms-${V}.zip`), rSerie.headers()['content-disposition']);
   for (const [u, tipo, min] of [[`/scarica/plumecms-${V}/`, 'application/zip', 500000], [`/scarica/plumecms-${V}-aggiornamento/`, 'application/zip', 500000],
-    ['/scarica/manuale-generale/', 'application/pdf', 3000000], ['/scarica/manuale-widget/', 'application/pdf', 1000000], ['/scarica/manuale-marketing/', 'application/pdf', 1000000],
-    ['/scarica/manuale-crm/', 'application/pdf', 300000], ['/scarica/manuale-sicurezza/', 'application/pdf', 1000000], ['/scarica/manuale-temi/', 'application/pdf', 300000], ['/scarica/tema-lavagna/', 'application/zip', 1000]]) {
+    ...(V33 ? [['/scarica/manuale-generale/', 'application/pdf', 3000000], ['/scarica/manuale-widget/', 'application/pdf', 1000000], ['/scarica/manuale-marketing/', 'application/pdf', 1000000],
+    ['/scarica/manuale-crm/', 'application/pdf', 300000], ['/scarica/manuale-sicurezza/', 'application/pdf', 1000000]] : [['/scarica/manuale-uso/', 'application/pdf', 3000000]]), ['/scarica/manuale-temi/', 'application/pdf', 300000], ['/scarica/tema-lavagna/', 'application/zip', 1000]]) {
     const r = await v.request.get(B + u);
     const corpo = await r.body();
     const firma = tipo === 'application/pdf' ? corpo.slice(0, 4).toString() === '%PDF' : corpo[0] === 0x50 && corpo[1] === 0x4b;
@@ -196,13 +198,13 @@ async function contrastoParole(pg) {
   // indirizzo porta al manuale intero.
   ok('2.1.0: uploads/scaricabili/manuale-uso-addon.pdf tolto', !fs.existsSync(path.join(DIR, 'uploads', 'scaricabili', 'manuale-uso-addon.pdf')));
   const rAdd = await v.request.get(B + '/scarica/manuale-uso-addon/', { maxRedirects: 0 });
-  ok('3.3.0: /scarica/manuale-uso-addon/ porta al manuale generale', [301, 302].includes(rAdd.status()) && /\/scarica\/manuale-generale\/$/.test(rAdd.headers()['location'] || ''), [rAdd.status(), rAdd.headers()['location']]);
+  if (V33) ok('3.3.0: /scarica/manuale-uso-addon/ porta al manuale generale', [301, 302].includes(rAdd.status()) && /\/scarica\/manuale-generale\/$/.test(rAdd.headers()['location'] || ''), [rAdd.status(), rAdd.headers()['location']]);
   // 3.3.0: il manuale d'uso unico non c'è più (anche su un sito che lo aveva) e il suo indirizzo porta al manuale generale.
-  ok('3.3.0: uploads/scaricabili/manuale-uso.pdf tolto', !fs.existsSync(path.join(DIR, 'uploads', 'scaricabili', 'manuale-uso.pdf')));
+  if (V33) ok('3.3.0: uploads/scaricabili/manuale-uso.pdf tolto', !fs.existsSync(path.join(DIR, 'uploads', 'scaricabili', 'manuale-uso.pdf')));
   const rUso = await v.request.get(B + '/scarica/manuale-uso/', { maxRedirects: 0 });
-  ok('3.3.0: /scarica/manuale-uso/ porta al manuale generale', [301, 302].includes(rUso.status()) && /\/scarica\/manuale-generale\/$/.test(rUso.headers()['location'] || ''), [rUso.status(), rUso.headers()['location']]);
+  if (V33) ok('3.3.0: /scarica/manuale-uso/ porta al manuale generale', [301, 302].includes(rUso.status()) && /\/scarica\/manuale-generale\/$/.test(rUso.headers()['location'] || ''), [rUso.status(), rUso.headers()['location']]);
   const pdfUso = await (await v.request.get(B + '/scarica/manuale-marketing/')).body();
-  ok('3.3.0: il manuale marketing scaricato ha la Parte seconda (gli addon) e il riquadro dei cinque volumi', /Parte seconda/.test(execFileSync('python3', ['-I', '-c', 'import sys,io,pypdf;r=pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read()));print(" ".join(p.extract_text() for p in r.pages[1:6]))'], { input: pdfUso, encoding: 'utf8', maxBuffer: 64 << 20 })));
+  if (V33) ok('3.3.0: il manuale marketing scaricato ha la Parte seconda (gli addon) e il riquadro dei cinque volumi', /Parte seconda/.test(execFileSync('python3', ['-I', '-c', 'import sys,io,pypdf;r=pypdf.PdfReader(io.BytesIO(sys.stdin.buffer.read()));print(" ".join(p.extract_text() for p in r.pages[1:6]))'], { input: pdfUso, encoding: 'utf8', maxBuffer: 64 << 20 })));
   // 2.47.0: gli zip della console Hubble stanno nel Download (per l'aggiornamento di hubble.plumecms.it), ma nessuna pagina li mostra.
   if ((([a, b]) => a > 2 || (a === 2 && b >= 47))(V.split('.').map(Number))) {
     // 2.68.0: l'addon della vendita delle licenze arriva con il pacchetto del sito (solo qui, mai con lo zip del prodotto).
@@ -426,15 +428,15 @@ async function contrastoParole(pg) {
   ok('Installazione (1.4.0): dopo l\'installazione, Primi passi e Controlla il server', /Primi passi/.test(await v.locator('body').innerText()) && /Controlla il server/.test(await v.locator('body').innerText()));
   // 1.4.2: il manuale d'uso nella Documentazione, nelle Domande frequenti e nel piede.
   await v.goto(B + '/documentazione/', { waitUntil: 'networkidle' });
-  ok('Documentazione (3.3.0): il manuale d\'uso in cinque volumi, un link per volume più il manuale dei temi', /in cinque volumi/.test(await v.locator('body').innerText())
+  if (V33) ok('Documentazione (3.3.0): il manuale d\'uso in cinque volumi, un link per volume più il manuale dei temi', /in cinque volumi/.test(await v.locator('body').innerText())
     && (await Promise.all(['manuale-generale','manuale-widget','manuale-marketing','manuale-crm','manuale-sicurezza'].concat('manuale-temi').map(f => v.locator(`a[href$="/scarica/${f}/"]`).count()))).every(c => c >= 1));
-  ok('Documentazione (3.3.0): niente più il manuale d\'uso unico né quello degli addon', await v.locator('a[href*="manuale-uso"]').count() === 0);
-  ok('Piede (3.3.0): niente link al manuale d\'uso unico, il manuale generale c\'è', await v.locator('footer a[href*="/scarica/manuale-uso"]').count() === 0 && await v.locator('a[href$="/scarica/manuale-generale/"]').count() >= 1);
+  if (V33) ok('Documentazione (3.3.0): niente più il manuale d\'uso unico né quello degli addon', await v.locator('a[href*="manuale-uso"]').count() === 0);
+  if (V33) ok('Piede (3.3.0): niente link al manuale d\'uso unico, il manuale generale c\'è', await v.locator('footer a[href*="/scarica/manuale-uso"]').count() === 0 && await v.locator('a[href$="/scarica/manuale-generale/"]').count() >= 1);
   await v.goto(B + '/domande-frequenti/', { waitUntil: 'networkidle' });
-  ok('Domande frequenti: lo stesso invito sotto tutti gli articoli; i quaranta capitoli e gli addon (2.0.0)', /stesso invito sotto tutti gli articoli\?/.test(await v.locator('body').innerText()) && /stesso numero in tutti i volumi/.test(await v.locator('body').textContent()) && /Cosa sono gli addon\?/.test(await v.locator('body').innerText()));
+  ok('Domande frequenti: lo stesso invito sotto tutti gli articoli; i quaranta capitoli e gli addon (2.0.0)', /stesso invito sotto tutti gli articoli\?/.test(await v.locator('body').innerText()) && (V33 ? /stesso numero in tutti i volumi/ : /Quaranta capitoli/).test(await v.locator('body').textContent()) && /Cosa sono gli addon\?/.test(await v.locator('body').innerText()));
   ok('Domande frequenti (1.5.0): i social', /Mi aiuta anche con i social\?/.test(await v.locator('body').innerText()));
   ok('Domande frequenti (1.4.2): la guida per imparare a usarlo', /una guida per imparare a usarlo/.test(await v.locator('body').innerText()));
-  ok('Domande frequenti (3.3.0): il manuale d\'uso in cinque volumi, e chi si chiude fuori va al manuale sicurezza', /in cinque volumi/.test(await v.locator('body').textContent()) && /manuale sicurezza \(capitolo 27\)/.test(await v.locator('body').textContent()));
+  if (V33) ok('Domande frequenti (3.3.0): il manuale d\'uso in cinque volumi, e chi si chiude fuori va al manuale sicurezza', /in cinque volumi/.test(await v.locator('body').textContent()) && /manuale sicurezza \(capitolo 27\)/.test(await v.locator('body').textContent()));
   // === 2.35.0: le correzioni SEO e AEO dell'audit di plumecms.it
   {
     const cliP = (...a) => JSON.parse(execFileSync('php', [path.join(__dirname, 'seo-plume-cli.php'), DIR, ...a.map(String)], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).trim().split('\n').pop());
@@ -444,7 +446,7 @@ async function contrastoParole(pg) {
     const attesi = { '/': ['plumeCMS, il CMS italiano leggero con editor visuale', V268 ? 'plumeCMS è un CMS italiano gratuito in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.' : 'plumeCMS è un CMS italiano gratuito e open source in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'],
       '/funzionalita/': ['Funzionalità di plumeCMS: editor, newsletter, SEO e AI', 'Editor visuale con ' + NWIDGET + ' widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.'],
       '/temi/': ['Temi di plumeCMS: trentuno pronti e il tuo', 'Trentuno temi pronti per plumeCMS: cambi aspetto al sito con un clic e i contenuti restano dove sono. E il manuale per costruirne uno tuo.'],
-      '/documentazione/': ['Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
+      '/documentazione/': [V33 ? 'Manuali di plumeCMS: guida d\'uso in cinque volumi e temi' : 'Manuali di plumeCMS: guida d\'uso e temi in PDF', null], '/installazione/': ['Installare plumeCMS in 5 minuti: requisiti e passi', null],
       '/scarica/': [V268 ? 'Scarica plumeCMS: il CMS italiano gratuito' : 'Scarica plumeCMS: CMS gratuito e open source', null],
       '/domande-frequenti/': ['Domande frequenti su plumeCMS: hosting, AI, sicurezza', 'plumeCMS è gratis? Funziona con ChatGPT e Claude? Che hosting serve? Le risposte alle domande più frequenti, con i requisiti veri.'],
       '/plumecms-wordpress/': ['plumeCMS e WordPress a confronto: cosa cambia', null],
