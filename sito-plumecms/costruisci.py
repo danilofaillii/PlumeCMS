@@ -966,11 +966,13 @@ def editor_json():
 # ------------------------------------------------------------------ file
 # 2.44.0: le tre schermate della console Hubble (pagina /console-hubble/) non vengono da schermate.js: le fa sito-plumecms/schermate-hubble.js
 # su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
-USATE = ['console-riepilogo', 'console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate','form-passi', 'automazioni', 'report', 'test-ab', 'editor-email', 'campagne', 'infografiche', 'segmenti', 'importa-contatti', 'contatti-brevo', 'email-conferma', 'pannello-chiaro', 'copertina', 'installa-ora', 'scegli-sito', 'consegna', 'widget-2-1', 'scegli-media', 'addon', 'su-misura', 'firma', 'widget-attivita', 'social', 'fine-articolo', 'tipo-sito', 'primi-passi', 'aspetti', 'controlla-server', 'sezioni', 'copia', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'editor-ritratto', 'editor', 'aperture', 'stile', 'modelli', 'versioni', 'seo', 'flussi', 'download', 'sicurezza', 'aggiornamenti', 'temi',
-         'tema-cosmo', 'tema-aria', 'tema-bottega',
-         'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde', 'tema-blu',
-         'tema-aula', 'tema-palco', 'tema-bussola', 'tema-accademia', 'tema-diploma', 'tema-quaderno', 'tema-diretta', 'tema-cantiere', 'tema-bacheca', 'tema-respiro',
-         'tema-tatami', 'tema-inchiostro', 'tema-rete', 'tema-ring', 'tema-cintura', 'tema-montagna', 'tema-cerchio', 'tema-scudo', 'tema-podio', 'tema-mosaico']
+# 3.3.1: solo le immagini che una pagina usa davvero (controllato sulle pagine del pacchetto); le altre schermate restano in
+# sito-plumecms/immagini/ ma non vanno più nel pacchetto. Le sei nuove della pagina Funzionalità le fa sito-plumecms/schermate-331.js.
+USATE = ['palinsesto', 'crm-telefono', 'aggiornamenti-auto', 'controllo-sito', 'seo-motori', 'editor-widget', 'console-riepilogo', 'console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate', 'copertina', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'temi',
+         'tema-cosmo', 'tema-aria', 'tema-bottega', 'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde',
+         'tema-blu', 'tema-aula', 'tema-palco', 'tema-bussola', 'tema-accademia', 'tema-diploma', 'tema-quaderno', 'tema-diretta', 'tema-cantiere', 'tema-bacheca',
+         'tema-respiro', 'tema-tatami', 'tema-inchiostro', 'tema-rete', 'tema-ring', 'tema-cintura', 'tema-montagna', 'tema-cerchio', 'tema-scudo', 'tema-podio',
+         'tema-mosaico']
 
 
 def immagini_da_schermate(cartella):
