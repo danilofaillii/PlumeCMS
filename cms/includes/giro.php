@@ -126,6 +126,11 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
             } catch (Throwable $e) { $righe[] = 'File del CMS: errore, ' . $e->getMessage(); }
             $s['ultimo'] = time();
         }
+        // 3.2.0: il Palinsesto, anche senza cron: le versioni a date cominciate o finite avvisano IndexNow (includes/palinsesto.php).
+        try {
+            if (!function_exists('palinsesto_giro') && is_file(__DIR__ . '/palinsesto.php')) require_once __DIR__ . '/palinsesto.php';
+            if (function_exists('palinsesto_giro') && palinsesto_n() > 0) $righe[] = 'Palinsesto: ' . palinsesto_giro(true);
+        } catch (Throwable $e) { $righe[] = 'Palinsesto: errore, ' . $e->getMessage(); }
         if ($conAggiornamento) {
             try { $righe[] = 'Aggiornamento automatico: ' . agg_auto_giro($da); }
             catch (Throwable $e) { $righe[] = 'Aggiornamento automatico: errore, ' . $e->getMessage(); error_log('aggiornamento automatico: ' . $e->getMessage()); }

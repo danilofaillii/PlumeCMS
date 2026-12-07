@@ -89,6 +89,8 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
     if (str_contains($html, '{versione:')) { require_once dirname(__DIR__) . '/includes/scaricabili.php'; $html = scaricabili_versioni_nel_testo($html); }
     // 2.61.0: i dati per Google dei widget (Orari, Eventi, Menu) nello stesso grafo della pagina (includes/sito-seo.php).
     if (function_exists('sito_jsonld_unisci')) $html = sito_jsonld_unisci($html);
+    // 3.2.0: nell'anteprima del palinsesto (?preview=1&palinsesto_al=..., solo amministratore) i link interni si portano dietro il momento.
+    if (isset($_GET['palinsesto_al']) && is_file(dirname(__DIR__) . '/includes/palinsesto.php')) { require_once dirname(__DIR__) . '/includes/palinsesto.php'; if (function_exists('palinsesto_html_anteprima')) $html = palinsesto_html_anteprima($html); }
     $html = cms_con_cartella($html);
     // 2.72.0: gli script che un addon mette in fondo a ogni pagina del sito (filtro sito_piede_script: l'HTML da mettere prima di
     // </body>, con gli indirizzi già completi della cartella). Le Statistiche contano così i clic su telefono, email e WhatsApp.

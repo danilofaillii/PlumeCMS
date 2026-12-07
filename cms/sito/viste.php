@@ -382,6 +382,12 @@ function vista_pagina_generica(array &$c): string {
  * Ritorna [corpo, righe per la testa].
  */
 function vista_pagina_editor(array &$c): array {
+    // 3.2.0: la versione programmata che vale adesso, se ce n'è una (includes/palinsesto.php, manuale tecnico 84). Con il Palinsesto
+    // vuoto palinsesto_vista() esce subito (una lettura delle impostazioni) e la pagina è quella di sempre, identica al byte.
+    if (($c['fonte'] ?? '') === 'pages' && is_file(dirname(__DIR__) . '/includes/palinsesto.php')) {
+        require_once dirname(__DIR__) . '/includes/palinsesto.php';
+        if (function_exists('palinsesto_vista') && ($pv = palinsesto_vista($c)) !== null) $c['editor_disegno'] = $pv;
+    }
     [$html, $css] = sito_pagina_editor($c);
     // 2.65.0: "In breve" anche nelle pagine fatte con l'editor, se acceso in SEO e AEO (includes/seo-aeo.php). Spento: com'era.
     if (function_exists('seo_aeo_in_breve_editor') && ($c['tldr'] ?? '') !== '') $html = seo_aeo_in_breve_editor($html, (string)$c['tldr']);

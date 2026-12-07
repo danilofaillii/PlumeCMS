@@ -534,13 +534,17 @@ function contenuti_cestina(string $tipo, array $ids): int {
     }
     if (!$ids) return 0;
     $in = implode(',', array_map('intval', $ids));
-    return db()->exec('UPDATE ' . tbl($t['tabella']) . " SET cestino = NOW() WHERE id IN ($in) AND cestino IS NULL");
+    $n = db()->exec('UPDATE ' . tbl($t['tabella']) . " SET cestino = NOW() WHERE id IN ($in) AND cestino IS NULL");
+    if ($tipo === 'pagine' && is_file(__DIR__ . '/palinsesto.php')) { require_once __DIR__ . '/palinsesto.php'; if (function_exists('palinsesto_segui_cestino')) palinsesto_segui_cestino($tipo, $ids, 'cestina'); } // 3.2.0
+    return $n;
 }
 
 function contenuti_ripristina(string $tipo, array $ids): int {
     if (!$ids) return 0;
     $in = implode(',', array_map('intval', $ids));
-    return db()->exec('UPDATE ' . tbl(contenuti_tipo($tipo)['tabella']) . " SET cestino = NULL WHERE id IN ($in)");
+    $n = db()->exec('UPDATE ' . tbl(contenuti_tipo($tipo)['tabella']) . " SET cestino = NULL WHERE id IN ($in)");
+    if ($tipo === 'pagine' && is_file(__DIR__ . '/palinsesto.php')) { require_once __DIR__ . '/palinsesto.php'; if (function_exists('palinsesto_segui_cestino')) palinsesto_segui_cestino($tipo, $ids, 'ripristina'); } // 3.2.0
+    return $n;
 }
 
 /** Elimina per sempre: solo quello che sta nel cestino. */
@@ -552,6 +556,7 @@ function contenuti_elimina(string $tipo, array $ids): int {
     db()->exec('DELETE FROM ' . tbl('revisioni') . " WHERE tipo = " . db()->quote($tipo) . " AND contenuto_id IN ($in) AND contenuto_id NOT IN (SELECT id FROM " . tbl($t['tabella']) . ')');
     // Anche le revisioni dell'editor visuale, che hanno il loro tipo (pagine, articoli, tipi dei moduli).
     db()->exec('DELETE FROM ' . tbl('pagine_revisioni') . " WHERE tipo = " . db()->quote($tipo) . " AND pagina_id IN ($in) AND pagina_id NOT IN (SELECT id FROM " . tbl($t['tabella']) . ')');
+    if ($tipo === 'pagine' && is_file(__DIR__ . '/palinsesto.php')) { require_once __DIR__ . '/palinsesto.php'; if (function_exists('palinsesto_segui_cestino')) palinsesto_segui_cestino($tipo, $ids, 'elimina'); } // 3.2.0
     return $n;
 }
 

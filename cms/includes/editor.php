@@ -567,10 +567,15 @@ function editor_contenitori(): array {
     static $c = null;
     if ($c !== null) return $c;
     $c = [];
+    // 3.2.0: il contenitore del nucleo per le versioni programmate del Palinsesto (includes/palinsesto.php, manuale tecnico 84).
+    if (is_file(__DIR__ . '/palinsesto.php')) {
+        require_once __DIR__ . '/palinsesto.php';
+        if (function_exists('palinsesto_contenitore')) $c['palinsesto'] = palinsesto_contenitore();
+    }
     if (!function_exists('cms_moduli')) return $c;
     foreach (cms_moduli() as $m) {
         foreach ((array)($m['editor_contenitori'] ?? []) as $tipo => $f) {
-            if (!is_string($tipo) || !preg_match('/^[a-z][a-z0-9_]{2,30}$/', $tipo) || in_array($tipo, ['pagine', 'articoli', 'modelli'], true) || !is_callable($f)) continue;
+            if (!is_string($tipo) || !preg_match('/^[a-z][a-z0-9_]{2,30}$/', $tipo) || in_array($tipo, ['pagine', 'articoli', 'modelli', 'palinsesto'], true) || !is_callable($f)) continue;
             try { $d = $f(); } catch (Throwable $e) { error_log('editor: contenitore ' . $tipo . ': ' . $e->getMessage()); continue; }
             if (is_array($d) && is_callable($d['riga'] ?? null) && is_callable($d['salva'] ?? null)) $c[$tipo] = $d + ['etichetta' => $tipo, 'uno' => 'contenuto'];
         }
@@ -594,6 +599,7 @@ function editor_contenitore_permesso(string $tipo): bool {
 /** L'ambito delle versioni di un tipo: 'modello', 'contenitore:<tipo>' o 'contenuto:<tipo>'. */
 function editor_ambito(string $tipo): string {
     if ($tipo === 'modelli') return 'modello';
+    if ($tipo === 'palinsesto') return 'palinsesto'; // 3.2.0: le versioni programmate hanno un ambito loro
     return editor_contenitore($tipo) ? 'contenitore:' . $tipo : 'contenuto:' . $tipo;
 }
 

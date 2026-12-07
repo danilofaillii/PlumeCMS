@@ -101,9 +101,9 @@ if (!empty($_GET['anteprima'])) {
         echo cms_con_cartella(preg_replace('~(<body[^>]*>)~', '$1' . $fascia, $html, 1)); // audit 2026-11: i link del sito con la cartella (/test)
         exit;
     }
-    if (str_starts_with((string)$v['ambito'], 'contenitore:')) {
-        // 2.1: un contenitore di un modulo (una lezione): la tela com'era, con la cornice del modulo.
-        $tipo = substr((string)$v['ambito'], 12);
+    if (versioni_tipo_contenitore((string)$v['ambito']) !== null) {
+        // 2.1: un contenitore di un modulo (una lezione): la tela com'era, con la cornice del modulo. 3.2.0: anche le versioni programmate.
+        $tipo = versioni_tipo_contenitore((string)$v['ambito']);
         $cont = editor_contenitore($tipo);
         $pagina = $cont ? editor_pagina((int)$v['oggetto_id'], $tipo) : null;
         if (!$pagina) { http_response_code(404); exit('Il contenuto non esiste più (o il suo modulo è spento). <a href="' . h($indietro) . '">Torna alle versioni</a>'); }
@@ -171,7 +171,7 @@ $totale = versioni_conta($ambito, $oggetto);
 $righe = editor_versioni($ambito, $oggetto, $perPagina, ($paginaN - 1) * $perPagina);
 $oggetti = $ambito !== '' && $ambito !== 'contenuto' && !in_array($ambito, ['stile', 'impostazioni'], true) ? versioni_oggetti($ambito) : [];
 $csrf = csrf_token();
-$conAnteprima = fn(array $r) => str_starts_with((string)$r['ambito'], 'contenuto:') || str_starts_with((string)$r['ambito'], 'contenitore:') || $r['ambito'] === 'modello'; // 2.1: anche i contenitori (le lezioni)
+$conAnteprima = fn(array $r) => str_starts_with((string)$r['ambito'], 'contenuto:') || versioni_tipo_contenitore((string)$r['ambito']) !== null || $r['ambito'] === 'modello'; // 2.1: anche i contenitori (le lezioni)
 $linkOggetto = function (array $r): string {
     $a = (string)$r['ambito']; $id = (int)$r['oggetto_id'];
     if (str_starts_with($a, 'contenuto:')) return 'editor.php?tipo=' . rawurlencode(substr($a, 10)) . '&id=' . $id;

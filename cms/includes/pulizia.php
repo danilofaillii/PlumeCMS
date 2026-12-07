@@ -260,6 +260,9 @@ function pulizia_definizioni(): array {
         'cestino' => ['gruppo' => 'db', 'modo' => 'giorni', 'pesante' => true, 'giorni' => 30, 'min' => 0, 'titolo' => 'Contenuti nel cestino',
             'spiega' => 'Pagine, articoli e altri contenuti messi nel cestino da più dei giorni scelti.',
             'perdi' => 'Il contenuto, per sempre: dopo non si può più ripristinare dal cestino.'],
+        'palinsesto' => ['gruppo' => 'db', 'modo' => 'giorni', 'pesante' => true, 'giorni' => 90, 'min' => 30, 'titolo' => 'Versioni del palinsesto finite',
+            'spiega' => 'Le versioni programmate delle pagine (Pagine > Palinsesto) finite da più dei giorni scelti. Le versioni senza fine e quelle ancora in corso non si propongono mai.',
+            'perdi' => 'La versione finita, per sempre: per rifarla la prepari di nuovo dal palinsesto. Le sue righe in Editor > Versioni restano.'],
         'registri' => ['gruppo' => 'db', 'modo' => 'giorni', 'pesante' => true, 'giorni' => 90, 'min' => 30, 'titolo' => 'Righe vecchie dei registri',
             'spiega' => 'Le righe più vecchie dei giorni scelti nei registri del database (sicurezza, segnalazioni della protezione, motori di ricerca, posta, automazioni, AI collegate, copie altrove) e i tentativi di accesso finiti da più di un giorno.',
             'perdi' => 'La storia vecchia dei registri. Gli accessi riusciti e i blocchi del registro di sicurezza restano (servono a riconoscere i tuoi dispositivi); i blocchi in corso restano. Gli eventi della newsletter non si toccano: servono ai report e alle automazioni.'],
@@ -607,6 +610,35 @@ function pulizia_piano_cestino(array $p, array $piano): array {
     $piano['stima'] = true;
     if (!$piano['elementi']) $piano['riassunto'] = 'Il cestino è vuoto.';
     return $piano;
+}
+
+/** 3.2.0: le versioni del Palinsesto finite (includes/palinsesto.php). Mai tolte da sole: solo quando si sceglie Pulisci. */
+function pulizia_piano_palinsesto(array $p, array $piano): array {
+    $g = max(30, (int)($p['giorni'] ?? 90));
+    if (!pulizia_tabella_c_e('palinsesto') || !is_file(__DIR__ . '/palinsesto.php')) { $piano['riassunto'] = 'Il palinsesto è vuoto.'; return $piano; }
+    require_once __DIR__ . '/palinsesto.php';
+    foreach (palinsesto_finite(0) as $id => $x) {
+        $fine = strtotime($x['al']) ?: 0;
+        $vecchia = $fine < time() - $g * 86400;
+        $piano['elementi'][] = pulizia_el('v' . $id, $x['nome'] . ($x['pagina'] !== '' ? ' (' . $x['pagina'] . ')' : ''), $x['peso'], $fine, $vecchia, $vecchia ? '' : 'finita da meno di ' . $g . ' giorni: resta', 1);
+    }
+    if (!$piano['elementi']) $piano['riassunto'] = 'Nessuna versione del palinsesto è finita.';
+    return $piano;
+}
+
+function pulizia_esegui_palinsesto(array $piano, array $p, array $r): array {
+    if (!is_file(__DIR__ . '/palinsesto.php')) return $r;
+    require_once __DIR__ . '/palinsesto.php';
+    $g = max(30, (int)($p['giorni'] ?? 90));
+    $finite = palinsesto_finite($g);
+    foreach (pulizia_proposti($piano) as $e) {
+        $id = (int)substr((string)$e['chiave'], 1);
+        if (!isset($finite[$id])) continue; // solo quelle davvero finite da più dei giorni scelti, ricontrollate adesso
+        palinsesto_elimina($id);
+        $r['n']++; $r['righe']++; $r['byte'] += (int)$e['byte'];
+    }
+    $r['messaggio'] = $r['n'] ? pulizia_num($r['n']) . ($r['n'] === 1 ? ' versione finita tolta dal palinsesto' : ' versioni finite tolte dal palinsesto') : 'Nessuna versione tolta.';
+    return $r;
 }
 
 /** I registri del database: tabella => [colonna della data, condizione in più, etichetta, giorni fissi o 0]. */

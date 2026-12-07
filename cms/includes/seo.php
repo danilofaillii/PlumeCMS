@@ -942,6 +942,7 @@ function seo_sitemap_voci(): array {
     // 2.64.0: prima di dare le date, la sostanza delle righe cambiate da altre strade (includes/seo-contenuti.php).
     if (function_exists('seo_c_sostanza_controlla')) { seo_c_sostanza_controlla('articles'); seo_c_sostanza_controlla('pages'); }
     // 2.1: sito_contenuti_elenco() (i contenuti "solo per i membri" dell'Area riservata non entrano, né in IndexNow).
+    if (!function_exists('palinsesto_lastmod') && is_file(__DIR__ . '/palinsesto.php')) require_once __DIR__ . '/palinsesto.php';
     $attivi = array_values(array_filter(sito_contenuti_elenco('sitemap'), fn($c) => !$c['rediretto']));
     $articoli = array_values(array_filter($attivi, fn($c) => $c['tipo'] === 'post'));
     $redirectDa = array_flip(array_column(sito_redirect(), 'da'));
@@ -950,8 +951,11 @@ function seo_sitemap_voci(): array {
     // noindex ma restavano nella sitemap. Con "auto" (il predefinito) la sitemap è identica a prima.
     $rob = fn(array $c) => (defined('SITO_PAGINA_BLOG') && $c['percorso'] === SITO_PAGINA_BLOG) ? $c['seo']['robots'] : (function_exists('sito_robots_chiave') && function_exists('sito_tipo_seo') ? seo_robots_tipo(sito_robots_chiave(sito_tipo_seo($c)), $c['seo']['robots']) : $c['seo']['robots']);
     foreach ($attivi as $c) {
+        if ($c['percorso'] === '/' && $c['tipo'] === 'page' && function_exists('palinsesto_lastmod')) $voci[0]['lastmod'] = max((string)$voci[0]['lastmod'], palinsesto_lastmod($c, '')); // 3.2.0
         if ($rob($c) !== 'index' || $c['percorso'] === '/') continue;
         if ($c['tipo'] === 'page' && empty($s['pagine'])) continue;
+        // 3.2.0: una versione programmata a date cominciata o finita cambia la pagina: la data è quella del cambio (includes/palinsesto.php).
+        if ($c['tipo'] === 'page' && function_exists('palinsesto_lastmod')) $c['modificato'] = palinsesto_lastmod($c, (string)$c['modificato']);
         $v = ['loc' => SITO_URL . $c['percorso'], 'lastmod' => $c['modificato'], 'tipo' => $c['tipo'] === 'post' ? 'articoli' : 'pagine',
             'immagine' => !empty($s['immagini']) && $c['immagine'] ? $c['immagine']['url'] : ''];
         // 2.65.0: i video dei widget Video (proposta 9); solo le pagine che ne hanno uno riconosciuto con la miniatura

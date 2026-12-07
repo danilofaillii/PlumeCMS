@@ -170,6 +170,11 @@ function cron_newsletter(string $da = 'cron'): array {
     $inizio = microtime(true);
     require_once __DIR__ . '/newsletter.php';
     $righe = [];
+    // 3.2.0: le versioni a date del Palinsesto cominciate o finite dall'ultimo giro vanno nella coda di IndexNow (includes/palinsesto.php).
+    try {
+        if (!function_exists('palinsesto_giro') && is_file(__DIR__ . '/palinsesto.php')) require_once __DIR__ . '/palinsesto.php';
+        if (function_exists('palinsesto_giro') && palinsesto_n() > 0) { $pg = palinsesto_giro(false); if ($pg !== '' && $pg !== 'nessun cambio di versione') $righe[] = 'Palinsesto: ' . $pg; }
+    } catch (Throwable $e) { $righe[] = 'ERRORE palinsesto: ' . $e->getMessage(); }
     // Ogni giro svuota anche la coda di IndexNow (pannello SEO e AEO), se c'è qualcosa e la rete risponde.
     try {
         require_once __DIR__ . '/seo.php';
