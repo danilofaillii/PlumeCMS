@@ -190,7 +190,7 @@ function postaGrezza(dir) {
     await adm.goto(B + '/admin/informazioni.php', { waitUntil: 'networkidle' });
     const info = await adm.locator('#contenuto').innerText();
     s.ok('Informazioni: l\'assistenza dell\'agenzia con email e sito', await adm.locator('#info-assistenza a[href="mailto:assistenza@agenzia-faro.it"]').count() === 1 && await adm.locator('#info-assistenza a[href="https://www.agenzia-faro.it/assistenza"]').count() === 1);
-    s.ok('Informazioni: niente manuali, licenza GPL, novità per versione né plumeCMS', !/manuale-uso|GNU GPL|Novità per versione|plume\s*cms/i.test(info), (info.match(/.{0,40}(manuale-uso|GNU GPL|Novità per versione|plume\s*cms).{0,40}/i) || [''])[0]);
+    s.ok('Informazioni: niente manuali, licenza GPL, novità per versione né plumeCMS', !/manuale-(uso|generale|widget|marketing|crm|sicurezza)|GNU GPL|Novità per versione|plume\s*cms/i.test(info), (info.match(/.{0,40}(manuale-(?:uso|generale|widget|marketing|crm|sicurezza)|GNU GPL|Novità per versione|plume\s*cms).{0,40}/i) || [''])[0]);
     // Aggiornamenti
     await adm.goto(B + '/admin/aggiornamenti.php', { waitUntil: 'networkidle' });
     const agg = await adm.locator('#contenuto').innerText();

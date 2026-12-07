@@ -12,7 +12,10 @@ Impostazioni > Addon. Prenotazioni e appuntamenti, Eventi con iscrizione, Raccol
 Statistiche delle visite senza cookie, Area riservata, Corsi online, Copia del sito altrove.
 
 - Installazione: `INSTALLA.md` (cinque passi dal browser).
-- **Manuale d'uso**, come si fa ogni cosa, con esempi e schermate: `docs/manuale-uso.md`.
+- **Manuale d'uso**, come si fa ogni cosa, con esempi e schermate, in cinque volumi (dalla 3.3.0):
+  `docs/manuale-generale.md` (le funzionalità generali), `docs/manuale-widget.md` (l'editor e i widget),
+  `docs/manuale-marketing.md` (newsletter, marketing e addon), `docs/manuale-crm.md` (il CRM) e
+  `docs/manuale-sicurezza.md` (sicurezza, aggiornamenti e Hubble).
 - **Manuale dei temi**, per costruirsi il proprio tema: `docs/manuale-temi.md`.
 - Novità per versione: `CHANGELOG.md`. Versione corrente: file `VERSIONE`.
 

@@ -3,7 +3,7 @@
 #
 # Si lancia per ultimo, dopo:
 #   python3 tools/cms-pacchetto.py --aggiornamento     releases/cms/plumecms-<V>-aggiornamento.zip e plumecms-<V>.zip
-#   node tools/manuali-pdf.js                          releases/manuali/manuale-uso.pdf e manuale-temi.pdf
+#   node tools/manuali-pdf.js                          releases/manuali/: i cinque volumi del manuale d'uso (3.3.0) e manuale-temi.pdf
 #   python3 sito-plumecms/costruisci.py                releases/sito/sito-plumecms-<V>.zip (un pacchetto solo)
 #
 # Scrive:
@@ -11,7 +11,7 @@
 #       il codice del CMS (le voci di plumecms-<V>-aggiornamento.zip, sotto cms/) e il sito di plumeCMS (pagine, stile, menu,
 #       nome del sito, immagini, e in Download gli zip del CMS e i manuali; le voci di sito-plumecms-<V>.zip, sotto sito/).
 #   releases/consegna/plumecms-<V>-consegna.zip           quello che si dà a Danilo: il pacchetto unico, lo zip completo del CMS
-#       (per un sito nuovo), i due manuali in PDF e un LEGGIMI.
+#       (per un sito nuovo), i manuali in PDF (cinque volumi del manuale d'uso e il manuale dei temi) e un LEGGIMI.
 #
 # La trappola del motore nuovo (CLAUDE.md): un pacchetto lo applica il motore GIÀ installato sul sito. Se questa versione cambia
 # il motore dei pacchetti (includes/aggiornamenti.php) rispetto alla versione di prima, codice e pagine non stanno insieme:
@@ -44,6 +44,8 @@ RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REL = os.path.join(RADICE, 'releases')
 V = open(os.path.join(RADICE, 'cms', 'VERSIONE'), encoding='utf-8').read().strip()
 MOTORE = 'includes/aggiornamenti.php'
+# 3.3.0: il manuale d'uso in cinque volumi più il manuale dei temi (tools/manuali-pdf.js)
+MANUALI = ('manuale-generale', 'manuale-widget', 'manuale-marketing', 'manuale-crm', 'manuale-sicurezza', 'manuale-temi')
 # Le voci del manifest che il motore installato conosce (agg_leggi_manifest, dalla 1.2.3) e le azioni che accetta.
 VOCI_NOTE = {'nome', 'descrizione', 'creato', 'applica_dal', 'sql', 'file', 'redirect', 'elimina', 'articoli', 'test', 'azioni',
              'pagine', 'editor', 'editor_ambiti', 'impostazioni', 'note', 'firma',
@@ -166,7 +168,7 @@ def main():
     agg = os.path.join(REL, 'cms', f'plumecms-{V}-aggiornamento.zip')
     completo = os.path.join(REL, 'cms', f'plumecms-{V}.zip')
     sito = os.path.join(REL, 'sito', f'sito-plumecms-{V}.zip')
-    manuali = [os.path.join(REL, 'manuali', n + '.pdf') for n in ('manuale-uso', 'manuale-temi')]
+    manuali = [os.path.join(REL, 'manuali', n + '.pdf') for n in MANUALI]
     for f in [agg, completo] + manuali:
         if not os.path.exists(f):
             errore(f'manca {f}: prima cms-pacchetto.py --aggiornamento e manuali-pdf.js')

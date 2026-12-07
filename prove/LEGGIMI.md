@@ -1888,3 +1888,21 @@ il 5 dicembre 2026. Usa `prove/seo310-cli.php` (comandi `cattivo`, `leggi`, `seo
   scheda di una versione e la sua differenza.
 - `docs-sviluppo/3.2.0/schermate-320.js <base> <cartella del CMS> <uscita>`: le 10 schermate `320-*` del capitolo 56, su un sito col kit appena
   installato (browser in italiano).
+
+## 3.3.0: il contrasto del confronto e i cinque volumi del manuale
+
+- `AXE=<axe.min.js> node prove/prova-330-contrasto.js <base> <cartella del CMS> <utente> <password> [slug=contatti]`: il confronto delle
+  versioni nei quattro aspetti del pannello (scelti da Il mio accesso), a 1280 e 390 px, misurato con axe-core 4.10.2 (regola
+  color-contrast): Editor > Versioni con il confronto aperto (il confronto e tutta la pagina), il confronto del palinsesto (Guarda la
+  differenza) e quello del pannello Revisioni dell'editor (Cosa è cambiato). Controlla anche che le righe prendano i colori dell'aspetto
+  e che al telefono la pagina non scorra di lato. Atteso 68/68 (la 3.2.0 dà 54/68: Cosmo, Lavagna e Bottega sotto 4,5:1). Vuole un sito
+  col kit (la pagina `contatti` per il palinsesto); prepara le versioni da sola e alla fine rimette Aria e toglie la versione del
+  palinsesto. axe-core si installa con `npm install axe-core@4.10.2`; il browser va aperto con `bypassCSP` (la prova lo fa).
+- `prove/versioni330-cli.php <cartella del CMS>`: salva due versioni della prima pagina dell'editor, la seconda con fino a quattro testi
+  cambiati, e stampa l'id della seconda.
+- `prove/prova-sito-plumecms.js`: dalla 3.3.0 il Download ha nove file (cinque volumi), `/scarica/manuale-uso/` e
+  `/scarica/manuale-uso-addon/` portano a `/scarica/manuale-generale/`, `uploads/scaricabili/manuale-uso.pdf` è tolto, la Documentazione ha
+  un link per volume, le Domande frequenti dicono "in cinque volumi" e "manuale sicurezza (capitolo 27)", fra le novità "Il manuale in
+  cinque volumi".
+- `prove/prova-consegna-unica.js`: nella consegna e nel Download i sei manuali; tetto 14 MB al generale e 8 MB agli altri volumi.
+- `prove/prova-white-label-270.js`: con il marchio la pagina Informazioni non nomina nessuno dei manuali.

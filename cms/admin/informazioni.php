@@ -65,7 +65,16 @@ require_once __DIR__ . '/includes/admin-header.php';
     <p>Pacchetti di aggiornamento: voce <a href="aggiornamenti.php">Aggiornamenti</a>.</p>
     <div id="info-assistenza"><h3>Assistenza</h3><p><?= h($assistenza['nome']) ?><?php if ($assistenza['email'] !== ''): ?><br>Email: <a href="mailto:<?= h($assistenza['email']) ?>"><?= h($assistenza['email']) ?></a><?php endif; ?><?php if ($assistenza['url'] !== ''): ?><br>Sito: <a href="<?= h($assistenza['url']) ?>" target="_blank" rel="noopener"><?= h($assistenza['url']) ?></a><?php endif; ?><?php if ($assistenza['email'] === '' && $assistenza['url'] === ''): ?><br>I contatti si scrivono in Impostazioni &gt; <a href="marchio.php">Il tuo marchio</a>.<?php endif; ?></p></div>
 <?php else: ?>
-    <p>Pacchetti di aggiornamento: voce <a href="aggiornamenti.php">Aggiornamenti</a>. Manuali: <code>docs/manuale-uso.md</code>, <code>docs/manuale-temi.md</code>.</p>
+    <p>Pacchetti di aggiornamento: voce <a href="aggiornamenti.php">Aggiornamenti</a>.</p>
+    <?php /* 3.3.0: il manuale d'uso in cinque volumi, uno per argomento (manuale tecnico 85), più il manuale dei temi */ ?>
+    <div id="info-manuali"><h3>Manuali</h3><p>Nella cartella <code>docs/</code>, e in PDF dal sito ufficiale:</p><ul>
+      <li><code>manuale-generale.md</code>: le funzionalità generali</li>
+      <li><code>manuale-widget.md</code>: l'editor e i widget</li>
+      <li><code>manuale-marketing.md</code>: newsletter, marketing e addon</li>
+      <li><code>manuale-crm.md</code>: il CRM</li>
+      <li><code>manuale-sicurezza.md</code>: sicurezza, aggiornamenti e Hubble</li>
+      <li><code>manuale-temi.md</code>: per chi costruisce un tema</li>
+    </ul></div>
     <p>Gratuito, con i blocchi in più sbloccati da una licenza (<a href="licenze.php">Impostazioni &gt; Licenze</a>). Il testo della licenza d'uso è nel file <code>LICENSE</code>; le versioni fino alla 2.67.0 erano con la GNU GPL 3.</p>
 <?php endif; ?>
     <h3>Moduli attivi</h3>

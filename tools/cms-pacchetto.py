@@ -38,7 +38,7 @@ AVVISI = []   # provvisorio: CMS_NOME in includes/cms.php
 
 CARTELLE = ['includes', 'admin', 'sito', 'api', 'share', 'install', 'assets/css', 'moduli', 'temi', 'addon']
 FILE_RADICE = ['index.php', 'cron-daily.php', 'cron-newsletter.php', 'VERSIONE', 'CHANGELOG.md', 'README.md', 'INSTALLA.md', 'LICENSE']
-DOCS = ['manuale-uso.md', 'manuale-temi.md']  # 1.6.4: nel prodotto solo i due manuali; il resto sta in docs-sviluppo/ del repository
+DOCS = ['manuale-generale.md', 'manuale-widget.md', 'manuale-marketing.md', 'manuale-crm.md', 'manuale-sicurezza.md', 'manuale-temi.md']  # 1.6.4: nel prodotto solo i manuali; il resto sta in docs-sviluppo/ del repository. 3.3.0: il manuale d'uso in cinque volumi
 VUOTE = ['uploads', 'logs', 'aggiornamenti', 'moduli', 'temi']
 ESCLUDI_PREFISSI = ('moduli/addon-attivi.json', 'includes/config.local.php', 'install/.installato', 'admin/infographics/',
                     'includes/impronte.json')
@@ -264,6 +264,8 @@ TOLTI += ['addon/crm-ads-evolution/modulo.php', 'addon/crm-ads-evolution/include
 # Newsletter e form, con le colonne del CRM), "Compiti" è diventata "Attività" (admin-attivita.php; il vecchio indirizzo lo
 # serve admin-rimandi.php). Le tabelle crm_importazioni e crm_import_voci le toglie crm_tabelle_ok() alla prima pagina del CRM.
 TOLTI += ['addon/crm/includes/admin-importa.php', 'addon/crm/includes/admin-compiti.php', 'docs/immagini/manuale-uso/44-anteprima.jpg']
+# 3.3.0: il manuale d'uso diviso in cinque volumi (manuale-generale, -widget, -marketing, -crm, -sicurezza): il file unico sparisce
+TOLTI += ['docs/manuale-uso.md']
 
 
 

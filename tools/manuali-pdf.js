@@ -19,13 +19,18 @@ const VERSIONE = fs.readFileSync(path.join(RADICE, 'cms', 'VERSIONE'), 'utf8').t
 // 2.1.0: il manuale d'uso torna un PDF solo, Parte prima e Parte seconda (gli addon) insieme, con le schermate nitide
 // (tools/manuale-uso-schermate.js, JPEG a 1200 px e qualità 65). Il limite di 1900 KB della 2.0.0 non serve più (Danilo ha
 // alzato il limite di caricamento del suo hosting, 31 ottobre 2026): il manuale-uso-addon.pdf non c'è più. Tetto: 8 MB.
-const MAX_KB = { 'manuale-uso': 22 * 1024 }; // 5 dicembre 2026, 3.1.0: da 20 a 22 MB (il PDF era a 21595 KB, regola di Danilo del 4 dicembre); // 5 dicembre 2026, 3.0.0: da 18 a 20 MB (regola di Danilo del 4 dicembre: oltre il tetto si alza di 2 MB e si dice); // 1 novembre 2026, decisione di Danilo: tetto alzato da 8 a 12 MB (il PDF era a 7989 KB);
-// 5 novembre 2026, decisione di Danilo: da 12 a 14 MB (con le schermate della 2.29.0 il PDF pesa 12638 KB)
-// 1 dicembre 2026, decisione di Danilo: da 14 a 16 MB ("Procedi tranquillamente con il manuale"; con la 2.52.0 il PDF era a 14318 KB)
-// 4 dicembre 2026, decisione di Danilo: da 16 a 18 MB ("Non chiedermi più del tetto del pdf, fallo e basta": d'ora in poi si alza da soli quando serve)
+// 3.3.0 (7 dicembre 2026, richiesta di Danilo: "dividi i manuali per argomenti"): il manuale d'uso diventa cinque volumi, ognuno con il
+// suo PDF; il manuale-uso.pdf unico non c'è più. Tetto per volume: 14 MB al generale (ha più capitoli e schermate), 8 MB agli altri
+// (la storia del tetto del PDF unico: 8 MB, poi 12, 14, 16, 18, 20 e 22 MB con la 3.1.0; regola di Danilo del 4 dicembre 2026:
+// quando un PDF supera il suo tetto si alza di 2 MB e si dice nella consegna, senza chiedere).
+const MAX_KB = { 'manuale-generale': 14 * 1024, 'manuale-widget': 8 * 1024, 'manuale-marketing': 8 * 1024, 'manuale-crm': 8 * 1024, 'manuale-sicurezza': 8 * 1024 };
 const MANUALI = [
-  { file: 'manuale-uso', titolo: 'Manuale d\'uso', sotto: 'Come si fa ogni cosa con plumeCMS: articoli, pagine, menu, form, newsletter, sicurezza e gli otto addon. Con esempi veri, schermate e checklist.' },
-  { file: 'manuale-temi', titolo: 'Manuale dei temi', sotto: 'Come si costruisce un tema da zero, file per file, con un esempio completo.' },
+  { file: 'manuale-generale', titolo: 'Manuale d\'uso: le funzionalità generali', piede: 'Manuale generale', sotto: 'Il pannello, articoli e pagine, immagini, stile, temi, header e footer, menu, file da scaricare, SEO, AI collegate, il marchio e il palinsesto. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-widget', titolo: 'Manuale d\'uso: l\'editor e i widget', piede: 'Manuale widget', sotto: 'L\'editor visuale, come si costruisce una pagina, le sezioni pronte, le aperture e tutti i widget. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-marketing', titolo: 'Manuale d\'uso: newsletter, marketing e addon', piede: 'Manuale marketing', sotto: 'Form, popup, newsletter, social e gli addon: prenotazioni, eventi, recensioni, vetrina, statistiche, area riservata, corsi, test. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-crm', titolo: 'Manuale d\'uso: il CRM', piede: 'Manuale CRM', sotto: 'Contatti, aziende, trattative, attività, preventivi e l\'area dei commerciali. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-sicurezza', titolo: 'Manuale d\'uso: sicurezza, aggiornamenti e Hubble', piede: 'Manuale sicurezza', sotto: 'Utenti e ruoli, email del sito, cron, sicurezza, aggiornamenti, copie del sito, Controlla il server e la console Hubble. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-temi', titolo: 'Manuale dei temi', piede: 'Manuale dei temi', sotto: 'Come si costruisce un tema da zero, file per file, con un esempio completo.' },
 ];
 
 const CSS = `
@@ -97,7 +102,7 @@ ${conFigure}</body></html>`;
 
 (async () => {
   fs.mkdirSync(USCITA, { recursive: true });
-  try { fs.unlinkSync(path.join(USCITA, 'manuale-uso-addon.pdf')); } catch (e) {} // 2.1.0: non esiste più
+  for (const vecchio of ['manuale-uso-addon.pdf', 'manuale-uso.pdf']) { try { fs.unlinkSync(path.join(USCITA, vecchio)); } catch (e) {} } // 2.1.0 e 3.3.0: non esistono più
   const br = await chromium.launch();
   const p = await br.newPage();
   for (const m of MANUALI) {
@@ -109,13 +114,13 @@ ${conFigure}</body></html>`;
     fs.unlinkSync(pagina);
     await p.evaluate(() => document.fonts.ready);
     const piede = `<div style="width:100%;font:8pt Carlito,sans-serif;color:#8a86a3;padding:0 17mm;display:flex;justify-content:space-between">
-<span>plumeCMS &middot; ${m.titolo}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
+<span>plumeCMS &middot; ${m.piede}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
     const file = path.join(USCITA, nome + '.pdf');
     await p.pdf({ path: file, format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: piede,
       margin: { top: '20mm', bottom: '22mm', left: '17mm', right: '17mm' }, outline: true, tagged: false });
     const kb = Math.round(fs.statSync(file).size / 1024);
     console.log(`${file}: ${kb} KB`);
-    if (MAX_KB[nome] && kb > MAX_KB[nome]) { console.error(`ERRORE: ${nome}.pdf pesa ${kb} KB, oltre ${MAX_KB[nome]} KB: abbassa QUALITA in tools/manuale-uso-schermate.js`); process.exitCode = 1; }
+    if (MAX_KB[nome] && kb > MAX_KB[nome]) { console.error(`ERRORE: ${nome}.pdf pesa ${kb} KB, oltre ${MAX_KB[nome]} KB: alza MAX_KB di 2 MB in tools/manuali-pdf.js e dillo nella consegna (regola di Danilo del 4 dicembre 2026)`); process.exitCode = 1; }
   }
   await br.close();
 })();

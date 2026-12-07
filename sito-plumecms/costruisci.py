@@ -5,7 +5,7 @@ in un pacchetto per il pannello Aggiornamenti (motore 1.2.3 o successivo).
 
 Prima di lanciarlo:
   python3 tools/cms-pacchetto.py --aggiornamento     (gli zip del CMS da offrire)
-  node tools/manuali-pdf.js                          (i due manuali in PDF)
+  node tools/manuali-pdf.js                          (i manuali in PDF: cinque volumi d'uso e i temi)
 
 uso: python3 sito-plumecms/costruisci.py [--schermate <cartella di png>] [--max-kb <KB>]
   --schermate rifà le immagini di sito-plumecms/immagini/ dalle schermate (vedi schermate.js).
@@ -124,15 +124,15 @@ IN_BREVE = {
     'temi': 'plumeCMS ha trentuno temi pronti, dalle quattro stagioni ai dieci per chi insegna e ai dieci per le arti marziali. Un tema cambia colori, '
             'caratteri, pulsanti, header e footer; pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
-    'documentazione': 'plumeCMS ha due manuali in PDF, gratuiti. Il manuale d\'uso spiega ogni cosa del pannello con esempi veri, '
-                      'schermate e checklist, e ha un capitolo per ognuno degli undici addon. Il manuale dei temi spiega come costruire '
-                      'un tema da zero, con il tema d\'esempio Lavagna. Tutti e due sono anche dentro lo zip, nella cartella docs.',
+    'documentazione': 'plumeCMS ha i manuali in PDF, gratuiti. Il manuale d\'uso è in cinque volumi: generale, editor e widget, '
+                      'marketing e addon, CRM, sicurezza e aggiornamenti, con esempi veri, schermate e checklist. Il manuale dei temi '
+                      'spiega come costruire un tema da zero. Sono anche dentro lo zip, nella cartella docs.',
     'installazione': 'plumeCMS si installa in circa cinque minuti su un normale hosting con PHP 8.2 e MySQL 8 o MariaDB 10.6. Carichi '
                      'lo zip nella cartella del sito, apri l\'indirizzo nel browser e l\'installatore ti guida in cinque passi: '
                      'requisiti, database, sito e amministratore, tipo di sito, fine. Funziona anche in una cartella del dominio.',
     'scarica': 'plumeCMS si scarica e si usa gratis; solo alcuni blocchi in più si sbloccano con una licenza. Lo zip completo '
                'serve per un sito nuovo; il pacchetto di aggiornamento è per chi ha già plumeCMS e si carica dal pannello, con la '
-               'copia di sicurezza prima. Con lo zip ci sono anche i due manuali in PDF.',
+               'copia di sicurezza prima. Con lo zip ci sono anche i manuali in PDF.',
     'domande-frequenti': 'Le risposte alle domande più frequenti su plumeCMS: quanto costa (niente, con blocchi in più a pagamento), che hosting '
                          'serve (PHP 8.2 e MySQL), come si collega la tua AI, come si aggiorna senza rischi, cosa succede ai contenuti '
                          'quando cambi tema e che differenza c\'è con WordPress. Risposte brevi, con i requisiti veri.',
@@ -233,8 +233,8 @@ def home():
               allineamento_verticale='center', ancora='hubble', **tinta(), **spazi(72, 72))
     # Il ritorno.
     p.sezione([[w('invito_libero', icona='razzo', titolo='Il tuo sito può essere online stasera.', livello='h2',
-                  testo='Scarica plumeCMS, caricalo sul server e rispondi a cinque domande. Se ti blocchi c\'è il manuale d\'uso, con le schermate. '
-                        'Se il manuale non basta, ce ne sono altri due.',
+                  testo='Scarica plumeCMS, caricalo sul server e rispondi a cinque domande. Se ti blocchi c\'è il manuale d\'uso, '
+                        'in cinque volumi con le schermate.',
                   pulsante_testo='Scarica plumeCMS', link={'url': '/scarica/', 'nuova': False})]],
               # 2.48.0: senza la tinta, perché sopra ora c'è la fascia di Hubble con la tinta (le fasce si alternano).
               larghezza='stretta', **spazi(72, 72))
@@ -463,22 +463,41 @@ def temi():
                 **seo_pagina('temi'))
 
 
+# 3.3.0: il manuale d'uso in cinque volumi, uno per argomento (richiesta di Danilo, 7 dicembre 2026), più il manuale dei temi.
+VOLUMI_USO = [
+    ('lista-spunte', 'Le funzionalità generali', 'manuale-generale',
+     'Il pannello, articoli e pagine, immagini, stile e temi, header e footer, menu, file da scaricare, SEO, AI collegate, il marchio e il palinsesto. Con la checklist prima di andare online.'),
+    ('pennello', 'L\'editor e i widget', 'manuale-widget',
+     'L\'editor visuale, una pagina dall\'inizio alla fine, le sezioni pronte, le aperture e tutti i widget, gruppo per gruppo.'),
+    ('megafono', 'Newsletter, marketing e addon', 'manuale-marketing',
+     'Form, popup, newsletter, social e gli addon: prenotazioni, eventi, recensioni, vetrina, statistiche, area riservata, corsi, test e questionari.'),
+    ('stretta-di-mano', 'Il CRM', 'manuale-crm',
+     'Contatti, aziende, trattative, attività, preventivi e l\'area dei commerciali, anche dal telefono.'),
+    ('scudo', 'Sicurezza, aggiornamenti e Hubble', 'manuale-sicurezza',
+     'Utenti e ruoli, email del sito, cron, sicurezza, aggiornamenti, copie del sito, Controlla il server e la console Hubble.'),
+]
+
+
 def documentazione(pagine_pdf):
     p = Pagina('documentazione')
     p.sezione([[titolo('I manuali, *da leggere anche offline.*', 'Documentazione',
-                       'Due manuali in PDF. Uno per usare plumeCMS, con le schermate vere e un capitolo per ogni addon; uno per costruirti il tuo tema.',
+                       'Il manuale d\'uso in cinque volumi, uno per argomento, con le schermate vere; e il manuale per costruirti il tuo tema.',
                        livello='h1', centro=True)]], larghezza='stretta', **spazi(72, 24))
-    man = [('lista-spunte', 'Manuale d\'uso', pagine_pdf['manuale-uso'], 'manuale-uso',
-            'Come si fa ogni cosa: articoli, pagine con l\'editor, menu, form, newsletter, sicurezza, aggiornamenti. Nella seconda parte gli undici addon: prenotazioni, eventi, recensioni, negozio, statistiche, area riservata, corsi, copia del sito altrove, test e questionari, AI collegate, CRM. Ogni capitolo ha un esempio vero, le schermate con i passi numerati e una checklist.'),
-           ('tavolozza', 'Manuale dei temi', pagine_pdf['manuale-temi'], 'manuale-temi',
-            'Come si costruisce un tema da zero: cartella, colori, header e footer, CSS, infografiche, PHP, prove, distribuzione. Con il tema d\'esempio Lavagna.')]
-    p.sezione([[w('invito_libero', icona=ic, titolo=n, livello='h2', testo=f'{d} {pag} pagine.', pulsante_testo='Scarica il PDF',
-                  link={'url': f'/scarica/{f}/', 'nuova': False})] for ic, n, pag, f, d in man], **spazi(24, 56))
-    p.sezione([(50, [titolo('Cosa c\'è nel manuale d\'uso', livello='h3'),
+    man = [(ic, f'Manuale d\'uso: {n}', pagine_pdf[f], f, d) for ic, n, f, d in VOLUMI_USO]
+    man.append(('tavolozza', 'Manuale dei temi', pagine_pdf['manuale-temi'], 'manuale-temi',
+                'Come si costruisce un tema da zero: cartella, colori, header e footer, CSS, infografiche, PHP, prove, distribuzione. Con il tema d\'esempio Lavagna.'))
+    for gruppo, sotto in ((man[:3], 24), (man[3:], 56)):
+        p.sezione([[w('invito_libero', icona=ic, titolo=n, livello='h2', testo=f'{d} {pag} pagine.', pulsante_testo='Scarica il PDF',
+                      link={'url': f'/scarica/{f}/', 'nuova': False})] for ic, n, pag, f, d in gruppo], **spazi(24, sotto))
+    p.sezione([(50, [titolo('Quale volume aprire', livello='h3'),
                      w('elenco_icone', voci=[{'testo': t, 'icona': 'spunta', 'link': ''} for t in
-                                             ['Il pannello in cinque minuti', 'Il primo articolo, e come programmarlo', 'Una pagina con l\'editor, dall\'inizio alla fine',
-                                              'Menu, header, footer, stile e temi', 'Form, popup, newsletter, download', 'SEO, utenti, email, cron, sicurezza',
-                                              'Aggiornare e copiare il sito', 'Gli undici addon, uno per capitolo', 'La checklist prima di andare online']])]),
+                                             ['Prima volta nel pannello: il manuale generale, capitoli 1, 2 e 3',
+                                              'Costruire o cambiare una pagina: il manuale widget',
+                                              'Form, newsletter, social, prenotazioni o negozio: il manuale marketing',
+                                              'Clienti, trattative e commerciali: il manuale CRM',
+                                              'Utenti, email, aggiornamenti, copie e più siti: il manuale sicurezza',
+                                              'I capitoli hanno lo stesso numero in tutti i volumi',
+                                              'La checklist prima di andare online è nel manuale generale']])]),
                (50, [titolo('Cosa c\'è nel manuale dei temi', livello='h3'),
                      w('elenco_icone', voci=[{'testo': t, 'icona': 'spunta', 'link': ''} for t in
                                              ['Il percorso, dal foglio bianco al tema attivo', 'tema.json, stile.json, modelli.json',
@@ -486,13 +505,13 @@ def documentazione(pagine_pdf):
                                               'Il PHP del tema: filtri, eventi, pagine ridisegnate', 'Come provarlo, firmarlo e distribuirlo',
                                               'Lavagna, il tema d\'esempio completo', 'Errori comuni e come uscirne']])])],
               **tinta(), **spazi(64, 64))
-    p.sezione([[ricco('I due manuali sono anche dentro lo zip di plumeCMS, nella cartella <code>docs/</code>.')]],
+    p.sezione([[ricco('I manuali sono anche dentro lo zip di plumeCMS, nella cartella <code>docs/</code>.')]],
               larghezza='stretta', **spazi(48, 32))
     p.sezione([leggi_anche(('Installalo in 5 minuti', '/installazione/'), ('Domande frequenti', '/domande-frequenti/'), ('Scarica plumeCMS', '/scarica/'))],
               larghezza='stretta', **spazi(32, 80))
     return dict(slug='documentazione', titolo='Documentazione', struttura=p.albero(), **seo_pagina('documentazione'),
-                seo_titolo='Manuali di plumeCMS: guida d\'uso e temi in PDF',
-                seo_descrizione='Scarica in PDF il manuale d\'uso di plumeCMS (con le schermate) e il manuale per costruire i temi.')
+                seo_titolo='Manuali di plumeCMS: guida d\'uso in cinque volumi e temi',
+                seo_descrizione='Scarica in PDF il manuale d\'uso di plumeCMS in cinque volumi, con le schermate, e il manuale per costruire i temi.')
 
 
 REQUISITI = [{'celle': 'Cosa | Serve'}, {'celle': 'PHP | 8.2 o più nuovo, con PDO MySQL, mbstring, openssl, json'},
@@ -561,7 +580,7 @@ def installazione():
                     'In Impostazioni, Configurazione email imposta il server di posta (SMTP), se il tuo hosting lo chiede.',
                     'In Editor, Temi guarda i tre temi in anteprima e scegli il vestito.',
                     'In Editor, Stile del sito metti i tuoi colori, il logo e l\'icona del sito.']]),
-                pulsanti(('Manuale d\'uso (PDF)', '/scarica/manuale-uso/', 'filo'), ('Scarica plumeCMS', '/scarica/', 'viola'))]],
+                pulsanti(('Manuale generale (PDF)', '/scarica/manuale-generale/', 'filo'), ('Scarica plumeCMS', '/scarica/', 'viola'))]],
               larghezza='stretta', **spazi(32, 80))
     return dict(slug='installazione', titolo='Installazione', struttura=p.albero(),
                 **seo_pagina('installazione', seo_schema={'tipo': 'howto', 'howto': {
@@ -587,7 +606,7 @@ def scarica(note):
                 w('download', origine='scelti', disposizione='elenco', mostra_versione=False, voci=[
                     {'file': SERIE, 'titolo': 'plumeCMS {versione}', 'descrizione': 'Lo zip completo per un sito nuovo: estrai, carica sul server, apri il browser.'},
                     {'file': SERIE_AGG, 'titolo': 'plumeCMS {versione}, aggiornamento', 'descrizione': 'Per chi ha già plumeCMS: si carica da Impostazioni, Aggiornamenti.'},
-                    {'file': 'manuale-uso', 'titolo': 'Manuale d\'uso', 'descrizione': 'Come si fa ogni cosa, con esempi, schermate e checklist. Con un capitolo per ognuno degli undici addon.'},
+                    *[{'file': f, 'titolo': f'Manuale d\'uso: {n}', 'descrizione': d} for ic, n, f, d in VOLUMI_USO],
                     {'file': 'manuale-temi', 'titolo': 'Manuale dei temi', 'descrizione': 'Come si costruisce un tema da zero.'},
                     {'file': 'tema-lavagna', 'titolo': 'Tema Lavagna', 'descrizione': 'Il tema d\'esempio del manuale: verde ardesia e testo color gesso.'}])]],
               larghezza='stretta', **spazi(16, 64))
@@ -624,14 +643,14 @@ def faq():
         ('Che differenza c\'è tra plumeCMS e WordPress?', 'Sono tutti e due gratuiti, in PHP e MySQL. plumeCMS ha già dentro, senza plugin, l\'editor visuale a trascinamento, newsletter con automazioni, form, SEO e AEO, statistiche senza cookie e il collegamento con la tua AI. WordPress ha in più un ecosistema enorme di temi e plugin, una comunità in tutto il mondo e tantissimi professionisti che lo conoscono. Il confronto completo è nella pagina plumeCMS e WordPress a confronto.'),
         ('Posso collegare ChatGPT o Claude al mio sito?', 'Sì, con l\'addon AI collegate. Lo accendi in Impostazioni > Addon, dai alla tua AI l\'indirizzo del sito e premi Consenti nel pannello. L\'AI legge il sito, fa l\'audit SEO e scrive pagine e articoli, ma sempre in bozza; le modifiche a quello che è già online sono proposte. Pubblichi e approvi solo tu.'),
         ('plumeCMS c\'entra con Plume CMS?', 'No. Plume CMS è un progetto diverso, più vecchio e fermo da anni. plumeCMS, scritto tutto attaccato, è nato nel 2026 in Italia ed è un progetto nuovo, con il suo codice.'),
-        ('Chi c\'è dietro plumeCMS?', 'Danilo Failli, in Italia: ha ideato plumeCMS e ne segue lo sviluppo. Le versioni nuove escono su questo sito, nella pagina Scarica, con i due manuali aggiornati.'),
+        ('Chi c\'è dietro plumeCMS?', 'Danilo Failli, in Italia: ha ideato plumeCMS e ne segue lo sviluppo. Le versioni nuove escono su questo sito, nella pagina Scarica, con i manuali aggiornati.'),
         ('Posso installarlo in una cartella del mio dominio?', 'Sì. All\'installazione scrivi l\'indirizzo con la cartella, per esempio https://tuosito.it/nuovo, e plumeCMS sistema da solo link e percorsi.'),
         ('Se cambio tema, perdo le pagine?', 'No. Il tema cambia l\'aspetto: colori, caratteri, header e footer. Pagine, articoli, menu e immagini restano come sono. E lo stile di prima resta nelle Versioni.'),
         ('Se un aggiornamento va storto?', 'Prima di applicarlo il pannello fa una copia del database e dei file che cambia. Se un passo fallisce, rimette tutto com\'era da solo.'),
         ('Ho sbagliato una modifica nell\'editor. Si torna indietro?', 'Sì. Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima e la ripristini con un clic.'),
         ('Funziona con le intelligenze artificiali?', 'plumeCMS prepara il sito anche per le risposte delle intelligenze artificiali: llms.txt, dati strutturati, riassunti e risposte brevi in testa agli articoli.'),
         ('Chi può entrare nel pannello?', 'Gli utenti che crei tu, con due ruoli: amministratore (tutto) e redattore (contenuti, immagini, categorie). Per chi vuole c\'è l\'accesso a due fattori.'),
-        ('Mi sono chiuso fuori. E adesso?', 'Se hai dimenticato la password, c\'è il link per reimpostarla. Se ti blocca l\'accesso a due fattori o la lista degli indirizzi permessi, il manuale d\'uso (capitolo 27) dice la riga da aggiungere al file di configurazione per rientrare.'),
+        ('Mi sono chiuso fuori. E adesso?', 'Se hai dimenticato la password, c\'è il link per reimpostarla. Se ti blocca l\'accesso a due fattori o la lista degli indirizzi permessi, il manuale sicurezza (capitolo 27) dice la riga da aggiungere al file di configurazione per rientrare.'),
         ('Carico un tema e il pannello dice che contiene codice PHP. Che faccio?', 'È una protezione: un tema con PHP esegue codice sul tuo server, quindi serve un permesso. In Impostazioni > Sicurezza, scheda Impostazioni, riquadro in fondo, scrivi la tua password e premi "Apri la finestra per un\'ora". Poi torna in Editor > Temi e carica di nuovo lo zip. Fallo solo con temi di cui ti fidi.'),
         ('Come pubblico la versione nuova di un file da scaricare?', 'Dalla pagina Download del pannello carichi il file nuovo. Se il nome contiene la versione (guida-1.3.pdf), l\'indirizzo "ultima" e le pagine che la citano passano da soli alla versione nuova.'),
         ('Mi aiuta anche con i social?', 'Sì. Scrivi il testo nel riquadro Social dell\'articolo e il giorno in cui esce ti arriva un\'email con il testo pronto per ogni canale, il link, i tuoi hashtag e le due immagini della misura giusta. Per i giorni dopo c\'è il calendario dei post. Pubblicare resta a te: plumeCMS non entra nei tuoi account.'),
@@ -646,7 +665,7 @@ def faq():
         ('Posso far prenotare un appuntamento dal sito?', 'Sì, con l\'addon Prenotazioni e appuntamenti. Scrivi i servizi, chi li fa e i suoi orari: chi visita sceglie fra i posti davvero liberi, riceve la conferma per email e il promemoria il giorno prima. Tu vedi tutto nell\'agenda del pannello.'),
         ('Posso vendere i miei prodotti?', 'Sì, con l\'addon Vetrina prodotti: catalogo, varianti, carrello e ordini che arrivano per email e nel pannello. Il pagamento è con bonifico, alla consegna o con il tuo link PayPal.me o Stripe: per ora non c\'è il pagamento con carta direttamente sul sito.'),
         ('Posso dare un ebook a chi si iscrive?', 'Sì. In Download carichi il file con la spunta Riservato; nel form, in Dopo l\'invio, scegli "Dopo la conferma, dai questo file". Chi compila riceve l\'email di conferma e, appena conferma, il link personale per scaricarlo. Il file non ha un indirizzo pubblico.'),
-        ('C\'è una guida per imparare a usarlo?', 'Sì: il manuale d\'uso, in PDF, in un file solo con le schermate nitide. Quaranta capitoli, dal primo accesso alla checklist prima di andare online, ognuno con un esempio vero, le schermate con i passi numerati e una checklist per sapere quando hai finito.'),
+        ('C\'è una guida per imparare a usarlo?', 'Sì: il manuale d\'uso, in PDF, in cinque volumi, uno per argomento: generale, editor e widget, marketing e addon, CRM, sicurezza e aggiornamenti. Ogni capitolo, dal primo accesso alla checklist prima di andare online, ha un esempio vero, le schermate con i passi numerati e una checklist per sapere quando hai finito. I capitoli hanno lo stesso numero in tutti i volumi.'),
         ('Posso costruirmi un tema mio?', 'Sì: c\'è un manuale apposta, con un tema d\'esempio completo da smontare e rifare tuo.'),
     ]
     p.sezione([[w('faq', voci=[{'domanda': d, 'risposta': r} for d, r in voci], prima_aperta=True)]], larghezza='stretta', **spazi(24, 56))
@@ -654,8 +673,8 @@ def faq():
                            ('I manuali', '/documentazione/'), ('Scarica plumeCMS', '/scarica/'))],
               larghezza='stretta', **spazi(8, 48))
     p.sezione([[w('invito_libero', icona='domanda', titolo='Non trovi la risposta?', livello='h2',
-                  testo='Nel manuale d\'uso ogni capitolo finisce con "Se qualcosa non va", e in fondo ci sono i problemi più frequenti.',
-                  pulsante_testo='Scarica il manuale d\'uso', link={'url': '/scarica/manuale-uso/', 'nuova': False})]],
+                  testo='Nel manuale d\'uso ogni capitolo finisce con "Se qualcosa non va", e in fondo al manuale generale ci sono i problemi più frequenti.',
+                  pulsante_testo='I cinque volumi del manuale', link={'url': '/documentazione/', 'nuova': False})]],
               larghezza='stretta', **tinta(), **spazi(64, 80))
     return dict(slug='domande-frequenti', titolo='Domande frequenti', struttura=p.albero(),
                 seo_titolo='Domande frequenti su plumeCMS: hosting, AI, sicurezza',
@@ -931,7 +950,7 @@ def editor_json():
              voce('plp04', 'Domande frequenti', 'domande-frequenti'), voce('plp06', 'plumeCMS e WordPress', 'plumecms-wordpress'),
              voce('plp07', 'Hubble, la console dei siti', 'console-hubble'), voce('plp05', 'Scarica', 'scarica')]
     link = lambda i, e, u: {'id': i, 'etichetta': e, 'tipo': 'link', 'rif': '', 'url': u, 'nuova': False, 'classi': '', 'figli': []}
-    manuali = [link('plq00', 'Manuale d\'uso (PDF)', '/scarica/manuale-uso/'), link('plq02', 'Manuale dei temi (PDF)', '/scarica/manuale-temi/'),
+    manuali = [link('plq00', 'I manuali d\'uso', '/documentazione/'), link('plq01', 'Manuale generale (PDF)', '/scarica/manuale-generale/'), link('plq02', 'Manuale dei temi (PDF)', '/scarica/manuale-temi/'),
                link('plq03', f'plumeCMS {VU} (zip)', f'/scarica/{SERIE}/'), link('plq04', 'Tema Lavagna (zip)', '/scarica/tema-lavagna/')]
     return {'formato': 'editor-impostazioni', 'versione': 1, 'cms': V, 'creato': '',
             'stile': stile,
@@ -994,6 +1013,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.3.0', 'Il manuale in cinque volumi', ['Il manuale d\'uso diviso per argomento: generale, editor e widget, marketing, CRM, sicurezza. E il confronto delle versioni leggibile in ogni aspetto del pannello.']),
     ('3.2.0', 'Il palinsesto delle pagine', ['Versioni di una pagina che escono da sole in certe date o ore, da vedere e spostare su un diagramma nel tempo.']),
     ('3.1.0', 'Più punti nelle analisi del sito', ['Campi obbligatori segnati, colori corretti da soli e pulsanti comodi sul telefono; Partita IVA e informativa sui cookie in ogni pagina; foto più leggere; avviso sui contenuti esclusi dai motori e link rotti corretti con un clic.']),
     ('3.0.0', 'Il builder che sa fare di più', ['Quarantasei widget nuovi per vendere, prenotare, raccontare, coinvolgere e stupire; ogni elemento si mostra quando vuoi tu, prove A/B, sezioni globali e l\'AI che ti aiuta a scrivere. 159 widget.']),
@@ -1141,7 +1161,7 @@ def main():
     if '--schermate' in sys.argv:
         immagini_da_schermate(sys.argv[sys.argv.index('--schermate') + 1])
     zips = {n: os.path.join(REL, 'cms', n + '.zip') for n in (ZIP, ZIP_AGG)}
-    pdf = {n: os.path.join(REL, 'manuali', n + '.pdf') for n in ('manuale-uso', 'manuale-temi')}  # 2.1.0: niente più manuale-uso-addon
+    pdf = {n: os.path.join(REL, 'manuali', n + '.pdf') for n in [f for _i, _n, f, _d in VOLUMI_USO] + ['manuale-temi']}  # 3.3.0: cinque volumi al posto di manuale-uso
     for n, f in list(zips.items()) + list(pdf.items()):
         if not os.path.exists(f):
             errore(f'manca {f}: prima python3 tools/cms-pacchetto.py --aggiornamento e node tools/manuali-pdf.js')
@@ -1268,7 +1288,10 @@ def dividi_e_costruisci(out, manifest, max_kb):
             m['elimina'] = ['uploads/scaricabili/manuale-tecnico.pdf']
             # 2.1.0: il manuale d'uso è un PDF solo; il vecchio "manuale-uso-addon" sparisce e il suo indirizzo porta al manuale.
             m['elimina'].append('uploads/scaricabili/manuale-uso-addon.pdf')
-            m['redirect'] = [{'da': '/scarica/manuale-uso-addon/', 'a': '/scarica/manuale-uso/'}]
+            # 3.3.0: il manuale d'uso diventa cinque volumi: via il PDF unico, e i suoi indirizzi portano al manuale generale.
+            m['elimina'].append('uploads/scaricabili/manuale-uso.pdf')
+            m['redirect'] = [{'da': '/scarica/manuale-uso-addon/', 'a': '/scarica/manuale-generale/'},
+                             {'da': '/scarica/manuale-uso/', 'a': '/scarica/manuale-generale/'}]
             for x in manifest['pagine'] + [manifest['editor']]:
                 os.makedirs(os.path.dirname(os.path.join(cartella, x)) or cartella, exist_ok=True)
                 shutil.copy(os.path.join(out, x), os.path.join(cartella, x))

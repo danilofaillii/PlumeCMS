@@ -9,7 +9,7 @@
  * le testimonianze il widget Recensioni scritte a mano (senza dati per Google).
  * "Fai il test" e una pagina sempre presente: senza l'addon Test e un piccolo test da fare da soli (cinque domande con la
  * risposta che apre) e il pulsante porta ai Contatti; chi accende l'addon Test mette al posto delle domande un Riquadro in
- * evidenza verso il suo test (lo dice il manuale d'uso, capitolo 2).
+ * evidenza verso il suo test (lo dice il manuale generale, capitolo 2).
  * Le date d'esempio partono dal giorno dell'installazione: sono sempre nel futuro quando il sito nasce.
  */
 $giorno = fn(int $n) => date('Y-m-d', strtotime('+' . $n . ' days'));
