@@ -138,14 +138,18 @@ function palinsesto_adesso(): int {
 // Lettura e scrittura delle righe
 // ------------------------------------------------------------
 
+/**
+ * Un albero oltre 64 KB si comprime e si scrive in base64 (compresso = 1): resta testo semplice, così copia, snapshot e cambio di
+ * database (che scrivono i valori come stringhe SQL) lo portano intatto anche su una connessione utf8mb4.
+ */
 function palinsesto_impacchetta(string $json): array {
-    if (strlen($json) > PALINSESTO_COMPRIMI_OLTRE && function_exists('gzcompress')) return [gzcompress($json, 6), 1];
+    if (strlen($json) > PALINSESTO_COMPRIMI_OLTRE && function_exists('gzcompress')) return [base64_encode(gzcompress($json, 6)), 1];
     return [$json, 0];
 }
 
 function palinsesto_spacchetta($blob, $compresso): string {
     if ($blob === null || $blob === '') return '';
-    if ((int)$compresso) { $b = @gzuncompress((string)$blob); return $b === false ? '' : $b; }
+    if ((int)$compresso) { $z = base64_decode((string)$blob, true); $b = $z === false ? false : @gzuncompress($z); return $b === false ? '' : $b; }
     return (string)$blob;
 }
 
