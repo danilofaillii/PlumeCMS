@@ -850,16 +850,22 @@ function versioni_confronto_html(array $diff, string $etA = 'Prima', string $etB
     return $out . '</div>';
 }
 
-/** Il CSS del confronto (lo stesso nel pannello e nell'editor). */
+/**
+ * Il CSS del confronto (lo stesso nel pannello, nell'editor e nel palinsesto).
+ * 3.3.0: i colori sono le variabili degli aspetti del pannello (aspetti.css), con i valori di Aria come riserva: fino alla 3.2.0
+ * erano fissi (riga bianca, intestazioni #6b7280) e negli aspetti scuri le intestazioni della tabella, che prendono il fondo
+ * --fondo-2 da admin.css, scendevano sotto 4,5:1 (Cosmo 3,55, Lavagna 2,72; Bottega 4,48). Le intestazioni ora hanno il loro fondo
+ * e il testo --text-muted, misurati in tutti e quattro gli aspetti (prove/prova-330-contrasto.js).
+ */
 function versioni_confronto_css(): string {
-    return '.vs-confronto{font-size:13px}.vs-riassunto{font-weight:600;margin:0 0 .6rem}.vs-uguali{color:#6b7280;font-size:13px}
-.vs-riga{border:1px solid #e5e7eb;border-left-width:4px;border-radius:8px;padding:.5rem .7rem;margin:0 0 .5rem;background:#fff;color:#222}
-.vs-aggiunto{border-left-color:#16a34a}.vs-tolto{border-left-color:#dc2626}.vs-spostato{border-left-color:#d97706}.vs-modificato{border-left-color:#2563eb}
-.vs-testa small{color:#6b7280}.vs-tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:4px;background:#f3f4f6;color:#374151;margin-right:4px}
-.vs-aggiunto .vs-tag{background:#dcfce7;color:#166534}.vs-tolto .vs-tag{background:#fee2e2;color:#991b1b}.vs-spostato .vs-tag{background:#fef3c7;color:#92400e}.vs-modificato .vs-tag{background:#dbeafe;color:#1e40af}
-.vs-campi{width:100%;border-collapse:collapse;margin-top:.4rem;font-size:12.5px;table-layout:fixed}.vs-campi th{text-align:left;font-weight:600;color:#6b7280;padding:2px 6px;border-bottom:1px solid #e5e7eb}
-.vs-campi td{padding:3px 6px;vertical-align:top;border-bottom:1px solid #f3f4f6;word-break:break-word}.vs-campi th:first-child,.vs-campi td:first-child{width:34%}
-.vs-prima{color:#991b1b;background:#fff5f5}.vs-dopo{color:#166534;background:#f3fbf5}';
+    return '.vs-confronto{font-size:13px;color:var(--text,#111827)}.vs-riassunto{font-weight:600;margin:0 0 .6rem}.vs-uguali{color:var(--text-muted,#4b5563);font-size:13px}
+.vs-riga{border:1px solid var(--border,#e5e7eb);border-left-width:4px;border-radius:8px;padding:.5rem .7rem;margin:0 0 .5rem;background:var(--surface,#fff);color:var(--text,#111827)}
+.vs-aggiunto{border-left-color:var(--sage,#047857)}.vs-tolto{border-left-color:var(--errore,#dc2626)}.vs-spostato{border-left-color:var(--mustard,#b45309)}.vs-modificato{border-left-color:var(--coral,#2563eb)}
+.vs-testa small{color:var(--text-muted,#4b5563)}.vs-tag{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:4px;background:var(--fondo-2,#f9fafb);color:var(--text,#111827);border:1px solid var(--border,#e5e7eb);margin-right:4px}
+.vs-aggiunto .vs-tag{background:var(--sage-light,#ecfdf5);color:var(--successo-testo,#065f46);border-color:var(--successo-bordo,#a7f3d0)}.vs-tolto .vs-tag{background:var(--errore-chiaro,#fef2f2);color:var(--errore-testo,#b91c1c);border-color:var(--errore-bordo,#fecaca)}.vs-spostato .vs-tag{background:var(--mustard-light,#fffbeb);color:var(--attenzione-testo,#92400e);border-color:var(--attenzione-bordo,#fcd34d)}.vs-modificato .vs-tag{background:var(--info-chiaro,#eff6ff);color:var(--info-testo,#1e40af);border-color:var(--info-bordo,#bfdbfe)}
+.vs-campi{width:100%;border-collapse:collapse;margin-top:.4rem;font-size:12.5px;table-layout:fixed}.vs-campi th{text-align:left;font-weight:600;color:var(--text-muted,#4b5563);background:var(--fondo-2,#f9fafb);padding:2px 6px;border-bottom:1px solid var(--border,#e5e7eb)}
+.vs-campi td{padding:3px 6px;vertical-align:top;border-bottom:1px solid var(--border,#e5e7eb);word-break:break-word;color:var(--text,#111827)}.vs-campi th:first-child,.vs-campi td:first-child{width:34%}
+.vs-campi td.vs-prima{color:var(--errore-testo,#b91c1c);background:var(--errore-chiaro,#fef2f2)}.vs-campi td.vs-dopo{color:var(--successo-testo,#065f46);background:var(--sage-light,#ecfdf5)}';
 }
 
 /** "26/10/2026 alle 14:05" da una data del database. */

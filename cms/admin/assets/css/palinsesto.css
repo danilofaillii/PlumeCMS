@@ -54,8 +54,6 @@
 .pal-messaggio{margin:.4rem 0 .8rem;padding:.6rem .9rem;border-radius:8px;font-size:.88rem;border:1px solid var(--info-bordo);background:var(--info-chiaro);color:var(--info-testo)}
 .pal-messaggio.pal-rosso{background:var(--errore-chiaro);border-color:var(--errore-bordo);color:var(--errore-testo)}
 .pal-differenza{margin:0 0 1rem}
-/* il confronto ha fondo bianco fisso: le intestazioni non prendono i colori del pannello scuro */
-.pal-differenza .vs-campi th{color:#4b5563;background:#fff}
 .pal-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.4rem}
 .pal-campi .pal-largo,.pal-fascia-titolo{grid-column:1/-1}
 .pal-fascia-titolo{margin:.5rem 0 .7rem;padding-top:.7rem;border-top:1px solid var(--border);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
