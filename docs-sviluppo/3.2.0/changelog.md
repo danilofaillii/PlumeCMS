@@ -37,4 +37,4 @@ palinsesto, un diagramma nel tempo che si sposta con il mouse.
 - Impostazioni > Pulizia: voce "Versioni del palinsesto finite" (finite da più di 90 giorni), mai tolte da sole.
 - Copia del sito, snapshot degli aggiornamenti e Cambia database portano il palinsesto.
 - Senza versioni programmate il sito non apre nemmeno la tabella: le pagine escono identiche alla 3.1.0.
-- Prove: `prove/prova-320-palinsesto.js` (70 controlli), gruppo 100 degli attacchi (77).
+- Prove: `prove/prova-320-palinsesto.js` (71 controlli), gruppo 100 degli attacchi (77).

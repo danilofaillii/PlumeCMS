@@ -129,6 +129,6 @@ non la contiene più mentre quello della pagina sì, un avviso giallo nella sche
 
 ### 84.10 Prove
 
-`prove/prova-320-palinsesto.js` (70 controlli, con `prove/palinsesto320-cli.php`), `prove/attacchi-320-palinsesto.js` (gruppo 100, 77
+`prove/prova-320-palinsesto.js` (71 controlli, con `prove/palinsesto320-cli.php`), `prove/attacchi-320-palinsesto.js` (gruppo 100, 77
 controlli), `prove/prova-ux-pannello.js` con le pagine del Palinsesto (`UX_PALINSESTO=<id>` per la scheda e la differenza). Le schermate
 del capitolo 56 del manuale d'uso le rifà `docs-sviluppo/3.2.0/schermate-320.js` su un sito col kit Attività appena installato.

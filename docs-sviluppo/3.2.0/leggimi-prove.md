@@ -1,6 +1,6 @@
 ### 3.2.0: il palinsesto delle pagine
 
-- `prove/prova-320-palinsesto.js <base> <cartella del CMS> [utente] [password]` (70 controlli): crea, cambia e programma versioni
+- `prove/prova-320-palinsesto.js <base> <cartella del CMS> [utente] [password]` (71 controlli): crea, cambia e programma versioni
   nel pannello e nell'editor come un utente, conflitti, fasce orarie, le tre viste del palinsesto con il trascinamento, "Guarda il sito
   il giorno...", correzioni della pagina di sempre (differenza, porta, lascia), parola chiave, mappa del sito e IndexNow in coda,
   cestino, Pulizia, il sito senza versioni identico. Vuole un sito col kit (pagine `home` e `contatti`; `PAGINA=` cambia la seconda).

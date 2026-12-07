@@ -314,7 +314,11 @@ const giorno = d => d.slice(0, 10);
   cli('svuota-pronte'); await attendi(3000);
   // la base è cambiata (correzioni della prova 9): si confronta la SEO con l'inizio e la pagina con sé stessa senza palinsesto
   const fine1 = await vedi('/' + PAG + '/');
-  ok('1. senza versioni il sito non legge la tabella e la SEO è quella di partenza', cli('n').n === 0 && seo(fine1.testo) === seo(base0.testo), (() => { const a = seo(base0.testo).split('\n'), b = seo(fine1.testo).split('\n'); return { n: cli('n').n, solo_prima: a.filter(x => !b.includes(x)), solo_dopo: b.filter(x => !a.includes(x)) }; })());
+  // la descrizione automatica nasce dal testo della pagina, che la prova 9 ha corretto: si toglie dal confronto e si guarda a parte
+  const senzaDescr = t => seo(t).split('\n').filter(x => !/description/.test(x)).join('\n').replace(/"dateModified":"[^"]*"/g, '');
+  const diff1 = (() => { const a = senzaDescr(base0.testo).split('\n'), b = senzaDescr(fine1.testo).split('\n'); return { n: cli('n').n, solo_prima: a.filter(x => !b.includes(x)).map(x => x.slice(0, 120)), solo_dopo: b.filter(x => !a.includes(x)).map(x => x.slice(0, 120)) }; })();
+  ok('1. senza versioni il sito non legge la tabella e la SEO è quella di partenza', cli('n').n === 0 && senzaDescr(fine1.testo) === senzaDescr(base0.testo), diff1);
+  ok('1. la descrizione automatica segue la pagina di sempre corretta, non una versione', /<meta name="description"[^>]*Seconda correzione della pagina di sempre/.test(fine1.testo) && !/FERIE|PRANZO|SERATA/.test((fine1.testo.match(/<meta name="description"[^>]*>/) || [''])[0]));
   ok('nessun errore JavaScript nel pannello', errori.length === 0, errori.slice(0, 3));
   await br.close();
   console.log(`\n${n - ko} su ${n} OK`);
