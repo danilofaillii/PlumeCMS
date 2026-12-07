@@ -20,6 +20,19 @@ const crm = (...a) => { const o = php('crm-interno-cli.php', ...a); try { return
 const giorno = d => { const x = new Date(Date.now() + d * 86400000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 const esc = s => String(s).replace(/'/g, "''");
 fs.mkdirSync(OUT, { recursive: true });
+// Mai i percorsi del server di prova nelle foto del sito: al loro posto la cartella di un hosting inventato.
+async function nascondiPercorsi(pg) {
+  const veri = [fs.realpathSync(CMS), path.resolve(CMS), path.dirname(fs.realpathSync(CMS))];
+  await pg.evaluate((veri) => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      let s = n.nodeValue; for (const v of veri) s = s.split(v).join('/home/bottegarossi/public_html');
+      s = s.replace(/\/tmp\/[^\s,;)]*/g, '/home/bottegarossi/tmp');
+      s = s.replace(/https?:\/\/127\.0\.0\.1(:\d+)?/g, 'https://bottegarossi.example');
+      if (s !== n.nodeValue) n.nodeValue = s;
+    }
+  }, veri);
+}
 
 // Il CRM con un commerciale e cinque clienti inventati, come tools/guida-crm-schermate.js.
 function seminaCrm() {
@@ -55,7 +68,7 @@ function seminaCrm() {
   const br = await chromium.launch({ args: ['--lang=it-IT'] });
   const ctx = await br.newContext({ viewport: { width: 1440, height: 900 }, locale: 'it-IT', timezoneId: 'Europe/Rome' });
   const p = await ctx.newPage();
-  const foto = async (nome) => { await dorme(600); await p.screenshot({ path: path.join(OUT, nome + '.png') }); console.log('foto', nome); };
+  const foto = async (nome) => { await dorme(600); await nascondiPercorsi(p); await p.screenshot({ path: path.join(OUT, nome + '.png') }); console.log('foto', nome); };
   await p.goto(B + '/admin/login.php'); await p.fill('#username', UTENTE); await p.fill('#password', PASSWORD);
   await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
   // Una pagina del sito, perché nascano le tabelle delle statistiche.
