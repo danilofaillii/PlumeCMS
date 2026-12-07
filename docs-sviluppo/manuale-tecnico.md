@@ -11,7 +11,7 @@ I percorsi sono relativi alla cartella del CMS, quella che si carica sul server 
 `includes/sito.php` vuol dire `cms/includes/sito.php`.
 
 Per costruire un tema c'è un manuale a parte: `docs/manuale-temi.md`. Per **usare** plumeCMS (scrivere, costruire
-pagine, gestire il sito) c'è il manuale d'uso, `docs/manuale-uso.md`, con le schermate: questo racconta come è fatto dentro.
+pagine, gestire il sito) c'è il manuale d'uso, in cinque volumi dalla 3.3.0 (`docs/manuale-generale.md` e gli altri, capitolo 85), con le schermate: questo racconta come è fatto dentro.
 
 ## Indice
 
@@ -3991,7 +3991,7 @@ il confronto non si può fare: due pacchetti anche allora.
 stile e menu del sito restano come sono).
 
 **Cosa contiene la consegna**: il pacchetto unico (o i due), `cms/plumecms-<V>.zip` (lo zip completo per un sito nuovo),
-`manuali/manuale-uso.pdf` e `manuali/manuale-temi.pdf`, `LEGGIMI.txt`. L'aggiornamento semplice per gli altri siti è dentro il
+i manuali in `manuali/` (dalla 3.3.0 i cinque volumi del manuale d'uso e `manuale-temi.pdf`, capitolo 85), `LEGGIMI.txt`. L'aggiornamento semplice per gli altri siti è dentro il
 pacchetto unico, nel Download del sito ufficiale (`/scarica/plumecms-ultima-aggiornamento/`). Il pacchetto unico pesa
 circa 13 MB: serve un server che accetti caricamenti di quella misura (quello di Danilo dal 31 ottobre 2026).
 
@@ -4310,7 +4310,7 @@ righe `--` e senza caratteri a 4 byte, articoli, test).
 
 ### 23.4 `tools/manuali-pdf.js`
 
-`node tools/manuali-pdf.js` scrive `releases/manuali/manuale-uso.pdf` (dalla 1.4.2) e `manuale-temi.pdf` (il manuale tecnico non si stampa più dalla 1.6.4): pandoc converte il
+`node tools/manuali-pdf.js` scrive i cinque volumi del manuale d'uso (dalla 3.3.0, capitolo 85; prima `manuale-uso.pdf`, dalla 1.4.2) e `manuale-temi.pdf` (il manuale tecnico non si stampa più dalla 1.6.4): pandoc converte il
 Markdown, Chromium (Playwright) stampa il PDF A4 con copertina, indice cliccabile e numeri di pagina. Carattere Carlito e
 niente tag di accessibilità nel PDF: con i tag e il carattere Inter (variabile) il manuale tecnico pesava 2,1 MB, così 0,9. Si rifà a ogni
 versione, dopo aver aggiornato i manuali.
@@ -4323,7 +4323,8 @@ Peso. Fino alla 2.0.3 il PDF doveva restare sotto 1900 KB (il limite delle parti
 manuale d'uso usciva in due file (`manuale-uso.pdf` e `manuale-uso-addon.pdf`, la Parte seconda). Dalla 2.1.0 è di nuovo
 **un PDF solo**, Parte prima e Parte seconda insieme, con un tetto di 8 MB (`MAX_KB` in `tools/manuali-pdf.js`: sopra, la
 costruzione finisce con un errore). Oggi 6,9 MB, 133 pagine; il manuale dei temi 557 KB. Lo script toglie dalla cartella di
-uscita un vecchio `manuale-uso-addon.pdf`, così non si consegna per sbaglio.
+uscita un vecchio `manuale-uso-addon.pdf` (e dalla 3.3.0 `manuale-uso.pdf`), così non si consegna per sbaglio. Dalla 3.3.0 un
+PDF per volume, con i tetti di 85.2.
 
 **`tools/manuale-uso-schermate.js` (1.4.2).** Le schermate del manuale d'uso. Esegue gli esempi del manuale come una
 persona, su un plumeCMS appena installato con il kit Attività (`prove/prova-kit.js ... attivita ...`), e fotografa ogni
@@ -9270,6 +9271,68 @@ non la contiene più mentre quello della pagina sì, un avviso giallo nella sche
 `prove/prova-320-palinsesto.js` (71 controlli, con `prove/palinsesto320-cli.php`), `prove/attacchi-320-palinsesto.js` (gruppo 100, 77
 controlli), `prove/prova-ux-pannello.js` con le pagine del Palinsesto (`UX_PALINSESTO=<id>` per la scheda e la differenza). Le schermate
 del capitolo 56 del manuale d'uso le rifà `docs-sviluppo/3.2.0/schermate-320.js` su un sito col kit Attività appena installato.
+
+## 85. I cinque volumi del manuale d'uso (3.3.0)
+
+Richiesta di Danilo del 7 dicembre 2026: un manuale d'uso unico di 56 capitoli e oltre 21 MB era troppo per chi cerca una cosa sola.
+Nella stessa versione, il contrasto del confronto delle versioni negli aspetti scuri del pannello (visto e non corretto nella 3.2.0).
+
+### 85.1 I volumi
+
+`cms/docs/manuale-uso.md` non c'è più: il suo contenuto sta in cinque file, con gli stessi numeri di capitolo (un capitolo non cambia
+numero passando da un volume all'altro, così i rimandi vecchi restano veri).
+
+| File | Capitoli | Argomento |
+|---|---|---|
+| `manuale-generale.md` | 1-7, 12-17, 22, 23, 41, 45, 52-56, introduzione, Checklist finale, Problemi frequenti | pannello, contenuti, stile, menu, SEO, AI, marchio, palinsesto |
+| `manuale-widget.md` | 8-11, 46-51 | editor visuale e widget |
+| `manuale-marketing.md` | 18-21, 31-38, 40 (Parte seconda, Problemi frequenti degli addon) | form, popup, newsletter, social, addon |
+| `manuale-crm.md` | 44 | il CRM |
+| `manuale-sicurezza.md` | 24-30, 39, 43 | utenti, email, cron, sicurezza, aggiornamenti, copie, Hubble |
+
+Ogni volume comincia con il titolo, la riga "Versione del manuale" e il riquadro "I cinque volumi" (una tabella con il volume corrente
+segnato "(questo)"). Un rimando a un capitolo di un altro volume è scritto "capitolo N (manuale nome)", o "capitolo N, manuale nome"
+quando è già fra parentesi. La tabella degli addon del manuale marketing ha la colonna Volume. Le immagini restano in
+`docs/immagini/manuale-uso/` (cartella non rinominata: centinaia di file, script delle schermate e prove la usano così).
+
+La divisione l'ha fatta `docs-sviluppo/3.3.0/dividi-manuale.py` (con `parentesi.py` per i rimandi già fra parentesi): legge il manuale
+unico, controlla che ogni capitolo stia in un volume solo, riscrive i rimandi. Serve solo per la 3.3.0; d'ora in poi si scrive nei volumi.
+
+### 85.2 PDF, zip e consegna
+
+- `tools/manuali-pdf.js`: sei PDF in `releases/manuali/` (i cinque volumi e `manuale-temi.pdf`), tetto `MAX_KB` (`:26`) 14 MB al generale e
+  8 MB agli altri; oltre il tetto si alza di 2 MB e si dice nella consegna (regola di Danilo del 4 dicembre 2026). Cancella i vecchi
+  `manuale-uso.pdf` e `manuale-uso-addon.pdf` dalla cartella di uscita. Pesi della 3.3.0: generale 6167 KB, widget 4864, marketing 7592,
+  CRM 1389, sicurezza 2691, temi 573.
+- `tools/cms-pacchetto.py`: `DOCS` (`:41`) con i sei file; `TOLTI` (`:268`) toglie `docs/manuale-uso.md` dai siti aggiornati.
+- `tools/consegna.py`: `MANUALI` (`:48`) mette i sei PDF nella consegna, sotto `manuali/`.
+- `cms/admin/informazioni.php:70`: riquadro `#info-manuali` con i sei manuali (non con il marchio attivo: la prova
+  `prova-white-label-270.js` controlla che nessun nome di manuale compaia).
+
+### 85.3 Il sito di plumeCMS
+
+`sito-plumecms/costruisci.py`: `VOLUMI_USO` (`:467`) con icona, nome, file e descrizione di ogni volume; la pagina Documentazione
+(`documentazione()`, `:481`) ha sei riquadri in due file e "Quale volume aprire"; il widget Download della pagina Scarica ha i cinque
+volumi; piede, Installazione e Domande frequenti portano al manuale generale o alla Documentazione. Il pacchetto del sito toglie
+`uploads/scaricabili/manuale-uso.pdf` e rimanda `/scarica/manuale-uso/` e `/scarica/manuale-uso-addon/` a `/scarica/manuale-generale/`
+(`:1292`).
+
+### 85.4 Il contrasto del confronto delle versioni
+
+`versioni_confronto_css()` (`includes/versioni.php:860`) è il foglio unico del confronto, stampato da Editor > Versioni
+(`admin/versioni.php:184`), dal pannello Revisioni dell'editor (`admin/editor.php:178`) e da Guarda la differenza del palinsesto
+(`admin/palinsesto.php:186`). Fino alla 3.2.0 aveva colori fissi (il grigio `#6b7280` delle intestazioni sopra `--fondo-2`, righe bianche):
+in Cosmo 3,55:1, in Lavagna 2,72:1, in Bottega 4,48:1. Ora ogni colore è una variabile degli aspetti (`admin/assets/css/aspetti.css`):
+`--text-muted` e `--fondo-2` per le intestazioni, `--surface` e `--text` per le righe, `--successo-*`, `--errore-*`, `--attenzione-*` e
+`--info-*` per le etichette e per le celle prima e dopo, con i valori di Aria come riserva. La correzione che il palinsesto aveva solo per sé
+(`.pal-differenza .vs-campi th` in `palinsesto.css`) è tolta.
+
+### 85.5 Prove
+
+- `prove/prova-330-contrasto.js` (68 controlli, axe-core 4.10.2, con `prove/versioni330-cli.php` e `prove/palinsesto320-cli.php`): i tre
+  punti del confronto nei quattro aspetti, a 1280 e 390 px. La 3.2.0 dà 54/68.
+- `prove/prova-sito-plumecms.js`: Download con nove file, rimandi del manuale unico, Documentazione, Domande frequenti, novità 3.3.0.
+- `prove/prova-consegna-unica.js`: i sei manuali nella consegna e nel Download, tetti per volume.
 
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 

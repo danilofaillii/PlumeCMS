@@ -2,6 +2,34 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.3.0 (7 dicembre 2026) - Il manuale in cinque volumi
+
+Il manuale d'uso si divide per argomento in cinque volumi, ognuno con il suo PDF; e il confronto delle versioni si legge bene in tutti
+e quattro gli aspetti del pannello.
+
+### Il manuale d'uso in cinque volumi
+- `docs/manuale-generale.md`: il pannello, articoli e pagine, immagini, stile e temi, header e footer, menu, file da scaricare, SEO e
+  AEO, AI collegate, il marchio, il palinsesto, la checklist finale e i problemi frequenti (capitoli 1-7, 12-17, 22, 23, 41, 45, 52-56).
+- `docs/manuale-widget.md`: l'editor visuale e tutti i widget (capitoli 8-11 e 46-51).
+- `docs/manuale-marketing.md`: form, popup, newsletter, social e gli addon (capitoli 18-21, 31-38 e 40).
+- `docs/manuale-crm.md`: il CRM e l'area dei commerciali (capitolo 44).
+- `docs/manuale-sicurezza.md`: utenti, email, cron, sicurezza, aggiornamenti, copie, Controlla il server e Hubble (capitoli 24-30, 39 e 43).
+- I capitoli tengono lo stesso numero in tutti i volumi; ogni volume si apre con il riquadro "I cinque volumi" e un rimando a un altro
+  volume dice in quale ("capitolo 27, manuale sicurezza").
+- Cinque PDF (`manuale-generale.pdf`, `manuale-widget.pdf`, `manuale-marketing.pdf`, `manuale-crm.pdf`, `manuale-sicurezza.pdf`) al posto
+  di `manuale-uso.pdf`; il manuale dei temi resta com'è.
+- Il pannello Informazioni elenca i sei manuali con cosa c'è dentro.
+- L'aggiornamento toglie `docs/manuale-uso.md` dai siti.
+
+### Il confronto delle versioni leggibile in ogni aspetto
+- Le intestazioni della tabella del confronto (Campo, Prima, Dopo) avevano un grigio fisso: in Cosmo e Lavagna sotto il contrasto minimo,
+  in Bottega al limite. Ora il confronto prende i colori dell'aspetto (testo, fondo delle testate, riquadro, verde e rosso del pannello)
+  in Editor > Versioni, nel pannello Revisioni dell'editor e in Guarda la differenza del palinsesto.
+
+### Il sito di plumeCMS
+- Documentazione con un riquadro per volume e "Quale volume aprire"; Download con i cinque volumi; piede, Domande frequenti e
+  Installazione con il manuale generale. `/scarica/manuale-uso/` porta al manuale generale e il PDF unico si toglie.
+
 ## 3.2.0 (7 dicembre 2026) - Il palinsesto delle pagine
 
 Una pagina del sito può avere versioni programmate: copie intere della pagina, cambiate con l'editor visuale, che escono da sole in

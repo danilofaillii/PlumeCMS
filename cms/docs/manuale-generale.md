@@ -35,7 +35,8 @@ Una parola sui nomi. **Il pannello** è la parte riservata, dove lavori tu. **Il
 Dalla 3.3.0 il manuale d'uso è diviso in **cinque volumi**, uno per argomento, ognuno con il suo PDF (l'elenco è nel riquadro
 qui sopra). Questo è il **manuale generale**: il pannello, i contenuti, le immagini, lo stile, il menu, i file da scaricare, la SEO,
 le AI collegate, il marchio per le agenzie, le correzioni della 3.1.0 e il palinsesto della 3.2.0. I capitoli hanno conservato il
-loro numero: per questo qui mancano, per esempio, l'8 (l'editor, nel manuale widget) e il 20 (la newsletter, nel manuale marketing).
+loro numero: per questo qui mancano, per esempio, l'8 (l'editor, nel manuale widget) e il 20 (la newsletter, nel manuale marketing). I volumi in Markdown stanno nella cartella
+`docs/` dello zip, e il pannello li elenca in Informazioni, sotto Manuali.
 
 Questi manuali raccontano come si usa plumeCMS. Per costruire un tema c'è il manuale dei temi. Per installarlo c'è il file
 `INSTALLA.md`, nello zip; durante l'installazione, se un dato non va, l'installatore lo scrive in rosso **sotto la casella
