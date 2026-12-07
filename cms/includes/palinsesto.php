@@ -398,7 +398,7 @@ function palinsesto_html_anteprima(string $html): string {
         if (str_contains($u, 'palinsesto_al=')) return $m[0];
         return $m[1] . $u . (str_contains($u, '?') ? '&amp;' : '?') . $q . ($m[3] ?? '') . '"';
     }, $html);
-    $barra = '<div class="pal-anteprima" role="status" style="position:sticky;top:0;z-index:9999;background:#1d2b4f;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:8px 16px;text-align:center">'
+    $barra = '<div class="pal-anteprima" role="status" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;box-shadow:0 -2px 8px rgba(0,0,0,.25);background:#1d2b4f;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:8px 16px;text-align:center">'
         . 'Anteprima del palinsesto: il sito come sarà ' . h(palinsesto_quando($al)) . '. Solo tu la vedi.</div>';
     return (string)preg_replace('~<body\b[^>]*>~i', '$0' . $barra, $html, 1);
 }
