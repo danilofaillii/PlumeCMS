@@ -46,7 +46,9 @@ prove/          prova-install.js (installazione da zero con Playwright), prova-s
 esempi/         tema-lavagna/: il tema d'esempio del manuale dei temi (provato, non entra nello zip)
 sito-plumecms/  il sito da cui si scarica plumeCMS, fatto con plumeCMS: costruisci.py scrive il pacchetto
                 releases/sito/sito-plumecms-<versione>.zip (dalla 2.1.0 uno solo; --max-kb lo divide di nuovo in parti)
-tools/manuali-pdf.js  i due manuali in PDF (releases/manuali/: manuale-uso.pdf, manuale-temi.pdf); tools/manuale-uso-schermate.js le schermate del manuale d'uso;
+tools/manuali-pdf.js  i manuali in PDF (releases/manuali/: i cinque volumi del manuale d'uso, manuale-generale.pdf, manuale-widget.pdf,
+                      manuale-marketing.pdf, manuale-crm.pdf, manuale-sicurezza.pdf, e manuale-temi.pdf); tools/manuale-uso-schermate.js
+                      le schermate del manuale d'uso (cartella cms/docs/immagini/manuale-uso/, nome rimasto);
 tools/consegna.py     lo zip unico da dare a Danilo (releases/consegna/)
 ```
 
@@ -55,18 +57,25 @@ Stato, decisioni, contesto e diario non stanno qui: stanno nel second brain
 
 ## Documenti
 
-**Regola di Danilo (29 ottobre 2026): con plumeCMS restano solo due documenti**, il manuale d'uso e il manuale dei temi.
+**Regola di Danilo (29 ottobre 2026): con plumeCMS restano solo il manuale d'uso e il manuale dei temi** (dalla 3.3.0 il manuale
+d'uso è in cinque volumi).
 Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Download.
 
-0. `cms/docs/manuale-uso.md`: il manuale d'uso per chi usa plumeCMS (40 capitoli in due parti, la seconda per gli addon; esempi, schermate con i passi
-   numerati, checklist). Le schermate le fa `tools/manuale-uso-schermate.js` eseguendo gli esempi su un sito di prova
-   (kit Attività, in `/home/studioprova/public_html`): **quando cambia il pannello si rifanno le schermate e si
-   ricontrolla il capitolo**. Il PDF è uno solo (dalla 2.1.0) e deve restare sotto 16 MB (`MAX_KB` in `tools/manuali-pdf.js`, alzato da 8 a 12 MB il 1 novembre 2026, da 12 a 14 MB il
-   5 novembre 2026 e da 14 a 16 MB il 1 dicembre 2026, decisioni di Danilo ("Procedi tranquillamente con il manuale"); schermate JPEG a qualità 55: quando
-   supererà i 16 MB si chiede di nuovo a lui; **dal 4 dicembre 2026 non si chiede più; dal 5 dicembre 2026 il tetto è 22 MB (20 con la 3.0.0, 22 con la 3.1.0)**: Danilo, "Non chiedermi più del tetto del pdf, fallo e basta": quando il PDF lo supera si alza `MAX_KB` di 2 MB e si dice nella consegna). Nel PDF vanno JPEG: Chromium rimette i PNG senza tavolozza e pesano di più.
+0. Il manuale d'uso, dalla 3.3.0 (richiesta di Danilo, 7 dicembre 2026) in **cinque volumi** con gli stessi numeri di capitolo
+   (un capitolo non cambia mai numero; un capitolo nuovo va nel volume del suo argomento, con il numero dopo l'ultimo):
+   `cms/docs/manuale-generale.md` (1-7, 12-17, 22, 23, 41, 45, 52-56, introduzione, Checklist finale, Problemi frequenti),
+   `manuale-widget.md` (8-11, 46-51), `manuale-marketing.md` (18-21, 31-38, 40, gli addon), `manuale-crm.md` (44),
+   `manuale-sicurezza.md` (24-30, 39, 43). Ogni volume comincia con il riquadro "I cinque volumi"; un rimando a un altro volume si
+   scrive "capitolo N (manuale nome)". Esempi, schermate con i passi numerati, checklist. Le schermate le fa
+   `tools/manuale-uso-schermate.js` eseguendo gli esempi su un sito di prova (kit Attività, in `/home/studioprova/public_html`):
+   **quando cambia il pannello si rifanno le schermate e si ricontrolla il capitolo**. Un PDF per volume; tetti (`MAX_KB` in
+   `tools/manuali-pdf.js`): 14 MB il generale, 8 MB gli altri; schermate JPEG a qualità 55. **Non si chiede a Danilo** (regola del
+   4 dicembre 2026, "Non chiedermi più del tetto del pdf, fallo e basta"): quando un volume supera il suo tetto si alza quel tetto di
+   2 MB e si dice nella consegna. Nel PDF vanno JPEG: Chromium rimette i PNG senza tavolozza e pesano di più.
    `cms/docs/manuale-temi.md`: il manuale per chi costruisce un tema, con il tema d'esempio Lavagna.
-   **Copia nel second brain** (richiesta di Danilo, 1 novembre 2026): i tre manuali (uso, temi, tecnico) stanno anche in
-   `second-brain/_comune/manuali-plumecms/` come `plumecms-manuale-*.md`, per tutti i progetti. A ogni versione si rimpiazzano
+   **Copia nel second brain** (richiesta di Danilo, 1 novembre 2026): i manuali (i cinque volumi d'uso, temi, tecnico) stanno anche in
+   `second-brain/_comune/manuali-plumecms/` come `plumecms-manuale-*.md` (`plumecms-manuale-generale.md`, `-widget`, `-marketing`, `-crm`,
+   `-sicurezza`, `-temi`, `-tecnico`), per tutti i progetti. A ogni versione si rimpiazzano
    (il manuale d'uso senza le immagini: le righe `![...](immagini/...)` diventano "Schermata: ..., nel PDF") e si aggiorna la
    versione nel `LEGGIMI.md` di quella cartella, poi commit e push su `main` del second brain.
 1. `docs-sviluppo/` (solo nel repository, mai nello zip): il manuale tecnico (`manuale-tecnico.md`, tutto il CMS letto dal
@@ -82,7 +91,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   codice fuori da `cms.php` e `db.php`, il dominio danilofailli.it nel codice.
 - **Regola di Danilo (27 ottobre 2026): ogni funzionalità nuova aggiorna tre cose, sempre, senza che lo chieda.**
   1. *Il progetto*: codice, prove, `cms/CHANGELOG.md`, `cms/VERSIONE`, il manuale tecnico (e quello dei temi, se tocca i temi),
-     il manuale d'uso se cambia quello che vede chi usa il pannello (capitolo, passi e schermate con `tools/manuale-uso-schermate.js`).
+     il volume del manuale d'uso che tratta quella parte del pannello, se cambia quello che vede chi lo usa (capitolo, passi e schermate con `tools/manuale-uso-schermate.js`).
   2. *I PDF*: `node tools/manuali-pdf.js`, dopo aver aggiornato i manuali.
   3. *Il sito di plumeCMS* (`sito-plumecms/costruisci.py`): `NOVITA` (regola di Danilo, 1 novembre 2026: nella pagina Scarica **non un changelog** ma un elenco
      breve delle ultime versioni, un titolo per riga (`NOVITA_MOSTRATE`), che non scende sotto il riquadro "Cosa serve" accanto, e
@@ -127,7 +136,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.2.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.3.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -194,6 +203,8 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.3.0 (7 dicembre, 18:07-): **il manuale d'uso in cinque volumi e il contrasto del confronto delle versioni** (Danilo: manuale diviso per argomento, "Stacca il quinto e sposta gli addon nel marketing"; "correggi subito il contrasto del confronto delle versioni"). Agente nella worktree `/home/user/wt-v330`, ramo `v330` (18:08-18:48), unito con un fast-forward. `versioni_confronto_css()` (`includes/versioni.php`) con le variabili degli aspetti (Editor > Versioni, Revisioni dell'editor, Guarda la differenza del palinsesto; tolta la correzione solo del palinsesto), `cms/docs/manuale-{generale,widget,marketing,crm,sicurezza}.md` (divisi da `docs-sviluppo/3.3.0/dividi-manuale.py`), `manuale-uso.md` in TOLTI, sei PDF, Informazioni con i manuali, sito di plumeCMS (Documentazione con un riquadro per volume, Download, `/scarica/manuale-uso/` verso il generale). Tecnico 85, `prove/prova-330-contrasto.js` 68 (la 3.2.0 dà 54). La pagina Funzionalità nuova (tavola `https://claude.ai/artifact/T8spZa2AGJYygvZ1VecNr6`) aspetta il sì di Danilo.
 
 Fatto: plumeCMS 3.2.0 (7 dicembre, 15:30-17:35): **il palinsesto delle pagine** (Danilo, dalle cinque idee per sostituire da soli i contenuti pianificati: scelta la 5, versioni intere della pagina, con il calendario a barre della 4 e le fasce orarie; "una sorta di digital signage"). Agente nella worktree `/home/user/wt-v320`, ramo `v320` (15:38-17:05; `isolation: worktree` falliva, worktree fatta da me), unito con un fast-forward. `includes/palinsesto.php` (tabella `palinsesto`, albero compresso in base64, contatore `palinsesto_n`: a 0 nessuna query e sito identico), Pagine > Palinsesto (`admin/palinsesto.php`, Gantt Mesi, Settimana, Giorno, trascina e allunga, corsie), versione nell'editor con Salva la versione, una sola versione per volta per pagina (sovrapposte rifiutate, bozze mai), fasce orarie (giorni e fino a 4 fasce, fuso del sito), "Guarda il sito il giorno" (`?preview=1&palinsesto_al=`, solo admin, barra in fondo), correzioni della pagina di sempre (Guarda la differenza, Porta la correzione solo se sicura), avviso h1 contro `keyword_target`, indirizzo e dati per Google sempre della pagina, sitemap e IndexNow solo per le versioni a date, pagine pronte che scadono al prossimo cambio, cestino, Pulizia oltre 90 giorni, ambito `palinsesto` delle versioni; orologio di prova `CMS_PALINSESTO_ADESSO`. Tecnico 84, manuale d'uso parte quinta capitolo 56 (10 schermate `320-*`, script `docs-sviluppo/3.2.0/schermate-320.js`), `prove/prova-320-palinsesto.js` 71, gruppo 100 (77). PDF 22163 KB su 22528. Prove mie sugli zip (`$S/v320/m/b.sh`, 17:08-17:31): install 38/38 radice e cartella, palinsesto 71/71 radice, cartella e sito aggiornato, aggiornamento 3.1.0 -> 3.2.0 13/13, pacchetto unico su 3.1.0 221/221, attacchi 1919/1919, zero fatali. **Non provato**: Apache, PHP 8.4.27 sul CMS intero, Safari e Firefox, trascinamento col dito, lettore di schermo, IndexNow vero. Visto e non corretto: contrasto delle intestazioni del confronto delle versioni negli aspetti scuri (da prima).
 
@@ -1473,6 +1484,7 @@ Errori veri, già pagati. Non ripeterli.
 | Un antivirus dell'hosting (Imunify360) che segna come backdoor un file del CMS (`api/nl.php`, 21 novembre 2026) | ogni aggiornamento ne copia una versione nello snapshot, lo scanner la segna e il file dopo viene rifiutato con "Permission denied". Il codice dei file pubblici si scrive in forma piana: niente funzioni anonime su `$_GET`, nomi di una lettera, `base64_decode` stampato; per capire cosa succede su un hosting, `tools/diagnosi-scrittura.php` |
 | Un pacchetto che porta il motore nuovo come file in `file` su un motore vecchio | il motore vecchio prima lo copia nello snapshot, e sull'hosting che rifiuta il secondo PHP di fila la copia basta a far rifiutare il motore (danilofailli.it, 28 novembre 2026). Il motore nuovo arriva in file NUOVI (il ponte `moduli/plume-motore`, 2.41.1), che non hanno copia |
 | Uno script della pagina che aspetta un messaggio mandato una volta sola da un iframe al suo caricamento | se lo script arriva dopo l'iframe (file grandi prima di lui, iframe già in memoria) il messaggio si perde: la tela dell'editor restava vuota a volte sì a volte no (2.48.1). Chi aspetta chiede lui (`ping`) e chi risponde risponde sempre |
+| Un colore fisso in un foglio stampato in più pagine del pannello (`versioni_confronto_css()`) | negli aspetti scuri il testo grigio sopra `--fondo-2` scende sotto 4,5:1 (Lavagna 2,72); correggerlo in una pagina sola (il palinsesto nella 3.2.0) lascia le altre rotte. Nei fogli del pannello solo variabili degli aspetti e la prova con axe nei quattro aspetti |
 | Fidarsi del resoconto di un agente | è successo che un agente dichiarasse lavoro mai scritto su disco. Si controllano i file veri e si rifanno le prove |
 
 ## Tono con l'utente
