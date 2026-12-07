@@ -29,7 +29,15 @@ Ramo `v330` nella worktree `/home/user/wt-v330`, partito da c5d1c4e (3.2.0). Nie
 - Gli zip li ho costruiti nella worktree (`releases/` della worktree): vanno rifatti dal repository dopo l'unione se si vuole la firma
   dall'ambiente del coordinatore; il contenuto è lo stesso.
 
-## Prove
+## Prove (7 dicembre, 18:26-18:47, sugli zip della worktree)
 
-Vedi il resoconto finale dell'agente (conteggi veri) e i log in
-`/tmp/claude-0/-home-user/0d5dd4fc-ebef-58e5-ad4b-ed8d21c17852/scratchpad/v330/m/` (`b.sh` è la batteria, `b.txt` l'esito).
+- install da zero 38/38 radice e 38/38 cartella; nello zip `docs/` ha i cinque volumi e manuale-temi.md;
+- prova-330-contrasto 68/68 radice, cartella e sito aggiornato (la 3.2.0 dà 54/68);
+- prova-ux-pannello su Versioni (con il confronto aperto, `UX_VERSIONE`) e Informazioni nei quattro aspetti 75/75;
+- aggiornamento 3.2.0 -> 3.3.0 13/13; `docs/` prima manuale-temi.md e manuale-uso.md, dopo i cinque volumi e manuale-temi.md;
+- sito di plumeCMS: su un 3.2.0 con il sito di plumeCMS 3.2.0 214/214, poi aggiornamento 3.3.0 e pacchetto del sito 3.3.0 231/231
+  (in Download restano i sei PDF, manuale-uso.pdf tolto);
+- attacchi completi (licenza "tutto") su un sito nuovo col kit 1919/1919, `cms_sicurezza_tentativi` svuotata;
+- zero errori fatali nei log dei siti di prova.
+
+Log in `/tmp/claude-0/-home-user/0d5dd4fc-ebef-58e5-ad4b-ed8d21c17852/scratchpad/v330/m/` (`b.sh`, `b2.sh`, `b.txt`, `b2.txt`).
