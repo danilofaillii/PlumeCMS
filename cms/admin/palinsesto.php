@@ -51,8 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $v = $id ? palinsesto_leggi($id) : null;
         if (!$v || $v['cestino'] !== null) pal_json(['errore' => 'Versione non trovata.'], 404);
         $passi = isset($_POST['passi']) && is_scalar($_POST['passi']) && preg_match('/^-?\d{1,4}$/', (string)$_POST['passi']) ? (int)$_POST['passi'] : 0;
-        $unita = in_array($_POST['unita'] ?? '', ['giorno', 'ora', 'quarto'], true) ? (string)$_POST['unita'] : 'giorno';
-        $cosa = in_array($_POST['cosa'] ?? '', ['sposta', 'allunga'], true) ? (string)$_POST['cosa'] : 'sposta';
+        $unita = $_POST['unita'] ?? ''; $cosa = $_POST['cosa'] ?? '';
+        if (!in_array($unita, ['giorno', 'ora', 'quarto'], true) || !in_array($cosa, ['sposta', 'allunga'], true)) pal_json(['errore' => 'Richiesta non valida.'], 400);
         if ($passi === 0) pal_json(['ok' => true, 'messaggio' => 'Niente da spostare.']);
         $sposta = function (int $t) use ($passi, $unita): int {
             if ($unita === 'giorno') return (int)mktime((int)date('G', $t), (int)date('i', $t), 0, (int)date('n', $t), (int)date('j', $t) + $passi, (int)date('Y', $t));

@@ -4337,6 +4337,10 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-310-seo.js')))
     await require('../prove/attacchi-310-seo.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.1.0, SEO e AI: saltato (serve CMS_DIR e prove/attacchi-310-seo.js)');
+  // === 100. (3.2.0) palinsesto delle pagine: le prove stanno in prove/attacchi-320-palinsesto.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-320-palinsesto.js')))
+    await require('../prove/attacchi-320-palinsesto.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.2.0, palinsesto: saltato (serve CMS_DIR e prove/attacchi-320-palinsesto.js)');
 
 
   // === pulizia: elimina il redattore di prova
