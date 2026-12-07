@@ -21,6 +21,8 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   'media.php?scheda=dati', 'media.php?scheda=dati&filtro=tutte', 'media.php?scheda=dati&filtro=descrizione', // 2.38.0: Dati delle immagini (la scheda di una foto: UX_SCHEDA=<indirizzo>)
   'palinsesto.php', 'palinsesto.php?vista=settimana', 'palinsesto.php?vista=giorno', 'palinsesto.php?nuova=1',
   ...(process.env.UX_PALINSESTO ? ['palinsesto.php?id=' + process.env.UX_PALINSESTO, 'palinsesto.php?id=' + process.env.UX_PALINSESTO + '&differenza=1'] : []),
+  // 3.3.0: Editor > Versioni con il confronto aperto (UX_VERSIONE=<id di una versione>, per esempio da prove/versioni330-cli.php)
+  ...(process.env.UX_VERSIONE ? ['versioni.php?confronta=' + process.env.UX_VERSIONE + '&con=precedente'] : []),
   ...(process.env.UX_SCHEDA ? ['media.php?immagine=' + encodeURIComponent(process.env.UX_SCHEDA)] : []),
   'addon-pagina.php?a=ai-collegate&p=idee&vista=piano', 'addon-pagina.php?a=ai-collegate&p=idee&vista=tutte', // 2.34.0: Idee per articoli (con l'addon acceso)
   // 2.8.0: Contatti, scheda del contatto, Attributi dei contatti (le voci del menu ci sono già)
