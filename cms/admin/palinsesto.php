@@ -245,7 +245,18 @@ require_once __DIR__ . '/includes/admin-header.php';
     <?php foreach ($righe as $pid => $vv): ?>
     <div class="pal-riga">
       <div class="pal-pagina"><a href="<?= h($link(['pagina' => $pid, 'dal' => date('Y-m-d', $ancora)])) ?>"><?= h($titoli[$pid]['titolo']) ?></a><small><?= h($titoli[$pid]['percorso']) ?></small></div>
-      <div class="pal-corsia" data-pagina="<?= (int)$pid ?>">
+      <?php
+        // Ogni versione nella sua fila dentro la corsia quando nel periodo mostrato si toccherebbe con un'altra (una a fasce copre di solito tutto).
+        $_corsie = []; $_fila = [];
+        foreach ($vv as $v) {
+            $s = max($v['dal_ts'], $inizio); $e = min($v['al_ts'] ?? $fine, $fine);
+            if ($e <= $s) continue;
+            $n = 0; while (isset($_corsie[$n]) && $_corsie[$n] > $s) $n++;
+            $_corsie[$n] = $e; $_fila[$v['id']] = $n;
+        }
+        $_file = max(1, count($_corsie));
+      ?>
+      <div class="pal-corsia" data-pagina="<?= (int)$pid ?>"<?= $_file > 1 ? ' style="height:' . (8 + 36 * $_file) . 'px"' : '' ?>>
         <?php if ($adesso >= $inizio && $adesso < $fine): ?><span class="pal-adesso" style="left:<?= $pct($adesso) ?>%" title="Adesso: <?= date('d/m/Y H:i', $adesso) ?>"></span><?php endif; ?>
         <?php foreach ($vv as $v):
             $segmenti = [];
@@ -258,7 +269,7 @@ require_once __DIR__ . '/includes/admin-header.php';
             $trascina = !$v['fasce'] || $vista === 'mesi';
             $quando = 'dal ' . date('d/m/Y H:i', $v['dal_ts']) . ($v['al_ts'] !== null ? ' al ' . date('d/m/Y H:i', $v['al_ts']) : ', senza fine');
             foreach ($segmenti as $k => [$s, $e]): $classi = 'pal-v pal-c' . ($v['id'] % 3) . ($v['fasce'] ? ' pal-ore' : '') . ($v['stato'] === 'bozza' ? ' pal-bozza' : '') . (isset($inConflitto[$v['id']]) ? ' pal-conflitto' : ''); ?>
-        <a class="<?= $classi ?>" href="palinsesto.php?id=<?= (int)$v['id'] ?>" style="left:<?= $pct($s) ?>%;width:<?= max(0.6, $pct($e) - $pct($s)) ?>%" title="<?= h($v['nome'] . ', ' . $quando . ($v['fasce'] ? ', ' . palinsesto_etichetta($v) : '')) ?>" aria-label="<?= h('Versione ' . $v['nome'] . ' di ' . $titoli[$pid]['titolo'] . ', ' . $quando . ($v['stato'] === 'bozza' ? ', in bozza' : '') . '. Apri la scheda') ?>"
+        <a class="<?= $classi ?>" href="palinsesto.php?id=<?= (int)$v['id'] ?>" style="left:<?= $pct($s) ?>%;width:<?= max(0.6, $pct($e) - $pct($s)) ?>%<?= $_file > 1 ? ';top:' . (4 + 36 * ($_fila[$v['id']] ?? 0)) . 'px;bottom:auto;height:32px' : '' ?>" title="<?= h($v['nome'] . ', ' . $quando . ($v['fasce'] ? ', ' . palinsesto_etichetta($v) : '')) ?>" aria-label="<?= h('Versione ' . $v['nome'] . ' di ' . $titoli[$pid]['titolo'] . ', ' . $quando . ($v['stato'] === 'bozza' ? ', in bozza' : '') . '. Apri la scheda') ?>"
            data-id="<?= (int)$v['id'] ?>"<?= $trascina && $k === 0 ? ' data-trascina="1"' : '' ?> data-dal="<?= $v['dal_ts'] ?>" data-al="<?= $v['al_ts'] ?? '' ?>"><span class="pal-nome"><?= h($v['nome']) ?></span><?php if ($v['fasce']): ?><span class="pal-o">ore</span><?php endif; ?><?php if ($trascina && $k === 0 && $v['al_ts'] !== null && $v['al_ts'] <= $fine): ?><span class="pal-allunga" data-allunga="1" aria-hidden="true"></span><?php endif; ?></a>
         <?php endforeach; endforeach; ?>
       </div>

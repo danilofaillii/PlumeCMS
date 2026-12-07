@@ -16,7 +16,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 
-module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post }) {
+module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red: redBatteria, admin, tokenDi, post }) {
   if (!DIR || !fs.existsSync(path.join(DIR, 'includes', 'palinsesto.php'))) { console.log('--  3.2.0, palinsesto: saltato (serve CMS_DIR con la 3.2.0)'); return; }
   const php = (...a) => JSON.parse(execFileSync('php', [path.join(__dirname, 'palinsesto320-cli.php'), DIR, ...a.map(String)], { encoding: 'utf8', timeout: 60000 }).trim().split('\n').pop());
   const B = BASE.replace(/\/$/, '');
@@ -35,8 +35,19 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   const prima = JSON.stringify(php('versione', v1.id));
   const intatta = () => JSON.stringify(php('versione', v1.id)) === prima;
   const n0 = conta();
-  const tA = await tokenDi(admin.p, ADMIN + '/palinsesto.php');
-  const tR = await tokenDi(red.p, ADMIN + '/index.php');
+  const tA = await tokenDi(admin.p, ADMIN + '/palinsesto.php?nuova=1'); // la vista del Gantt ha il gettone solo in data-csrf
+  if (!tA) throw new Error('gruppo 100: gettone dell\'amministratore non trovato');
+  // un redattore suo, appena entrato: quello della batteria a questo punto può avere la sessione chiusa dai gruppi prima
+  php('utente', 'pal100_red', 'editor', 'Pal100-Redattore-2026');
+  let red = redBatteria;
+  try {
+    const rc = await browser.newContext(); const rp = await rc.newPage();
+    await rp.goto(ADMIN + '/login.php'); await rp.fill('#username', 'pal100_red'); await rp.fill('#password', 'Pal100-Redattore-2026');
+    await Promise.all([rp.waitForNavigation(), rp.click('button[type=submit]')]);
+    if (!/login\.php/.test(rp.url())) red = { ctx: rc, p: rp };
+  } catch (e) { console.log('    redattore del gruppo 100 non entrato: uso quello della batteria'); }
+  const tR = await tokenDi(red.p, ADMIN + '/password.php'); // la dashboard del redattore non ha moduli
+  ok('palinsesto: il redattore di prova è dentro il pannello (le prove sul redattore valgono)', !!tR);
   const crea = (extra = {}) => ({ _csrf: tA, azione: 'crea', pagina: String(pg.id), parti: 'pagina', nome: 'Attacco', dal_giorno: '2030-01-01', dal_ora: '00:00', al_giorno: '2030-01-05', al_ora: '00:00', stato: 'programmata', ...extra });
 
   // 1. anonimo
@@ -90,9 +101,9 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     ['ora 25:00', { dal_ora: '25:00' }],
     ['ora con lettere', { dal_ora: '1a:00' }],
     ['data con SQL', { dal_giorno: "2030-01-01' OR 1=1--" }],
-    ['data a elenco', { dal_giorno: ['2030-01-01', '2030-01-02'] }],
+    ['data a elenco', { 'dal_giorno[]': ['2030-01-01', '2030-01-02'] }],
     ['nome vuoto', { nome: '   ' }],
-    ['nome a elenco', { nome: ['a', 'b'] }],
+    ['nome a elenco', { 'nome[]': ['a', 'b'] }],
     ['nome lunghissimo', { nome: 'n'.repeat(500) }],
     ['giorni senza giorni', { solo_ore: '1' }],
     ['giorno 9', { solo_ore: '1', 'giorni[]': ['9'] }],
@@ -101,14 +112,19 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     ['fascia 25:00', { solo_ore: '1', 'giorni[]': ['1'], 'fascia_da[]': ['10:00'], 'fascia_a[]': ['25:00'] }],
     ['fasce accavallate', { solo_ore: '1', 'giorni[]': ['1'], 'fascia_da[]': ['10:00', '11:00'], 'fascia_a[]': ['12:00', '13:00'] }],
     ['cinque fasce', { solo_ore: '1', 'giorni[]': ['1'], 'fascia_da[]': ['01:00', '03:00', '05:00', '07:00', '09:00'], 'fascia_a[]': ['02:00', '04:00', '06:00', '08:00', '10:00'] }],
-    ['interruttore a elenco', { 'solo_ore[]': ['1'], 'giorni[]': ['1'] }],
   ]) {
     const r = await post(admin.p, ADMIN + '/palinsesto.php', corpo(crea({ nome: 'Assurda ' + nome, ...extra })), F);
     ok('palinsesto: ' + nome + ' non si salva', conta() === n0 && r.status < 500, { status: r.status });
   }
+  // l'interruttore "Solo in certi giorni e ore" mandato come elenco vale spento: la versione esce a date piene, senza fasce
+  await post(admin.p, ADMIN + '/palinsesto.php', corpo(crea({ nome: 'Interruttore a elenco', dal_giorno: '2032-01-01', al_giorno: '2032-01-02', 'solo_ore[]': ['1'], 'giorni[]': ['1'] })), F);
+  const ie = php('versioni').find(v => v.nome === 'Interruttore a elenco');
+  ok('palinsesto: interruttore a elenco: vale spento (niente fasce inventate)', !ie || ie.fasce === null, ie && ie.fasce);
+  if (ie) php('elimina', ie.id);
+  ok('palinsesto: dopo l\'interruttore a elenco il conto torna', conta() === n0);
   // trascinamento con passi storti
-  for (const [nome, passi, unita, cosa] of [['passi enormi', '99999', 'giorno', 'sposta'], ['passi con lettere', '3e9', 'giorno', 'sposta'], ['passi a elenco', ['3', '4'], 'giorno', 'sposta'], ['unità inventata', '3', 'anno"><script>', 'sposta'], ['azione inventata', '3', 'giorno', 'cancella'], ['allungare all\'indietro oltre l\'inizio', '-30', 'giorno', 'allunga']]) {
-    const r = await post(admin.p, ADMIN + '/palinsesto.php', corpo({ _csrf: tA, azione: 'sposta', id: String(v1.id), passi, unita, cosa }), F);
+  for (const [nome, passi, unita, cosa, elenco] of [['passi enormi', '99999', 'giorno', 'sposta'], ['passi con lettere', '3e9', 'giorno', 'sposta'], ['passi a elenco', ['3', '4'], 'giorno', 'sposta', true], ['unità inventata', '3', 'anno"><script>', 'sposta'], ['azione inventata', '3', 'giorno', 'cancella'], ['allungare all\'indietro oltre l\'inizio', '-30', 'giorno', 'allunga']]) {
+    const r = await post(admin.p, ADMIN + '/palinsesto.php', corpo({ _csrf: tA, azione: 'sposta', id: String(v1.id), [elenco ? 'passi[]' : 'passi']: passi, unita, cosa }), F);
     ok('palinsesto: trascinamento con ' + nome + ': niente spostato', r.status < 500 && intatta() && !/<script>/.test(r.body), { status: r.status, corpo: r.body.slice(0, 120) });
   }
   const rId = await post(admin.p, ADMIN + '/palinsesto.php', corpo({ _csrf: tA, azione: 'sposta', id: '999999', passi: '1', unita: 'giorno', cosa: 'sposta' }), F);
@@ -157,7 +173,10 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
     const sch = await (await admin.ctx.request.get(ADMIN + '/palinsesto.php?id=' + vx.id)).text();
     ok('palinsesto: nella scheda il nome esce con l\'escape', !/<script>alert\(320\)/.test(sch) && !/<b onmouseover/.test(sch));
     const ed = await (await admin.ctx.request.get(ADMIN + '/editor.php?tipo=palinsesto&id=' + vx.id)).text();
-    ok('palinsesto: nell\'editor (etichetta e titolo) il nome esce con l\'escape', !/<script>alert\(320\)/.test(ed) && !/<img src=x onerror/.test(ed));
+    // i dati dell'editor stanno in <script type="application/json"> con "</" scritto "<\/": lì il nome resta testo; fuori deve uscire con l'escape
+    const dati = (ed.match(/<script id="ed-dati" type="application\/json">([\s\S]*?)<\/script>/) || ['', ''])[1];
+    const fuori = ed.replace(/<script id="ed-dati" type="application\/json">[\s\S]*?<\/script>/, '');
+    ok('palinsesto: nell\'editor (etichetta e titolo) il nome esce con l\'escape', !!dati && !dati.includes('</') && !/<script>alert\(320\)/.test(fuori) && !/<img src=x onerror/.test(fuori) && fuori.includes('&lt;script&gt;alert(320)'));
     await post(admin.p, ADMIN + '/palinsesto.php', corpo({ _csrf: tA, azione: 'elimina', id: String(vx.id) }), F);
   }
   await post(admin.p, ADMIN + '/palinsesto.php', corpo(crea({ nome: 'Serata \u{1F37E} con le bollicine' })), F);
@@ -166,7 +185,8 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   if (ve) await post(admin.p, ADMIN + '/palinsesto.php', corpo({ _csrf: tA, azione: 'elimina', id: String(ve.id) }), F);
 
   // 8. albero con widget non validi, albero non leggibile
-  const tE = await tokenDi(admin.p, ADMIN + '/editor.php?tipo=palinsesto&id=' + v1.id);
+  await admin.p.goto(ADMIN + '/editor.php?tipo=palinsesto&id=' + v1.id);
+  const tE = await admin.p.evaluate(() => (document.querySelector('meta[name=pn-csrf]') || {}).content || '');
   const cattivo = { elementi: [{ id: 'aaaa1111', tipo: 'sezione', impostazioni: {}, figli: [{ id: 'bbbb2222', tipo: 'colonna', impostazioni: {}, figli: [
     { id: 'cccc3333', tipo: 'php_esegui', impostazioni: { codice: '<?php system("id"); ?>' } },
     { id: 'dddd4444', tipo: 'titolo', impostazioni: { testo: 'Titolo buono', livello: 'h9"><script>alert(1)</script>' } },
@@ -196,5 +216,7 @@ module.exports = async function ({ browser, BASE, ADMIN, DIR, ok, red, admin, to
   php('ripristina', 'contatti');
 
   await anon.close();
+  if (red !== redBatteria) await red.ctx.close();
+  php('utente-via', 'pal100_red');
   php('elimina-tutte');
 };

@@ -12,6 +12,8 @@
  *   segna-base <slug> <testo>         lo stesso nella pagina pubblicata (la "correzione della pagina di sempre")
  *   base-sezione <slug>               aggiunge una sezione alla pagina pubblicata (un cambio di struttura)
  *   keyword <slug> <parola>           scrive la parola chiave della pagina (keyword_target)
+ *   utente-via <nome>                                toglie un utente di prova
+ *   elimina <id>                                     toglie una versione
  *   crea <slug> <nome> <dal> <al|-> [fasce json] [stato]   una versione dal motore (per le prove che non passano dal pannello)
  *   elimina-tutte                     toglie tutte le versioni (e ricalcola il contatore)
  *   n                                 palinsesto_n e le righe della tabella
@@ -118,6 +120,9 @@ switch ($cmd) {
         if ($a5 !== '' && $a5 !== '-') { $f = json_decode($a5, true); $in['solo_ore'] = '1'; $in['giorni'] = $f['giorni'] ?? []; $in['fascia_da'] = array_column($f['fasce'] ?? [], 'da'); $in['fascia_a'] = array_column($f['fasce'] ?? [], 'a'); }
         try { $esci(['id' => palinsesto_crea((int)$p['id'], 'pagina', $in, 'prova')]); }
         catch (PalinsestoErrore $e) { $esci(['errore' => $e->getMessage(), 'campi' => $e->campi]); }
+    case 'elimina': // una versione, dal motore
+        palinsesto_elimina((int)$a1);
+        $esci(['ok' => true]);
     case 'elimina-tutte':
         palinsesto_installa();
         $pdo->exec('DELETE FROM ' . tbl('palinsesto'));
@@ -171,6 +176,9 @@ switch ($cmd) {
         $st = $pdo->prepare('SELECT id FROM ' . tbl('users') . ' WHERE username = ?'); $st->execute([$a1]);
         if ($id = $st->fetchColumn()) $pdo->prepare('UPDATE ' . tbl('users') . ' SET role = ?, password_hash = ? WHERE id = ?')->execute([$a2, $h, $id]);
         else $pdo->prepare('INSERT INTO ' . tbl('users') . ' (username, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, NOW())')->execute([$a1, $a1 . '@bottega-rossi.example', $h, $a2]);
+        $esci(['ok' => true]);
+    case 'utente-via':
+        $pdo->prepare('DELETE FROM ' . tbl('users') . ' WHERE username = ?')->execute([$a1]);
         $esci(['ok' => true]);
 }
 $esci(['errore' => 'comando sconosciuto']);
