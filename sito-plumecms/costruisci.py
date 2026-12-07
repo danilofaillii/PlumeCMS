@@ -58,14 +58,17 @@ class Pagina:
         self.slug = slug
         self.sezioni = []
 
-    def sezione(self, colonne, **imp):
-        """colonne: elenco di (larghezza in %, [widget]) oppure di [widget] (larghezze uguali)."""
+    def sezione(self, colonne, tablet=None, telefono=None, **imp):
+        """colonne: elenco di (larghezza in %, [widget]) oppure di [widget] (larghezze uguali).
+        tablet, telefono (3.3.1): la larghezza delle colonne su tablet e telefono, se non va bene quella di partenza."""
         n = len(self.sezioni)
         figli = []
         for i, c in enumerate(colonne):
             larg, widget = c if isinstance(c, tuple) else (round(100 / len(colonne), 2), c)
+            t_ = (tablet[i] if isinstance(tablet, list) else tablet) if tablet is not None else (100 if len(colonne) > 2 and larg < 50 else larg)
+            m_ = (telefono[i] if isinstance(telefono, list) else telefono) if telefono is not None else 100
             figli.append({'id': nid(self.slug, n, i), 'tipo': 'colonna',
-                          'impostazioni': {'larghezza': {'d': larg, 't': 100 if len(colonne) > 2 and larg < 50 else larg, 'm': 100}},
+                          'impostazioni': {'larghezza': {'d': larg, 't': t_, 'm': m_}},
                           'figli': [{'id': nid(self.slug, n, i, k), 'tipo': w[0], 'impostazioni': w[1]} for k, w in enumerate(widget)]})
         self.sezioni.append({'id': nid(self.slug, n), 'tipo': 'sezione', 'impostazioni': imp, 'figli': figli})
         return self
@@ -118,9 +121,9 @@ IN_BREVE = {
     'home': 'plumeCMS è un CMS italiano gratuito scritto in PHP e MySQL, con blocchi in più a pagamento solo se servono. Ha dentro editor visuale, temi, '
             'newsletter con automazioni, SEO e AEO, undici addon e il collegamento con le AI come Claude e ChatGPT. Si installa su un '
             'normale hosting in cinque minuti, dal browser.',
-    'funzionalita': 'plumeCMS ha già dentro editor visuale con 159 widget, temi, newsletter con automazioni, form, SEO e AEO, e undici '
-                    'addon da accendere solo se servono, fra cui prenotazioni, negozio e statistiche senza cookie. La tua AI si collega '
-                    'al sito, lavora in bozza e propone: approvi tu. Niente plugin da installare né da tenere aggiornati.',
+    'funzionalita': 'plumeCMS ha già dentro otto cose che gli altri CMS non hanno: la tua AI collegata che lavora in bozza, pagine '
+                    'che cambiano da sole per data e ora, una console per tutti i tuoi siti, il CRM, aggiornamenti che '
+                    'tornano indietro se sbagliano, correzioni automatiche, una SEO pensata anche per le AI e 159 widget. Niente plugin.',
     'temi': 'plumeCMS ha trentuno temi pronti, dalle quattro stagioni ai dieci per chi insegna e ai dieci per le arti marziali. Un tema cambia colori, '
             'caratteri, pulsanti, header e footer; pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
@@ -250,143 +253,143 @@ def home():
                     'requisiti': 'PHP 8.2 o più nuovo, MySQL 8 oppure MariaDB 10.6, limite di caricamento di almeno 8 MB'}}))
 
 
+# 3.3.1, richiesta di Danilo (7 dicembre 2026): "Stravolgi la pagina funzionalità inserendo le cose pazzesche che non esistono sugli
+# altri CMS", dalla tavola che ha approvato (https://claude.ai/artifact/T8spZa2AGJYygvZ1VecNr6). La pagina sono otto fasce, una per
+# ogni cosa che gli altri CMS non hanno dentro (ognuna con tre punti, il riquadro "Di solito" e la schermata vera del pannello), più
+# le dieci tessere delle cose di sempre. Regola nuova (proposta in docs-sviluppo/3.3.1/claude.md): una funzione nuova entra in una
+# fascia o in una tessera, mai una fascia nuova senza Danilo. Mai nomi di altri prodotti: si dice "gli altri CMS".
+# Ancore: le otto fasce (ai, palinsesto, hubble, crm, aggiornamenti, si-corregge, seo, editor); la home rimanda anche a #newsletter e
+# #sicurezza, che ora sono due tessere.
+OTTO = [
+    # (ancora, occhiello, titolo, testo, [tre punti], di solito, immagine, alt, sottotitolo dell'indice)
+    ('ai', '01 · AI collegate', 'La tua AI entra nel sito. *Tu tieni le chiavi.*',
+     'Colleghi la tua intelligenza artificiale con un indirizzo e un clic. Legge tutto il sito, fa l\'audit, scrive nel tuo stile.',
+     ['<strong>Sempre in bozza</strong>: le pagine nuove le pubblichi tu, nessuna impostazione lo cambia.',
+      '<strong>Proposte da approvare</strong>: quello che è già online lo cambia solo con un prima e dopo.',
+      '<strong>Impara come scrivi</strong> dagli articoli che hai già.'],
+     'copi e incolli fra la chat e il pannello, una pagina alla volta.',
+     'ai-collegate.webp', 'plumeCMS: il menu proposto dalla AI accanto a quello di oggi, da approvare con un clic',
+     'La tua AI lavora nel sito', 'e non pubblica mai da sola'),
+    ('palinsesto', '02 · Palinsesto', 'Le pagine *vanno in onda da sole.*',
+     'Prepari la home della serata speciale, i Contatti delle ferie, il pranzo della domenica. Dici quando escono e plumeCMS le cambia '
+     'all\'ora giusta, poi rimette la pagina di sempre.',
+     ['<strong>Date e fasce orarie</strong>, come un palinsesto televisivo.',
+      '<strong>Guarda il sito il giorno...</strong> e vedi come sarà.',
+      '<strong>Per Google non cambia niente</strong>: indirizzo e titolo restano quelli.'],
+     'la sveglia alle 23:59 per cambiare la home a mano.',
+     'palinsesto.webp', 'plumeCMS: il palinsesto delle pagine, con le versioni della home e dei Contatti sul calendario a barre',
+     'Pagine che cambiano da sole', 'per data e per ora'),
+    ('hubble', '03 · Hubble', 'Dieci siti, *una sola console.*',
+     'Per chi segue i siti di altri: online, certificato, spazio, aggiornamenti, accessi strani. Tutto in un riepilogo, anche su hosting diversi.',
+     ['<strong>Aggiorna i selezionati</strong> o tutti insieme.',
+      '<strong>Il rapporto del mese</strong> per il cliente, col tuo marchio.',
+      '<strong>Gratis fino a 3 siti.</strong>'],
+     'dieci pannelli, dieci password, dieci aggiornamenti a mano.',
+     'console-riepilogo.webp', 'Hubble: il riepilogo dei siti di un tecnico, con i numeri, i grafici e le cose da fare adesso',
+     'Tutti i tuoi siti in una console', 'aggiornati con un clic'),
+    ('crm', '04 · CRM', 'Chi compila un form *diventa un cliente*, senza esportare niente.',
+     'Contatti, trattative, attività e preventivi stanno nello stesso sito di newsletter e form. I commerciali lavorano dal telefono, '
+     'senza entrare nel pannello.',
+     ['<strong>Preventivi accettati online</strong>, con numero e firma del testo.',
+      '<strong>Chi è sul sito adesso</strong>, se ha aperto la tua email.',
+      '<strong>L\'area dei commerciali</strong> sul telefono, come un\'app.'],
+     'il sito da una parte, il CRM in abbonamento dall\'altra, e un collegamento che si rompe.',
+     'crm-telefono.webp', 'plumeCMS: l\'area dei commerciali sul telefono, con la giornata di oggi e il calendario del mese',
+     'Il CRM dentro il sito', 'con i preventivi firmati online'),
+    ('aggiornamenti', '05 · Aggiornamenti', 'Si aggiorna di notte. *E se sbaglia, torna indietro.*',
+     'Alle 3 il sito si aggiorna da solo: controlla prima, controlla dopo, e se qualcosa non va rimette com\'era e ti scrive. I pacchetti '
+     'sono firmati, i file del CMS sorvegliati.',
+     ['<strong>Copia prima di ogni aggiornamento</strong>, ripristino in un clic.',
+      '<strong>Cambia database</strong> dal pannello, senza fermare il sito per ore.',
+      '<strong>Pulizia</strong> con il peso di ogni cosa che si può togliere.'],
+     'aggiorni, si rompe, e passi la sera a capire quale plugin è stato.',
+     'aggiornamenti-auto.webp', 'plumeCMS: gli aggiornamenti automatici di notte, con la copia prima, il controllo dopo e il ritorno indietro',
+     'Si aggiorna e si ripara', 'torna indietro da solo se qualcosa va storto'),
+    ('si-corregge', '06 · Il sito si corregge', 'Gli errori che non vedi, *li sistema lui.*',
+     'Un colore che non si legge viene corretto da solo. La Partita IVA e l\'informativa sui cookie escono in ogni pagina. Le foto da 5 MB '
+     'diventano leggere al caricamento. Le pagine per zona non si pubblicano finché non le hai scritte davvero.',
+     ['<strong>Contrasto corretto</strong> con l\'avviso in Stile del sito.',
+      '<strong>Dati di legge</strong> in fondo a ogni pagina.',
+      '<strong>Niente pagine vuote tutte uguali</strong> per la SEO locale.'],
+     'te ne accorgi quando arriva il rapporto di un\'agenzia, o un cliente che non riesce a leggere.',
+     'controllo-sito.webp', 'plumeCMS: Stile del sito avvisa che un colore non si leggeva e che il sito lo ha corretto da solo',
+     'Il sito si corregge da solo', 'contrasto, dati di legge, foto pesanti'),
+    ('seo', '07 · SEO e AEO', 'Si fa trovare da Google *e dalle AI che rispondono.*',
+     'Quando qualcuno chiede a un\'intelligenza artificiale "chi fa corsi di cucina vicino a me", serve che il sito sia scritto per essere '
+     'citato. plumeCMS prepara llms.txt, dati strutturati, risposte brevi e domande frequenti, e ti dice cosa manca.',
+     ['<strong>Tabella SEO</strong> di tutto il sito con i semafori.',
+      '<strong>Link rotti</strong> trovati e corretti con un clic.',
+      '<strong>Sedi e zone</strong> per la ricerca locale.'],
+     'un plugin per la SEO, uno per i dati strutturati, e nessuno per le AI.',
+     'seo-motori.webp', 'plumeCMS: il controllo che dice se i motori di ricerca e le AI riescono a leggere il sito',
+     'Scritto anche per le AI', 'non solo per Google'),
+    ('editor', '08 · Editor e widget', '159 widget, *nessuno da comprare.*',
+     'Infografiche disegnate, menu del ristorante, prenotazioni, pulsante di pagamento, test e questionari, prima e dopo, orari con '
+     '"aperto ora". Tutti nell\'editor visuale, tutti fatti in casa e d\'accordo fra loro.',
+     ['<strong>26 aperture diverse</strong> per la prima schermata.',
+      '<strong>Test e questionari</strong> con il risultato per email.',
+      '<strong>Quando si vede</strong>: un pulsante solo negli orari di apertura.'],
+     'un pacchetto di widget a pagamento, che smette di funzionare al primo aggiornamento.',
+     'editor-widget.webp', 'plumeCMS: l\'editor visuale con l\'elenco dei widget da trascinare nella pagina',
+     '159 widget fatti in casa', 'infografiche disegnate e test'),
+]
+# Le cose di sempre: (icona, titolo, sottotitolo, ancora). #newsletter e #sicurezza restano perché la home ci rimanda.
+TESSERE = [
+    ('pennello', 'Editor visuale', 'sezioni, colonne, stile e versioni', ''),
+    ('tavolozza', '31 temi', 'per ogni tipo di attività', ''),
+    ('email', 'Newsletter', 'campagne, automazioni, segmenti', 'newsletter'),
+    ('blocco-note', 'Form e popup', 'con la doppia conferma', ''),
+    ('scudo-spunta', 'Sicurezza', 'due fattori e oltre 1900 attacchi respinti', 'sicurezza'),
+    ('puzzle', 'Addon', 'prenotazioni, eventi, vetrina, corsi', ''),
+    ('condividi', 'Social', 'i post pronti ogni mattina', ''),
+    ('copia', 'Copia del sito', 'e ripristino sicuro', ''),
+    ('etichetta', 'Il tuo marchio', 'sul pannello, per le agenzie', ''),
+    ('bandiera', 'In italiano', 'dal primo all\'ultimo pulsante', ''),
+]
+
+
 def funzionalita():
     p = Pagina('funzionalita')
-    p.sezione([[titolo('Leggero non vuol dire *vuoto.*', 'Funzionalità',
-                       'plumeCMS fa le cose che ti servono davvero, e le fa nello stesso posto. Ecco cosa trovi dentro, con le schermate vere del pannello.',
-                       livello='h1', centro=True)]], larghezza='stretta', **spazi(72, 32))
-    # 2.34.0, richiesta di Danilo: il collegamento con le AI "ben visibile e messo in evidenza". È l'unica eccezione alle dieci
-    # caratteristiche (sotto): una fascia sua, prima di tutte, con la schermata vera del menu proposto accanto a quello di oggi.
-    p.sezione([(45, [titolo('Collega la tua AI. *Tu decidi, lei lavora.*', 'Novità · AI collegate',
-                            'La tua intelligenza artificiale entra nel sito con il tuo permesso, legge tutto e si mette al lavoro. Non pubblica mai: quello che cambia lo approvi tu, con un clic.'),
-                     ricco('<ul><li><strong>Fa l\'audit SEO</strong> di ogni pagina e di ogni articolo: titoli, descrizioni, foto senza testo alternativo, link interni, frasi che invecchiano.</li>'
-                           '<li><strong>Sistema la navigazione</strong>: trova le voci rotte, i doppioni e le pagine che nessuno raggiunge, e ti mostra il menu nuovo accanto a quello di oggi.</li>'
-                           '<li><strong>Scrive nel tuo stile</strong>: impara come scrivi dagli articoli che hai già, propone idee sugli argomenti che mancano e scrive in bozza quelle che approvi.</li>'
-                           '<li><strong>Trova le foto</strong> che mancano, gratuite e usabili anche per lavoro.</li></ul>'),
-                     pulsanti(('Scarica plumeCMS', '/scarica/', 'viola'), ('Leggi come si collega', '/documentazione/', 'filo'))]),
-               (55, [immagine('ai-collegate.webp', 'plumeCMS: il menu proposto dalla AI accanto a quello di oggi, da approvare con un clic')])],
-              allineamento_verticale='center', ancora='ai', **tinta(), **spazi(72, 40))
-    p.sezione([[titolo(t, livello='h3'), ricco(d)] for t, d in (
-        ('Con il tuo permesso', 'La colleghi con un indirizzo e premi Consenti nel pannello. Ogni collegamento ha i suoi permessi e lo spegni quando vuoi.'),
-        ('Sempre in bozza', 'Le pagine e gli articoli nuovi restano bozze. Pubblicare è un gesto tuo, e nessuna impostazione lo cambia.'),
-        ('Proposte da approvare', 'Quello che è già online lo cambia solo con una proposta: vedi il prima e il dopo, approvi o scarti.'),
-        ('Qualsiasi AI', 'Funziona con le AI che sanno collegarsi a un sito e, con una chiave personale, anche con le altre.'))],
-              **tinta(), **spazi(8, 72))
-    # Regola di Danilo (2 novembre 2026): la pagina non è un elenco di quello che esce a ogni versione, ma le 10 caratteristiche
-    # principali di plumeCMS. Una funzione nuova entra dentro la caratteristica a cui appartiene, non diventa un blocco.
-    blocchi = [
-        ('editor', 'editor.webp', 'L\'editor visuale: vedi quello che fai mentre lo fai',
-         ['Costruisci le pagine trascinando sezioni, colonne e widget. Ogni elemento ha le sue tre schede: <strong>Contenuto</strong>, <strong>Stile</strong> e <strong>Avanzate</strong>. Al computer, al tablet e al telefono, con misure diverse per ognuno.',
-          '<ul><li>159 widget: titoli, testi, foto, gallerie, prezzi, domande frequenti, orari di apertura, recensioni, eventi, menu del ristorante, le sedi, 30 infografiche (anche le barre a confronto, per i numeri uno accanto all\'altro) e Scorri di lato, le pagine che scorrono di lato come nei siti dei grandi marchi.</li>'
-          '<li>26 aperture fra cui scegliere con una tendina, e 30 sezioni pronte per riempire una pagina in un minuto.</li>'
-          '<li>Anche il blog si disegna con l\'editor: gli articoli si dividono in pagine da soli, con un indirizzo per ogni pagina.</li>'
-          '<li>Ogni parte si allinea per conto suo: occhiello al centro, testo a sinistra, e un altro allineamento sul telefono.</li>'
-          '<li>I titoli dei widget prendono da soli il livello giusto, e sul telefono testi e pulsanti hanno la misura comoda per leggere e toccare.</li>'
-          '<li>Le foto le prendi dai Media e i link dal sito, senza scrivere indirizzi. Le foto del telefono si raddrizzano e si alleggeriscono da sole.</li>'
-          '<li>Dentro anche i widget per vendere (preventivo con il prezzo indicativo, configuratore, calcolatore, buoni regalo, un pulsante di pagamento con PayPal in qualsiasi pagina), per i locali (tavoli sulla piantina, date libere, lista d\'attesa, WhatsApp fisso), per i contenuti (ricette, PDF da sfogliare, audio, grafici dai tuoi dati), per coinvolgere (menu grande, storie, sondaggi, video con capitoli) e gli effetti (foto a 360 gradi, immagine con punti, mappa cliccabile).</li>'
-          '<li>Ogni elemento si vede quando decidi tu: in certi giorni e orari, fino a una data, ai soli membri o a chi arriva da una campagna, con un titolo diverso per loro.</li>'
-          '<li>Telefono, orari e indirizzo li inserisci come dati del sito e cambiano dappertutto; sezioni globali da cambiare una volta per tutte le pagine; la scheda di articoli e prodotti disegnata da te.</li>'
-          '<li>Una prova A/B su una sezione ti dice quale versione porta più contatti, e un pulsante ti aiuta a scrivere i testi con l\'AI che scegli.</li>'
-          '<li>Il palinsesto: prepari una versione della pagina per la serata speciale o le ferie, dici quando esce, e la vedi su un diagramma nel tempo che sposti con il mouse.</li>'
-          '<li>Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.</li></ul>']),
-        ('partenza', 'installa-4.webp', 'In cinque minuti hai un sito vero, non una pagina bianca',
-         ['Carichi plumeCMS sul tuo spazio, apri il browser e rispondi a cinque domande. All\'ultima scegli che sito vuoi: personale, attività, blog, portfolio, formazione, una scuola di arti marziali, oppure <strong>su misura</strong>: dici che attività fai, in che città e quali servizi offri, e il sito si compone da solo.',
-          '<ul><li>Home, pagine principali e menu sono già costruiti, con testi d\'esempio che ti dicono cosa scriverci.</li>'
-          '<li>Non sei sicuro del tipo di sito? Lo provi, lo cambi, e quando ti convince lo rendi definitivo.</li>'
-          '<li>I Primi passi nella dashboard ti dicono cosa manca perché il sito sia pronto, e Controlla il server ti dice se il tuo spazio va bene.</li></ul>']),
-        ('aspetto', 'stile.webp', 'Temi e stile: il vestito cambia, i contenuti restano',
-         ['Trentuno temi pronti, da Cosmo alle quattro stagioni: un clic e il sito cambia aspetto, i tuoi testi restano dove sono.',
-          '<ul><li>Dieci temi per le scuole di arti marziali, da Tatami a Podio, e il tipo di sito Dojo con discipline, orario, maestri e lezione di prova già pronti.</li>'
-          '<li>Stile del sito: colori, caratteri, logo e pulsanti in un posto solo. Cambi il colore principale e cambia ovunque.</li>'
-          '<li>Se un colore scelto non si legge bene sullo sfondo, il sito lo corregge da solo quanto basta e Stile del sito ti dice quale.</li>'
-          '<li>Header, footer e menu li costruisci con lo stesso editor delle pagine.</li>'
-          '<li>Dieci temi per chi insegna, dalla lavagna di Aula ai foglietti di Bacheca, e un sito per i corsi già pronto all\'installazione.</li>'
-          '<li>Vuoi un tema tutto tuo? C\'è il manuale dei temi, con un tema d\'esempio da cui partire.</li>'
-          '<li>Sei un\'agenzia? Con Il tuo marchio il pannello, la pagina di accesso e le email portano il nome, il logo e il colore che scegli tu, con i tuoi recapiti per l\'assistenza.</li></ul>']),
-        ('newsletter', 'campagne.webp', 'Newsletter: contatti, campagne e report, a casa tua',
-         ['I contatti stanno nel tuo database, non in quello di qualcun altro. Ognuno ha la sua scheda, con la storia di quello che ha ricevuto, aperto e cliccato.',
-          '<ul><li>Importi i contatti da un file in quattro passi, li dividi in liste e in segmenti con i filtri che vuoi.</li>'
-          '<li>Ogni persona ha i suoi tag: li danno i form, i test, l\'importazione e le automazioni, e da un tag può partire un flusso.</li>'
-          '<li>Componi le email trascinando blocchi, oppure parti da un modello. Provi due versioni con il test A/B e la migliore parte da sola.</li>'
-          '<li>Il report di ogni campagna ti dice chi ha aperto, chi ha cliccato e dove, e l\'orario migliore per scrivere a ognuno.</li>'
-          '<li>Le email arrivano nella posta, non nello spam: plumeCMS ti guida nella configurazione della consegna.</li>'
-          '<li>Gratis fino a 1.000 contatti, con un\'automazione attiva e un commerciale nel CRM; quando cresci sblocchi solo quello che ti serve, e niente di quello che hai si ferma.</li>'
-          '<li>Con il CRM le stesse persone diventano clienti: chi clicca una campagna riceve una telefonata, una trattativa vinta fa partire il benvenuto, e chi non ha dato il consenso non riceve newsletter.</li></ul>']),
-        ('automazioni', 'automazioni.webp', 'Automazioni: lavora anche quando dormi',
-         ['Disegni il percorso sulla tela, con i blocchi uno sotto l\'altro, e plumeCMS lo fa fare a ogni persona che entra. Un benvenuto in tre email, gli auguri il giorno del compleanno, un richiamo a chi non apre da tre mesi.',
-          '<ul><li>Si entra quando ci si iscrive, si viene tolti da una lista, arriva una data o lo decidi tu.</li>'
-          '<li>Attese, bivi su aperture e clic, rami con i filtri dei segmenti, divisioni in percentuale.</li>'
-          '<li>Su ogni blocco vedi quanti ci sono adesso e quanti ci sono passati; chi vuoi lo togli con un clic.</li>'
-          '<li>Con il CRM, email personali del commerciale in testo semplice, che si fermano da sole quando la persona risponde.</li></ul>']),
-        ('form', 'form-passi.webp', 'Form e consenso: in regola senza fatica',
-         ['I form si costruiscono in cinque passi: cosa chiedere, come appare, i messaggi, la conferma, dove metterlo. Ogni campo finisce nella scheda del contatto, e a ogni compilazione decidi tu chi riceve l\'email.',
-          '<ul><li>Il form ha la sua pagina da condividere, il codice da mettere in un altro sito e il QR da stampare.</li>'
-          '<li>I popup li costruisci con l\'editor visuale, come una pagina, oppure con pochi campi; al centro, in basso a destra o come barra, e decidi tu quando e dove.</li>'
-          '<li>Doppia conferma, dichiarazione per la privacy con la casella vuota, consenso registrato con data e ora.</li>'
-          '<li>I campi obbligatori hanno l\'asterisco, anche per chi usa un lettore di schermo; Partita IVA, ragione sociale e indirizzo escono in fondo a ogni pagina, come chiede la legge, e l\'informativa sui cookie nasce pronta in bozza.</li>'
-          '<li>Moduli a passi con il riepilogo, sondaggi rapidi e idee votate dai visitatori, guide da scaricare in cambio dell\'email, con la doppia conferma.</li>'
-          '<li>Chi vuole uscire esce da una lista sola o sceglie cosa ricevere, e ti dice perché.</li></ul>']),
-        ('seo', 'seo.webp', 'SEO e AEO: ti trovano Google e le intelligenze artificiali',
-         ['Sitemap, robots.txt, dati strutturati, titoli e descrizioni per ogni pagina, redirect e pagine 404 sotto controllo. In più quello che serve alle risposte delle intelligenze artificiali: <code>llms.txt</code>, riassunti in testa, risposte brevi.',
-          '<ul><li>Gli avvisi ai motori partono da soli, con IndexNow e Search Console.</li>'
-          '<li>Le sedi dell\'attività, anche una sola: indirizzo, coordinate cercate dalla mappa, orari, zona servita e tipo di attività entrano nei dati che Google legge in ogni pagina; una pagina per ogni sede, e i widget che mostrano sedi, orari e contatti.</li>'
-          '<li>Le pagine per zona, "Idraulico a Casalecchio di Reno": nascono in bozza dal servizio e dalle zone che servi, con tre riquadri da scrivere a mano (cosa fai lì, un caso vero, come si arriva) e non si pubblicano finché restano vuoti; ognuna dice a Google il servizio, la zona e la sede, e rimanda alle altre zone.</li>'
-          '<li>La Tabella SEO: ogni pagina con titolo, descrizione e un semaforo, da correggere lì senza aprire l\'editor; i link interni suggeriti mentre scrivi; prodotto, guida a passi e video fra i dati che Google legge; le immagini senza testo alternativo in un elenco, da sistemare in posto.</li>'
-          '<li>Il controllo del testo vale per ogni pagina: leggibilità, parola chiave nel titolo e nelle prime righe, lunghezza confrontata con il resto del sito; nell\'editor la linguetta SEO mostra il risultato su Google mentre scrivi, gli autori hanno la loro pagina e la Tabella SEO trova i contenuti da aggiornare e quelli che si fanno concorrenza.</li>'
-          '<li>Le pagine arrivano già pronte in pochi millesimi di secondo, ognuna con il solo stile che usa e i caratteri serviti dal sito; un controllo dice quanto è veloce ogni pagina e cosa sistemare.</li>'
-          '<li>Anche le foto di sfondo arrivano nella misura dello schermo e lo stile da scaricare è la metà; Controlla il server dice le cose facili che mancano (il logo, i profili social, un modo per scriverti) e le Statistiche contano chi ti chiama, ti scrive o apre WhatsApp, pagina per pagina.</li>'
-          '<li>Le foto escono nella misura della colonna in cui stanno, e "Converti le foto vecchie" dà le misure leggere anche a quelle di prima; la prima della pagina arriva subito; un foglio di stile solo, l\'icona per iPhone e un rimando solo verso l\'indirizzo giusto; i rimandi suggeriscono la pagina giusta, e un controllo dice se Google, Bing e le AI riescono a leggere il sito.</li>'
-          '<li>I dati dell\'attività in un posto solo: indirizzo, orari, telefono, prezzi, pagamenti e social arrivano a Google da soli. Il pannello ti avvisa quando un contenuto è escluso da Google e trova ogni giorno i link interni rotti, da correggere con un clic.</li>'
-          '<li>Autore e data negli articoli, anche nei dati per Google, descrizione mai vuota, pagine 2, 3... del blog numerate e nella sitemap, la lente della ricerca nell\'header.</li>'
-          '<li>Search Console più a fondo: periodi a confronto, opportunità da sistemare e uno storico che resta nel sito; Bing Webmaster con la sua chiave; un controllo ogni settimana con le tre cose da fare, anche per email e in Hubble; nome, indirizzo e telefono uguali dappertutto con un clic; negli addon prezzi, spedizione e resi, voti, corsi ed eventi completi nei dati per Google.</li>'
-          '<li>Per le intelligenze artificiali: ogni pagina anche in testo semplice, chi sei sul web con nome legale, Partita IVA e profili ufficiali, i consigli per farsi citare, e una pagina che dice quali AI leggono il sito e quante persone ne arrivano; in più i gruppi di argomenti, guida e approfondimenti collegati, e la salute dei link, con link rotti, pagine orfane e link esterni da controllare.</li>'
-          '<li>Ogni foto ha la sua scheda: testo alternativo, titolo, didascalia, descrizione, autore e licenza, che diventano i dati della foto principale per Google Immagini; e l\'elenco delle foto a cui manca qualcosa.</li></ul>']),
-        ('social', 'social.webp', 'Social ogni mattina: i post sono già pronti',
-         ['Scrivi il testo nel riquadro Social dell\'articolo. Il giorno in cui esce ti arriva un\'email con il testo pronto per ogni canale, il link, i tuoi hashtag e le immagini nelle misure giuste, una orizzontale e una verticale.',
-          '<ul><li>Il calendario dei post per i giorni dopo, e i testi da copiare con un clic.</li>'
-          '<li>Ogni pagina condivisa mostra la sua immagine, con titolo e descrizione.</li>'
-          '<li>Pubblicare resta a te: plumeCMS non entra nei tuoi account.</li></ul>']),
-        ('addon', 'addon.webp', 'Gli addon: accendi solo quello che ti serve',
-         ['In Impostazioni, <strong>Addon</strong>: undici funzioni in più, ognuna con il suo pulsante Accendi. Spento, l\'addon sparisce dal sito, e i suoi dati restano lì per quando lo riaccendi.',
-          '<ul><li><strong>Prenotazioni e appuntamenti</strong>, con i posti davvero liberi e il promemoria il giorno prima.</li>'
-          '<li><strong>Eventi con iscrizione</strong> e lista d\'attesa, <strong>Raccolta recensioni</strong> dopo il servizio.</li>'
-          '<li><strong>Vetrina prodotti</strong> con carrello e ordini, <strong>Statistiche senza cookie</strong>.</li>'
-          '<li><strong>Area riservata</strong>, <strong>Corsi online</strong> e <strong>Copia del sito altrove</strong>, ogni notte.</li>'
-          '<li><strong>Test e questionari</strong>: a punteggio, ad aree o "che tipo sei", la risposta breve sullo schermo e quella completa per email. Le domande si dividono in pagine trascinandole, e un telefono accanto mostra il test come lo vedrà chi lo fa.</li>'
-          '<li><strong>AI collegate</strong>: la tua AI lavora sul sito e non pubblica mai. Cosa sa fare lo trovi <a href="#ai">in cima a questa pagina</a>.</li>'
-          '<li><strong>CRM</strong>: contatti, aziende, trattative a colonne e attività con il promemoria del mattino, anche per i tuoi commerciali, ognuno con i suoi clienti.</li>'
-          '<li>Dal CRM scrivi ai contatti e leggi le loro risposte nella scheda, segui gli appuntamenti in un calendario che va anche sul telefono (con le prenotazioni accese, nella stessa agenda) e importi i contatti dalla newsletter, con le colonne del CRM.</li>'
-          '<li>Il CRM ti dice chi dei tuoi contatti è sul sito adesso e manda preventivi che il cliente accetta online, con un clic.</li>'
-          '<li>I commerciali lavorano dal telefono, in un\'area loro fuori dal pannello che si installa come un\'app.</li>'
-          '<li>Nell\'area dei commerciali un calendario del mese con gli appuntamenti passati e futuri (un tocco su un giorno e ne vedi i dettagli) e cinque aspetti fra cui ognuno sceglie il suo.</li>'
-          '<li>Nell\'area dei commerciali una guida a schede: per ogni cosa da fare i passi con la schermata e il punto da toccare.</li></ul>',
-          'E il download manager: manuali, ebook e listini con il loro indirizzo, anche riservati in cambio dell\'iscrizione.']),
-        ('sicurezza', 'sicurezza.webp', 'Al sicuro, senza doverci pensare ogni giorno',
-         ['Accesso a due fattori, blocchi contro chi prova a indovinare le password, protezioni del browser, registro degli eventi. Prima di uscire plumeCMS è stato messo alla prova con più di 500 attacchi, addon compresi: tutti respinti.',
-          '<ul><li>Gli aggiornamenti si installano dal pannello, con <strong>Installa ora</strong>: prima il pannello fa una copia di sicurezza, e se qualcosa va storto rimette tutto com\'era.</li>'
-          '<li>Gli aggiornamenti arrivano anche da soli, di notte, all\'ora che scegli: copia prima, controllo dopo, ritorno indietro se serve, e un\'email con l\'esito. Ogni giorno il sito controlla anche che i suoi file siano quelli originali e ti avvisa se qualcuno li ha toccati.</li>'
-          '<li>La copia del sito, con un clic: la scarichi, la tieni da parte, e se serve la rimetti al suo posto o su un altro spazio, anche con un database diverso. Se il ripristino non può riuscire, niente si cancella: il sito resta com\'era e il pannello dice perché.</li>'
-          '<li>Cambia database: sposti tutto il sito su un altro database, anche su un altro server, con una barra di avanzamento; il pannello conta le righe, passa al nuovo solo se tornano e il database di prima resta intatto.</li>'
-          '<li>Pulizia: il pannello ti dice quanto pesano copie vecchie, log, versioni, cestino, registri del database e immagini non usate, e ti fa togliere tutto o solo una parte, dopo un riepilogo.</li>'
-          '<li>Segui più siti? Collegali a <a href="/console-hubble/">Hubble, la console dei siti</a>: aggiornamenti, sicurezza, visite e motori di ricerca di tutti in una pagina, con un\'email quando qualcosa non va.</li>'
-          '<li>In Hubble vedi quanto pesa ogni sito, database e file, e quanto si può liberare; con Pulisci fai la pulizia sicura di uno o di tanti siti insieme, senza toccare immagini e contenuti.</li>'
-          '<li>Sempre in Hubble chiedi la copia di uno o di tanti siti, anche ogni settimana, e sai quando scade il dominio, se un sito rallenta, se le email non partono e chi entra nel pannello da un indirizzo nuovo.</li>'
-          '<li>Ogni sito in Hubble ha le sue note e i suoi promemoria; le etichette colorate raggruppano i siti, e la finestra di manutenzione dice in quali giorni e orari la console può aggiornarli.</li></ul>']),
-    ]
-    for i, (ancora, img, tit, testo) in enumerate(blocchi):
-        foto = [immagine(img, 'plumeCMS: ' + tit)]
-        parole = [titolo(tit, livello='h2'), ricco(*testo)]
-        colonne = [(55, foto), (45, parole)] if i % 2 == 0 else [(45, parole), (55, foto)]
-        p.sezione(colonne, allineamento_verticale='center', ancora=ancora, **(tinta() if i % 2 else {}), **spazi(64, 64))
-    p.sezione([[w('invito_libero', icona='download', titolo='Provalo sul tuo server.', livello='h2',
-                  testo='Il modo migliore per capire un CMS è usarlo. Ci vogliono cinque minuti.',
+    p.sezione([[titolo('Le cose che *gli altri CMS non hanno*. Qui sono già dentro.', 'Funzionalità',
+                       'Niente plugin da cercare, comprare e tenere d\'accordo fra loro. Otto cose che un sito di solito non sa fare, '
+                       'e che plumeCMS fa appena lo installi.', livello='h1'),
+                pulsanti(('Scarica plumeCMS', '/scarica/', 'viola'), ('Guarda le otto cose', '#ai', 'filo')),
+                # L'indice delle otto cose: otto schede che portano alle fasce.
+                w('schede', colonne={'d': 4, 't': 2, 'm': 1}, spazio={'d': {'v': 12, 'u': 'px'}},
+                  padding_card={'d': {'sopra': 18, 'destra': 18, 'sotto': 18, 'sinistra': 18, 'u': 'px', 'legati': True}},
+                  titolo_tipografia={'dimensione': {'d': {'v': 17, 'u': 'px'}}, 'interlinea': {'d': {'v': 1.25, 'u': ''}}},
+                  testo_tipografia={'dimensione': {'d': {'v': 14, 'u': 'px'}}},
+                  voci=[{'titolo': f'{o[1][:2]} · {o[8]}', 'testo': o[9], 'link': '#' + o[0], 'invito': 'Guarda', 'evidenza': i == 0}
+                        for i, o in enumerate(OTTO)])]],
+              **spazi(72, 56))
+    # 2.35.0: la frase che definisce, sotto l'apertura.
+    p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["funzionalita"]}</p>')]], larghezza='stretta', **spazi(8, 40))
+    for i, (ancora, occ, tit, testo, punti, solito, img, alt, _t, _s) in enumerate(OTTO):
+        parole = [titolo(tit, occ, testo), ricco('<ul>' + ''.join(f'<li>{x}</li>' for x in punti) + '</ul>'),
+                  w('citazione', aspetto='bordo', testo='Di solito: ' + solito, autore='', bordo_colore='#fbbf24',
+                    testo_tipografia={'dimensione': {'d': {'v': 15, 'u': 'px'}}, 'peso': '400', 'interlinea': {'d': {'v': 1.5, 'u': ''}},
+                                      'famiglia': ''},
+                    testo_colore='globale:testo-2')]
+        if ancora == 'hubble':
+            parole.append(pulsanti(('Scopri Hubble', '/console-hubble/', 'filo')))
+        foto = [immagine(img, alt)]
+        colonne = [(45, parole), (55, foto)] if i % 2 == 0 else [(55, foto), (45, parole)]
+        p.sezione(colonne, allineamento_verticale='center', ancora=ancora, **(tinta() if i % 2 == 0 else {}), **spazi(72, 72))
+    # Le cose di sempre, fatte bene: dieci tessere, cinque per riga (due per riga su tablet e telefono).
+    riq = lambda t: w('riquadro_icona', icona=t[0], titolo=t[1], testo=t[2], livello='h3', vista='impilata', allineamento={'d': 'left'},
+                      **({'ancora': t[3]} if t[3] else {}))
+    p.sezione([[titolo('Le cose di sempre, *fatte bene.*', 'E poi, tutto quello che un CMS deve avere', centro=True)]], **spazi(80, 8))
+    p.sezione([[riq(t)] for t in TESSERE[:5]], tablet=[50, 50, 50, 50, 100], telefono=[50, 50, 50, 50, 100], spazio_colonne={'d': 16, 'm': 12}, **spazi(24, 0))
+    p.sezione([[riq(t)] for t in TESSERE[5:]], tablet=[50, 50, 50, 50, 100], telefono=[50, 50, 50, 50, 100], spazio_colonne={'d': 16, 'm': 12}, **spazi(16, 72))
+    p.sezione([[w('invito_libero', icona='download', titolo='Il tuo sito, leggero come una piuma. E con tutto dentro.', livello='h2',
+                  testo='Si installa in cinque minuti, su un hosting normale.',
                   pulsante_testo='Scarica plumeCMS', link={'url': '/scarica/', 'nuova': False}),
-                # 2.35.0: una riga, non un blocco (regola delle dieci caratteristiche), verso il confronto.
-                ricco('<p style="text-align:center">Vieni da WordPress? Leggi <a href="/plumecms-wordpress/">plumeCMS e WordPress a confronto</a>: cosa c\'è già dentro e cosa ha in più WordPress.</p>')]],
-              larghezza='stretta', **spazi(72, 80))
+                pulsanti(('Come si installa', '/installazione/', 'filo'), centro=True)]],
+              larghezza='stretta', **tinta(), **spazi(72, 80))
     return dict(slug='funzionalita', titolo='Funzionalità', struttura=p.albero(),
-                seo_titolo='Funzionalità di plumeCMS: editor, newsletter, SEO e AI',
-                seo_descrizione='Editor visuale con 159 widget, newsletter e automazioni, SEO e AEO, undici addon e la tua AI collegata: tutto quello che plumeCMS fa senza plugin.',
+                seo_titolo='Funzionalità di plumeCMS: quello che gli altri CMS non hanno',
+                seo_descrizione='AI collegata, pagine che cambiano da sole, CRM, aggiornamenti che tornano indietro e 159 widget: '
+                                'le funzionalità che plumeCMS ha già dentro, senza plugin.',
                 **seo_pagina('funzionalita'))
 
 
@@ -1013,6 +1016,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.3.1', 'La pagina Funzionalità rifatta', ['Le otto cose che gli altri CMS non hanno dentro, ognuna con la schermata vera del pannello, e le cose di sempre in dieci tessere.']),
     ('3.3.0', 'Il manuale in cinque volumi', ['Il manuale d\'uso diviso per argomento: generale, editor e widget, marketing, CRM, sicurezza. E il confronto delle versioni leggibile in ogni aspetto del pannello.']),
     ('3.2.0', 'Il palinsesto delle pagine', ['Versioni di una pagina che escono da sole in certe date o ore, da vedere e spostare su un diagramma nel tempo.']),
     ('3.1.0', 'Più punti nelle analisi del sito', ['Campi obbligatori segnati, colori corretti da soli e pulsanti comodi sul telefono; Partita IVA e informativa sui cookie in ogni pagina; foto più leggere; avviso sui contenuti esclusi dai motori e link rotti corretti con un clic.']),

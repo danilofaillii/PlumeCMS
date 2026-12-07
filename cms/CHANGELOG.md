@@ -2,6 +2,21 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.3.1 (7 dicembre 2026) - La pagina Funzionalità rifatta
+
+Il CMS non cambia: questa versione rifà la pagina Funzionalità del sito di plumeCMS (richiesta di Danilo, dalla tavola che ha approvato).
+Lo zip del CMS e quello di aggiornamento sono uguali alla 3.3.0 tranne il numero di versione.
+
+### Il sito di plumeCMS
+- Funzionalità apre con "Le cose che gli altri CMS non hanno. Qui sono già dentro." e l'indice delle otto cose.
+- Otto fasce, una per cosa (AI collegate, palinsesto, Hubble, CRM, aggiornamenti che tornano indietro, il sito che si corregge, SEO e AEO,
+  159 widget), ognuna con tre punti, il riquadro "Di solito" e la schermata vera del pannello.
+- "Le cose di sempre, fatte bene": dieci tessere (editor, 31 temi, newsletter, form e popup, sicurezza, addon, social, copia del sito,
+  il tuo marchio, l'italiano) e l'invito finale.
+- Schermate nuove: palinsesto, area dei commerciali al telefono, aggiornamenti automatici, Stile del sito che corregge il contrasto,
+  "I motori riescono a leggere il sito?", l'elenco dei widget dell'editor. Le immagini che nessuna pagina usa più escono dal pacchetto.
+- Titolo e descrizione per Google, In breve e la novità della pagina Scarica.
+
 ## 3.3.0 (7 dicembre 2026) - Il manuale in cinque volumi
 
 Il manuale d'uso si divide per argomento in cinque volumi, ognuno con il suo PDF; e il confronto delle versioni si legge bene in tutti
