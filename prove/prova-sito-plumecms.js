@@ -222,7 +222,7 @@ async function contrastoParole(pg) {
     // 2.53.0: la pagina della console racconta il riepilogo (con la sua schermata in apertura) e l'aggiornamento di più siti insieme.
     if ((([a, b]) => a > 2 || (a === 2 && b >= 53))(V.split('.').map(Number))) {
       const testo253 = await v.locator('body').textContent();
-      ok('2.53.0: la pagina di Hubble parla del riepilogo con i grafici e di "Aggiorna i selezionati"', /un riepilogo con i numeri e i grafici/.test(testo253) && /Aggiorna i selezionati/.test(testo253) && /Nella sezione Siti premi Aggiungi un sito/.test(testo253));
+      ok('2.53.0: la pagina di Hubble parla del riepilogo con i grafici e di "Aggiorna i selezionati"', ((([a, b]) => a > 3 || (a === 3 && b >= 4))(V.split('.').map(Number)) ? /Insieme ti dice/.test(testo253) : /un riepilogo con i numeri e i grafici/.test(testo253)) && /Aggiorna i selezionati/.test(testo253) && /Nella sezione Siti premi Aggiungi un sito/.test(testo253));
     }
   }
   // 1.6.4: il manuale tecnico non c'è più, nemmeno su un sito che lo aveva (la parte 1 lo toglie).
