@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.3.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.4.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,8 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.4.0 (8 dicembre, 10:57-): **la console Hubble in due modi, la dashboard a scelta e i frontespizi dei manuali** (Danilo, dalle tavole `https://claude.ai/artifact/J9yeHjLtig1S2jmcUsnZdk` e `https://claude.ai/artifact/DW8bw13HyBXZCzEVpBX3wv`: proposta 3 con i semafori, variante A "con una visione di insieme di tutti i siti" (`https://claude.ai/artifact/Ja29w2KWmQ8BtRKiGVyKGW`); box della dashboard da togliere e aggiungere, manuali dalla barra in alto, frontespizi "degni di un'opera d'arte"). Tre agenti in worktree manuali da c06719b: D (`/home/user/wt-v340d`, ramo `v340d`: `admin/includes/dashboard-riquadri.php`, `dashboard-nuovi.php`, `manuali.php`, impostazione `dashboard_riquadri_<id>`, nove riquadri nuovi, pulsante Manuali; `prove/prova-340-dashboard.js` 99, `prove/attacchi-340-d.js` gruppo 101), M (`/home/user/wt-v340m`, ramo `v340m`: `tools/copertine/copertine.js`, frontespizi vettoriali, `@page :first`, corretto l'`img{max-width:100%}` che stampava i PDF al 70%), H (`/home/user/wt-v340h`, ramo `v340h`: `addon/hubble/includes/insieme.php`, Insieme e Sito con l'interruttore e il tasto G, J/K/1-6//, Ctrl+K, `?frammento=1`, addon 2.0.0; `prove/prova-hubble-340.js` 96, `prove/attacchi-340-h.js` gruppo 102). Unione mia in `/home/user/wt-v340`, ramo `v340`, senza conflitti: tecnico 86, 87, 59.34; manuale generale (dashboard, capitolo 3), sicurezza 43 (Insieme e Sito al posto di Riepilogo e filtri; tolte 43-riepilogo e 43-grafici; 43-siti, 43-conferma e 43-lancio hanno ancora l'elenco di prima); sito: novità 3.4.0, fascia Hubble con `console-insieme.webp` e `console-sito.webp` nuove, tessera In italiano. PDF: generale 6569 KB, widget 4941, marketing 7817 (tetto 8192), CRM 1635, sicurezza 2866, temi 651.
 
 Fatto: plumeCMS 3.3.1 (7 dicembre, 19:24-): **la pagina Funzionalità rifatta** (Danilo: "stravolgi la pagina funzionalità", dalla tavola `https://claude.ai/artifact/T8spZa2AGJYygvZ1VecNr6` approvata con "procedi"). Il CMS non cambia: solo il sito di plumeCMS. Agente nella worktree `/home/user/wt-v331`, ramo `v331` (19:24-19:47), più le schermate rifatte da me senza i percorsi del server di prova. Otto fasce, dieci tessere, sei schermate nuove (palinsesto, area del CRM al telefono, aggiornamenti automatici, correzione dei colori, motori di ricerca, editor), `USATE` con le sole immagini usate (pacchetto del sito da 45492 a 43510 KB), `prove/prova-sito-plumecms.js` con fasce, ancore, immagini, telefono e axe (`AXE=<axe.min.js>`).
 
