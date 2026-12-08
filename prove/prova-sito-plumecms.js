@@ -10,8 +10,8 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const [B, DIR, UTENTE, PASSWORD, ZIP, V] = process.argv.slice(2);
-// i widget dell'editor scritti nelle pagine: 159 dalla 3.0.0, 113 dalla 2.65.0 (widget Risposta), 112 prima
-const NWIDGET = (([a]) => a >= 3)(String(V || '0.0').split('.').map(Number)) ? 159 : (((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112);
+// i widget dell'editor scritti nelle pagine: 161 dalla 3.5.0, 159 dalla 3.0.0, 113 dalla 2.65.0 (widget Risposta), 112 prima
+const NWIDGET = (([a, b]) => a > 3 || (a === 3 && b >= 5))(String(V || '0.0').split('.').map(Number)) ? 161 : (([a]) => a >= 3)(String(V || '0.0').split('.').map(Number)) ? 159 : (((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112);
 // 3.3.0: il manuale d'uso in cinque volumi; con una versione prima i controlli dei volumi non valgono (un sito di partenza con il pacchetto vecchio).
 const V33 = (([a, b]) => a > 3 || (a === 3 && b >= 3))(String(V || '0.0').split('.').map(Number));
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + JSON.stringify(extra).slice(0, 220) : '')); };
@@ -255,6 +255,7 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
+    if ((([a, b]) => a === 3 && b >= 5 && b < 11)(V.split('.').map(Number))) ok('Scarica (3.5.0): fra le novità cercare e filtrare gli articoli', r && r.voci.some(x => /^3\.5\.0: Cercare e filtrare gli articoli/.test(x)), r && r.voci);
     if ((([a, b]) => a === 3 && b === 4)(V.split('.').map(Number))) ok('Scarica (3.4.0): fra le novità Hubble in due modi', r && r.voci.some(x => /^3\.4\.0: Hubble in due modi/.test(x)), r && r.voci);
     // 2.59.0: la riga dello spazio e di Pulisci in Hubble; con sei novità mostrate la 2.53.1 esce dall'elenco dalla 2.59.0.
     if ((([a, b]) => a === 2 && b >= 59 && b < 65)(V.split('.').map(Number))) ok('Scarica (2.59.0): fra le novità quanto pesano i siti e Pulisci in Hubble', r && r.voci.some(x => /^2\.59\.0: Hubble: quanto pesano i siti e Pulisci/.test(x)), r && r.voci);
@@ -269,7 +270,8 @@ async function contrastoParole(pg) {
     if ((([a, b]) => a === 2 && b >= 66 && b < 70)(V.split('.').map(Number))) ok('Scarica (2.66.0): fra le novità vedere i risultati e farsi trovare', r && r.voci.some(x => /^2\.66\.0: Vedere i risultati e farsi trovare/.test(x)), r && r.voci);
     // 2.68.0: le licenze per i blocchi in più (con sei novità mostrate la 2.64.0 esce dall'elenco).
     // 3.0.0: il builder che sa fare di più, senza nomi di terzi (niente PayPal nelle novità).
-    if ((([a]) => a >= 3)(V.split('.').map(Number))) ok('Scarica (3.0.0): fra le novità il builder che sa fare di più, senza nomi di terzi', r && r.voci.some(x => /^3\.0\.0: Il builder che sa fare di più/.test(x) && !/paypal/i.test(x)), r && r.voci);
+    // 3.5.0: con sei novità mostrate la 3.0.0 esce dall'elenco.
+    if ((([a, b]) => a === 3 && b < 5)(V.split('.').map(Number))) ok('Scarica (3.0.0): fra le novità il builder che sa fare di più, senza nomi di terzi', r && r.voci.some(x => /^3\.0\.0: Il builder che sa fare di più/.test(x) && !/paypal/i.test(x)), r && r.voci);
     // 3.2.0: il palinsesto delle pagine.
     if ((([a, b]) => a > 3 || (a === 3 && b >= 2))(V.split('.').map(Number))) ok('Scarica (3.2.0): fra le novità il palinsesto delle pagine', r && r.voci.some(x => /^3\.2\.0: Il palinsesto delle pagine/.test(x)), r && r.voci);
     // 3.3.0: il manuale in cinque volumi.
@@ -371,6 +373,7 @@ async function contrastoParole(pg) {
   }
   ok('Funzionalità (3.3.1): le otto fasce sono in quest\'ordine', await v.evaluate((ids) => ids.every((id, k) => k === 0 || (document.getElementById(ids[k - 1]).compareDocumentPosition(document.getElementById(id)) & Node.DOCUMENT_POSITION_FOLLOWING)), OTTO.map(x => x[0])));
   ok('Funzionalità (3.3.1): i numeri veri (' + NWIDGET + ' widget, 31 temi, oltre 1900 attacchi), niente prezzi, niente nomi di altri prodotti nominati', new RegExp(NWIDGET + ' widget').test(tF) && /31 temi/.test(tF) && /oltre 1900 attacchi/.test(tF) && !/€|euro\b/i.test(tF) && !/WordPress|Joomla|Drupal|Wix|Squarespace|Webflow|Elementor|Claude|ChatGPT|OpenAI|Anthropic/.test(tF));
+  if ((([x, y]) => x > 3 || (x === 3 && y >= 5))(V.split('.').map(Number))) ok('Funzionalità (3.5.0): nella fascia Editor la ricerca negli articoli e i pulsanti delle categorie', await v.evaluate(() => /ricerca negli articoli mentre scrivi e i pulsanti delle categorie/.test((document.getElementById('editor') || {}).innerText || '')));
   ok('Funzionalità (3.3.1): "Le cose di sempre, fatte bene" in dieci tessere, con #newsletter e #sicurezza', /Le cose di sempre/.test(tF) && await v.locator('.ed-pagina .ed-w-riquadro_icona').count() === 10 && await v.locator('#newsletter').count() === 1 && await v.locator('#sicurezza').count() === 1);
   ok('Funzionalità (3.3.1): l\'invito in fondo con Scarica e Come si installa', /leggero come una piuma\. E con tutto dentro/.test(tF) && await v.locator('.ed-pagina a[href$="/installazione/"]').count() >= 1);
   ok('Funzionalità (3.3.1): nessuna immagine della pagina rotta o senza alt', await v.evaluate(() => [...document.querySelectorAll('.ed-pagina img')].every(i => i.complete && i.naturalWidth > 0 && i.hasAttribute('alt'))));

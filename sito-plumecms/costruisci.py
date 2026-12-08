@@ -123,7 +123,7 @@ IN_BREVE = {
             'normale hosting in cinque minuti, dal browser.',
     'funzionalita': 'plumeCMS ha già dentro otto cose che gli altri CMS non hanno: la tua AI collegata che lavora in bozza, pagine '
                     'che cambiano da sole per data e ora, una console per tutti i tuoi siti, il CRM, aggiornamenti che '
-                    'tornano indietro se sbagliano, correzioni automatiche, una SEO pensata anche per le AI e 159 widget. Niente plugin.',
+                    'tornano indietro se sbagliano, correzioni automatiche, una SEO pensata anche per le AI e 161 widget. Niente plugin.',
     'temi': 'plumeCMS ha trentuno temi pronti, dalle quattro stagioni ai dieci per chi insegna e ai dieci per le arti marziali. Un tema cambia colori, '
             'caratteri, pulsanti, header e footer; pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
@@ -204,12 +204,12 @@ def home():
                     {'titolo': 'Scrivi e pubblica', 'testo': 'Trascini sezioni, colonne e widget, guardi l\'anteprima, premi Pubblica. Se sbagli, torni indietro: ogni modifica resta nelle versioni.'}]),
                 pulsanti(('Guarda l\'installatore, passo per passo', '/installazione/#passi', 'filo'), centro=True)]],
               **spazi(48, 72))
-    p.sezione([[w('numeri', colonne={'d': 4, 't': 2, 'm': 2}, voci=[{'valore': '5', 'etichetta': 'passi per installarlo'}, {'valore': '159', 'etichetta': 'widget nell\'editor'},
+    p.sezione([[w('numeri', colonne={'d': 4, 't': 2, 'm': 2}, voci=[{'valore': '5', 'etichetta': 'passi per installarlo'}, {'valore': '161', 'etichetta': 'widget nell\'editor'},
                                   {'valore': '31', 'etichetta': 'temi pronti da indossare'}, {'valore': '0', 'etichetta': 'plugin da tenere aggiornati'}])]],
               **tinta(), **spazi(56, 56))
     # Le armi del viaggio: cosa c'è dentro.
     funzioni = [
-        ('pennello', 'Editor visuale', 'Sezioni, colonne e 159 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
+        ('pennello', 'Editor visuale', 'Sezioni, colonne e 161 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
         ('tavolozza', 'Temi', 'Trentuno temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
         ('storia', 'Versioni', 'Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.', '/funzionalita/#editor'),
         ('grafico-su', 'SEO e AEO', 'Sitemap, robots, dati strutturati, llms.txt, IndexNow e Search Console. Per Google e per le intelligenze artificiali.', '/funzionalita/#seo'),
@@ -323,15 +323,15 @@ OTTO = [
      'un plugin per la SEO, uno per i dati strutturati, e nessuno per le AI.',
      'seo-motori.webp', 'plumeCMS: il controllo che dice se i motori di ricerca e le AI riescono a leggere il sito',
      'Scritto anche per le AI', 'non solo per Google'),
-    ('editor', '08 · Editor e widget', '159 widget, *nessuno da comprare.*',
+    ('editor', '08 · Editor e widget', '161 widget, *nessuno da comprare.*',
      'Infografiche disegnate, menu del ristorante, prenotazioni, pulsante di pagamento, test e questionari, prima e dopo, orari con '
-     '"aperto ora". Tutti nell\'editor visuale, tutti fatti in casa e d\'accordo fra loro.',
+     '"aperto ora", la ricerca negli articoli mentre scrivi e i pulsanti delle categorie. Tutti nell\'editor visuale, tutti fatti in casa e d\'accordo fra loro.',
      ['<strong>26 aperture diverse</strong> per la prima schermata.',
       '<strong>Test e questionari</strong> con il risultato per email.',
       '<strong>Quando si vede</strong>: un pulsante solo negli orari di apertura.'],
      'un pacchetto di widget a pagamento, che smette di funzionare al primo aggiornamento.',
      'editor-widget.webp', 'plumeCMS: l\'editor visuale con l\'elenco dei widget da trascinare nella pagina',
-     '159 widget fatti in casa', 'infografiche disegnate e test'),
+     '161 widget fatti in casa', 'infografiche disegnate e test'),
 ]
 # Le cose di sempre: (icona, titolo, sottotitolo, ancora). #newsletter e #sicurezza restano perché la home ci rimanda.
 TESSERE = [
@@ -390,7 +390,7 @@ def funzionalita():
               larghezza='stretta', **tinta(), **spazi(72, 80))
     return dict(slug='funzionalita', titolo='Funzionalità', struttura=p.albero(),
                 seo_titolo='Funzionalità di plumeCMS: quello che gli altri CMS non hanno',
-                seo_descrizione='AI collegata, pagine che cambiano da sole, CRM, aggiornamenti che tornano indietro e 159 widget: '
+                seo_descrizione='AI collegata, pagine che cambiano da sole, CRM, aggiornamenti che tornano indietro e 161 widget: '
                                 'le funzionalità che plumeCMS ha già dentro, senza plugin.',
                 **seo_pagina('funzionalita'))
 
@@ -697,7 +697,7 @@ def confronto():
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["plumecms-wordpress"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     righe = [{'celle': 'Cosa | plumeCMS | WordPress'},
              {'celle': 'Licenza e prezzo | gratuito, blocchi in più con una licenza | GNU GPL 2 o successiva, gratuito'},
-             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 159 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
+             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 161 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
              {'celle': 'Newsletter e automazioni | Già dentro, con i contatti nel tuo database | Con un plugin o un servizio esterno'},
              {'celle': 'Form e consenso | Già dentro | Con un plugin'},
              {'celle': 'SEO e AEO | Già dentro: sitemap, dati strutturati, llms.txt, avvisi ai motori | Sitemap di base già dentro; il resto con un plugin'},
@@ -1020,6 +1020,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.5.0', 'Cercare e filtrare gli articoli', ['Due widget nuovi: la ricerca che mostra gli articoli mentre scrivi e i pulsanti delle categorie che filtrano la griglia degli articoli senza ricaricare la pagina.']),
     ('3.4.0', 'Hubble in due modi, la dashboard a scelta', ['Hubble: la console in due modi, Insieme per tutti i siti e Sito per uno, con i semafori e la barra dei comandi.', 'La dashboard la scegli tu: togli e aggiungi i riquadri, nove nuovi, e i manuali in PDF dalla barra in alto del pannello.', 'Frontespizi nuovi per i sei manuali in PDF: una tavola d\'autore per volume, con la piuma, e testo a grandezza piena.']),
     ('3.3.1', 'La pagina Funzionalità rifatta', ['Le otto cose che gli altri CMS non hanno dentro, ognuna con la schermata vera del pannello, e le cose di sempre in dieci tessere.']),
     ('3.3.0', 'Il manuale in cinque volumi', ['Il manuale d\'uso diviso per argomento: generale, editor e widget, marketing, CRM, sicurezza. E il confronto delle versioni leggibile in ogni aspetto del pannello.']),
