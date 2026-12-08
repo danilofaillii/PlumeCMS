@@ -130,7 +130,7 @@ module.exports = async function gruppo340h({ browser, BASE, DIR, ok }) {
   ok('3.4.0 Hubble (H): dopo tutto questo nessun lancio e nessun comando', lanciDi(A) === l0 && comandiDi(A) === c0, [lanciDi(A), comandiDi(A)]);
   // Il gettone giusto su un sito di un altro tecnico: niente
   r = await post(a.p, '/hubble/siti/aggiorna/', [['_ht', tA], ['modo', 'selezionati'], ['sito[]', sidB[1]], ['conferma', '1']]);
-  ok('3.4.0 Hubble (H): Aggiorna con il gettone giusto su un sito di un altro: niente lancio su quel sito', parseInt(String(cli('uno', `SELECT COUNT(*) FROM {p}hc_lancio_siti r JOIN {p}hc_siti s ON s.sito_id = r.sito_id WHERE s.sito_id = '${sidB[1]}'`)), 10) === 0 || r.status !== 303);
+  ok('3.4.0 Hubble (H): Aggiorna con il gettone giusto su un sito di un altro: niente lancio su quel sito', parseInt(String(cli('uno', `SELECT COUNT(*) FROM {p}hc_lancio_siti r JOIN {p}hc_siti s ON s.id = r.sito WHERE s.sito_id = '${sidB[1]}'`)), 10) === 0);
   // Il cliente che manda a mano i comandi della scheda
   const tC = await ht(c.p);
   r = await post(c.p, '/hubble/sito/' + sidA[0] + '/', [['_ht', tC], ['azione', 'rapporto']]);

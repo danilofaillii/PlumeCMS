@@ -17,6 +17,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   cli('esegui', "UPDATE {p}hc_siti SET nome = 'Ristorante Da Gino' WHERE nome LIKE 'Ristorante Da Gino <%'");
   cli('esegui', `UPDATE {p}hc_account SET tema = '' WHERE email = '${T1}'`);
   cli('esegui', "DELETE FROM {p}sicurezza_tentativi");
+  // L'ultima versione ufficiale nelle foto: quella dei rapporti seminati (2.53.0), non "?" della porta chiusa delle prove.
+  cli('codice-console', "require_once cms_radice() . '/includes/versione-nuova.php'; save_setting('hc_ultima_ufficiale', json_encode(['versione' => '2.53.0', 'errore' => '', 'quando' => time(), 'sito' => versione_sito()])); return true;");
   const br = await chromium.launch();
   const ctx = await br.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();

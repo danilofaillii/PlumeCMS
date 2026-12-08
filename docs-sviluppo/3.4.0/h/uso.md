@@ -60,6 +60,9 @@ rinnovo**).
 7. Più sotto, in **Tutti i dettagli del sito**, trovi le sezioni di sempre: aggiornamenti, sicurezza, spazio, copie, email, accessi, note,
    promemoria, etichette, finestra di manutenzione, **Comandi diretti** (**Aggiorna ora**, **Chiedi il rapporto adesso**), clienti, scollega.
 
+Un sito oltre i siti consentiti al tuo account resta nell'elenco con il solo nome e l'indirizzo (che si apre da lì), senza pallini, con la riga
+"Oltre i siti consentiti" e il pulsante **Chiedi il rinnovo**; nella sua scheda puoi solo scollegarlo.
+
 **Al telefono** vedi prima l'elenco; premi un sito e la scheda prende tutta la pagina, con **Torna ai siti** in cima.
 
 ### I tasti della console
