@@ -112,7 +112,7 @@ module.exports = async function gruppo61({ browser, BASE, API = BASE, DIR, ok })
   // XSS nei campi del rapporto mostrati nella console.
   finto(1, 'rapporto', 'xss');
   await a.p.goto(BASE + '/hubble/sito/' + SID + '/', { waitUntil: 'networkidle' });
-  ok('2.43.0 Hubble: XSS nel rapporto, niente eseguito nel dettaglio', await a.p.evaluate(() => window.__hcxss || 0) === 0 && await a.p.locator('script:not([src])').evaluateAll(l => l.some(s => s.textContent.includes('__hcxss'))) === false);
+  ok('2.43.0 Hubble: XSS nel rapporto, niente eseguito nel dettaglio', await a.p.evaluate(() => window.__hcxss || 0) === 0 && await a.p.locator('script:not([src]):not([type="application/json"])').evaluateAll(l => l.some(s => s.textContent.includes('__hcxss'))) === false); // 3.4.0: i dati della barra dei comandi sono JSON, non codice
   ok('2.43.0 Hubble: XSS nel rapporto, niente link javascript:', await a.p.locator('a[href^="javascript:"]').count() === 0);
   await a.p.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
   ok('2.43.0 Hubble: XSS nel rapporto, niente eseguito nell\'elenco', await a.p.evaluate(() => window.__hcxss || 0) === 0);
@@ -135,7 +135,7 @@ module.exports = async function gruppo61({ browser, BASE, API = BASE, DIR, ok })
   cli('esegui', `INSERT INTO {p}hc_accessi (account_id, sito, creato) SELECT a.id, s.id, NOW() FROM {p}hc_account a, {p}hc_siti s WHERE a.email = '${C}' AND s.sito_id = '${SID}'`);
   const c = await entra(C);
   await c.p.goto(BASE + '/hubble/sito/' + SID + '/', { waitUntil: 'networkidle' });
-  ok('2.43.0 Hubble: il cliente vede il sito senza pulsanti', await c.p.locator('article button').count() === 0);
+  ok('2.43.0 Hubble: il cliente vede il sito senza pulsanti', await c.p.locator('#hc-scheda button').count() === 0); // 3.4.0: la scheda del sito
   const tC = await ht(c.p);
   for (const az of ['aggiorna', 'scollega', 'invita']) {
     const r = await post(c.p, '/hubble/sito/' + SID + '/', { _ht: tC, azione: az, sicuro: '1', email: 'amico@hubble-attacco.it' });

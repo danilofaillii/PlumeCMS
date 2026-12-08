@@ -146,7 +146,8 @@ module.exports = async function gruppo64({ browser, BASE, DIR, ok, adminPage, AD
   const rc = await c.ctx.request.get(BASE + `/hubble/sito/${RID}/`, { maxRedirects: 0 });
   ok('2.46.0 Hubble: un cliente senza accesso non apre il sito ridotto: 404', rc.status() === 404, rc.status());
   await a.p.goto(BASE + `/hubble/sito/${RID}/`, { waitUntil: 'networkidle' });
-  ok('2.46.0 Hubble: il sito ridotto non mette i dati nell\'HTML nemmeno al suo tecnico', !/rapporto64nascosto|8\.4\.27/.test(await a.p.content()) && await a.p.locator('#hc-ridotto').count() === 1);
+  const htmlR = await a.p.content();
+  ok('2.46.0 Hubble: il sito ridotto non mette i dati nell\'HTML nemmeno al suo tecnico', !/rapporto64nascosto|8\.4\.27/.test(htmlR) && await a.p.locator('#hc-ridotto').count() === 1, [(htmlR.match(/.{0,120}(rapporto64nascosto|8\.4\.27).{0,60}/) || [''])[0], await a.p.locator('#hc-ridotto').count(), a.p.url().slice(-40), htmlR.length]);
   for (const az of ['aggiorna', 'rapporto', 'invita', 'togli']) {
     const r = await post(a.p, `/hubble/sito/${RID}/`, { _ht: await ht(a.p), azione: az, email: 'x@hubble-attacco64.it', account: idDi(C) });
     ok('2.46.0 Hubble: comando "' + az + '" su un sito ridotto: 403 e niente comandi', r.status === 403 && String(cli('uno', `SELECT COUNT(*) FROM {p}hc_comandi c JOIN {p}hc_siti s ON s.id = c.sito WHERE s.sito_id = '${RID}'`)) === '0', r.status);

@@ -130,7 +130,7 @@ function hc_comandi_dati(array $a): string {
             $ridotto = hc_sito_ridotto($s);
             $agg = $ridotto ? '' : hc_da_aggiornare($s);
             $siti[] = ['id' => (string)$s['sito_id'], 'nome' => (string)$s['nome'], 'url' => preg_match('~^https?://~i', (string)$s['sito_url']) ? rtrim((string)$s['sito_url'], '/') : '',
-                'mio' => $s['ruolo_qui'] === 'proprietario' && !$ridotto && $a['ruolo'] === 'tecnico', 'ridotto' => $ridotto, 'da' => (string)$s['versione'], 'a' => $agg,
+                'mio' => $s['ruolo_qui'] === 'proprietario' && !$ridotto && $a['ruolo'] === 'tecnico', 'ridotto' => $ridotto, 'da' => $ridotto ? '' : (string)$s['versione'], 'a' => $agg,
                 'fuori' => !$ridotto && hc_finestra_aspetta($s, 'aggiorna')];
         }
     } catch (Throwable $e) { error_log('hubble: comandi: ' . $e->getMessage()); }

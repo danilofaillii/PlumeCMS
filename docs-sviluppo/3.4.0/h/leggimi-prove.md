@@ -14,3 +14,10 @@
 3. Gli attacchi: `prove/attacchi-340-h.js` (firma come gli altri gruppi: `{ browser, BASE, DIR, ok }`), solo su una console 3.4.0
    (altrove si salta da solo). Account @hubble-attacco340h.it, tolti all'inizio e alla fine.
 4. `prova-hubble-253.js` dalla 3.4.0 cerca "I tuoi siti, insieme", la voce Sito e apre "Andamento" prima di guardare i grafici.
+5. Le altre prove della console adattate alla 3.4.0 (cercano le voci nuove dell'elenco e la scheda, non più i semafori e le voci dei
+   problemi nell'elenco): `prova-hubble-console.js` (i pallini al posto dei semafori nell'elenco, `.hc-voce-nome`, il blocco JSON della
+   barra dei comandi escluso dalla ricerca di script in linea, il cliente senza pulsanti nella scheda), `prova-hubble-245.js` (pallini e
+   bordo nell'elenco, ordine rossi gialli verdi, la striscia prima dell'elenco completo nei dettagli), `prova-hubble-246.js` (il sito oltre il
+   limite: link `.hc-voce-nome` e `a.hc-url`, la riga del rinnovo nella voce, `.hc-pl`), `prova-hubble-2531.js` (apre "Andamento", guarda la
+   scheda e non l'elenco), `prova-hubble-262.js` (le etichette in testa ai dettagli della scheda). `prova-hubble-mensile.js` non cambia.
+   `prova-hubble-247.js` non riguarda le pagine della console (zip e lato sito) e non è rifatta.

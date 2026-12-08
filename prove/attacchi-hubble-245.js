@@ -143,9 +143,10 @@ module.exports = async function gruppo63({ browser, BASE, DIR, ok, adminPage, AD
   const SA = String(cli('uno', `SELECT sito_id FROM {p}hc_siti s JOIN {p}hc_account a ON a.id = s.tecnico_id WHERE a.email = '${A}'`));
   cli('esegui', `INSERT IGNORE INTO {p}hc_accessi (account_id, sito, creato) SELECT ${idDi(C)}, id, NOW() FROM {p}hc_siti WHERE sito_id = '${SA}'`);
   for (const [chi, pg] of [['tecnico', a.p], ['cliente', c.p]]) {
-    await pg.goto(BASE + '/hubble/siti/', { waitUntil: 'networkidle' });
-    const elenco = await pg.locator('.hc-problemi-breve').first().innerText().catch(() => '');
-    ok('2.45.0 Hubble: XSS nei motivi, elenco dei siti (' + chi + '): niente eseguito e il testo scritto com\'è', await pg.evaluate(() => window.__hcxss || 0) === 0 && elenco.includes('<script>'), elenco.slice(0, 120));
+    // 3.4.0: le voci dei problemi non stanno più nell'elenco ma nella scheda del sito (Cosa fare e dettagli): si guarda lì.
+    await pg.goto(BASE + '/hubble/sito/' + SA + '/', { waitUntil: 'networkidle' });
+    const elenco = await pg.locator('#hc-scheda #problemi').first().innerText().catch(() => '');
+    ok('2.45.0 Hubble: XSS nei motivi, scheda del sito (' + chi + '): niente eseguito e il testo scritto com\'è', await pg.evaluate(() => window.__hcxss || 0) === 0 && elenco.includes('<script>'), elenco.slice(0, 120));
     await pg.goto(BASE + '/hubble/sito/' + SA + '/', { waitUntil: 'networkidle' });
     const det = await pg.locator('#problemi').innerText().catch(() => '');
     ok('2.45.0 Hubble: XSS nei motivi, dettaglio (' + chi + '): niente eseguito, nessun tag creato', await pg.evaluate(() => window.__hcxss || 0) === 0 && det.includes('<script>') && await pg.locator('#problemi script, #problemi img').count() === 0);
