@@ -12,7 +12,7 @@
  * Escono solo i contenuti che possono uscire in un elenco pubblico (sito_contenuti_elenco('elenco')): mai bozze, programmati
  * non ancora usciti, contenuti "solo per i membri", esclusi da Google (robots noindex) o assorbiti da un pillar (rediretti).
  * Limite di richieste per indirizzo: WQ_LIMITE al minuto (CMS_ARTICOLI_LIMITE nel config per le prove), con la chiave fatta
- * dall'impronta HMAC dell'IP (l'IP non si salva). Cache breve e pubblica (60 secondi): la risposta è uguale per tutti.
+ * dall'impronta HMAC dell'IP (l'IP non si salva). Cache breve e solo nel browser (private, 60 secondi).
  * Niente errori a video: un guasto risponde 500 con un messaggio in parole e va nel log.
  * Niente variabili in cima al file: si carica anche dentro una funzione (editor_carica_widget_esterni).
  */
@@ -70,8 +70,12 @@ function wq_nomi(): array {
 function wq_contenuti(string $fonte = 'articoli', string $cat = ''): array {
     $tab = wq_fonti()[$fonte][1] ?? 'articles';
     $out = [];
-    foreach (sito_contenuti_elenco('elenco') as $c) {
+    $elenco = sito_contenuti_elenco('elenco');
+    // I contenuti "solo per i membri" (addon Area riservata) non escono mai nella ricerca veloce, nemmeno a un membro collegato.
+    $riservato = function_exists('membri_contenuto_riservato') && function_exists('membri_riservati') && membri_riservati() ? 'membri_contenuto_riservato' : null;
+    foreach ($elenco as $c) {
         if (($c['tipo'] ?? '') !== 'post' || !empty($c['rediretto']) || ($c['seo']['robots'] ?? '') !== 'index') continue;
+        if ($riservato !== null && $riservato($c)) continue;
         if ($tab !== '' && $c['fonte'] !== $tab) continue;
         if ($cat !== '' && !in_array($cat, (array)$c['categorie'], true)) continue;
         $out[] = $c;
@@ -193,7 +197,7 @@ function wq_json(int $codice, array $dati, bool $cache = false): never {
     header('Content-Type: application/json; charset=UTF-8');
     header('X-Content-Type-Options: nosniff');
     header('X-Robots-Tag: noindex');
-    header('Cache-Control: ' . ($cache ? 'public, max-age=60' : 'no-store'));
+    header('Cache-Control: ' . ($cache ? 'private, max-age=60' : 'no-store'));
     echo json_encode($dati, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
     exit;
 }
