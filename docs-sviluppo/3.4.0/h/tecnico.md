@@ -18,7 +18,8 @@ l'addon non sta nello zip completo né nell'aggiornamento del prodotto (vedi 60)
   Fai una copia adesso (i comandi diretti di sempre, con Ignora la finestra). Senza `$scheda` è identico alla 3.3.1.
 - `includes/riepilogo.php:103` `hc_pagina_riepilogo()`: Insieme. `includes/riepilogo.php:251` `hc_pagina_siti()`: il modo Sito senza un sito
   scelto (a destra lancio in corso, `#hc-scegli`, `hc_sezione_aggiungi()`, `hc_registro_html()`).
-- `includes/lanci.php:71,81`: il filtro `verdi` (livello `ok`), accettato nell'indirizzo ma non fra i filtri in vista (`HC_FILTRI` non cambia).
+- `includes/lanci.php:49`: `hc_breve()` regge un rapporto salvato a metà (campi mancanti): il sito esce giallo con "Rapporto non leggibile" (categoria rapporto, pallino Online) e l'errore va nel log, invece di fermare l'elenco e Insieme, che dalla 3.4.0 stanno in ogni pagina del modo Sito;
+- `includes/lanci.php:77,87`: il filtro `verdi` (livello `ok`), accettato nell'indirizzo ma non fra i filtri in vista (`HC_FILTRI` non cambia).
 
 ## 59.24.2 I pallini
 

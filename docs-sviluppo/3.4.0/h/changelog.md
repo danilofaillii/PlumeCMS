@@ -14,5 +14,6 @@ Solo nella console (zip `hubble.plumecms-3.4.0.zip` e `hubble.plumecms-3.4.0-agg
 - La barra dei comandi cerca siti e azioni ("aggiorna studio", "aggiorna tutti quelli da aggiornare", "apri il pannello di ...",
   "rapporto di ..."); i comandi che cambiano un sito chiedono sempre la conferma di sempre.
 - Al telefono prima l'elenco, poi la scheda a tutta pagina con "Torna ai siti". Il cliente in sola lettura vede i due modi senza
-  caselle né azioni; i siti oltre il limite restano solo nome e indirizzo.
+  caselle né azioni; i siti oltre il limite restano solo nome e indirizzo (che si apre dall'elenco), con "Chiedi il rinnovo".
 - Nuovo filtro nell'indirizzo `?f=verdi` (la tessera A posto) e `?c=<controllo>` (le barre dei controlli).
+- Un sito con un rapporto salvato a metà non ferma più l'elenco dei siti e Insieme: esce giallo con "Rapporto non leggibile".
