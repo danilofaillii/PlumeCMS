@@ -4345,6 +4345,9 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-340-d.js')))
     await require('../prove/attacchi-340-d.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.4.0, dashboard: saltato (serve CMS_DIR e prove/attacchi-340-d.js)');
+  // === 102. (3.4.0) console Hubble in due modi: prove/attacchi-340-h.js (si salta da solo fuori da una console 3.4.0).
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-340-h.js')))
+    await require('../prove/attacchi-340-h.js')({ browser, BASE, DIR, ok });
 
 
   // === pulizia: elimina il redattore di prova

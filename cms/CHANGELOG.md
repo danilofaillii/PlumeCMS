@@ -2,6 +2,48 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.4.0 (8 dicembre 2026) - La console Hubble in due modi, la dashboard a scelta e i frontespizi dei manuali
+- **La dashboard la scegli tu** (richiesta di Danilo): ogni riquadro, Primi passi e i riquadri degli addon compresi, ha la croce
+  "Togli dalla dashboard"; **Personalizza la dashboard** apre una finestra con tutti i riquadri, accesi e no, con Aggiungi, Togli
+  e Torna come prima. La scelta è per utente (impostazione `dashboard_riquadri_<id>`), si salva con un modulo e il gettone e
+  funziona anche senza JavaScript. Nove riquadri nuovi da aggiungere: Scorciatoie, Ultimi contenuti modificati, Bozze da finire,
+  Messaggi dei form recenti, Iscritti alla newsletter (otto settimane), Visite di oggi (con le Statistiche), Spazio usato,
+  Prossimi cambi del palinsesto, Link rotti. Gli avvisi non si tolgono; il redattore vede solo quello che può aprire; un sito che si
+  aggiorna e non tocca niente vede la dashboard di prima. File: `admin/index.php`, `admin/includes/dashboard-riquadri.php`,
+  `admin/includes/dashboard-nuovi.php`.
+- **I manuali dalla barra in alto** (richiesta di Danilo): il pulsante **Manuali** in ogni pagina del pannello apre l'elenco dei sei
+  PDF (generale, widget, marketing, CRM, sicurezza, temi) dal sito ufficiale, in una scheda nuova; tastiera (frecce, Esc), clic
+  fuori, telefono. Informazioni usa lo stesso elenco. File: `admin/includes/admin-header.php`, `admin/includes/manuali.php`,
+  `admin/assets/pannello.js`, `admin/assets/css/admin.css`, `admin/informazioni.php`.
+- Prove: `prove/prova-340-dashboard.js`, `prove/attacchi-340-d.js` (con `prove/dashboard340-cli.php`).
+- **Frontespizi nuovi per i sei manuali in PDF**: ogni volume ha una tavola vettoriale a piena pagina, al vivo, nel blu notte di
+  plumeCMS con luci ciano e viola e la piuma come segno ricorrente (generale: la piuma che si scioglie in una nebulosa; widget: un mosaico
+  di tessere; marketing: onde e rotte di luce; CRM: una costellazione di persone; sicurezza: uno scudo di luce e anelli orbitali; temi: un
+  prisma che scompone la luce in palette). Titolo grande, "Volume N di 5", versione e data; testo sopra un velo scuro, contrasto oltre 5:1.
+  Disegnate da codice (`tools/copertine/copertine.js`), senza immagini prese da fuori.
+- **Manuali in PDF a grandezza piena**: una schermata fuori da una figura (in un elenco o in una tabella) faceva rimpicciolire tutto il
+  PDF dei cinque volumi d'uso a circa il 70%. Ora il testo esce a 10 pt come previsto (più pagine: il generale passa da 115 a 140).
+- Il numero di pagina in basso ora lo fa il foglio di stile della stampa: la prima pagina resta senza numero.
+### Hubble, la console in due modi
+Solo nella console (zip `hubble.plumecms-3.4.0.zip` e `hubble.plumecms-3.4.0-aggiornamento.zip`); addon hubble 2.0.0.
+- In alto l'interruttore **Insieme | Sito** (tasto G) e la ricerca "Cerca un sito o scrivi un comando..." (Ctrl+K, Cmd+K sul Mac).
+- **Insieme** (era il Riepilogo, in `/hubble/`): i numeri Siti, Da sistemare, Da guardare, A posto, Da aggiornare e l'ultima versione
+  ufficiale; i sei controlli (Online, Certificato, Aggiornamenti, Sicurezza, Spazio, Motori) contati su tutti i siti, una barra per
+  controllo con rossi, gialli e verdi che porta ai siti con quel controllo da sistemare; una tessera per sito con i sei pallini e la
+  versione, prima i rossi e i gialli; "Da fare adesso" a destra. I numeri e i grafici di prima restano in "Andamento", piegato in fondo.
+- **Sito** (`/hubble/siti/` e `/hubble/sito/<sito>/`): a sinistra l'elenco con i sei pallini accanto al nome, dai rossi ai verdi, con i
+  filtri, le etichette, la ricerca e le caselle delle azioni di gruppo di sempre; a destra la scheda del sito: indirizzo, versione,
+  cliente, la striscia dei sei semafori grandi, "Cosa fare" sotto il semaforo rosso o giallo scelto con l'azione pronta, le azioni
+  (Aggiorna, Aggiorna comunque, Fai la copia, Pulisci, Rapporto del mese, Aggiungi una nota), la cronologia unica del sito e sotto tutti
+  i dettagli di prima. Da un sito all'altro senza ricaricare la pagina; senza JavaScript sono link normali.
+- Tasti: J e K il sito dopo e quello prima, da 1 a 6 un semaforo, G Insieme o Sito, / la ricerca; mai mentre si scrive in un campo.
+- La barra dei comandi cerca siti e azioni ("aggiorna studio", "aggiorna tutti quelli da aggiornare", "apri il pannello di ...",
+  "rapporto di ..."); i comandi che cambiano un sito chiedono sempre la conferma di sempre.
+- Al telefono prima l'elenco, poi la scheda a tutta pagina con "Torna ai siti". Il cliente in sola lettura vede i due modi senza
+  caselle né azioni; i siti oltre il limite restano solo nome e indirizzo (che si apre dall'elenco), con "Chiedi il rinnovo".
+- Nuovo filtro nell'indirizzo `?f=verdi` (la tessera A posto) e `?c=<controllo>` (le barre dei controlli).
+- Un sito con un rapporto salvato a metà non ferma più l'elenco dei siti e Insieme: esce giallo con "Rapporto non leggibile".
+
 ## 3.3.1 (7 dicembre 2026) - La pagina Funzionalità rifatta
 
 Il CMS non cambia: questa versione rifà la pagina Funzionalità del sito di plumeCMS (richiesta di Danilo, dalla tavola che ha approvato).

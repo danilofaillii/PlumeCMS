@@ -255,6 +255,7 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
+    if ((([a, b]) => a === 3 && b === 4)(V.split('.').map(Number))) ok('Scarica (3.4.0): fra le novità Hubble in due modi', r && r.voci.some(x => /^3\.4\.0: Hubble in due modi/.test(x)), r && r.voci);
     // 2.59.0: la riga dello spazio e di Pulisci in Hubble; con sei novità mostrate la 2.53.1 esce dall'elenco dalla 2.59.0.
     if ((([a, b]) => a === 2 && b >= 59 && b < 65)(V.split('.').map(Number))) ok('Scarica (2.59.0): fra le novità quanto pesano i siti e Pulisci in Hubble', r && r.voci.some(x => /^2\.59\.0: Hubble: quanto pesano i siti e Pulisci/.test(x)), r && r.voci);
     // 2.60.0: le copie dei siti, i domini e la velocità in Hubble; con sei novità mostrate la 2.54.0 esce dall'elenco.
@@ -356,7 +357,7 @@ async function contrastoParole(pg) {
   await v.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 80)); } });
   await v.evaluate(async () => { for (const i of document.querySelectorAll('.ed-pagina img')) { i.scrollIntoView(); if (!i.complete) await new Promise(r => { i.onload = r; i.onerror = r; setTimeout(r, 4000); }); } });
   await v.waitForLoadState('networkidle'); await v.waitForTimeout(300);
-  const OTTO = [['ai', 'ai-collegate', '01 · AI collegate'], ['palinsesto', 'palinsesto', '02 · Palinsesto'], ['hubble', 'console-riepilogo', '03 · Hubble'],
+  const OTTO = [['ai', 'ai-collegate', '01 · AI collegate'], ['palinsesto', 'palinsesto', '02 · Palinsesto'], ['hubble', 'console-insieme', '03 · Hubble'],
     ['crm', 'crm-telefono', '04 · CRM'], ['aggiornamenti', 'aggiornamenti-auto', '05 · Aggiornamenti'], ['si-corregge', 'controllo-sito', '06 · Il sito si corregge'],
     ['seo', 'seo-motori', '07 · SEO e AEO'], ['editor', 'editor-widget', '08 · Editor e widget']];
   const tF = await v.locator('.ed-pagina').innerText();
@@ -506,7 +507,7 @@ async function contrastoParole(pg) {
       if ((([a, b]) => a > 2 || (a === 2 && b >= 62))(V.split('.').map(Number))) ok('2.62.0 Hubble: la pagina dice la finestra di manutenzione e le etichette fra i comandi', /Quando vuoi tu/.test(th) && /finestra di manutenzione/.test(th) && /etichette/.test(th));
       if ((([a, b]) => a > 2 || (a === 2 && b >= 67))(V.split('.').map(Number))) ok('2.67.0 Hubble: la pagina dice il tema della console fra i comandi, senza un blocco nuovo', /Con i tuoi colori/.test(th) && /scegli il tema della console fra quelli di plumeCMS/.test(th));
     }
-    const APH = (([a, b]) => a > 2 || (a === 2 && b >= 53))(V.split('.').map(Number)) ? 'console-riepilogo' : 'console-elenco';
+    const APH = (([a, b]) => a > 3 || (a === 3 && b >= 4))(V.split('.').map(Number)) ? 'console-insieme' : (([a, b]) => a > 2 || (a === 2 && b >= 53))(V.split('.').map(Number)) ? 'console-riepilogo' : 'console-elenco';
     ok('2.44.0 Hubble: l\'apertura è una di quelle del sito (Prospettiva), con la schermata della console (' + APH + ')', await v.locator(`.ed-hero.ed-hero-prospettiva img[src*="${APH}.webp"]`).count() === 1);
     ok('2.44.0 Hubble: pulsante principale "Crea un account gratuito" verso la registrazione della console', await v.locator('.ed-hero a.btn-viola[href="https://hubble.plumecms.it/hubble/registrati/"]', { hasText: 'Crea un account gratuito' }).count() === 1);
     ok('2.44.0 Hubble: pulsante secondario "Entra" verso la console', await v.locator('.ed-hero a.btn-filo[href="https://hubble.plumecms.it/hubble/"]', { hasText: /^\s*Entra\s*$/ }).count() === 1);

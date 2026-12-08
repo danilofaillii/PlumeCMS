@@ -280,12 +280,12 @@ OTTO = [
      'palinsesto.webp', 'plumeCMS: il palinsesto delle pagine, con le versioni della home e dei Contatti sul calendario a barre',
      'Pagine che cambiano da sole', 'per data e per ora'),
     ('hubble', '03 · Hubble', 'Dieci siti, *una sola console.*',
-     'Per chi segue i siti di altri: online, certificato, spazio, aggiornamenti, accessi strani. Tutto in un riepilogo, anche su hosting diversi.',
+     'Per chi segue i siti di altri: online, certificato, spazio, aggiornamenti, accessi strani, anche su hosting diversi. Due modi: Insieme mostra i sei controlli di tutti i siti, Sito apre un sito con i semafori, cosa fare e la cronologia; Ctrl+K cerca siti e comandi.',
      ['<strong>Aggiorna i selezionati</strong> o tutti insieme.',
       '<strong>Il rapporto del mese</strong> per il cliente, col tuo marchio.',
       '<strong>Gratis fino a 3 siti.</strong>'],
      'dieci pannelli, dieci password, dieci aggiornamenti a mano.',
-     'console-riepilogo.webp', 'Hubble: il riepilogo dei siti di un tecnico, con i numeri, i grafici e le cose da fare adesso',
+     'console-insieme.webp', 'Hubble, Insieme: i numeri, i sei controlli di tutti i siti e le cose da fare adesso',
      'Tutti i tuoi siti in una console', 'aggiornati con un clic'),
     ('crm', '04 · CRM', 'Chi compila un form *diventa un cliente*, senza esportare niente.',
      'Contatti, trattative, attività e preventivi stanno nello stesso sito di newsletter e form. I commerciali lavorano dal telefono, '
@@ -344,7 +344,7 @@ TESSERE = [
     ('condividi', 'Social', 'i post pronti ogni mattina', ''),
     ('copia', 'Copia del sito', 'e ripristino sicuro', ''),
     ('etichetta', 'Il tuo marchio', 'sul pannello, per le agenzie', ''),
-    ('bandiera', 'In italiano', 'dal primo all\'ultimo pulsante', ''),
+    ('bandiera', 'In italiano', 'dal primo all\'ultimo pulsante; dashboard a scelta e sei manuali in PDF dalla barra in alto', ''),
 ]
 
 
@@ -755,11 +755,11 @@ def hubble():
     p.sezione([[w('hero', disposizione='prospettiva',
                   occhiello='Hubble · la console dei tuoi siti',
                   titolo='Tutti i tuoi siti, *in un colpo d\'occhio.*',
-                  testo='Segui i siti dei tuoi clienti, anche su hosting diversi, da una pagina sola: appena entri, un riepilogo con i numeri e i grafici '
-                        'di aggiornamenti, sicurezza, online e certificati. Se qualcosa non va, ti arriva un\'email. Gratis fino a 3 siti.',
+                  testo='Segui i siti dei tuoi clienti, anche su hosting diversi, da una pagina sola: appena entri, Insieme con i numeri e i sei controlli '
+                        'di tutti i siti, poi un sito alla volta con i semafori e cosa fare. Se qualcosa non va, ti arriva un\'email. Gratis fino a 3 siti.',
                   pulsanti=[{'testo': 'Crea un account gratuito', 'link': HUBBLE_REGISTRATI, 'stile': 'viola'},
                             {'testo': 'Entra', 'link': HUBBLE_URL, 'stile': 'filo'}],
-                  immagine=U + 'console-riepilogo.webp', etichetta_onda='Ogni 5 minuti', barre=[])]], **spazi(64, 48))
+                  immagine=U + 'console-insieme.webp', etichetta_onda='Ogni 5 minuti', barre=[])]], **spazi(64, 48))
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["console-hubble"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     # Il problema in cui si riconosce chi segue più siti.
     p.sezione([(45, [titolo('Segui più siti? *Smetti di aprire un pannello alla volta.*', 'Per chi lavora sui siti degli altri',
@@ -782,7 +782,7 @@ def hubble():
             ('cerca', 'Motori di ricerca', 'Sito nascosto per sbaglio, sitemap, pagine senza descrizione, immagini senza testo alternativo, indirizzi non trovati.')]
     riq = lambda v: w('riquadro_icona', icona=v[0], titolo=v[1], testo=v[2], livello='h3', vista='impilata', allineamento={'d': 'left'})
     p.sezione([[titolo('Cosa vedi, *per ogni sito.*', 'La console',
-                       'Appena entri, il riepilogo ti dice quanti siti sono da sistemare, da aggiornare o giù, con i grafici e i siti da guardare per primi. Poi, nella sezione Siti, ogni sito ha sei semafori, con un segno e una parola, non solo un colore. Se un sito ha il bordo rosso, sotto il nome leggi cosa c\'è da sistemare e cosa fare; un clic sul nome e hai il dettaglio, con quanto pesa il sito e quanto si può liberare: Pulisci fa la pulizia sicura di uno o di tanti siti insieme. Nel dettaglio trovi anche quanto è veloce il sito, quando scade il dominio, le email che non sono partite e chi è entrato nel pannello.', centro=True)]],
+                       'Appena entri, Insieme ti dice quanti siti sono da sistemare, da aggiornare o giù, quali dei sei controlli vanno male e i siti da guardare per primi. Poi, nel modo Sito, ogni sito ha sei semafori, con un segno e una parola, non solo un colore: premi un semaforo rosso o giallo e leggi cosa c\'è da sistemare e cosa fare; da un sito all\'altro senza ricaricare, e Ctrl+K cerca siti e comandi. Nella scheda del sito vedi quanto pesa il sito e quanto si può liberare: Pulisci fa la pulizia sicura di uno o di tanti siti insieme. Nella scheda trovi anche quanto è veloce il sito, quando scade il dominio, le email che non sono partite e chi è entrato nel pannello.', centro=True)]],
               ancora='cosa-vedi', **spazi(80, 8))
     p.sezione([[riq(vede[0])], [riq(vede[1])], [riq(vede[2])]], **spazi(24, 0))
     p.sezione([[riq(vede[3])], [riq(vede[4])], [riq(vede[5])]], **spazi(24, 48))
@@ -813,14 +813,14 @@ def hubble():
                            '<li><strong>Chiedi il rapporto</strong>: il sito manda subito i numeri aggiornati.</li>'
                            '<li><strong>Fai una copia adesso</strong>: il sito fa la sua copia, con database, file, temi e moduli, e la tiene nel suo pannello. '
                            'La copia non lascia mai il sito. Se vuoi, la console la chiede da sola ogni settimana.</li>'
-                           '<li><strong>Più siti insieme</strong>: nella sezione Siti filtri quelli da aggiornare, li selezioni e premi <strong>Aggiorna i selezionati</strong>; '
+                           '<li><strong>Più siti insieme</strong>: nel modo Sito filtri quelli da aggiornare, li selezioni e premi <strong>Aggiorna i selezionati</strong>; '
                            'la console li aggiorna pochi alla volta e ti mostra com\'è andata, sito per sito. Allo stesso modo li pulisci o fai la copia di tutti.</li>'
                            '<li><strong>Quando vuoi tu</strong>: con la finestra di manutenzione scegli giorni e orari, per esempio solo di notte; fuori dalla finestra i comandi aspettano e partono da soli. '
                            'Con le etichette lavori su un gruppo di siti alla volta, e note e promemoria ti ricordano cosa fare.</li>'
                            '<li><strong>Con i tuoi colori</strong>: scegli il tema della console fra quelli di plumeCMS; lo vedono anche i tuoi clienti, e le scritte restano sempre leggibili.</li></ul>',
                            'La console non cambia pagine, contenuti o impostazioni, e non manda file al sito. Ogni versione di plumeCMS è '
                            'firmata: da solo il sito installa soltanto i pacchetti con la firma giusta.')]),
-               (55, [immagine('console-sito.webp', 'Hubble: il dettaglio di un sito con i pulsanti Aggiorna ora e Chiedi il rapporto adesso')])],
+               (55, [immagine('console-sito.webp', 'Hubble, Sito: la scheda di un sito con i sei semafori, cosa fare e i comandi diretti')])],
               allineamento_verticale='center', ancora='comandi', **spazi(72, 72))
     # Sicurezza e dati: cosa passa e cosa no.
     p.sezione([[titolo('Cosa passa, *e cosa no.*', 'Sicurezza e dati',
@@ -970,7 +970,7 @@ def editor_json():
 # su una console di prova con tre siti finti (prove/hubble-sito-finto.php), a 2x, ridotte a 1440 px in WebP.
 # 3.3.1: solo le immagini che una pagina usa davvero (controllato sulle pagine del pacchetto); le altre schermate restano in
 # sito-plumecms/immagini/ ma non vanno più nel pacchetto. Le sei nuove della pagina Funzionalità le fa sito-plumecms/schermate-331.js.
-USATE = ['palinsesto', 'crm-telefono', 'aggiornamenti-auto', 'controllo-sito', 'seo-motori', 'editor-widget', 'console-riepilogo', 'console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate', 'copertina', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'temi',
+USATE = ['palinsesto', 'crm-telefono', 'aggiornamenti-auto', 'controllo-sito', 'seo-motori', 'editor-widget', 'console-insieme', 'console-elenco', 'console-sito', 'console-numeri', 'console-rapporto', 'ai-collegate', 'copertina', 'installa-1', 'installa-2', 'installa-3', 'installa-4', 'installa-5', 'temi',
          'tema-cosmo', 'tema-aria', 'tema-bottega', 'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde',
          'tema-blu', 'tema-aula', 'tema-palco', 'tema-bussola', 'tema-accademia', 'tema-diploma', 'tema-quaderno', 'tema-diretta', 'tema-cantiere', 'tema-bacheca',
          'tema-respiro', 'tema-tatami', 'tema-inchiostro', 'tema-rete', 'tema-ring', 'tema-cintura', 'tema-montagna', 'tema-cerchio', 'tema-scudo', 'tema-podio',
@@ -1020,6 +1020,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.4.0', 'Hubble in due modi, la dashboard a scelta', ['Hubble: la console in due modi, Insieme per tutti i siti e Sito per uno, con i semafori e la barra dei comandi.', 'La dashboard la scegli tu: togli e aggiungi i riquadri, nove nuovi, e i manuali in PDF dalla barra in alto del pannello.', 'Frontespizi nuovi per i sei manuali in PDF: una tavola d\'autore per volume, con la piuma, e testo a grandezza piena.']),
     ('3.3.1', 'La pagina Funzionalità rifatta', ['Le otto cose che gli altri CMS non hanno dentro, ognuna con la schermata vera del pannello, e le cose di sempre in dieci tessere.']),
     ('3.3.0', 'Il manuale in cinque volumi', ['Il manuale d\'uso diviso per argomento: generale, editor e widget, marketing, CRM, sicurezza. E il confronto delle versioni leggibile in ogni aspetto del pannello.']),
     ('3.2.0', 'Il palinsesto delle pagine', ['Versioni di una pagina che escono da sole in certe date o ore, da vedere e spostare su un diagramma nel tempo.']),

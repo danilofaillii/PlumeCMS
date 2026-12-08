@@ -1141,7 +1141,7 @@ sicurezza, WebDAV su https.
 ## 43. Hubble, la console dei siti
 
 **A cosa serve.** Hubble è la console per chi segue più siti fatti con plumeCMS, anche su hosting diversi: appena entri, il
-**Riepilogo** ti dice con numeri e grafici come stanno tutti i tuoi siti; nella sezione **Siti** vedi per ogni sito se è aggiornato, se ci sono problemi di sicurezza, quante visite ha, come sta con i motori di
+**Insieme** ti dice con numeri e grafici come stanno tutti i tuoi siti; nel modo **Sito** vedi per ogni sito se è aggiornato, se ci sono problemi di sicurezza, quante visite ha, come sta con i motori di
 ricerca, se è online e quando scade il suo certificato HTTPS. Ti arriva un'email quando qualcosa non va.
 
 **Hubble vive solo su hubble.plumecms.it** (dalla 2.47.0): è un servizio di plumeCMS, non un addon da accendere sul proprio
@@ -1214,7 +1214,7 @@ Da adesso per entrare servono la password e il codice dell'app. Dopo cinque codi
 ### Collegare un sito
 
 1. Nella barra in alto apri **Siti** e, in fondo alla pagina, in **Collega un sito**, premi **Aggiungi un sito** (con nessun sito
-   collegato lo trovi anche nel Riepilogo).
+   collegato lo trovi anche in Insieme).
 2. Compare il **codice di collegamento** (comincia con `HUBBLE1-`): premi **Copia il codice**. Vale 48 ore e si usa una
    volta sola; finché non lo usi lo ritrovi in **Siti**, sotto "Codici da usare".
 3. Entra nel pannello del sito da collegare (o chiedi a chi lo gestisce) e apri **Impostazioni > Hubble**.
@@ -1287,54 +1287,96 @@ l'ampliamento dei tuoi siti in Hubble". I siti che hai già collegati **restano 
 I siti ridotti continuano a mandare i loro rapporti: appena il rinnovo è accolto tornano completi da soli, con i dati aggiornati. Se
 scolleghi uno dei siti completi, il primo dei siti ridotti torna completo. Il cliente in sola lettura non vede la striscia.
 
-### Il Riepilogo: la prima pagina quando entri
+### I due modi della console: Insieme e Sito
 
-Dalla 2.53.0, quando entri nella console arrivi al **Riepilogo**: tutti i tuoi siti in una pagina, con i numeri e i grafici. L'elenco
-dei siti, uno per uno, sta nella sezione **Siti** (nella barra in alto, accanto a **Riepilogo**).
+Dalla 3.4.0 in alto nella console c'è un interruttore con due voci: **Insieme** e **Sito**.
 
-**Esempio.** Marco segue quattordici siti. Lunedì mattina apre la console e legge: 12 siti collegati, 4 da sistemare, 5 da aggiornare,
-1 non raggiungibile. In **Da fare adesso** il primo è il ristorante, giù da 25 minuti.
+- **Insieme** mostra tutti i tuoi siti in una pagina: quanti sono da sistemare, quali controlli vanno male, cosa fare per primo.
+- **Sito** apre un sito alla volta: a sinistra l'elenco, a destra la sua scheda con i semafori, cosa fare e quello che è successo.
 
-![Hubble, il Riepilogo: i numeri in evidenza, la riga dei siti oltre il limite e Da fare adesso](immagini/manuale-uso/43-riepilogo.jpg)
+Accanto c'è **Cerca un sito o scrivi un comando...** (oppure i tasti **Ctrl** e **K**, sul Mac **Cmd** e **K**): lo trovi più sotto.
 
-1. **Siti collegati**: i siti che vedi, senza quelli oltre il limite. Ogni riquadro è un link: porta alla sezione Siti con il filtro
-   giusto (per esempio **Da sistemare** apre i siti con un semaforo rosso).
-2. **Da sistemare**, **Da migliorare**, **Tutto a posto**: quanti siti hanno almeno un semaforo rosso, almeno uno giallo, o niente da
-   sistemare. Un sito che non ha ancora mandato il primo rapporto è detto a parte, sotto i numeri.
-3. **Da aggiornare**: i siti con una versione di plumeCMS più nuova da installare. Accanto: **Non raggiungibili ora** e **Certificati
-   entro 30 giorni** (anche quelli già scaduti).
-4. I siti **oltre i siti consentiti** al tuo account non entrano nei numeri né nei grafici: questa riga dice quanti sono e porta a
-   **Chiedi più siti** (o **Chiedi il rinnovo** se il tuo ampliamento è scaduto).
-5. **Da fare adesso**: i siti da guardare per primi (giù, poi quelli da sistemare, poi i certificati in scadenza), con il motivo. Il
-   nome porta al dettaglio del sito.
-6. **Aggiorna a ...**: c'è solo se il sito ha una versione nuova; chiede conferma e lo aggiorna come "Aggiorna più siti insieme"
-   (qui sotto).
+### Insieme: tutti i siti in una pagina
 
-Più giù ci sono i grafici:
+**Esempio.** Marco segue quattordici siti. Lunedì mattina entra nella console e legge: 12 siti, 4 da sistemare, 3 da guardare, 4 a
+posto, 5 da aggiornare. Nella riga **Online** c'è un sito rosso: è il ristorante, ed è anche il primo di **Da fare adesso**.
 
-![Hubble, i grafici del Riepilogo: stato dei siti, versioni, online negli ultimi 30 giorni, problemi per categoria e certificati](immagini/manuale-uso/43-grafici.jpg)
+![Hubble, Insieme: i numeri, i sei controlli, le tessere dei siti e Da fare adesso](immagini/manuale-uso/340-h-insieme.jpg)
 
-1. **Lo stato dei siti**: la ciambella con i quattro stati; accanto, la legenda con segno, parola, numero e percentuale.
-2. **Le versioni di plumeCMS**: quanti siti per versione, la più nuova in cima; il link porta ai siti da aggiornare.
-3. **Online negli ultimi 30 giorni**: la media dei controlli con i siti online e una barra al giorno (piena = sempre online; i colori
-   hanno la chiave in parole sotto).
-4. **I numeri giorno per giorno**: si apre e mostra la tabella dei 30 giorni.
+1. **I numeri**: **Siti**, **Da sistemare** (almeno un semaforo rosso), **Da guardare** (almeno uno giallo), **A posto**, **Da
+   aggiornare** e **Ultima versione ufficiale** di plumeCMS. Ogni riquadro è un link: porta all'elenco dei siti con quel filtro.
+2. **I sei controlli**: Online, Certificato, Aggiornamenti, Sicurezza, Spazio, Motori. Per ognuno una barra con quanti siti sono da
+   sistemare (rosso), da guardare (giallo) e a posto (verde), e i tre numeri scritti accanto. Premi una riga e vedi solo i siti con quel
+   controllo rosso o giallo.
+3. **I siti**: una tessera per sito con il nome, sei pallini e la versione. Prima i rossi, poi i gialli, poi i verdi. Premi una tessera
+   e si apre la scheda del sito.
+4. **Da fare adesso**: a destra, i siti da guardare per primi (giù, poi quelli da sistemare, poi i certificati in scadenza) e i
+   promemoria arrivati. **Aggiorna a ...** c'è solo se il sito ha una versione nuova, e chiede sempre conferma.
+5. **Andamento**: in fondo, chiuso. Premilo e trovi gli altri numeri (non raggiungibili, certificati entro 30 giorni, spazio, copie,
+   domini) e i grafici di prima: lo stato dei siti, le versioni, online negli ultimi 30 giorni, i problemi per categoria, i certificati.
 
-Sotto ci sono anche **I problemi per categoria** (per ogni categoria quanti siti hanno qualcosa da sistemare e quanti da migliorare)
-e **Le scadenze dei certificati** (scaduti, entro 7 giorni, da 8 a 30, da 31 a 90, oltre, non ancora letti). Il cliente in sola
-lettura vede lo stesso Riepilogo, con i soli siti a cui è invitato e senza pulsanti.
+**I pallini** sono sempre nello stesso ordine: Online, Certificato, Aggiornamenti, Sicurezza, Spazio, Motori. Rosso vuol dire da
+sistemare, giallo da guardare, verde a posto, tratteggiato non ancora noto (per esempio un sito che non dice ancora lo spazio). Passa con
+il mouse su un pallino e leggi cosa dice; il lettore di schermo lo legge in parole.
 
-### Trovare i siti: i filtri della sezione Siti
+I siti oltre i siti consentiti al tuo account non entrano nei numeri: una riga dice quanti sono e porta a **Chiedi più siti** (o **Chiedi il
+rinnovo**).
 
-1. Nella barra in alto premi **Siti**.
-2. In cima scegli un filtro: **Tutti**, **Con un aggiornamento**, **Con problemi** (rossi e gialli), **Da sistemare**, **Da
-   migliorare**, **Non raggiungibili**. Accanto a ogni filtro c'è quanti siti ci sono.
-3. Per cercare un sito scrivi una parte del nome o dell'indirizzo in **Cerca per nome o indirizzo** e premi **Cerca**. **Togli la
-   ricerca** torna a tutti.
-4. Il filtro resta nell'indirizzo della pagina: ricaricando non lo perdi, e puoi mandare il link a un collega.
+### Sito: l'elenco e la scheda di un sito
 
-Se un filtro è vuoto la pagina lo dice ("Nessun sito non raggiungibile in questo momento: bene così"); una ricerca senza risultati
-ti suggerisce una parola più corta.
+![Hubble, Sito: l'elenco con i pallini a sinistra e la scheda del sito a destra, con un semaforo aperto](immagini/manuale-uso/340-h-sito.jpg)
+
+1. Nella barra in alto premi **Sito**. A sinistra c'è l'elenco dei siti, con i sei pallini accanto al nome, dai rossi ai verdi.
+2. In cima all'elenco scegli un filtro (**Tutti**, **Con un aggiornamento**, **Con problemi**, **Da sistemare**, **Da migliorare**, **Non
+   raggiungibili**, **Da pulire**, **Senza copia da 14 giorni**) o scrivi una parte del nome in **Cerca per nome o indirizzo** e premi **Cerca**.
+   Le etichette, le caselle e i pulsanti **Aggiorna i selezionati**, **Aggiorna tutti quelli da aggiornare**, **Pulisci i selezionati** e
+   **Fai una copia dei selezionati** funzionano come prima.
+3. Premi il nome di un sito: a destra si apre la sua scheda, senza ricaricare la pagina. In alto l'indirizzo, la versione di plumeCMS e il
+   cliente che lo vede.
+4. Sotto ci sono i **sei semafori grandi**, ognuno con una riga che dice come sta. Premi un semaforo rosso o giallo: sotto si apre **Cosa fare**,
+   con il motivo, cosa fare e il pulsante pronto (per esempio **Aggiorna a 2.53.0**, **Pulisci**, **Fai la copia**, **Apri il sito**).
+5. **Azioni**: **Aggiorna**, **Aggiorna comunque**, **Fai la copia**, **Pulisci** (chiedono sempre conferma), **Rapporto del mese** e
+   **Aggiungi una nota**.
+6. **Cronologia**: quello che è successo al sito, dal più recente (aggiornamenti, copie, email non partite, accessi da indirizzi nuovi, comandi,
+   note e promemoria).
+7. Più sotto, in **Tutti i dettagli del sito**, trovi le sezioni di sempre: aggiornamenti, sicurezza, spazio, copie, email, accessi, note,
+   promemoria, etichette, finestra di manutenzione, **Comandi diretti** (**Aggiorna ora**, **Chiedi il rapporto adesso**), clienti, scollega.
+
+Un sito oltre i siti consentiti al tuo account resta nell'elenco con il solo nome e l'indirizzo (che si apre da lì), senza pallini, con la riga
+"Oltre i siti consentiti" e il pulsante **Chiedi il rinnovo**; nella sua scheda puoi solo scollegarlo.
+
+**Al telefono** vedi prima l'elenco; premi un sito e la scheda prende tutta la pagina, con **Torna ai siti** in cima.
+
+### I tasti della console
+
+Con la tastiera vai più veloce (i tasti non fanno niente mentre scrivi in un campo):
+
+- **J** il sito dopo nell'elenco, **K** quello prima;
+- da **1** a **6** apre il semaforo con quel numero (il numero è scritto nell'angolo del semaforo);
+- **G** passa da Insieme a Sito e viceversa;
+- **/** porta alla ricerca dei siti;
+- **Ctrl** e **K** (sul Mac **Cmd** e **K**) apre la barra dei comandi.
+
+### La barra dei comandi
+
+![Hubble, la barra dei comandi con "aggiorna studio"](immagini/manuale-uso/340-h-comandi.jpg)
+
+1. Premi **Ctrl** e **K** (sul Mac **Cmd** e **K**), oppure **Cerca un sito o scrivi un comando...** in alto.
+2. Scrivi il nome di un sito o un comando, per esempio **aggiorna studio**, **aggiorna tutti quelli da aggiornare**, **apri il pannello di
+   ferramenta**, **rapporto di officina**.
+3. Con le frecce scegli una riga, con **Invio** la fai partire. **Esc** chiude.
+4. I comandi che cambiano un sito (gli aggiornamenti) chiedono sempre conferma, come i pulsanti.
+
+Nella barra ci sono solo i tuoi siti. Il cliente in sola lettura la usa per aprire i siti che segue, senza comandi.
+
+### Checklist
+
+- [ ] Entrando arrivo a **Insieme** e i numeri tornano con quello che so dei miei siti.
+- [ ] Premendo la riga di un controllo vedo solo i siti con quel controllo rosso o giallo.
+- [ ] Premendo una tessera si apre la scheda del sito.
+- [ ] In **Sito**, premendo un semaforo rosso o giallo si apre **Cosa fare** con il pulsante giusto.
+- [ ] Ogni aggiornamento, dalla scheda, dall'elenco o dalla barra dei comandi, mi ha chiesto conferma.
+- [ ] Al telefono vedo prima l'elenco e poi la scheda con **Torna ai siti**.
 
 ### Aggiornare più siti insieme
 
@@ -1344,7 +1386,7 @@ aggiorna da **Siti** in tre clic.
 ![Hubble, Siti con il filtro Con un aggiornamento: tre siti selezionati e i due pulsanti](immagini/manuale-uso/43-siti.jpg)
 
 1. Premi il filtro **Con un aggiornamento**: restano i siti con una versione nuova, ognuno con l'etichetta **Da aggiornare a ...**.
-   La versione è sempre l'ultima ufficiale: in cima alla pagina (e al Riepilogo) una riga dice "Ultima versione ufficiale: 2.53.0
+   La versione è sempre l'ultima ufficiale: in cima alla pagina (e a Insieme) una riga dice "Ultima versione ufficiale: 2.53.0
    (controllata alle 21:50)". La console la chiede a plumecms.it ogni 15 minuti e di nuovo quando apri la conferma; se plumecms.it non
    risponde, la riga lo dice e la console usa la versione più nuova che i siti hanno indicato. Un sito che ha già l'ultima versione non
    ha l'etichetta e, se lo selezioni, resta fuori ("già aggiornato").
@@ -1416,7 +1458,7 @@ giorno e dopo ogni pulizia, non a ogni rapporto, così non rallenta.
 
 Dove lo vedi:
 
-- nel **Riepilogo**, la tessera **Spazio liberabile**: quanto si libera in tutto e quanti siti hanno più di 50 MB da liberare (un clic
+- in **Insieme**, sotto **Andamento**, la tessera **Spazio liberabile**: quanto si libera in tutto e quanti siti hanno più di 50 MB da liberare (un clic
   apre l'elenco già filtrato);
 - in **Siti**, sotto ogni sito, una riga con database, file e "si possono liberare circa ..."; il filtro **Da pulire** mostra solo i siti
   con più di 50 MB da liberare;
@@ -1485,7 +1527,7 @@ qualcosa va storto, la copia di stamattina è nel pannello del sito.
 **Più siti insieme.**
 
 1. In **Siti** scegli il filtro **Senza copia da 14 giorni**: mostra i siti che non hanno una copia da 14 giorni o più, o non ne hanno
-   nessuna. Nel Riepilogo la tessera **Senza copia da 14 giorni** porta allo stesso elenco.
+   nessuna. In Insieme, sotto **Andamento**, la tessera **Senza copia da 14 giorni** porta allo stesso elenco.
 2. Spunta i siti, o premi **Seleziona tutti quelli mostrati**.
 3. Premi **Fai una copia dei selezionati (N)**: il numero conta solo i siti che la sanno fare.
 4. Si apre la conferma, con l'ultima copia di ogni sito. Premi **Sì, fai la copia di N siti**, oppure **Annulla**.
@@ -1508,7 +1550,7 @@ registro della sicurezza del sito resta scritto chi ha chiesto la copia (Hubble)
 
 Hubble controlla la home di ogni sito ogni 5 minuti. Dalla 2.60.0 tiene i tempi di risposta e li confronta con quelli di sempre.
 
-1. Apri il dettaglio del sito e scendi alla sezione **Online e certificato, velocità e dominio**.
+1. Apri la scheda del sito e scendi alla sezione **Online e certificato, velocità e dominio**.
 2. **Velocità normale** è il tempo tipico del sito, calcolato sui 7 giorni prima (serve almeno un giorno di misure).
 3. I due grafici, **24 ore** e **7 giorni**, mostrano i tempi ora per ora e giorno per giorno; sotto ogni grafico c'è il riassunto in
    parole (minimo, media, massimo).
@@ -1528,14 +1570,14 @@ accanto al certificato: "Dominio esempio.it scade il ... (fra N giorni)".
 
 Rinnova il dominio da chi l'ha registrato (spesso è lo stesso fornitore dell'hosting): dopo il rinnovo, al controllo del giorno dopo, la
 data cambia e le voci spariscono. Alcuni registri non dicono la scadenza: allora la riga dice "scadenza non disponibile" con il motivo.
-Nel Riepilogo la tessera **Domini in scadenza** compare quando almeno un dominio scade entro 30 giorni.
+In Insieme, sotto **Andamento**, la tessera **Domini in scadenza** compare quando almeno un dominio scade entro 30 giorni.
 
 ### Le email che non partono
 
 Ogni sito dalla 2.60.0 dice quante email ha mandato negli ultimi 7 giorni e quante non sono partite, con i motivi più frequenti. Gli
 indirizzi email e gli indirizzi IP non lasciano mai il sito: nei motivi diventano "[indirizzo]" e "[ip]".
 
-1. Apri il dettaglio del sito e scendi alla sezione **Email**.
+1. Apri la scheda del sito e scendi alla sezione **Email**.
 2. Leggi **Partite in 7 giorni**, **Non partite in 7 giorni**, i motivi (con quante volte) e quali email (form, newsletter, avvisi...).
 
 Con almeno un'email non partita compare "N email non partite in 7 giorni" fra le cose da migliorare; con più di 10 diventa una cosa da
@@ -1546,7 +1588,7 @@ sistemare. Di solito si risolve nel pannello del sito, in Impostazioni > Configu
 Ogni sito dalla 2.60.0 dice chi è entrato nel suo pannello negli ultimi 7 giorni, con l'indirizzo IP **accorciato** ai primi due gruppi
 (per esempio "93.41.*.*"): l'indirizzo intero resta sul sito.
 
-1. Apri il dettaglio del sito e scendi alla sezione **Accessi al pannello**.
+1. Apri la scheda del sito e scendi alla sezione **Accessi al pannello**.
 2. Per ogni accesso leggi chi, quando e da quale indirizzo; un accesso da un indirizzo mai visto per quell'utente ha l'etichetta
    **nuovo**.
 
@@ -1581,9 +1623,9 @@ pannello lo ha il figlio del titolare" e aggiunge un promemoria per il 20 febbra
 
 1. Sotto **Promemoria** scegli **Il giorno** dal calendario (da oggi a 5 anni) e scrivi **Cosa ricordare**.
 2. Premi **Aggiungi il promemoria**. Il promemoria compare nell'elenco con il suo giorno.
-3. Quel giorno, nel fuso orario del tuo account, il promemoria compare in cima all'elenco con il segno giallo, nel **Riepilogo** fra le
+3. Quel giorno, nel fuso orario del tuo account, il promemoria compare in cima all'elenco con il segno giallo, in **Insieme** fra le
    cose **Da fare adesso**, e ti arriva **un'email sola**.
-4. Quando l'hai fatto premi **Fatto** (qui o nel Riepilogo): sparisce dalle cose da fare e va in **Gli ultimi fatti**. Se non serve più,
+4. Quando l'hai fatto premi **Fatto** (qui o in Insieme): sparisce dalle cose da fare e va in **Gli ultimi fatti**. Se non serve più,
    **Elimina**.
 
 Fino a 50 promemoria da fare per sito. Un promemoria arrivato resta finché non premi **Fatto**: non te lo ricordiamo una seconda volta per
@@ -1605,7 +1647,7 @@ una.
 **Metterle a un sito.** Nel dettaglio del sito, sezione **Etichette**, spunta quelle che vuoi e premi **Salva le etichette**. Le
 etichette compaiono sotto il nome del sito e sulla sua scheda in Siti.
 
-**Guardare solo un gruppo.** Nel **Riepilogo** e in **Siti**, sopra i numeri, c'è la fila delle etichette con quanti siti hanno ognuna.
+**Guardare solo un gruppo.** In **Insieme** e in **Sito**, sopra i numeri, c'è la fila delle etichette con quanti siti hanno ognuna.
 Fai clic su un'etichetta: i numeri, i grafici, le cose da fare e l'elenco contano solo i siti di quel gruppo. In Siti compare "Il gruppo
 ... ha N siti" con due pulsanti:
 
@@ -1666,7 +1708,7 @@ solo. Il cliente in sola lettura non vede la finestra, e i siti oltre i siti con
 ### Il tuo tema: i colori della console
 
 Dalla 2.67.0 scegli tu con quali colori e caratteri vedi la console: sono i temi di plumeCMS, gli stessi che si usano per i siti. Il
-tema vale per tutte le pagine della console (Riepilogo, Siti, il dettaglio dei siti, il rapporto del mese, Etichette, Account) e lo
+tema vale per tutte le pagine della console (Insieme, Sito, la scheda dei siti, il rapporto del mese, Etichette, Account) e lo
 vedono anche i clienti che hai invitato. La pagina di presentazione resta com'è.
 
 **Esempio.** Marco segue scuole e corsi e vuole la console sul verde ardesia: sceglie **Aula**.
@@ -1693,7 +1735,7 @@ parola; i bordi rossi dei siti con un problema restano rossi.
 
 **Prima di scegliere un tema, controlla:**
 
-- [ ] con **Guarda come viene** i numeri e le scritte del Riepilogo si leggono bene;
+- [ ] con **Guarda come viene** i numeri e le scritte di Insieme si leggono bene;
 - [ ] i tuoi clienti lo vedranno uguale: scegli un tema che va bene anche per loro;
 - [ ] dopo **Usa il tema scelto** la riga **Adesso usi** dice il tema giusto.
 
@@ -1736,7 +1778,7 @@ Un sito con qualcosa da sistemare ha il **bordo rosso** e l'etichetta **Da siste
 1. In **Siti** (il filtro **Con problemi** li mette in fila), sotto il nome di un sito con il bordo colorato, leggi le **tre cose più gravi**, ognuna con la sua
    categoria, per esempio "Sicurezza: 2 file del CMS sono diversi da quelli ufficiali (2 cambiati): includes/functions.php,
    sito/viste.php".
-2. Se ce ne sono altre, premi **+N altri**: si apre il dettaglio del sito, sull'elenco completo.
+2. Se ce ne sono altre, premi **+N altri**: si apre la scheda del sito, sull'elenco completo.
 3. Nel dettaglio, in cima, ogni voce ha la **categoria** (Aggiornamenti, Sicurezza, Online, Certificato, Motori di ricerca, Ultimo
    rapporto), la **gravità** (Da sistemare, Da migliorare), cosa succede e **Cosa fare**. Con più di tre file cambiati, **Tutti i
    N file** apre l'elenco intero.
@@ -1753,7 +1795,9 @@ Il cliente in sola lettura vede lo stesso elenco: in cima una riga gli dice che 
 
 ### Aggiorna ora e Chiedi il rapporto adesso
 
-1. Apri il dettaglio del sito.
+Dalla 3.4.0 i due pulsanti stanno in fondo alla scheda del sito, sotto **Comandi diretti**.
+
+1. Apri la scheda del sito.
 2. Premi **Aggiorna ora** per chiedere al sito di installare l'ultima versione ufficiale. Il sito la scarica da plumecms.it,
    controlla la firma, fa la copia di sicurezza, controlla dopo e torna indietro se qualcosa non va.
 3. Deve comparire "Il sito ha ricevuto il comando". L'esito arriva con il prossimo rapporto, nel riquadro **Comandi**.
@@ -1863,7 +1907,7 @@ Con il marchio attivo, in cima alle tue pagine c'è la riga "Il tuo cliente vede
 Ogni mese puoi dare al cliente un riassunto del suo sito, con il tuo marchio: quanto è stato online, gli aggiornamenti fatti,
 la sicurezza, le visite e i motori di ricerca. Solo numeri, mai dati dei visitatori.
 
-1. Apri il dettaglio del sito e premi **Rapporto del mese**.
+1. Apri la scheda del sito e premi **Rapporto del mese**.
 2. Di partenza compare il **mese scorso**. Per un altro mese sceglilo nella tendina **Mese** e premi **Mostra il mese**. Si
    possono vedere il mese in corso e i tre prima: lo storico dei rapporti dura 90 giorni.
 3. Leggi le cinque parti:
@@ -2001,7 +2045,7 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
   indirizzo) per vedere com'è.
 - [ ] Per i clienti che lo vogliono ho acceso l'**invio automatico** del giorno 1.
 - [ ] Vedo la versione "Hubble su plumeCMS ..." nella barra della console.
-- [ ] Entrando arrivo al **Riepilogo** e i numeri tornano con quello che vedo in **Siti** (per esempio **Da sistemare** apre lo
+- [ ] Entrando arrivo a **Insieme** e i numeri tornano con quello che vedo in **Sito** (per esempio **Da sistemare** apre lo
   stesso numero di siti).
 - [ ] In **Siti** il filtro **Con un aggiornamento** mostra i siti da aggiornare; li ho aggiornati con **Aggiorna i selezionati** e
   ho visto "Fatto" con la versione nuova (o il motivo, per quelli che non si sono aggiornati).
