@@ -323,10 +323,10 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   const nQ = String(q(`SELECT id FROM {p}hc_siti WHERE sito_id = '${idQ}'`));
   ok('portale: l\'avviso dice che restano completi i 3 siti collegati per primi', (await testo(p1, '#hc-oltre')).includes('Restano completi i 3 siti collegati per primi'));
   const schQ = p1.locator('.hc-sito', { hasText: 'Quattro Scade' });
-  ok('elenco: il sito oltre il limite è ridotto, senza semafori né voci, con nome e indirizzo cliccabili', /hc-sito-ridotto/.test(await schQ.getAttribute('class')) && await schQ.locator('.hc-sem, .hc-pb, .hc-stato').count() === 0
-    && await schQ.locator(`h3 a[href$="/hubble/sito/${idQ}/"]`).count() === 1 && await schQ.locator('a.hc-url[href^="http"]').count() === 1);
+  ok('elenco: il sito oltre il limite è ridotto, senza semafori né voci, con nome e indirizzo cliccabili', /hc-sito-ridotto/.test(await schQ.getAttribute('class')) && await schQ.locator('.hc-pl, .hc-sem, .hc-pb, .hc-stato').count() === 0
+    && await schQ.locator(`a.hc-voce-nome[href$="/hubble/sito/${idQ}/"]`).count() === 1 && await schQ.locator('a.hc-url[href^="http"]').count() === 1);
   ok('elenco: al posto dei dati "Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo i dati" e il pulsante', (await testo(p1, '.hc-sito-ridotto')).includes('Oltre i siti consentiti: chiedi il rinnovo per vedere di nuovo i dati') && await schQ.locator('a.btn', { hasText: 'Chiedi il rinnovo' }).count() === 1);
-  ok('elenco: i tre siti collegati per primi restano completi (semafori)', (await Promise.all(['Uno Scade', 'Due Scade', 'Tre Scade'].map(n => p1.locator('.hc-sito', { hasText: n }).locator('.hc-sem').count()))).every(x => x === 6));
+  ok('elenco: i tre siti collegati per primi restano completi (semafori)', (await Promise.all(['Uno Scade', 'Due Scade', 'Tre Scade'].map(n => p1.locator('.hc-sito', { hasText: n }).locator('.hc-pl').count()))).every(x => x === 6)); // 3.4.0: i pallini
   // Un comando in attesa e un rapporto pieno di problemi: si salva, ma niente comandi nella risposta e niente email di eventi.
   cli('esegui', `INSERT INTO {p}hc_comandi (id, sito, tipo, stato, chi, creato) VALUES ('ridotto246q00001', ${nQ}, 'rapporto', 'in_attesa', ${idDi(T1)}, NOW())`);
   daM = posta(POSTA).length;
@@ -355,7 +355,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   cli('esegui', `INSERT IGNORE INTO {p}hc_accessi (account_id, sito, creato) VALUES (${idDi(CL)}, ${nQ}, NOW())`);
   await vai(pc, '/hubble/siti/');
   const schC = pc.locator('.hc-sito', { hasText: 'Quattro Scade' });
-  ok('il cliente del sito ridotto vede solo nome e indirizzo, senza pulsante', await schC.locator('.hc-sem').count() === 0 && await schC.locator('a.btn').count() === 0 && (await testo(pc, '.hc-sito-ridotto')).includes('i dati tornano quando il tecnico rinnova'));
+  ok('il cliente del sito ridotto vede solo nome e indirizzo, senza pulsante', await schC.locator('.hc-pl, .hc-sem').count() === 0 && await schC.locator('a.btn').count() === 0 && (await testo(pc, '.hc-sito-ridotto')).includes('i dati tornano quando il tecnico rinnova'));
   await vai(pc, `/hubble/sito/${idQ}/`);
   ok('il cliente nel dettaglio del sito ridotto: nessun dato', await pc.locator('.hc-sem, #problemi').count() === 0 && !/spazio sul server finito|8\.4\.27/.test(await pc.content()));
   // L'amministratore rialza il limite: tutto torna da solo (il rapporto salvato ricompare subito)
@@ -371,7 +371,7 @@ const quante = (dir, chi, re) => posta(dir).slice(INIZIO).filter(x => x.dest.inc
   await p1.check('input[name=sicuro]');
   await invia(p1, 'form:has(input[value=scollega]) button[type=submit]');
   await vai(p1, '/hubble/siti/');
-  ok('scollegato uno dei completi: Quattro torna completo, niente più avviso', await p1.locator('.hc-sito-ridotto').count() === 0 && await p1.locator('.hc-sito', { hasText: 'Quattro Scade' }).locator('.hc-sem').count() === 6 && await p1.locator('#hc-oltre').count() === 0);
+  ok('scollegato uno dei completi: Quattro torna completo, niente più avviso', await p1.locator('.hc-sito-ridotto').count() === 0 && await p1.locator('.hc-sito', { hasText: 'Quattro Scade' }).locator('.hc-pl').count() === 6 && await p1.locator('#hc-oltre').count() === 0);
 
   // === 5. La scadenza dal cron, e i promemoria una volta sola
   metti(T2, 8, piu(-1), '');

@@ -143,6 +143,7 @@ module.exports = async function gruppo70({ browser, BASE, DIR, ok }) {
     ok(`2.53.0 Hubble: XSS nel nome e nella versione del sito in ${u} (${chi === a ? 'tecnico' : 'cliente'}): solo testo`, await chi.p.evaluate(() => window.__hc70) === undefined && await chi.p.locator('img[src="x"], main svg[onload]').count() === 0);
   }
   await a.p.goto(BASE + '/hubble/', { waitUntil: 'networkidle' });
+  await a.p.evaluate(() => { const d = document.querySelector('#hc-andamento'); if (d) d.open = true; }); // 3.4.0: i grafici stanno in "Andamento"
   const gv = await a.p.locator('#hc-g-versioni').innerHTML();
   ok('2.53.0 Hubble: la versione con codice nel grafico delle versioni è testo', !/<svg[^>]*onload/i.test(gv) && /svg\/onload/.test(await a.p.locator('#hc-g-versioni').innerText()), gv.slice(0, 200));
   await a.p.goto(BASE + '/hubble/siti/?f=rossi', { waitUntil: 'networkidle' });

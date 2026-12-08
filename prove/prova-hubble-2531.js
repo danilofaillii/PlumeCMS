@@ -140,15 +140,16 @@ const pulisciComandi = n => fs.writeFileSync(path.join(fdir(n), 'comandi.json'),
     await vai(p, '/hubble/');
     ok('Riepilogo: la riga dell\'ultima versione', /^Ultima versione ufficiale: 2\.53\.0/.test(await testo(p, '#hc-ultima')));
     ok('Riepilogo: Da aggiornare 3', parseInt(await testo(p, '#hc-n-agg .hc-t-val'), 10) === 3);
+    await p.evaluate(() => { const d = document.querySelector('#hc-andamento'); if (d) d.open = true; }); // 3.4.0: i grafici stanno in "Andamento", chiuso
     const gv = await testo(p, '#hc-g-versioni');
     ok('Riepilogo: grafico con "plumeCMS 2.53.0 (l\'ultima)" e "3 siti da aggiornare"', /plumeCMS 2\.53\.0 \(l'ultima\)/.test(gv) && /3 siti da aggiornare/.test(gv) && !/la più nuova/.test(gv), gv);
     // Dettaglio e semaforo
     await vai(p, '/hubble/sito/' + sid(2) + '/');
-    const dett = await testo(p, 'main');
+    const dett = await testo(p, '#hc-scheda'); // 3.4.0: la scheda, non l'elenco a sinistra (con gli altri siti)
     ok('dettaglio del sito alla 2.50.0: semaforo "Da aggiornare a 2.53.0"', /Da aggiornare a 2\.53\.0/i.test(dett), (dett.match(/.{0,60}aggiornare.{0,60}/gi) || []));
     ok('dettaglio del sito alla 2.50.0: "Versione disponibile 2.53.0", niente 2.52.0', /Versione disponibile\s*(! da guardare:\s*)?2\.53\.0/i.test(dett) && !/2\.52\.0/.test(dett), (dett.match(/.{0,60}(disponibile|2\.52\.0).{0,60}/gi) || []));
     await vai(p, '/hubble/sito/' + sid(4) + '/');
-    ok('dettaglio del sito alla 2.53.0: Aggiornato (2.53.0), nessuna più nuova', /Aggiornato \(2\.53\.0\)/.test(await testo(p, 'main')) && /nessuna più nuova/.test(await testo(p, 'main')));
+    ok('dettaglio del sito alla 2.53.0: Aggiornato (2.53.0), nessuna più nuova', /Aggiornato \(2\.53\.0\)/.test(await testo(p, '#hc-scheda')) && /nessuna più nuova/.test(await testo(p, '#hc-scheda')));
     // Conferma senza JavaScript, con il controllo fresco
     const pn = await (await br.newContext({ javaScriptEnabled: false })).newPage();
     await entra(pn, T);

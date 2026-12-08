@@ -206,7 +206,7 @@ const cmd = (sid, tipo) => q(`SELECT CONCAT(stato, '|', via, '|', fuori_finestra
     await invia(p1, '#etichette button[type=submit]');
   }
   ok('etichette: assegnate (F1 due, F2 una, il sito vero una)', String(q(`SELECT COUNT(*) FROM {p}hc_sito_etichette x JOIN {p}hc_etichette e ON e.id = x.etichetta WHERE e.account_id = ${ID1}`)) === '4');
-  ok('dettaglio: le etichette sotto il nome, con il link al filtro', await p1.locator('.hc-sotto + .hc-tags a.hc-tag').count() === 1 && /e=\d+/.test(String(await p1.locator('.hc-tags a.hc-tag').first().getAttribute('href'))));
+  ok('dettaglio: le etichette in testa ai dettagli della scheda, con il link al filtro', await p1.locator('#hc-dettagli .hc-tags a.hc-tag').count() === 1 && /e=\d+/.test(String(await p1.locator('#hc-dettagli .hc-tags a.hc-tag').first().getAttribute('href')))); // 3.4.0: nella scheda, in testa ai dettagli
   await vai(p1, '/hubble/siti/');
   ok('siti: la barra delle etichette con i conti', /Negozi 3/.test(await testo(p1, '.hc-filtro-tag')) && /Clienti di Marco 1/.test(await testo(p1, '.hc-filtro-tag')), await testo(p1, '.hc-filtro-tag'));
   ok('siti: le pastiglie sulle schede', await p1.locator('.hc-sito .hc-tags .hc-tag').count() === 4);

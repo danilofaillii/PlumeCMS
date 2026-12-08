@@ -120,11 +120,13 @@ async function aspetta(f, sec = 60) { for (let i = 0; i < sec * 2; i++) { if (aw
   // === 1. Il Riepilogo del tecnico
   const p1 = await pagina(br, err);
   await entra(p1, T1);
-  ok('dopo l\'accesso il tecnico arriva al Riepilogo', p1.url() === B + '/hubble/' && await p1.locator('h1').innerText() === 'Il riepilogo dei tuoi siti', p1.url());
-  ok('la barra ha Riepilogo (pagina attuale) e Siti', await p1.locator('.hc-barra a[aria-current="page"]').innerText() === 'Riepilogo' && await p1.locator('.hc-barra a[href$="/hubble/siti/"]').count() === 1);
+  // 3.4.0: il Riepilogo è diventato Insieme (includes/insieme.php): titolo nuovo, i grafici e gli altri numeri piegati in "Andamento".
+  ok('dopo l\'accesso il tecnico arriva al Riepilogo (Insieme dalla 3.4.0)', p1.url() === B + '/hubble/' && await p1.locator('h1').innerText() === 'I tuoi siti, insieme', p1.url());
+  await p1.evaluate(() => { const d = document.querySelector('#hc-andamento'); if (d) d.open = true; });
+  ok('la barra ha Insieme (pagina attuale) e Sito', await p1.locator('.hc-barra a[aria-current="page"]').innerText() === 'Insieme' && await p1.locator('.hc-barra a[href$="/hubble/siti/"]').count() === 1);
   const attesi = { tot: 12, rossi: 4, gialli: 3, verdi: 4, agg: 5, giu: 1, cert: 2 };
   for (const [k, v] of Object.entries(attesi)) ok(`riepilogo: ${k} = ${v}`, await valore(p1, k) === v, await valore(p1, k));
-  ok('riepilogo: ogni numero dice anche lo stato in parole (segno e nome)', await p1.locator('.hc-tessera .hc-t-nome').count() === 7 && await p1.locator('#hc-n-rossi .hc-segno.hc-errore + .sr-solo').count() === 1);
+  ok('riepilogo: ogni numero dice anche lo stato in parole (segno e nome)', await p1.locator('.hc-tessera .hc-t-nome').count() === 8 && await p1.locator('#hc-n-rossi .hc-segno.hc-errore + .sr-solo').count() === 1);
   ok('riepilogo: le tessere portano ai filtri', String(await p1.locator('#hc-n-rossi a').getAttribute('href')).endsWith('/hubble/siti/?f=rossi') && String(await p1.locator('#hc-n-agg a').getAttribute('href')).endsWith('/hubble/siti/?f=aggiornare'));
   ok('riepilogo: il sito senza rapporto è detto a parte', /1 sito aspetta il primo rapporto/.test(await testo(p1, '.hc-riep-numeri')));
   ok('riepilogo: i due siti oltre il limite fuori dai numeri, con la riga e il rimando', /2 siti sono oltre i siti consentiti al tuo account/.test(await testo(p1, '#hc-riep-oltre')) && await p1.locator('#hc-riep-oltre a[href*="/hubble/piu-siti/"]').count() === 1);
@@ -164,7 +166,7 @@ async function aspetta(f, sec = 60) { for (let i = 0; i < sec * 2; i++) { if (aw
 
   // === 2. Siti: filtri, ricerca, caselle
   await vai(p1, '/hubble/siti/');
-  ok('Siti: la voce Siti è la pagina attuale', await p1.locator('.hc-barra a[aria-current="page"]').innerText() === 'Siti');
+  ok('Siti: la voce Sito è la pagina attuale', await p1.locator('.hc-barra a[aria-current="page"]').innerText() === 'Sito');
   for (const [k, v] of Object.entries({ tutti: 14, aggiornare: 5, problemi: 7, rossi: 4, gialli: 3, giu: 1 })) ok(`filtro ${k}: conto ${v}`, await contaF(p1, k) === v, await contaF(p1, k));
   ok('Siti: 14 schede, 12 caselle (non sui siti oltre il limite)', await p1.locator('.hc-siti > .hc-sito').count() === 14 && await p1.locator('.hc-sel input').count() === 12);
   ok('Siti: "Aggiorna tutti quelli da aggiornare (5)"', /\(5\)/.test(await p1.locator('#hc-agg-tutti').innerText()));
@@ -196,7 +198,7 @@ async function aspetta(f, sec = 60) { for (let i = 0; i < sec * 2; i++) { if (aw
   cli('esegui', `INSERT INTO {p}hc_accessi (account_id, sito, creato) SELECT a.id, s.id, NOW() FROM {p}hc_account a JOIN {p}hc_siti s WHERE a.email = '${CL}' AND s.sito_id IN ('${sid('Avvocato Marchetti')}', '${sid('Studio Dentistico Bianchi')}')`);
   const pc = await pagina(br, err);
   await entra(pc, CL);
-  ok('il cliente arriva al suo riepilogo', pc.url() === B + '/hubble/' && await pc.locator('h1').innerText() === 'Il riepilogo dei siti che segui');
+  ok('il cliente arriva al suo riepilogo', pc.url() === B + '/hubble/' && await pc.locator('h1').innerText() === 'I siti che segui, insieme');
   ok('cliente: 2 siti, 2 da sistemare', await valore(pc, 'tot') === 2 && await valore(pc, 'rossi') === 2);
   ok('cliente: niente pulsanti di aggiornamento nel riepilogo', await pc.locator('.hc-dafare form, button:has-text("Aggiorna")').count() === 0);
   ok('cliente: nessun nome degli altri siti del tecnico', !/Ferramenta|Ristorante|Palestra/.test(await pc.locator('main').innerText()));

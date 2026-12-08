@@ -105,7 +105,8 @@ function hc_pagina_riepilogo(array $a, array $q): never {
     $e = hc_etichetta_scelta($a, $q['e'] ?? ''); // 2.62.0: il filtro per etichetta
     $r = hc_riepilogo($a, $e);
     $n = $r['numeri'];
-    $titolo = $tecnico ? 'Il riepilogo dei tuoi siti' : 'Il riepilogo dei siti che segui';
+    $titolo = $tecnico ? 'I tuoi siti, insieme' : 'I siti che segui, insieme'; // 3.4.0: era "Il riepilogo dei ..."
+    $GLOBALS['hc_console_larga'] = true;
     // 2.62.0: ogni link ai siti porta con sé l'etichetta scelta.
     $conE = fn(string $u) => $e && str_starts_with($u, '/hubble/siti/') ? $u . (str_contains($u, '?') ? '&' : '?') . 'e=' . $e : $u;
     $h = hc_barra_etichette($a, $e, fn(int $x) => $x ? '/hubble/?e=' . $x : '/hubble/');
@@ -120,39 +121,28 @@ function hc_pagina_riepilogo(array $a, array $q): never {
             : '<p class="hc-vuoto" id="hc-riep-vuoto">Ancora nessun sito da vedere: chiedi al tuo tecnico di invitarti dal suo sito nella console.</p>';
         hc_html('Riepilogo', hc_riquadro($titolo, $h, hc_messaggio($q), '', true));
     }
-    // I numeri in evidenza: ognuno porta ai siti con quel filtro.
+    // 3.4.0: Insieme. I sei numeri principali (ognuno porta ai siti con quel filtro), poi i sei controlli contati su tutti i siti e una
+    // tessera per sito con i suoi pallini; gli altri numeri e i grafici di prima stanno piegati in "Andamento", in fondo: niente si perde.
+    $uffI = hc_ultima_ufficiale()['versione'];
     $tessere = [
-        ['tot', 'Siti collegati', $n['siti'], '', '/hubble/siti/', 'i siti che vedi' . ($r['ridotti'] ? ', senza quelli oltre il limite' : '')],
+        ['tot', 'Siti', $n['siti'], '', '/hubble/siti/', 'i siti che vedi' . ($r['ridotti'] ? ', senza quelli oltre il limite' : '')],
         ['rossi', 'Da sistemare', $n['errore'], 'errore', '/hubble/siti/?f=rossi', 'almeno un semaforo rosso'],
-        ['gialli', 'Da migliorare', $n['attenzione'], 'attenzione', '/hubble/siti/?f=gialli', 'almeno un semaforo giallo'],
-        ['verdi', 'Tutto a posto', $n['ok'], 'ok', '/hubble/siti/', 'niente da sistemare'],
+        ['gialli', 'Da guardare', $n['attenzione'], 'attenzione', '/hubble/siti/?f=gialli', 'almeno un semaforo giallo'],
+        ['verdi', 'A posto', $n['ok'], 'ok', '/hubble/siti/?f=verdi', 'niente da sistemare'],
         ['agg', 'Da aggiornare', $n['aggiornare'], $n['aggiornare'] ? 'attenzione' : 'ok', '/hubble/siti/?f=aggiornare', 'con una versione più nuova disponibile'],
+    ];
+    $altre = [
         ['giu', 'Non raggiungibili ora', $n['giu'], $n['giu'] ? 'errore' : 'ok', '/hubble/siti/?f=giu', 'la home non risponde'],
         ['cert', 'Certificati entro 30 giorni', $n['cert30'], $n['cert30'] ? 'attenzione' : 'ok', '#hc-g-cert', 'scaduti o in scadenza'],
     ];
+    $tessera = fn(array $t) => '<li class="hc-tessera' . ($t[3] !== '' ? ' hc-t-' . $t[3] : '') . '" id="hc-n-' . $t[0] . '"><a href="' . h($conE($t[4])) . '"><span class="hc-t-nome">' . ($t[3] !== '' ? hc_segno($t[3]) : '') . h($t[1]) . '</span>'
+        . '<b class="hc-t-val">' . (int)$t[2] . '</b><span class="hc-t-spiega">' . h($t[5]) . '</span></a></li>';
     $h .= hc_riga_ultima(hc_ultima_nota((int)$a['id'])); // 2.53.1
-    $h .= '<section class="hc-riep-numeri" aria-labelledby="hc-rn-t"><h2 id="hc-rn-t" class="sr-solo">I numeri in evidenza</h2><ul class="hc-tessere">';
-    foreach ($tessere as [$k, $nome, $val, $liv, $link, $spiega]) {
-        $h .= '<li class="hc-tessera' . ($liv !== '' ? ' hc-t-' . $liv : '') . '" id="hc-n-' . $k . '"><a href="' . h($conE($link)) . '"><span class="hc-t-nome">' . ($liv !== '' ? hc_segno($liv) : '') . h($nome) . '</span>'
-            . '<b class="hc-t-val">' . (int)$val . '</b><span class="hc-t-spiega">' . h($spiega) . '</span></a></li>';
-    }
-    // 2.59.0: lo spazio che la pulizia sicura libera, solo quando almeno un sito lo dice nel rapporto (dalla 2.59.0).
-    if ($n['con_spazio']) {
-        $h .= '<li class="hc-tessera hc-t-spazio' . ($n['pulire'] ? ' hc-t-attenzione' : ' hc-t-ok') . '" id="hc-n-spazio"><a href="' . h($conE('/hubble/siti/?f=pulire')) . '"><span class="hc-t-nome">' . hc_segno($n['pulire'] ? 'attenzione' : 'ok') . 'Spazio liberabile</span>'
-            . '<b class="hc-t-val">' . h(hc_peso($n['liberabile'])) . '</b><span class="hc-t-spiega">' . h($n['pulire'] ? $n['pulire'] . ($n['pulire'] === 1 ? ' sito da pulire' : ' siti da pulire') . ' (oltre ' . hc_peso(HC_SOGLIA_PULIRE) . ')' : 'con la pulizia sicura, su ' . $n['con_spazio'] . ($n['con_spazio'] === 1 ? ' sito' : ' siti')) . '</span></a></li>';
-    }
-    // 2.60.0: le copie (solo se almeno un sito le dice) e i domini che scadono entro 30 giorni (solo se ce n'è almeno uno).
-    if ($n['con_copie']) {
-        $lv = $n['senza_copia'] ? 'attenzione' : 'ok';
-        $h .= '<li class="hc-tessera hc-t-' . $lv . '" id="hc-n-copie"><a href="' . h($conE('/hubble/siti/?f=senza_copia')) . '"><span class="hc-t-nome">' . hc_segno($lv) . 'Senza copia da ' . HC_GIORNI_COPIA . ' giorni</span>'
-            . '<b class="hc-t-val">' . (int)$n['senza_copia'] . '</b><span class="hc-t-spiega">su ' . $n['con_copie'] . ($n['con_copie'] === 1 ? ' sito che lo dice' : ' siti che lo dicono') . '</span></a></li>';
-    }
-    if ($n['dom30']) {
-        $h .= '<li class="hc-tessera hc-t-attenzione" id="hc-n-dom"><a href="' . h($conE('/hubble/siti/?f=problemi')) . '"><span class="hc-t-nome">' . hc_segno('attenzione') . 'Domini entro 30 giorni</span>'
-            . '<b class="hc-t-val">' . (int)$n['dom30'] . '</b><span class="hc-t-spiega">scaduti o in scadenza</span></a></li>';
-    }
-    $h .= '</ul>';
-    if ($n['con_spazio']) $h .= '<p class="hc-aiuto" id="hc-riep-spazio">Peso totale: database ' . h(hc_peso($n['db'])) . ', file ' . h(hc_peso($n['file'])) . ' (' . $n['con_spazio'] . ($n['con_spazio'] === 1 ? ' sito lo dice' : ' siti lo dicono') . ' nel rapporto).</p>';
+    $h .= '<div class="hc-insieme" id="hc-insieme"><div class="hc-ins-principale">';
+    $h .= '<section class="hc-riep-numeri" aria-labelledby="hc-rn-t"><h2 id="hc-rn-t" class="sr-solo">I numeri in evidenza</h2><ul class="hc-tessere hc-tessere-6">';
+    foreach ($tessere as $t) $h .= $tessera($t);
+    $h .= '<li class="hc-tessera hc-t-ultima" id="hc-n-ultima"><a href="' . h($conE('/hubble/siti/?f=aggiornare')) . '"><span class="hc-t-nome">Ultima versione ufficiale</span><b class="hc-t-val">' . ($uffI !== '' ? h($uffI) : '?') . '</b>'
+        . '<span class="hc-t-spiega">' . ($uffI !== '' ? 'quella che i siti installano' : 'plumecms.it non ha risposto') . '</span></a></li></ul>';
     if ($n['attesa']) $h .= '<p class="hc-aiuto">' . $n['attesa'] . ($n['attesa'] === 1 ? ' sito aspetta' : ' siti aspettano') . ' il primo rapporto: non ' . ($n['attesa'] === 1 ? 'è' : 'sono') . ' fra i rossi, i gialli o i verdi.</p>';
     // I siti oltre il limite: fuori dai numeri, contati qui.
     if ($r['ridotti']) {
@@ -164,6 +154,16 @@ function hc_pagina_riepilogo(array $a, array $q): never {
             . ($tecnico ? ' al tuo account' : ' al tecnico') . ' e non ' . ($r['ridotti'] === 1 ? 'entra' : 'entrano') . ' in questi numeri né nei grafici. ' . $azione . '</span></p>';
     }
     $h .= '</section>';
+    // I sei controlli e le tessere dei siti (i pallini vengono da hc_problemi(), come i semafori).
+    $sitiI = $r['siti'];
+    foreach ($sitiI as &$x) $x['pallini'] = hc_pallini($x, $x['breve']['pb']);
+    unset($x);
+    usort($sitiI, fn($x, $y) => hc_ordine_sito($x, $x['breve']) <=> hc_ordine_sito($y, $y['breve']));
+    $h .= '<section class="hc-ins-ctrl" aria-labelledby="hc-ctrl-t"><h2 id="hc-ctrl-t">I sei controlli</h2><p class="hc-aiuto">Per ogni controllo quanti siti sono da sistemare, da guardare e a posto. Una riga porta ai siti con quel controllo rosso o giallo.</p>'
+        . hc_controlli_html(hc_controlli_conta($sitiI), $conE) . '</section>';
+    $h .= '<section class="hc-ins-siti" aria-labelledby="hc-ts-t"><h2 id="hc-ts-t">I siti</h2><p class="hc-aiuto hc-pl-legenda">Prima i siti da sistemare, poi quelli da guardare. I pallini, sempre in quest\'ordine: ' . h(implode(', ', HC_PALLINI)) . '.</p>'
+        . hc_tessere_siti_html($sitiI, (int)$r['ridotti']) . '</section></div>';
+    $h .= '<aside class="hc-ins-lato" aria-label="Da fare adesso">';
     // Da fare adesso
     $h .= '<section class="hc-dafare" aria-labelledby="hc-df-t"><h2 id="hc-df-t">Da fare adesso</h2>';
     // 2.62.0: i promemoria arrivati, prima dei siti; "Fatto" li toglie e torna qui.
@@ -200,6 +200,7 @@ function hc_pagina_riepilogo(array $a, array $q): never {
         $h .= '</ul>' . (count($r['dafare']) > 6 ? '<p class="hc-altri"><a href="' . h($conE('/hubble/siti/?f=problemi')) . '">Altri ' . (count($r['dafare']) - 6) . ' siti da guardare</a></p>' : '');
     }
     $h .= '</section>';
+    $h .= '</aside></div>';
     // I grafici
     $statoVoci = [['errore', 'Da sistemare', $n['errore']], ['attenzione', 'Da migliorare', $n['attenzione']], ['ok', 'Tutto a posto', $n['ok']]];
     if ($n['attesa']) $statoVoci[] = ['attesa', 'In attesa del primo rapporto', $n['attesa']];
@@ -213,14 +214,36 @@ function hc_pagina_riepilogo(array $a, array $q): never {
     $c = $r['certificati'];
     $cert = [['Scaduti o non validi', $c['scaduti'] + $c['male'], 'errore'], ['Entro 7 giorni', $c['g7'], 'errore'], ['Da 8 a 30 giorni', $c['g30'], 'attenzione'],
         ['Da 31 a 90 giorni', $c['g90'], 'ok'], ['Oltre 90 giorni', $c['oltre'], 'ok'], ['Non ancora letti', $c['ignoto'], 'base']];
-    $h .= '<section class="hc-grafici" aria-labelledby="hc-gr-t"><h2 id="hc-gr-t">I grafici</h2><div class="hc-griglia-g">'
+    // Gli altri numeri di prima (giù, certificati, spazio, copie, domini), in Andamento.
+    $sec = '';
+    foreach ($altre as $t) $sec .= $tessera($t);
+    // 2.59.0: lo spazio che la pulizia sicura libera, solo quando almeno un sito lo dice nel rapporto (dalla 2.59.0).
+    if ($n['con_spazio']) {
+        $sec .= '<li class="hc-tessera hc-t-spazio' . ($n['pulire'] ? ' hc-t-attenzione' : ' hc-t-ok') . '" id="hc-n-spazio"><a href="' . h($conE('/hubble/siti/?f=pulire')) . '"><span class="hc-t-nome">' . hc_segno($n['pulire'] ? 'attenzione' : 'ok') . 'Spazio liberabile</span>'
+            . '<b class="hc-t-val">' . h(hc_peso($n['liberabile'])) . '</b><span class="hc-t-spiega">' . h($n['pulire'] ? $n['pulire'] . ($n['pulire'] === 1 ? ' sito da pulire' : ' siti da pulire') . ' (oltre ' . hc_peso(HC_SOGLIA_PULIRE) . ')' : 'con la pulizia sicura, su ' . $n['con_spazio'] . ($n['con_spazio'] === 1 ? ' sito' : ' siti')) . '</span></a></li>';
+    }
+    // 2.60.0: le copie (solo se almeno un sito le dice) e i domini che scadono entro 30 giorni (solo se ce n'è almeno uno).
+    if ($n['con_copie']) {
+        $lv = $n['senza_copia'] ? 'attenzione' : 'ok';
+        $sec .= '<li class="hc-tessera hc-t-' . $lv . '" id="hc-n-copie"><a href="' . h($conE('/hubble/siti/?f=senza_copia')) . '"><span class="hc-t-nome">' . hc_segno($lv) . 'Senza copia da ' . HC_GIORNI_COPIA . ' giorni</span>'
+            . '<b class="hc-t-val">' . (int)$n['senza_copia'] . '</b><span class="hc-t-spiega">su ' . $n['con_copie'] . ($n['con_copie'] === 1 ? ' sito che lo dice' : ' siti che lo dicono') . '</span></a></li>';
+    }
+    if ($n['dom30']) {
+        $sec .= '<li class="hc-tessera hc-t-attenzione" id="hc-n-dom"><a href="' . h($conE('/hubble/siti/?f=problemi')) . '"><span class="hc-t-nome">' . hc_segno('attenzione') . 'Domini entro 30 giorni</span>'
+            . '<b class="hc-t-val">' . (int)$n['dom30'] . '</b><span class="hc-t-spiega">scaduti o in scadenza</span></a></li>';
+    }
+    $h .= '<details class="hc-andamento" id="hc-andamento"' . (($q['andamento'] ?? '') === '1' ? ' open' : '') . '><summary><h2 id="hc-and-t">Andamento</h2><span>gli altri numeri e i grafici: online in 30 giorni, versioni, problemi per categoria, certificati</span></summary>'
+        . '<ul class="hc-tessere">' . $sec . '</ul>'
+        . ($n['con_spazio'] ? '<p class="hc-aiuto" id="hc-riep-spazio">Peso totale: database ' . h(hc_peso($n['db'])) . ', file ' . h(hc_peso($n['file'])) . ' (' . $n['con_spazio'] . ($n['con_spazio'] === 1 ? ' sito lo dice' : ' siti lo dicono') . ' nel rapporto).</p>' : '');
+    $h .= '<section class="hc-grafici" aria-labelledby="hc-gr-t"><h3 id="hc-gr-t" class="sr-solo">I grafici</h3><div class="hc-griglia-g">'
         . '<figure class="hc-g" id="hc-g-stato"><figcaption><h3>Lo stato dei siti</h3></figcaption>' . hc_ciambella($statoVoci, $n['siti'], 'Lo stato dei siti', 'hc-cia') . '</figure>'
         . '<figure class="hc-g" id="hc-g-versioni"><figcaption><h3>Le versioni di plumeCMS</h3></figcaption>' . hc_barre_n($ver, 'Siti per versione di plumeCMS') . '<p class="hc-aiuto">' . ($n['aggiornare'] ? '<a href="/hubble/siti/?f=aggiornare">' . $n['aggiornare'] . ($n['aggiornare'] === 1 ? ' sito da aggiornare' : ' siti da aggiornare') . '</a>' : 'Nessun sito con una versione più nuova disponibile.') . '</p></figure>'
         . '<figure class="hc-g hc-g-largo" id="hc-g-online"><figcaption><h3>Online negli ultimi 30 giorni</h3></figcaption>' . hc_grafico_online($r['online']) . '</figure>'
         . '<figure class="hc-g" id="hc-g-cat"><figcaption><h3>I problemi per categoria</h3></figcaption>' . hc_grafico_categorie($r['categorie'], $n['siti']) . '<p class="hc-aiuto">Ogni sito conta una volta per categoria, con la voce più grave. <a href="/hubble/siti/?f=problemi">I siti con problemi</a></p></figure>'
         . '<figure class="hc-g" id="hc-g-cert"><figcaption><h3>Le scadenze dei certificati</h3></figcaption>' . hc_barre_n($cert, 'Siti per scadenza del certificato HTTPS') . '<p class="hc-aiuto">La console legge il certificato una volta al giorno. Di solito si rinnova da solo.</p></figure>'
-        . '</div></section>';
-    hc_html('Riepilogo', hc_riquadro($titolo, $h, hc_messaggio($q), '', true));
+        . '</div></section></details>';
+    $GLOBALS['hc_console_larga'] = true;
+    hc_html('Insieme', hc_riquadro($titolo, $h, hc_messaggio($q), '', true));
 }
 
 // ------------------------------------------------------------ Siti
@@ -228,109 +251,18 @@ function hc_pagina_riepilogo(array $a, array $q): never {
 function hc_pagina_siti(array $q): never {
     $a = hc_richiedi('/hubble/siti/');
     $tecnico = $a['ruolo'] === 'tecnico';
-    $f = hc_filtro($q['f'] ?? 'tutti');
-    $cerca = hc_cerca($q['q'] ?? '');
-    $siti = hc_siti_di($a);
-    // 2.62.0: il filtro per etichetta (?e=N, solo il tecnico) e "Seleziona tutto il gruppo" (&sel=gruppo: caselle già spuntate).
-    $e = hc_etichetta_scelta($a, $q['e'] ?? '');
-    $gruppo = ($q['sel'] ?? '') === 'gruppo' && $e > 0;
-    if ($e) { $ids = hc_siti_con_etichetta((int)$a['id'], $e); $siti = array_values(array_filter($siti, fn($s) => $s['ruolo_qui'] === 'proprietario' && in_array((int)$s['id'], $ids, true))); }
-    $mappaEt = $tecnico ? hc_etichette_mappa((int)$a['id']) : [];
-    $brevi = []; $conti = array_fill_keys(array_keys(HC_FILTRI), 0); $daAgg = [];
-    foreach ($siti as $i => $s) {
-        $b = hc_sito_ridotto($s) ? null : hc_breve($s);
-        $brevi[$i] = $b;
-        if (!hc_cerca_passa($cerca, $s)) continue;
-        foreach (array_keys(HC_FILTRI) as $k) if (hc_filtro_passa($k, $s, $b)) $conti[$k]++;
-    }
-    foreach ($siti as $i => $s) if ($s['ruolo_qui'] === 'proprietario' && $brevi[$i] && $brevi[$i]['agg'] !== '') $daAgg[] = $s + ['arrivo' => $brevi[$i]['agg']];
-    $html = hc_riga_ultima(hc_ultima_nota((int)$a['id'])); // 2.53.1
-    // Il lancio in corso (o quello chiesto dall'indirizzo), in cima.
+    // 3.4.0: la pagina è il modo Sito senza un sito scelto: l'elenco con i pallini, i filtri e le caselle a sinistra (hc_elenco_siti(),
+    // includes/insieme.php); a destra il lancio in corso, "Collega un sito" e il registro dei lanci (come fino alla 3.3.1, più in basso).
+    $destra = '';
     $lid = isset($q['lancio']) && is_string($q['lancio']) && preg_match('/^[1-9][0-9]{0,9}$/', $q['lancio']) ? (int)$q['lancio'] : 0;
     if ($tecnico && $lid && ($l = hc_lancio($a, $lid))) {
         hc_lancio_giro((int)$a['id'], 3, 12);
-        $html .= hc_lancio_html($l, hc_lancio_stato($lid));
+        $destra .= hc_lancio_html($l, hc_lancio_stato($lid));
     }
-    // I filtri, con i conti, e la ricerca. Il filtro sta nell'indirizzo.
-    $url = fn(string $k, string $cq, int $ee, bool $sel = false) => '/hubble/siti/' . (($k !== 'tutti' || $cq !== '' || $ee) ? '?' . http_build_query(array_filter(['f' => $k !== 'tutti' ? $k : '', 'q' => $cq, 'e' => $ee ?: '', 'sel' => $sel ? 'gruppo' : ''])) : '');
-    $qs = fn(string $k) => $url($k, $cerca, $e);
-    $html .= hc_barra_etichette($a, $e, fn(int $x) => $url($f, $cerca, $x));
-    if ($e && $tecnico) {
-        $et = hc_etichetta((int)$a['id'], $e);
-        $html .= '<p class="hc-gruppo" id="hc-gruppo">Il gruppo ' . hc_etichetta_html($et) . ' ha ' . count($siti) . (count($siti) === 1 ? ' sito' : ' siti') . '. '
-            . ($siti ? '<a class="btn btn-filo" id="hc-sel-gruppo" href="' . h($url($f, $cerca, $e, true)) . '#hc-lancia">Seleziona tutto il gruppo</a> ' : '')
-            . '<a href="' . h($url($f, $cerca, 0)) . '">Togli il filtro</a></p>';
-    }
-    $html .= '<nav class="hc-filtri" aria-label="Filtra i siti"><ul>';
-    foreach (HC_FILTRI as $k => $nome) {
-        $html .= '<li><a href="' . h($qs($k)) . '" id="hc-f-' . $k . '"' . ($k === $f ? ' aria-current="page" class="hc-f-attivo"' : '') . '>' . h($nome) . ' <span class="hc-f-n">' . (int)$conti[$k] . '</span></a></li>';
-    }
-    $html .= '</ul></nav>';
-    $html .= '<form method="get" action="/hubble/siti/" class="hc-cerca" role="search">' . ($f !== 'tutti' ? '<input type="hidden" name="f" value="' . h($f) . '">' : '') . ($e ? '<input type="hidden" name="e" value="' . $e . '">' : '')
-        . '<label for="hc-q">Cerca per nome o indirizzo</label><span class="hc-cerca-riga"><input id="hc-q" name="q" type="search" value="' . h($cerca) . '" maxlength="80" placeholder="per esempio: studio">'
-        . '<button class="btn btn-filo" type="submit">Cerca</button>' . ($cerca !== '' ? '<a href="' . h($url($f, '', $e)) . '">Togli la ricerca</a>' : '') . '</span></form>';
-    // I siti mostrati
-    $mostrati = [];
-    foreach ($siti as $i => $s) if (hc_cerca_passa($cerca, $s) && hc_filtro_passa($f, $s, $brevi[$i])) $mostrati[$i] = $s;
-    $selezionabili = 0; $pulibili = 0; $copiabili = 0;
-    $lista = '';
-    foreach ($mostrati as $i => $s) {
-        $sel = ''; $dopo = '';
-        if ($tecnico && $s['ruolo_qui'] === 'proprietario' && $brevi[$i] !== null) {
-            $selezionabili++;
-            $agg = $brevi[$i]['agg'];
-            if (hc_pulisci_no($s) === '') $pulibili++;
-            $cop = hc_copia_no($s) === ''; // 2.60.0
-            if ($cop) $copiabili++;
-            // 2.62.0: data-hc-fuori = adesso fuori dalla finestra di manutenzione (la finestra di conferma offre "Ignora la finestra").
-            $sel = '<label class="hc-sel"><input type="checkbox" name="sito[]" value="' . h($s['sito_id']) . '" data-hc-nome="' . h((string)$s['nome']) . '" data-hc-da="' . h((string)$s['versione']) . '" data-hc-a="' . h($agg) . '" data-hc-pulibile="' . (hc_pulisci_no($s) === '' ? '1' : '0') . '" data-hc-copiabile="' . ($cop ? '1' : '0') . '" data-hc-fuori="' . (hc_finestra_aspetta($s, 'aggiorna') ? '1' : '0') . '"' . ($gruppo ? ' checked' : '') . '>'
-                . '<span class="sr-solo">Seleziona ' . h((string)$s['nome']) . '</span></label>';
-            $dopo = $agg !== '' ? '<span class="hc-etichetta hc-et-agg">Da aggiornare a ' . h($agg) . '</span>' : '';
-            if (hc_finestra_di($s) && !hc_sito_in_finestra($s)) $dopo .= '<span class="hc-etichetta hc-et-fin">Fuori dalla finestra</span>';
-        }
-        if ($tecnico && $s['ruolo_qui'] === 'proprietario' && !empty($mappaEt[(int)$s['id']])) {
-            $dopo .= '<span class="hc-tags">';
-            foreach ($mappaEt[(int)$s['id']] as $et) $dopo .= hc_etichetta_html($et, 'span', $url('tutti', '', (int)$et['id']));
-            $dopo .= '</span>';
-        }
-        $lista .= hc_scheda_sito($s, $sel, $dopo);
-    }
-    $tot = count($siti);
-    if (!$siti) {
-        $html .= $tecnico
-            ? '<p class="hc-vuoto">Ancora nessun sito collegato: premi "Aggiungi un sito" qui sotto e incolla il codice nel pannello del sito, in Impostazioni, Hubble.</p>'
-            : '<p class="hc-vuoto">Ancora nessun sito da vedere: chiedi al tuo tecnico di invitarti dal suo sito nella console.</p>';
-    } else {
-        $html .= '<p class="hc-mostrati" id="hc-mostrati">' . count($mostrati) . ($tot === 1 ? ' sito' : ' siti') . ' su ' . $tot . ($f !== 'tutti' ? ': ' . h(mb_strtolower(HC_FILTRI[$f])) : '') . ($cerca !== '' ? ', con «' . h($cerca) . '»' : '') . '.</p>';
-        $inForm = $tecnico;
-        if ($inForm) {
-            $uff = hc_ultima_ufficiale()['versione'];
-            $html .= '<form method="post" action="/hubble/siti/aggiorna/" id="hc-lancia" data-hc-lancia' . ($uff !== '' ? ' data-hc-ultima="' . h($uff) . '"' : '') . '>' . hc_csrf_campo() . ($e ? '<input type="hidden" name="e" value="' . $e . '">' : '')
-                . '<div class="hc-lancia-barra">'
-                . ($selezionabili ? '<label class="hc-sel-tutti" hidden><input type="checkbox" id="hc-sel-tutti"> <span>Seleziona tutti quelli mostrati</span></label>' : '')
-                . '<button class="btn btn-viola" type="submit" name="modo" value="selezionati" id="hc-agg-sel"' . ($selezionabili ? '' : ' disabled') . '>Aggiorna i selezionati <span data-hc-n-sel>(0)</span></button>'
-                . '<button class="btn btn-filo" type="submit" name="modo" value="tutti" id="hc-agg-tutti"' . ($daAgg ? '' : ' disabled') . '>Aggiorna tutti quelli da aggiornare' . ($e ? ' del gruppo' : '') . ' (' . count($daAgg) . ')</button>'
-                // 2.59.0: "Pulisci i selezionati" va alla conferma del server (quanto si libera per sito e in totale), senza la finestra degli aggiornamenti.
-                . '<button class="btn btn-filo" type="submit" name="modo" value="selezionati" formaction="/hubble/siti/pulisci/" data-hc-server id="hc-pul-sel"' . ($pulibili ? '' : ' disabled') . '>Pulisci i selezionati <span data-hc-n-pul>(0)</span></button>'
-                // 2.60.0: "Fai una copia dei selezionati", come la pulizia: conferma del server, poi il lancio.
-                . '<button class="btn btn-filo" type="submit" name="modo" value="selezionati" formaction="/hubble/siti/copia/" data-hc-server id="hc-cop-sel"' . ($copiabili ? '' : ' disabled') . '>Fai una copia dei selezionati <span data-hc-n-cop>(0)</span></button>'
-                . '</div><p class="hc-aiuto" id="hc-lancia-aiuto">' . ($daAgg ? 'Si chiede a ogni sito di installare l\'ultima versione ufficiale, pochi siti alla volta: puoi chiudere la pagina, la console continua da sola.' : 'Nessun sito con una versione più nuova disponibile: i pulsanti si accendono quando un sito ne ha una.') . '</p>';
-            $html .= '<ul class="hc-nascosto" id="hc-tutti-da-agg" hidden>';
-            foreach ($daAgg as $s) $html .= '<li data-hc-nome="' . h((string)$s['nome']) . '" data-hc-da="' . h((string)$s['versione']) . '" data-hc-a="' . h($s['arrivo']) . '" data-hc-fuori="' . (hc_finestra_aspetta($s, 'aggiorna') ? '1' : '0') . '"></li>';
-            $html .= '</ul>';
-        }
-        if ($mostrati) $html .= '<ul class="hc-siti">' . $lista . '</ul>';
-        elseif ($cerca !== '') $html .= '<p class="hc-vuoto" id="hc-nessuno">Nessun sito con «' . h($cerca) . '»' . ($f !== 'tutti' ? ' fra quelli ' . h(mb_strtolower(HC_FILTRI[$f])) : '') . '. Prova una parola più corta, oppure <a href="/hubble/siti/">mostra tutti i siti</a>.</p>';
-        else $html .= '<p class="hc-vuoto" id="hc-nessuno">' . h(['aggiornare' => 'Nessun sito con un aggiornamento da installare', 'problemi' => 'Nessun sito con problemi', 'rossi' => 'Nessun sito da sistemare', 'gialli' => 'Nessun sito da migliorare', 'giu' => 'Nessun sito non raggiungibile', 'pulire' => 'Nessun sito con più di ' . hc_peso(HC_SOGLIA_PULIRE) . ' da liberare', 'senza_copia' => 'Nessun sito senza una copia da ' . HC_GIORNI_COPIA . ' giorni'][$f] ?? 'Nessun sito') . ' in questo momento: bene così. <a href="/hubble/siti/">Mostra tutti i siti</a>.</p>';
-        if ($inForm) $html .= '</form>';
-    }
-    if ($tecnico) {
-        $html .= hc_sezione_aggiungi($a);
-        $html .= hc_registro_html($a);
-        if ($selezionabili) $html .= '<p class="hc-aiuto" id="hc-cop-aiuto">"Fai una copia dei selezionati" chiede a ogni sito la sua copia (database, file caricati, temi e moduli), con il motore di Copia del sito: la copia resta sul sito, in Impostazioni, Copia del sito, e non arriva mai qui. Serve un sito dalla ' . HC_COPIA_DA . ' in su. Il filtro "Senza copia da ' . HC_GIORNI_COPIA . ' giorni" conta solo i siti che lo dicono nel rapporto.</p>';
-        if ($selezionabili) $html .= '<p class="hc-aiuto" id="hc-pul-aiuto">"Pulisci i selezionati" fa la pulizia sicura: pacchetti già applicati, snapshot oltre gli ultimi 3, log vecchi, avanzi di ripristini e cambi del database, righe vecchie dei registri, versioni vecchie dell\'editor, Ottimizza. Mai immagini, cestino, copie del sito o contenuti. Serve un sito dalla ' . HC_PULISCI_DA . ' in su.</p>';
-    }
-    hc_html('Siti', hc_riquadro($tecnico ? 'I tuoi siti' : 'I siti che segui', $html, hc_messaggio($q), '', true));
+    $destra .= '<div class="hc-scegli" id="hc-scegli"><p class="hc-scegli-t">Scegli un sito dall\'elenco per vedere i suoi semafori, cosa fare e la sua cronologia.</p>'
+        . '<p class="hc-aiuto">Tasti: <kbd>J</kbd> e <kbd>K</kbd> il sito dopo e quello prima, da <kbd>1</kbd> a <kbd>6</kbd> un semaforo, <kbd>G</kbd> Insieme o Sito, <kbd>/</kbd> la ricerca, <kbd>Ctrl</kbd> <kbd>K</kbd> i comandi.</p></div>';
+    if ($tecnico) $destra .= hc_sezione_aggiungi($a) . hc_registro_html($a);
+    hc_sito_pagina($a, $q, $destra, '', $tecnico ? 'I tuoi siti' : 'I siti che segui', hc_messaggio($q));
 }
 
 /** "Collega un sito" (2.43.0-2.52.0 nella home): quanti siti, il pulsante, i codici da usare. */

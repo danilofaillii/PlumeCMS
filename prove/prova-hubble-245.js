@@ -90,8 +90,18 @@ async function immagini(p, sel) {
 /** Coerenza dei colori di una pagina: per ogni scheda (o per il dettaglio) un semaforo rosso vuole una voce rossa, e viceversa. */
 async function coerenza(p) {
   return p.evaluate(() => {
-    const blocchi = document.querySelectorAll('.hc-sito').length ? [...document.querySelectorAll('.hc-sito')] : [document.querySelector('.hc-art')];
+    // 3.4.0: nella pagina del sito conta la scheda (striscia dei semafori e voci); nell'elenco ogni voce ha i pallini e il bordo.
     const male = [];
+    if (!document.querySelector('#hc-scheda')) {
+      for (const v of document.querySelectorAll('.hc-sito')) {
+        const n = (v.querySelector('.hc-voce-nome') || {}).textContent;
+        if (v.querySelector('.hc-pl-errore') && !v.classList.contains('hc-sito-errore')) male.push('bordo non rosso ' + n);
+        if (!v.querySelector('.hc-pl-errore') && v.querySelector('.hc-pl-attenzione') && !v.classList.contains('hc-sito-attenzione')) male.push('bordo non giallo ' + n);
+        if (!v.querySelector('.hc-pl-errore, .hc-pl-attenzione') && /hc-sito-(errore|attenzione)/.test(v.className)) male.push('bordo colorato senza pallini ' + n);
+      }
+      return male;
+    }
+    const blocchi = [document.querySelector('#hc-scheda')];
     for (const b of blocchi) {
       for (const liv of ['errore', 'attenzione']) {
         const sem = b.querySelectorAll('.hc-sem-' + liv).length, voci = b.querySelectorAll('.hc-pb-' + liv).length;
@@ -100,7 +110,6 @@ async function coerenza(p) {
         if ((sem > 0 && voci === 0) || (liv === 'errore' && voci > 0 && sem === 0)) male.push((b.querySelector('h3,h1') || {}).textContent + ' ' + liv + ' sem=' + sem + ' voci=' + voci);
       }
       const cls = b.className || '';
-      if (b.classList.contains('hc-sito') && b.querySelectorAll('.hc-sem-errore').length && !cls.includes('hc-sito-errore')) male.push('bordo non rosso ' + b.querySelector('h3').textContent);
     }
     return male;
   });
@@ -200,21 +209,22 @@ async function coerenza(p) {
 
   await vai(p1, '/hubble/siti/');
   const sc1 = p1.locator('.hc-sito', { hasText: nomi[0] }), sc2 = p1.locator('.hc-sito', { hasText: nomi[1] }), sc3 = p1.locator('.hc-sito', { hasText: nomi[2] });
-  ok('elenco: il sito con i motivi ha il bordo rosso (hc-sito-errore) e l\'etichetta "Da sistemare" con segno', /hc-sito-errore/.test(await sc1.getAttribute('class')) && /Da sistemare/.test(await sc1.locator('.hc-stato').innerText()) && await sc1.locator('.hc-stato .hc-segno').count() === 1);
-  ok('elenco: sotto il nome le prime 3 voci, le più gravi', await sc1.locator('.hc-problemi-breve .hc-pb').count() === 3 && await sc1.locator('.hc-problemi-breve .hc-pb-errore').count() === 3);
-  const tb = await testo(sc1, '.hc-problemi-breve');
-  ok('elenco: le voci dicono la categoria (Aggiornamenti, Sicurezza, Motori di ricerca)', /Aggiornamenti:/.test(tb) && /Sicurezza:/.test(tb) && /Motori di ricerca:/.test(tb), tb);
-  const altri = sc1.locator('.hc-altri a');
-  ok('elenco: "+N altri" porta al dettaglio, all\'elenco completo', /^\+\d+ altri/.test((await altri.innerText().catch(() => '')).trim()) && String(await altri.getAttribute('href')).endsWith(`/hubble/sito/${ids[0]}/#problemi`));
-  ok('elenco: il sito pulito non ha voci né bordo colorato', await sc2.locator('.hc-pb').count() === 0 && !/hc-sito-(errore|attenzione)/.test(await sc2.getAttribute('class')));
-  ok('elenco: il sito solo da migliorare è giallo, "Da migliorare", senza voci rosse', /hc-sito-attenzione/.test(await sc3.getAttribute('class')) && /Da migliorare/.test(await sc3.locator('.hc-stato').innerText()) && await sc3.locator('.hc-pb-errore, .hc-sem-errore').count() === 0 && await sc3.locator('.hc-pb-attenzione').count() >= 2);
-  ok('elenco: sei semafori per sito, con Motori di ricerca', await sc2.locator('.hc-sem').count() === 6 && /Motori di ricerca/.test(await sc2.locator('.hc-semafori').innerText()));
+  // 3.4.0: nell'elenco del modo Sito ogni voce ha i sei pallini (con la frase per il lettore di schermo) e il bordo del colore più grave;
+  // le voci dei problemi stanno nella scheda, nel "Cosa fare" di ogni semaforo e nei dettagli.
+  const pl = (sc, c) => sc.locator(`.hc-pl[data-c=${c}]`).getAttribute('class').catch(() => '');
+  ok('elenco: il sito con i motivi ha il bordo rosso (hc-sito-errore) e i pallini rossi con la frase "Da sistemare"', /hc-sito-errore/.test(await sc1.getAttribute('class')) && await sc1.locator('.hc-pl-errore').count() >= 1 && /da sistemare/i.test(await sc1.locator('.hc-pallini').textContent()), await sc1.locator('.hc-pallini').textContent());
+  ok('elenco: rossi i pallini di Aggiornamenti, Sicurezza e Motori di ricerca', /hc-pl-errore/.test(await pl(sc1, 'aggiornamenti')) && /hc-pl-errore/.test(await pl(sc1, 'sicurezza')) && /hc-pl-errore/.test(await pl(sc1, 'seo')), [await pl(sc1, 'aggiornamenti'), await pl(sc1, 'sicurezza'), await pl(sc1, 'seo')]);
+  ok('elenco: il nome porta alla scheda del sito', String(await sc1.locator('.hc-voce-nome').getAttribute('href')).includes(`/hubble/sito/${ids[0]}/`));
+  ok('elenco: il sito pulito non ha pallini rossi o gialli né bordo colorato', await sc2.locator('.hc-pl-errore, .hc-pl-attenzione').count() === 0 && !/hc-sito-(errore|attenzione)/.test(await sc2.getAttribute('class')));
+  ok('elenco: il sito solo da migliorare è giallo, senza pallini rossi', /hc-sito-attenzione/.test(await sc3.getAttribute('class')) && await sc3.locator('.hc-pl-errore').count() === 0 && await sc3.locator('.hc-pl-attenzione').count() >= 1);
+  ok('elenco: sei pallini per sito, con Motori (di ricerca)', await sc2.locator('.hc-pl').count() === 6 && /Motori:/.test(await sc2.locator('.hc-pallini').textContent()), [await sc2.locator('.hc-pl').count(), await sc2.locator('.hc-pallini').textContent()]);
+  ok('elenco: prima i rossi, poi i gialli, poi i verdi', await p1.locator('.hc-sito').evaluateAll(ls => { const l = ls.map(x => x.classList.contains('hc-sito-errore') ? 0 : x.classList.contains('hc-sito-attenzione') ? 1 : 2); return l.join('') === [...l].sort().join(''); }));
   ok('elenco: colori coerenti con le voci in ogni scheda', (await coerenza(p1)).length === 0, await coerenza(p1));
 
   // Il dettaglio del sito con tutti i motivi del rapporto
   await vai(p1, `/hubble/sito/${ids[0]}/`);
   const tp = await testo(p1, '#problemi');
-  ok('dettaglio: l\'elenco completo sta in cima, prima dei semafori', await p1.locator('#problemi').count() === 1 && await p1.evaluate(() => document.querySelector('#problemi').compareDocumentPosition(document.querySelector('.hc-semafori-grandi')) & 4));
+  ok('dettaglio: in cima la striscia dei sei semafori, poi l\'elenco completo nei dettagli', await p1.locator('#problemi').count() === 1 && await p1.locator('#hc-striscia .hc-sem').count() === 6 && await p1.evaluate(() => !!(document.querySelector('#hc-striscia').compareDocumentPosition(document.querySelector('#hc-dettagli #problemi')) & 4))); // 3.4.0
   const attese = [
     ['Aggiornamenti: non riuscito con il motivo', /L'aggiornamento alla 2\.44\.0 non è riuscito il \d\d\/\d\d\/\d{4} alle \d\d:\d\d \(spazio sul server finito\)/],
     ['Aggiornamenti automatici spenti', /aggiornamenti automatici della notte sono spenti/],
@@ -241,7 +251,7 @@ async function coerenza(p) {
   ok('dettaglio: Certificato "scade fra 6 giorni" da sistemare', /Il certificato HTTPS scade fra 6 giorni/.test(t2) && await p1.locator('#problemi .hc-pb-errore', { hasText: 'scade fra 6 giorni' }).count() === 1);
   ok('dettaglio: Ultimo rapporto "Nessun rapporto dal sito da 3 giorni"', /Nessun rapporto dal sito da 3 giorni/.test(t2));
   ok('dettaglio: le tre voci hanno le categorie Online, Certificato, Ultimo rapporto', ['Online', 'Certificato', 'Ultimo rapporto'].every(c => t2.includes(c)));
-  ok('dettaglio: colori coerenti (Online, Certificato, Ultimo rapporto rossi)', (await coerenza(p1)).length === 0 && await p1.locator('.hc-semafori-grandi .hc-sem-errore').count() === 3, await coerenza(p1));
+  ok('dettaglio: colori coerenti (Online, Certificato, Ultimo rapporto rossi)', (await coerenza(p1)).length === 0 && await p1.locator('#hc-striscia .hc-sem-errore[data-c=online]').count() === 1 && await p1.locator('#hc-striscia .hc-sem-errore[data-c=certificato]').count() === 1, await coerenza(p1)); // 3.4.0: l'ultimo rapporto sta nel semaforo Online
   cli('esegui', `UPDATE {p}hc_siti SET online = 1, giu_dal = NULL, cert_scade = DATE_ADD(NOW(), INTERVAL 20 DAY), ultimo_rapporto = DATE_SUB(NOW(), INTERVAL 40 HOUR) WHERE sito_id = '${ids[1]}'`);
   await vai(p1, `/hubble/sito/${ids[1]}/`);
   const t3 = await testo(p1, '#problemi');
@@ -265,7 +275,7 @@ async function coerenza(p) {
   await entra(pc, CL);
   await vai(pc, '/hubble/siti/');
   const scc = pc.locator('.hc-sito', { hasText: nomi[0] });
-  ok('cliente: nell\'elenco il bordo rosso, "Da sistemare" e le prime 3 voci', /hc-sito-errore/.test(await scc.getAttribute('class').catch(() => '')) && await scc.locator('.hc-problemi-breve .hc-pb').count() === 3);
+  ok('cliente: nell\'elenco il bordo rosso e i pallini rossi', /hc-sito-errore/.test(await scc.getAttribute('class').catch(() => '')) && await scc.locator('.hc-pl-errore').count() >= 1); // 3.4.0
   await vai(pc, `/hubble/sito/${ids[0]}/`);
   ok('cliente: nel dettaglio l\'elenco completo con "Cosa fare" e la nota che le sistema il tecnico', await pc.locator('#problemi .hc-pb').count() >= 10 && /le sistema il tecnico/.test(await testo(pc, '#problemi')));
   ok('cliente: nessun pulsante di comando', await pc.locator('form input[name=azione]').count() === 0);

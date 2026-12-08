@@ -38,6 +38,7 @@ require_once __DIR__ . '/console.php';
 require_once __DIR__ . '/testi.php';
 require_once __DIR__ . '/mensile.php';
 require_once __DIR__ . '/riepilogo.php'; // 2.53.0: il Riepilogo e la sezione Siti
+require_once __DIR__ . '/insieme.php'; // 3.4.0: i due modi Insieme e Sito, i pallini, la scheda del sito, la barra dei comandi
 require_once __DIR__ . '/organizza-pagine.php'; // 2.62.0: note, promemoria, etichette, finestra di manutenzione
 require_once __DIR__ . '/tema.php'; // 2.67.0: il tema del tecnico (/hubble/tema/)
 require_once __DIR__ . '/agenzia.php'; // 2.71.0: il marchio dell'agenzia per i clienti del tecnico
@@ -84,7 +85,8 @@ function hc_testa(): string {
 
 /** Il riquadro: barra della console (se si è entrati), occhiello, titolo, messaggi, contenuto. */
 function hc_riquadro(string $titolo, string $dentro, string $messaggio = '', string $errore = '', bool $largo = false): string {
-    return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . '">' . hc_barra() . '<article class="pagina-generica hc-art"><span class="occhiello">' . h(hc_agenzia_nome()) . '</span><h1>' . h($titolo) . '</h1>'
+    // 3.4.0: hc-console (pagine Insieme e Sito) allarga la pagina a 1280 px per le due colonne.
+    return '<div class="wrap hc-pagina' . ($largo ? ' hc-larga' : '') . (!empty($GLOBALS['hc_console_larga']) ? ' hc-console' : '') . '">' . hc_barra() . '<article class="pagina-generica hc-art"><span class="occhiello">' . h(hc_agenzia_nome()) . '</span><h1>' . h($titolo) . '</h1>'
         . ($messaggio !== '' ? '<p class="hc-msg hc-ok" role="status">' . h($messaggio) . '</p>' : '')
         . ($errore !== '' ? '<p class="modulo-errore hc-msg" role="alert">' . h($errore) . '</p>' : '')
         . $dentro . hc_agenzia_piede() . '</article></div>';
@@ -99,10 +101,12 @@ function hc_barra(): string {
     $ag = hc_agenzia_barra();
     $barra = '<nav class="hc-barra" aria-label="' . h($ag !== '' ? 'Console di ' . hc_agenzia_nome() : 'Console Hubble') . '"><span class="hc-barra-testa">' . ($ag !== '' ? $ag : '<a href="/hubble/" class="hc-marchio">Hubble</a>')
         . '<span class="hc-versione" id="hc-versione" title="La versione di plumeCMS su cui gira la console">' . ($ag !== '' ? 'Versione ' : 'Hubble su plumeCMS ') . h(cms_versione()) . '</span></span>'
-        // 2.53.0: Riepilogo (la prima pagina dopo l'accesso) e Siti (l'elenco con i filtri). aria-current sulla voce della pagina aperta.
-        . '<span class="hc-barra-voci">' . hc_voce('/hubble/', 'Riepilogo') . hc_voce('/hubble/siti/', 'Siti')
+        // 2.53.0: Riepilogo e Siti; 3.4.0: l'interruttore "Insieme | Sito" (tasto G) e la barra dei comandi (Ctrl+K), includes/insieme.php.
+        . (function_exists('hc_modi_html') ? hc_modi_html() : '')
+        . '<span class="hc-barra-voci">' . (function_exists('hc_modi_html') ? '' : hc_voce('/hubble/', 'Riepilogo') . hc_voce('/hubble/siti/', 'Siti'))
         . ($a['ruolo'] === 'tecnico' && empty($GLOBALS['hc_agenzia_prova']) ? hc_voce('/hubble/etichette/', 'Etichette') . hc_voce('/hubble/marchio/', 'Il tuo marchio') . hc_voce('/hubble/piu-siti/', 'Più siti') . hc_voce('/hubble/licenze/', 'Licenze') : '') . hc_voce('/hubble/account/', 'Account')
         . '<form method="post" action="/hubble/esci/" class="hc-esci">' . hc_csrf_campo() . '<button type="submit" class="hc-link">Esci</button></form></span></nav>';
+    if (function_exists('hc_comandi_dati') && empty($GLOBALS['hc_agenzia_prova'])) $barra .= hc_comandi_dati($a);
     return $barra . hc_agenzia_striscia($a) . hc_striscia_scadenza($a);
 }
 
@@ -535,7 +539,19 @@ function hc_pagina_sito(string $sitoId, array $q, bool $post): never {
         } catch (RuntimeException $e) { $err = $e->getMessage(); }
         $s = hc_sito_per_account($a, $sitoId) ?? $s;
     }
-    hc_html((string)$s['nome'], hc_riquadro((string)$s['nome'], $ridotto ? hc_dettaglio_ridotto($s, $proprietario) : hc_dettaglio($s, $proprietario), $msg, $err, true));
+    // 3.4.0: il sito si apre nel modo Sito, con l'elenco a sinistra e la scheda a destra (includes/insieme.php). ?frammento=1: solo la scheda,
+    // per il passaggio da un sito all'altro senza ricaricare (stessi controlli: un sito di altri è già un 404 qui sopra).
+    $resto = http_build_query(array_filter(['f' => hc_filtro($q['f'] ?? 'tutti') !== 'tutti' ? hc_filtro($q['f'] ?? 'tutti') : '', 'c' => hc_controllo($q['c'] ?? ''), 'q' => hc_cerca($q['q'] ?? ''), 'e' => (int)($q['e'] ?? 0) ?: '']));
+    $scheda = hc_scheda_html($s, $proprietario, $post ? '' : hc_controllo($q['apri'] ?? ''), '/hubble/siti/' . ($resto !== '' ? '?' . $resto : ''));
+    if (!$post && ($q['frammento'] ?? '') === '1') {
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: private, no-store');
+        header('X-Robots-Tag: noindex');
+        header('Vary: X-Requested-With');
+        echo $scheda;
+        exit;
+    }
+    hc_sito_pagina($a, $q, $scheda, (string)$s['sito_id'], (string)$s['nome'], $msg, $err);
 }
 
 /** 2.46.0: il dettaglio di un sito oltre i siti consentiti: nome, indirizzo, la riga del rinnovo e (per il tecnico) Scollega. Nessun dato. */
@@ -564,10 +580,11 @@ function hc_numeri(array $righe): string {
 
 function hc_sino(bool $v): string { return $v ? 'sì' : 'no'; }
 
-function hc_dettaglio(array $s, bool $proprietario): string {
+function hc_dettaglio(array $s, bool $proprietario, bool $scheda = false): string {
     $r = hc_rapporto($s);
     $id = h($s['sito_id']);
-    $h = '<p class="hc-sotto"><a href="/hubble/siti/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
+    // 3.4.0: dentro la scheda del modo Sito (hc_scheda_html()) l'indirizzo, i semafori e il rapporto del mese stanno già in cima.
+    $h = $scheda ? '' : '<p class="hc-sotto"><a href="/hubble/siti/">&larr; Tutti i siti</a> &middot; <a href="' . h((string)$s['sito_url']) . '" rel="noopener noreferrer" target="_blank">' . h((string)$s['sito_url']) . '</a>'
         . ($proprietario ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p>';
     // 2.62.0: le etichette (solo il tecnico) e, se la finestra di manutenzione adesso è chiusa, una riga che lo dice.
     if ($proprietario) {
@@ -583,14 +600,17 @@ function hc_dettaglio(array $s, bool $proprietario): string {
             . '<ul class="hc-problemi-elenco">';
         foreach ($pb as $p) $h .= hc_voce_problema($p, true);
         $h .= '</ul></section>';
-    } elseif (hc_rapporto($s)) {
+    } elseif (!$scheda && hc_rapporto($s)) {
         $h .= '<p class="hc-tutto-ok" id="problemi">' . hc_segno('ok') . 'Tutto a posto: niente da sistemare in questo sito.</p>';
     }
     $sem = '';
     foreach (hc_semafori($s, $pb) as [$nome, $liv, $testo]) $sem .= '<li class="hc-sem hc-sem-' . $liv . '">' . hc_segno($liv) . '<span><b>' . h($nome) . '</b><br>' . h($testo) . '</span></li>';
-    $h .= '<ul class="hc-semafori hc-semafori-grandi">' . $sem . '</ul>';
-    $h .= '<p class="hc-azioni hc-al-rapporto"><a class="btn btn-filo" href="/hubble/sito/' . $id . '/rapporto/">Rapporto del mese</a></p>';
+    if (!$scheda) {
+        $h .= '<ul class="hc-semafori hc-semafori-grandi">' . $sem . '</ul>';
+        $h .= '<p class="hc-azioni hc-al-rapporto"><a class="btn btn-filo" href="/hubble/sito/' . $id . '/rapporto/">Rapporto del mese</a></p>';
+    }
     if ($proprietario) {
+        if ($scheda) $h .= '<h2 class="hc-lab" id="hc-diretti-t">Comandi diretti</h2>';
         $h .= '<div class="hc-comandi"><form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="aggiorna"><button class="btn btn-viola" type="submit">Aggiorna ora</button>' . hc_ignora_casella($s, 'aggiorna') . '</form>'
             . '<form method="post" action="/hubble/sito/' . $id . '/">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="rapporto"><button class="btn btn-filo" type="submit">Chiedi il rapporto adesso</button></form>'
             . (hc_copia_no($s) === '' ? '<form method="post" action="/hubble/sito/' . $id . '/" id="hc-copia-sito">' . hc_csrf_campo() . '<input type="hidden" name="azione" value="copia"><button class="btn btn-filo" type="submit">Fai una copia adesso</button>' . hc_ignora_casella($s, 'copia') . '</form>' : '') . '</div>'

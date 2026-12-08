@@ -47,7 +47,13 @@ const HC_FILTRI = ['tutti' => 'Tutti', 'aggiornare' => 'Con un aggiornamento', '
  * problema), i problemi, la versione da installare, giù, i giorni del certificato (null se non letto).
  */
 function hc_breve(array $s): array {
-    $pb = hc_problemi($s);
+    // 3.4.0: un rapporto salvato a metà (campi mancanti) non deve fermare l'elenco e il Riepilogo, che dalla 3.4.0 stanno in ogni pagina
+    // del modo Sito: il sito esce giallo con "Rapporto non leggibile" e l'errore va nel log.
+    try { $pb = hc_problemi($s); }
+    catch (Throwable $e) {
+        error_log('hubble: rapporto non leggibile per il sito ' . (int)($s['id'] ?? 0) . ': ' . $e->getMessage());
+        $pb = [['cat' => 'rapporto', 'liv' => 'attenzione', 'breve' => 'Rapporto non leggibile', 'titolo' => 'L\'ultimo rapporto del sito non si legge per intero.', 'cosa' => 'Premi "Chiedi il rapporto adesso" nella scheda del sito: il rapporto nuovo prende il suo posto.', 'file' => []]];
+    }
     $liv = hc_livello($pb);
     if ($liv === 'ok' && !hc_rapporto($s)) $liv = 'attesa';
     $cert = null;
@@ -68,6 +74,7 @@ function hc_filtro_passa(string $f, array $s, ?array $b): bool {
         'problemi' => in_array($b['liv'], ['errore', 'attenzione'], true),
         'rossi' => $b['liv'] === 'errore',
         'gialli' => $b['liv'] === 'attenzione',
+        'verdi' => $b['liv'] === 'ok', // 3.4.0: la tessera "A posto" di Insieme (non fra i filtri in vista)
         'giu' => $b['giu'],
         'pulire' => $b['libera'] >= HC_SOGLIA_PULIRE,
         'senza_copia' => $b['copia'] !== null && $b['copia'] >= HC_GIORNI_COPIA,
@@ -77,7 +84,7 @@ function hc_filtro_passa(string $f, array $s, ?array $b): bool {
 
 /** Il filtro dell'indirizzo: solo i nomi conosciuti, altrimenti "tutti". */
 function hc_filtro(mixed $f): string {
-    return is_string($f) && isset(HC_FILTRI[$f]) ? $f : 'tutti';
+    return is_string($f) && (isset(HC_FILTRI[$f]) || $f === 'verdi') ? $f : 'tutti';
 }
 
 /** La parola cercata: testo pulito, al massimo 80 caratteri. */
