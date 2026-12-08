@@ -21,6 +21,8 @@ Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per p
   `includes/editor-controlli.php`.
 - Prove: `prove/prova-350-widget.js`, `prove/attacchi-350-w.js` (gruppo 103), con `prove/cerca350-cli.php`. Manuale widget,
   capitolo 57.
+- Manuale sicurezza, capitolo 43: le schermate di Sito con le caselle, della conferma e dell'aggiornamento in corso rifatte sulla
+  console della 3.4.0 (`tools/manuale-uso-schermate-hubble.js`, con `SOLO_SITI=1` solo queste tre).
 
 ## 3.4.0 (8 dicembre 2026) - La console Hubble in due modi, la dashboard a scelta e i frontespizi dei manuali
 - **La dashboard la scegli tu** (richiesta di Danilo): ogni riquadro, Primi passi e i riquadri degli addon compresi, ha la croce
