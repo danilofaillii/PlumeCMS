@@ -9349,6 +9349,170 @@ in Cosmo 3,55:1, in Lavagna 2,72:1, in Bottega 4,48:1. Ora ogni colore è una va
 - `prove/prova-sito-plumecms.js`: Download con nove file, rimandi del manuale unico, Documentazione, Domande frequenti, novità 3.3.0.
 - `prove/prova-consegna-unica.js`: i sei manuali nella consegna e nel Download, tetti per volume.
 
+## 86. La dashboard a riquadri e i manuali nella barra alta (3.4.0)
+
+Richiesta di Danilo dell'8 dicembre 2026: in ogni installazione si tolgono e si aggiungono i riquadri della dashboard, Primi passi
+compreso; nella barra alta del pannello ci sono i link per scaricare i manuali.
+
+### Il registro dei riquadri
+
+`admin/index.php:184-227` costruisce, prima dell'intestazione, il registro `$dbRegistro` con `$dbR(id, nome, detto, partenza, dove,
+puo)` (`index.php:205`). L'ordine del registro è l'ordine della dashboard; un riquadro che l'utente non può aprire (`puo` falso) non
+entra nel registro, quindi non esce né nella pagina né nella finestra e un POST con il suo id è "riquadro inventato".
+
+| id | Riquadro | Acceso di partenza | Chi lo vede |
+|---|---|---|---|
+| `tipo-sito` | Stai provando il sito | sì | solo col kit in prova |
+| `primi-passi` | Primi passi | solo con `primi_passi = mostra` (`primi_passi_attivi()`) | amministratore |
+| `addon-<chiave>` | i riquadri degli addon (filtro `dashboard_riquadri`) | sì | come prima |
+| `settimana` | Il tuo sito questa settimana | sì | se c'è un controllo settimanale |
+| `contenuti`, `ultime-modifiche` | come prima | sì | tutti |
+| `newsletter`, `richieste`, `sistema` | come prima | sì | amministratore |
+| `scorciatoie` | Scorciatoie | no | tutti (Media solo se la può aprire) |
+| `ultimi-contenuti` | Ultimi contenuti modificati | no | chi apre le pagine (`$dbPuo`) |
+| `bozze` | Bozze da finire | no | chi apre gli articoli |
+| `messaggi-form`, `iscritti`, `spazio`, `link-rotti` | | no | amministratore |
+| `visite-oggi` | Visite di oggi | no | amministratore, addon Statistiche acceso |
+| `palinsesto` | Prossimi cambi del palinsesto | no | amministratore |
+
+Gli avvisi (riquadro giallo) non sono nel registro: non si tolgono.
+
+I riquadri degli addon: `dbr_addon()` (`admin/includes/dashboard-riquadri.php:88`) dà a ognuno un id stabile: `addon-` più la
+chiave testuale dell'elemento del filtro, oppure il primo `id="..."` dell'HTML, oppure la posizione; il nome è il primo titolo
+h1-h4 senza i link. La croce si mette dopo il primo titolo (`index.php:522`).
+
+### Le scelte
+
+Per utente, nell'impostazione `dashboard_riquadri_<id utente>` (`DBR_PREFISSO`, `dashboard-riquadri.php:15`), JSON
+`{"tolti":[...],"aggiunti":[...]}`. Niente tabelle nuove. `dbr_scelte()` (`:25`) la rilegge pulita: solo id che rispettano
+`DBR_ID` (`:16`), al massimo `DBR_MAX` voci per elenco (`:17`), un JSON guasto vale "nessuna scelta". `dbr_salva()` (`:38`) cancella
+l'impostazione quando tutte e due le liste sono vuote: senza scelte la dashboard è quella di partenza, e un sito che si aggiorna
+senza toccare niente vede la dashboard di prima (stessi riquadri, stesso ordine).
+
+`dbr_acceso()` (`:51`): un id in `tolti` è spento, in `aggiunti` è acceso, altrimenti vale `partenza`.
+
+`dbr_azione()` (`:61`): `togli`, `aggiungi`, `come_prima`; un id che non è nel registro di quell'utente o un'azione sconosciuta
+lanciano `InvalidArgumentException` con il messaggio "Questo riquadro non c'è nella tua dashboard" (l'id non si ripete nel
+messaggio). Togliere Primi passi scrive solo la scelta: `primi_passi` e lo stato dei passi restano.
+
+Il POST (`index.php:229`): `verify_csrf()` (gettone e origine), `dbr_azione()` con l'utente della sessione (nessun campo del
+modulo sceglie l'utente), messaggio con `flash()`, `Cache-Control: no-store`, rimando 303 a `index.php` o, con `torna=personalizza`,
+a `index.php?personalizza=1#db-personalizza` (nessun altro valore di `torna` è accettato).
+
+### La pagina
+
+- `$dbOn(id)` e `$dbX(id)` (`index.php:239-240`): se un riquadro è acceso e la sua croce (`dbr_togli_html()`, `:109`: modulo POST
+  con gettone, pulsante con `aria-label="Togli dalla dashboard: <nome>"`). Ogni riquadro fa le sue query solo se è acceso.
+- Primi passi acceso a mano su un sito senza `primi_passi = mostra` si calcola lo stesso; "Tutto fatto: nascondi" esce solo con
+  `primi_passi = mostra`.
+- La finestra "Personalizza la dashboard" (`index.php:416-438`) è un `<dialog>`: con JavaScript il link `#db-personalizza-apri`
+  la apre come finestra (`data-apri-dialogo`, `pannello.js:217-241`, fuoco sul titolo e ritorno al pulsante alla chiusura); senza
+  JavaScript il link porta a `index.php?personalizza=1` e il server la scrive già aperta (`open data-apri-modale`). Ogni riga è un
+  modulo POST vero; "Torna come prima" è spento senza scelte.
+- I riquadri nuovi stanno in `admin/includes/dashboard-nuovi.php`, incluso alla fine della griglia (`index.php:615`): variabili con
+  il prefisso `$_n` e `unset`; query leggere (LIMIT 6, conti per giorno su 55 giorni per gli iscritti, `pulizia_spazio()` già
+  ricordato, `palinsesto_programmate()`, `seo310_link_stato()`). Le barre degli iscritti sono un `<ol class="db-barre">` con
+  `aria-label` e il numero scritto sotto ogni barra.
+- Lo stile sta nel blocco 3.4.0 della pagina (`index.php:346`): solo variabili degli aspetti, croce 32 px (44 px sotto 640 px).
+
+### Il pulsante Manuali
+
+`admin/includes/admin-header.php:200-214`: nella barra alta, se `marchio_assistenza()` è vuoto (con il marchio di un'agenzia
+Informazioni nasconde già i rimandi a plumeCMS), un pulsante `data-tendina` con `aria-controls`, `aria-expanded`, `aria-haspopup` e
+la tendina `#admin-manuali-menu` (`hidden`). I sei manuali li dà `pannello_manuali()` (`admin/includes/manuali.php:10`: serie,
+titolo, detto); l'indirizzo `pannello_manuale_url()` (`:31`) = sito ufficiale + `/scarica/<serie>/`. Il sito ufficiale
+(`pannello_manuali_sito()`, `:22`) viene da `versione_sito()` se è già caricata, poi `CMS_AGGIORNAMENTI_URL`, poi la costante
+`VERSIONE_SITO_UFFICIALE`, poi `FIRMA_URL` di `includes/firma.php`: l'intestazione non carica `versione-nuova.php`, che include
+`aggiornamenti.php` e il suo secondo tempo. Link con `target="_blank" rel="noopener"` e "(PDF, si apre in una scheda nuova)"
+per i lettori di schermo.
+
+`pannello.js:244-286`: clic apre e chiude, clic fuori chiude, Esc chiude e rimette il fuoco sul pulsante, frecce su e giù, Inizio
+e Fine fra i link, il fuoco che esce chiude. Stile in `admin.css:879` (solo variabili degli aspetti); sotto 640 px il pulsante è
+un'icona da 44 px e la tendina è fissa larga quanto lo schermo meno i margini. Senza JavaScript la tendina resta nascosta ma i
+link sono anche in Informazioni.
+
+Informazioni (`admin/informazioni.php:70`) usa lo stesso elenco: stessi sei link, più il nome del file .md.
+
+### Prove
+
+`prove/prova-340-dashboard.js` (con `prove/dashboard340-cli.php` e `prove/palinsesto320-cli.php`), `prove/attacchi-340-d.js`.
+
+## 87. I frontespizi dei manuali (3.4.0)
+
+Richiesta di Danilo (8 dicembre 2026): "rielabora i frontespizi dei manuali di plumeCMS con una grafica degna di un'opera d'arte".
+Tocca solo gli strumenti di sviluppo (`tools/`): il CMS e lo zip non cambiano.
+
+### Com'è fatto un frontespizio
+
+- **La tavola** è un SVG tutto vettoriale scritto da codice in `tools/copertine/copertine.js`. Niente immagini prese da fuori,
+  niente librerie, niente filtri SVG (Chromium li trasforma in bitmap e il PDF pesa). Il disegno è in millimetri:
+  `viewBox="0 0 210 297"`, una pagina A4 intera (`tavola()`, `tools/copertine/copertine.js:365`).
+- **Sempre uguale**: i punti a caso (stelle, polvere, persone) vengono da un generatore con seme fisso (`caso()`, riga 16; i semi sono
+  in `DISEGNI`, riga 362). Due giri dello script danno la stessa tavola, quindi i PDF cambiano solo se cambia il codice.
+- **Il mondo comune** (righe 1-110): fondo blu notte `#060a17` con un gradiente (`tavola()`), aloni ciano e viola come gradienti
+  radiali (`alone()`, riga 54), polvere di stelle con un percorso per grandezza, ogni stella un segmento di lunghezza zero con la
+  punta tonda (`stelle()` riga 30, `cielo()` riga 35), stelle brillanti a quattro punte (`brillio()`, riga 48), cornice sottile con
+  gli angoli, un velo scuro in alto (34 mm) e in basso (da 168 mm) dove sta il testo.
+- **La piuma** è il segno di ogni volume (`piuma()`, riga 64): rachide come curva quadratica, barbe che si piegano verso la punta,
+  vessillo asimmetrico, piumino morbido alla base e due spaccature nel vessillo. Restituisce la geometria (barbe, contorno, `dentro()`
+  per sapere se un punto sta nella piuma), così ogni tavola la disegna a modo suo; `piumaIntera()` (riga 102) la disegna intera.
+- **Un soggetto per volume** (`disegno_<nome>(r)`, restituisce `{ defs, corpo }`):
+  generale (riga 113) la piuma che si scioglie in una nebulosa di stelle; widget (151) un mosaico di tessere che compone la piuma, con
+  alcune che volano via; marketing (189) onde e rotte di luce che partono dalla punta verso quindici mete; CRM (230) una costellazione di
+  persone collegate da fili, con fili che partono dalle barbe; sicurezza (281) uno scudo di luce e tre anelli orbitali (metà dietro e
+  metà davanti) attorno alla piuma; temi (320) un raggio che parte dalla piuma, entra in un prisma ed esce in otto fasce che finiscono in
+  palette di tre tinte.
+- **Il testo** è HTML sopra la tavola (`tools/manuali-pdf.js:114-119`): in alto "plumeCMS" e "Volume N di 5" (il manuale dei temi:
+  "Manuale per sviluppatori"); in basso occhiello in ciano spaziato, titolo in Space Grotesk 700 maiuscolo con la parte in evidenza in
+  `<em>` (viola chiaro), sottotitolo in Inter, riga con versione (da `cms/VERSIONE`) e data. Caratteri: i woff2 del sito pubblico
+  (`cms/sito/assets/font/`, `caratteri()` riga 96), nel PDF entrano solo le lettere usate (come glifi Type 3: pdftoppm stampa
+  "Bad bounding box in Type 3 glyph", è solo un avviso; il testo resta selezionabile). Campi del volume in `MANUALI` (riga 30):
+  `tavola`, `volume`, `occhiello`, `frontespizio`.
+- **Contrasto**: il punto più chiaro della tavola sotto il testo, misurato pixel per pixel, dà almeno 5,2:1 con il colore di testo più
+  scuro (marketing, fascia in alto), 8,2:1 o più sotto il blocco del titolo. Per questo `cielo()` non mette stelle sotto 198 mm e nella
+  fascia della testa, e la polvere del generale non sale sopra 27 mm.
+
+### Al vivo: pagine e piede in CSS
+
+- Il piede non è più il `footerTemplate` di Playwright (veniva stampato anche sul frontespizio): sta nei margin box di `@page`
+  (`pagina()`, `tools/manuali-pdf.js:98`: `@bottom-left` "plumeCMS · Manuale ...", `@bottom-right` "N / totale", stessi margini di
+  prima). `@page :first { margin: 0 }` (riga 101) lascia la prima pagina senza margini e senza piede; il frontespizio conta come pagina 1,
+  come prima. `p.pdf()` usa `preferCSSPageSize: true` (riga 137).
+- `.copertina` (riga 61) è 210 x 297 mm con `overflow: hidden` e `break-after: page`: la seconda pagina (l'indice) è pulita.
+- **Difetto vecchio corretto** (riga 84): le schermate fuori da una `<figure>` (in un elenco o in una tabella) non avevano
+  `max-width`; bastava una più larga della pagina perché Chromium rimpicciolisse **tutto** il PDF per farla stare (nei cinque volumi
+  d'uso il testo usciva circa al 70%, e il frontespizio non arrivava ai bordi). Ora `img { max-width: 100%; box-sizing: border-box }`
+  (il bordo dentro la misura: 100% più 2 px di bordo sforava di poco e rimpiccioliva lo 0,25%). Il testo torna a 10 pt e i volumi
+  hanno più pagine: generale 115 -> 140, widget 97 -> 100, marketing 146 -> 176, CRM 28 -> 35, sicurezza 54 -> 74, temi 34 -> 34.
+
+### Peso
+
+Ogni frontespizio pesa da 65 a 230 KB. Nella misura: Chromium scrive ogni trattino di un `stroke-dasharray` come un pezzo di percorso
+(i puntini fitti delle onde del marketing pesavano 150 KB: ora pochi archi a puntini radi) e ogni elemento con la sua opacità o il suo
+gradiente come un oggetto a parte (3 KB l'uno: gli aloni delle persone sono un percorso per colore). Pesi dei PDF, prima (3.3.1) e dopo:
+
+| PDF | prima | dopo | tetto (`MAX_KB`) |
+|---|---|---|---|
+| manuale-generale | 6168 KB | 6302 KB | 14336 KB |
+| manuale-widget | 4864 KB | 4941 KB | 8192 KB |
+| manuale-marketing | 7592 KB | 7817 KB | 8192 KB (margine 375 KB) |
+| manuale-crm | 1389 KB | 1635 KB | 8192 KB |
+| manuale-sicurezza | 2691 KB | 2839 KB | 8192 KB |
+| manuale-temi | 573 KB | 651 KB | nessuno |
+
+Nessuna immagine bitmap nel frontespizio (`pdfimages -list -f 1 -l 1` vuoto).
+
+### Un volume nuovo
+
+1. In `tools/copertine/copertine.js` una funzione `disegno_<nome>(r)` che restituisce `{ defs, corpo }`: `r()` dà numeri a caso da 0 a 1
+   (`r.tra(a, b)`, `r.gauss()`), `piuma()` la geometria, `piumaIntera()`, `cielo()`, `alone()`, `brillio()` i pezzi comuni. Il soggetto
+   sta fra 20 e 195 mm d'altezza, sotto c'è il testo.
+2. Una riga in `DISEGNI` con un seme nuovo (`nome: [disegno_nome, 707]`). Senza riga il volume prende la tavola del generale.
+3. In `MANUALI` di `tools/manuali-pdf.js`: `tavola: 'nome'`, `volume` (0 se non fa parte dei cinque; con un sesto volume d'uso si cambia
+   anche "di 5" in `const numero`), `occhiello`, `frontespizio` con la parte in evidenza fra `<em>`.
+4. Si guarda la prima pagina (`pdftoppm -f 1 -l 1 -r 80 -png`) e si misura il peso del frontespizio da solo: niente `stroke-dasharray`
+   fitti, niente centinaia di elementi con opacità propria, niente filtri.
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

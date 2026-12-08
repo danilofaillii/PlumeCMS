@@ -4341,6 +4341,10 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-320-palinsesto.js')))
     await require('../prove/attacchi-320-palinsesto.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.2.0, palinsesto: saltato (serve CMS_DIR e prove/attacchi-320-palinsesto.js)');
+  // === 101. (3.4.0) dashboard a riquadri e manuali: prove/attacchi-340-d.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-340-d.js')))
+    await require('../prove/attacchi-340-d.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.4.0, dashboard: saltato (serve CMS_DIR e prove/attacchi-340-d.js)');
 
 
   // === pulizia: elimina il redattore di prova
