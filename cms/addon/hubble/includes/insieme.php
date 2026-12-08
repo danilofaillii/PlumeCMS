@@ -64,7 +64,7 @@ function hc_pallini(array $s, ?array $pb = null): array {
                 break;
             case 'aggiornamenti':
                 $x['liv'] = $r ? 'ok' : 'neutro';
-                $x['testo'] = $r ? 'Aggiornato' . ((string)($r['versione'] ?? '') !== '' ? ', ' . $r['versione'] : '') : 'In attesa del primo rapporto';
+                $x['testo'] = $r ? 'Aggiornato' . ((string)($r['versione'] ?? '') !== '' ? ' (' . $r['versione'] . ')' : '') : 'In attesa del primo rapporto';
                 break;
             case 'sicurezza':
                 $x['liv'] = $r ? 'ok' : 'neutro';
@@ -248,14 +248,18 @@ function hc_elenco_siti(array $a, array $q, string $scelto = ''): array {
         }
         if ($s['ruolo_qui'] === 'lettura') $dopo .= '<span class="hc-etichetta">Sola lettura</span>';
         if ($b === null) $dopo .= '<span class="hc-etichetta">Solo nome e indirizzo</span>';
+        $urlS = (string)$s['sito_url'];
+        $urlV = h(preg_replace('~^https?://~i', '', $urlS));
+        // Un sito oltre i siti consentiti: l'indirizzo si apre da qui (la sua scheda non ha altro) e la riga del rinnovo (2.46.0).
+        $urlH = $b === null && preg_match('~^https?://~i', $urlS) ? '<a class="hc-url" href="' . h($urlS) . '" rel="noopener noreferrer" target="_blank">' . $urlV . '</a>' : '<span class="hc-url">' . $urlV . '</span>';
         $href = '/hubble/sito/' . h($s['sito_id']) . '/' . ($resto !== '' ? '?' . h($resto) : '');
         $liv = $b ? ($b['liv'] === 'attesa' ? 'ok' : $b['liv']) : 'ridotto';
         $qui = (string)$s['sito_id'] === $scelto;
         $lista .= '<li class="hc-voce hc-sito hc-sito-' . $liv . ($b === null ? ' hc-sito-ridotto' : '') . ($qui ? ' hc-voce-sel' : '') . '" data-sito="' . h($s['sito_id']) . '">' . $sel
             . '<div class="hc-voce-testo"><a class="hc-voce-nome" href="' . $href . '" data-hc-scheda' . ($qui ? ' aria-current="true"' : '') . '>' . h((string)$s['nome']) . '</a>'
             . ($pall[$i] ? hc_pallini_html($pall[$i]) : '')
-            . '<span class="hc-voce-sotto"><span class="hc-url">' . h(preg_replace('~^https?://~i', '', (string)$s['sito_url'])) . '</span>' . ((string)$s['versione'] !== '' && $b ? ' &middot; ' . h((string)$s['versione']) : '') . '</span>'
-            . ($dopo !== '' ? '<span class="hc-voce-et">' . $dopo . '</span>' : '') . '</div></li>';
+            . '<span class="hc-voce-sotto">' . $urlH . ((string)$s['versione'] !== '' && $b ? ' &middot; ' . h((string)$s['versione']) : '') . '</span>'
+            . ($dopo !== '' ? '<span class="hc-voce-et">' . $dopo . '</span>' : '') . ($b === null && function_exists('hc_riga_ridotto') ? hc_riga_ridotto($s) : '') . '</div></li>';
     }
     $tot = count($siti);
     if (!$siti) {

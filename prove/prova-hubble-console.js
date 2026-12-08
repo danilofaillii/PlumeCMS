@@ -224,7 +224,7 @@ async function nuovoCodice(p) {
   ok('dettaglio: pulsanti "Aggiorna ora" e "Chiedi il rapporto adesso" per il proprietario', await p1.locator('button:has-text("Aggiorna ora")').count() === 1 && await p1.locator('button:has-text("Chiedi il rapporto adesso")').count() === 1);
   await vai(p1, '/hubble/siti/');
   // 2.53.1: la console sa l'ultima versione ufficiale (se plumecms.it risponde): il sito finto alla 2.43.0 è allora "Da aggiornare a".
-  ok('elenco: i semafori del sito A con testo e segno (Aggiornato o Da aggiornare, Nessun problema)', /Aggiornato \(2\.43\.0\)|Da aggiornare a \d+\.\d+\.\d+/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).innerText()) && await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-segno.hc-ok').count() >= 2);
+  ok('elenco: i semafori del sito A con testo e segno (Aggiornato o Da aggiornare, Nessun problema)', /Aggiornato \(2\.43\.0\)|Da aggiornare a \d+\.\d+\.\d+/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).innerText()) && await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-pl-ok').count() >= 2); // 3.4.0: i pallini al posto dei semafori nell'elenco
   ok('lo storico tiene il rapporto', parseInt(cli('uno', 'SELECT COUNT(*) FROM {p}hc_rapporti'), 10) >= 1);
 
   // === 6. Firma, tempo, replay, corpo enorme, sito sconosciuto
@@ -272,7 +272,7 @@ async function nuovoCodice(p) {
   finto(1, 'rapporto', 'fallito'); await sleep(800);
   ok('lo stesso fallimento nel rapporto dopo: nessuna email nuova', posta(POSTA).slice(da).filter(x => /non riuscito/.test(x.oggetto)).length === 0);
   await vai(p1, '/hubble/siti/');
-  ok('semaforo rosso con il segno x: "Aggiornamento a 2.43.0 non riuscito"', /non riuscito/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-sem-errore').first().innerText().catch(() => '')));
+  ok('semaforo rosso con il segno x: "Aggiornamento a 2.43.0 non riuscito"', /non riuscito/.test(await p1.locator('.hc-sito', { hasText: 'Bottega Alfa' }).locator('.hc-pl-errore[data-c=aggiornamenti]').first().getAttribute('title').catch(() => ''))); // 3.4.0: il pallino rosso con la frase
   da = posta(POSTA).length;
   finto(1, 'rapporto', 'file');
   ok('file del CMS cambiati: email con l\'elenco', !!(await aspettaEmail(POSTA, T1, da, x => /File del CMS cambiati/.test(x.oggetto) && x.html.includes('includes/functions.php'))));
@@ -290,7 +290,7 @@ async function nuovoCodice(p) {
   // === 9. XSS nei campi del rapporto
   finto(2, 'rapporto', 'xss');
   await vai(p1, '/hubble/sito/' + SID[2] + '/');
-  const xs = await p1.evaluate(() => [window.__hcxss || 0, document.querySelectorAll('script:not([src])').length > 0 && [...document.querySelectorAll('script:not([src])')].some(s => s.textContent.includes('__hcxss'))]);
+  const xs = await p1.evaluate(() => [window.__hcxss || 0, document.querySelectorAll('script:not([src]):not([type="application/json"])').length > 0 && [...document.querySelectorAll('script:not([src]):not([type="application/json"])')].some(s => s.textContent.includes('__hcxss'))]); // 3.4.0: i dati della barra dei comandi sono JSON, non codice
   ok('XSS nel rapporto: niente script eseguito nel dettaglio', xs[0] === 0 && !xs[1], xs);
   ok('XSS nel rapporto: il testo si vede scritto, non eseguito', (await p1.locator('article').innerText()).includes('<script>window.__hcxss=1</script>'));
   ok('XSS nel rapporto: nessun link javascript: nella pagina', await p1.locator('a[href^="javascript:"]').count() === 0);
@@ -343,11 +343,11 @@ async function nuovoCodice(p) {
   await entra(pc, CL);
   ok('anche il cliente attiva il secondo fattore al primo accesso e poi entra', pc.url().endsWith('/hubble/'));
   await vai(pc, '/hubble/siti/');
-  const lista = await pc.locator('.hc-sito h3').allInnerTexts();
+  const lista = await pc.locator('.hc-sito .hc-voce-nome').allInnerTexts(); // 3.4.0: le voci dell'elenco del modo Sito
   ok('il cliente vede solo il sito A', lista.length === 1 && lista[0] === 'Bottega Alfa', lista);
   ok('il cliente non vede "Aggiungi un sito"', await pc.locator('form[action$="/hubble/aggiungi/"]').count() === 0 && await pc.locator('.hc-aggiungi').count() === 0);
   await vai(pc, '/hubble/sito/' + SID[1] + '/');
-  ok('il cliente vede i quattro fronti, "Sola lettura" e nessun pulsante', (await pc.locator('article').innerText()).includes('Statistiche') && await pc.locator('.hc-etichetta:has-text("Sola lettura")').count() >= 1 && await pc.locator('article button').count() === 0 && await pc.locator('article form').count() === 0);
+  ok('il cliente vede i quattro fronti, "Sola lettura" e nessun pulsante', (await pc.locator('article').innerText()).includes('Statistiche') && await pc.locator('.hc-etichetta:has-text("Sola lettura")').count() >= 1 && await pc.locator('#hc-scheda button').count() === 0 && await pc.locator('#hc-scheda form').count() === 0);
   const tok = await ht(pc);
   for (const az of ['aggiorna', 'rapporto', 'scollega', 'invita']) {
     const r = await postaForm(pc, '/hubble/sito/' + SID[1] + '/', { _ht: tok, azione: az, sicuro: '1', email: 'x@hubble-prova.it' });
