@@ -9557,7 +9557,10 @@ risultati sta fra 1 e 20 (`WQ_RISULTATI_MAX`).
 
 ### L'indirizzo pubblico
 
-`wq_api()` (riga 214), solo `GET` e `HEAD`:
+`wq_api()` (riga 214), solo `GET` e `HEAD`. Parametri: `azione`, `q`, `n`, `dove` (la fonte: si chiama così e non `fonte` perché i fogli
+leggeri, capitolo 73, leggono le parole degli script del sito e una parola uguale a una classe di `sito.css` la terrebbe in ogni pagina),
+`cat`; per la griglia `cfg` e `firma`. Nei commenti di `cerca-articoli.js` niente parole che sono classi di `sito.css` (`paginazione`,
+`fonte`, `fatta`): cambierebbero il CSS in linea di tutte le pagine.
 
 | Richiesta | Risposta |
 |---|---|
@@ -9583,7 +9586,7 @@ Il disegno (`editor-widget-cerca.php:46-102`) è un vero `form role=search` vers
 porta alla ricerca del sito (`vista_cerca`). Sotto, `.wq-pannello` (nascosto) con `ul.wq-lista role=listbox`, `p.wq-vuoto`, il link
 `.wq-tutti`, e `p.wq-annuncio role=status aria-live=polite` fuori dal pannello. I dati per lo script stanno negli attributi:
 `data-api` (`cms_base()` + `/api/articoli.php`: `cms_con_cartella()` non tocca gli attributi `data-`), `data-n`, `data-min`,
-`data-fonte`, `data-cat`, `data-mostra`, `data-vuoto`.
+`data-dove` (la fonte), `data-cat`, `data-mostra`, `data-vuoto`.
 
 `cerca()` (`cerca-articoli.js:46`) mette sull'input `role=combobox`, `aria-autocomplete=list`, `aria-controls`, `aria-expanded`;
 aspetta 250 ms dopo l'ultima lettera, annulla la richiesta di prima (`AbortController`), tiene in memoria le risposte già avute.

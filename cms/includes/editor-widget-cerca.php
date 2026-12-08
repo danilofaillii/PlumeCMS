@@ -88,7 +88,7 @@ wq_registra('cerca_articoli', 'Cerca negli articoli', 'cerca', [
     $eti = trim((string)$v['etichetta']);
     $lettere = $min === 1 ? 'una lettera' : $min . ' lettere';
     return '<div class="wq-cerca" data-wq-cerca data-api="' . h(cms_base() . '/api/articoli.php') . '" data-n="' . max(1, min(20, (int)$v['quanti'])) . '" data-min="' . $min . '"'
-        . ' data-fonte="' . h($fonte) . '" data-cat="' . h($cat) . '" data-mostra="' . h($mostra) . '" data-vuoto="' . h((string)$v['vuoto_testo']) . '">'
+        . ' data-dove="' . h($fonte) . '" data-cat="' . h($cat) . '" data-mostra="' . h($mostra) . '" data-vuoto="' . h((string)$v['vuoto_testo']) . '">'
         . '<form class="wq-form" role="search" action="/" method="get">'
         . '<label class="wq-etichetta' . ($eti === '' ? ' salta' : '') . '" for="' . $id . '-q">' . h($eti !== '' ? $eti : 'Cerca negli articoli') . '</label>'
         . '<div class="wq-campo' . ($b === '' ? ' wq-senza-pulsante' : '') . '"><input id="' . $id . '-q" class="wq-input" type="search" name="s" placeholder="' . h((string)$v['segnaposto']) . '"'

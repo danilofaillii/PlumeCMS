@@ -47,7 +47,7 @@ module.exports = async function gruppo350w({ browser, BASE, DIR, ok }) {
   ok('103 n=9999: al massimo 20 risultati', x.j && x.j.risultati.length <= 20, x.j && x.j.risultati.length);
   x = await prendi('?azione=cerca&q=e&n=-5');
   ok('103 n negativo: almeno 1, senza errori', x.r.status === 200 && x.j && x.j.risultati.length >= 1, x.r.status);
-  x = await prendi('?azione=cerca&q=zucchine&fonte=' + encodeURIComponent("pagine' OR '1"));
+  x = await prendi('?azione=cerca&q=zucchine&dove=' + encodeURIComponent("pagine' OR '1"));
   ok('103 fonte inventata: si usano gli articoli', x.r.status === 200 && x.j && !x.j.risultati.some(r => MAI.test(r.titolo)), x.r.status);
   x = await prendi('?azione=' + encodeURIComponent('../../includes/config'));
   ok('103 azione inventata: 404', x.r.status === 404, x.r.status);

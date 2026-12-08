@@ -228,7 +228,7 @@ function wq_api(): never {
             if (mb_strlen($q, 'UTF-8') > WQ_Q_MAX || !mb_check_encoding($q, 'UTF-8')) wq_json(400, ['errore' => 'La ricerca è troppo lunga: usa al massimo ' . WQ_Q_MAX . ' caratteri.']);
             $n = $_GET['n'] ?? '6';
             $n = is_string($n) && ctype_digit($n) ? max(1, min(WQ_RISULTATI_MAX, (int)$n)) : 6;
-            $fonte = $_GET['fonte'] ?? 'articoli';
+            $fonte = $_GET['dove'] ?? 'articoli';
             $fonte = is_string($fonte) && isset(wq_fonti()[$fonte]) ? $fonte : 'articoli';
             [$ris, $tot] = $q === '' ? [[], 0] : wq_cerca($q, $n, $fonte, $cat);
             wq_json(200, ['q' => $q, 'totale' => $tot, 'risultati' => $ris, 'tutti' => wq_url('/') . '?s=' . rawurlencode($q)], true);

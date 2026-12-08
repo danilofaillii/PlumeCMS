@@ -123,7 +123,7 @@
       if (controllo && controllo.abort) controllo.abort();
       controllo = window.AbortController ? new AbortController() : null;
       var u = box.dataset.api + '?azione=cerca&q=' + encodeURIComponent(q) + '&n=' + encodeURIComponent(box.dataset.n || '6')
-        + '&fonte=' + encodeURIComponent(box.dataset.fonte || 'articoli') + (box.dataset.cat ? '&cat=' + encodeURIComponent(box.dataset.cat) : '');
+        + '&dove=' + encodeURIComponent(box.dataset.dove || 'articoli') + (box.dataset.cat ? '&cat=' + encodeURIComponent(box.dataset.cat) : '');
       box.setAttribute('aria-busy', 'true');
       fetch(u, { credentials: 'same-origin', headers: { Accept: 'application/json' }, signal: controllo ? controllo.signal : undefined })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -188,7 +188,7 @@
     if (!griglia.wq) griglia.wq = { cat: griglia.dataset.wqCat || '', memoria: {}, barre: [] };
     var st = griglia.wq;
     if (st.memoria[st.cat] === undefined) {
-      // La copia per tornare indietro, senza i segni di widget.js (data-ew-ok): la paginazione si rifà da capo.
+      // La copia per tornare indietro, senza i segni di widget.js (data-ew-ok): le pagine della griglia si rifanno da capo.
       var copia = griglia.cloneNode(true);
       Array.prototype.forEach.call(copia.querySelectorAll('[data-ew-ok]'), function (x) { x.removeAttribute('data-ew-ok'); });
       st.memoria[st.cat] = copia.innerHTML;
@@ -251,7 +251,7 @@
     Array.prototype.forEach.call(root.querySelectorAll('[data-wq-filtro]'), filtro);
   }
   function pronto() {
-    // Le griglie si preparano dopo widget.js (paginazione già fatta), anche se questo script arriva prima.
+    // Le griglie si preparano dopo widget.js (che ha già diviso le pagine), anche se questo script arriva prima.
     setTimeout(function () { avvia(document); }, 0);
     var t = document.getElementById('ed-pagina');
     if (t && 'MutationObserver' in window) {
