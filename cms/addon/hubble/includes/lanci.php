@@ -68,6 +68,7 @@ function hc_filtro_passa(string $f, array $s, ?array $b): bool {
         'problemi' => in_array($b['liv'], ['errore', 'attenzione'], true),
         'rossi' => $b['liv'] === 'errore',
         'gialli' => $b['liv'] === 'attenzione',
+        'verdi' => $b['liv'] === 'ok', // 3.4.0: la tessera "A posto" di Insieme (non fra i filtri in vista)
         'giu' => $b['giu'],
         'pulire' => $b['libera'] >= HC_SOGLIA_PULIRE,
         'senza_copia' => $b['copia'] !== null && $b['copia'] >= HC_GIORNI_COPIA,
@@ -77,7 +78,7 @@ function hc_filtro_passa(string $f, array $s, ?array $b): bool {
 
 /** Il filtro dell'indirizzo: solo i nomi conosciuti, altrimenti "tutti". */
 function hc_filtro(mixed $f): string {
-    return is_string($f) && isset(HC_FILTRI[$f]) ? $f : 'tutti';
+    return is_string($f) && (isset(HC_FILTRI[$f]) || $f === 'verdi') ? $f : 'tutti';
 }
 
 /** La parola cercata: testo pulito, al massimo 80 caratteri. */
