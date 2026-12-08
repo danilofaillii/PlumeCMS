@@ -10,6 +10,7 @@
  *                 /filtro-prova/ (Pulsanti delle categorie con conteggio e Griglia di articoli a numeri, 3 per pagina) e
  *                 /filtro-collegato/ (due griglie: i pulsanti collegati alla seconda con l'ID "seconda", "Carica altri").
  *   pagina-demo   per le schermate del manuale: /blog-cerca/ con il titolo, la ricerca, i pulsanti e la griglia
+ *   cattiva       per gli attacchi: una categoria con il nome che prova a iniettare codice (slug p350x) e un articolo dentro
  *   pulisci       toglie articoli, categorie, tag e pagine della prova
  *   svuota        svuota le pagine pronte (dopo aver copiato file nuovi sul sito di prova)
  *   tentativi     svuota i tentativi (limiti di velocità) della tabella sicurezza_tentativi
@@ -57,7 +58,7 @@ $sez = fn(array ...$ws) => ['id' => editor_id(), 'tipo' => 'sezione', 'impostazi
 
 function pulisci(PDO $pdo, string $art, string $cat, string $tag, string $pag): void {
     $pdo->exec("DELETE FROM $art WHERE slug LIKE 'p350-%'");
-    $pdo->exec("DELETE FROM $cat WHERE slug IN ('" . implode("','", array_keys(CATEGORIE)) . "')");
+    $pdo->exec("DELETE FROM $cat WHERE slug IN ('" . implode("','", array_keys(CATEGORIE)) . "', 'p350x')");
     $pdo->exec("DELETE FROM $tag WHERE slug LIKE 'p350-%'");
     $pdo->exec("DELETE FROM $pag WHERE slug IN ('cerca-prova', 'filtro-prova', 'filtro-collegato', 'blog-cerca')");
 }
@@ -66,6 +67,14 @@ switch ($cmd) {
     case 'pulisci':
         pulisci($pdo, $art, $cat, $tag, $pag);
         $esci(['pulito' => true]);
+    case 'cattiva':
+        $pdo->exec("DELETE FROM $cat WHERE slug = 'p350x'");
+        $pdo->exec("DELETE FROM $art WHERE slug = 'p350-cattivo'");
+        $pdo->prepare("INSERT INTO $cat (slug, name, description, sort_order) VALUES ('p350x', ?, '', 99)")->execute(['<img src=x onerror="window.__w350=1">Cattiva']);
+        $pdo->prepare("INSERT INTO $art (title, slug, status, publish_date, publish_time, content, content_format, excerpt, category, categorie, tag_slugs, tags, robots)
+            VALUES (?, 'p350-cattivo', 'published', CURDATE(), '07:00:00', '<p>x</p>', 'html', ?, 'p350x', 'p350x', '', '', '')")
+            ->execute(['Fragole <script>window.__w350=2</script> cattive', 'Riassunto <img src=x onerror="window.__w350=3"> fragole']);
+        $esci(['cattiva' => true]);
     case 'svuota':
         require_once $dir . '/includes/pagine-pronte.php';
         pp_svuota('prova 3.5.0');

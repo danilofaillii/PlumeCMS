@@ -1973,3 +1973,34 @@ Le quattro schermate `340-d-*.jpg` del capitolo 1 del manuale generale, su un si
    limite: link `.hc-voce-nome` e `a.hc-url`, la riga del rinnovo nella voce, `.hc-pl`), `prova-hubble-2531.js` (apre "Andamento", guarda la
    scheda e non l'elenco), `prova-hubble-262.js` (le etichette in testa ai dettagli della scheda). `prova-hubble-mensile.js` non cambia.
    `prova-hubble-247.js` non riguarda le pagine della console (zip e lato sito) e non è rifatta.
+
+### prova-350-widget.js (3.5.0)
+
+I widget "Cerca negli articoli" e "Pulsanti delle categorie", nel browser come un visitatore.
+
+```
+php prove/cerca350-cli.php <cartella CMS> semina
+AXE=<axe.min.js> node prove/prova-350-widget.js <base> <cartella CMS>
+```
+
+- `semina` (in `prove/cerca350-cli.php`) mette quattro categorie (Ricette, Orto e giardino, Viaggi in Italia, Casa e risparmio),
+  quattordici articoli `p350-*` e quelli che non devono uscire mai (bozza, programmato, escluso da Google e, con l'addon Area riservata
+  che accende da sé, uno solo per i membri: tutti con "zucchine" nel titolo); le pagine `/cerca-prova/`, `/filtro-prova/` (pulsanti con
+  conteggio e Griglia a numeri, 3 per pagina) e `/filtro-collegato/` (due griglie, pulsanti collegati all'ID `seconda`, "Carica altri").
+  Rifare `semina` cancella e rimette tutto.
+- Ricerca lettera per lettera (attesa di 250 ms, al massimo 3 chiamate), evidenza, frecce, Invio, Esc due volte, nessun risultato,
+  maiuscole e accenti, clic; senza JavaScript il modulo va a `/?s=`; i dati senza contenuti nascosti e con la memoria privata.
+- Pulsanti: aria-pressed, filtro senza ricaricare, `?cat=`, paginazione sugli articoli filtrati, Indietro due volte, barra spaziatrice;
+  `?cat=` aperto da un link e senza JavaScript (link alle categorie), categoria inesistente, griglia collegata per ID.
+- Telefono a 390 px (16 px, 44 px, fila che scorre, pagina che non scorre), axe-core su sei stati se c'è `AXE`.
+- Dopo aver copiato file nuovi su un sito di prova: `php prove/cerca350-cli.php <cartella> svuota` (pagine pronte e fogli uniti
+  tengono la versione di prima).
+
+### attacchi-350-w.js (3.5.0, gruppo 103)
+
+Il gruppo 103 di `tools/sicurezza-prova.js` (`{ browser, BASE, DIR, ok }`); da solo: `CMS_DIR=<cartella CMS> node prove/attacchi-350-w.js <base>`.
+Semina da sé (`semina` e `cattiva`: una categoria e un articolo con codice nel nome, nel titolo e nel riassunto). Codice nei termini e nei
+nomi (risposta, pagina e browser), % e _ non jolly, SQL, 5000 lettere, parametri a elenco, byte non UTF-8, n fuori misura, fonte e azione
+inventate, POST, bozze/programmati/esclusi/riservati mai (anche nella griglia filtrata), configurazione della griglia cambiata o inventata
+(403), categoria inesistente o con `../`, memoria (privata sulle risposte buone, no-store sugli errori), 429 con Retry-After dopo 120
+richieste al minuto dallo stesso indirizzo. Alla fine svuota i suoi tentativi (`limite:articoli:*`).
