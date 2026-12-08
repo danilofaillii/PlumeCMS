@@ -11,6 +11,7 @@
  *                 /filtro-collegato/ (due griglie: i pulsanti collegati alla seconda con l'ID "seconda", "Carica altri").
  *   pagina-demo   per le schermate del manuale: /blog-cerca/ con il titolo, la ricerca, i pulsanti e la griglia
  *   pulisci       toglie articoli, categorie, tag e pagine della prova
+ *   svuota        svuota le pagine pronte (dopo aver copiato file nuovi sul sito di prova)
  *   tentativi     svuota i tentativi (limiti di velocità) della tabella sicurezza_tentativi
  *   contenuto <slug>   stampa l'albero dell'editor di una pagina (per le prove)
  */
@@ -65,6 +66,10 @@ switch ($cmd) {
     case 'pulisci':
         pulisci($pdo, $art, $cat, $tag, $pag);
         $esci(['pulito' => true]);
+    case 'svuota':
+        require_once $dir . '/includes/pagine-pronte.php';
+        pp_svuota('prova 3.5.0');
+        $esci(['svuotate' => true]);
     case 'tentativi':
         try { $pdo->exec('DELETE FROM ' . tbl('sicurezza_tentativi') . " WHERE chiave LIKE 'limite:articoli:%'"); } catch (Throwable $e) {}
         $esci(['tentativi' => 'svuotati']);
