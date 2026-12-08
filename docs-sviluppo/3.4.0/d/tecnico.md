@@ -66,7 +66,7 @@ a `index.php?personalizza=1#db-personalizza` (nessun altro valore di `torna` è 
 
 ### Il pulsante Manuali
 
-`admin/includes/admin-header.php:202-215`: nella barra alta, se `marchio_assistenza()` è vuoto (con il marchio di un'agenzia
+`admin/includes/admin-header.php:200-214`: nella barra alta, se `marchio_assistenza()` è vuoto (con il marchio di un'agenzia
 Informazioni nasconde già i rimandi a plumeCMS), un pulsante `data-tendina` con `aria-controls`, `aria-expanded`, `aria-haspopup` e
 la tendina `#admin-manuali-menu` (`hidden`). I sei manuali li dà `pannello_manuali()` (`admin/includes/manuali.php:10`: serie,
 titolo, detto); l'indirizzo `pannello_manuale_url()` (`:31`) = sito ufficiale + `/scarica/<serie>/`. Il sito ufficiale
@@ -75,7 +75,7 @@ titolo, detto); l'indirizzo `pannello_manuale_url()` (`:31`) = sito ufficiale + 
 `aggiornamenti.php` e il suo secondo tempo. Link con `target="_blank" rel="noopener"` e "(PDF, si apre in una scheda nuova)"
 per i lettori di schermo.
 
-`pannello.js:244-270`: clic apre e chiude, clic fuori chiude, Esc chiude e rimette il fuoco sul pulsante, frecce su e giù, Inizio
+`pannello.js:244-286`: clic apre e chiude, clic fuori chiude, Esc chiude e rimette il fuoco sul pulsante, frecce su e giù, Inizio
 e Fine fra i link, il fuoco che esce chiude. Stile in `admin.css:879` (solo variabili degli aspetti); sotto 640 px il pulsante è
 un'icona da 44 px e la tendina è fissa larga quanto lo schermo meno i margini. Senza JavaScript la tendina resta nascosta ma i
 link sono anche in Informazioni.
