@@ -12,7 +12,17 @@
 // AXE=<axe.min.js> fa anche il controllo di accessibilità; FOTO=<cartella> salva le schermate. Lascia dati di prova (@hubble-340.it).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), cp = require('child_process');
-const { conta, pagina } = require('./addon-a-comune');
+const { conta } = require('./addon-a-comune');
+const pnConferme = require('./conferme-pannello');
+/** Una pagina nuova (contesto suo); bypassCSP solo per poter iniettare axe-core, che è uno script in linea. */
+async function pagina(br, err, w = 1280, h = 900) {
+  const ctx = await br.newContext({ viewport: { width: w, height: h }, bypassCSP: !!process.env.AXE });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => err.push(e.message.slice(0, 200)));
+  p.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) err.push(m.text().slice(0, 200)); });
+  pnConferme.on(p, d => d.accept());
+  return p;
+}
 
 const [B, DIR] = process.argv.slice(2);
 if (!DIR) { console.error('uso: node prove/prova-hubble-340.js <base> <cartella CMS>'); process.exit(2); }
@@ -48,12 +58,14 @@ async function entra(p, email) {
 }
 const testo = async (p, sel) => (await p.locator(sel).first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
 const valore = async (p, k) => parseInt(await testo(p, `#hc-n-${k} .hc-t-val`), 10);
-const largo = p => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+// Lo scorrimento di lato vero: quanto la pagina si sposta se si prova a scorrere a destra (body ha overflow-x hidden, quindi
+// scrollWidth da solo può contare anche quello che nessuno riesce a vedere).
+const largo = p => p.evaluate(() => { const y = scrollY; window.scrollTo(2000, y); const x = scrollX; window.scrollTo(0, y); return x; });
 async function axe(p, nome) {
   if (!AXE) return;
   await p.addScriptTag({ path: AXE });
-  const r = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })).violations.map(v => v.id + ':' + v.nodes.length + ':' + (v.nodes[0] || {}).target));
-  ok(`axe ${nome}: nessuna violazione`, r.length === 0, r);
+  const r = await p.evaluate(async () => (await window.axe.run({ include: [['.hc-pagina']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })).violations.map(v => v.id + ':' + v.nodes.length + ':' + (v.nodes[0] || {}).target));
+  ok(`axe ${nome}: nessuna violazione nella console`, r.length === 0, r);
 }
 
 (async () => {

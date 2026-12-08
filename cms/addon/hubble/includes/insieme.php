@@ -102,7 +102,7 @@ function hc_pallini_html(array $pl): string {
 
 /** Il peso di un sito per l'ordine: prima i rossi, poi i gialli, poi i verdi, poi chi aspetta il primo rapporto, ultimi i ridotti. */
 function hc_ordine_sito(array $s, ?array $b): array {
-    if ($b === null) return [5, mb_strtolower((string)$s['nome'])];
+    if ($b === null) return [5, 0, 0, mb_strtolower((string)$s['nome'])]; // stessa lunghezza: PHP confronta prima il numero di voci
     $rossi = count(array_filter($b['pb'], fn($p) => $p['liv'] === 'errore'));
     return [['errore' => 0, 'attenzione' => 1, 'ok' => 2, 'attesa' => 3][$b['liv']] ?? 4, -$rossi, -count($b['pb']), mb_strtolower((string)$s['nome'])];
 }
@@ -157,7 +157,7 @@ function hc_controlli_html(array $conti, callable $url): string {
         $barra = '';
         foreach (['errore', 'attenzione', 'ok', 'neutro'] as $l) if ($c[$l]) $barra .= '<span class="hc-ctrl-' . $l . '" style="width:' . round($c[$l] * 100 / $tot, 2) . '%"></span>';
         $h .= '<li id="hc-ctrl-' . h($k) . '" data-rossi="' . $c['errore'] . '" data-gialli="' . $c['attenzione'] . '" data-verdi="' . $c['ok'] . '"><a href="' . h($url('/hubble/siti/?c=' . $k)) . '">'
-            . '<span class="hc-ctrl-nome">' . h($c['nome']) . '</span><span class="hc-ctrl-n" aria-hidden="true"><b class="hc-ctrl-t-errore">' . $c['errore'] . '</b> &middot; <b class="hc-ctrl-t-attenzione">' . $c['attenzione'] . '</b> &middot; <b class="hc-ctrl-t-ok">' . $c['ok'] . '</b></span>'
+            . '<span class="hc-ctrl-nome">' . h($c['nome']) . '</span><span class="hc-ctrl-n" aria-hidden="true"><b class="hc-ctrl-t-errore">' . $c['errore'] . '</b> &middot; <b class="hc-ctrl-t-attenzione">' . $c['attenzione'] . '</b> &middot; <b class="hc-ctrl-t-ok">' . $c['ok'] . '</b>' . ($c['neutro'] ? ' &middot; ' . $c['neutro'] . ' non noti' : '') . '</span>'
             . '<span class="sr-solo">: ' . h($parole) . '. Mostra i siti con ' . h(mb_strtolower($c['nome'])) . ' da sistemare o da guardare.</span>'
             . '<span class="hc-ctrl-barra" aria-hidden="true">' . $barra . '</span></a></li>';
     }
@@ -299,7 +299,7 @@ function hc_sito_pagina(array $a, array $q, string $destra, string $scelto, stri
             . '<p class="hc-aiuto" id="hc-pul-aiuto">"Pulisci i selezionati" fa la pulizia sicura: pacchetti già applicati, snapshot oltre gli ultimi 3, log vecchi, avanzi di ripristini e cambi del database, righe vecchie dei registri, versioni vecchie dell\'editor, Ottimizza. Mai immagini, cestino, copie del sito o contenuti. Serve un sito dalla ' . HC_PULISCI_DA . ' in su.</p>';
     }
     $GLOBALS['hc_console_larga'] = true;
-    hc_html($titolo, hc_riquadro($a['ruolo'] === 'tecnico' ? 'I tuoi siti' : 'I siti che segui', $h, $msg, $err, true));
+    hc_html($titolo, hc_riquadro($titolo, $h, $msg, $err, true));
 }
 
 // ------------------------------------------------------------ Sito: la scheda
