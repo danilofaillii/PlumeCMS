@@ -9513,6 +9513,127 @@ Nessuna immagine bitmap nel frontespizio (`pdfimages -list -f 1 -l 1` vuoto).
 4. Si guarda la prima pagina (`pdftoppm -f 1 -l 1 -r 80 -png`) e si misura il peso del frontespizio da solo: niente `stroke-dasharray`
    fitti, niente centinaia di elementi con opacità propria, niente filtri.
 
+## 88. Cercare e filtrare gli articoli: Cerca negli articoli e Pulsanti delle categorie (3.5.0)
+
+Due widget nel gruppo "Dal sito" (`cerca_articoli`, `filtro_categorie`), un motore in `includes/cerca-articoli.php` e un indirizzo
+pubblico `api/articoli.php`. I widget passano da 159 a 161. Prefisso delle classi e delle funzioni: `wq-` / `wq_` (`wa-` è dei widget
+dei locali). Manuale d'uso: capitolo 57 del manuale widget.
+
+### I file
+
+| File | Cosa fa |
+|---|---|
+| `includes/editor-widget-cerca.php` | registra i due widget (`wq_registra()`, riga 21, con il disegno in un `try`), i controlli e il markup |
+| `includes/cerca-articoli.php` | il motore: contenuti, ricerca, categorie, firma della Griglia, limite, risposta JSON |
+| `api/articoli.php` | carica `sito-seo.php`, `moduli.php` e il motore e chiama `wq_api()` |
+| `sito/assets/cerca-articoli.js` | la casella (combobox) e i pulsanti (filtro senza ricaricare, storia del browser) |
+| `sito/assets/cerca-articoli.css` | lo stile, con le variabili del tema e quelle dei controlli (`--wq-*`) |
+| `includes/editor-widget-extra-c.php:500-507` | la Griglia di articoli: involucro `.wq-griglia` solo se la pagina ha i pulsanti; `ewx_griglia_disegna()` |
+| `includes/editor.php:383-385, 451, 456` | `editor_disegna()` guarda se l'albero ha `filtro_categorie` (`editor_albero_ha_tipo()`) |
+| `includes/editor-controlli.php:64` | `editor-widget-cerca.php` in fondo all'elenco dei file dei widget |
+
+Fogli e script si caricano con `editor_registra_asset()` (`editor-widget-cerca.php:33`), quindi solo nelle pagine che usano i widget
+(`editor_asset_pagina()`), anche nei modelli (testata, piede, fine articolo, popup: `vista_asset_modelli()`). Il foglio non è dentro
+`widget.css`: i fogli leggeri (capitolo 73) non lo filtrano; con i fogli uniti (capitolo 82) entra nel foglio unito della pagina.
+
+### Quali contenuti escono
+
+`wq_contenuti($fonte, $cat)` (`cerca-articoli.php:70`) parte da `sito_contenuti_elenco('elenco')` (lo stesso elenco del blog e della
+Griglia, che toglie bozze, programmati e, con l'addon Area riservata, i riservati a chi non è entrato) e tiene solo: tipo `post`,
+non rediretti, robots `index` (gli esclusi da Google no, anche se la Griglia li mostra), la fonte e la categoria scelte. In più toglie
+sempre i contenuti "solo per i membri" (`membri_contenuto_riservato()` e `membri_riservati()`, se l'addon c'è): la risposta è uguale
+per tutti e un membro entrato non li vede nella ricerca. Le fonti (`wq_fonti()`, riga 28) sono gli articoli più i tipi da leggere
+degli addon (`seo_tipi_moduli()`) e "tutti"; il valore che arriva dall'indirizzo si confronta con questo elenco.
+
+### La ricerca
+
+`wq_cerca($q, $n, $fonte, $cat)` (riga 99): la domanda va in minuscolo e senza accenti (`wq_piano()`, riga 39, con `cms_ascii()` di
+riserva), al massimo 8 parole (`wq_parole()`), e ogni parola deve esserci (E) nel titolo o nel testo di riserva (riassunto o tldr,
+nomi delle categorie, nomi dei tag). Nessuna query `LIKE`: il confronto si fa in PHP con `str_contains`, quindi `%` e `_` sono
+caratteri qualsiasi. Punti: 100 se il titolo comincia con la domanda, 60 se la contiene, 10 per ogni parola trovata nel titolo; a
+parità vince il più recente (l'ordine dell'elenco). Ogni risultato: `titolo`, `url` (con la cartella del sito, `wq_url()`),
+`riassunto` (22 parole, `wq_riassunto()`), `data`, `data_testo`, `categoria` (il nome della prima), `immagine`. Il numero dei
+risultati sta fra 1 e 20 (`WQ_RISULTATI_MAX`).
+
+### L'indirizzo pubblico
+
+`wq_api()` (riga 214), solo `GET` e `HEAD`. Parametri: `azione`, `q`, `n`, `dove` (la fonte: si chiama così e non `fonte` perché i fogli
+leggeri, capitolo 73, leggono le parole degli script del sito e una parola uguale a una classe di `sito.css` la terrebbe in ogni pagina),
+`cat`; per la griglia `cfg` e `firma`. Nei commenti di `cerca-articoli.js` niente parole che sono classi di `sito.css` (`paginazione`,
+`fonte`, `fatta`): cambierebbero il CSS in linea di tutte le pagine.
+
+| Richiesta | Risposta |
+|---|---|
+| metodo diverso | 405 con `Allow: GET` |
+| `azione` diversa da `cerca` e `griglia` | 404 |
+| oltre `WQ_LIMITE` (120) richieste al minuto dallo stesso indirizzo | 429 con `Retry-After: 60` |
+| `cat` non testo | 400; slug non valido o categoria senza articoli pubblicati: 404 |
+| `azione=cerca`, `q` non testo, oltre 80 caratteri o non UTF-8 | 400 |
+| `azione=cerca` buona | `{q, totale, risultati, tutti}` (`tutti` = `/?s=` con la cartella) |
+| `azione=griglia` con `cfg` e `firma` che non tornano | 403 |
+| `azione=griglia` buona | `{cat, html}`: l'HTML della Griglia filtrata |
+| un'eccezione | 500 con una frase in italiano; il dettaglio va in `error_log` |
+
+Il limite (`wq_troppi()`, riga 206) usa `sicurezza_limite()` con la chiave `articoli:` più 32 caratteri dell'HMAC dell'indirizzo (mai
+l'IP in chiaro nella tabella `sicurezza_tentativi`); `CMS_ARTICOLI_LIMITE` nel config lo cambia. La risposta (`wq_json()`, riga 195)
+è JSON con `JSON_HEX_TAG` e `JSON_HEX_AMP` (nessun `<` nella risposta), `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex`,
+`Cache-Control: private, max-age=60` per le risposte buone e `no-store` per gli errori. Non c'è nessun gettone: l'indirizzo legge solo
+quello che il blog mostra già a tutti.
+
+### Cerca negli articoli: il markup e lo script
+
+Il disegno (`editor-widget-cerca.php:46-102`) è un vero `form role=search` verso `/` con `input type=search name=s`: senza JavaScript
+porta alla ricerca del sito (`vista_cerca`). Sotto, `.wq-pannello` (nascosto) con `ul.wq-lista role=listbox`, `p.wq-vuoto`, il link
+`.wq-tutti`, e `p.wq-annuncio role=status aria-live=polite` fuori dal pannello. I dati per lo script stanno negli attributi:
+`data-api` (`cms_base()` + `/api/articoli.php`: `cms_con_cartella()` non tocca gli attributi `data-`), `data-n`, `data-min`,
+`data-dove` (la fonte), `data-cat`, `data-mostra`, `data-vuoto`.
+
+`cerca()` (`cerca-articoli.js:46`) mette sull'input `role=combobox`, `aria-autocomplete=list`, `aria-controls`, `aria-expanded`;
+aspetta 250 ms dopo l'ultima lettera, annulla la richiesta di prima (`AbortController`), tiene in memoria le risposte già avute.
+`disegna()` (riga 75) costruisce le voci con `textContent` (mai HTML dalla risposta): `li role=option` con `aria-selected`, senza link
+dentro (il clic apre l'indirizzo, `mousedown` non toglie il fuoco). Il riquadro della foto esce solo se almeno un risultato ha una
+foto. L'evidenza (`evidenzia()`, riga 16) cerca le parole nel testo senza accenti e mette `<mark class="wq-segno">` con nodi di testo.
+Frecce con `aria-activedescendant`, Invio sulla voce scelta, Esc chiude e al secondo svuota, Tab e clic fuori chiudono.
+
+### Pulsanti delle categorie e Griglia
+
+Il disegno (`editor-widget-cerca.php:108-153`) è `nav.wq-filtro` con un elenco di link: "Tutte" verso la pagina stessa, le categorie
+verso `/category/<slug>/`, così senza JavaScript sono link normali. Le categorie vengono da `wq_categorie()` (riga 139: quelle con
+almeno un articolo pubblicato, con il conteggio; nella tela dell'editor, senza elenco del sito, dal database con conteggio -1) o
+dall'elenco scelto. Con `?cat=<slug>` nell'indirizzo (`wq_cat_indirizzo()`, riga 173: testo, slug valido, categoria esistente) il
+server segna il pulsante con `aria-current="true"`.
+
+La Griglia di articoli: `editor_disegna()` mette `$GLOBALS['editor_wq_filtro']` a vero solo se l'albero della pagina ha un
+`filtro_categorie` e lo rimette com'era alla fine (pagina e modelli si disegnano uno dopo l'altro). Senza pulsanti la Griglia chiama
+`ewx_griglia_disegna($v, $ctx)` e l'HTML è identico a prima, al byte. Con i pulsanti esce dentro
+`<div class="wq-griglia" data-wq-griglia data-cfg data-firma data-api [data-wq-cat]>` e, con `?cat=` valido, già filtrata dal server
+(`$catForzata` vince sulla categoria della Griglia e sulla pagina del blog): un link condiviso funziona anche senza JavaScript.
+
+`data-cfg` è il base64 delle sole impostazioni della Griglia che servono a ridisegnarla (`WQ_GRIGLIA_CHIAVI`, riga 169), `data-firma`
+l'HMAC-SHA256 di `articoli|griglia|<base64>` con il segreto del sito (`wq_firma()`, `wq_verifica()`, righe 156-167; al massimo 4000
+byte). L'indirizzo, con `azione=griglia`, ridisegna la Griglia con quelle impostazioni (`wq_griglia_html()`, riga 247:
+`editor_valori('griglia_contenuti', $cfg)`, poi `ewx_griglia_disegna()` con la categoria e `cms_con_cartella()`): nessuno può chiedere
+una griglia con impostazioni sue (più articoli, un'altra fonte).
+
+`filtro()` (`cerca-articoli.js:182`) trova la griglia (l'ID scritto in "Collega", altrimenti il primo `[data-wq-griglia]`), tiene una
+copia dell'HTML di partenza (senza `data-ew-ok`, così `widget.js` rifà le pagine), dà ai link `role=button` e `aria-pressed` (anche
+la barra spaziatrice), e al clic chiede `?azione=griglia&cfg&firma&cat`, mette l'HTML con `aria-busy` durante l'attesa, chiama
+`window.ewAvvia(griglia)` (la paginazione a numeri o "Carica altri" di `widget.js` lavora sugli articoli filtrati), annuncia quanti
+articoli ci sono, e con `history.pushState` scrive `?cat=` nell'indirizzo (non nella tela dell'editor). `popstate` rifà la scelta
+dall'indirizzo. Se la richiesta fallisce si va al link della categoria. Più barre sulla stessa griglia condividono lo stato.
+
+Le pagine pronte (capitolo 64) non servono la copia salvata quando nell'indirizzo c'è una domanda che non è di tracciamento: una
+pagina con `?cat=` si disegna ogni volta.
+
+### Prove
+
+- `prove/prova-350-widget.js` (60 controlli, con `prove/cerca350-cli.php semina`): ricerca lettera per lettera, tastiera, nessun
+  risultato, senza JavaScript, contenuti nascosti, pulsanti, `?cat=`, Indietro, paginazione filtrata, griglia collegata per ID,
+  telefono a 390 px, axe-core.
+- `prove/attacchi-350-w.js`, gruppo 103 di `tools/sicurezza-prova.js` (44 attacchi).
+- Le schermate del capitolo 57: `docs-sviluppo/3.5.0/schermate-350.js <base> <cartella CMS>` su un sito col kit Attività appena
+  installato (`semina senza-membri` e `pagina-demo`).
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

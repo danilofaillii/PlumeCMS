@@ -379,6 +379,10 @@ function editor_disegna(array $albero, string $percorso = '/', bool $anteprima =
     $GLOBALS['editor_percorso'] = $percorso;
     // 3.0.0 (nucleo): sezioni globali, prova A/B, condizioni e varianti. Un albero senza chiavi wn_* torna identico.
     if (function_exists('nucleo_albero_prepara')) $albero = nucleo_albero_prepara($albero, $anteprima);
+    // 3.5.0: con i Pulsanti delle categorie nella pagina la Griglia di articoli si prepara a essere filtrata (includes/cerca-articoli.php).
+    $wqPrima = $GLOBALS['editor_wq_filtro'] ?? null;
+    $GLOBALS['editor_wq_filtro'] = editor_albero_ha_tipo($albero['elementi'] ?? [], 'filtro_categorie');
+    if ($GLOBALS['editor_wq_filtro'] && !function_exists('wq_griglia_attributi')) require_once __DIR__ . '/cerca-articoli.php';
     $css = [];
     $px = fn($x) => (is_numeric($x) ? $x . 'px' : null);
     $html = '';
@@ -444,7 +448,18 @@ function editor_disegna(array $albero, string $percorso = '/', bool $anteprima =
     if ($anteprima && str_contains($html, '{versione:')) { require_once __DIR__ . '/scaricabili.php'; $html = scaricabili_versioni_nel_testo($html); }
     // 3.0.0 (nucleo): i dati presi dal sito ({{dato:telefono}}, {{campo:titolo}}), solo se ce ne sono.
     if (function_exists('nucleo_dati_sostituisci') && (str_contains($html, '{{dato:') || str_contains($html, '{{campo:'))) $html = nucleo_dati_sostituisci($html, $anteprima);
+    $GLOBALS['editor_wq_filtro'] = $wqPrima;
     return [$html, editor_css_testo($css)];
+}
+
+/** 3.5.0: nell'albero c'è almeno un widget di questo tipo? (sezioni, colonne e widget annidati, senza ridisegnare) */
+function editor_albero_ha_tipo(array $nodi, string $tipo): bool {
+    foreach ($nodi as $n) {
+        if (!is_array($n)) continue;
+        if (($n['tipo'] ?? '') === $tipo) return true;
+        if (!empty($n['figli']) && is_array($n['figli']) && editor_albero_ha_tipo($n['figli'], $tipo)) return true;
+    }
+    return false;
 }
 
 function editor_disegna_elemento_widget(array $w, array &$css, bool $anteprima): string {

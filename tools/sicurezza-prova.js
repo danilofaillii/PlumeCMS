@@ -4348,6 +4348,10 @@ echo json_encode($o);
   // === 102. (3.4.0) console Hubble in due modi: prove/attacchi-340-h.js (si salta da solo fuori da una console 3.4.0).
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-340-h.js')))
     await require('../prove/attacchi-340-h.js')({ browser, BASE, DIR, ok });
+  // === 103. (3.5.0) Cerca negli articoli e Pulsanti delle categorie: prove/attacchi-350-w.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-350-w.js')))
+    await require('../prove/attacchi-350-w.js')({ browser, BASE, DIR, ok });
+  else console.log('--  3.5.0, ricerca e categorie: saltato (serve CMS_DIR e prove/attacchi-350-w.js)');
 
 
   // === pulizia: elimina il redattore di prova

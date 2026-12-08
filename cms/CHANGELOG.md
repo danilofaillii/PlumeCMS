@@ -2,6 +2,26 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.5.0 (8 dicembre 2026) - Cercare e filtrare gli articoli
+- **Cerca negli articoli**, widget nuovo nel gruppo "Dal sito": una casella che mostra gli articoli mentre si scrive (dalla seconda
+  lettera, con un'attesa di un quarto di secondo), con la parola trovata evidenziata, maiuscole e accenti che non contano, frecce,
+  Invio ed Esc, il messaggio quando non trova niente e "Vedi tutti i risultati" verso la ricerca del sito. Nell'editor: testo
+  d'esempio, da 1 a 20 risultati, da 1 a 4 lettere per cominciare, dove cercare, una categoria sola, immagine, data, categoria e
+  riassunto da mostrare, e lo stile di casella, lista ed evidenza. Senza JavaScript è il modulo di ricerca di sempre.
+- **Pulsanti delle categorie**, widget nuovo nel gruppo "Dal sito": filtrano la Griglia di articoli della pagina senza ricaricarla
+  ("Tutte" più le categorie, o solo quelle scelte), con il conteggio facoltativo, la paginazione che conta solo gli articoli filtrati,
+  l'indirizzo che si può condividere (`?cat=`) e il pulsante Indietro che torna alla categoria di prima. Si collegano alla prima
+  griglia della pagina o a quella con l'ID CSS scritto. Forma a pillola, rettangolo o sottolineata, allineamento, colori normali e
+  del pulsante scelto, spazio, riga che scorre di lato al telefono. Senza JavaScript sono link alle pagine delle categorie.
+- Escono solo gli articoli pubblicati: mai bozze, programmati, esclusi da Google e "solo per i membri". I dati arrivano da
+  `/api/articoli.php`, con un limite di richieste per indirizzo e una memoria breve e privata. Una pagina senza i due widget esce
+  identica a prima. 161 widget.
+- File: `includes/cerca-articoli.php`, `includes/editor-widget-cerca.php`, `api/articoli.php`, `sito/assets/cerca-articoli.css`,
+  `sito/assets/cerca-articoli.js`; toccati `includes/editor-widget-extra-c.php` (la Griglia), `includes/editor.php`,
+  `includes/editor-controlli.php`.
+- Prove: `prove/prova-350-widget.js`, `prove/attacchi-350-w.js` (gruppo 103), con `prove/cerca350-cli.php`. Manuale widget,
+  capitolo 57.
+
 ## 3.4.0 (8 dicembre 2026) - La console Hubble in due modi, la dashboard a scelta e i frontespizi dei manuali
 - **La dashboard la scegli tu** (richiesta di Danilo): ogni riquadro, Primi passi e i riquadri degli addon compresi, ha la croce
   "Togli dalla dashboard"; **Personalizza la dashboard** apre una finestra con tutti i riquadri, accesi e no, con Aggiungi, Togli

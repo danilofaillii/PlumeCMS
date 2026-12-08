@@ -1,18 +1,18 @@
 # Manuale d'uso: l'editor e i widget
 
-Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
+Versione del manuale: plumeCMS 3.5.0, 8 dicembre 2026.
 
 > **I cinque volumi del manuale d'uso.** I capitoli hanno lo stesso numero in tutti i volumi: quando un capitolo ne cita
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
 >
 > - **Manuale generale**: le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45 e 52-56, la checklist finale e i problemi frequenti.
-> - **Manuale widget** (questo): l'editor visuale e i widget; capitoli 8-11 e 46-51.
+> - **Manuale widget** (questo): l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
 > - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie e Hubble; capitoli 24-30, 39 e 43.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
-Questo volume racconta l'editor visuale: com'è fatto e come si costruisce una pagina (capitoli 8-11) e le capacità e i widget arrivati con la 3.0.0 (capitoli 46-51). Se è la prima volta che apri il pannello, comincia dai capitoli 1, 2 e 3 del manuale generale.
+Questo volume racconta l'editor visuale: com'è fatto e come si costruisce una pagina (capitoli 8-11), le capacità e i widget arrivati con la 3.0.0 (capitoli 46-51) e i widget per cercare e filtrare gli articoli della 3.5.0 (capitolo 57). Se è la prima volta che apri il pannello, comincia dai capitoli 1, 2 e 3 del manuale generale.
 
 ## 8. L'editor visuale: com'è fatto
 
@@ -1888,3 +1888,115 @@ Se gli angoli di un'area non si leggono (meno di tre, o numeri sbagliati), l'are
 - [ ] Per la **lente** hai caricato la foto più grande che hai.
 - [ ] Hai guardato la pagina al telefono: niente scorre di lato, l'elenco dei punti e delle aree c'è.
 - [ ] Hai provato con la tastiera: Tab arriva a punti e aree, Invio apre, Esc chiude.
+
+## 57. I widget per cercare e filtrare gli articoli (dalla 3.5.0)
+
+Nel gruppo **Dal sito** dell'editor ci sono due widget nuovi per chi ha un blog con tanti articoli:
+
+- **Cerca negli articoli**: una casella che mostra gli articoli mentre si scrive, senza aspettare l'Invio;
+- **Pulsanti delle categorie**: una fila di pulsanti ("Tutte", "Ricette", "Orto e giardino"...) che filtra la **Griglia di articoli**
+  della stessa pagina senza ricaricarla.
+
+Si usano da soli o insieme, come nella pagina dell'esempio: la Bottega Rossi ha un blog con ricette, consigli per l'orto, viaggi e
+casa, e vuole che chi arriva trovi subito l'articolo che cerca.
+
+Tre cose valgono per tutti e due:
+- escono **solo gli articoli pubblicati**: mai le bozze, quelli programmati per un giorno che deve ancora venire, quelli esclusi da
+  Google e quelli "solo per i membri";
+- **senza JavaScript** funzionano lo stesso: la casella diventa la ricerca normale del sito, i pulsanti diventano link alle pagine delle
+  categorie;
+- si usano con la **tastiera** e con un lettore di schermo, e al telefono hanno pulsanti grandi abbastanza per il dito.
+
+### Mettere un widget nella pagina
+
+![La tavolozza con il gruppo Dal sito e i due widget nuovi](immagini/manuale-uso/350-tavolozza.jpg)
+
+1. Apri la pagina nell'editor (Pagine, poi il nome della pagina) e, a sinistra, la scheda **Widget**. Scendi fino al gruppo
+   **Dal sito** (passo 1 nella schermata), oppure scrivi il nome nella ricerca dei widget.
+2. Fai clic su **Cerca negli articoli** (passo 2) o su **Pulsanti delle categorie** (passo 3): il widget entra nella pagina sotto
+   l'elemento selezionato e si apre la scheda **Modifica**.
+3. Per i pulsanti serve anche una **Griglia di articoli** nella pagina (è nello stesso gruppo): mettila sotto i pulsanti.
+4. Premi **Pubblica** in alto a destra.
+
+### Cerca negli articoli
+
+Chi visita scrive nella casella e, dalla seconda lettera, sotto compaiono gli articoli che contengono quelle parole nel titolo, nel
+riassunto, nella categoria o nei tag. Maiuscole e accenti non contano: "citta" trova "città".
+
+![La ricerca aperta sul sito, con la parola trovata evidenziata](immagini/manuale-uso/350-cerca-sito.jpg)
+
+Sul sito: si scrive nella casella (passo 1) e sotto compaiono gli articoli, con la parola cercata evidenziata (passo 2). Un clic su un
+articolo lo apre. **Vedi tutti i risultati** (passo 3) porta alla pagina di ricerca del sito con tutti gli articoli trovati. Con la
+tastiera: freccia giù e freccia su per scegliere, Invio per aprire, Esc per chiudere la lista (un secondo Esc svuota la casella). Se non
+trova niente, lo dice.
+
+Per sistemare la casella:
+
+![Le impostazioni di Cerca negli articoli](immagini/manuale-uso/350-cerca-impostazioni.jpg)
+
+1. In **Casella**, scrivi il **Testo d'esempio nella casella** (passo 1), per esempio `Per esempio: zucchine`. Il **Titolo sopra la
+   casella** si vede sopra: se lo lasci vuoto resta solo per i lettori di schermo. Nel **Pulsante** scegli la lente, una parola o niente.
+2. In **Risultati**, scegli **Quanti risultati mostrare** (passo 2), da 1 a 20. Di partenza sono 6.
+3. Scegli **Comincia a cercare dopo quante lettere** (passo 3): con 1 i risultati arrivano alla prima lettera, con 3 sono meno ma più
+   precisi. Di partenza 2.
+4. In **Dove cercare** (passo 4) lasci **Articoli**; se sul sito ci sono altri contenuti da leggere, puoi cercare anche lì. In **Solo
+   una categoria** puoi limitare la ricerca a una categoria (per esempio solo le Ricette).
+5. In **Cosa mostrare** accendi o spegni immagine, data, categoria e riassunto di ogni risultato, e cambia le frasi **Vedi tutti i
+   risultati** e **Se non trova niente**.
+6. In **Stile** cambi colori, bordi, angoli e caratteri della casella, della lista e della parola evidenziata.
+
+### Pulsanti delle categorie
+
+Una fila di pulsanti sopra la Griglia di articoli: un clic su una categoria e la griglia mostra solo i suoi articoli, senza ricaricare la
+pagina. Il pulsante scelto resta acceso; **Tutte** rimette tutti gli articoli.
+
+![I pulsanti sul sito, con Orto e giardino scelto](immagini/manuale-uso/350-filtro-sito.jpg)
+
+Sul sito: un clic su **Orto e giardino** (passo 1) e nella griglia restano solo i suoi articoli (passo 2). Le pagine della griglia
+(1, 2, 3 o "Carica altri") contano solo gli articoli della categoria scelta. L'indirizzo della pagina cambia (finisce con
+`?cat=orto`): si può copiare e mandare a qualcuno, che vedrà la griglia già filtrata, e il pulsante **Indietro** del browser torna alla
+categoria di prima.
+
+Per sistemare i pulsanti:
+
+![Le impostazioni dei Pulsanti delle categorie](immagini/manuale-uso/350-filtro-impostazioni.jpg)
+
+1. In **Collegamento**, il campo **Collega alla griglia con questo ID** (passo 1) di solito resta **vuoto**: i pulsanti filtrano la
+   prima Griglia di articoli della pagina. Serve solo se nella pagina ci sono più griglie (vedi sotto).
+2. In **Pulsanti**, scegli **Quali categorie** (passo 2): tutte quelle con almeno un articolo, oppure **Solo quelle che scelgo**. Con
+   la seconda, con **+ Aggiungi** metti le categorie una per una, nell'ordine in cui le vuoi.
+3. Il **Pulsante per vedere tutto** si può spegnere o chiamare in un altro modo (per esempio "Tutto" o "Tutti gli articoli").
+4. Accendi **Mostra quanti articoli ha ogni categoria** (passo 3) se vuoi il numero accanto al nome.
+5. In **Aspetto** scegli la **Forma dei pulsanti**: pillola, rettangolo o testo sottolineato. **Al telefono su una riga che scorre di
+   lato** tiene i pulsanti su una riga sola, da far scorrere col dito.
+6. In **Stile** scegli l'allineamento della fila, lo spazio fra i pulsanti, i colori normali e quelli del pulsante scelto.
+
+### Più griglie nella stessa pagina
+
+Se nella pagina ci sono due Griglie di articoli e vuoi filtrare la seconda, dai un nome alla griglia e scrivi lo stesso nome nei
+pulsanti.
+
+![Il campo ID CSS nelle Avanzate della Griglia di articoli](immagini/manuale-uso/350-id-griglia.jpg)
+
+1. Nella tela fai clic sulla **Griglia di articoli** da filtrare e apri la scheda **Avanzate** (passo 1).
+2. Nel campo **ID CSS** (passo 2) scrivi un nome con lettere minuscole, numeri e trattini, per esempio `articoli`.
+3. Fai clic sui **Pulsanti delle categorie** e scrivi lo stesso nome, `articoli`, nel campo **Collega alla griglia con questo ID**.
+4. Premi **Pubblica**.
+
+### Al telefono
+
+![I due widget al telefono](immagini/manuale-uso/350-telefono.jpg)
+
+Al telefono la casella (passo 1) usa un testo abbastanza grande perché il telefono non ingrandisca la pagina quando la tocchi, e i
+risultati sono alti abbastanza per il dito. I pulsanti delle categorie (passo 2) stanno su una riga che scorre di lato, senza far
+scorrere tutta la pagina.
+
+### Checklist
+
+- [ ] La casella ha un **testo d'esempio** che fa capire cosa cercare (per esempio una parola che c'è davvero negli articoli).
+- [ ] Hai provato sul sito, non nella tela: scrivi due lettere e guarda che gli articoli arrivino; prova anche una parola che non c'è.
+- [ ] Gli articoli importanti hanno un **riassunto** e la **categoria** giusta: la ricerca guarda anche lì.
+- [ ] Sotto i Pulsanti delle categorie c'è una **Griglia di articoli**; se le griglie sono due, l'**ID CSS** è lo stesso nei due widget.
+- [ ] Hai fatto clic su ogni pulsante e su **Tutte**, provato le pagine della griglia e il pulsante **Indietro** del browser.
+- [ ] Hai guardato la pagina al telefono: la fila dei pulsanti scorre di lato, la pagina no.
+- [ ] Hai provato con la tastiera: Tab arriva alla casella e ai pulsanti, le frecce scelgono, Invio apre, Esc chiude.
