@@ -196,8 +196,25 @@ if (!$sonoAdminMenu) {
         <span class="admin-versione admin-versione-tel">v. <?= h(cms_versione()) ?></span><?php /* 2.3.0: al telefono il menu è chiuso, la versione sta qui */ ?>
         <h1 class="admin-page-title"><?= htmlspecialchars($adminTitle) ?></h1>
       </div>
-      <div class="admin-user">
-        <?= htmlspecialchars($user['display_name'] ?: $user['username']) ?>
+      <div class="admin-topbar-destra">
+<?php /* 3.4.0 (richiesta di Danilo): i manuali in PDF dal sito ufficiale, in ogni pagina. Con il marchio dell'agenzia (White label) no:
+   come in Informazioni, al posto dei manuali c'è l'assistenza dell'agenzia. Nomi _man... e unset (questo file sta dentro le pagine). */
+if (!marchio_assistenza()): require_once __DIR__ . '/manuali.php'; ?>
+        <div class="admin-manuali">
+          <button type="button" class="admin-manuali-btn" id="admin-manuali-btn" data-tendina aria-controls="admin-manuali-menu" aria-expanded="false" aria-haspopup="true"><?= icona_svg('libro', 'nav-svg') ?><span class="admin-manuali-testo">Manuali</span></button>
+          <div class="admin-manuali-menu" id="admin-manuali-menu" data-tendina-menu hidden>
+            <p class="admin-manuali-titolo">I manuali in PDF</p>
+            <ul>
+<?php foreach (pannello_manuali() as $_manSerie => [$_manTitolo, $_manDetto]): ?>
+              <li><a href="<?= h(pannello_manuale_url($_manSerie)) ?>" target="_blank" rel="noopener" data-manuale="<?= h($_manSerie) ?>"><b><?= h($_manTitolo) ?></b><small><?= h($_manDetto) ?></small><span class="sr-solo"> (PDF, si apre in una scheda nuova)</span></a></li>
+<?php endforeach; unset($_manSerie, $_manTitolo, $_manDetto); ?>
+            </ul>
+          </div>
+        </div>
+<?php endif; ?>
+        <div class="admin-user">
+          <?= htmlspecialchars($user['display_name'] ?: $user['username']) ?>
+        </div>
       </div>
     </header>
     <div class="admin-content" id="contenuto" tabindex="-1">

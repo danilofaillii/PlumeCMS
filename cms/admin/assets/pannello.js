@@ -11,6 +11,8 @@
 //   data-invia-al-cambio         select o casella: invia il suo form
 //   data-chiudi-dialogo="#id"    pulsante: chiude quel <dialog>
 //   <dialog data-apri-subito>    si apre da sola al caricamento (2.69.0, le finestre "Sblocca")
+//   data-apri-dialogo="#id"     link o pulsante: apre quel <dialog> sopra la pagina (3.4.0); <dialog open data-apri-modale> idem al caricamento
+//   data-tendina                 pulsante con aria-controls: apre e chiude una tendina di link [data-tendina-menu] (3.4.0, Manuali)
 //   data-rimuovi-genitore        pulsante: toglie l'elemento che lo contiene
 //   data-copia-se-stesso         campo: al clic seleziona il testo e lo copia
 //   data-nascondi="#id"          pulsante: nasconde quell'elemento
@@ -211,6 +213,77 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apriSubito); else apriSubito();
   window.addEventListener('hashchange', apriDaIndirizzo);
+
+  // ------------------------------------------------------------ 3.4.0: finestre che si aprono da un pulsante o da un link
+  // <a href="pagina.php?apri=1" data-apri-dialogo="#id">: con JavaScript apre quel <dialog> sopra la pagina (senza, l'indirizzo
+  // apre la pagina con la finestra già aperta). Alla chiusura il fuoco torna al pulsante. <dialog open data-apri-modale>: uscito
+  // aperto dal server, diventa una finestra sopra la pagina. Un link con data-chiudi-dialogo non cambia pagina se la finestra c'è.
+  function apriDialogo(d, da) {
+    if (!d || !d.showModal) return false;
+    try { if (d.open) d.close(); d.showModal(); } catch (e) { return false; }
+    d.__pnDa = da || null;
+    var t = d.querySelector('h2, h3'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); }
+    return true;
+  }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('[data-apri-dialogo]');
+    if (a) { if (apriDialogo(document.querySelector(a.getAttribute('data-apri-dialogo')), a)) ev.preventDefault(); return; }
+    var c = ev.target.closest && ev.target.closest('a[data-chiudi-dialogo]');
+    if (c) { var d = document.querySelector(c.getAttribute('data-chiudi-dialogo')); if (d && d.close) ev.preventDefault(); }
+  });
+  document.addEventListener('close', function (ev) {
+    var d = ev.target;
+    if (!d || d.tagName !== 'DIALOG') return;
+    var da = d.__pnDa || document.querySelector('[data-apri-dialogo="#' + d.id + '"]');
+    if (da && da.focus) da.focus();
+    if (d.hasAttribute('data-apri-modale') && history.replaceState) { d.removeAttribute('data-apri-modale'); history.replaceState(null, '', location.pathname); }
+  }, true);
+  function apriModali() { document.querySelectorAll('dialog[open][data-apri-modale]').forEach(function (d) { apriDialogo(d, null); }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apriModali); else apriModali();
+
+  // ------------------------------------------------------------ 3.4.0: le tendine della barra in alto (Manuali)
+  // <button data-tendina aria-controls="id" aria-expanded="false"> e <div id="id" hidden> con dei link: il clic apre e chiude,
+  // Esc chiude e torna al pulsante, il clic fuori o il Tab che esce chiude, frecce su e giù (e Inizio, Fine) fra i link.
+  function tendinaChiudi(b, fuoco) {
+    var m = document.getElementById(b.getAttribute('aria-controls')); if (!m || m.hidden) return;
+    m.hidden = true; b.setAttribute('aria-expanded', 'false'); if (fuoco) b.focus();
+  }
+  function tendinaLink(m) { return Array.prototype.slice.call(m.querySelectorAll('a[href]')); }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-tendina]');
+    document.querySelectorAll('[data-tendina][aria-expanded="true"]').forEach(function (x) {
+      var m = document.getElementById(x.getAttribute('aria-controls'));
+      if (x !== b && !(m && m.contains(ev.target))) tendinaChiudi(x, false);
+    });
+    if (!b) return;
+    var m = document.getElementById(b.getAttribute('aria-controls')); if (!m) return;
+    var apri = m.hidden;
+    m.hidden = !apri; b.setAttribute('aria-expanded', apri ? 'true' : 'false');
+  });
+  document.addEventListener('keydown', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-tendina]');
+    var m = null;
+    if (!b) { var dentro = ev.target.closest && ev.target.closest('[data-tendina-menu]'); if (!dentro) return; m = dentro; b = document.querySelector('[data-tendina][aria-controls="' + m.id + '"]'); if (!b) return; }
+    else m = document.getElementById(b.getAttribute('aria-controls'));
+    if (!m) return;
+    var l = tendinaLink(m), i = l.indexOf(document.activeElement);
+    if (ev.key === 'Escape') { if (!m.hidden) { ev.preventDefault(); tendinaChiudi(b, true); } return; }
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Home' || ev.key === 'End') {
+      if (!l.length) return;
+      ev.preventDefault();
+      if (m.hidden) { m.hidden = false; b.setAttribute('aria-expanded', 'true'); }
+      var j = ev.key === 'Home' ? 0 : ev.key === 'End' ? l.length - 1 : ev.key === 'ArrowDown' ? (i + 1) % l.length : (i <= 0 ? l.length - 1 : i - 1);
+      l[j].focus();
+    }
+  });
+  document.addEventListener('focusout', function (ev) {
+    var m = ev.target.closest && ev.target.closest('[data-tendina-menu]'), b = ev.target.closest && ev.target.closest('[data-tendina]');
+    if (!m && !b) return;
+    if (!m) m = document.getElementById(b.getAttribute('aria-controls'));
+    if (!b && m) b = document.querySelector('[data-tendina][aria-controls="' + m.id + '"]');
+    var dopo = ev.relatedTarget;
+    if (b && m && dopo && !m.contains(dopo) && dopo !== b) tendinaChiudi(b, false);
+  });
 
   // ------------------------------------------------------------ UX 2026-11: le tabelle diventano schede al telefono
   // Ogni tabella semplice del pannello (testata con almeno tre colonne, righe senza celle unite) riceve data-schede e, su

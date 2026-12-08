@@ -67,13 +67,11 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php else: ?>
     <p>Pacchetti di aggiornamento: voce <a href="aggiornamenti.php">Aggiornamenti</a>.</p>
     <?php /* 3.3.0: il manuale d'uso in cinque volumi, uno per argomento (manuale tecnico 85), più il manuale dei temi */ ?>
-    <div id="info-manuali"><h3>Manuali</h3><p>Nella cartella <code>docs/</code>, e in PDF dal sito ufficiale:</p><ul>
-      <li><code>manuale-generale.md</code>: le funzionalità generali</li>
-      <li><code>manuale-widget.md</code>: l'editor e i widget</li>
-      <li><code>manuale-marketing.md</code>: newsletter, marketing e addon</li>
-      <li><code>manuale-crm.md</code>: il CRM</li>
-      <li><code>manuale-sicurezza.md</code>: sicurezza, aggiornamenti e Hubble</li>
-      <li><code>manuale-temi.md</code>: per chi costruisce un tema</li>
+    <?php /* 3.4.0: lo stesso elenco del pulsante Manuali della barra in alto (includes/manuali.php), con il link al PDF */ require_once __DIR__ . '/includes/manuali.php'; ?>
+    <div id="info-manuali"><h3>Manuali</h3><p>In PDF dal sito ufficiale (anche dal pulsante Manuali, in alto in ogni pagina del pannello), e in testo nella cartella <code>docs/</code>:</p><ul>
+<?php foreach (pannello_manuali() as $_manSerie => [$_manTitolo, $_manDetto]): ?>
+      <li><a href="<?= h(pannello_manuale_url($_manSerie)) ?>" target="_blank" rel="noopener"><?= h($_manTitolo) ?> (PDF)</a>: <?= h($_manDetto) ?>, <code><?= h($_manSerie) ?>.md</code></li>
+<?php endforeach; unset($_manSerie, $_manTitolo, $_manDetto); ?>
     </ul></div>
     <p>Gratuito, con i blocchi in più sbloccati da una licenza (<a href="licenze.php">Impostazioni &gt; Licenze</a>). Il testo della licenza d'uso è nel file <code>LICENSE</code>; le versioni fino alla 2.67.0 erano con la GNU GPL 3.</p>
 <?php endif; ?>

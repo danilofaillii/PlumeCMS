@@ -180,6 +180,67 @@ if ($kitProva) {
     $kitAperto = get_setting($kitVisto) === null;
     if ($kitAperto) { try { save_setting($kitVisto, date('Y-m-d H:i:s')); } catch (Throwable $e) {} }
 }
+
+// 3.4.0 (richiesta di Danilo): la dashboard a riquadri. Ogni riquadro ha un id stabile, si toglie e si rimette; la scelta è per
+// utente (includes/dashboard-riquadri.php). Il registro dice l'ordine (quello di sempre, poi i riquadri nuovi), dove sta
+// (sopra, addon, griglia), se è acceso di partenza (i riquadri di sempre sì, i nuovi no) e se questo utente lo può vedere.
+require_once __DIR__ . '/includes/dashboard-riquadri.php';
+$dbUid = (int)(current_user()['id'] ?? 0);
+$dbPuo = fn(string $pagina, string $tipo = '') => $dbAdmin || (function_exists('auth_puo') ? auth_puo($pagina, $tipo) : auth_redattore_puo($pagina, $tipo));
+// 2.49.0: i riquadri degli addon (CRM: i miei compiti di oggi). HTML già con l'escape, scritto dall'addon.
+$riquadriModuli = [];
+try { $riquadriModuli = array_filter((array)cms_filtro('dashboard_riquadri', []), 'is_string'); } catch (Throwable $e) { error_log('dashboard, riquadri degli addon: ' . $e->getMessage()); }
+$dbAddon = dbr_addon($riquadriModuli);
+// 2.66.0: il controllo settimanale c'è solo se ha già girato una volta.
+$_sa = null;
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo-audit.php')) {
+    try { require_once dirname(__DIR__) . '/includes/seo-audit.php'; $_sa = seo_audit_ultimo(); } catch (Throwable $e) { $_sa = null; }
+}
+// Primi passi: per ogni amministratore, anche nei siti aggiornati; accesi di partenza solo dove si vedevano (primi_passi = mostra).
+$dbPassiPartenza = false;
+if ($dbAdmin) { try { require_once dirname(__DIR__) . '/includes/primi-passi.php'; $dbPassiPartenza = primi_passi_attivi(); } catch (Throwable $e) {} }
+$dbStatOn = $dbAdmin && in_array('statistiche', cms_addon_attivi(), true) && is_file(dirname(__DIR__) . '/addon/statistiche/includes/statistiche.php');
+$dbPalOn = $dbAdmin && is_file(dirname(__DIR__) . '/includes/palinsesto.php');
+$dbRegistro = [];
+$dbR = function (string $id, string $nome, string $detto, bool $partenza, string $dove, bool $puo) use (&$dbRegistro) {
+    if ($puo) $dbRegistro[$id] = compact('id', 'nome', 'detto', 'partenza', 'dove');
+};
+$dbR('tipo-sito', 'Stai provando il sito', 'Il tipo di sito in prova, con le carte per cambiarlo e il pulsante Definitivo.', true, 'sopra', (bool)$kitProva);
+$dbR('primi-passi', 'Primi passi', 'Le cose da fare perché il sito sia pronto: si spuntano da sole.', $dbPassiPartenza, 'sopra', $dbAdmin);
+foreach ($dbAddon as $_dba) $dbR($_dba['id'], $_dba['nome'], 'Un riquadro di un addon acceso.', true, 'addon', true);
+unset($_dba);
+$dbR('settimana', 'Il tuo sito questa settimana', 'Le tre cose da fare del controllo settimanale.', true, 'griglia', (bool)$_sa);
+$dbR('contenuti', 'Contenuti', 'Quanti articoli e pagine ci sono, e le prossime uscite.', true, 'griglia', true);
+$dbR('newsletter', 'Newsletter', 'Iscritti attivi, da confermare, usciti e l\'ultima campagna.', true, 'griglia', $dbAdmin);
+$dbR('richieste', 'Richieste e form', 'Quante compilazioni dei form negli ultimi 7 giorni.', true, 'griglia', $dbAdmin);
+$dbR('ultime-modifiche', 'Ultime modifiche', 'Gli ultimi articoli modificati.', true, 'griglia', true);
+$dbR('sistema', 'Sistema', 'Cron, pacchetti da applicare e posta.', true, 'griglia', $dbAdmin);
+$dbR('scorciatoie', 'Scorciatoie', 'Pulsanti per una pagina nuova, un articolo nuovo e i Media.', false, 'griglia', true);
+$dbR('ultimi-contenuti', 'Ultimi contenuti modificati', 'Articoli e pagine toccati per ultimi, insieme.', false, 'griglia', $dbPuo('contenuti.php', 'pagine'));
+$dbR('bozze', 'Bozze da finire', 'Gli articoli e le pagine ancora in bozza.', false, 'griglia', $dbPuo('contenuti.php', 'articoli'));
+$dbR('messaggi-form', 'Messaggi dei form recenti', 'Le ultime compilazioni dei form, con chi le ha mandate.', false, 'griglia', $dbAdmin);
+$dbR('iscritti', 'Iscritti alla newsletter', 'Quante persone si sono iscritte, settimana per settimana.', false, 'griglia', $dbAdmin);
+$dbR('visite-oggi', 'Visite di oggi', 'Visite e visitatori di oggi, dalle Statistiche.', false, 'griglia', $dbStatOn);
+$dbR('spazio', 'Spazio usato', 'Quanto pesano database e file, e quanto si può liberare con la Pulizia.', false, 'griglia', $dbAdmin && is_file(dirname(__DIR__) . '/includes/pulizia.php'));
+$dbR('palinsesto', 'Prossimi cambi del palinsesto', 'Le versioni programmate delle pagine che cominciano o finiscono presto.', false, 'griglia', $dbPalOn);
+$dbR('link-rotti', 'Link rotti', 'I link interni rotti trovati dal giro quotidiano.', false, 'griglia', $dbAdmin && is_file(dirname(__DIR__) . '/includes/seo310-pannello.php'));
+unset($dbR);
+// Le azioni: un modulo POST con il token, anche senza JavaScript. Un id che non è nel registro di questo utente non salva niente.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['dbr'])) {
+    verify_csrf();
+    try { flash('success', dbr_azione($dbRegistro, $dbUid, is_string($_POST['dbr']) ? $_POST['dbr'] : '', is_string($_POST['riquadro'] ?? null) ? $_POST['riquadro'] : '')); }
+    catch (InvalidArgumentException $e) { flash('error', $e->getMessage()); }
+    catch (Throwable $e) { error_log('dashboard, riquadri: ' . $e->getMessage()); flash('error', 'Non sono riuscito a salvare la scelta: riprova.'); }
+    header('Cache-Control: no-store');
+    header('Location: ' . (($_POST['torna'] ?? '') === 'personalizza' ? 'index.php?personalizza=1#db-personalizza' : 'index.php'), true, 303);
+    exit;
+}
+$dbScelte = dbr_scelte($dbUid);
+$dbOn = fn(string $id): bool => isset($dbRegistro[$id]) && dbr_acceso($dbRegistro[$id], $dbScelte);
+$dbX = fn(string $id): string => isset($dbRegistro[$id]) ? dbr_togli_html($dbRegistro[$id]) : '';
+// Primi passi accesi a mano in un sito aggiornato (o dopo "nascondi"): la lista si calcola lo stesso.
+if ($dbOn('primi-passi') && !$passi) { try { $passi = primi_passi(); } catch (Throwable $e) { error_log('dashboard, primi passi: ' . $e->getMessage()); } }
+$dbPersonalizza = isset($_GET['personalizza']);
 require_once __DIR__ . '/includes/admin-header.php';
 ?>
 <style>
@@ -282,6 +343,55 @@ require_once __DIR__ . '/includes/admin-header.php';
 .db-installa{margin:0}
 .db-nuova[hidden],.db-installa[hidden]{display:none}
 .db-passi .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 3.4.0: la dashboard a riquadri. La croce "Togli dalla dashboard" sta in alto a destra di ogni riquadro, sopra la fascia del
+   titolo; il titolo lascia il posto. Solo variabili degli aspetti. */
+.db-rq,.db-rq-addon>:first-child{position:relative}
+.db-griglia>.db-rq{min-width:0}
+.db-togli-form{position:absolute;top:.4rem;right:.45rem;margin:0;z-index:1}
+.db-rq-kit>.db-togli-form{top:.55rem;right:.6rem}
+.db-togli{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:1px solid var(--bordo-campo);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer;line-height:1}
+.db-togli:hover{border-color:var(--coral);color:var(--accento-testo)}
+.db-togli:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+.db-togli .ico{width:16px;height:16px}
+.admin-content .db-rq>h3:first-child,.admin-content .db-rq-addon h3:first-of-type{padding-right:3rem}
+.db-rq.db-passi>h2,.db-rq-kit .db-kit>summary{padding-right:2.8rem}
+.db-personalizza-apri .ico{width:15px;height:15px;vertical-align:-2px}
+.db-personalizza{width:min(640px,calc(100vw - 2rem));max-height:calc(100vh - 3rem);padding:1.2rem 1.3rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.db-personalizza:not([open]){display:none}
+.db-personalizza::backdrop{background:rgba(0,0,0,.45)}
+.db-personalizza[open]:not(:modal){position:relative;margin:0 0 1rem;width:auto;max-height:none;box-shadow:none}
+.db-personalizza-testa{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.4rem}
+.db-personalizza-testa h2{font-size:1.15rem;margin:0}
+.db-personalizza-lista{list-style:none;margin:.8rem 0;padding:0;display:grid;gap:.45rem}
+.db-personalizza-lista li{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.55rem .75rem;border:1px solid var(--border);border-radius:var(--radius)}
+.db-personalizza-lista li.acceso{border-left:4px solid var(--coral)}
+.db-personalizza-lista li>div{min-width:0}
+.db-personalizza-lista b{font-size:.92rem}
+.db-personalizza-lista small{display:block;font-size:.8rem;color:var(--text-muted);margin-top:.1rem}
+.db-personalizza-lista form{margin:0;flex:none}
+.db-stato{font-size:.75rem;font-weight:600;color:var(--text-muted);margin-left:.3rem;white-space:nowrap}
+.db-personalizza-lista li.acceso .db-stato{color:var(--accento-testo)}
+.db-personalizza-lista li.acceso .db-stato::before{content:"\2713  "}
+.db-personalizza-piede{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding-top:.8rem;border-top:1px solid var(--border)}
+.db-personalizza-piede form{margin:0}
+.db-personalizza-piede .btn[disabled]{opacity:.45;cursor:not-allowed}
+.db-vuoto{font-size:.85rem;color:var(--text-muted)}
+.db-nuovo{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accento-testo)}
+.db-scorciatoie{display:flex;flex-wrap:wrap;gap:.5rem}
+.db-scorciatoie .ico{width:15px;height:15px;vertical-align:-2px}
+.db-barre{list-style:none;margin:.4rem 0 0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.35rem;align-items:end;height:120px}
+.db-barre li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
+.db-barra{display:block;width:100%;max-width:28px;background:var(--coral);border-radius:4px 4px 0 0;min-height:3px;flex:0 1 auto}
+.db-barre b{font-size:.75rem;line-height:1.3}
+.db-barre small{font-size:.68rem;color:var(--text-muted);white-space:nowrap}
+@media (max-width:640px){
+  .db-togli{width:44px;height:44px}
+  .db-togli-form{top:.2rem;right:.25rem}
+  .admin-content .db-rq>h3:first-child,.admin-content .db-rq-addon h3:first-of-type{padding-right:3.6rem;min-height:44px}
+  .db-personalizza{padding:1rem}
+  .db-personalizza-lista li{flex-wrap:wrap}
+  .db-personalizza-lista .btn{min-height:44px}
+}
 </style>
 
 <?php /* 1.8.0, richiesta di Danilo: il banner del sito ufficiale, sempre, per tutti; non si chiude. */ ?>
@@ -300,7 +410,31 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php if ($dbAdmin): ?>  <a class="btn btn-secondary btn-sm" href="newsletter-campagna.php">+ Campagna</a>
 <?php endif; ?>
   <a class="btn btn-secondary btn-sm" href="<?= $homeId ? 'editor.php?id=' . $homeId : 'contenuti.php?tipo=pagine' ?>">Home nell'editor</a>
+  <a class="btn btn-secondary btn-sm db-personalizza-apri" id="db-personalizza-apri" href="index.php?personalizza=1#db-personalizza" data-apri-dialogo="#db-personalizza" aria-haspopup="dialog"><?= icona_svg('impostazioni', 'nav-svg') ?> Personalizza la dashboard</a>
 </div>
+<?php /* 3.4.0: la finestra dei riquadri. Con JavaScript si apre sopra la pagina (pannello.js, data-apri-dialogo); senza, il pulsante
+   apre index.php?personalizza=1 e la finestra esce già aperta nella pagina. Ogni pulsante è un modulo vero con il token. */ ?>
+<dialog class="db-personalizza" id="db-personalizza" aria-labelledby="db-personalizza-titolo"<?= $dbPersonalizza ? ' open data-apri-modale' : '' ?>>
+  <div class="db-personalizza-testa">
+    <h2 id="db-personalizza-titolo">Personalizza la dashboard</h2>
+    <a class="btn btn-secondary btn-sm db-personalizza-chiudi" href="index.php" data-chiudi-dialogo="#db-personalizza">Chiudi</a>
+  </div>
+  <p class="hint">Togli i riquadri che non ti servono e aggiungi quelli che vuoi vedere. La scelta vale solo per te: gli altri utenti hanno la loro.</p>
+  <ul class="db-personalizza-lista">
+<?php foreach ($dbRegistro as $_dbr): $_dbAcc = dbr_acceso($_dbr, $dbScelte); ?>
+    <li class="<?= $_dbAcc ? 'acceso' : 'tolto' ?>" data-riquadro="<?= h($_dbr['id']) ?>">
+      <div><b><?= h($_dbr['nome']) ?></b> <span class="db-stato"><?= $_dbAcc ? 'Nella dashboard' : 'Non nella dashboard' ?></span><small><?= h($_dbr['detto']) ?></small></div>
+      <form method="post" action="index.php"><?= csrf_field() ?><input type="hidden" name="dbr" value="<?= $_dbAcc ? 'togli' : 'aggiungi' ?>"><input type="hidden" name="riquadro" value="<?= h($_dbr['id']) ?>"><input type="hidden" name="torna" value="personalizza">
+        <button type="submit" class="btn btn-sm <?= $_dbAcc ? 'btn-secondary' : 'btn-primary' ?>" aria-label="<?= h(($_dbAcc ? 'Togli: ' : 'Aggiungi: ') . $_dbr['nome']) ?>"><?= $_dbAcc ? 'Togli' : 'Aggiungi' ?></button></form>
+    </li>
+<?php endforeach; unset($_dbr, $_dbAcc); ?>
+  </ul>
+  <div class="db-personalizza-piede">
+    <form method="post" action="index.php"><?= csrf_field() ?><input type="hidden" name="dbr" value="come_prima"><input type="hidden" name="torna" value="personalizza">
+      <button type="submit" class="btn btn-secondary btn-sm" id="db-come-prima"<?= ($dbScelte['tolti'] || $dbScelte['aggiunti']) ? '' : ' disabled' ?>>Torna come prima</button></form>
+    <span class="hint"><?= ($dbScelte['tolti'] || $dbScelte['aggiunti']) ? 'Rimette i riquadri di partenza, nel loro ordine.' : 'La dashboard è già quella di partenza.' ?></span>
+  </div>
+</dialog>
 
 <?php if ($versioneDaControllare): /* il controllo del giorno, dopo il caricamento: la dashboard non aspetta la rete */ ?>
 <script<?= nonce_attr() ?>>
@@ -311,7 +445,8 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
 </script>
 <?php endif; ?>
 
-<?php if ($kitProva): $kitNome = $kitTutti[$kitProva['kit']]['nome'] ?? $kitProva['kit']; ?>
+<?php if ($kitProva && $dbOn('tipo-sito')): $kitNome = $kitTutti[$kitProva['kit']]['nome'] ?? $kitProva['kit']; ?>
+<div class="db-rq db-rq-kit" id="rq-tipo-sito"><?= $dbX('tipo-sito') ?>
 <details class="db-kit" id="tipo-sito"<?= $kitAperto ? ' open' : '' ?>>
   <summary><h2 id="tipo-sito-titolo">Stai provando il sito <?= h($kitNome) ?></h2><span>Apri per cambiare tipo di sito o tenerlo così</span></summary>
   <p>Il sito è partito con pagine, menu e testi d'esempio. Finché non premi <b>Definitivo</b> puoi cambiare tipo di sito con un clic: prima il pannello fa da solo una copia del sito, poi cambia solo quello che il kit aveva preparato e che non hai toccato. Le pagine e gli articoli che hai scritto o cambiato restano.</p>
@@ -351,10 +486,11 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
     </form>
   </div>
 </details>
+</div>
 <?php endif; ?>
 
-<?php if ($passi): $fatti = count(array_filter($passi, fn($x) => $x['fatto'])); ?>
-<section class="db-passi" id="primi-passi" aria-labelledby="primi-passi-titolo">
+<?php if ($passi && $dbOn('primi-passi')): $fatti = count(array_filter($passi, fn($x) => $x['fatto'])); ?>
+<section class="db-passi db-rq" id="primi-passi" aria-labelledby="primi-passi-titolo">
   <h2 id="primi-passi-titolo">Primi passi <span class="db-passi-conta"><?= $fatti ?> su <?= count($passi) ?></span></h2>
   <p>Le cose da fare perché il sito sia pronto. Si spuntano da sole quando sono fatte.</p>
   <ol>
@@ -368,9 +504,10 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
     </li>
 <?php endforeach; ?>
   </ol>
-<?php if ($fatti === count($passi)): ?>
+<?php if ($fatti === count($passi) && $dbPassiPartenza): /* acceso a mano (sito aggiornato o già nascosto): si toglie con la croce */ ?>
   <div class="db-passi-fine"><form method="post" action="tipo-sito.php"><?= csrf_field() ?><input type="hidden" name="azione" value="nascondi_passi"><button type="submit" class="btn btn-secondary btn-sm">Tutto fatto: nascondi</button></form></div>
 <?php endif; ?>
+<?= $dbX('primi-passi') ?>
 </section>
 <?php endif; ?>
 
@@ -381,25 +518,28 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
 <?php endif; ?>
 
 <?php
-// 2.49.0: i riquadri degli addon in cima alla dashboard (CRM: i miei compiti di oggi). HTML già con l'escape, scritto dall'addon.
-$riquadriModuli = [];
-try { $riquadriModuli = array_filter((array)cms_filtro('dashboard_riquadri', []), 'is_string'); } catch (Throwable $e) { error_log('dashboard, riquadri degli addon: ' . $e->getMessage()); }
-foreach ($riquadriModuli as $_rq) echo $_rq;
-unset($_rq);
+// 2.49.0: i riquadri degli addon in cima alla dashboard (calcolati prima dell'intestazione, in $dbAddon). 3.4.0: ognuno con la croce,
+// messa dopo il suo primo titolo (dentro la scatola dell'addon, che diventa il riferimento della posizione).
+foreach ($dbAddon as $_dba) {
+    if (!$dbOn($_dba['id'])) continue;
+    $_dbh = preg_replace('~</h[1-4]>~i', '$0' . $dbX($_dba['id']), $_dba['html'], 1, $_dbc);
+    echo '<div class="db-rq-addon' . ($_dbc ? '' : ' db-rq') . '" id="rq-' . h($_dba['id']) . '">' . ($_dbc ? $_dbh : $_dba['html'] . $dbX($_dba['id'])) . '</div>';
+}
+unset($_dba, $_dbh, $_dbc);
 ?>
 <div class="db-griglia">
 <?php // 2.66.0: le tre cose da fare del controllo settimanale (includes/seo-audit.php), solo per l'amministratore e solo se c'è un controllo
-if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo-audit.php')) {
-    try { require_once dirname(__DIR__) . '/includes/seo-audit.php'; $_sa = seo_audit_ultimo(); } catch (Throwable $e) { $_sa = null; }
-    if ($_sa): $_saf = seo_audit_da_fare($_sa); ?>
-  <div class="db-scatola" id="db-settimana">
+if ($_sa && $dbOn('settimana')): $_saf = seo_audit_da_fare($_sa); ?>
+  <div class="db-scatola db-rq" id="db-settimana">
     <h3>Il tuo sito questa settimana <a href="seo-audit.php">tutto</a></h3>
     <?php if (!$_saf): ?><p class="sa-ok" style="font-size:.88rem">Tutto a posto: niente da fare questa settimana.</p>
     <?php else: ?><ol class="sa-voci"><?php foreach ($_saf as $_v): ?><li><b class="<?= $_v['liv'] === 'ko' ? 'sa-no' : 'sa-att' ?>"><?= h($_v['titolo']) ?></b><?= h($_v['testo']) ?><?php if ($_v['link'] !== ''): ?> <a href="<?= h($_v['link']) ?>">Apri</a><?php endif; ?></li><?php endforeach; ?></ol><?php endif; ?>
     <p class="hint" style="margin-top:.4rem">Controllo del <?= h(date('d/m/Y', strtotime((string)$_sa['quando']))) ?>.</p>
+    <?= $dbX('settimana') ?>
   </div>
-<?php endif; unset($_sa, $_saf, $_v); } ?>
-  <div class="db-scatola">
+<?php endif; unset($_sa, $_saf, $_v); ?>
+<?php if ($dbOn('contenuti')): ?>
+  <div class="db-scatola db-rq" id="rq-contenuti">
     <h3>Contenuti <a href="contenuti.php?tipo=articoli">tutti</a></h3>
     <div class="db-numeri">
       <div><b><?= $art['pubblicato'] ?></b><span>articoli online</span></div>
@@ -414,10 +554,13 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo-audit.php')) {
       <?php if (!$prossimi): ?><li><span style="color:var(--text-muted)">Niente in programma: la coda è vuota.</span></li><?php endif; ?>
       <?php foreach ($prossimi as $p): ?><li><a href="contenuto.php?tipo=articoli&amp;id=<?= $p['id'] ?>"><?= h($p['title']) ?></a><small><?= h(substr((string)$p['publish_date'], 0, 10)) ?> <?= h(substr((string)$p['publish_time'], 0, 5)) ?></small></li><?php endforeach; ?>
     </ul>
+    <?= $dbX('contenuti') ?>
   </div>
+<?php endif; ?>
 
 <?php if ($dbAdmin): ?>
-  <div class="db-scatola">
+<?php if ($dbOn('newsletter')): ?>
+  <div class="db-scatola db-rq" id="rq-newsletter">
     <h3>Newsletter <a href="newsletter-statistiche.php">statistiche</a></h3>
     <div class="db-numeri">
       <div><b><?= (int)($nl['attivo'] ?? 0) ?></b><span>iscritti attivi</span></div>
@@ -429,27 +572,35 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo-audit.php')) {
       <li><a href="newsletter-campagna.php?id=<?= (int)$ultimaCampagna['id'] ?>">Ultima: <?= h(newsletter_4byte_fuori((string)$ultimaCampagna['oggetto'])) /* audit 2026-11 */ ?></a><small><?= (int)$ultimaCampagna['inviate'] ?> inviate · <?= (int)$eventi['apertura'] ?> aperte · <?= (int)$eventi['clic'] ?> clic</small></li>
     </ul>
     <?php else: ?><p style="font-size:.85rem;color:var(--text-muted)">Nessuna campagna inviata ancora.</p><?php endif; ?>
+    <?= $dbX('newsletter') ?>
   </div>
+<?php endif; ?>
 
-  <div class="db-scatola">
+<?php if ($dbOn('richieste')): ?>
+  <div class="db-scatola db-rq" id="rq-richieste">
     <h3>Richieste e form <a href="form-submissions.php">vedi</a></h3>
     <div class="db-numeri">
       <div><b><?= $inviiSettimana ?></b><span>form, 7 giorni</span></div>
 <?php foreach ($numeriModuli as $nm): ?>      <div><b><?= h((string)($nm['valore'] ?? '')) ?></b><span><?= h((string)($nm['etichetta'] ?? '')) ?></span></div>
 <?php endforeach; ?>
     </div>
+    <?= $dbX('richieste') ?>
   </div>
+<?php endif; ?>
 
 <?php endif; ?>
-  <div class="db-scatola">
+<?php if ($dbOn('ultime-modifiche')): ?>
+  <div class="db-scatola db-rq" id="rq-ultime-modifiche">
     <h3>Ultime modifiche</h3>
     <ul class="db-lista">
       <?php foreach ($ultimi as $u): ?><li><a href="contenuto.php?tipo=articoli&amp;id=<?= $u['id'] ?>"><?= h($u['title']) ?></a><small><?= h(substr((string)$u['updated_at'], 0, 16)) ?></small></li><?php endforeach; ?>
     </ul>
+    <?= $dbX('ultime-modifiche') ?>
   </div>
+<?php endif; ?>
 
-<?php if ($dbAdmin): ?>
-  <div class="db-scatola">
+<?php if ($dbAdmin && $dbOn('sistema')): ?>
+  <div class="db-scatola db-rq" id="rq-sistema">
     <h3>Sistema <a href="cron-log.php">log</a></h3>
     <ul class="db-lista">
       <li><span>Cron del mattino</span><small><?= $cronUltimo ? date('d/m/Y H:i', $cronUltimo) : 'mai girato' ?></small></li>
@@ -457,8 +608,10 @@ if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo-audit.php')) {
       <li><span>Pacchetti da applicare</span><small><?= $pacchettiAttesa ?></small></li>
       <li><span>Posta</span><small><?= ($smtpCfg = posta_config()) ? 'SMTP ' . h((string)$smtpCfg['host']) : 'mail() di PHP' ?></small></li>
     </ul>
+    <?= $dbX('sistema') ?>
   </div>
 <?php endif; ?>
+<?php require __DIR__ . '/includes/dashboard-nuovi.php'; /* 3.4.0: i riquadri da aggiungere, ognuno solo se acceso */ ?>
 </div>
 
 <?php require_once __DIR__ . '/includes/admin-footer.php'; ?>
