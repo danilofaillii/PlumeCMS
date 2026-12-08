@@ -356,9 +356,10 @@ require_once __DIR__ . '/includes/admin-header.php';
 .admin-content .db-rq>h3:first-child,.admin-content .db-rq-addon h3:first-of-type{padding-right:3rem}
 .db-rq.db-passi>h2,.db-rq-kit .db-kit>summary{padding-right:2.8rem}
 .db-personalizza-apri .ico{width:15px;height:15px;vertical-align:-2px}
-.db-personalizza{width:min(640px,calc(100vw - 2rem));max-height:calc(100vh - 3rem);padding:1.2rem 1.3rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.db-personalizza{width:min(640px,calc(100vw - 2rem));max-height:calc(100vh - 3rem);padding:1.2rem 1.3rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:var(--ombra-grande)}
 .db-personalizza:not([open]){display:none}
-.db-personalizza::backdrop{background:rgba(0,0,0,.45)}
+.db-personalizza:modal{margin:auto}
+.db-personalizza::backdrop{background:var(--velo)}
 .db-personalizza[open]:not(:modal){position:relative;margin:0 0 1rem;width:auto;max-height:none;box-shadow:none}
 .db-personalizza-testa{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.4rem}
 .db-personalizza-testa h2{font-size:1.15rem;margin:0}

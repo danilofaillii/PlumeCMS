@@ -885,7 +885,7 @@ details.nlx-riquadro > summary:focus-visible { outline: 2px solid var(--coral); 
 .admin-manuali-btn:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
 .admin-manuali-btn[aria-expanded="true"] { border-color: var(--coral); background: var(--coral-light); }
 .admin-manuali-btn .ico { width: 17px; height: 17px; }
-.admin-manuali-menu { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 60; width: min(300px, calc(100vw - 2rem)); padding: .5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+.admin-manuali-menu { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 60; width: min(300px, calc(100vw - 2rem)); padding: .5rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--ombra-grande); }
 .admin-manuali-menu[hidden] { display: none; }
 .admin-manuali-titolo { margin: .2rem .5rem .4rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
 .admin-manuali-menu ul { list-style: none; margin: 0; padding: 0; }
