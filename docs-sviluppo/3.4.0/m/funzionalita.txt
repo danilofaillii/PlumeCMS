@@ -1,0 +1,1 @@
+Nessuna fascia: se si vuole, una frase nella tessera della documentazione o dei manuali ("sei manuali in PDF, ognuno con il suo frontespizio d'autore"); il CMS non cambia.
