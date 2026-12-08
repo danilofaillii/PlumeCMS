@@ -407,13 +407,13 @@ function hc_scheda_html(array $s, bool $prop, string $apri = '', string $torna =
     $ridotto = hc_sito_ridotto($s);
     $url = preg_match('~^https?://~i', (string)$s['sito_url']) ? (string)$s['sito_url'] : '';
     $clienti = $prop ? array_map(fn($x) => (string)$x['nome'], hc_accessi_di_sito((int)$s['id'])) : [];
-    $h = '<article class="hc-scheda" id="hc-scheda" data-sito="' . $id . '" data-nome="' . h((string)$s['nome']) . '" aria-labelledby="hc-scheda-t">'
+    $h = '<section class="hc-scheda" id="hc-scheda" data-sito="' . $id . '" data-nome="' . h((string)$s['nome']) . '" aria-labelledby="hc-scheda-t">'
         . '<p class="hc-torna"><a href="' . h($torna) . '" id="hc-torna">&larr; Torna ai siti</a></p>'
         . '<header class="hc-scheda-testa"><h2 id="hc-scheda-t" class="hc-scheda-nome">' . h((string)$s['nome']) . '</h2><p class="hc-scheda-sotto">'
         . ($url !== '' ? '<a href="' . h($url) . '" rel="noopener noreferrer" target="_blank">' . h(preg_replace('~^https?://~i', '', $url)) . '</a>' : h((string)$s['sito_url']))
         . (!$ridotto && (string)$s['versione'] !== '' ? ' &middot; plumeCMS ' . h((string)$s['versione']) : '')
         . ($clienti ? ' &middot; cliente: ' . h(implode(', ', $clienti)) : '') . ($prop ? '' : ' &middot; <span class="hc-etichetta">Sola lettura</span>') . '</p></header>';
-    if ($ridotto) return $h . hc_dettaglio_ridotto($s, $prop) . '</article>';
+    if ($ridotto) return $h . hc_dettaglio_ridotto($s, $prop) . '</section>';
     $pb = hc_problemi($s);
     $pl = hc_pallini($s, $pb);
     if ($apri !== '' && !in_array($pl[$apri]['liv'] ?? '', ['errore', 'attenzione'], true)) $apri = '';
@@ -448,5 +448,5 @@ function hc_scheda_html(array $s, bool $prop, string $apri = '', string $torna =
     if ($prop) $h .= '<p class="hc-aiuto">Aggiorna, Fai la copia e Pulisci chiedono sempre conferma. "Aggiorna comunque" vale anche per un sito che rifiuta (moduli suoi, un pacchetto in attesa): prima ti spieghiamo il rischio.</p>';
     $h .= '<h3 class="hc-lab" id="hc-crono-t">Cronologia</h3>' . hc_cronologia_html(hc_cronologia($s, $prop));
     $h .= '<details class="hc-dettagli" id="hc-dettagli" open><summary>Tutti i dettagli del sito</summary>' . hc_dettaglio($s, $prop, true) . '</details>';
-    return $h . '</article>';
+    return $h . '</section>';
 }

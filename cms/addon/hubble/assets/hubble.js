@@ -146,10 +146,16 @@
 /* 3.4.0: i due modi della console (includes/insieme.php). Il passaggio da un sito all'altro senza ricaricare (?frammento=1), i semafori
    che aprono "Cosa fare", i tasti (J e K, da 1 a 6, G, /) e la barra dei comandi (Ctrl+K o Cmd+K). Senza JavaScript tutto resta link. */
 (function () {
-  var annuncio = document.createElement('div');
-  annuncio.className = 'sr-solo'; annuncio.id = 'hc-annuncio'; annuncio.setAttribute('aria-live', 'polite'); annuncio.setAttribute('role', 'status');
-  (document.querySelector('.hc-pagina') || document.body).appendChild(annuncio);
-  var dici = function (t) { annuncio.textContent = ''; setTimeout(function () { annuncio.textContent = t; }, 60); };
+  // Gli annunci per il lettore di schermo: una regione aria-live creata solo al primo annuncio (niente role=status in più nelle pagine).
+  var annuncio = null;
+  var dici = function (t) {
+    if (!annuncio) {
+      annuncio = document.createElement('div');
+      annuncio.className = 'sr-solo'; annuncio.id = 'hc-annuncio'; annuncio.setAttribute('aria-live', 'polite');
+      (document.querySelector('.hc-pagina') || document.body).appendChild(annuncio);
+    }
+    annuncio.textContent = ''; setTimeout(function () { annuncio.textContent = t; }, 60);
+  };
   var corpo = document.getElementById('hc-modo-sito-corpo');
   var destra = document.getElementById('hc-destra');
   var h1 = document.querySelector('.hc-art > h1');

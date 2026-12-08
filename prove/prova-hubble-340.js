@@ -217,7 +217,7 @@ async function axe(p, nome) {
   await ctxN.close();
 
   // === 4. Il frammento e i siti di altri
-  const frOk = await p1.evaluate(async u => { const r = await fetch(u + '?frammento=1', { credentials: 'same-origin' }); const t = await r.text(); return [r.status, t.trim().startsWith('<article'), /<html/i.test(t)]; }, B + '/hubble/sito/' + sid('Ferramenta Colombo') + '/');
+  const frOk = await p1.evaluate(async u => { const r = await fetch(u + '?frammento=1', { credentials: 'same-origin' }); const t = await r.text(); return [r.status, t.trim().startsWith('<section'), /<html/i.test(t)]; }, B + '/hubble/sito/' + sid('Ferramenta Colombo') + '/');
   ok('frammento: solo la scheda, senza la pagina intorno', frOk[0] === 200 && frOk[1] && !frOk[2], frOk);
   const frAltro = await p1.evaluate(async u => (await fetch(u + '?frammento=1', { credentials: 'same-origin' })).status, B + '/hubble/sito/' + sid2 + '/');
   ok('frammento di un sito di un altro tecnico: 404', frAltro === 404, frAltro);
