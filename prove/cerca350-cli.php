@@ -6,7 +6,7 @@
  * uso: php prove/cerca350-cli.php <cartella CMS> <comando>
  *   semina        quattro categorie, quattordici articoli pubblicati, più quelli che non devono uscire mai: una bozza, uno
  *                 programmato nel futuro, uno escluso da Google (noindex) e, con l'addon Area riservata, uno "solo per i membri"
- *                 (tutti con la parola "zucchine" nel titolo). Le pagine /cerca-prova/ (Cerca negli articoli),
+ *                 (tutti con la parola "zucchine" nel titolo); "semina senza-membri" lascia spento l'addon e non mette l'articolo escluso da Google (per le schermate). Le pagine /cerca-prova/ (Cerca negli articoli),
  *                 /filtro-prova/ (Pulsanti delle categorie con conteggio e Griglia di articoli a numeri, 3 per pagina) e
  *                 /filtro-collegato/ (due griglie: i pulsanti collegati alla seconda con l'ID "seconda", "Carica altri").
  *   pagina-demo   per le schermate del manuale: /blog-cerca/ con il titolo, la ricerca, i pulsanti e la griglia
@@ -98,9 +98,13 @@ switch ($cmd) {
         // Quelli che non devono uscire mai.
         $ins->execute(['Bozza segreta con le zucchine ripiene', 'p350-bozza-zucchine', 'draft', 1, '<p>Bozza.</p>', 'Una bozza che nessuno deve vedere.', 'ricette', 'ricette', '', '', '']);
         $ins->execute(['Zucchine del futuro, articolo programmato', 'p350-futuro-zucchine', 'scheduled', -30, '<p>Futuro.</p>', 'Esce fra un mese.', 'ricette', 'ricette', '', '', '']);
-        $ins->execute(['Zucchine escluse da Google', 'p350-escluso-zucchine', 'published', 3, '<p>Escluso.</p>', 'Un articolo con noindex.', 'ricette', 'ricette', '', '', 'noindex']);
+        if (($argv[3] ?? '') !== 'senza-membri') $ins->execute(['Zucchine escluse da Google', 'p350-escluso-zucchine', 'published', 3, '<p>Escluso.</p>', 'Un articolo con noindex.', 'ricette', 'ricette', '', '', 'noindex']);
         $riservato = false;
-        if (is_dir($dir . '/addon/membri')) {
+        if (($argv[3] ?? '') === 'senza-membri') {
+            // Per le schermate: niente addon Area riservata (la tavolozza resta come su un sito appena installato).
+            require_once $dir . '/includes/addon.php';
+            addon_scrivi(array_values(array_diff(cms_addon_attivi(), ['membri'])));
+        } elseif (is_dir($dir . '/addon/membri')) {
             require_once $dir . '/includes/addon.php';
             addon_scrivi(array_values(array_unique(array_merge(cms_addon_attivi(), ['membri']))));
             $def = require $dir . '/addon/membri/modulo.php';
@@ -128,12 +132,14 @@ switch ($cmd) {
         ]);
         $esci(['categorie' => count(CATEGORIE), 'articoli' => count(ARTICOLI), 'riservato' => $riservato]);
     case 'pagina-demo':
-        salva_pagina($pdo, $pag, 'blog-cerca', 'Il nostro blog', [
+        $grigliaDemo = $w('griglia_contenuti', ['quanti' => 60, 'paginazione' => 'numeri', 'per_pagina' => 6, 'escludi_corrente' => false]);
+        $grigliaDemo['impostazioni']['ancora'] = 'articoli';
+        $idDemo = salva_pagina($pdo, $pag, 'blog-cerca', 'Il nostro blog', [
             $sez($w('titolo', ['testo' => 'Idee e consigli dalla Bottega Rossi', 'livello' => 'h1', 'sottotitolo' => 'Ricette, orto, viaggi e casa: cerca un argomento o scegli una categoria.'])),
             $sez($w('cerca_articoli', ['etichetta' => 'Cerca negli articoli', 'segnaposto' => 'Per esempio: zucchine', 'quanti' => 5, 'mostra_riassunto' => false])),
-            $sez($w('filtro_categorie', ['conteggio' => true]), $w('griglia_contenuti', ['quanti' => 60, 'paginazione' => 'numeri', 'per_pagina' => 6, 'escludi_corrente' => false])),
+            $sez($w('filtro_categorie', ['conteggio' => true, 'collega' => 'articoli']), $grigliaDemo),
         ]);
-        $esci(['pagina' => '/blog-cerca/']);
+        $esci(['pagina' => '/blog-cerca/', 'id' => $idDemo]);
     case 'contenuto':
         $st = $pdo->prepare("SELECT struttura FROM $pag WHERE slug = ?"); $st->execute([(string)($argv[3] ?? '')]);
         echo (string)$st->fetchColumn(), "\n"; exit;

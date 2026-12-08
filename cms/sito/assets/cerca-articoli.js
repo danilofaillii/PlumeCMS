@@ -75,13 +75,15 @@
     function disegna(q, d) {
       var parole = piano(q).split(/\s+/).filter(Boolean);
       lista.textContent = ''; voci = []; attivo = -1; input.removeAttribute('aria-activedescendant');
+      // Il riquadro della foto solo se almeno un risultato ne ha una (con tutti senza foto niente riquadri vuoti).
+      var conFoto = mostra.indexOf('immagine') !== -1 && (d.risultati || []).some(function (r) { return !!r.immagine; });
       (d.risultati || []).forEach(function (r, i) {
         var li = elemento('li', 'wq-voce');
         li.id = lista.id + '-' + i;
         li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', 'false');
         li.dataset.url = r.url;
-        if (mostra.indexOf('immagine') !== -1) {
+        if (conFoto) {
           var fig = elemento('span', 'wq-foto');
           if (r.immagine) { var img = document.createElement('img'); img.src = r.immagine; img.alt = ''; img.loading = 'lazy'; fig.appendChild(img); }
           fig.setAttribute('aria-hidden', 'true');

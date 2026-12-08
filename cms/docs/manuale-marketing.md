@@ -6,7 +6,7 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
 >
 > - **Manuale generale**: le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45 e 52-56, la checklist finale e i problemi frequenti.
-> - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11 e 46-51.
+> - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing** (questo): newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
 > - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie e Hubble; capitoli 24-30, 39 e 43.
