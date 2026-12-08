@@ -1403,7 +1403,9 @@ Prima di partire si apre una finestra:
 1. L'elenco dei siti, con la versione di adesso e quella di arrivo.
 2. **Sì, aggiorna N siti** fa partire l'aggiornamento; **Annulla** (o il tasto Esc) chiude senza fare niente.
 
-Dopo la conferma, in cima alla pagina compare l'aggiornamento in corso:
+La casella **Forza anche i siti che rifiutano** serve per i siti che di solito dicono di no: è spiegata più sotto, in **Aggiorna comunque**.
+
+Dopo la conferma, accanto all'elenco dei siti (al posto della scheda del sito) compare l'aggiornamento in corso:
 
 ![L'aggiornamento in corso: un sito per riga con lo stato e il motivo](immagini/manuale-uso/43-lancio.jpg)
 
