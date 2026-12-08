@@ -12,6 +12,7 @@ const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { tavola } = require('./copertine/copertine.js');
 
 const RADICE = path.join(__dirname, '..');
 const USCITA = path.resolve(process.argv[2] || path.join(RADICE, 'releases', 'manuali'));
@@ -24,17 +25,18 @@ const VERSIONE = fs.readFileSync(path.join(RADICE, 'cms', 'VERSIONE'), 'utf8').t
 // (la storia del tetto del PDF unico: 8 MB, poi 12, 14, 16, 18, 20 e 22 MB con la 3.1.0; regola di Danilo del 4 dicembre 2026:
 // quando un PDF supera il suo tetto si alza di 2 MB e si dice nella consegna, senza chiedere).
 const MAX_KB = { 'manuale-generale': 14 * 1024, 'manuale-widget': 8 * 1024, 'manuale-marketing': 8 * 1024, 'manuale-crm': 8 * 1024, 'manuale-sicurezza': 8 * 1024 };
+// 3.4.0: ogni volume ha la sua tavola (tools/copertine/copertine.js) e il frontespizio: occhiello, titolo con la parte in evidenza (<em>),
+// numero del volume. Il titolo lungo resta in "titolo" (titolo della pagina e segnalibri).
 const MANUALI = [
-  { file: 'manuale-generale', titolo: 'Manuale d\'uso: le funzionalità generali', piede: 'Manuale generale', sotto: 'Il pannello, articoli e pagine, immagini, stile, temi, header e footer, menu, file da scaricare, SEO, AI collegate, il marchio e il palinsesto. Con esempi veri, schermate e checklist.' },
-  { file: 'manuale-widget', titolo: 'Manuale d\'uso: l\'editor e i widget', piede: 'Manuale widget', sotto: 'L\'editor visuale, come si costruisce una pagina, le sezioni pronte, le aperture e tutti i widget. Con esempi veri, schermate e checklist.' },
-  { file: 'manuale-marketing', titolo: 'Manuale d\'uso: newsletter, marketing e addon', piede: 'Manuale marketing', sotto: 'Form, popup, newsletter, social e gli addon: prenotazioni, eventi, recensioni, vetrina, statistiche, area riservata, corsi, test. Con esempi veri, schermate e checklist.' },
-  { file: 'manuale-crm', titolo: 'Manuale d\'uso: il CRM', piede: 'Manuale CRM', sotto: 'Contatti, aziende, trattative, attività, preventivi e l\'area dei commerciali. Con esempi veri, schermate e checklist.' },
-  { file: 'manuale-sicurezza', titolo: 'Manuale d\'uso: sicurezza, aggiornamenti e Hubble', piede: 'Manuale sicurezza', sotto: 'Utenti e ruoli, email del sito, cron, sicurezza, aggiornamenti, copie del sito, Controlla il server e la console Hubble. Con esempi veri, schermate e checklist.' },
-  { file: 'manuale-temi', titolo: 'Manuale dei temi', piede: 'Manuale dei temi', sotto: 'Come si costruisce un tema da zero, file per file, con un esempio completo.' },
+  { file: 'manuale-generale', tavola: 'generale', volume: 1, occhiello: 'Manuale d\'uso', frontespizio: 'Le funzionalità <em>generali</em>', titolo: 'Manuale d\'uso: le funzionalità generali', piede: 'Manuale generale', sotto: 'Il pannello, articoli e pagine, immagini, stile, temi, header e footer, menu, file da scaricare, SEO, AI collegate, il marchio e il palinsesto. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-widget', tavola: 'widget', volume: 2, occhiello: 'Manuale d\'uso', frontespizio: 'L\'editor e i <em>widget</em>', titolo: 'Manuale d\'uso: l\'editor e i widget', piede: 'Manuale widget', sotto: 'L\'editor visuale, come si costruisce una pagina, le sezioni pronte, le aperture e tutti i widget. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-marketing', tavola: 'marketing', volume: 3, occhiello: 'Manuale d\'uso', frontespizio: 'Newsletter, <em>marketing</em> e addon', titolo: 'Manuale d\'uso: newsletter, marketing e addon', piede: 'Manuale marketing', sotto: 'Form, popup, newsletter, social e gli addon: prenotazioni, eventi, recensioni, vetrina, statistiche, area riservata, corsi, test. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-crm', tavola: 'crm', volume: 4, occhiello: 'Manuale d\'uso', frontespizio: 'Il <em>CRM</em>', titolo: 'Manuale d\'uso: il CRM', piede: 'Manuale CRM', sotto: 'Contatti, aziende, trattative, attività, preventivi e l\'area dei commerciali. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-sicurezza', tavola: 'sicurezza', volume: 5, occhiello: 'Manuale d\'uso', frontespizio: '<em>Sicurezza</em>, aggiornamenti e Hubble', titolo: 'Manuale d\'uso: sicurezza, aggiornamenti e Hubble', piede: 'Manuale sicurezza', sotto: 'Utenti e ruoli, email del sito, cron, sicurezza, aggiornamenti, copie del sito, Controlla il server e la console Hubble. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-temi', tavola: 'temi', volume: 0, occhiello: 'Per chi costruisce un tema', frontespizio: 'Manuale dei <em>temi</em>', titolo: 'Manuale dei temi', piede: 'Manuale dei temi', sotto: 'Come si costruisce un tema da zero, file per file, con un esempio completo.' },
 ];
 
 const CSS = `
-@page { size: A4; margin: 20mm 17mm 22mm 17mm; }
 html { font-family: Carlito, 'DejaVu Sans', sans-serif; font-size: 10pt; color: #1d2433; line-height: 1.5; }
 body { margin: 0; }
 h1, h2, h3, h4 { font-family: Carlito, sans-serif; color: #141a33; line-height: 1.2; break-after: avoid; }
@@ -54,14 +56,23 @@ th, td { border: 1px solid #d9d6ea; padding: 4pt 6pt; vertical-align: top; }
 td code, th code { font-size: 7.8pt; }
 hr { display: none; }
 blockquote { margin: 8pt 0; padding: 6pt 10pt; border-left: 3px solid #7b6cf0; background: #f6f5fd; }
-.copertina { box-sizing: border-box; height: 252mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page;
-  background: linear-gradient(160deg, #141a33 0%, #2a1f6e 60%, #4a35c9 100%); color: #fff; margin: 0; padding: 26mm 18mm 20mm; border-radius: 10pt; }
-.copertina .marchio { font: 700 13pt Carlito, sans-serif; letter-spacing: .08em; opacity: .9; }
-.copertina .marchio b { color: #b8acff; }
-.copertina h1 { color: #fff; font-size: 38pt; margin: 0 0 12pt; letter-spacing: -.01em; }
-.copertina .sotto { font-size: 13pt; max-width: 135mm; opacity: .88; line-height: 1.45; }
-.copertina .piede { font-size: 10pt; opacity: .75; }
-.copertina .piuma { width: 46mm; height: 46mm; opacity: .9; }
+/* 3.4.0: il frontespizio al vivo. La prima pagina ha margini zero (@page :first) e niente piede (i margin box stanno solo sulle
+   altre pagine); la tavola SVG copre i 210 x 297 mm, il testo sta sopra il velo scuro in basso. */
+.copertina { position: relative; box-sizing: border-box; width: 210mm; height: 297mm; overflow: hidden; break-after: page; margin: 0;
+  background: #060a17; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.copertina .tavola { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; }
+.copertina .testa { position: absolute; left: 18mm; right: 18mm; top: 16mm; display: flex; justify-content: space-between; align-items: baseline;
+  font: 600 10.5pt 'Space Grotesk', Carlito, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.copertina .marchio { color: #fff; letter-spacing: .06em; text-transform: none; font-size: 13pt; font-weight: 700; }
+.copertina .marchio b { color: #67e8f9; }
+.copertina .numero { color: #a5f3fc; font-size: 8.5pt; }
+.copertina .blocco { position: absolute; left: 18mm; right: 18mm; bottom: 20mm; }
+.copertina .occhiello { margin: 0 0 5mm; font: 600 9.5pt 'Space Grotesk', Carlito, sans-serif; letter-spacing: .32em; text-transform: uppercase; color: #67e8f9; }
+.copertina h1 { margin: 0 0 7mm; font: 700 36pt/1.02 'Space Grotesk', Carlito, sans-serif; letter-spacing: -.01em; text-transform: uppercase; color: #fff; max-width: 168mm; }
+.copertina h1 em { font-style: normal; color: #c4b5fd; }
+.copertina .sotto { margin: 0 0 9mm; max-width: 150mm; font: 400 11pt/1.5 Inter, Carlito, sans-serif; color: #c9d1e6; }
+.copertina .piede { display: flex; justify-content: space-between; padding-top: 4mm; border-top: .3mm solid rgba(165, 243, 252, .35);
+  font: 500 8.5pt Inter, Carlito, sans-serif; letter-spacing: .08em; color: #a7b1c6; }
 nav.indice { break-after: page; }
 nav.indice h2 { break-before: auto; }
 nav.indice ul { list-style: none; padding-left: 0; margin: 0; }
@@ -70,6 +81,7 @@ nav.indice ul ul { padding-left: 14pt; font-weight: 400; margin-top: 3pt; }
 nav.indice ul ul li { margin: 1.5pt 0; font-size: 9pt; }
 nav.indice a { color: #1d2433; }
 figure { margin: 6pt 0 12pt; break-inside: avoid; text-align: center; }
+img { max-width: 100%; height: auto; box-sizing: border-box; } /* 3.4.0: anche le immagini fuori da una figura (in un elenco, in una tabella): una sola più larga della pagina faceva rimpicciolire tutto il PDF; il bordo dentro la misura, se no 100% + 2 px sfora */
 figure img { max-width: 100%; max-height: 180mm; border: 1px solid #d9d6ea; border-radius: 6px; }
 figcaption { font-size: 8.4pt; color: #5d5a78; margin-top: 3pt; font-style: italic; }
 ul.task-list { list-style: none; padding-left: 2pt; }
@@ -77,10 +89,16 @@ ul.task-list li { margin: 2pt 0; }
 ul.task-list input { width: 9pt; height: 9pt; margin: 0 6pt 0 0; vertical-align: -1pt; }
 `;
 
-// Una piuma disegnata in SVG (niente immagini esterne).
-const PIUMA = `<svg class="piuma" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#b8acff" stroke-width="2.4" stroke-linecap="round">
-<path d="M78 12C52 16 30 38 24 70l-6 18"/><path d="M78 12c-4 20-16 40-36 52"/><path d="M60 22c-8 2-16 6-22 12"/><path d="M68 30c-10 4-20 10-27 18"/>
-<path d="M66 44c-10 4-18 8-26 16"/><path d="M58 56c-8 3-14 6-20 11"/></svg>`;
+// 3.4.0: pagine e piede in CSS (margin box di @page): così la prima pagina, il frontespizio, resta al vivo e senza numero; dalla seconda
+// tutto come prima (stessi margini, piede a sinistra e "N / totale" a destra, il frontespizio conta come pagina 1).
+// I caratteri del frontespizio sono quelli del sito pubblico (Space Grotesk e Inter, file woff2 del CMS): nel PDF entrano solo le lettere usate.
+const FONT = path.join(RADICE, 'cms', 'sito', 'assets', 'font');
+const caratteri = () => ['space-grotesk', 'inter'].map(f => ['latin', 'latin-ext'].map(z =>
+  `@font-face{font-family:"${f === 'inter' ? 'Inter' : 'Space Grotesk'}";font-weight:${f === 'inter' ? '100 900' : '500 700'};src:url("file://${path.join(FONT, f + '-' + z + '.woff2')}") format("woff2")}`).join('')).join('');
+const pagina = (piede) => `@page { size: A4; margin: 20mm 17mm 22mm 17mm;
+  @bottom-left { content: "plumeCMS \\00B7  ${piede}"; font: 8pt Carlito, sans-serif; color: #8a86a3; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Carlito, sans-serif; color: #8a86a3; } }
+@page :first { margin: 0; }`;
 
 function html(m) {
   let md = fs.readFileSync(path.join(RADICE, 'cms', 'docs', m.file + '.md'), 'utf8');
@@ -93,10 +111,12 @@ function html(m) {
   fs.unlinkSync(tpl);
   const conFigure = corpo.replace(/<p><img src="([^"]+)" alt="([^"]*)" \/><\/p>/g, '<figure><img src="$1" alt="$2"><figcaption>$2</figcaption></figure>');
   const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>plumeCMS - ${m.titolo}</title><style>${CSS}</style></head><body>
-<section class="copertina"><div class="marchio">plume<b>CMS</b></div>
-<div>${PIUMA}<h1>${m.titolo}</h1><p class="sotto">${m.sotto}</p></div>
-<div class="piede">plumeCMS ${VERSIONE} &middot; ${oggi}</div></section>
+  const numero = m.volume ? `Volume ${m.volume} di 5` : 'Manuale per sviluppatori';
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>plumeCMS - ${m.titolo}</title><style>${caratteri()}${pagina(m.piede)}${CSS}</style></head><body>
+<section class="copertina">${tavola(m.tavola)}
+<div class="testa"><span class="marchio">plume<b>CMS</b></span><span class="numero">${numero}</span></div>
+<div class="blocco"><p class="occhiello">${m.occhiello}</p><h1>${m.frontespizio}</h1><p class="sotto">${m.sotto}</p>
+<div class="piede"><span>plumeCMS ${VERSIONE}</span><span>${oggi}</span></div></div></section>
 ${conFigure}</body></html>`;
 }
 
@@ -113,11 +133,8 @@ ${conFigure}</body></html>`;
     await p.goto('file://' + pagina, { waitUntil: 'load' });
     fs.unlinkSync(pagina);
     await p.evaluate(() => document.fonts.ready);
-    const piede = `<div style="width:100%;font:8pt Carlito,sans-serif;color:#8a86a3;padding:0 17mm;display:flex;justify-content:space-between">
-<span>plumeCMS &middot; ${m.piede}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`;
     const file = path.join(USCITA, nome + '.pdf');
-    await p.pdf({ path: file, format: 'A4', printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: piede,
-      margin: { top: '20mm', bottom: '22mm', left: '17mm', right: '17mm' }, outline: true, tagged: false });
+    await p.pdf({ path: file, printBackground: true, preferCSSPageSize: true, outline: true, tagged: false });
     const kb = Math.round(fs.statSync(file).size / 1024);
     console.log(`${file}: ${kb} KB`);
     if (MAX_KB[nome] && kb > MAX_KB[nome]) { console.error(`ERRORE: ${nome}.pdf pesa ${kb} KB, oltre ${MAX_KB[nome]} KB: alza MAX_KB di 2 MB in tools/manuali-pdf.js e dillo nella consegna (regola di Danilo del 4 dicembre 2026)`); process.exitCode = 1; }
