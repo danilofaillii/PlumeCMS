@@ -496,8 +496,17 @@ ewx_registra('griglia_contenuti', 'Griglia di articoli', 'giornale', 'Dal sito',
     ewx_col('paginazione_colore', 'Colore', '--ew-pgc', 'Paginazione', true),
     ewx_col('paginazione_attiva', 'Colore della pagina attiva', '--ew-pgca', 'Paginazione'),
 ], function (array $v, array $ctx): string {
+    // 3.5.0: con i Pulsanti delle categorie nella stessa pagina (includes/cerca-articoli.php) la griglia sta in un contenitore
+    // con le sue impostazioni firmate, e una categoria scelta nell'indirizzo (?cat=slug) la filtra già dal server.
+    if (empty($GLOBALS['editor_wq_filtro']) || !function_exists('wq_griglia_attributi')) return ewx_griglia_disegna($v, $ctx);
+    $cat = function_exists('sito_contenuti') ? wq_cat_indirizzo() : '';
+    return '<div class="wq-griglia"' . wq_griglia_attributi($v, $ctx, $cat) . '>' . ewx_griglia_disegna($v, $ctx, $cat) . '</div>';
+});
+
+/** Il disegno della Griglia di articoli. $catForzata (3.5.0): la categoria scelta con i Pulsanti delle categorie. */
+function ewx_griglia_disegna(array $v, array $ctx, string $catForzata = ''): string {
     if (!function_exists('sito_contenuti')) return ewx_vuoto('Gli articoli si vedono sul sito');
-    $cat = trim((string)$v['categoria']); $tag = trim((string)$v['tag']);
+    $cat = $catForzata !== '' ? $catForzata : trim((string)$v['categoria']); $tag = trim((string)$v['tag']);
     $percorso = $ctx['percorso'] ?? '/';
     $tutti = [];
     try { $contenuti = sito_contenuti_elenco('elenco'); } catch (Throwable $e) { return ewx_vuoto('Gli articoli si vedono quando il database risponde'); }
@@ -520,7 +529,7 @@ ewx_registra('griglia_contenuti', 'Griglia di articoli', 'giornale', 'Dal sito',
     $lista = array_slice($tutti, max(0, (int)$v['salta']), max(1, min(60, (int)$v['quanti'])));
     // 2.40.0: nella pagina del blog fatta con l'editor, la prima griglia che elenca tutti gli articoli mostra la pagina N del blog
     // con la paginazione page/N/ vera (sito_blog_elenco_prendi), non quella nel browser.
-    $pb = function_exists('sito_blog_elenco_prendi') ? sito_blog_elenco_prendi('griglia_contenuti', $v) : null;
+    $pb = $catForzata === '' && function_exists('sito_blog_elenco_prendi') ? sito_blog_elenco_prendi('griglia_contenuti', $v) : null;
     if ($pb !== null) $lista = $pb['articoli'];
     if (!$lista) return '<p class="ew-posts-vuoto vuoto">' . h($v['messaggio_vuoto']) . '</p>';
     $asp = in_array($v['aspetto'], ['schede', 'compatto', 'copertina'], true) ? $v['aspetto'] : 'classico';
@@ -551,7 +560,7 @@ ewx_registra('griglia_contenuti', 'Griglia di articoli', 'giornale', 'Dal sito',
     if ($pag !== '') $out .= '<nav class="ew-posts-pag" aria-label="Pagine"></nav>';
     if ($pb !== null) $out .= vista_paginazione(SITO_PAGINA_BLOG, (int)$pb['pagina'], (int)$pb['totale']);
     return $out . '</div>';
-});
+}
 
 // ---------------- Pulsante fisso (torna su, link, WhatsApp)
 ewx_registra('pulsante_fisso', 'Pulsante fisso (torna su)', 'torna-su', 'Elementi', [
