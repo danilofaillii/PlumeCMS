@@ -7,6 +7,8 @@
  *   id <nome>                          l'id di un utente
  *   scelte <nome>                      le scelte della dashboard dell'utente (impostazione dashboard_riquadri_<id>), o null
  *   scelte-scrivi <nome> <json|->      scrive (o con "-" toglie) le scelte di un utente
+ *   tutte                              tutte le scelte della dashboard salvate: {id utente: scelte}
+ *   scelte-id <id> <json|->            come scelte-scrivi, per id utente
  *   aspetto <nome> <aspetto>           l'aspetto del pannello dell'utente (aria, bottega, cosmo, lavagna)
  *   primi-passi <mostra|nascosto|->    l'impostazione primi_passi ("-" la toglie: come un sito aggiornato prima della 1.4.0)
  *   semina                             una bozza, un messaggio di un form, due iscritti, un link rotto: dati veri per i riquadri nuovi
@@ -48,6 +50,15 @@ switch ($cmd) {
         $id = $idDi($a1);
         if ($a2 === '-') $pdo->prepare('DELETE FROM ' . tbl('settings') . ' WHERE setting_key = ?')->execute(['dashboard_riquadri_' . $id]);
         else save_setting('dashboard_riquadri_' . $id, $a2);
+        $esci(['ok' => true]);
+    case 'tutte':
+        $out = [];
+        foreach ($pdo->query('SELECT setting_key, setting_value FROM ' . tbl('settings') . " WHERE setting_key LIKE 'dashboard\\_riquadri\\_%'") as $r)
+            $out[substr($r['setting_key'], 19)] = json_decode((string)$r['setting_value'], true);
+        $esci((object)$out);
+    case 'scelte-id':
+        if ($a2 === '-') $pdo->prepare('DELETE FROM ' . tbl('settings') . ' WHERE setting_key = ?')->execute(['dashboard_riquadri_' . (int)$a1]);
+        else save_setting('dashboard_riquadri_' . (int)$a1, $a2);
         $esci(['ok' => true]);
     case 'aspetto':
         $pdo->prepare('UPDATE ' . tbl('users') . ' SET pannello_aspetto = ? WHERE username = ?')->execute([$a2, $a1]);
