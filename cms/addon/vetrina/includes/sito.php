@@ -391,6 +391,8 @@ function vt_pagina_paga(bool $post): never {
     $o = preg_match('/^\d{4}-\d{4,6}$/', $n) ? vt_ordine_per_numero($n) : null;
     if (!$o || !hash_equals(vt_ordine_firma($o), $k)) vt_pagina(404, 'Ordine non trovato', vt_cortesia('Ordine non trovato', 'Il link non è completo. Usa il link che trovi nell\'email del tuo ordine.'));
     if ($o['stato'] !== 'nuovo' || $o['metodo'] !== 'carta') sito_vai(vt_ordine_url($o), 303);
+    // Al massimo 10 sessioni di pagamento all'ora per lo stesso ordine (ognuna è una chiamata a Stripe).
+    if (function_exists('sicurezza_limite') && !sicurezza_limite('vetrina-paga:' . (int)$o['id'], 10, 3600)) sito_vai(vt_ordine_url($o) . '&pagamento=errore', 303);
     $s = vt_stripe_sessione($o);
     if (isset($s['url'])) { header('Location: ' . $s['url'], true, 303); exit; }
     sito_vai(vt_ordine_url($o) . '&pagamento=errore', 303);

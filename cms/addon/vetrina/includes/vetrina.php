@@ -1405,6 +1405,8 @@ function vt_stripe_ricevi(string $corpo, string $firma): array {
     if (!vt_stripe_pronto()) { vt_integrazione_registra('entrata', 'stripe:webhook', 'rifiutato', 'carta spenta'); return [404, ['errore' => 'non attivo']]; }
     if (strlen($corpo) > 262144) { vt_integrazione_registra('entrata', 'stripe:webhook', 'rifiutato', 'corpo troppo grande'); return [413, ['errore' => 'troppo grande']]; }
     if (!vt_stripe_firma_valida($corpo, $firma, vt_decifra((string)vt_impostazioni()['stripe_firma']))) {
+        // Le chiamate con la firma sbagliata dallo stesso indirizzo: oltre 30 in 10 minuti si rifiutano senza scriverle nel registro.
+        if (function_exists('sicurezza_limite') && !sicurezza_limite('vetrina-stripe:' . substr(hash_hmac('sha256', 'stripe|ip|' . vt_ip(), vt_segreto()), 0, 32), 30, 600)) return [429, ['errore' => 'troppe richieste']];
         vt_integrazione_registra('entrata', 'stripe:webhook', 'rifiutato', 'firma non valida o vecchia');
         return [400, ['errore' => 'firma non valida']];
     }

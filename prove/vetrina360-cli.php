@@ -16,6 +16,15 @@
  *   ipvia                           toglie gli IP dagli ordini (il limite di 5 ordini l'ora per IP non ferma le prove)
  *   firma <segreto> <tempo> <file del corpo>   la Stripe-Signature come la fa Stripe, per gli attacchi
  *   segreto-webhook <url>           il segreto in chiaro di un webhook (decifrato), per il ricevitore finto
+ *   imposta <json>                  cambia le impostazioni del negozio (stripe_chiave e stripe_firma in chiaro: si cifrano)
+ *   fattura <json>                  vt_fatturazione_leggi con cliente=azienda: [dati, errori]
+ *   prodotto <json>                 vt_prodotto_salva(0, ...): l'id o il messaggio d'errore
+ *   nuovo-ordine <json>             un ordine creato da riga di comando: {prodotto, variante, qta, metodo, email, nome, sessione}
+ *   webhook-url <url>               il controllo degli indirizzi in uscita (nl_aut_webhook_controlla con https obbligatorio)
+ *   redattore <utente> <password>   un redattore (ruolo editor) per gli attacchi; stampa l'id
+ *   togli-redattore <utente>        lo toglie
+ *   togli-webhook <url>             toglie un webhook (gli attacchi, prima e dopo)
+ *   togli-automazione <nome>        toglie le automazioni con quel nome e i loro cammini
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
@@ -95,6 +104,54 @@ switch ($cmd) {
     case 'segreto-webhook':
         foreach (vt_webhook_tutti() as $w) if ($w['url'] === $arg[0]) { $fuori(vt_decifra($w['segreto'])); break 2; }
         $fuori(null);
+        break;
+    case 'imposta':
+        $n = json_decode((string)$arg[0], true) ?: [];
+        foreach (['stripe_chiave', 'stripe_firma'] as $k) if (isset($n[$k]) && $n[$k] !== '') $n[$k] = vt_cifra((string)$n[$k]);
+        vt_impostazioni_salva(array_merge(vt_impostazioni(), $n));
+        $fuori(['ok' => true]);
+        break;
+    case 'fattura':
+        $fuori(vt_fatturazione_leggi(['cliente' => 'azienda'] + (json_decode((string)$arg[0], true) ?: [])));
+        break;
+    case 'prodotto':
+        $fuori(vt_prodotto_salva(0, json_decode((string)$arg[0], true) ?: []));
+        break;
+    case 'nuovo-ordine':
+        $x = json_decode((string)$arg[0], true) ?: [];
+        $righe = [[(int)$x['prodotto'], (int)($x['variante'] ?? 0), (int)($x['qta'] ?? 1)]];
+        $senza = vt_carrello_calcola($righe)['senza_consegna'];
+        $d = ['nome' => $x['nome'] ?? 'Prova Attacco', 'email' => $x['email'] ?? 'attacco@esempio.it', 'telefono' => '', 'indirizzo' => $senza ? '' : 'Via Prova 1', 'cap' => $senza ? '' : '40100',
+            'citta' => $senza ? '' : 'Bologna', 'consegna' => $senza ? 'nessuna' : 'spedizione', 'metodo' => $x['metodo'] ?? 'bonifico', 'note' => '', 'fatturazione' => null];
+        $r = vt_ordine_crea($d, $righe);
+        if (isset($r['ordine']) && !empty($x['sessione'])) db()->prepare('UPDATE ' . tbl('vetrina_ordini') . ' SET stripe_sessione = ? WHERE id = ?')->execute([(string)$x['sessione'], $r['ordine']['id']]);
+        $fuori(isset($r['ordine']) ? ['numero' => $r['ordine']['numero'], 'id' => $r['ordine']['id'], 'totale_cent' => $r['ordine']['totale_cent']] : $r);
+        break;
+    case 'webhook-url':
+        require_once $dir . '/includes/newsletter.php';
+        if (!function_exists('nl_aut_webhook_controlla')) require_once $dir . '/includes/newsletter-automazioni.php';
+        $fuori(nl_aut_webhook_controlla((string)$arg[0], true));
+        break;
+    case 'redattore':
+        db()->prepare('DELETE FROM ' . tbl('users') . ' WHERE username = ?')->execute([(string)$arg[0]]);
+        db()->prepare('INSERT INTO ' . tbl('users') . " (username, email, password_hash, display_name, role) VALUES (?, ?, ?, 'Redattore di prova', 'editor')")
+            ->execute([(string)$arg[0], $arg[0] . '@esempio.it', password_hash((string)$arg[1], PASSWORD_DEFAULT)]);
+        $fuori((int)db()->lastInsertId());
+        break;
+    case 'togli-redattore':
+        $fuori(db()->prepare('DELETE FROM ' . tbl('users') . " WHERE username = ? AND role = 'editor'")->execute([(string)$arg[0]]));
+        break;
+    case 'togli-webhook':
+        vt_webhook_salva_tutti(array_values(array_filter(vt_webhook_tutti(), fn($w) => $w['url'] !== $arg[0])));
+        $fuori(count(vt_webhook_tutti()));
+        break;
+    case 'togli-automazione':
+        require_once $dir . '/includes/newsletter.php';
+        newsletter_flussi_schema();
+        $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_flussi') . ' WHERE nome = ?'); $st->execute([(string)$arg[0]]);
+        $ids = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+        foreach ($ids as $i) { db()->prepare('DELETE FROM ' . tbl('newsletter_corsi') . ' WHERE flusso_id = ?')->execute([$i]); db()->prepare('DELETE FROM ' . tbl('newsletter_flussi') . ' WHERE id = ?')->execute([$i]); }
+        $fuori(count($ids));
         break;
     default:
         fwrite(STDERR, "comando sconosciuto\n"); exit(2);
