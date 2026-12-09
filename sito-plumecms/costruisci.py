@@ -1020,6 +1020,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.5.1', 'Categorie e ricerca come il blog', ['I pulsanti delle categorie filtrano anche gli ultimi articoli, e la pagina dei risultati della ricerca usa le schede del blog.']),
     ('3.5.0', 'Cercare e filtrare gli articoli', ['Due widget nuovi: la ricerca che mostra gli articoli mentre scrivi e i pulsanti delle categorie che filtrano la griglia degli articoli senza ricaricare la pagina.']),
     ('3.4.0', 'Hubble in due modi, la dashboard a scelta', ['Hubble: la console in due modi, Insieme per tutti i siti e Sito per uno, con i semafori e la barra dei comandi.', 'La dashboard la scegli tu: togli e aggiungi i riquadri, nove nuovi, e i manuali in PDF dalla barra in alto del pannello.', 'Frontespizi nuovi per i sei manuali in PDF: una tavola d\'autore per volume, con la piuma, e testo a grandezza piena.']),
     ('3.3.1', 'La pagina Funzionalità rifatta', ['Le otto cose che gli altri CMS non hanno dentro, ognuna con la schermata vera del pannello, e le cose di sempre in dieci tessere.']),
