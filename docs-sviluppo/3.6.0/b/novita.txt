@@ -1,0 +1,1 @@
+Chiavi API, contatti da altri programmi, webhook firmati, registro delle integrazioni, foglio dei colori del sito e tag a fine corso.
