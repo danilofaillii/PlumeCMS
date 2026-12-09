@@ -90,7 +90,7 @@ require_once __DIR__ . '/includes/admin-header.php';
     <td data-label="Ultima volta usata"><?= $k['ultimo'] ? h($data($k['ultimo'])) . '<br><span class="hint">' . (int)$k['usi'] . ' chiamate in tutto</span>' : '<span class="hint">mai</span>' ?></td>
     <td data-label="Stato"><?= $rev ? 'Revocata il ' . h($data($k['revocato'])) : 'Attiva' ?></td>
     <td data-label="Azione"><?php if (!$rev): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="revoca"><input type="hidden" name="id" value="<?= (int)$k['id'] ?>">
-      <button type="submit" class="btn btn-secondary btn-sm" data-conferma="Revocare la chiave «<?= h((string)$k['nome']) ?>»? Il programma che la usa smette subito di funzionare con il sito.">Revoca</button></form><?php endif; ?></td>
+      <button type="submit" class="btn btn-danger btn-sm" data-conferma="Revocare la chiave «<?= h((string)$k['nome']) ?>»? Il programma che la usa smette subito di funzionare con il sito.">Revoca</button></form><?php endif; ?></td>
   </tr><?php endforeach; ?>
   </tbody></table>
   <p class="hint"><?= (int)$attive ?> chiavi attive.</p>
