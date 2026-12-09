@@ -510,7 +510,7 @@ def documentazione(pagine_pdf):
     man.append(('manuale-temi', 'Manuale dei temi', pagine_pdf['manuale-temi'],
                 'Come si costruisce un tema da zero: cartella, colori, header e footer, CSS, infografiche, PHP, prove, distribuzione. Con il tema d\'esempio Lavagna.'))
     for i, gruppo in enumerate((man[:3], man[3:])):
-        p.sezione([scheda_manuale(*x) for x in gruppo], tablet=50, ancora='manuali' if i == 0 else 'manuali-2', spazio_colonne={'d': 40, 'm': 0},
+        p.sezione([scheda_manuale(*x) for x in gruppo], tablet=50, ancora='manuali' if i == 0 else 'manuali-2', spazio_colonne={'d': 40, 'm': 56},
                   **spazi(32 if i == 0 else 24, 24 if i == 0 else 72, 24, 24 if i == 0 else 56))
     p.sezione([(50, [titolo('Quale volume aprire', livello='h3'),
                      w('elenco_icone', voci=[{'testo': t, 'icona': 'spunta', 'link': ''} for t in
