@@ -15,6 +15,13 @@
  *   svuota        svuota le pagine pronte (dopo aver copiato file nuovi sul sito di prova)
  *   tentativi     svuota i tentativi (limiti di velocità) della tabella sicurezza_tentativi
  *   contenuto <slug>   stampa l'albero dell'editor di una pagina (per le prove)
+ * 3.5.1 (prova-351.js, attacchi-351.js, schermate del capitolo 57):
+ *   semina-351    dopo "semina": /filtro-ultimi/ (Pulsanti delle categorie con conteggio e Ultimi articoli, 12, senza "Solo i pillar"),
+ *                 /ultimi-solo/ (Ultimi articoli senza i pulsanti), la pagina "Zucchine dell'orto: chi siamo" (una pagina che la
+ *                 ricerca trova) e trentacinque articoli "Ricetta della settimana N" (per la paginazione dei risultati)
+ *   blog-editor [aspetto] [colonne] [tipo]   la pagina Blog fatta con l'editor: titolo e Griglia di articoli (tipo griglia, di partenza:
+ *                 aspetto compatto, 2 colonne, proporzioni 4/3) oppure Ultimi articoli (tipo articoli, 9 per pagina)
+ *   blog-classico la pagina Blog torna com'era prima di blog-editor
  */
 $_SERVER['HTTP_HOST'] = '127.0.0.1'; $_SERVER['REQUEST_URI'] = '/';
 $dir = $argv[1] ?? '';
@@ -60,7 +67,7 @@ function pulisci(PDO $pdo, string $art, string $cat, string $tag, string $pag): 
     $pdo->exec("DELETE FROM $art WHERE slug LIKE 'p350-%'");
     $pdo->exec("DELETE FROM $cat WHERE slug IN ('" . implode("','", array_keys(CATEGORIE)) . "', 'p350x')");
     $pdo->exec("DELETE FROM $tag WHERE slug LIKE 'p350-%'");
-    $pdo->exec("DELETE FROM $pag WHERE slug IN ('cerca-prova', 'filtro-prova', 'filtro-collegato', 'blog-cerca')");
+    $pdo->exec("DELETE FROM $pag WHERE slug IN ('cerca-prova', 'filtro-prova', 'filtro-collegato', 'blog-cerca', 'filtro-ultimi', 'ultimi-solo', 'p351-chi-siamo')");
 }
 
 switch ($cmd) {
@@ -140,6 +147,43 @@ switch ($cmd) {
             $sez($w('filtro_categorie', ['conteggio' => true, 'collega' => 'articoli']), $grigliaDemo),
         ]);
         $esci(['pagina' => '/blog-cerca/', 'id' => $idDemo]);
+    case 'semina-351':
+        $pdo->exec("DELETE FROM $art WHERE slug LIKE 'p350-ricetta-settimana-%'");
+        $ins = $pdo->prepare("INSERT INTO $art (title, slug, status, publish_date, publish_time, content, content_format, excerpt, category, categorie, tag_slugs, tags, robots)
+            VALUES (?, ?, 'published', DATE_SUB(CURDATE(), INTERVAL ? DAY), '09:00:00', ?, 'html', ?, 'ricette', 'ricette', '', '', '')");
+        for ($n = 1; $n <= 35; $n++) $ins->execute(['Ricetta della settimana ' . $n, 'p350-ricetta-settimana-' . $n, 20 + $n, '<p>Una ricetta facile.</p>', 'Una ricetta facile per la cena, numero ' . $n . '.']);
+        salva_pagina($pdo, $pag, 'filtro-ultimi', 'Filtro ultimi', [
+            $sez($w('titolo', ['testo' => 'Gli ultimi articoli per categoria', 'livello' => 'h1'])),
+            $sez($w('filtro_categorie', ['conteggio' => true]), $w('articoli', ['numero' => 12, 'solo_pillar' => false])),
+        ]);
+        salva_pagina($pdo, $pag, 'ultimi-solo', 'Ultimi solo', [
+            $sez($w('titolo', ['testo' => 'Ultimi articoli senza pulsanti', 'livello' => 'h1'])),
+            $sez($w('articoli', ['numero' => 6, 'solo_pillar' => false])),
+        ]);
+        $st = $pdo->prepare("SELECT id FROM $pag WHERE slug = 'p351-chi-siamo'"); $st->execute();
+        if (!$st->fetchColumn()) $pdo->prepare("INSERT INTO $pag (title, slug, status, publish_at, html, tldr) VALUES (?, 'p351-chi-siamo', 'published', NOW(), ?, ?)")
+            ->execute(['Zucchine dell\'orto: chi siamo', '<p>La Bottega Rossi coltiva zucchine e pomodori.</p>', 'Chi coltiva le zucchine della Bottega Rossi e perché.']);
+        $esci(['semina-351' => true]);
+    case 'blog-editor':
+        $aspetto = (string)($argv[3] ?? 'compatto'); $colonne = (int)($argv[4] ?? 2); $tipo = (string)($argv[5] ?? 'griglia');
+        $st = $pdo->prepare("SELECT id, struttura, con_editor FROM $pag WHERE slug = 'blog'"); $st->execute(); $b = $st->fetch();
+        if (!$b) $esci(['errore' => 'manca la pagina Blog']);
+        if (get_setting('p351_blog_prima', null) === null) save_setting('p351_blog_prima', json_encode(['struttura' => (string)$b['struttura'], 'con_editor' => (int)$b['con_editor']]));
+        $elenco = $tipo === 'articoli' ? $w('articoli', ['numero' => 9, 'solo_pillar' => false])
+            : $w('griglia_contenuti', ['quanti' => 60, 'paginazione' => 'numeri', 'per_pagina' => 9, 'escludi_corrente' => false, 'aspetto' => $aspetto,
+                'colonne' => ['d' => $colonne, 't' => min(2, $colonne), 'm' => 1], 'proporzioni' => '4/3', 'meta_categoria' => true]);
+        editor_salva((int)$b['id'], editor_valida(['elementi' => [
+            $sez($w('titolo', ['testo' => 'Il blog della Bottega Rossi', 'livello' => 'h1'])), $sez($elenco)]]), true, 'prova', 'blog 3.5.1');
+        require_once $dir . '/includes/pagine-pronte.php'; pp_svuota('prova 3.5.1');
+        $esci(['blog' => 'editor', 'tipo' => $tipo, 'aspetto' => $aspetto, 'colonne' => $colonne]);
+    case 'blog-classico':
+        $prima = json_decode((string)get_setting('p351_blog_prima', ''), true);
+        if (is_array($prima)) {
+            $pdo->prepare("UPDATE $pag SET struttura = ?, struttura_bozza = ?, con_editor = ? WHERE slug = 'blog'")->execute([$prima['struttura'], $prima['struttura'], (int)$prima['con_editor']]);
+            $pdo->prepare('DELETE FROM ' . tbl('settings') . " WHERE setting_key = 'p351_blog_prima'")->execute();
+        }
+        require_once $dir . '/includes/pagine-pronte.php'; pp_svuota('prova 3.5.1');
+        $esci(['blog' => 'classico']);
     case 'contenuto':
         $st = $pdo->prepare("SELECT struttura FROM $pag WHERE slug = ?"); $st->execute([(string)($argv[3] ?? '')]);
         echo (string)$st->fetchColumn(), "\n"; exit;
