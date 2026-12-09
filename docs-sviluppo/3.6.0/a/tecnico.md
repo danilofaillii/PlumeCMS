@@ -82,8 +82,8 @@ punto (90.7).
   `automazioni_inneschi_cosa` (`vt_innesco_scelte()`, `:1277`: i prodotti con il loro codice e, col segno meno, le varianti con
   un codice).
 - `vt_innesco_pagato($o)` (`:1260`): il contatto è quello con l'email dell'ordine (`newsletter_id_da_email`), solo se esiste già;
-  `newsletter_flussi_innesco('vetrina_pagato', $id, $iscritto)` per 0 (qualunque), per ogni prodotto e per ogni variante (id
-  negativo). Il motore delle automazioni fa entrare solo gli iscritti attivi (mai lista nera o disiscritti) e mai due volte
+  `newsletter_flussi_innesco('vetrina_pagato', $id, $iscritto)` per ogni prodotto e per ogni variante (id negativo) delle
+  righe; un'automazione su Qualunque (id 0) entra alla prima chiamata (`newsletter-flussi.php:924`). Il motore delle automazioni fa entrare solo gli iscritti attivi (mai lista nera o disiscritti) e mai due volte
   nello stesso flusso. Comprare non iscrive nessuno (scelta voluta: il consenso al trattamento dell'ordine non è un consenso
   alla newsletter).
 
