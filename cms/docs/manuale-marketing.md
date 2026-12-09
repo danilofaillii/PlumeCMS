@@ -1391,8 +1391,8 @@ compleanno, un'email diversa a chi ha aperto e a chi no, un "ci manchi" a chi no
 Automazioni**. Ognuna ha:
 
 - uno o più **inneschi**: quando una persona entra (si iscrive, entra in una lista, viene tolta da una lista, compila un form,
-  apre o clicca una campagna, non apre niente da tanti giorni, si disiscrive, compie l'anniversario di una data, oppure la
-  aggiungi tu a mano). Basta uno degli inneschi;
+  apre o clicca una campagna, non apre niente da tanti giorni, si disiscrive, compie l'anniversario di una data, paga un
+  ordine del negozio, se la Vetrina è accesa (capitolo 35), oppure la aggiungi tu a mano). Basta uno degli inneschi;
 - dei **blocchi** collegati su una tela. Le **azioni**: Email, Aggiungi a una lista, Togli da una lista, Aggiorna un attributo,
   Webhook (manda i dati del contatto a un altro servizio, solo indirizzi https). Le **regole**: Attesa (almeno 1 minuto),
   Attendi un evento (aspetta che apra o clicchi, al massimo per un tempo), Sì o No, Divisione condizionale (più rami, ognuno
@@ -2212,10 +2212,11 @@ allegare foto alle recensioni, né importare quelle di Google.
 
 **A cosa serve.** Un piccolo negozio dentro il sito. I clienti guardano i prodotti, li mettono nel carrello e ti mandano
 una **richiesta d'ordine**, con un numero. Tu la ricevi nel pannello e per email. Il cliente paga come preferisci tu:
-bonifico, alla consegna o al ritiro, oppure con il tuo link di PayPal o di Stripe.
+bonifico, alla consegna o al ritiro, oppure con il tuo link di PayPal o di Stripe. Dalla 3.6.0 anche con la **carta**,
+attraverso Stripe Checkout, e allora l'ordine diventa **Pagato** da solo (più avanti, "Pagare con la carta").
 
-Il sito **non incassa da solo**: quando vedi il pagamento arrivato, segni l'ordine come **Pagato**. Così non servono
-contratti con servizi di pagamento né chiavi segrete nel sito. I prezzi e i totali li calcola sempre il server: un
+Senza la carta il sito **non incassa da solo**: quando vedi il pagamento arrivato, segni l'ordine come **Pagato**. Così non
+servono contratti con servizi di pagamento né chiavi segrete nel sito. I prezzi e i totali li calcola sempre il server: un
 cliente non può cambiarli.
 
 **Esempio.** Anna ha una bottega di ceramiche a Bologna, "Bottega Rossi". Vende tazze e grembiuli: spedizione a 7 €,
@@ -2351,7 +2352,7 @@ stato**.
 | Stato | Quando | Cosa legge il cliente |
 |---|---|---|
 | Nuovo | appena arrivato | riepilogo e come pagare |
-| Pagato | hai visto il bonifico o il pagamento PayPal o Stripe | che il pagamento è arrivato |
+| Pagato | hai visto il bonifico o il pagamento PayPal o del link (con la carta lo segna il sito da solo) | che il pagamento è arrivato |
 | Spedito | il pacco è partito (o è pronto per il ritiro) | che l'ordine è partito, o che può venire a ritirarlo |
 | Consegnato | è arrivato | che risulta consegnato |
 | Annullato | non si fa più | che l'ordine è annullato |
@@ -2364,16 +2365,152 @@ pubblicati del negozio (nome, prezzo senza IVA, aliquota) e i dati di chi emette
 negozio** (nome dell'attività, indirizzo, partita IVA, email, telefono). Un prodotto cambiato dopo non cambia i preventivi già
 fatti.
 
+### Dalla 3.6.0: servizi, aziende, carta e altri programmi
+
+Sei cose nuove, tutte facoltative: chi non le accende vede il negozio di sempre.
+
+**Esempio.** Anna, oltre alle tazze, vende pacchetti di **lezioni di tornio** in bottega: niente da spedire. Molti clienti
+sono studi e aziende che vogliono la fattura elettronica. Vuole incassare con la carta, che il suo programma di
+fatturazione sappia degli ordini pagati e che chi compra il pacchetto da 10 lezioni riceva un'email di benvenuto.
+
+#### Il codice prodotto e i prodotti senza consegna
+
+Apri **Vetrina > Prodotti** e premi **+ Nuovo prodotto**: "Lezioni di tornio", prezzo 90,00.
+
+![Un prodotto senza consegna con il codice prodotto](immagini/manuale-uso/360-a-prodotto.jpg)
+
+1. **Codice prodotto (facoltativo)**: il tuo codice di magazzino (lo SKU), per esempio `LEZ`. È unico nel negozio: se lo
+   stesso codice c'è già in un altro prodotto o in una variante, il pannello lo dice in rosso ("Il codice prodotto «LEZ» è già
+   usato dal prodotto ...") e non salva. Maiuscole e minuscole contano come la stessa cosa.
+2. **Senza consegna (digitale o servizio)**: per un corso online, un file da scaricare, una lezione, un buono. Se nel
+   carrello ci sono **solo** prodotti così, la richiesta d'ordine non chiede la consegna né l'indirizzo e non aggiunge spese
+   di spedizione; il pagamento alla consegna non compare. Se nel carrello c'è anche una tazza, tutto come prima.
+
+![Il codice prodotto di ogni variante](immagini/manuale-uso/360-a-varianti.jpg)
+
+3. Anche ogni **variante** ha il suo **Codice prodotto**: "5 lezioni" `LEZ-5`, "10 lezioni" `LEZ-10`. Premi **Salva il
+   prodotto**.
+
+Il codice prodotto si copia nelle righe di ogni ordine: lo trovi nella scheda dell'ordine, nell'email al negozio,
+nell'esportazione in CSV e nei dati mandati agli altri programmi. Se poi lo cambi, gli ordini già arrivati tengono quello
+di allora.
+
+#### La fattura alle aziende
+
+In **Vetrina > Impostazioni del negozio**, riquadro **Fattura alle aziende**, spunta **Chiedi Privato o Azienda, con i dati
+per la fattura** (5 nella figura del paragrafo dopo) e salva. Da quel momento la richiesta d'ordine ha la sezione **Fattura**:
+
+![La richiesta d'ordine di un'azienda, senza consegna](immagini/manuale-uso/360-a-checkout.jpg)
+
+1. Con solo prodotti senza consegna, al posto dell'indirizzo c'è la frase "Niente da spedire".
+2. **Privato** (scelto di partenza: non vede altri campi) o **Azienda**.
+3. L'azienda scrive **Ragione sociale**, **Partita IVA**, **Codice fiscale** (solo se diverso), **Codice destinatario SDI**
+   oppure **PEC** (almeno uno dei due) e la **sede**. La partita IVA italiana si controlla con la sua cifra di controllo: se
+   è sbagliata, l'errore compare sotto il campo e l'ordine non parte. Il prefisso `IT` si può scrivere o no. Per un'azienda di
+   un altro paese si scrive con le sue due lettere davanti (per esempio `DE123456789`) e SDI e PEC non servono.
+
+I dati arrivano nella scheda dell'ordine (riquadro **Dati per la fattura (azienda)**, un clic su un campo lo copia),
+nell'email al negozio e nell'esportazione: pronti da copiare nel programma della fattura elettronica. Il sito non fa le
+fatture.
+
+#### Pagare con la carta (Stripe Checkout)
+
+Serve un account Stripe. Il cliente paga in una pagina di Stripe, poi torna al sito; Stripe conferma il pagamento al sito e
+l'ordine diventa **Pagato** da solo (il cliente riceve l'email "pagamento arrivato" e partono webhook e automazioni). I dati
+della carta non passano mai dal sito.
+
+![La carta con Stripe e la fattura alle aziende nelle impostazioni](immagini/manuale-uso/360-a-carta.jpg)
+
+1. In **Vetrina > Impostazioni del negozio**, riquadro **Carta con Stripe Checkout**, spunta **Carta di credito o debito
+   (Stripe Checkout)**.
+2. **Chiave segreta di Stripe**: in Stripe apri **Sviluppatori > Chiavi API** e copia la **Chiave segreta** (comincia con
+   `sk_live_`; per le prove `sk_test_`).
+3. **Segreto del webhook di Stripe**: in Stripe apri **Sviluppatori > Webhook > Aggiungi endpoint**, incolla l'indirizzo del
+   punto 4, scegli gli eventi `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `charge.refunded`,
+   salva e copia il **Segreto di firma** (comincia con `whsec_`).
+4. **Indirizzo da dare a Stripe**: è quello del tuo negozio più `stripe/`, per esempio `https://www.tuosito.it/negozio/stripe/`.
+
+Premi **Salva le impostazioni**. Le due chiavi si salvano cifrate e non si vedono più: il campo dice "salvata: scrivi solo per
+cambiarla" e sotto compare **Chiave salvata**. Per toglierle spunta **Cancella le chiavi di Stripe salvate** e salva: la carta
+si spegne.
+
+Cosa succede poi:
+
+- il cliente sceglie **Carta di credito o debito**, invia la richiesta d'ordine e va dritto alla pagina di Stripe con il
+  totale giusto;
+- se paga, torna alla pagina dell'ordine; fra qualche secondo l'ordine risulta **Pagato** (nella **Storia**: "Pagato (Stripe)");
+- se chiude la pagina di Stripe o la carta non passa, l'ordine resta **Nuovo** e la sua pagina ha il pulsante **Paga con la
+  carta** per riprovare;
+- se rimborsi tutto il pagamento da Stripe, l'ordine diventa **Annullato** e i pezzi tornano in magazzino; un rimborso
+  parziale lascia l'ordine com'è.
+
+Prima di usarla per davvero, fai un ordine con le chiavi di prova (`sk_test_` e il segreto del webhook di prova) e la carta di
+prova di Stripe, poi rimetti le chiavi vere.
+
+#### Gli ordini: codice prodotto, fattura ed esportazione
+
+![La scheda dell'ordine con il codice prodotto e i dati per la fattura](immagini/manuale-uso/360-a-ordine.jpg)
+
+1. La colonna **Codice prodotto** in ogni riga. Con i prodotti senza consegna, sotto il cliente c'è **Senza consegna** e nei
+   totali non c'è la spedizione.
+2. Il riquadro **Dati per la fattura (azienda)**, solo per gli ordini delle aziende.
+
+![Esporta gli ordini in CSV](immagini/manuale-uso/360-a-esporta.jpg)
+
+1. In **Vetrina > Ordini**, **Esporta in CSV** scarica gli ordini che vedi (con il filtro di stato e la ricerca, se li hai
+   scelti) in un file che si apre con Excel: una riga per prodotto, con numero, data, stato, cliente, dati per la fattura,
+   consegna, pagamento, codice prodotto, quantità, prezzi e totali.
+
+#### Avvisare altri programmi (webhook sugli ordini)
+
+Un **webhook** è un indirizzo di un altro programma (il gestionale, il programma della fattura elettronica, un foglio di
+calcolo collegato) che riceve i dati di un ordine quando cambia stato. L'indirizzo te lo dà quel programma.
+
+![I webhook sugli ordini](immagini/manuale-uso/360-a-webhook.jpg)
+
+In fondo a **Vetrina > Impostazioni del negozio**, riquadro **Avvisa altri programmi (webhook sugli ordini)**: scrivi
+l'**Indirizzo nuovo** (deve cominciare con `https://`; indirizzi della rete interna non sono ammessi), scegli gli **Eventi da
+mandare** (di partenza **Pagato** e **Annullato**) e premi **Aggiungi l'indirizzo**. Fino a cinque indirizzi.
+
+1. Il **Segreto** si vede **solo adesso**: copialo nel programma che riceve, che lo usa per riconoscere che i dati vengono
+   davvero dal tuo sito. Ricaricando la pagina non c'è più; se lo perdi, **Rigenera il segreto** ne crea uno nuovo (quello di
+   prima smette subito di valere).
+2. Gli eventi si cambiano con le spunte e **Salva gli eventi**.
+3. **Manda una prova** manda un ordine d'esempio (numero `PROVA-...`), per vedere se dall'altra parte arriva.
+
+Ogni invio porta numero, stato, data, email e nome del cliente, i dati per la fattura, le righe (codice prodotto, nome,
+variante, quantità, prezzo) e i totali. Se l'altro programma non risponde, il sito riprova da solo più tardi (dopo 1, 5, 15
+e 60 minuti, poi dopo 6 e 24 ore), sempre con lo stesso identificativo: chi riceve non conta due volte lo stesso evento.
+Per chi programma il ricevitore: le intestazioni sono `X-Plume-Evento`, `X-Plume-Id`, `X-Plume-Tempo` e `X-Plume-Firma`
+(`sha256=` e l'HMAC SHA-256, con il segreto, di tempo, punto e corpo).
+
+#### Un'automazione per chi paga un prodotto
+
+In **Newsletter e form > Automazioni** crea un'automazione (capitolo 20, "Le automazioni") e, fra gli **Inneschi**, scegli
+**Paga un ordine del negozio**.
+
+![L'innesco Paga un ordine del negozio, filtrato sul codice di una variante](immagini/manuale-uso/360-a-innesco.jpg)
+
+1. In **Quale** scegli **Qualunque** (ogni ordine pagato), un **prodotto** (per esempio "Prodotto: Lezioni di tornio (codice
+   LEZ)") oppure il **codice di una variante** ("Codice LEZ-10: Lezioni di tornio, 10 lezioni"): entra solo chi ha pagato
+   quel prodotto o quella variante.
+
+L'innesco parte quando l'ordine diventa **Pagato** (a mano o con la carta), **una volta sola** per ordine: segnarlo Pagato una
+seconda volta non fa ripartire niente, e un ordine annullato prima del pagamento non fa partire niente. Entra il contatto
+con l'email dell'ordine **se è già fra i tuoi contatti iscritti**: comprare non iscrive nessuno alla newsletter, e chi è in
+lista nera o si è disiscritto non entra.
+
 ### I widget nell'editor
 
 Gruppo **Negozio**: **Prodotti** (una griglia: in evidenza, di una categoria, gli ultimi arrivati o in offerta, quanti e
 in quante colonne) e **Carrello** (l'icona con il numero di pezzi: mettila nell'header, in Editor > Header e footer). Per
 il menu, aggiungi un link a `/negozio/` (capitolo 17, manuale generale).
 
-**Cosa non c'è ancora (beta).** Il **pagamento con carta automatico**: il sito non incassa e non riceve la conferma da
-PayPal o Stripe, il pagamento lo controlli tu e segni **Pagato**. Non ci sono ancora codici sconto, fatture, costi di
-spedizione per peso o per zona, spedizioni fuori dall'Italia, account dei clienti con lo storico degli ordini (il
-cliente ha il link del suo ordine nell'email). I prodotti non compaiono nella ricerca del sito.
+**Cosa non c'è ancora.** Con PayPal.me e i link di pagamento il sito non riceve la conferma: il pagamento lo controlli tu e
+segni **Pagato** (con la carta di Stripe Checkout no, dalla 3.6.0). Il sito non fa le fatture: raccoglie i dati per farle.
+Non ci sono ancora codici sconto, costi di spedizione per peso o per zona, spedizioni fuori dall'Italia, account dei clienti
+con lo storico degli ordini (il cliente ha il link del suo ordine nell'email). I prodotti non compaiono nella ricerca del
+sito.
 
 **Checklist**
 
@@ -2385,6 +2522,10 @@ cliente ha il link del suo ordine nell'email). I prodotti non compaiono nella ri
 - [ ] Il negozio è nel menu; il widget **Carrello** nell'header, se vuoi.
 - [ ] Ho fatto un ordine di prova dal telefono e poi l'ho annullato (le scorte sono tornate).
 - [ ] A ogni pagamento ricevuto: **Pagato**; a ogni spedizione: **Spedito**, con il numero del corriere.
+- [ ] (3.6.0) I prodotti digitali e i servizi hanno **Senza consegna**; i codici prodotto sono quelli del magazzino.
+- [ ] (3.6.0) Se vendo ad aziende: **Fattura alle aziende** accesa e un ordine di prova con una partita IVA vera.
+- [ ] (3.6.0) Carta: chiavi di prova, un ordine pagato con la carta di prova diventato **Pagato** da solo, poi le chiavi vere.
+- [ ] (3.6.0) Webhook: segreto copiato nel programma che riceve e **Manda una prova** arrivata.
 
 ---
 

@@ -88,7 +88,7 @@ if ($id) {
         <div class="form-group"><label for="vt-messaggio">Messaggio in più nell'email (facoltativo)</label><textarea name="messaggio" id="vt-messaggio" class="vt-a-corto" maxlength="1000" placeholder="Per esempio il numero di spedizione del corriere"></textarea></div>
         <button type="submit" class="btn btn-primary">Salva lo stato</button>
       </form>
-      <p class="hint" style="font-size:.8rem;color:var(--text-muted);margin-top:.8rem">Annullare un ordine rimette in magazzino i pezzi. Il pagamento lo controlli tu (bonifico arrivato, PayPal o Stripe): poi scegli «Pagato».</p>
+      <p class="hint" style="font-size:.8rem;color:var(--text-muted);margin-top:.8rem">Annullare un ordine rimette in magazzino i pezzi. <?= $o['metodo'] === 'carta' ? 'Pagato con la carta: lo segna da solo la conferma di Stripe, e un rimborso fatto da Stripe lo porta ad Annullato.' : 'Il pagamento lo controlli tu (bonifico arrivato, PayPal o link di pagamento): poi scegli «Pagato».' ?></p>
     </div>
     <div class="form-card" style="margin-top:1rem">
       <h3>Storia</h3>
