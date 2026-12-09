@@ -17,6 +17,9 @@ const cli = (...a) => execFileSync('php', [path.join(__dirname, 'cerca350-cli.ph
 let ok = 0, ko = 0;
 const esito = (nome, v, d) => { if (v) { ok++; console.log('  OK  ' + nome); } else { ko++; console.log('  KO  ' + nome + (d !== undefined ? '  ' + JSON.stringify(d).slice(0, 300) : '')); } };
 const MAI = ['Bozza segreta', 'del futuro', 'escluse da Google', 'solo per i membri'];
+// La ricerca del sito tiene le regole di sempre (3.5.0): fuori bozze, programmati, riservati ai membri, rimandi e PAGINE escluse
+// da Google; un articolo escluso da Google la ricerca del sito lo trova come prima (lo esclude solo il widget Cerca negli articoli).
+const MAI_CERCA = ['Bozza segreta', 'del futuro', 'solo per i membri'];
 
 async function pagina(browser, opz = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opz });
@@ -101,10 +104,10 @@ const fuori = p => p.evaluate(() => document.documentElement.scrollWidth <= inne
   await p.goto(B + '/blog/');
   const blogClassi = await p.$eval('.griglia > a.card', a => [a.className, a.firstElementChild.className, a.lastElementChild.className]);
   await p.goto(B + '/?s=zucchine');
-  esito('titolo e casella di ricerca in cima', await p.locator('h1.sez-titolo').count() === 1 && await p.inputValue('form[role=search] input[name=s]') === 'zucchine');
+  esito('titolo e casella di ricerca in cima', await p.locator('h1.sez-titolo').count() === 1 && await p.inputValue('form[role=search] input.cerca[name=s]') === 'zucchine');
   const ris = await p.$$eval('main .griglia > a, .griglia > a', l => l.map(x => ({ cl: x.className, meta: (x.querySelector('.card-meta') || {}).textContent || '', titolo: (x.querySelector('.card-titolo') || {}).textContent || '', figli: [x.firstElementChild.className, x.lastElementChild.className] })));
   esito('trova gli articoli con le zucchine', ris.some(r => r.titolo.includes('Pasta con le zucchine')), ris.map(r => r.titolo));
-  esito('mai bozza, programmato, escluso da Google o solo per i membri', !ris.some(r => MAI.some(m => r.titolo.includes(m))), ris.map(r => r.titolo));
+  esito('mai bozza, programmato o solo per i membri (regole di sempre)', !ris.some(r => MAI_CERCA.some(m => r.titolo.includes(m))), ris.map(r => r.titolo));
   const art = ris.find(r => r.titolo.includes('Pasta con le zucchine')) || {};
   esito('la scheda di un articolo è quella del blog (stesse classi, categoria e data)', JSON.stringify([art.cl, ...(art.figli || [])]) === JSON.stringify(blogClassi) && /Ricette · \d+ \w+ \d{4}/.test(art.meta), [art, blogClassi]);
   const pg = ris.find(r => r.titolo.includes('chi siamo')) || {};
@@ -159,10 +162,10 @@ const fuori = p => p.evaluate(() => document.documentElement.scrollWidth <= inne
   esito('stessa scheda: classi, parti, colore, titolo', mCerca && mCerca.post === mBlog.post && mCerca.fondo === mBlog.fondo && mCerca.titolo === mBlog.titolo, [mBlog, mCerca]);
   const titoliEd = await p.$$eval('.ed-w-griglia_contenuti .ew-post-titolo', l => l.map(x => x.textContent));
   esito('solo i risultati, niente articoli che non c\'entrano', titoliEd.length >= 3 && titoliEd.some(t => t.includes('Pasta con le zucchine')) && !titoliEd.some(t => /Pane fatto|Matera/.test(t)), titoliEd);
-  esito('mai i contenuti nascosti', !titoliEd.some(t => MAI.some(m => t.includes(m))), titoliEd);
+  esito('mai i contenuti nascosti', !titoliEd.some(t => MAI_CERCA.some(m => t.includes(m))), titoliEd);
   const pgEd = await p.$$eval('.ed-w-griglia_contenuti .ew-post', l => l.filter(x => /chi siamo/.test(x.textContent)).map(x => [!!x.querySelector('time'), (x.querySelector('.ew-post-meta') || {}).textContent || '']));
   esito('la pagina trovata entra nella griglia senza data', pgEd.length === 1 && pgEd[0][0] === false, pgEd);
-  esito('titolo e casella in cima, H1 unico', await p.locator('h1').count() === 1 && await p.locator('form[role=search] input[name=s]').count() === 1);
+  esito('titolo e casella in cima, H1 unico', await p.locator('h1').count() === 1 && await p.locator('form[role=search] input.cerca[name=s]').count() === 1);
   esito('niente paginazione del browser dentro la griglia', await p.locator('.ed-w-griglia_contenuti [data-ew-pagina]').count() === 0);
   await p.goto(B + '/?s=ricetta');
   esito('oltre 30 risultati: 30 schede nella griglia e la paginazione sotto', await p.locator('.ed-w-griglia_contenuti .ew-post').count() === 30 && await p.locator('nav.paginazione a[href*="pagina=2"]').count() >= 1);
@@ -176,7 +179,7 @@ const fuori = p => p.evaluate(() => document.documentElement.scrollWidth <= inne
   const colTel = await p.$eval('.ed-w-griglia_contenuti .ew-posts-griglia', g => getComputedStyle(g).gridTemplateColumns.split(' ').length);
   esito('al telefono una colonna, come il blog', colTel === 1, colTel);
   esito('al telefono la pagina non scorre di lato', await fuori(p));
-  const altInp = await p.$eval('form[role=search] input[name=s]', e => [parseFloat(getComputedStyle(e).fontSize), e.getBoundingClientRect().height]);
+  const altInp = await p.$eval('form[role=search] input.cerca[name=s]', e => [parseFloat(getComputedStyle(e).fontSize), e.getBoundingClientRect().height]);
   esito('la casella al telefono: testo da 16 px, alta almeno 44', altInp[0] >= 16 && altInp[1] >= 44, altInp);
   await ctx.close();
 

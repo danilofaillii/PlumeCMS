@@ -166,9 +166,9 @@ switch ($cmd) {
         $esci(['semina-351' => true]);
     case 'blog-editor':
         $aspetto = (string)($argv[3] ?? 'compatto'); $colonne = (int)($argv[4] ?? 2); $tipo = (string)($argv[5] ?? 'griglia');
-        $st = $pdo->prepare("SELECT id, struttura, con_editor FROM $pag WHERE slug = 'blog'"); $st->execute(); $b = $st->fetch();
+        $st = $pdo->prepare("SELECT id, struttura, struttura_bozza FROM $pag WHERE slug = 'blog'"); $st->execute(); $b = $st->fetch();
         if (!$b) $esci(['errore' => 'manca la pagina Blog']);
-        if (get_setting('p351_blog_prima', null) === null) save_setting('p351_blog_prima', json_encode(['struttura' => (string)$b['struttura'], 'con_editor' => (int)$b['con_editor']]));
+        if (get_setting('p351_blog_prima', null) === null) save_setting('p351_blog_prima', json_encode(['struttura' => $b['struttura'], 'bozza' => $b['struttura_bozza']]));
         $elenco = $tipo === 'articoli' ? $w('articoli', ['numero' => 9, 'solo_pillar' => false])
             : $w('griglia_contenuti', ['quanti' => 60, 'paginazione' => 'numeri', 'per_pagina' => 9, 'escludi_corrente' => false, 'aspetto' => $aspetto,
                 'colonne' => ['d' => $colonne, 't' => min(2, $colonne), 'm' => 1], 'proporzioni' => '4/3', 'meta_categoria' => true]);
@@ -179,7 +179,7 @@ switch ($cmd) {
     case 'blog-classico':
         $prima = json_decode((string)get_setting('p351_blog_prima', ''), true);
         if (is_array($prima)) {
-            $pdo->prepare("UPDATE $pag SET struttura = ?, struttura_bozza = ?, con_editor = ? WHERE slug = 'blog'")->execute([$prima['struttura'], $prima['struttura'], (int)$prima['con_editor']]);
+            $pdo->prepare("UPDATE $pag SET struttura = ?, struttura_bozza = ? WHERE slug = 'blog'")->execute([$prima['struttura'], $prima['bozza'] ?? null]);
             $pdo->prepare('DELETE FROM ' . tbl('settings') . " WHERE setting_key = 'p351_blog_prima'")->execute();
         }
         require_once $dir . '/includes/pagine-pronte.php'; pp_svuota('prova 3.5.1');
