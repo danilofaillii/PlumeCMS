@@ -54,7 +54,8 @@ la data del frontespizio del PDF (in piccolo non si leggono e cambierebbero a og
 (`immagini_da_schermate()`, riga con `frontespizio-`), da 33 a 55 KB l'una, e `USATE` li mette nel pacchetto (`uploads/plumecms/`).
 
 `documentazione()` (`sito-plumecms/costruisci.py`): apertura, due sezioni da tre colonne (ancore `manuali` e `manuali-2`; al tablet due
-colonne, al telefono una), ognuna con `scheda_manuale()`: Immagine con il frontespizio e il link a `/scarica/<file>/` (alt "Frontespizio del
+colonne, al telefono una; spazio fra le colonne 40 px, 56 px al telefono, che fa da spazio fra un manuale e il
+successivo quando vanno uno sotto l'altro), ognuna con `scheda_manuale()`: Immagine con il frontespizio e il link a `/scarica/<file>/` (alt "Frontespizio del
 manuale: <titolo>. Scarica il PDF", angoli 10 px, l'ombra la mette la regola `.ed-w-immagine img` del CSS del sito), Titolo h2 con
 l'occhiello ("Volume N · Manuale d'uso", "Per chi costruisce un tema"), testo con cosa c'è dentro e "PDF, N pagine" (contate da `pypdf`),
 pulsante "Scarica il PDF". Poi come prima: "Quale volume aprire" e "Cosa c'è nel manuale dei temi", la riga dello zip, Leggi anche.
