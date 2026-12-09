@@ -38,6 +38,8 @@ location ~ ^/(admin|api|install|share)/ {
     try_files $uri $uri/ $uri/index.php =404;
     location ~ \.php$ { include fastcgi_params; fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name; fastcgi_pass unix:/run/php/php8.4-fpm.sock; fastcgi_hide_header X-Powered-By; }
 }
+# 3.6.0: il foglio dei colori del sito per altri programmi non è un file: lo serve index.php (con la regola dei .css sotto darebbe 404)
+location = /tema/colori.css { rewrite ^ /index.php last; }
 # Tutto il resto: file veri, altrimenti index.php
 # 2.61.0: fogli di stile, script e caratteri con la versione nell'indirizzo (?v=...): un anno, "immutable".
 location ~* \.(css|js|woff2)$ { add_header X-Content-Type-Options nosniff always; if ($arg_v) { add_header Cache-Control "public, max-age=31536000, immutable"; add_header X-Content-Type-Options nosniff always; } try_files $uri =404; }

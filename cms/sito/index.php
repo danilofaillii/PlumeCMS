@@ -386,6 +386,10 @@ try {
         case '/sitemap.xml': sito_rispondi(200, 'application/xml', seo_sitemap());
         case '/llms.txt': sito_rispondi(200, 'text/plain', seo_llms());
         case '/favicon.ico': sito_favicon();
+        // 3.6.0: il foglio pubblico dei colori del sito per altri programmi (includes/tema-colori.php, manuale tecnico 91).
+        case '/tema/colori.css':
+            require_once dirname(__DIR__) . '/includes/tema-colori.php';
+            tema_colori_servi();
         // 3.1.0 (velocità): l'icona per iPhone anche senza <link> (iOS la chiede da sola), includes/velocita-icona.php.
         case '/apple-touch-icon.png': case '/apple-touch-icon-precomposed.png':
             if (!function_exists('vel_icona_servi') && is_file(dirname(__DIR__) . '/includes/velocita.php')) require_once dirname(__DIR__) . '/includes/velocita.php';

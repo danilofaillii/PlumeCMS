@@ -192,6 +192,14 @@ function cron_newsletter(string $da = 'cron'): array {
         if (!function_exists('velocita_giro') && is_file(__DIR__ . '/velocita.php')) require_once __DIR__ . '/velocita.php';
         if (function_exists('velocita_giro')) $righe = array_merge($righe, velocita_giro(8.0));
     } catch (Throwable $e) { $righe[] = 'ERRORE velocità: ' . $e->getMessage(); }
+    // 3.6.0: i webhook in coda delle integrazioni (includes/integrazioni.php), solo se c'è qualcosa in attesa (niente query altrimenti).
+    try {
+        if ((string)get_setting('integrazioni_coda_attesa', '') === '1' && is_file(__DIR__ . '/integrazioni.php')) {
+            if (!function_exists('integrazioni_coda_giro')) require_once __DIR__ . '/integrazioni.php';
+            $ig = integrazioni_coda_giro(50, 20.0);
+            if ($ig !== '') $righe[] = 'Integrazioni: ' . $ig;
+        }
+    } catch (Throwable $e) { $righe[] = 'ERRORE integrazioni: ' . $e->getMessage(); }
     // 2.0.0: i passi frequenti dei moduli e degli addon (promemoria delle prenotazioni, email dopo un servizio...).
     foreach (cms_moduli_elenco('cron_spesso') as $x) {
         try {

@@ -7,7 +7,7 @@
  */
 return [
     'etichetta' => 'Corsi online',
-    'versione' => '1.1.0',
+    'versione' => '1.2.0',
     'descrizione' => 'Corsi fatti di moduli e lezioni, con testo, video e materiali da scaricare. Ogni membro vede quanto gli manca, riprende da dove era e alla fine riceve un certificato.',
     'richiede' => ['membri'],
     'installa' => function () { require_once __DIR__ . '/includes/corsi.php'; return corsi_installa(); },
@@ -31,6 +31,14 @@ return [
         'membro_eliminato' => function (int $id) { require_once __DIR__ . '/includes/corsi.php'; corsi_dimentica_membro($id); },
     ],
     'filtri' => [
+        // 3.6.0: l'innesco "Completa un corso" delle automazioni, con il corso scelto (o tutti), come i test e il CRM.
+        'automazioni_inneschi' => function (array $nomi) { $nomi['corso'] = 'Completa un corso'; return $nomi; },
+        'automazioni_inneschi_con_id' => function (array $t) { return array_merge($t, ['corso']); },
+        'automazioni_inneschi_cosa' => function (array $cosa) {
+            require_once __DIR__ . '/includes/corsi.php';
+            try { foreach (corsi_tutti(false) as $c) $cosa['corso'][(string)$c['id']] = (string)$c['titolo']; } catch (Throwable $e) { error_log('corsi inneschi: ' . $e->getMessage()); }
+            return $cosa;
+        },
         // 2.2: l'elenco dei corsi e ogni corso nella finestra "Scegli dal sito" del pannello (includes/collegamenti.php).
         'collegamenti_sito' => function (array $voci, string $q, bool $admin) {
             require_once __DIR__ . '/includes/corsi.php';
