@@ -4352,6 +4352,10 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-350-w.js')))
     await require('../prove/attacchi-350-w.js')({ browser, BASE, DIR, ok });
   else console.log('--  3.5.0, ricerca e categorie: saltato (serve CMS_DIR e prove/attacchi-350-w.js)');
+  // === 104. (3.5.1) Pulsanti delle categorie con Ultimi articoli e risultati della ricerca: prove/attacchi-351.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-351.js')))
+    await require('../prove/attacchi-351.js')({ browser, BASE, DIR, ok });
+  else console.log('--  3.5.1, Ultimi articoli e risultati della ricerca: saltato (serve CMS_DIR e prove/attacchi-351.js)');
 
 
   // === pulizia: elimina il redattore di prova
