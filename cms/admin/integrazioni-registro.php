@@ -39,6 +39,8 @@ require_once __DIR__ . '/includes/admin-header.php';
 .ir-tab{width:100%;border-collapse:collapse;font-size:.86rem;margin:.6rem 0}
 .ir-tab th,.ir-tab td{text-align:left;padding:.42rem .5rem;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
 .ir-tab form{margin:0}
+.ir-tab th{overflow-wrap:normal;white-space:nowrap}
+.ir-tab td.ir-corto,.ir-tab .btn{overflow-wrap:normal;white-space:nowrap}
 .ir-filtri{display:flex;flex-wrap:wrap;gap:.8rem;align-items:flex-end}
 .ir-filtri .form-group{margin:0}
 .ir-esito{font-weight:600}
@@ -62,7 +64,7 @@ require_once __DIR__ . '/includes/admin-header.php';
     <td data-label="Creato"><?= h($data($c['creato'])) ?></td>
     <td data-label="Canale ed evento"><?= h((string)$c['canale']) ?><br><span class="hint"><?= h((string)$c['evento']) ?></span></td>
     <td data-label="Indirizzo"><?= h(integrazioni_url_pulito((string)$c['url'])) ?></td>
-    <td data-label="Tentativi"><?= (int)$c['tentativi'] ?></td>
+    <td data-label="Tentativi" class="ir-corto"><?= (int)$c['tentativi'] ?></td>
     <td data-label="Stato"><?= h($statiCoda[$c['stato']] ?? (string)$c['stato']) ?><?= $c['stato'] === 'attesa' && (int)$c['tentativi'] > 0 ? '<br><span class="hint">prossimo: ' . h($data($c['prossimo'])) . '</span>' : '' ?><?= $c['esito'] !== '' ? '<br><span class="hint">' . h((string)$c['esito']) . '</span>' : '' ?></td>
     <td data-label="Azione"><?php if ($c['stato'] !== 'invio'): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="riprova"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><button type="submit" class="btn btn-secondary btn-sm">Riprova</button></form><?php endif; ?></td>
   </tr><?php endforeach; ?>
@@ -90,9 +92,9 @@ require_once __DIR__ . '/includes/admin-header.php';
   <table class="ir-tab" id="ir-righe"><thead><tr><th>Data</th><th>Verso</th><th>Canale</th><th>Esito</th><th>Motivo</th></tr></thead><tbody>
   <?php foreach ($reg['righe'] as $r): $d = json_decode((string)$r['dati'], true); ?><tr>
     <td data-label="Data"><?= h($data($r['creato'])) ?></td>
-    <td data-label="Verso"><?= h($versi[$r['verso']] ?? (string)$r['verso']) ?></td>
+    <td data-label="Verso" class="ir-corto"><?= h($versi[$r['verso']] ?? (string)$r['verso']) ?></td>
     <td data-label="Canale"><?= h((string)$r['canale']) ?><?= !empty($r['chiave_nome']) ? '<br><span class="hint">chiave «' . h((string)$r['chiave_nome']) . '»</span>' : '' ?></td>
-    <td data-label="Esito"><span class="ir-esito ir-esito-<?= h((string)$r['esito']) ?>"><?= h($esiti[$r['esito']] ?? (string)$r['esito']) ?></span></td>
+    <td data-label="Esito" class="ir-corto"><span class="ir-esito ir-esito-<?= h((string)$r['esito']) ?>"><?= h($esiti[$r['esito']] ?? (string)$r['esito']) ?></span></td>
     <td data-label="Motivo"><?= h((string)$r['motivo']) ?><?php if (is_array($d) && $d): ?><br><span class="ir-dati"><?= h(implode(' · ', array_map(fn($k, $v) => $k . ': ' . (is_array($v) ? implode(', ', array_map(fn($x) => is_scalar($x) ? (string)$x : '...', $v)) : (is_bool($v) ? ($v ? 'sì' : 'no') : (string)$v)), array_keys($d), $d))) ?></span><?php endif; ?>
       <?php if ((int)$r['coda_id'] && in_array($r['coda_stato'] ?? '', ['attesa', 'fallito'], true) && $r['esito'] !== 'ok'): ?><form method="post" style="margin-top:.3rem"><?= csrf_field() ?><input type="hidden" name="azione" value="riprova"><input type="hidden" name="id" value="<?= (int)$r['coda_id'] ?>"><button type="submit" class="btn btn-secondary btn-sm">Riprova</button></form><?php endif; ?></td>
   </tr><?php endforeach; ?>

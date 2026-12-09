@@ -9,10 +9,10 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
-> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie e Hubble; capitoli 24-30, 39 e 43.
+> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie, Hubble e i collegamenti con altri programmi; capitoli 24-30, 39, 43 e 58.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
-Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server e Hubble, la console per chi segue più siti.
+Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server, Hubble, la console per chi segue più siti, e i collegamenti con altri programmi (capitolo 58).
 
 ## 24. Utenti e ruoli
 
@@ -2058,5 +2058,157 @@ stesso protocollo; con i siti veri va provata la prima volta con un sito di prov
   "Licenza aggiornata".
 - [ ] Con il marchio dell'agenzia attivo, **Guarda l'anteprima** mostra il nome e il logo della mia agenzia, e un cliente di prova li
   vede entrando e nell'email dell'invito.
+
+---
+
+## 58. Collegare altri programmi
+
+**A cosa serve.** Far parlare il sito con un altro programma: un'app delle prenotazioni che porta i suoi clienti fra i contatti
+del sito, un gestionale che legge un contatto, un servizio che riceve un avviso quando succede qualcosa sul sito, un'altra
+pagina che vuole gli stessi colori del sito. Tutto si gestisce da **Impostazioni > Collegamenti** e si controlla da
+**Impostazioni > Registro delle integrazioni**. Solo l'amministratore vede queste due pagine.
+
+**Esempio.** Studio Faro usa un'app per prenotare le visite. Ogni persona che prenota deve finire fra i contatti del sito, con
+il tag "prenotazione" e, se ha spuntato la casella, iscritta alla newsletter. Lo studio crea una chiave API per l'app, la dà a
+chi ha costruito l'app con l'indirizzo dell'API, e da quel momento i contatti arrivano da soli.
+
+### Le chiavi API
+
+Una **chiave API** è una password lunga che si dà a un programma, con solo i permessi che gli servono. Ogni programma ha la sua:
+se smetti di usarne uno, revochi la sua chiave e gli altri continuano a funzionare.
+
+![Collegamenti: la chiave appena creata e l'elenco delle chiavi](immagini/manuale-uso/360-b-chiavi.jpg)
+
+1. Apri **Impostazioni > Collegamenti**, riquadro **Le chiavi API**.
+2. In **Crea una chiave** scrivi il **Nome della chiave**: il programma che la userà, per esempio "App delle prenotazioni".
+3. In **Che cosa può fare** spunta solo i permessi che servono:
+   - **Contatti: scrivi**: crea e aggiorna contatti, con liste, tag e consenso alla newsletter;
+   - **Contatti: leggi**: legge un contatto cercato per email;
+   - **Ordini: leggi**: per i programmi che leggono gli ordini (gli addon possono aggiungere altri permessi).
+4. Premi **Crea la chiave**.
+5. In cima compare **La chiave nuova**, che comincia con `plk_`. Fai clic nel campo per copiarla e incollala nel programma (o
+   mandala a chi lo costruisce in un modo sicuro, non in un'email qualunque).
+
+**Attenzione: la chiave si vede una volta sola.** Quando lasci la pagina non si vede più: il sito ne tiene solo un'impronta, da
+cui la chiave non si ricava. Se la perdi, revocala e creane un'altra.
+
+Nell'elenco delle chiavi vedi per ognuna i permessi, chi l'ha creata e quando, e **Ultima volta usata** con il numero di
+chiamate. Una chiave che non usi da mesi è una chiave da revocare.
+
+**Revocare una chiave.** Premi **Revoca** sulla sua riga e conferma. Da quel momento il programma che la usa riceve "chiave
+revocata" e non può più fare niente; la riga resta nell'elenco, con la data della revoca.
+
+Il sito si difende da solo: una chiave che chiede un permesso che non ha riceve un messaggio che dice quale permesso manca; più di
+120 chiamate al minuto con la stessa chiave vengono fermate per un minuto; più di 30 chiamate con una chiave sbagliata dallo
+stesso indirizzo lo fermano per dieci minuti.
+
+### L'API dei contatti
+
+Questo riquadro è per chi costruisce il collegamento: dagli questa parte del manuale insieme alla chiave.
+
+![Gli indirizzi per chi collega un programma, con un esempio](immagini/manuale-uso/360-b-indirizzi.jpg)
+
+L'indirizzo è `https://www.tuosito.it/api/contatti.php` (lo trovi già scritto in **Collegamenti**, riquadro **Gli indirizzi per
+chi collega un programma**). La chiave va nell'intestazione `Authorization: Bearer <chiave>`.
+
+**Creare o aggiornare un contatto** (permesso Contatti: scrivi): una chiamata POST con i dati in JSON.
+
+```
+POST /api/contatti.php
+Authorization: Bearer plk_...
+Content-Type: application/json
+
+{ "email": "anna@esempio.it", "nome": "Anna", "cognome": "Rossi",
+  "attributi": { "CITTA": "Bologna" },
+  "liste": ["Clienti"],
+  "tag_aggiungi": ["prenotazione"], "tag_togli": ["da richiamare"],
+  "consenso": { "newsletter": true, "data": "2026-12-09 10:30", "fonte": "app delle prenotazioni, casella newsletter" } }
+```
+
+Le regole, in parole:
+
+- **L'email è la chiave del contatto.** Una seconda chiamata con la stessa email aggiorna il contatto, non ne crea un altro. Il
+  sito risponde 201 quando lo crea e 200 quando lo aggiorna.
+- **Nome e cognome** si aggiornano solo se ci sono nella chiamata.
+- **Gli attributi** sono quelli di **Newsletter > Attributi**, scritti con il loro nome. Uno che non esiste non si crea: la risposta
+  ha un avviso. L'email di un contatto non si cambia da qui.
+- **Il consenso alla newsletter** vuole la **fonte** (da dove arriva, in parole) e, se vuoi, la **data** in cui la persona l'ha
+  dato. Con il consenso il contatto è iscritto e, se non indichi liste, entra nella lista principale. Il consenso finisce nel
+  registro del consenso del contatto, con la fonte.
+- **Senza consenso** il contatto entra "solo nel CRM": è fra i contatti, ma non riceve newsletter e non entra in nessuna lista.
+- **Un contatto in lista nera** (si è disiscritto, o il suo indirizzo rifiuta le email) **non si riiscrive mai** da qui, nemmeno
+  con il consenso: la risposta lo dice. Si può riiscrivere solo lui, dal modulo del sito.
+- **Le liste** si scrivono con il numero o con il nome e valgono solo per chi è iscritto.
+- **I tag aggiunti** fanno partire le automazioni con l'innesco **Riceve un tag** (capitolo 20, manuale marketing), come i tag
+  messi a mano, per chi è iscritto.
+
+La risposta è in JSON, con `ok`, l'`id` del contatto, `creato`, lo `stato`, le liste, i tag aggiunti e gli `avvisi`. Gli errori
+sono in parole: chiave mancante o sbagliata (401), permesso che manca (403), email o consenso scritti male (422), dati oltre 64 KB
+(413), troppe chiamate (429).
+
+**Leggere un contatto** (permesso Contatti: leggi): `GET /api/contatti.php?email=anna@esempio.it`. La risposta ha email, nome,
+cognome, stato, se è iscritto o in lista nera, la data del consenso, le liste, i tag e gli attributi. Un'email che non c'è
+risponde 404.
+
+### Il registro delle integrazioni
+
+Qui vedi tutto quello che passa fra il sito e gli altri programmi, negli ultimi 90 giorni: dopo si cancella da solo.
+
+![Il registro delle integrazioni con un invio da riprovare](immagini/manuale-uso/360-b-registro.jpg)
+
+1. Apri **Impostazioni > Registro delle integrazioni**.
+2. In alto, **Invii non ancora arrivati**: gli avvisi che il sito ha mandato a un altro programma e che non sono arrivati.
+3. Sotto, il **Registro**: ogni riga ha la data, il **Verso** (Ricevuta = una chiamata arrivata con una chiave; Inviato = un
+   avviso partito dal sito), il **Canale** (per esempio `api:contatti`), l'**Esito** (Riuscito, Errore, Rifiutato) e il
+   **Motivo** in parole, con la chiave usata.
+4. Con i filtri **Verso**, **Esito**, **Canale** e **Periodo** trovi in fretta quello che cerchi: per esempio Esito "Rifiutato"
+   per vedere chi ha provato con una chiave sbagliata.
+
+Nel registro non ci sono mai le chiavi, le password o i segreti; le email sono scritte a metà (`a***@esempio.it`).
+
+**Gli avvisi che il sito manda (webhook).** Alcune funzioni (per esempio gli addon che vendono) mandano un avviso firmato a un
+altro programma quando succede qualcosa. Se il programma non risponde o risponde con un errore, il sito riprova da solo dopo 1, 5,
+15 e 60 minuti, poi dopo 6 e 24 ore. Dopo l'ultimo tentativo l'invio resta "Non riuscito": quando il programma è di nuovo a
+posto, premi **Riprova** sulla sua riga e il sito lo manda subito, con l'esito in parole. Gli avvisi partono solo verso indirizzi
+`https://` pubblici, mai verso la rete interna del server.
+
+Chi riceve gli avvisi controlla che arrivino davvero dal sito con la firma (`X-Plume-Firma`): le istruzioni per chi costruisce il
+programma che riceve sono nel documento tecnico del protocollo, da chiedere a chi segue il sito.
+
+### Il foglio dei colori del sito
+
+Un'altra pagina o un'app può usare gli stessi colori, caratteri e raggi del sito, sempre aggiornati, senza copiarli a mano.
+
+1. In **Collegamenti**, riquadro **Il foglio dei colori del sito**, copia l'indirizzo: `https://www.tuosito.it/tema/colori.css`.
+2. Chi costruisce l'altra pagina lo collega con `<link rel="stylesheet" href="https://www.tuosito.it/tema/colori.css">` e usa le
+   variabili, per esempio `background: var(--plume-colore-primario)`.
+3. Quando cambi un colore in **Stile del sito** o cambi tema, il foglio cambia subito; chi lo usa lo vede entro qualche minuto.
+
+Le variabili, sempre con questi nomi:
+
+| Variabile | Che cosa è |
+|---|---|
+| `--plume-colore-primario`, `-secondario`, `-testo`, `-accento`, `-sfondo` | i cinque colori di Stile del sito |
+| `--plume-colore-sfondo-2`, `-testo-2`, `-testo-3`, `-bordo` e gli altri tuoi colori | i colori personalizzati, con il loro nome |
+| `--plume-font-primario`, `-secondario`, `-testo`, `-accento` (e `-peso`, se scelto) | i caratteri |
+| `--plume-raggio-pulsanti`, `--plume-raggio-immagini`, `--plume-raggio-campi` | gli angoli arrotondati |
+| `--plume-larghezza` | la larghezza massima del contenuto |
+
+Il riquadro in **Collegamenti** mostra ogni variabile con il suo valore di adesso. Il foglio non chiede la chiave: sono i colori
+che il sito mostra a tutti.
+
+**Cosa non c'è ancora.** L'API scrive e legge un contatto alla volta (niente elenchi interi); le chiavi non scadono da sole
+(si revocano a mano).
+
+**Checklist**
+
+- [ ] Ho creato una chiave per ogni programma, con solo i permessi che servono, e l'ho copiata subito.
+- [ ] Chi costruisce il collegamento ha l'indirizzo dell'API, la chiave (data in modo sicuro) e questo capitolo.
+- [ ] Una chiamata di prova con un contatto finto risponde 201, e il contatto compare in **Newsletter > Contatti** con i suoi tag.
+- [ ] Un contatto mandato senza consenso è "solo nel CRM" e non riceve la newsletter.
+- [ ] Nel **Registro delle integrazioni** vedo le chiamate con esito Riuscito, e **Ultima volta usata** della chiave è aggiornata.
+- [ ] Ho revocato le chiavi dei programmi che non uso più.
+- [ ] Se il sito manda avvisi a un programma, nel registro non restano invii "Non riuscito"; quelli fermi li ho riprovati.
+- [ ] (Se serve) l'altra pagina usa `/tema/colori.css` e cambia colore quando cambio Stile del sito.
 
 ---
