@@ -9634,6 +9634,83 @@ pagina con `?cat=` si disegna ogni volta.
 - Le schermate del capitolo 57: `docs-sviluppo/3.5.0/schermate-350.js <base> <cartella CMS>` su un sito col kit Attività appena
   installato (`semina senza-membri` e `pagina-demo`).
 
+## 89. Pulsanti delle categorie con Ultimi articoli; i risultati della ricerca con le schede del blog (3.5.1)
+
+Due cose, nessuna tabella nuova, nessuna impostazione nuova. Manuale d'uso: capitolo 57 del manuale widget e capitolo 55 del manuale
+generale (La pagina dei risultati).
+
+### Pulsanti delle categorie anche su Ultimi articoli
+
+I Pulsanti delle categorie (capitolo 88) filtrano ora anche il widget Ultimi articoli (`articoli`), con lo stesso meccanismo della
+Griglia. Il disegno del widget sta in una funzione sua, `editor_articoli_disegna(array $v, string $catForzata = '')`
+(`includes/editor-widget.php:658`), chiamata dal `case 'articoli'` di `editor_disegna_widget()` (riga 771):
+
+- senza pulsanti nella pagina (`$GLOBALS['editor_wq_filtro']` falso, `editor.php:383-384`) il widget esce identico alla 3.5.0, al
+  byte: niente contenitore, niente attributi;
+- con i pulsanti esce dentro `<div class="wq-griglia" data-wq-griglia data-wq-tipo="articoli" data-cfg data-firma data-api
+  [data-wq-cat]>` (`wq_articoli_attributi()`, `includes/cerca-articoli.php:199`) e, con `?cat=` valido (`wq_cat_indirizzo()`, riga
+  174), già filtrato dal server: `$catForzata` vince sulla categoria del widget e sulla pagina del blog. Una categoria filtrata senza
+  articoli dà `<p class="wq-griglia-vuota">`, come la Griglia.
+
+`data-cfg` porta le sole impostazioni che servono (`WQ_ARTICOLI_CHIAVI`, riga 192: `numero`, `solo_pillar`, `categoria`) più
+`'_t' => 'articoli'` e `'_p'` (il percorso della pagina, per la pagina del blog); la firma è la stessa HMAC della Griglia
+(`wq_firma()`), quindi cambiare `_t`, il numero o il percorso con la firma vecchia dà 403. `wq_griglia_html()` (riga 264) legge `_t`:
+con `articoli` passa da `editor_valori('articoli', editor_pulisci_impostazioni(...))` e `editor_articoli_disegna()`; senza `_t` è una
+Griglia, come le firme scritte dalla 3.5.0.
+
+Collegamento: il campo "Collega" (`editor-widget-cerca.php:109`) vale per tutti e due; vuoto, lo script prende il primo
+`[data-wq-griglia]` della pagina, Griglia o Ultimi articoli. Nello script (`sito/assets/cerca-articoli.js`) cambia solo il conteggio
+per l'annuncio: `quanti()` (riga 209) conta le schede di Ultimi articoli (i figli del primo `div`) e i `.ew-post` della Griglia.
+Il resto (una richiesta firmata, `aria-pressed`, annuncio, `history.pushState`, Indietro) è quello del capitolo 88.
+
+### I risultati della ricerca con le schede del blog
+
+`/?s=parola` (`sito/index.php:228-232`) chiama `vista_cerca_pagina($q, $pagina)` (`sito/viste.php:601`), che ritorna
+`[corpo, righe per la testa]`; `sito_html()` mette le righe nella testa (il CSS del widget). Le regole della ricerca non cambiano e
+stanno in `vista_cerca_trovati()` (riga 580): almeno 2 lettere, `sito_contenuti_elenco('cerca')` (un contenuto "solo per i membri"
+lo trova solo un membro collegato; mai bozze e programmati), mai i rediretti, mai le pagine escluse da Google. Come prima un articolo
+escluso da Google la ricerca del sito lo trova (lo esclude solo il widget Cerca negli articoli).
+
+- **Prima il tema**: se il tema attivo ha `viste/cerca.php`, disegna lui (`vista_tema('cerca', ...)`, riga 607) con `$q`,
+  `$trovati` (i soli risultati della pagina, `[['c' => contenuto, 'e' => estratto], ...]`), e in più `$pagina`, `$pagine` e `$quanti`
+  (`includes/temi.php:38`, manuale dei temi).
+- **Blog fatto con l'editor**: `sito_blog_widget_elenco()` (`includes/sito-mappa.php:166`) dà il widget che fa da elenco nella
+  pagina Blog (lo stesso che prende `page/N/`, capitolo 54: il primo Ultimi articoli o Griglia di articoli con
+  `sito_blog_widget_per() > 0`). `vista_cerca_editor()` (`viste.php:633`) costruisce un albero piccolo con una sezione (la
+  larghezza della sezione del blog, "articolo" diventa "contenuta", spazi a zero), una colonna e **lo stesso nodo del widget, con il
+  suo id**, mette i risultati in `$GLOBALS['sito_cerca_elenco']` e chiama `editor_disegna()`: il CSS del widget (con il suo
+  `.ed-w-<id>`) è quello del blog, quindi aspetto, colonne, proporzioni e schede sono gli stessi. Il widget prende l'elenco una
+  volta sola (chiave `preso`): `editor_articoli_disegna()` (riga 660), `ewx_griglia_disegna()` (`editor-widget-extra-c.php:536-546`,
+  senza la paginazione del browser) e, per i disegni delle schede del nucleo, `nucleo_schede_voci()` (`nucleo-schede.php:91-93`). Se
+  il widget non l'ha preso o il disegno va in errore si torna alle schede standard; la variabile si toglie sempre.
+- **Altrimenti** le schede della vista standard del blog, `vista_scheda()` (`viste.php:195`) dentro `.griglia`.
+- **Pagine e glossario** trovati hanno la scheda dello stesso tipo senza data e senza categoria: "Pagina" o "Glossario" nel meta
+  (`vista_scheda()`), nessuna data nella Griglia (`meta_data` solo per `post`) né nei disegni delle schede
+  (`nucleo_schede_da_contenuto()`, riga 77).
+
+Sopra restano occhiello, `h1.sez-titolo` e la casella (`input.cerca`), sotto un `p.pl-nascosto-vista role=status` con il numero
+dei risultati. Senza risultati il corpo è quello di prima, al byte (`vista_cerca_niente()` dentro `.griglia`).
+
+**Paginazione**: 30 per pagina (`SITO_CERCA_PER_PAGINA`, riga 573); oltre, `vista_cerca_paginazione()` (riga 656) scrive
+`nav.paginazione` con Precedenti, i numeri (tutti fino a 9 pagine, poi prima, ultima e due per parte con i puntini) e Successivi,
+link `/?s=...&pagina=N` (la prima senza `pagina`) con `rel="nofollow"` (e `prev`/`next`). `pagina` vale solo se è un numero da 1 a
+99999 (`index.php:230`), altrimenti 1; oltre l'ultima si mostra l'ultima. Ogni pagina resta `noindex` (`seo_robots_tipo('cerca')`)
+e non va mai in sitemap; le pagine pronte non salvano gli indirizzi con una domanda. "Vedi tutti i risultati" del widget Cerca negli
+articoli porta qui, come prima.
+
+`vista_cerca(string $q)` resta per compatibilità e dà il corpo della prima pagina.
+
+### Prove
+
+- `prove/prova-351.js <base> <cartella CMS>` (56 controlli, con `prove/cerca350-cli.php semina` e `semina-351`): pulsanti con Ultimi
+  articoli (filtro, una richiesta firmata, `aria-pressed`, annuncio, Indietro, Invio), `?cat=` senza JavaScript, Ultimi articoli senza
+  pulsanti senza attributi, ricerca col blog classico (stesse classi del blog, pagina senza data, noindex, 30 per pagina, pagina 2,
+  pagina non numerica e oltre l'ultima, "Vedi tutti"), col blog fatto con la Griglia (Compatto, 2 colonne: stesso id, stesse classi e
+  colori, al telefono una colonna) e con Ultimi articoli, un tema con la vista `cerca`, axe-core su quattro pagine. `cerca350-cli.php`
+  ha `blog-editor [aspetto] [colonne] [tipo]` e `blog-classico` (rimette la pagina Blog com'era).
+- `prove/attacchi-351.js`, gruppo 104 di `tools/sicurezza-prova.js` (52 attacchi).
+- Le schermate: `docs-sviluppo/3.5.1/schermate-351.js <base> <cartella CMS>` su un sito col kit Attività appena installato.
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

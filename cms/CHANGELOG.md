@@ -2,6 +2,24 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.5.1 (9 dicembre 2026) - Pulsanti delle categorie con Ultimi articoli, risultati della ricerca con le schede del blog
+- **Pulsanti delle categorie anche su Ultimi articoli** (richiesta di Danilo): i pulsanti filtrano anche il widget Ultimi articoli,
+  come la Griglia di articoli: senza ricaricare, con il conteggio, l'indirizzo con `?cat=` che funziona anche senza JavaScript, il
+  pulsante scelto segnato per i lettori di schermo e il pulsante Indietro. Si collegano al primo elenco di articoli della pagina
+  (Griglia o Ultimi articoli) o a quello con l'ID CSS scritto ("Collega all'elenco con questo ID"). Un Ultimi articoli senza i
+  pulsanti nella pagina esce identico a prima.
+- **La pagina dei risultati della ricerca con le schede del blog**: `/?s=parola` mostra i risultati come la pagina del blog. Se il
+  Blog è fatto con l'editor e ha un Ultimi articoli o una Griglia di articoli, con quel widget e le sue impostazioni; altrimenti con
+  le schede del blog di sempre. Le pagine trovate hanno la stessa scheda, con "Pagina" e senza data. Oltre i 30 risultati, le pagine
+  1, 2, 3 (`&pagina=N`), mai su Google. Restano il titolo, la casella, le regole di sempre (mai bozze, programmati, riservati ai membri,
+  pagine escluse da Google), il messaggio quando non trova niente e la vista `cerca` dei temi, che riceve in più `$pagina`, `$pagine`
+  e `$quanti`. "Vedi tutti i risultati" del widget Cerca negli articoli porta qui.
+- File: `includes/editor-widget.php` (`editor_articoli_disegna()`), `includes/cerca-articoli.php`, `includes/editor-widget-cerca.php`,
+  `sito/assets/cerca-articoli.js`, `includes/sito-mappa.php` (`sito_blog_widget_elenco()`), `sito/viste.php` (`vista_cerca_pagina()`,
+  `vista_scheda()`), `sito/index.php`, `includes/editor-widget-extra-c.php`, `includes/nucleo-schede.php`, `includes/temi.php`.
+- Prove: `prove/prova-351.js`, `prove/attacchi-351.js` (gruppo 104), con `prove/cerca350-cli.php` (`semina-351`, `blog-editor`,
+  `blog-classico`). Manuale widget, capitolo 57; manuale generale, capitolo 55 (La pagina dei risultati); manuale dei temi.
+
 ## 3.5.0 (8 dicembre 2026) - Cercare e filtrare gli articoli
 - **Cerca negli articoli**, widget nuovo nel gruppo "Dal sito": una casella che mostra gli articoli mentre si scrive (dalla seconda
   lettera, con un'attesa di un quarto di secondo), con la parola trovata evidenziata, maiuscole e accenti che non contano, frecce,

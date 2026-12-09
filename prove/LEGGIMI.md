@@ -2004,3 +2004,39 @@ nomi (risposta, pagina e browser), % e _ non jolly, SQL, 5000 lettere, parametri
 inventate, POST, bozze/programmati/esclusi/riservati mai (anche nella griglia filtrata), configurazione della griglia cambiata o inventata
 (403), categoria inesistente o con `../`, memoria (privata sulle risposte buone, no-store sugli errori), 429 con Retry-After dopo 120
 richieste al minuto dallo stesso indirizzo. Alla fine svuota i suoi tentativi (`limite:articoli:*`).
+
+### prova-351.js (3.5.1)
+
+I Pulsanti delle categorie con Ultimi articoli e la pagina dei risultati della ricerca con le schede del blog, nel browser.
+
+```
+php prove/cerca350-cli.php <cartella CMS> semina
+php prove/cerca350-cli.php <cartella CMS> semina-351
+AXE=<axe.min.js> node prove/prova-351.js <base> <cartella CMS> [utente] [password]
+```
+
+- `semina-351` aggiunge 35 articoli "Ricetta della settimana N" (per avere più di 30 risultati), la pagina `/filtro-ultimi/` (pulsanti
+  con il conteggio e Ultimi articoli da 12), `/ultimi-solo/` (Ultimi articoli senza pulsanti) e la pagina "Zucchine dell'orto: chi
+  siamo" (una pagina che la ricerca trova). `blog-editor [aspetto] [colonne] [tipo]` rifà la pagina Blog con l'editor (una Griglia
+  di articoli, o Ultimi articoli con `articoli`) e tiene da parte quella di prima; `blog-classico` la rimette. La prova chiama da sé
+  `blog-classico` all'inizio e alla fine, e `pulisci` toglie anche le pagine della 3.5.1.
+- Ultimi articoli con i pulsanti: contenitore `data-wq-tipo="articoli"`, filtro con una richiesta firmata, `aria-pressed`, annuncio,
+  Indietro due volte, Invio; `?cat=` senza JavaScript, categoria inesistente; Ultimi articoli senza pulsanti senza nessun attributo.
+- Ricerca col blog classico (stesse classi e parti delle schede del blog, pagina senza data, noindex, niente risultati, 30 per pagina,
+  pagina 2, `pagina` non numerica e oltre l'ultima, link con la cartella e nofollow, "Vedi tutti i risultati"), col blog fatto con la
+  Griglia (Compatto, 2 colonne: stesso id del widget, stesse classi, colori e dimensione del titolo, solo i risultati, al telefono una
+  colonna, casella da 16 px e 44 px) e con Ultimi articoli; un tema finto `temi/p351cerca` con la vista `cerca` (`$pagina` compresa,
+  in anteprima da amministratore, poi tolto); axe-core su quattro pagine se c'è `AXE`.
+- La ricerca del sito tiene le regole di sempre: un articolo escluso da Google la ricerca lo trova (come nella 3.5.0); bozze,
+  programmati e riservati mai.
+
+### attacchi-351.js (3.5.1, gruppo 104)
+
+Il gruppo 104 di `tools/sicurezza-prova.js` (`{ browser, BASE, DIR, ok }`); da solo: `CMS_DIR=<cartella CMS> node prove/attacchi-351.js <base>`.
+Semina da sé (`semina`, `semina-351`, `cattiva`). Configurazione di Ultimi articoli cambiata con la firma vecchia (numero, solo i
+pillar, tipo Griglia, percorso, chiave in più), firma inventata o assente, firma della Griglia scambiata, Griglia travestita da Ultimi
+articoli (403), categoria inesistente o con `../`, nome e titolo con codice (testo); nel browser `?cat=` con codice e il filtro sulla
+categoria cattiva. Pagina dei risultati: codice nel termine (mai eseguito né scritto com'è), `pagina` non numerica, negativa, zero,
+enorme, a elenco, col carattere nullo, in notazione scientifica (200, noindex, schede), termine a elenco o di 5600 lettere, paginazione
+nofollow, bozze/programmati/riservati mai a pagina 1 e 2, anche con il blog fatto con l'editor. Alla fine rimette il blog classico e
+svuota i tentativi.

@@ -35,7 +35,7 @@ const TEMI_VISTE = [
     'pagina' => 'una pagina senza editor: $c, $html',
     'blog' => 'la pagina del blog: $v (articoli, pagina, totale)',
     'archivio' => 'categoria o tag: $v (tassonomia, nome, descrizione, articoli, base, pagina, totale)',
-    'cerca' => 'la ricerca: $q (la parola), $trovati (elenco di [c, e])',
+    'cerca' => 'la ricerca: $q (la parola), $trovati (elenco di [c, e], i risultati della pagina), $pagina, $pagine, $quanti (3.5.1)',
     '404' => 'pagina non trovata: nessuna variabile',
 ];
 

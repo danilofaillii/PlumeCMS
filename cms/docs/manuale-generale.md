@@ -2619,6 +2619,27 @@ apri **Editor > Header e footer**, l'header del sito, e trascina il widget **Ric
 
 - [ ] Nell'header c'è la lente, e una ricerca porta ai risultati.
 
+### La pagina dei risultati (dalla 3.5.1)
+
+![La pagina dei risultati con le schede del blog](immagini/manuale-uso/351-risultati.jpg)
+
+**A cosa serve.** Chi cerca deve riconoscere subito gli articoli: dalla 3.5.1 i risultati della ricerca (`/?s=parola`) escono con le
+**stesse schede della pagina del blog**, con categoria e data.
+
+- In cima restano il titolo **Cosa stai cercando?** e la casella con la parola cercata (passo 1 nella schermata).
+- Sotto, i risultati con le schede del blog (passo 2). Se la pagina **Blog** è fatta con l'editor e ha un **Ultimi articoli** o una
+  **Griglia di articoli**, i risultati escono con quel widget e le sue impostazioni (aspetto delle schede, colonne, immagini): niente
+  da impostare, basta sistemare il blog. Altrimenti escono con le schede della pagina del blog di sempre.
+- Una **pagina** trovata (per esempio "Chi siamo") ha la stessa scheda, con "Pagina" al posto della categoria e senza data.
+- Oltre i **30 risultati** sotto c'è la fila delle pagine (passo 3): 1, 2, 3, Precedenti e Successivi. Queste pagine non vanno su
+  Google, come la ricerca.
+- **Vedi tutti i risultati** del widget Cerca negli articoli (capitolo 57, manuale widget) porta qui.
+
+Si trovano sempre le stesse cose di prima: mai bozze, articoli programmati, contenuti "solo per i membri" (tranne a un membro collegato)
+e pagine escluse da Google.
+
+- [ ] Hai cercato una parola che c'è negli articoli: le schede sono uguali a quelle del blog.
+
 ---
 
 ### Autore e data negli articoli

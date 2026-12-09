@@ -1889,13 +1889,13 @@ Se gli angoli di un'area non si leggono (meno di tre, o numeri sbagliati), l'are
 - [ ] Hai guardato la pagina al telefono: niente scorre di lato, l'elenco dei punti e delle aree c'è.
 - [ ] Hai provato con la tastiera: Tab arriva a punti e aree, Invio apre, Esc chiude.
 
-## 57. I widget per cercare e filtrare gli articoli (dalla 3.5.0)
+## 57. I widget per cercare e filtrare gli articoli (dalla 3.5.0; Ultimi articoli dalla 3.5.1)
 
 Nel gruppo **Dal sito** dell'editor ci sono due widget nuovi per chi ha un blog con tanti articoli:
 
 - **Cerca negli articoli**: una casella che mostra gli articoli mentre si scrive, senza aspettare l'Invio;
 - **Pulsanti delle categorie**: una fila di pulsanti ("Tutte", "Ricette", "Orto e giardino"...) che filtra la **Griglia di articoli**
-  della stessa pagina senza ricaricarla.
+  o il widget **Ultimi articoli** della stessa pagina senza ricaricarla (Ultimi articoli dalla 3.5.1).
 
 Si usano da soli o insieme, come nella pagina dell'esempio: la Bottega Rossi ha un blog con ricette, consigli per l'orto, viaggi e
 casa, e vuole che chi arriva trovi subito l'articolo che cerca.
@@ -1915,7 +1915,8 @@ Tre cose valgono per tutti e due:
    **Dal sito** (passo 1 nella schermata), oppure scrivi il nome nella ricerca dei widget.
 2. Fai clic su **Cerca negli articoli** (passo 2) o su **Pulsanti delle categorie** (passo 3): il widget entra nella pagina sotto
    l'elemento selezionato e si apre la scheda **Modifica**.
-3. Per i pulsanti serve anche una **Griglia di articoli** nella pagina (è nello stesso gruppo): mettila sotto i pulsanti.
+3. Per i pulsanti serve anche un elenco di articoli nella pagina: una **Griglia di articoli** o un **Ultimi articoli** (sono nello
+   stesso gruppo). Mettilo sotto i pulsanti.
 4. Premi **Pubblica** in alto a destra.
 
 ### Cerca negli articoli
@@ -1947,8 +1948,8 @@ Per sistemare la casella:
 
 ### Pulsanti delle categorie
 
-Una fila di pulsanti sopra la Griglia di articoli: un clic su una categoria e la griglia mostra solo i suoi articoli, senza ricaricare la
-pagina. Il pulsante scelto resta acceso; **Tutte** rimette tutti gli articoli.
+Una fila di pulsanti sopra la Griglia di articoli o sopra Ultimi articoli: un clic su una categoria e l'elenco mostra solo i suoi
+articoli, senza ricaricare la pagina. Il pulsante scelto resta acceso; **Tutte** rimette tutti gli articoli.
 
 ![I pulsanti sul sito, con Orto e giardino scelto](immagini/manuale-uso/350-filtro-sito.jpg)
 
@@ -1961,8 +1962,9 @@ Per sistemare i pulsanti:
 
 ![Le impostazioni dei Pulsanti delle categorie](immagini/manuale-uso/350-filtro-impostazioni.jpg)
 
-1. In **Collegamento**, il campo **Collega alla griglia con questo ID** (passo 1) di solito resta **vuoto**: i pulsanti filtrano la
-   prima Griglia di articoli della pagina. Serve solo se nella pagina ci sono più griglie (vedi sotto).
+1. In **Collegamento**, il campo **Collega all'elenco con questo ID** (passo 1) di solito resta **vuoto**: i pulsanti filtrano il
+   primo elenco di articoli della pagina, Griglia di articoli o Ultimi articoli. Serve solo se nella pagina ce ne sono più di uno (vedi
+   sotto).
 2. In **Pulsanti**, scegli **Quali categorie** (passo 2): tutte quelle con almeno un articolo, oppure **Solo quelle che scelgo**. Con
    la seconda, con **+ Aggiungi** metti le categorie una per una, nell'ordine in cui le vuoi.
 3. Il **Pulsante per vedere tutto** si può spegnere o chiamare in un altro modo (per esempio "Tutto" o "Tutti gli articoli").
@@ -1973,15 +1975,32 @@ Per sistemare i pulsanti:
 
 ### Più griglie nella stessa pagina
 
-Se nella pagina ci sono due Griglie di articoli e vuoi filtrare la seconda, dai un nome alla griglia e scrivi lo stesso nome nei
-pulsanti.
+Se nella pagina ci sono due elenchi di articoli (due Griglie, o una Griglia e un Ultimi articoli) e vuoi filtrare il secondo, dai un nome
+all'elenco e scrivi lo stesso nome nei pulsanti. Vale per la Griglia di articoli e per Ultimi articoli, nello stesso modo.
 
 ![Il campo ID CSS nelle Avanzate della Griglia di articoli](immagini/manuale-uso/350-id-griglia.jpg)
 
-1. Nella tela fai clic sulla **Griglia di articoli** da filtrare e apri la scheda **Avanzate** (passo 1).
+1. Nella tela fai clic sulla **Griglia di articoli** (o su **Ultimi articoli**) da filtrare e apri la scheda **Avanzate** (passo 1).
 2. Nel campo **ID CSS** (passo 2) scrivi un nome con lettere minuscole, numeri e trattini, per esempio `articoli`.
-3. Fai clic sui **Pulsanti delle categorie** e scrivi lo stesso nome, `articoli`, nel campo **Collega alla griglia con questo ID**.
+3. Fai clic sui **Pulsanti delle categorie** e scrivi lo stesso nome, `articoli`, nel campo **Collega all'elenco con questo ID**.
 4. Premi **Pubblica**.
+
+### Pulsanti delle categorie con Ultimi articoli (dalla 3.5.1)
+
+Il widget **Ultimi articoli** mostra le schede degli articoli come la pagina del blog. Con i Pulsanti delle categorie sopra, si filtra
+come la Griglia.
+
+![Ultimi articoli filtrato dai pulsanti, con Orto e giardino scelto](immagini/manuale-uso/351-ultimi-filtro.jpg)
+
+Esempio: la Bottega Rossi vuole in una pagina "Dal nostro orto" le ultime dodici schede, con i pulsanti per scegliere la categoria.
+
+1. Nell'editor metti i **Pulsanti delle categorie** e, sotto, **Ultimi articoli**. In Ultimi articoli scegli **Quanti** (per esempio
+   12) e lascia vuota la **Categoria** (una categoria scelta lì vale finché nessuno preme un pulsante).
+2. Premi **Pubblica** e apri la pagina sul sito.
+3. Un clic su **Orto e giardino** (passo 1 nella schermata) e restano solo i suoi articoli, al massimo quanti ne hai scelto (passo 2).
+   L'indirizzo finisce con `?cat=orto`, come con la Griglia; **Indietro** torna alla categoria di prima.
+
+Un Ultimi articoli **senza** i pulsanti nella pagina resta esattamente com'era.
 
 ### Al telefono
 
@@ -1996,7 +2015,10 @@ scorrere tutta la pagina.
 - [ ] La casella ha un **testo d'esempio** che fa capire cosa cercare (per esempio una parola che c'è davvero negli articoli).
 - [ ] Hai provato sul sito, non nella tela: scrivi due lettere e guarda che gli articoli arrivino; prova anche una parola che non c'è.
 - [ ] Gli articoli importanti hanno un **riassunto** e la **categoria** giusta: la ricerca guarda anche lì.
-- [ ] Sotto i Pulsanti delle categorie c'è una **Griglia di articoli**; se le griglie sono due, l'**ID CSS** è lo stesso nei due widget.
+- [ ] Sotto i Pulsanti delle categorie c'è una **Griglia di articoli** o un **Ultimi articoli**; se gli elenchi sono due, l'**ID CSS** è
+  lo stesso nei due widget.
 - [ ] Hai fatto clic su ogni pulsante e su **Tutte**, provato le pagine della griglia e il pulsante **Indietro** del browser.
+- [ ] Hai cercato una parola nella casella del sito e premuto **Vedi tutti i risultati**: la pagina dei risultati ha le schede del blog
+  (capitolo 55, manuale generale).
 - [ ] Hai guardato la pagina al telefono: la fila dei pulsanti scorre di lato, la pagina no.
 - [ ] Hai provato con la tastiera: Tab arriva alla casella e ai pulsanti, le frecce scelgono, Invio apre, Esc chiude.

@@ -706,7 +706,7 @@ stringa, il CMS usa la sua vista.
 | `viste/pagina.php` | una pagina non fatta con l'editor | `$c`, `$html` |
 | `viste/blog.php` | la pagina del blog | `$v`: `articoli`, `pagina`, `totale` |
 | `viste/archivio.php` | una categoria o un tag | `$v`: `tassonomia`, `nome`, `descrizione`, `articoli`, `base`, `pagina`, `totale` |
-| `viste/cerca.php` | la ricerca | `$q` (la parola cercata), `$trovati` (elenco di `['c' => contenuto, 'e' => estratto]`) |
+| `viste/cerca.php` | la ricerca | `$q` (la parola cercata), `$trovati` (elenco di `['c' => contenuto, 'e' => estratto]`, i risultati della pagina), e dalla 3.5.1 `$pagina` (la pagina dei risultati), `$pagine` (quante sono, 30 risultati per pagina) e `$quanti` (tutti i risultati); i link alle altre pagine sono `/?s=parola&pagina=N` |
 | `viste/404.php` | la pagina non trovata (il codice resta 404) | nessuna |
 
 Le pagine fatte con l'editor visuale non passano dalle viste: il loro aspetto lo danno stile, CSS e widget.
