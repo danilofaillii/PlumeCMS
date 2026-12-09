@@ -1302,6 +1302,17 @@ function vt_stripe_api_base(): string {
     return 'https://api.stripe.com';
 }
 
+/**
+ * 3.6.0: la pagina con un modulo che porta a Stripe (checkout con la carta, "Paga con la carta") ammette nella CSP form-action
+ * l'origine della pagina di pagamento: il browser applica form-action anche al rimando 303 dopo l'invio, e senza questa riga
+ * fermerebbe il cliente sul sito. Solo checkout.stripe.com (o il finto Stripe delle prove), mai un dato scritto da qualcuno.
+ */
+function vt_stripe_csp(): void {
+    if (!function_exists('sicurezza_csp_pagina')) return;
+    $base = vt_stripe_api_base();
+    sicurezza_csp_pagina('form-action', $base === 'https://api.stripe.com' ? 'https://checkout.stripe.com' : $base);
+}
+
 /** Una chiamata all'API di Stripe (POST con i campi in forma di modulo). Ritorna ['codice', 'dati' (JSON letto), 'errore']. */
 function vt_stripe_chiama(string $percorso, array $campi): array {
     $chiave = vt_decifra((string)vt_impostazioni()['stripe_chiave']);

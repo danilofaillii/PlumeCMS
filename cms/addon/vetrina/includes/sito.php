@@ -279,6 +279,7 @@ function vt_pagina_ordine(bool $post): never {
     $d = ['nome' => '', 'email' => '', 'telefono' => '', 'indirizzo' => '', 'cap' => '', 'citta' => '', 'note' => '', 'consenso' => false, 'cliente' => 'privato',
         'consegna' => $senza ? 'nessuna' : (array_key_first(vt_consegne_attive()) ?? ''), 'metodo' => array_key_first(vt_metodi_attivi($senza)) ?? ''];
     $err = []; $generale = '';
+    if (isset(vt_metodi_attivi($senza)['carta'])) vt_stripe_csp();
     if ($post) {
         [$d, $err] = vt_ordine_leggi($_POST, $senza);
         if (!$err && vt_troppi()) $generale = 'Hai già inviato diverse richieste d\'ordine. Riprova tra un\'ora, oppure scrivici.';
@@ -369,6 +370,7 @@ function vt_pagina_fatto(array $q): never {
         $msg = ['fatto' => '<p class="vt-avviso" role="status">Grazie: stiamo ricevendo la conferma del pagamento da Stripe. Fra qualche secondo ricarica la pagina: l\'ordine risulta pagato e ti arriva un\'email.</p>',
             'annullato' => '<p class="modulo-errore" role="alert">Il pagamento non è stato fatto: l\'ordine resta in attesa. Puoi riprovare quando vuoi.</p>',
             'errore' => '<p class="modulo-errore" role="alert">Il pagamento con carta adesso non è partito: l\'ordine resta in attesa. Riprova tra poco, oppure scrivici.</p>'][$esito] ?? '';
+        if (vt_stripe_pronto()) vt_stripe_csp();
         $carta = $msg . (vt_stripe_pronto() ? '<form method="post" action="' . h(vt_base() . 'ordine/paga/') . '" class="vt-paga-carta"><input type="hidden" name="n" value="' . h($o['numero']) . '"><input type="hidden" name="k" value="' . h(vt_ordine_firma($o)) . '"><button class="btn btn-viola" type="submit">Paga con la carta ' . h(vt_euro($o['totale_cent'])) . '</button></form>' : '');
     }
     $corpo = '<div class="vt-fatto"><span class="occhiello">Ordine ' . h($o['numero']) . '</span><h1>' . ($o['stato'] === 'nuovo' ? 'Grazie, abbiamo ricevuto la tua richiesta' : 'Il tuo ordine: ' . h(mb_strtolower(VT_STATI[$o['stato']] ?? ''))) . '</h1>'
