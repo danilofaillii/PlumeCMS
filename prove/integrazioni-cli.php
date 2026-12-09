@@ -21,6 +21,7 @@
  *   corso <titolo> <email membro> <password> [tag]   accende Area riservata e Corsi, un corso pubblicato con due lezioni e un membro attivo: {corso, membro, slug, lezioni}
  *   completa <email membro> <corso> <si|no> <n lezione>   segna una lezione come da browser (corsi_completa)
  *   pulisci                          toglie chiavi, registro, coda e i contatti @prova360.it
+ *   registra-segreti                 una riga del registro con dati pieni di segreti: stampa la riga salvata
  *   sql "<query>"                    righe in JSON ({p} diventa il prefisso)
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
@@ -130,6 +131,10 @@ case 'pulisci':
         try { db()->prepare('DELETE FROM ' . tbl($t) . " WHERE $col = ?")->execute([(int)$id]); } catch (Throwable $e) {}
     }
     $esci(['contatti' => count($ids)]);
+case 'registra-segreti':
+    $id = integrazioni_registra('entrata', 'api:prova', 'ok', 'prova dei segreti', ['chiave' => 'plk_SEGRETISSIMA123456789', 'password' => 'Pw-segreta-1', 'Authorization' => 'Bearer abcdefghijklmnop', 'annidato' => ['token' => 'tok-segreto', 'api_key' => 'k-segreta', 'ok' => 'resta'], 'valore' => 'plk_AltraChiaveSegreta12345', 'lungo' => str_repeat('x', 5000), 'molti' => array_fill(0, 300, 'y')]);
+    $st = db()->prepare('SELECT * FROM ' . tbl('integrazioni_registro') . ' WHERE id = ?'); $st->execute([$id]);
+    $esci($st->fetch());
 case 'sql':
     $q = str_replace('{p}', DB_PREFIX, $arg[0] ?? '');
     $st = db()->query($q);

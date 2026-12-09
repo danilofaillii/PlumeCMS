@@ -73,7 +73,8 @@ function integrazioni_api_email_vedi(string $e): string {
 function integrazioni_api_testo($v, int $max): string {
     if (!is_scalar($v) || is_bool($v)) return '';
     if (!function_exists('newsletter_testo_pulito')) require_once __DIR__ . '/newsletter-contatti.php';
-    return newsletter_testo_pulito(strip_tags(mb_scrub((string)$v, 'UTF-8')), $max);
+    // Niente tag HTML né parentesi angolari: in un nome o in un attributo non servono mai.
+    return newsletter_testo_pulito(str_replace(['<', '>'], '', strip_tags(mb_scrub((string)$v, 'UTF-8'))), $max);
 }
 
 /** Una data scritta da un altro programma (ISO 8601, "AAAA-MM-GG HH:MM", epoch): 'AAAA-MM-GG HH:MM:SS' nel fuso del sito, o ''. */
