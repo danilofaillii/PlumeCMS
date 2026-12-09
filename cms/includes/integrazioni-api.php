@@ -281,7 +281,7 @@ function integrazioni_api_contatto_leggi(string $email): ?array {
     $attr = [];
     $def = newsletter_attributi();
     foreach ($valori as $n => $v) {
-        if (in_array($n, ['EMAIL', 'NOME', 'COGNOME'], true)) continue;
+        if (in_array($n, ['EMAIL', 'NOME', 'COGNOME'], true) || in_array($n, INTEGRAZIONI_API_ATTR_NO, true)) continue;
         if (($def[$n]['categoria'] ?? '') === 'global') continue;
         if ($v === '' || $v === [] || $v === null) continue;
         $attr[$n] = is_string($v) ? html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $v;
