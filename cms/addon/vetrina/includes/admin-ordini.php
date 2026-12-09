@@ -6,6 +6,21 @@
  */
 require_once __DIR__ . '/admin-comune.php';
 
+// 3.6.0: Esporta gli ordini in CSV (una riga per prodotto ordinato, con codice prodotto e dati di fatturazione), con gli stessi
+// filtri dell'elenco. Separatore punto e virgola e BOM per Excel; una cella che comincia con = + - @ prende un apostrofo davanti
+// (niente formule eseguite all'apertura del file).
+if (($_GET['esporta'] ?? '') === 'csv') {
+    $statoE = (string)($_GET['stato'] ?? '');
+    $righeCsv = vt_ordini_csv(vt_ordini(isset(VT_STATI[$statoE]) ? $statoE : '', vt_testo($_GET['q'] ?? '', 100), 1000));
+    while (ob_get_level()) ob_end_clean();
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="ordini-' . date('Y-m-d') . '.csv"');
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    echo "\xEF\xBB\xBF" . $righeCsv;
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $id = (int)($_POST['id'] ?? 0);
@@ -36,23 +51,31 @@ if ($id) {
       <h3>Ordine <?= h($o['numero']) ?> <?= vt_admin_badge($o['stato']) ?></h3>
       <p style="color:var(--text-muted);font-size:.88rem">Arrivato il <?= h(date('d/m/Y \a\l\l\e H:i', strtotime($o['creato']))) ?></p>
       <div class="vt-a-tabella-wrap"><table class="admin-table" style="width:100%">
-        <thead><tr><th>Prodotto</th><th>Quantità</th><th>Prezzo</th><th style="text-align:right">Totale</th></tr></thead><tbody>
+        <thead><tr><th>Prodotto</th><th>Codice prodotto</th><th>Quantità</th><th>Prezzo</th><th style="text-align:right">Totale</th></tr></thead><tbody>
         <?php foreach ($o['righe'] as $r): ?>
-          <tr><td><?= h((string)$r['nome']) ?><?= $r['variante'] !== '' ? '<br><small>' . h((string)$r['variante']) . '</small>' : '' ?></td><td><?= (int)$r['qta'] ?></td><td><?= h(vt_euro((int)$r['prezzo_cent'])) ?></td><td style="text-align:right"><?= h(vt_euro((int)$r['totale_cent'])) ?></td></tr>
+          <tr><td><?= h((string)$r['nome']) ?><?= $r['variante'] !== '' ? '<br><small>' . h((string)$r['variante']) . '</small>' : '' ?></td><td class="vt-a-codice"><?= h((string)($r['codice'] ?? '')) ?></td><td><?= (int)$r['qta'] ?></td><td><?= h(vt_euro((int)$r['prezzo_cent'])) ?></td><td style="text-align:right"><?= h(vt_euro((int)$r['totale_cent'])) ?></td></tr>
         <?php endforeach; ?>
-          <tr><td colspan="3">Prodotti</td><td style="text-align:right"><?= h(vt_euro($o['subtotale_cent'])) ?></td></tr>
-          <tr><td colspan="3"><?= $o['consegna'] === 'ritiro' ? 'Ritiro in negozio' : 'Spedizione' ?></td><td style="text-align:right"><?= $o['spedizione_cent'] ? h(vt_euro($o['spedizione_cent'])) : 'gratis' ?></td></tr>
-          <tr><td colspan="3"><b>Totale</b> <small>(IVA inclusa: <?= h(vt_euro($o['iva_cent'])) ?>)</small></td><td style="text-align:right"><b class="vt-a-totale"><?= h(vt_euro($o['totale_cent'])) ?></b></td></tr>
+          <tr><td colspan="4">Prodotti</td><td style="text-align:right"><?= h(vt_euro($o['subtotale_cent'])) ?></td></tr>
+          <?php if ($o['consegna'] !== 'nessuna'): ?><tr><td colspan="4"><?= $o['consegna'] === 'ritiro' ? 'Ritiro in negozio' : 'Spedizione' ?></td><td style="text-align:right"><?= $o['spedizione_cent'] ? h(vt_euro($o['spedizione_cent'])) : 'gratis' ?></td></tr><?php endif; ?>
+          <tr><td colspan="4"><b>Totale</b> <small>(IVA inclusa: <?= h(vt_euro($o['iva_cent'])) ?>)</small></td><td style="text-align:right"><b class="vt-a-totale"><?= h(vt_euro($o['totale_cent'])) ?></b></td></tr>
         </tbody></table></div>
     </div>
     <div class="form-card" style="margin-top:1rem">
       <h3>Cliente</h3>
       <p class="vt-a-cliente"><b><?= h($o['nome']) ?></b><br><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a><br><?= h($o['telefono']) ?></p>
-      <p><b><?= $o['consegna'] === 'ritiro' ? 'Ritiro in negozio' : 'Spedizione a' ?></b><?= $o['consegna'] === 'ritiro' ? '' : '<br>' . h($o['indirizzo']) . '<br>' . h($o['cap'] . ' ' . $o['citta']) ?></p>
+      <?php if ($o['consegna'] === 'nessuna'): ?><p><b>Senza consegna</b> (prodotti digitali o servizi)</p>
+      <?php else: ?><p><b><?= $o['consegna'] === 'ritiro' ? 'Ritiro in negozio' : 'Spedizione a' ?></b><?= $o['consegna'] === 'ritiro' ? '' : '<br>' . h($o['indirizzo']) . '<br>' . h($o['cap'] . ' ' . $o['citta']) ?></p><?php endif; ?>
       <p><b>Pagamento:</b> <?= h(VT_METODI[$o['metodo']] ?? $o['metodo']) ?><?= $o['metodo'] === 'bonifico' ? ' (causale: Ordine ' . h($o['numero']) . ')' : '' ?></p>
       <?php if ($o['note'] !== ''): ?><p><b>Note del cliente:</b><br><span class="vt-a-note"><?= nl2br(h((string)$o['note'])) ?></span></p><?php endif; ?>
       <p style="font-size:.82rem;color:var(--text-muted)">Consenso a condizioni e privacy dato il <?= h(date('d/m/Y', strtotime((string)$o['consenso'] ?: $o['creato']))) ?>.</p>
     </div>
+    <?php if ($fat = vt_fatturazione_righe($o['fatturazione'])): // 3.6.0 ?>
+    <div class="form-card" style="margin-top:1rem" id="vt-fatturazione">
+      <h3>Dati per la fattura (azienda)</h3>
+      <p class="hint" style="margin-top:0">Pronti da copiare nel programma di fatturazione: un clic su un campo lo seleziona e lo copia.</p>
+      <?php foreach ($fat as $et => $v): ?><div class="form-group"><label for="vt-f-<?= h(md5($et)) ?>"><?= h($et) ?></label><input type="text" id="vt-f-<?= h(md5($et)) ?>" readonly data-copia-se-stesso value="<?= h($v) ?>"></div><?php endforeach; ?>
+    </div>
+    <?php endif; ?>
   </div>
   <aside>
     <div class="form-card">
@@ -69,7 +92,7 @@ if ($id) {
     </div>
     <div class="form-card" style="margin-top:1rem">
       <h3>Storia</h3>
-      <ul class="vt-a-storia"><?php foreach (array_reverse($o['storia']) as $s): ?><li><?= h(date('d/m/Y H:i', strtotime((string)$s['quando']))) ?>: <?= h(VT_STATI[$s['stato']] ?? (string)$s['stato']) ?></li><?php endforeach; ?></ul>
+      <ul class="vt-a-storia"><?php foreach (array_reverse($o['storia']) as $s): ?><li><?= h(date('d/m/Y H:i', strtotime((string)$s['quando']))) ?>: <?= h(VT_STATI[$s['stato']] ?? (string)$s['stato']) ?><?= !empty($s['da']) ? ' (' . h((string)$s['da']) . ')' : '' ?></li><?php endforeach; ?></ul>
       <form method="post" style="margin-top:.8rem"><?= csrf_field() ?><input type="hidden" name="azione" value="email"><input type="hidden" name="id" value="<?= $o['id'] ?>"><button type="submit" class="btn btn-secondary btn-sm">Rimanda il riepilogo al cliente</button></form>
     </div>
   </aside>
@@ -95,7 +118,8 @@ foreach (array_keys(VT_STATI) as $k) $conta[$k] = vt_ordini_conta($k);
   <?php foreach (VT_STATI as $k => $et): ?><a href="<?= h(vt_admin_url('ordini', ['stato' => $k])) ?>"<?= $stato === $k ? ' aria-current="page"' : '' ?>><?= h($et) ?> (<?= $conta[$k] ?>)</a><?php endforeach; ?>
 </nav>
 <form method="get" class="admin-toolbar" style="margin-bottom:1rem"><input type="hidden" name="a" value="vetrina"><input type="hidden" name="p" value="ordini"><?php if ($stato !== ''): ?><input type="hidden" name="stato" value="<?= h($stato) ?>"><?php endif; ?>
-  <input type="search" name="q" class="search-input" aria-label="Cerca un ordine per nome, email o numero" value="<?= h($cerca) ?>" placeholder="Cerca per nome, email o numero"><button type="submit" class="btn btn-secondary btn-sm">Cerca</button></form>
+  <input type="search" name="q" class="search-input" aria-label="Cerca un ordine per nome, email o numero" value="<?= h($cerca) ?>" placeholder="Cerca per nome, email o numero"><button type="submit" class="btn btn-secondary btn-sm">Cerca</button>
+  <?php if ($ordini): ?><a class="btn btn-secondary btn-sm" id="vt-esporta" href="<?= h(vt_admin_url('ordini', array_filter(['stato' => $stato, 'q' => $cerca, 'esporta' => 'csv'], fn($x) => $x !== ''))) ?>">Esporta in CSV</a><?php endif; ?></form>
 <?php if (!$ordini): ?>
   <div class="empty-state"><p>Nessun ordine<?= $stato !== '' || $cerca !== '' ? ' con questi filtri' : ', per ora' ?>.</p></div>
 <?php else: ?>

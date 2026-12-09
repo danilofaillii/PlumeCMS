@@ -10,6 +10,51 @@ require_once dirname(__DIR__, 3) . '/includes/posta.php';
 
 $errori = [];
 $s = vt_impostazioni();
+// 3.6.0: i webhook sugli ordini (azioni a parte dal salvataggio delle impostazioni). Il segreto si vede una volta sola, subito
+// dopo averlo creato o rigenerato (in sessione, poi si cancella).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['azione'] ?? '', ['webhook_aggiungi', 'webhook_eventi', 'webhook_rigenera', 'webhook_togli', 'webhook_prova'], true)) {
+    verify_csrf();
+    if (!function_exists('nl_aut_webhook_controlla')) require_once dirname(__DIR__, 3) . '/includes/newsletter-automazioni.php';
+    $az = (string)$_POST['azione'];
+    $tutti = vt_webhook_tutti();
+    $wid = (string)($_POST['webhook'] ?? '');
+    $eventi = array_values(array_intersect(array_keys(VT_STATI), array_map('strval', (array)($_POST['eventi'] ?? []))));
+    if ($az === 'webhook_aggiungi') {
+        $url = trim((string)($_POST['url'] ?? ''));
+        $c = strlen($url) > 500 ? ['errore' => 'l\'indirizzo è troppo lungo.'] : nl_aut_webhook_controlla($url, true);
+        if (count($tutti) >= VT_WEBHOOK_MAX) flash('error', 'Puoi avere al massimo ' . VT_WEBHOOK_MAX . ' indirizzi: togline uno prima di aggiungerne un altro.');
+        elseif ($c['errore'] !== '') flash('error', 'Indirizzo non aggiunto: ' . $c['errore']);
+        elseif (!$eventi) flash('error', 'Scegli almeno un evento da mandare (per esempio Pagato).');
+        elseif (in_array($url, array_column($tutti, 'url'), true)) flash('error', 'Questo indirizzo c\'è già.');
+        else {
+            $segreto = vt_webhook_segreto_nuovo();
+            $tutti[] = ['id' => bin2hex(random_bytes(6)), 'url' => $url, 'segreto' => vt_cifra($segreto), 'eventi' => $eventi, 'creato' => date('Y-m-d H:i:s')];
+            vt_webhook_salva_tutti($tutti);
+            $_SESSION['vt_segreto_nuovo'] = ['url' => $url, 'segreto' => $segreto];
+            flash('success', 'Indirizzo aggiunto. Copia il segreto qui sotto: si vede solo adesso.');
+        }
+    } else {
+        $trovato = false;
+        foreach ($tutti as $i => $w) {
+            if ($w['id'] !== $wid) continue;
+            $trovato = true;
+            if ($az === 'webhook_togli') { unset($tutti[$i]); flash('success', 'Indirizzo tolto: non riceve più gli ordini.'); }
+            elseif ($az === 'webhook_eventi') { if ($eventi) { $tutti[$i]['eventi'] = $eventi; flash('success', 'Eventi salvati.'); } else flash('error', 'Scegli almeno un evento, oppure togli l\'indirizzo.'); }
+            elseif ($az === 'webhook_rigenera') {
+                $segreto = vt_webhook_segreto_nuovo();
+                $tutti[$i]['segreto'] = vt_cifra($segreto);
+                $_SESSION['vt_segreto_nuovo'] = ['url' => $w['url'], 'segreto' => $segreto];
+                flash('success', 'Segreto nuovo creato: quello di prima non vale più. Copialo qui sotto e mettilo nel programma che riceve.');
+            } elseif ($az === 'webhook_prova') {
+                $e = vt_webhook_prova($wid);
+                flash($e === '' ? 'success' : 'error', $e === '' ? 'Prova messa in coda: parte entro un minuto con un ordine d\'esempio (numero PROVA-...). L\'esito lo vedi nel registro delle integrazioni.' : $e);
+            }
+        }
+        if (!$trovato) flash('error', 'Indirizzo non trovato.');
+        else vt_webhook_salva_tutti(array_values($tutti));
+    }
+    vt_admin_vai('impostazioni', [], 'vt-webhook');
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $n = [];
@@ -55,7 +100,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($link !== '' && !vt_link_valido($link)) $errori[] = 'Il link di pagamento deve cominciare con https:// ed essere un indirizzo vero (per esempio https://paypal.me/tuonome oppure https://buy.stripe.com/...).';
     else $n['link_url'] = $link;
     if ($n['link'] && $link === '') $errori[] = 'Per il pagamento con il link incolla il tuo link di PayPal.me o di Stripe.';
-    if (!$n['bonifico'] && !$n['consegna_pag'] && !$n['link']) $errori[] = 'Accendi almeno un modo di pagare.';
+    // 3.6.0: carta con Stripe Checkout. Le chiavi si scrivono solo per cambiarle: vuote, restano quelle salvate (cifrate).
+    $n['carta'] = empty($_POST['carta']) ? 0 : 1;
+    $sk = trim((string)($_POST['stripe_chiave'] ?? '')); $wh = trim((string)($_POST['stripe_firma'] ?? ''));
+    if ($sk !== '' && !preg_match('/^(sk|rk)_(test|live)_[A-Za-z0-9]{10,240}$/', $sk)) $errori[] = 'La chiave segreta di Stripe comincia con sk_live_ (o sk_test_ per le prove): copiala da Stripe, Sviluppatori, Chiavi API.';
+    elseif ($sk !== '') $n['stripe_chiave'] = vt_cifra($sk);
+    if ($wh !== '' && !preg_match('/^whsec_[A-Za-z0-9]{10,240}$/', $wh)) $errori[] = 'Il segreto del webhook di Stripe comincia con whsec_: lo trovi nella pagina dell\'endpoint, in Stripe, Sviluppatori, Webhook.';
+    elseif ($wh !== '') $n['stripe_firma'] = vt_cifra($wh);
+    if (!empty($_POST['stripe_togli'])) { $n['stripe_chiave'] = ''; $n['stripe_firma'] = ''; $n['carta'] = 0; }
+    if ($n['carta'] && (($n['stripe_chiave'] ?? $s['stripe_chiave']) === '' || ($n['stripe_firma'] ?? $s['stripe_firma']) === '')) $errori[] = 'Per la carta servono la chiave segreta e il segreto del webhook di Stripe.';
+    $n['fattura'] = empty($_POST['fattura']) ? 0 : 1;
+    if (!$n['bonifico'] && !$n['consegna_pag'] && !$n['link'] && !$n['carta']) $errori[] = 'Accendi almeno un modo di pagare.';
     $n['condizioni'] = vt_testo($_POST['condizioni'] ?? '', 20000, true);
     foreach (['attivita_nome' => 120, 'attivita_indirizzo' => 200, 'attivita_piva' => 30, 'attivita_telefono' => 40] as $k => $max) $n[$k] = vt_testo($_POST[$k] ?? '', $max);
     foreach (['attivita_email', 'email_avvisi'] as $k) {
@@ -70,8 +125,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('success', 'Impostazioni del negozio salvate.');
         vt_admin_vai('impostazioni');
     }
+    unset($n['stripe_chiave'], $n['stripe_firma']); // nella pagina mai le chiavi, nemmeno cifrate
     $s = $n + $s;
 }
+$segretoNuovo = $_SESSION['vt_segreto_nuovo'] ?? null;
+unset($_SESSION['vt_segreto_nuovo']);
 $adminTitle = 'Impostazioni del negozio';
 require CMS_ADMIN . '/includes/admin-header.php';
 echo vt_admin_stile();
@@ -116,6 +174,19 @@ $spunta = fn(string $k, string $et) => '<label class="vt-a-spunta"><input type="
     <?= $campo('link_url', 'Il tuo link di pagamento', 'https://paypal.me/tuonome', 'url', 300) ?>
     <p class="hint">Con <b>PayPal.me</b> l'importo dell'ordine si aggiunge da solo al link. Con un <b>Payment Link di Stripe</b> crea il link con «Lascia che il cliente scelga l'importo»: il numero d'ordine arriva a Stripe come riferimento.</p>
   </div>
+  <div class="form-card" style="margin-top:1rem" id="vt-carta"><h3>Carta con Stripe Checkout</h3>
+    <p class="hint" style="margin-top:0">Il cliente paga con la carta in una pagina di Stripe e l'ordine diventa «Pagato» da solo, senza controllare a mano. Un rimborso fatto da Stripe porta l'ordine ad «Annullato». Le chiavi restano cifrate e non si vedono più dopo il salvataggio.</p>
+    <?= $spunta('carta', 'Carta di credito o debito (Stripe Checkout)') ?>
+    <?php $skSalvata = (string)vt_impostazioni()['stripe_chiave'] !== ''; $whSalvato = (string)vt_impostazioni()['stripe_firma'] !== ''; ?>
+    <div class="form-group"><label for="vt-stripe-chiave">Chiave segreta di Stripe</label><input type="password" id="vt-stripe-chiave" name="stripe_chiave" maxlength="250" autocomplete="new-password" value="" placeholder="<?= $skSalvata ? 'salvata: scrivi solo per cambiarla' : 'sk_live_...' ?>"><p class="hint">In Stripe: Sviluppatori, Chiavi API, Chiave segreta.<?= $skSalvata ? ' <b id="vt-sk-salvata">Chiave salvata.</b>' : '' ?></p></div>
+    <div class="form-group"><label for="vt-stripe-firma">Segreto del webhook di Stripe</label><input type="password" id="vt-stripe-firma" name="stripe_firma" maxlength="250" autocomplete="new-password" value="" placeholder="<?= $whSalvato ? 'salvato: scrivi solo per cambiarlo' : 'whsec_...' ?>"><p class="hint">In Stripe: Sviluppatori, Webhook, Aggiungi endpoint con l'indirizzo qui sotto e gli eventi <b>checkout.session.completed</b>, <b>checkout.session.async_payment_succeeded</b> e <b>charge.refunded</b>; poi copia il «Segreto di firma».<?= $whSalvato ? ' <b id="vt-wh-salvato">Segreto salvato.</b>' : '' ?></p></div>
+    <div class="form-group"><label for="vt-stripe-url">Indirizzo da dare a Stripe</label><input type="text" id="vt-stripe-url" readonly data-copia-se-stesso value="<?= h(vt_url_assoluto(vt_base() . 'stripe/')) ?>"></div>
+    <?php if ($skSalvata || $whSalvato): ?><label class="vt-a-spunta"><input type="checkbox" name="stripe_togli" value="1"> Cancella le chiavi di Stripe salvate (spegne la carta)</label><?php endif; ?>
+  </div>
+  <div class="form-card" style="margin-top:1rem" id="vt-fattura"><h3>Fattura alle aziende</h3>
+    <p class="hint" style="margin-top:0">Con la spunta, nel modulo d'ordine il cliente sceglie Privato o Azienda. L'azienda scrive ragione sociale, partita IVA, codice destinatario o PEC e sede: li trovi nell'ordine, nell'email e nell'esportazione, pronti per la fattura elettronica.</p>
+    <?= $spunta('fattura', 'Chiedi Privato o Azienda, con i dati per la fattura') ?>
+  </div>
   <div class="form-card" style="margin-top:1rem"><h3>Condizioni di vendita</h3>
     <div class="form-group"><label for="vt-condizioni">Testo (pagina <?= h(vt_base()) ?>condizioni/)</label><textarea id="vt-condizioni" name="condizioni" class="vt-a-medio" maxlength="20000"><?= h((string)$s['condizioni']) ?></textarea>
       <p class="hint">Chi ordina spunta di averle lette. Scrivi chi vende, prezzi, tempi di consegna, diritto di recesso di 14 giorni, resi e garanzia. Una riga vuota fra i paragrafi.</p></div>
@@ -139,4 +210,33 @@ $spunta = fn(string $k, string $et) => '<label class="vt-a-spunta"><input type="
 </aside>
 </div>
 </form>
+<?php // 3.6.0: webhook sugli ordini, fuori dal modulo delle impostazioni (ogni pulsante ha il suo modulo) ?>
+<div class="form-card" style="margin-top:1.5rem;max-width:62rem" id="vt-webhook"><h3>Avvisa altri programmi (webhook sugli ordini)</h3>
+  <p class="hint" style="margin-top:0">Quando un ordine cambia stato, il sito manda i dati dell'ordine (numero, cliente, fatturazione, righe con il codice prodotto, totali) agli indirizzi https che scrivi qui. Ogni invio è firmato con il segreto dell'indirizzo; se l'altro programma non risponde si riprova più tardi, da solo. Lo stesso evento rimandato porta lo stesso identificativo, così chi riceve non lo conta due volte.</p>
+  <?php if ($segretoNuovo): ?><div class="flash flash-info" role="status" id="vt-segreto-nuovo"><p style="margin-top:0">Segreto per <b><?= h((string)$segretoNuovo['url']) ?></b>. Copialo adesso nel programma che riceve: dopo non si vede più.</p>
+    <div class="form-group"><label for="vt-segreto">Segreto</label><input type="text" id="vt-segreto" readonly data-copia-se-stesso value="<?= h((string)$segretoNuovo['segreto']) ?>"></div></div><?php endif; ?>
+  <?php $webhook = vt_webhook_tutti(); ?>
+  <?php if (!$webhook): ?><div class="empty-state"><p>Nessun indirizzo. Aggiungine uno qui sotto: per esempio quello che ti dà il programma di fatturazione o il gestionale che deve sapere degli ordini pagati.</p></div><?php endif; ?>
+  <?php foreach ($webhook as $w): ?>
+    <div class="vt-a-webhook" data-webhook="<?= h($w['id']) ?>" style="border:1px solid var(--border);border-radius:var(--radius);padding:.8rem 1rem;margin:.8rem 0">
+      <p style="margin-top:0;overflow-wrap:anywhere"><b><?= h($w['url']) ?></b><br><small style="color:var(--text-muted)">Aggiunto il <?= h(date('d/m/Y', strtotime($w['creato'] ?: 'now'))) ?></small></p>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="webhook_eventi"><input type="hidden" name="webhook" value="<?= h($w['id']) ?>">
+        <fieldset style="border:0;padding:0;margin:0"><legend class="sr-solo">Eventi da mandare</legend><?php foreach (VT_STATI as $k => $et): ?><label class="vt-a-spunta" style="display:inline-flex!important;margin-right:1rem"><input type="checkbox" name="eventi[]" value="<?= h($k) ?>"<?= in_array($k, $w['eventi'], true) ? ' checked' : '' ?>> <?= h($et) ?></label><?php endforeach; ?></fieldset>
+        <button type="submit" class="btn btn-secondary btn-sm">Salva gli eventi</button></form>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+        <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="webhook_prova"><input type="hidden" name="webhook" value="<?= h($w['id']) ?>"><button type="submit" class="btn btn-secondary btn-sm">Manda una prova</button></form>
+        <form method="post" data-conferma="Creo un segreto nuovo? Quello di prima smette subito di valere: il programma che riceve va aggiornato." data-conferma-ok="Rigenera il segreto"><?= csrf_field() ?><input type="hidden" name="azione" value="webhook_rigenera"><input type="hidden" name="webhook" value="<?= h($w['id']) ?>"><button type="submit" class="btn btn-secondary btn-sm">Rigenera il segreto</button></form>
+        <form method="post" data-conferma="Tolgo questo indirizzo? Non riceve più gli ordini." data-conferma-ok="Togli l'indirizzo" data-conferma-pericolo><?= csrf_field() ?><input type="hidden" name="azione" value="webhook_togli"><input type="hidden" name="webhook" value="<?= h($w['id']) ?>"><button type="submit" class="btn btn-danger btn-sm">Togli</button></form>
+      </div>
+    </div>
+  <?php endforeach; ?>
+  <?php if (count($webhook) < VT_WEBHOOK_MAX): ?>
+  <form method="post" id="vt-webhook-nuovo"><?= csrf_field() ?><input type="hidden" name="azione" value="webhook_aggiungi">
+    <div class="form-group"><label for="vt-webhook-url">Indirizzo nuovo (https)</label><input type="url" id="vt-webhook-url" name="url" maxlength="500" placeholder="https://programma.esempio.it/ordini" required></div>
+    <fieldset style="border:0;padding:0;margin:0 0 .8rem"><legend style="font-weight:600;font-size:.88rem">Eventi da mandare</legend><?php foreach (VT_STATI as $k => $et): ?><label class="vt-a-spunta" style="display:inline-flex!important;margin-right:1rem"><input type="checkbox" name="eventi[]" value="<?= h($k) ?>"<?= in_array($k, ['pagato', 'annullato'], true) ? ' checked' : '' ?>> <?= h($et) ?></label><?php endforeach; ?></fieldset>
+    <button type="submit" class="btn btn-primary">Aggiungi l'indirizzo</button>
+  </form>
+  <?php endif; ?>
+  <p class="hint">Come verificare la firma: l'intestazione X-Plume-Firma è «sha256=» e l'HMAC SHA-256, con il segreto, di X-Plume-Tempo, un punto e il corpo. X-Plume-Id è uguale a ogni nuovo tentativo dello stesso evento.</p>
+</div>
 <?php require CMS_ADMIN . '/includes/admin-footer.php';

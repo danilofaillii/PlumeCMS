@@ -2,13 +2,16 @@
 /**
  * Addon Vetrina (2.0.0): un piccolo negozio. Prodotti con foto, varianti e scorte, categorie, carrello senza account,
  * richiesta d'ordine con bonifico, pagamento alla consegna o link di pagamento (PayPal.me, Stripe Payment Link).
- * Niente chiavi segrete di servizi di pagamento: l'attività conferma il pagamento a mano dal pannello.
+ * 3.6.0: codice prodotto (SKU) unico, prodotti senza consegna, dati per la fattura alle aziende, esportazione in CSV, webhook
+ * sugli ordini (coda firmata del nucleo, includes/integrazioni.php), innesco "Paga un ordine del negozio" nelle automazioni e
+ * pagamento con carta da Stripe Checkout (chiavi cifrate; l'ordine diventa Pagato dall'evento firmato di Stripe). Senza queste
+ * funzioni accese l'attività conferma il pagamento a mano dal pannello, come prima.
  * Motore in includes/vetrina.php, pagine del sito in includes/sito.php, pannello in includes/admin-*.php.
  * Documentazione: docs-sviluppo/addon/vetrina.md (tecnico) e vetrina-uso.md (manuale d'uso).
  */
 return [
     'etichetta' => 'Vetrina prodotti',
-    'versione' => '1.0.0',
+    'versione' => '1.1.0',
     'descrizione' => 'Un piccolo negozio: prodotti con foto, prezzi e varianti, carrello e richieste d\'ordine con bonifico, pagamento alla consegna o link di pagamento. Gli ordini arrivano nel pannello e per email.',
     'installa' => function () {
         require_once __DIR__ . '/includes/vetrina.php';
@@ -65,6 +68,15 @@ return [
             $s = vt_impostazioni();
             if (trim((string)$s['attivita_nome']) === '' || !empty($d['nome'])) return $d;
             return ['nome' => (string)$s['attivita_nome'], 'indirizzo' => (string)$s['attivita_indirizzo'], 'piva' => (string)$s['attivita_piva'], 'email' => (string)$s['attivita_email'], 'telefono' => (string)$s['attivita_telefono'], 'fonte' => 'vetrina'] + $d;
+        },
+        // 3.6.0: l'innesco "Paga un ordine del negozio" delle automazioni, con il filtro facoltativo su un prodotto (id) o sul
+        // codice di una variante (id col segno meno). Parte una volta per ordine, al primo Pagato (vt_ordine_eventi).
+        'automazioni_inneschi' => function (array $nomi) { $nomi['vetrina_pagato'] = 'Paga un ordine del negozio'; return $nomi; },
+        'automazioni_inneschi_con_id' => function (array $t) { $t[] = 'vetrina_pagato'; return $t; },
+        'automazioni_inneschi_cosa' => function (array $cosa) {
+            require_once __DIR__ . '/includes/vetrina.php';
+            try { $cosa['vetrina_pagato'] = vt_innesco_scelte(); } catch (Throwable $e) { error_log('vetrina scelte innesco: ' . $e->getMessage()); }
+            return $cosa;
         },
         'dashboard_numeri' => function (array $n) {
             require_once __DIR__ . '/includes/vetrina.php';

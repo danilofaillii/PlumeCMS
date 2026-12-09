@@ -49,9 +49,9 @@ $val = function (string $k, $pred = '') use ($d, $p) {
 $spunta = fn(string $k, bool $pred) => $d !== null ? !empty($d[$k]) : ($p !== null && isset($p[$k]) ? (bool)$p[$k] : $pred);
 $fotoOra = $d !== null ? (array)$d['foto'] : ($p['foto'] ?? []);
 $catOra = array_map('intval', $d !== null ? (array)$d['categorie'] : ($p['categorie'] ?? []));
-$varianti = $d !== null ? array_values(array_filter((array)$d['varianti'], 'is_array')) : array_map(fn($v) => ['id' => $v['id'], 'valore1' => $v['valore1'], 'valore2' => $v['valore2'], 'prezzo' => vt_cent_campo($v['prezzo_cent']), 'scorta' => $v['scorta'] === null ? '' : (string)$v['scorta']], $p['varianti'] ?? []);
+$varianti = $d !== null ? array_values(array_filter((array)$d['varianti'], 'is_array')) : array_map(fn($v) => ['id' => $v['id'], 'valore1' => $v['valore1'], 'valore2' => $v['valore2'], 'prezzo' => vt_cent_campo($v['prezzo_cent']), 'scorta' => $v['scorta'] === null ? '' : (string)$v['scorta'], 'codice' => (string)($v['codice'] ?? '')], $p['varianti'] ?? []);
 $varianti = array_values(array_filter($varianti, fn($v) => trim(($v['valore1'] ?? '') . ($v['valore2'] ?? '')) !== '' || !empty($v['id'])));
-for ($i = 0; $i < 3; $i++) $varianti[] = ['id' => 0, 'valore1' => '', 'valore2' => '', 'prezzo' => '', 'scorta' => ''];
+for ($i = 0; $i < 3; $i++) $varianti[] = ['id' => 0, 'valore1' => '', 'valore2' => '', 'prezzo' => '', 'scorta' => '', 'codice' => ''];
 
 $adminTitle = $p && !empty($p['id']) ? 'Prodotto: ' . $p['nome'] : 'Nuovo prodotto';
 require CMS_ADMIN . '/includes/admin-header.php';
@@ -72,11 +72,11 @@ $categorie = vt_categorie();
         <div class="form-group"><label for="vt-prezzo">Prezzo (€, IVA inclusa)</label><input type="text" id="vt-prezzo" name="prezzo" inputmode="decimal" required value="<?= h($d !== null ? $val('prezzo') : vt_cent_campo($p['prezzo_cent'] ?? null)) ?>" placeholder="24,90"></div>
         <div class="form-group"><label for="vt-scontato">Prezzo scontato (€, facoltativo)</label><input type="text" id="vt-scontato" name="scontato" inputmode="decimal" value="<?= h($d !== null ? $val('scontato') : vt_cent_campo($p['scontato_cent'] ?? null)) ?>" placeholder="19,90"></div>
         <div class="form-group"><label for="vt-aliquota">IVA compresa (%)</label><input type="text" id="vt-aliquota" name="aliquota" inputmode="decimal" value="<?= h($val('aliquota', (string)vt_impostazioni()['aliquota'])) ?>"></div>
-        <div class="form-group"><label for="vt-codice">Codice (facoltativo)</label><input type="text" id="vt-codice" name="codice" maxlength="60" value="<?= h($val('codice')) ?>" placeholder="TZ-01"></div>
+        <div class="form-group"><label for="vt-codice">Codice prodotto (facoltativo)</label><input type="text" id="vt-codice" name="codice" maxlength="60" value="<?= h($val('codice')) ?>" placeholder="TZ-01"></div>
         <div class="form-group"><label for="vt-marca">Marca (facoltativa)</label><input type="text" id="vt-marca" name="marca" maxlength="80" value="<?= h($val('marca')) ?>" placeholder="Bottega Rossi"></div>
         <div class="form-group"><label for="vt-gtin">Codice a barre GTIN/EAN (facoltativo)</label><input type="text" id="vt-gtin" name="gtin" maxlength="20" inputmode="numeric" value="<?= h($val('gtin')) ?>" placeholder="8001234567890"></div>
       </div>
-      <p class="hint">Marca e codice a barre finiscono nei dati per Google del prodotto: aiutano a comparire nei risultati con il prezzo.</p>
+      <p class="hint">Il codice prodotto (lo SKU) è unico nel negozio: lo trovi negli ordini, nell'email al negozio, nell'esportazione e nei webhook. Marca e codice a barre finiscono nei dati per Google del prodotto: aiutano a comparire nei risultati con il prezzo.</p>
     </div>
 
     <div class="form-card" style="margin-top:1rem">
@@ -104,12 +104,13 @@ $categorie = vt_categorie();
         <div class="form-group"><label for="vt-opz1">Prima caratteristica</label><input type="text" id="vt-opz1" name="opzione1" maxlength="40" value="<?= h($val('opzione1')) ?>" placeholder="Taglia"></div>
         <div class="form-group"><label for="vt-opz2">Seconda caratteristica (facoltativa)</label><input type="text" id="vt-opz2" name="opzione2" maxlength="40" value="<?= h($val('opzione2')) ?>" placeholder="Colore"></div>
       </div>
-      <div class="vt-a-tabella-wrap"><table class="vt-a-varianti" id="vt-varianti"><thead><tr><th>Prima</th><th>Seconda</th><th>Prezzo €</th><th>Scorte</th><th>Togli</th></tr></thead><tbody>
+      <div class="vt-a-tabella-wrap"><table class="vt-a-varianti" id="vt-varianti"><thead><tr><th>Prima</th><th>Seconda</th><th>Prezzo €</th><th>Scorte</th><th>Codice prodotto</th><th>Togli</th></tr></thead><tbody>
         <?php foreach ($varianti as $i => $v): ?>
           <tr><td><input type="hidden" name="var[<?= $i ?>][id]" value="<?= (int)($v['id'] ?? 0) ?>"><input type="text" name="var[<?= $i ?>][valore1]" maxlength="60" value="<?= h((string)($v['valore1'] ?? '')) ?>" aria-label="Prima caratteristica, riga <?= $i + 1 ?>"></td>
             <td><input type="text" name="var[<?= $i ?>][valore2]" maxlength="60" value="<?= h((string)($v['valore2'] ?? '')) ?>" aria-label="Seconda caratteristica, riga <?= $i + 1 ?>"></td>
             <td><input type="text" name="var[<?= $i ?>][prezzo]" inputmode="decimal" value="<?= h((string)($v['prezzo'] ?? '')) ?>" aria-label="Prezzo, riga <?= $i + 1 ?>" style="max-width:7rem"></td>
             <td><input type="text" name="var[<?= $i ?>][scorta]" inputmode="numeric" value="<?= h((string)($v['scorta'] ?? '')) ?>" aria-label="Scorte, riga <?= $i + 1 ?>" style="max-width:5rem"></td>
+            <td><input type="text" name="var[<?= $i ?>][codice]" maxlength="60" value="<?= h((string)($v['codice'] ?? '')) ?>" aria-label="Codice prodotto, riga <?= $i + 1 ?>" style="max-width:9rem"></td>
             <td><?php if (!empty($v['id'])): ?><input type="checkbox" name="var[<?= $i ?>][togli]" value="1" aria-label="Togli la riga <?= $i + 1 ?>"><?php endif; ?></td></tr>
         <?php endforeach; ?>
       </tbody></table></div>
@@ -122,6 +123,8 @@ $categorie = vt_categorie();
       <label class="vt-a-spunta"><input type="checkbox" name="pubblicato" value="1"<?= $spunta('pubblicato', true) ? ' checked' : '' ?>> Sul sito</label>
       <label class="vt-a-spunta"><input type="checkbox" name="evidenza" value="1"<?= $spunta('evidenza', false) ? ' checked' : '' ?>> In evidenza (nel widget Prodotti)</label>
       <label class="vt-a-spunta"><input type="checkbox" name="esaurito" value="1"<?= $spunta('esaurito', false) ? ' checked' : '' ?>> Esaurito (non si può ordinare)</label>
+      <label class="vt-a-spunta"><input type="checkbox" name="senza_consegna" id="vt-senza-consegna" value="1"<?= $spunta('senza_consegna', false) ? ' checked' : '' ?>> Senza consegna (digitale o servizio)</label>
+      <p class="hint">Un carrello con solo prodotti senza consegna non chiede indirizzo né spese di spedizione.</p>
       <div class="form-group" style="margin-top:.8rem"><label for="vt-scorta">Scorte (senza varianti)</label><input type="text" id="vt-scorta" name="scorta" inputmode="numeric" value="<?= h($d !== null ? $val('scorta') : (($p['scorta'] ?? null) === null ? '' : (string)$p['scorta'])) ?>" placeholder="vuoto: non le conto">
         <p class="hint">Scendono da sole a ogni ordine. A zero il prodotto risulta esaurito.</p></div>
       <div class="form-group"><label for="vt-slug">Indirizzo</label><input type="text" id="vt-slug" name="slug" maxlength="120" value="<?= h($val('slug')) ?>" placeholder="dal nome"><p class="hint"><?= h(vt_base()) ?>…/</p></div>

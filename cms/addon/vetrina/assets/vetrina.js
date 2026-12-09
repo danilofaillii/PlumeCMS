@@ -51,4 +51,15 @@
   }
   radio.forEach(function (r) { r.addEventListener("change", consegna); });
   if (radio.length) consegna();
+
+  // 3.6.0: Privato o Azienda: i campi per la fattura servono solo all'azienda.
+  var tipi = document.querySelectorAll("input[data-vt-cliente]");
+  function cliente() {
+    var az = false;
+    tipi.forEach(function (r) { if (r.checked && r.value === "azienda") az = true; });
+    var campiAz = document.querySelector("[data-vt-azienda]");
+    if (campiAz) campiAz.hidden = !az;
+  }
+  tipi.forEach(function (r) { r.addEventListener("change", cliente); });
+  if (tipi.length) cliente();
 })();

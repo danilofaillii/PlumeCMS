@@ -400,6 +400,9 @@ function nl_inneschi_validi($in): array {
         $attr = $t === 'anniversario' && preg_match('/^[A-Z0-9_]{1,50}$/', (string)($x['attr'] ?? '')) ? (string)$x['attr'] : '';
         if (!in_array($t, ['lista', 'lista_tolto', 'form', 'apertura', 'clic', 'inattivo', 'anniversario', 'test'], true) && !in_array($t, nl_inneschi_con_id(), true)) $id = 0;
         if ($t === 'anniversario') $id = max(0, min(365, $id));
+        // 3.6.0: gli inneschi degli addon con un id possono avere id grandi o col segno meno (la Vetrina: un prodotto, o il codice di
+        // una variante col segno meno). Prima si fermavano fra -365 e 3650.
+        if (in_array($t, nl_inneschi_con_id(), true)) $id = max(-999999999, min(999999999, (int)($x['id'] ?? 0)));
         // 2.22.0: "Completa un test": id del test e, facoltativo, il risultato (f:<fascia>, a:<area>:<fascia>, p:<profilo>, r:<regola>).
         if ($t === 'test') { $id = max(0, min(999999999, (int)($x['id'] ?? 0))); $attr = preg_match('/^[a-z]:[a-z0-9:]{1,40}$/', (string)($x['esito'] ?? '')) ? (string)$x['esito'] : ''; }
         // 2.23.0: "Riceve un tag": i tag scelti (id), nessuno = qualunque tag.

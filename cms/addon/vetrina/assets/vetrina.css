@@ -86,6 +86,10 @@
 .vt-paga{border:1px solid var(--bordo);border-radius:var(--r,14px);padding:16px 20px;background:var(--vetro);margin:16px 0;overflow-wrap:anywhere}
 .vt-paga a{color:#fff}
 .vt-cortesia,.vt-fatto,.vt-condizioni{max-width:760px}
+/* 3.6.0: Privato o Azienda (due scelte affiancate), senza consegna, Paga con la carta */
+.vt-cliente{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.vt-senza-consegna{border:1px dashed var(--bordo);border-radius:12px;padding:12px 14px;color:var(--testo-2);margin:0 0 12px}
+.vt-paga-carta{margin:12px 0 0}
 @media (max-width:860px){
   .vt-prodotto,.vt-cassa{grid-template-columns:minmax(0,1fr);gap:24px}
   .vt-riepilogo{position:static}

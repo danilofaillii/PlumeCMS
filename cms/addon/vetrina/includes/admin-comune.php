@@ -10,8 +10,8 @@ function vt_admin_url(string $pagina, array $q = []): string {
     return 'addon-pagina.php?' . http_build_query(['a' => 'vetrina', 'p' => $pagina] + $q);
 }
 
-function vt_admin_vai(string $pagina, array $q = []): never {
-    header('Location: ' . vt_admin_url($pagina, $q));
+function vt_admin_vai(string $pagina, array $q = [], string $ancora = ''): never {
+    header('Location: ' . vt_admin_url($pagina, $q) . ($ancora !== '' && preg_match('/^[a-z0-9-]{1,40}$/', $ancora) ? '#' . $ancora : ''));
     exit;
 }
 

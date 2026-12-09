@@ -9,6 +9,8 @@
  *   /negozio/ordine/              richiesta d'ordine; in POST: invia
  *   /negozio/ordine/fatto/?n&k    ordine ricevuto (solo con la firma del link)
  *   /negozio/condizioni/          condizioni di vendita
+ *   /negozio/ordine/paga/         3.6.0, in POST (n, k firmati): crea la sessione di Stripe e manda il cliente a pagare
+ *   /negozio/stripe/              3.6.0, in POST: l'indirizzo che chiama Stripe (firma Stripe-Signature, niente Origin)
  * I POST vogliono la richiesta dallo stesso sito (Origin o Referer); l'ordine anche captcha, consenso e il limite all'ora.
  */
 require_once __DIR__ . '/vetrina.php';
@@ -24,11 +26,14 @@ function vt_sito_rispondi(string $percorso, array $q): void {
     if ($percorso === rtrim($b, '/')) sito_vai($b, 301);
     $resto = substr($percorso, strlen($b));
     $post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    // 3.6.0: Stripe non manda Origin: questo indirizzo si protegge con la firma (vt_stripe_ricevi), non con l'origine.
+    if ($resto === 'stripe/') vt_pagina_stripe($post);
     if ($post && !sicurezza_origine_ok()) { header('Cache-Control: no-store'); vt_pagina(403, 'Richiesta non valida', vt_cortesia('Richiesta non valida', VT_MESSAGGI['origine'])); }
     if ($resto === '') vt_pagina_elenco($q);
     if ($resto === 'carrello/') vt_pagina_carrello($post);
     if ($resto === 'ordine/') vt_pagina_ordine($post);
     if ($resto === 'ordine/fatto/') vt_pagina_fatto($q);
+    if ($resto === 'ordine/paga/') vt_pagina_paga($post);
     if ($resto === 'condizioni/') vt_pagina_condizioni();
     if (preg_match('~^([a-z0-9][a-z0-9-]{0,189})/$~', $resto, $m) && ($p = vt_prodotto_per_slug($m[1]))) vt_pagina_prodotto($p);
     // Senza la barra finale: alla stessa pagina con la barra.
@@ -233,7 +238,7 @@ function vt_pagina_carrello(bool $post): never {
         $corpo .= '<p class="vt-vuoto">Il carrello è vuoto.</p><p><a class="btn btn-viola" href="' . h(vt_base()) . '">Guarda i prodotti</a></p>';
         vt_pagina(200, 'Carrello', $corpo);
     }
-    $corpo .= vt_carrello_tabella($c, true) . vt_totali_html($c, 'spedizione')
+    $corpo .= vt_carrello_tabella($c, true) . vt_totali_html($c, $c['senza_consegna'] ? 'nessuna' : 'spedizione')
         . ($c['disponibile'] ? '<p class="vt-avanti"><a class="btn btn-viola" href="' . h(vt_base() . 'ordine/') . '">Procedi con l\'ordine</a></p>' : '<p class="modulo-errore">Un prodotto non è disponibile nella quantità scelta: cambia la quantità o toglilo.</p>');
     vt_pagina(200, 'Carrello', $corpo);
 }
@@ -260,7 +265,7 @@ function vt_totali_html(array $c, string $consegna): string {
     $nota = '';
     if ($consegna === 'spedizione' && (int)$s['gratis_oltre_cent'] > 0 && $c['spedizione_cent'] > 0) $nota = '<small>Spedizione gratis da ' . h(vt_euro((int)$s['gratis_oltre_cent'])) . ': ti mancano ' . h(vt_euro((int)$s['gratis_oltre_cent'] - $c['subtotale_cent'])) . '.</small>';
     return '<dl class="vt-totali"><dt>Prodotti</dt><dd>' . h(vt_euro($c['subtotale_cent'])) . '</dd>'
-        . ($consegna === 'ritiro' ? '<dt>Ritiro in negozio</dt><dd>gratis</dd>' : (vt_consegne_attive()['spedizione'] ?? false ? '<dt>Spedizione</dt><dd>' . ($c['spedizione_cent'] ? h(vt_euro($c['spedizione_cent'])) : 'gratis') . '</dd>' : ''))
+        . ($consegna === 'nessuna' ? '' : ($consegna === 'ritiro' ? '<dt>Ritiro in negozio</dt><dd>gratis</dd>' : (vt_consegne_attive()['spedizione'] ?? false ? '<dt>Spedizione</dt><dd>' . ($c['spedizione_cent'] ? h(vt_euro($c['spedizione_cent'])) : 'gratis') . '</dd>' : '')))
         . '<dt class="vt-totale">Totale</dt><dd class="vt-totale" data-vt-totale>' . h(vt_euro($c['totale_cent'])) . '</dd></dl>'
         . '<p class="vt-iva">IVA inclusa (' . h(vt_euro($c['iva_cent'])) . ').' . ($nota !== '' ? ' ' . $nota : '') . '</p>';
 }
@@ -269,11 +274,13 @@ function vt_pagina_ordine(bool $post): never {
     header('Cache-Control: no-store');
     require_once dirname(__DIR__, 3) . '/includes/moduli.php';
     $righe = vt_carrello_leggi();
-    $d = ['nome' => '', 'email' => '', 'telefono' => '', 'indirizzo' => '', 'cap' => '', 'citta' => '', 'note' => '', 'consenso' => false,
-        'consegna' => array_key_first(vt_consegne_attive()) ?? '', 'metodo' => array_key_first(vt_metodi_attivi()) ?? ''];
+    // 3.6.0: un carrello di soli prodotti senza consegna (digitali o servizi) non chiede consegna, indirizzo né spese.
+    $senza = vt_carrello_calcola($righe)['senza_consegna'];
+    $d = ['nome' => '', 'email' => '', 'telefono' => '', 'indirizzo' => '', 'cap' => '', 'citta' => '', 'note' => '', 'consenso' => false, 'cliente' => 'privato',
+        'consegna' => $senza ? 'nessuna' : (array_key_first(vt_consegne_attive()) ?? ''), 'metodo' => array_key_first(vt_metodi_attivi($senza)) ?? ''];
     $err = []; $generale = '';
     if ($post) {
-        [$d, $err] = vt_ordine_leggi($_POST);
+        [$d, $err] = vt_ordine_leggi($_POST, $senza);
         if (!$err && vt_troppi()) $generale = 'Hai già inviato diverse richieste d\'ordine. Riprova tra un\'ora, oppure scrivici.';
         elseif (!$err && !moduli_captcha_valido((string)($_POST['captcha'] ?? ''))) $err['captcha'] = 'Spunta la casella "Sono una persona" e aspetta il segno verde.';
         if (!$err && $generale === '') {
@@ -281,46 +288,70 @@ function vt_pagina_ordine(bool $post): never {
             if (isset($r['ordine'])) {
                 vt_carrello_scrivi([]);
                 try { vt_email_ordine($r['ordine']); } catch (Throwable $e) { error_log('vetrina email: ' . $e->getMessage()); }
+                // 3.6.0: con la carta il cliente va subito a Stripe; se Stripe non risponde resta sulla pagina dell'ordine con il pulsante per riprovare.
+                if ($r['ordine']['metodo'] === 'carta') {
+                    $s = vt_stripe_sessione($r['ordine']);
+                    if (isset($s['url'])) { header('Location: ' . $s['url'], true, 303); exit; }
+                    sito_vai(vt_ordine_url($r['ordine']) . '&pagamento=errore', 303);
+                }
                 sito_vai(vt_ordine_url($r['ordine']), 303);
             }
             $generale = $r['errore'];
         }
         if (isset($err['robot'])) { $generale = $err['robot']; unset($err['robot']); }
     }
-    $c = vt_carrello_calcola($righe, $d['consegna'] === 'ritiro' ? 'ritiro' : 'spedizione');
+    $c = vt_carrello_calcola($righe, $senza ? 'nessuna' : ($d['consegna'] === 'ritiro' ? 'ritiro' : 'spedizione'));
     if (!$c['righe']) vt_pagina(200, 'Richiesta d\'ordine', vt_cortesia('Il carrello è vuoto', 'Aggiungi almeno un prodotto per fare la richiesta d\'ordine.', '<p><a class="btn btn-viola" href="' . h(vt_base()) . '">Guarda i prodotti</a></p>'));
-    $consegne = vt_consegne_attive(); $metodi = vt_metodi_attivi();
-    if (!$consegne || !$metodi) vt_pagina(503, 'Richiesta d\'ordine', vt_cortesia('Gli ordini sono chiusi', 'Il negozio non accetta ordini online in questo momento. Scrivici per sapere come comprare.'));
+    $consegne = vt_consegne_attive(); $metodi = vt_metodi_attivi($senza);
+    if ((!$consegne && !$senza) || !$metodi) vt_pagina(503, 'Richiesta d\'ordine', vt_cortesia('Gli ordini sono chiusi', 'Il negozio non accetta ordini online in questo momento. Scrivici per sapere come comprare.'));
     $s = vt_impostazioni();
     $e = fn(string $k) => isset($err[$k]) ? '<small class="vt-errore" id="err-' . $k . '">' . h($err[$k]) . '</small>' : '';
     $cl = fn(string $k) => isset($err[$k]) ? ' errato' : '';
     $campo = fn(string $nome, string $et, string $tipo, string $auto, int $max, bool $req = true) => '<label class="' . trim(($nome === 'indirizzo' ? 'form-largo ' : '') . $cl($nome)) . '" data-vt-campo="' . $nome . '"><span>' . h($et) . '</span><input name="' . $nome . '" type="' . $tipo . '" autocomplete="' . $auto . '" maxlength="' . $max . '" value="' . h((string)$d[$nome]) . '"' . ($req ? ' required' : '') . (isset($err[$nome]) ? ' aria-invalid="true" aria-describedby="err-' . $nome . '"' : '') . '>' . $e($nome) . '</label>';
+    // 3.6.0: i campi dell'azienda: si riscrive quello che la persona aveva scritto
+    $fcampo = fn(string $nome, string $et, string $auto, int $max, string $ph = '', bool $largo = false) => '<label class="' . trim(($largo ? 'form-largo ' : '') . $cl($nome)) . '" data-vt-campo="' . $nome . '"><span>' . h($et) . '</span><input name="' . $nome . '" type="text" autocomplete="' . $auto . '" maxlength="' . $max . '" value="' . h($post ? vt_testo($_POST[$nome] ?? '', $max) : '') . '"' . ($ph !== '' ? ' placeholder="' . h($ph) . '"' : '') . (isset($err[$nome]) ? ' aria-invalid="true" aria-describedby="err-' . $nome . '"' : '') . '>' . $e($nome) . '</label>';
     $f = '<form class="modulo vt-ordine" method="post" action="' . h(vt_base() . 'ordine/') . '" data-captcha novalidate>'
         . '<input type="hidden" name="modulo" value="vetrina-ordine"><input type="hidden" name="captcha" value="">'
         . ($generale !== '' || $err ? '<p class="modulo-errore" role="alert">' . h($generale !== '' ? $generale : 'Controlla i campi segnati in rosso.') . '</p>' : '')
         . '<h2>I tuoi dati</h2><div class="modulo-campi">'
-        . $campo('nome', 'Nome e cognome', 'text', 'name', 120) . $campo('email', 'Email', 'email', 'email', 190) . $campo('telefono', 'Telefono', 'tel', 'tel', 40) . '</div>'
-        . '<h2>Consegna</h2><fieldset class="vt-scelte' . $cl('consegna') . '"><legend class="vt-nascosto">Come ricevi l\'ordine</legend>';
-    foreach ($consegne as $k => $et) {
-        $costo = $k === 'ritiro' ? 'gratis' : ((int)$s['gratis_oltre_cent'] > 0 && $c['subtotale_cent'] >= (int)$s['gratis_oltre_cent'] ? 'gratis' : vt_euro((int)$s['spedizione_cent']));
-        $f .= '<label class="vt-scelta"><input type="radio" name="consegna" value="' . h($k) . '"' . ($d['consegna'] === $k ? ' checked' : '') . ' data-vt-consegna> <span><b>' . h($et) . '</b> &middot; ' . h($costo) . '<small>' . h((string)($k === 'ritiro' ? $s['ritiro_testo'] : $s['spedizione_testo'])) . '</small></span></label>';
+        . $campo('nome', 'Nome e cognome', 'text', 'name', 120) . $campo('email', 'Email', 'email', 'email', 190) . $campo('telefono', 'Telefono', 'tel', 'tel', 40) . '</div>';
+    if ($senza) {
+        $f .= '<h2>Consegna</h2><p class="vt-senza-consegna" data-vt-senza-consegna>Niente da spedire: i prodotti del carrello sono digitali o servizi. Non servono indirizzo né spese di consegna.</p>';
+    } else {
+        $f .= '<h2>Consegna</h2><fieldset class="vt-scelte' . $cl('consegna') . '"><legend class="vt-nascosto">Come ricevi l\'ordine</legend>';
+        foreach ($consegne as $k => $et) {
+            $costo = $k === 'ritiro' ? 'gratis' : ((int)$s['gratis_oltre_cent'] > 0 && $c['subtotale_cent'] >= (int)$s['gratis_oltre_cent'] ? 'gratis' : vt_euro((int)$s['spedizione_cent']));
+            $f .= '<label class="vt-scelta"><input type="radio" name="consegna" value="' . h($k) . '"' . ($d['consegna'] === $k ? ' checked' : '') . ' data-vt-consegna> <span><b>' . h($et) . '</b> &middot; ' . h($costo) . '<small>' . h((string)($k === 'ritiro' ? $s['ritiro_testo'] : $s['spedizione_testo'])) . '</small></span></label>';
+        }
+        $f .= $e('consegna') . '</fieldset><div class="modulo-campi vt-indirizzo" data-vt-indirizzo>' . $campo('indirizzo', 'Via e numero civico', 'text', 'street-address', 200, false)
+            . $campo('cap', 'CAP', 'text', 'postal-code', 10, false) . $campo('citta', 'Città', 'text', 'address-level2', 100, false) . '</div>';
     }
-    $f .= $e('consegna') . '</fieldset><div class="modulo-campi vt-indirizzo" data-vt-indirizzo>' . $campo('indirizzo', 'Via e numero civico', 'text', 'street-address', 200, false)
-        . $campo('cap', 'CAP', 'text', 'postal-code', 10, false) . $campo('citta', 'Città', 'text', 'address-level2', 100, false) . '</div>'
-        . '<h2>Pagamento</h2><fieldset class="vt-scelte' . $cl('metodo') . '"><legend class="vt-nascosto">Come paghi</legend>';
-    $spiega = ['bonifico' => 'Ti mandiamo IBAN e causale con il numero d\'ordine.', 'consegna' => 'Paghi quando ricevi o ritiri l\'ordine.', 'link' => 'Dopo la richiesta trovi il pulsante per pagare online.'];
+    // 3.6.0: privato o azienda. Senza JavaScript i campi dell'azienda restano visibili e si usano solo con "Azienda".
+    $azienda = $d['cliente'] === 'azienda';
+    if (!empty($s['fattura'])) $f .= '<h2>Fattura</h2><fieldset class="vt-scelte vt-cliente"><legend class="vt-nascosto">Compri come privato o come azienda</legend>'
+        . '<label class="vt-scelta"><input type="radio" name="cliente" value="privato"' . ($azienda ? '' : ' checked') . ' data-vt-cliente> <span><b>Privato</b><small>Ricevuta o scontrino a nome tuo.</small></span></label>'
+        . '<label class="vt-scelta"><input type="radio" name="cliente" value="azienda"' . ($azienda ? ' checked' : '') . ' data-vt-cliente> <span><b>Azienda</b><small>Fattura elettronica con partita IVA.</small></span></label></fieldset>'
+        . '<div class="modulo-campi vt-azienda" data-vt-azienda>'
+        . $fcampo('f_ragione', 'Ragione sociale', 'organization', 160, 'Studio Faro Srl', true)
+        . $fcampo('f_piva', 'Partita IVA', 'off', 30, '01234567897') . $fcampo('f_cf', 'Codice fiscale (se diverso)', 'off', 30)
+        . $fcampo('f_sdi', 'Codice destinatario SDI', 'off', 20, 'M5UXCR1') . $fcampo('f_pec', 'oppure PEC', 'off', 190, 'fatture@pec.esempio.it')
+        . $fcampo('f_indirizzo', 'Sede: via e numero civico', 'off', 200, '', true) . $fcampo('f_cap', 'CAP', 'off', 10) . $fcampo('f_citta', 'Città', 'off', 100) . $fcampo('f_provincia', 'Provincia', 'off', 2, 'BO')
+        . '<p class="vt-iva form-largo">Serve il codice destinatario oppure la PEC: almeno uno dei due.</p></div>';
+    $f .= '<h2>Pagamento</h2><fieldset class="vt-scelte' . $cl('metodo') . '"><legend class="vt-nascosto">Come paghi</legend>';
+    $spiega = ['bonifico' => 'Ti mandiamo IBAN e causale con il numero d\'ordine.', 'consegna' => 'Paghi quando ricevi o ritiri l\'ordine.', 'link' => 'Dopo la richiesta trovi il pulsante per pagare online.', 'carta' => 'Paghi subito online, in una pagina sicura di Stripe.'];
     foreach ($metodi as $k => $et) $f .= '<label class="vt-scelta"><input type="radio" name="metodo" value="' . h($k) . '"' . ($d['metodo'] === $k ? ' checked' : '') . '> <span><b>' . h($et) . '</b><small>' . h($spiega[$k]) . '</small></span></label>';
     $f .= $e('metodo') . '</fieldset>'
         . '<div class="modulo-campi"><label class="form-largo"><span>Note <small>(facoltative)</small></span><textarea name="note" rows="3" maxlength="2000">' . h((string)$d['note']) . '</textarea></label></div>'
         . '<div class="esca" aria-hidden="true"><label>Sito web <input name="sito_web" tabindex="-1" autocomplete="off"></label></div>'
         . '<label class="spunta' . $cl('consenso') . '"><input type="checkbox" name="consenso" value="1"' . ($d['consenso'] ? ' checked' : '') . ' required> <span>Ho letto le <a href="' . h(vt_base() . 'condizioni/') . '" target="_blank">condizioni di vendita</a> e l&#039;<a href="/privacy-policy/" target="_blank">informativa privacy</a>, e accetto che i miei dati servano per gestire l&#039;ordine.</span></label>' . $e('consenso')
         . '<label class="captcha' . $cl('captcha') . '"><input type="checkbox"> <span>Sono una persona</span> <span class="captcha-stato" aria-live="polite"></span></label>' . $e('captcha')
-        . '<p class="vt-iva">Inviando la richiesta non paghi ancora niente: ti arriva un\'email con il riepilogo e le istruzioni per pagare.</p>'
+        . '<p class="vt-iva">' . (isset($metodi['carta']) && count($metodi) === 1 ? 'Dopo l\'invio paghi con la carta in una pagina sicura di Stripe; ti arriva anche un\'email con il riepilogo.' : 'Inviando la richiesta non paghi ancora niente: ti arriva un\'email con il riepilogo e le istruzioni per pagare.') . '</p>'
         . '<button class="btn btn-viola" type="submit">Invia la richiesta d\'ordine</button></form>'
         . '<script src="' . h(SITO_ASSET . 'moduli.js') . '" defer></script>';
     // I totali per ogni consegna: lo script mostra quello della consegna scelta (senza script resta quello di partenza).
     $tot = '';
-    foreach (array_keys($consegne) as $k) $tot .= '<div data-vt-totali="' . h($k) . '"' . ($k === ($d['consegna'] === 'ritiro' ? 'ritiro' : 'spedizione') ? '' : ' hidden') . '>' . vt_totali_html(vt_carrello_calcola($righe, $k), $k) . '</div>';
+    if ($senza) $tot = '<div data-vt-totali="nessuna">' . vt_totali_html($c, 'nessuna') . '</div>';
+    else foreach (array_keys($consegne) as $k) $tot .= '<div data-vt-totali="' . h($k) . '"' . ($k === ($d['consegna'] === 'ritiro' ? 'ritiro' : 'spedizione') ? '' : ' hidden') . '>' . vt_totali_html(vt_carrello_calcola($righe, $k), $k) . '</div>';
     $riep = '<aside class="vt-riepilogo"><h2>Il tuo ordine</h2>' . vt_carrello_tabella($c, false) . $tot
         . '<p><a href="' . h(vt_base() . 'carrello/') . '">Modifica il carrello</a></p></aside>';
     vt_pagina($post && ($err || $generale !== '') ? 422 : 200, 'Richiesta d\'ordine', '<h1>Richiesta d\'ordine</h1><div class="vt-cassa">' . $f . $riep . '</div>');
@@ -331,14 +362,48 @@ function vt_pagina_fatto(array $q): never {
     $n = is_string($q['n'] ?? null) ? $q['n'] : ''; $k = is_string($q['k'] ?? null) ? $q['k'] : '';
     $o = preg_match('/^\d{4}-\d{4,6}$/', $n) ? vt_ordine_per_numero($n) : null;
     if (!$o || !hash_equals(vt_ordine_firma($o), $k)) vt_pagina(404, 'Ordine non trovato', vt_cortesia('Ordine non trovato', 'Il link non è completo. Usa il link che trovi nell\'email del tuo ordine.'));
+    // 3.6.0: carta. Tornando da Stripe l'ordine può essere ancora Nuovo per qualche secondo (la conferma arriva a parte): si dice.
+    $carta = '';
+    if ($o['metodo'] === 'carta' && $o['stato'] === 'nuovo') {
+        $esito = is_string($q['pagamento'] ?? null) ? $q['pagamento'] : '';
+        $msg = ['fatto' => '<p class="vt-avviso" role="status">Grazie: stiamo ricevendo la conferma del pagamento da Stripe. Fra qualche secondo ricarica la pagina: l\'ordine risulta pagato e ti arriva un\'email.</p>',
+            'annullato' => '<p class="modulo-errore" role="alert">Il pagamento non è stato fatto: l\'ordine resta in attesa. Puoi riprovare quando vuoi.</p>',
+            'errore' => '<p class="modulo-errore" role="alert">Il pagamento con carta adesso non è partito: l\'ordine resta in attesa. Riprova tra poco, oppure scrivici.</p>'][$esito] ?? '';
+        $carta = $msg . (vt_stripe_pronto() ? '<form method="post" action="' . h(vt_base() . 'ordine/paga/') . '" class="vt-paga-carta"><input type="hidden" name="n" value="' . h($o['numero']) . '"><input type="hidden" name="k" value="' . h(vt_ordine_firma($o)) . '"><button class="btn btn-viola" type="submit">Paga con la carta ' . h(vt_euro($o['totale_cent'])) . '</button></form>' : '');
+    }
     $corpo = '<div class="vt-fatto"><span class="occhiello">Ordine ' . h($o['numero']) . '</span><h1>' . ($o['stato'] === 'nuovo' ? 'Grazie, abbiamo ricevuto la tua richiesta' : 'Il tuo ordine: ' . h(mb_strtolower(VT_STATI[$o['stato']] ?? ''))) . '</h1>'
         . '<p>Ti abbiamo mandato un\'email a <b>' . h($o['email']) . '</b> con il riepilogo. Se non la trovi, guarda nella posta indesiderata.</p>'
-        . ($o['stato'] === 'nuovo' ? '<div class="vt-paga">' . vt_istruzioni_pagamento($o) . '</div>' : '')
+        . ($o['stato'] === 'nuovo' ? '<div class="vt-paga">' . vt_istruzioni_pagamento($o) . $carta . '</div>' : '')
         . '<h2>Riepilogo</h2>' . vt_carrello_tabella(['righe' => array_map(fn($r) => $r + ['foto' => '', 'slug' => '', 'disponibile' => true, 'scorta' => null, 'indice' => 0], $o['righe'])], false)
-        . '<dl class="vt-totali"><dt>Prodotti</dt><dd>' . h(vt_euro($o['subtotale_cent'])) . '</dd><dt>' . ($o['consegna'] === 'ritiro' ? 'Ritiro in negozio' : 'Spedizione') . '</dt><dd>' . ($o['spedizione_cent'] ? h(vt_euro($o['spedizione_cent'])) : 'gratis') . '</dd>'
+        . '<dl class="vt-totali"><dt>Prodotti</dt><dd>' . h(vt_euro($o['subtotale_cent'])) . '</dd>' . ($o['consegna'] === 'nessuna' ? '' : '<dt>' . ($o['consegna'] === 'ritiro' ? 'Ritiro in negozio' : 'Spedizione') . '</dt><dd>' . ($o['spedizione_cent'] ? h(vt_euro($o['spedizione_cent'])) : 'gratis') . '</dd>')
         . '<dt class="vt-totale">Totale</dt><dd class="vt-totale">' . h(vt_euro($o['totale_cent'])) . '</dd></dl><p class="vt-iva">IVA inclusa (' . h(vt_euro($o['iva_cent'])) . ').</p>'
         . '<p><a class="btn btn-filo" href="' . h(vt_base()) . '">Torna al negozio</a></p></div>';
     vt_pagina(200, 'Ordine ' . $o['numero'], $corpo);
+}
+
+/** 3.6.0: "Paga con la carta" dalla pagina dell'ordine (n e k firmati come il link dell'email): una sessione nuova di Stripe. */
+function vt_pagina_paga(bool $post): never {
+    header('Cache-Control: no-store');
+    if (!$post) sito_vai(vt_base(), 302);
+    $n = is_string($_POST['n'] ?? null) ? $_POST['n'] : ''; $k = is_string($_POST['k'] ?? null) ? $_POST['k'] : '';
+    $o = preg_match('/^\d{4}-\d{4,6}$/', $n) ? vt_ordine_per_numero($n) : null;
+    if (!$o || !hash_equals(vt_ordine_firma($o), $k)) vt_pagina(404, 'Ordine non trovato', vt_cortesia('Ordine non trovato', 'Il link non è completo. Usa il link che trovi nell\'email del tuo ordine.'));
+    if ($o['stato'] !== 'nuovo' || $o['metodo'] !== 'carta') sito_vai(vt_ordine_url($o), 303);
+    $s = vt_stripe_sessione($o);
+    if (isset($s['url'])) { header('Location: ' . $s['url'], true, 303); exit; }
+    sito_vai(vt_ordine_url($o) . '&pagamento=errore', 303);
+}
+
+/** 3.6.0: l'indirizzo che chiama Stripe. Solo POST; la risposta è JSON. */
+function vt_pagina_stripe(bool $post): never {
+    header('Cache-Control: no-store');
+    header('Content-Type: application/json; charset=utf-8');
+    if (!$post) { http_response_code(405); header('Allow: POST'); echo '{"errore":"solo POST"}'; exit; }
+    $corpo = (string)file_get_contents('php://input', false, null, 0, 262145);
+    [$codice, $risposta] = vt_stripe_ricevi($corpo, (string)($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? ''));
+    http_response_code($codice);
+    echo json_encode($risposta, JSON_UNESCAPED_UNICODE);
+    exit;
 }
 
 function vt_pagina_condizioni(): never {
