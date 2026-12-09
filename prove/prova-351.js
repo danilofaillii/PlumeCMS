@@ -95,9 +95,9 @@ const fuori = p => p.evaluate(() => document.documentElement.scrollWidth <= inne
   await p.goto(B + '/filtro-ultimi/?cat=viaggi');
   s = await schede(p);
   esito('?cat=viaggi aperto da un link: il server filtra già', s.length === 3 && s.every(x => x.meta.includes('Viaggi')), s.map(x => x.meta));
+  esito('e segna il pulsante giusto', /Viaggi/.test(await p.textContent('[data-wq-filtro] [aria-current="true"]')));
   await p.goto(B + '/filtro-ultimi/?cat=ricette');
   esito('?cat=ricette senza JavaScript: anche l\'articolo escluso da Google (3.6.0)', (await schede(p)).some(x => x.titolo.includes(ESCLUSO)));
-  esito('e segna il pulsante giusto', /Viaggi/.test(await p.textContent('[data-wq-filtro] [aria-current="true"]')));
   const nulla = await p.goto(B + '/filtro-ultimi/?cat=inesistente');
   esito('una categoria che non c\'è: i 12 di sempre', nulla.status() === 200 && (await schede(p)).length === 12);
   await p.goto(B + '/ultimi-solo/');
