@@ -11,7 +11,9 @@
  *   azione=cerca    q (1-80 caratteri, al massimo 8 parole), n (1-20), fonte, cat
  *   azione=griglia  cfg + firma (le impostazioni della Griglia o di Ultimi articoli, firmate con HMAC quando la pagina si disegna), cat
  * Escono solo i contenuti che possono uscire in un elenco pubblico (sito_contenuti_elenco('elenco')): mai bozze, programmati
- * non ancora usciti, contenuti "solo per i membri", esclusi da Google (robots noindex) o assorbiti da un pillar (rediretti).
+ * non ancora usciti, contenuti "solo per i membri" o assorbiti da un pillar (rediretti). 3.6.0: gli articoli esclusi da Google
+ * (robots noindex) escono, come nella pagina dei risultati /?s= e nelle pagine delle categorie: l'esclusione vale per i motori
+ * di ricerca (sitemap, feed, llms.txt), non per chi cerca nel sito.
  * Limite di richieste per indirizzo: WQ_LIMITE al minuto (CMS_ARTICOLI_LIMITE nel config per le prove), con la chiave fatta
  * dall'impronta HMAC dell'IP (l'IP non si salva). Cache breve e solo nel browser (private, 60 secondi).
  * Niente errori a video: un guasto risponde 500 con un messaggio in parole e va nel log.
@@ -75,7 +77,8 @@ function wq_contenuti(string $fonte = 'articoli', string $cat = ''): array {
     // I contenuti "solo per i membri" (addon Area riservata) non escono mai nella ricerca veloce, nemmeno a un membro collegato.
     $riservato = function_exists('membri_contenuto_riservato') && function_exists('membri_riservati') && membri_riservati() ? 'membri_contenuto_riservato' : null;
     foreach ($elenco as $c) {
-        if (($c['tipo'] ?? '') !== 'post' || !empty($c['rediretto']) || ($c['seo']['robots'] ?? '') !== 'index') continue;
+        // 3.6.0: anche gli articoli esclusi da Google (prima: ($c['seo']['robots'] ?? '') !== 'index' li toglieva).
+        if (($c['tipo'] ?? '') !== 'post' || !empty($c['rediretto'])) continue;
         if ($riservato !== null && $riservato($c)) continue;
         if ($tab !== '' && $c['fonte'] !== $tab) continue;
         if ($cat !== '' && !in_array($cat, (array)$c['categorie'], true)) continue;

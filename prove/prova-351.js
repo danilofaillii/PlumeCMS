@@ -16,10 +16,10 @@ const CART = new URL(B).pathname.replace(/\/$/, '');
 const cli = (...a) => execFileSync('php', [path.join(__dirname, 'cerca350-cli.php'), CMS, ...a], { encoding: 'utf8' });
 let ok = 0, ko = 0;
 const esito = (nome, v, d) => { if (v) { ok++; console.log('  OK  ' + nome); } else { ko++; console.log('  KO  ' + nome + (d !== undefined ? '  ' + JSON.stringify(d).slice(0, 300) : '')); } };
-const MAI = ['Bozza segreta', 'del futuro', 'escluse da Google', 'solo per i membri'];
 // La ricerca del sito tiene le regole di sempre (3.5.0): fuori bozze, programmati, riservati ai membri, rimandi e PAGINE escluse
-// da Google; un articolo escluso da Google la ricerca del sito lo trova come prima (lo esclude solo il widget Cerca negli articoli).
+// da Google; un articolo escluso da Google lo trovano la pagina dei risultati e, dalla 3.6.0, anche il widget Cerca negli articoli.
 const MAI_CERCA = ['Bozza segreta', 'del futuro', 'solo per i membri'];
+const ESCLUSO = 'Zucchine escluse da Google';
 
 async function pagina(browser, opz = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opz });
@@ -79,6 +79,13 @@ const fuori = p => p.evaluate(() => document.documentElement.scrollWidth <= inne
   await p.waitForFunction(() => new URL(location.href).searchParams.get('cat') === 'casa');
   await pronta(p);
   esito('dalla tastiera con Invio', (await schede(p)).every(x => x.meta.includes('Casa e risparmio')));
+  // 3.6.0: la categoria scelta mostra anche l'articolo escluso da Google (come la pagina della categoria); "Tutte" resta senza.
+  esito('i 12 di "Tutte" non hanno l\'articolo escluso da Google', !tutte.some(x => x.titolo.includes(ESCLUSO)), tutte.map(x => x.titolo));
+  await p.click('[data-wq-filtro] .wq-bottone[data-cat="ricette"]');
+  await p.waitForFunction(() => new URL(location.href).searchParams.get('cat') === 'ricette');
+  await pronta(p);
+  s = await schede(p);
+  esito('Ricette: c\'è anche l\'articolo escluso da Google (3.6.0)', s.some(x => x.titolo.includes(ESCLUSO)) && s.every(x => x.meta.includes('Ricette')), s.map(x => x.titolo));
   esito('nessun errore nella console', p._errori.length === 0, p._errori);
   await ctx.close();
 
@@ -88,6 +95,8 @@ const fuori = p => p.evaluate(() => document.documentElement.scrollWidth <= inne
   await p.goto(B + '/filtro-ultimi/?cat=viaggi');
   s = await schede(p);
   esito('?cat=viaggi aperto da un link: il server filtra già', s.length === 3 && s.every(x => x.meta.includes('Viaggi')), s.map(x => x.meta));
+  await p.goto(B + '/filtro-ultimi/?cat=ricette');
+  esito('?cat=ricette senza JavaScript: anche l\'articolo escluso da Google (3.6.0)', (await schede(p)).some(x => x.titolo.includes(ESCLUSO)));
   esito('e segna il pulsante giusto', /Viaggi/.test(await p.textContent('[data-wq-filtro] [aria-current="true"]')));
   const nulla = await p.goto(B + '/filtro-ultimi/?cat=inesistente');
   esito('una categoria che non c\'è: i 12 di sempre', nulla.status() === 200 && (await schede(p)).length === 12);

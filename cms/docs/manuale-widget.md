@@ -1901,8 +1901,12 @@ Si usano da soli o insieme, come nella pagina dell'esempio: la Bottega Rossi ha 
 casa, e vuole che chi arriva trovi subito l'articolo che cerca.
 
 Tre cose valgono per tutti e due:
-- escono **solo gli articoli pubblicati**: mai le bozze, quelli programmati per un giorno che deve ancora venire, quelli esclusi da
-  Google e quelli "solo per i membri";
+- escono **solo gli articoli pubblicati**: mai le bozze, quelli programmati per un giorno che deve ancora venire e quelli "solo per i
+  membri";
+- dalla 3.6.0 escono anche gli articoli **esclusi da Google** (scheda dell'articolo, "Nascosto a Google", oppure SEO e AEO > Esclusi da
+  Google): l'esclusione vale per i motori di ricerca, non per chi cerca nel tuo sito. La ricerca li trova, come la pagina dei risultati
+  del sito, e un pulsante di categoria li mostra, come la pagina della categoria e il numero accanto al pulsante. Restano fuori dalla
+  mappa del sito per Google, dai feed e da llms.txt;
 - **senza JavaScript** funzionano lo stesso: la casella diventa la ricerca normale del sito, i pulsanti diventano link alle pagine delle
   categorie;
 - si usano con la **tastiera** e con un lettore di schermo, e al telefono hanno pulsanti grandi abbastanza per il dito.
@@ -1953,7 +1957,9 @@ articoli, senza ricaricare la pagina. Il pulsante scelto resta acceso; **Tutte**
 
 ![I pulsanti sul sito, con Orto e giardino scelto](immagini/manuale-uso/350-filtro-sito.jpg)
 
-Sul sito: un clic su **Orto e giardino** (passo 1) e nella griglia restano solo i suoi articoli (passo 2). Le pagine della griglia
+Sul sito: un clic su **Orto e giardino** (passo 1) e nella griglia restano solo i suoi articoli (passo 2). Ci sono tutti gli articoli della
+categoria, anche quelli esclusi da Google (dalla 3.6.0): sono tanti quanti il numero accanto al pulsante. **Tutte** mostra la griglia
+come l'hai impostata, senza gli esclusi da Google, come la pagina del blog. Le pagine della griglia
 (1, 2, 3 o "Carica altri") contano solo gli articoli della categoria scelta. L'indirizzo della pagina cambia (finisce con
 `?cat=orto`): si può copiare e mandare a qualcuno, che vedrà la griglia già filtrata, e il pulsante **Indietro** del browser torna alla
 categoria di prima.
@@ -2018,6 +2024,8 @@ scorrere tutta la pagina.
 - [ ] Sotto i Pulsanti delle categorie c'è una **Griglia di articoli** o un **Ultimi articoli**; se gli elenchi sono due, l'**ID CSS** è
   lo stesso nei due widget.
 - [ ] Hai fatto clic su ogni pulsante e su **Tutte**, provato le pagine della griglia e il pulsante **Indietro** del browser.
+- [ ] Se hai articoli esclusi da Google: cercandoli nella casella escono, e un clic sulla loro categoria li mostra (dalla 3.6.0). Se un
+  articolo non deve uscire per niente, mettilo in bozza o "solo per i membri".
 - [ ] Hai cercato una parola nella casella del sito e premuto **Vedi tutti i risultati**: la pagina dei risultati ha le schede del blog
   (capitolo 55, manuale generale).
 - [ ] Hai guardato la pagina al telefono: la fila dei pulsanti scorre di lato, la pagina no.
