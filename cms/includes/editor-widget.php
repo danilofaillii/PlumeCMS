@@ -650,6 +650,29 @@ function editor_ricco_pulito(string $html): string {
 }
 
 /** Il widget in HTML. $v: impostazioni con i valori di partenza già messi. */
+/**
+ * Il disegno del widget Ultimi articoli. $catForzata (3.5.1): la categoria scelta con i Pulsanti delle categorie, al posto della
+ * sua "Solo una categoria". 3.5.1: nella pagina dei risultati della ricerca (vista_cerca_editor in sito/viste.php) mostra i
+ * contenuti trovati, che arrivano in $GLOBALS['sito_cerca_elenco'] (la paginazione la mette la pagina).
+ */
+function editor_articoli_disegna(array $v, string $catForzata = ''): string {
+    // 3.5.1: la pagina dei risultati della ricerca mostra i risultati con questo widget e le sue impostazioni.
+    if ($catForzata === '' && is_array($el = $GLOBALS['sito_cerca_elenco'] ?? null) && empty($el['preso'])) {
+        $GLOBALS['sito_cerca_elenco']['preso'] = true;
+        return '<div class="griglia">' . implode('', array_map('vista_scheda', (array)$el['articoli'])) . '</div>';
+    }
+    // 2.40.0: nella pagina del blog fatta con l'editor, il primo widget che elenca tutti gli articoli mostra la pagina N del
+    // blog, con la paginazione page/N/ (sito_blog_elenco_prendi). Altrove, gli ultimi articoli come sempre.
+    if ($catForzata === '' && ($pb = function_exists('sito_blog_elenco_prendi') ? sito_blog_elenco_prendi('articoli', $v) : null) !== null) {
+        return ($pb['articoli'] ? '<div class="griglia">' . implode('', array_map('vista_scheda', $pb['articoli'])) . '</div>' : '<p class="vuoto">Qui non ci sono ancora articoli.</p>')
+            . vista_paginazione(SITO_PAGINA_BLOG, (int)$pb['pagina'], (int)$pb['totale']);
+    }
+    $cat = $catForzata !== '' ? $catForzata : trim((string)$v['categoria']);
+    $art = sito_ultimi(max(1, min(12, (int)$v['numero'])), fn($a) => (!$v['solo_pillar'] || $a['pillar']) && ($cat === '' || in_array($cat, $a['categorie'], true)));
+    if (!$art && $catForzata !== '') return '<p class="wq-griglia-vuota">Ancora nessun articolo in questa categoria.</p>';
+    return $art ? '<div class="griglia">' . implode('', array_map('vista_scheda', $art)) . '</div>' : '<div class="ed-vuoto">Ancora nessun articolo da mostrare con questi filtri.</div>';
+}
+
 function editor_disegna_widget(string $tipo, array $v): string {
     switch ($tipo) {
         case 'titolo':
@@ -746,15 +769,14 @@ function editor_disegna_widget(string $tipo, array $v): string {
             return '<div class="ed-video" data-src="' . h($emb) . '"' . ($v['copertina'] !== '' ? ' style="background-image:url(\'' . h($v['copertina']) . '\')"' : '') . '>'
                 . '<button type="button" aria-label="Guarda il video ' . h($v['titolo']) . '"><span>▶</span>' . ($v['titolo'] !== '' ? '<b>' . h($v['titolo']) . '</b>' : '') . '<small>Il video si apre da ' . (str_contains($emb, 'vimeo') ? 'Vimeo' : 'YouTube') . '</small></button></div>' . $ldVideo;
         case 'articoli':
-            // 2.40.0: nella pagina del blog fatta con l'editor, il primo widget che elenca tutti gli articoli mostra la pagina N del
-            // blog, con la paginazione page/N/ (sito_blog_elenco_prendi). Altrove, gli ultimi articoli come sempre.
-            if (($pb = function_exists('sito_blog_elenco_prendi') ? sito_blog_elenco_prendi('articoli', $v) : null) !== null) {
-                return ($pb['articoli'] ? '<div class="griglia">' . implode('', array_map('vista_scheda', $pb['articoli'])) . '</div>' : '<p class="vuoto">Qui non ci sono ancora articoli.</p>')
-                    . vista_paginazione(SITO_PAGINA_BLOG, (int)$pb['pagina'], (int)$pb['totale']);
+            // 3.5.1: con i Pulsanti delle categorie nella stessa pagina (includes/cerca-articoli.php) l'elenco sta in un contenitore
+            // con le sue impostazioni firmate, e una categoria scelta nell'indirizzo (?cat=slug) lo filtra già dal server, come la
+            // Griglia di articoli. Senza i pulsanti esce com'era, identico al byte.
+            if (!empty($GLOBALS['editor_wq_filtro']) && function_exists('wq_articoli_attributi')) {
+                $cat = function_exists('sito_contenuti') ? wq_cat_indirizzo() : '';
+                return '<div class="wq-griglia"' . wq_articoli_attributi($v, $GLOBALS['editor_ctx'] ?? [], $cat) . '>' . editor_articoli_disegna($v, $cat) . '</div>';
             }
-            $cat = trim((string)$v['categoria']);
-            $art = sito_ultimi(max(1, min(12, (int)$v['numero'])), fn($a) => (!$v['solo_pillar'] || $a['pillar']) && ($cat === '' || in_array($cat, $a['categorie'], true)));
-            return $art ? '<div class="griglia">' . implode('', array_map('vista_scheda', $art)) . '</div>' : '<div class="ed-vuoto">Ancora nessun articolo da mostrare con questi filtri.</div>';
+            return editor_articoli_disegna($v);
         case 'modulo':
             // Un tipo che non è newsletter né un form lo disegna il modulo del sito che lo conosce (vista_modulo).
             $t = preg_match('/^[a-z][a-z0-9_:-]{0,40}$/', (string)$v['tipo']) ? $v['tipo'] : 'newsletter';

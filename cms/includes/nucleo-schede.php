@@ -80,12 +80,18 @@ function nucleo_schede_da_contenuto(array $c): array {
     if (is_array($img)) $img = (string)($img['url'] ?? $img['src'] ?? '');
     return ['titolo' => (string)$c['titolo'], 'link' => (string)$c['percorso'], 'immagine' => (string)$img,
         'riassunto' => nucleo_schede_breve((string)($c['estratto'] ?? '') ?: (string)($c['seo']['descrizione'] ?? '')),
-        'data' => !empty($c['data']) && function_exists('sito_data_estesa') ? sito_data_estesa((string)$c['data']) : '',
+        'data' => !empty($c['data']) && ($c['tipo'] ?? 'post') === 'post' && function_exists('sito_data_estesa') ? sito_data_estesa((string)$c['data']) : '', // 3.5.1: una pagina senza data
         'categoria' => $cat !== '' && function_exists('sito_categorie') ? (string)(sito_categorie()[$cat]['name'] ?? '') : ''];
 }
 
 /** Le voci di un widget elenco, con gli stessi filtri del widget; null se il widget non ha adattatore. */
 function nucleo_schede_voci(string $tipo, array $v, array $ctx): ?array {
+    // 3.5.1: nella pagina dei risultati della ricerca (vista_cerca_editor in sito/viste.php) il widget elenco del blog mostra i
+    // contenuti trovati, con il suo disegno della scheda.
+    if (in_array($tipo, ['articoli', 'griglia_contenuti'], true) && is_array($GLOBALS['sito_cerca_elenco'] ?? null) && empty($GLOBALS['sito_cerca_elenco']['preso'])) {
+        $GLOBALS['sito_cerca_elenco']['preso'] = true;
+        return array_map('nucleo_schede_da_contenuto', (array)$GLOBALS['sito_cerca_elenco']['articoli']);
+    }
     $reg = nucleo_schede_registra();
     if (isset($reg[$tipo])) { try { return ($reg[$tipo])($v, $ctx); } catch (Throwable $e) { return []; } }
     switch ($tipo) {

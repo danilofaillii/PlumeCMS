@@ -4,11 +4,12 @@
  * richiesta pubblica (api/articoli.php). Manuale tecnico, capitolo 88.
  *
  *   Cerca negli articoli (cerca_articoli)      mentre si scrive, sotto la casella gli articoli che corrispondono
- *   Pulsanti delle categorie (filtro_categorie) filtrano una Griglia di articoli della stessa pagina senza ricaricare
+ *   Pulsanti delle categorie (filtro_categorie) filtrano una Griglia di articoli o un Ultimi articoli (3.5.1) della stessa pagina
+ *                                               senza ricaricare
  *
  * La richiesta pubblica (solo GET, risposta JSON):
  *   azione=cerca    q (1-80 caratteri, al massimo 8 parole), n (1-20), fonte, cat
- *   azione=griglia  cfg + firma (le impostazioni della Griglia, firmate con HMAC quando la pagina si disegna), cat
+ *   azione=griglia  cfg + firma (le impostazioni della Griglia o di Ultimi articoli, firmate con HMAC quando la pagina si disegna), cat
  * Escono solo i contenuti che possono uscire in un elenco pubblico (sito_contenuti_elenco('elenco')): mai bozze, programmati
  * non ancora usciti, contenuti "solo per i membri", esclusi da Google (robots noindex) o assorbiti da un pillar (rediretti).
  * Limite di richieste per indirizzo: WQ_LIMITE al minuto (CMS_ARTICOLI_LIMITE nel config per le prove), con la chiave fatta
@@ -187,6 +188,22 @@ function wq_griglia_attributi(array $v, array $ctx, string $cat): string {
     return ' data-wq-griglia data-cfg="' . h($b) . '" data-firma="' . h($f) . '" data-api="' . h(cms_base() . '/api/articoli.php') . '"' . ($cat !== '' ? ' data-wq-cat="' . h($cat) . '"' : '');
 }
 
+/** 3.5.1: le chiavi di Ultimi articoli che cambiano quello che si vede (colonne, spazi e colori stanno nel CSS della pagina). */
+const WQ_ARTICOLI_CHIAVI = ['numero', 'solo_pillar', 'categoria'];
+
+/**
+ * 3.5.1: Ultimi articoli collegato ai pulsanti delle categorie, come la Griglia: gli attributi del suo contenitore. Le impostazioni
+ * firmate portano '_t' => 'articoli' (senza '_t' sono di una Griglia, come nelle pagine fatte con la 3.5.0). Lo chiama il disegno
+ * del widget (editor_disegna_widget, includes/editor-widget.php).
+ */
+function wq_articoli_attributi(array $v, array $ctx, string $cat): string {
+    $cfg = array_intersect_key($v, array_flip(WQ_ARTICOLI_CHIAVI));
+    $cfg['_t'] = 'articoli';
+    $cfg['_p'] = (string)($ctx['percorso'] ?? '/');
+    [$b, $f] = wq_firma($cfg);
+    return ' data-wq-griglia data-wq-tipo="articoli" data-cfg="' . h($b) . '" data-firma="' . h($f) . '" data-api="' . h(cms_base() . '/api/articoli.php') . '"' . ($cat !== '' ? ' data-wq-cat="' . h($cat) . '"' : '');
+}
+
 // ------------------------------------------------------------
 // La richiesta pubblica (api/articoli.php)
 // ------------------------------------------------------------
@@ -250,7 +267,17 @@ function wq_griglia_html(array $cfg, string $cat): string {
     if (!function_exists('vista_scheda') && is_file(dirname(__DIR__) . '/sito/viste.php')) require_once dirname(__DIR__) . '/sito/viste.php';
     if (!function_exists('ewx_griglia_disegna')) return '';
     $percorso = is_string($cfg['_p'] ?? null) && preg_match('~^/[a-z0-9/._-]{0,190}$~i', $cfg['_p']) ? $cfg['_p'] : '/';
-    unset($cfg['_p']);
+    $tipo = ($cfg['_t'] ?? '') === 'articoli' ? 'articoli' : 'griglia_contenuti';
+    unset($cfg['_p'], $cfg['_t']);
+    // 3.5.1: Ultimi articoli (le sue schede del sito, con i suoi filtri e la categoria scelta).
+    if ($tipo === 'articoli') {
+        if (!function_exists('editor_articoli_disegna')) return '';
+        $v = editor_valori('articoli', editor_pulisci_impostazioni('articoli', array_intersect_key($cfg, array_flip(WQ_ARTICOLI_CHIAVI))));
+        $salva = $GLOBALS['editor_percorso'] ?? null;
+        $GLOBALS['editor_percorso'] = $percorso;
+        try { $html = editor_articoli_disegna($v, $cat); } finally { $GLOBALS['editor_percorso'] = $salva; }
+        return function_exists('cms_con_cartella') ? cms_con_cartella($html) : $html;
+    }
     $v = editor_valori('griglia_contenuti', $cfg);
     $css = [];
     $html = ewx_griglia_disegna($v, ['id' => 'wq', 'sel' => '.ed-wq', 'anteprima' => false, 'percorso' => $percorso, 'css' => &$css], $cat);

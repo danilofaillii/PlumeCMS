@@ -225,8 +225,11 @@ try {
             }
         }
         // Ricerca: /?s=parola resta 200.
+        // 3.5.1: con le schede della pagina del blog e, oltre i 30 risultati, le pagine /?s=parola&pagina=N (sempre noindex).
         if (isset($q['s'])) {
-            sito_html(200, ['titolo' => seo_titolo('Cerca', 'altro'), 'descrizione' => '', 'robots' => seo_robots_tipo('cerca', 'noindex'), 'canonical' => '', 'og' => []], vista_cerca(is_string($q['s']) ? $q['s'] : ''));
+            $pagCerca = is_string($q['pagina'] ?? null) && preg_match('/^[1-9][0-9]{0,4}$/', $q['pagina']) ? (int)$q['pagina'] : 1;
+            [$corpoCerca, $testaCerca] = vista_cerca_pagina(is_string($q['s']) ? $q['s'] : '', $pagCerca);
+            sito_html(200, ['titolo' => seo_titolo('Cerca', 'altro'), 'descrizione' => '', 'robots' => seo_robots_tipo('cerca', 'noindex'), 'canonical' => '', 'og' => []], $corpoCerca, $testaCerca);
         }
     }
 

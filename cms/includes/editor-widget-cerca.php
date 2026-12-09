@@ -6,7 +6,7 @@
  *                     categorie, tag), con la parte trovata evidenziata, frecce, Invio, Esc e "Vedi tutti i risultati".
  *                     Senza JavaScript è un modulo di ricerca normale verso la ricerca del sito (/?s=parola).
  *   filtro_categorie  Pulsanti delle categorie: Tutte + una per categoria (o solo quelle scelte), che filtrano una Griglia di
- *                     articoli della stessa pagina senza ricaricare; la scelta resta nell'indirizzo (?cat=slug). Senza
+ *                     articoli o un Ultimi articoli (3.5.1) della stessa pagina senza ricaricare; la scelta resta nell'indirizzo (?cat=slug). Senza
  *                     JavaScript sono link alle pagine delle categorie.
  *
  * I dati arrivano da api/articoli.php (motore in includes/cerca-articoli.php). Aspetto in sito/assets/cerca-articoli.css,
@@ -106,8 +106,8 @@ wq_registra('cerca_articoli', 'Cerca negli articoli', 'cerca', [
 // ------------------------------------------------------------
 
 wq_registra('filtro_categorie', 'Pulsanti delle categorie', 'filtro', [
-    ec('collega', 'testo', 'Collega alla griglia con questo ID (vuoto: la prima Griglia di articoli della pagina)', '', 'contenuto', ['sezione' => 'Collegamento',
-        'aiuto' => 'Di solito si lascia vuoto. Se nella pagina ci sono più griglie, nella Griglia da filtrare apri Avanzate, scrivi un nome nel campo "ID CSS" (per esempio: articoli) e scrivi lo stesso nome qui.']),
+    ec('collega', 'testo', 'Collega all\'elenco con questo ID (vuoto: la prima Griglia di articoli o il primo Ultimi articoli della pagina)', '', 'contenuto', ['sezione' => 'Collegamento',
+        'aiuto' => 'Di solito si lascia vuoto. Se nella pagina ci sono più elenchi di articoli, nell\'elenco da filtrare apri Avanzate, scrivi un nome nel campo "ID CSS" (per esempio: articoli) e scrivi lo stesso nome qui.']),
     ec('quali', 'scelta', 'Quali categorie', 'tutte', 'contenuto', ['sezione' => 'Pulsanti', 'opzioni' => ['tutte' => 'Tutte quelle con almeno un articolo', 'scelte' => 'Solo quelle che scelgo']]),
     ec('scelte', 'ripetitore', 'Le categorie, in quest\'ordine', [], 'contenuto', ['campi' => [
         ec('categoria', 'scelta', 'Categoria', '', 'contenuto', ['opzioni' => editor_opzioni_tassonomia('categories', 'Scegli una categoria'), 'accetta' => EDITOR_SLUG_RE]),

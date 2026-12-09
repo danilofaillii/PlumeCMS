@@ -193,6 +193,11 @@ function vista_header_footer(string $menu, string $menuMobile): array {
 // ------------------------------------------------------------
 
 function vista_scheda(array $a): string {
+    // 3.5.1: la ricerca del sito trova anche le pagine (e i termini del glossario): la stessa scheda, senza categoria e senza data.
+    if (($a['tipo'] ?? 'post') !== 'post') {
+        return '<a class="card" href="' . h($a['percorso']) . '"><span class="card-meta">' . ($a['tipo'] === 'glossario' ? 'Glossario' : 'Pagina')
+            . '</span><span class="card-titolo">' . h($a['titolo']) . '</span></a>';
+    }
     $cat = $a['categorie'][0] ?? '';
     $nome = $cat !== '' ? (sito_categorie()[$cat]['name'] ?? '') : '';
     $meta = ($a['pillar'] ? '<b>Pillar</b> · ' : '') . h($nome) . ($nome !== '' ? ' · ' : '') . sito_data_estesa($a['data']);
@@ -564,29 +569,104 @@ function vista_glossario(array $termini): string {
         . '</div>';
 }
 
-/** Ricerca /?s=parola: si cerca nel database, nessun indice da scaricare. */
-function vista_cerca(string $q): string {
+/** 3.5.1: i risultati della ricerca per pagina; oltre, la paginazione (/?s=parola&pagina=N, sempre noindex). */
+const SITO_CERCA_PER_PAGINA = 30;
+
+/**
+ * Ricerca /?s=parola: si cerca nel database, nessun indice da scaricare. Trova articoli, pagine (non quelle escluse da Google) e
+ * gli altri contenuti; un contenuto "solo per i membri" lo trova solo un membro collegato; mai i rediretti. Ritorna tutti i
+ * trovati, nell'ordine del sito: [['c' => contenuto, 'e' => estratto di 180 caratteri], ...].
+ */
+function vista_cerca_trovati(string $q): array {
     $q = trim($q);
     $trovati = [];
-    if (mb_strlen($q) >= 2) {
-        $t = mb_strtolower($q);
-        // 2.1: sito_contenuti_elenco('cerca'): un contenuto "solo per i membri" lo trova solo un membro collegato.
-        foreach (sito_contenuti_elenco('cerca') as $c) {
-            if ($c['rediretto'] || ($c['tipo'] === 'page' && $c['seo']['robots'] !== 'index')) continue;
-            $testo = $c['tldr'] ?: ($c['seo']['descrizione'] ?: $c['estratto']);
-            if (str_contains(mb_strtolower($c['titolo'] . ' ' . $testo), $t)) $trovati[] = ['c' => $c, 'e' => mb_substr($testo, 0, 180)];
-            if (count($trovati) >= 30) break;
-        }
+    if (mb_strlen($q) < 2) return [];
+    $t = mb_strtolower($q);
+    // 2.1: sito_contenuti_elenco('cerca'): un contenuto "solo per i membri" lo trova solo un membro collegato.
+    foreach (sito_contenuti_elenco('cerca') as $c) {
+        if ($c['rediretto'] || ($c['tipo'] === 'page' && $c['seo']['robots'] !== 'index')) continue;
+        $testo = $c['tldr'] ?: ($c['seo']['descrizione'] ?: $c['estratto']);
+        if (str_contains(mb_strtolower($c['titolo'] . ' ' . $testo), $t)) $trovati[] = ['c' => $c, 'e' => mb_substr($testo, 0, 180)];
     }
-    $elenco = '';
-    foreach ($trovati as $x) {
-        $elenco .= '<a class="card" href="' . h($x['c']['percorso']) . '"><span class="card-titolo">' . h($x['c']['titolo']) . '</span><span class="card-meta">' . h($x['e']) . '</span></a>';
+    return $trovati;
+}
+
+/**
+ * La pagina dei risultati della ricerca. 3.5.1: i risultati escono con le stesse schede della pagina del blog. Se la pagina Blog è
+ * fatta con l'editor e ha il widget che elenca gli articoli (Ultimi articoli o Griglia di articoli, sito_blog_widget_elenco), con
+ * quel widget e le sue impostazioni (vista_cerca_editor); altrimenti con le schede della vista standard del blog (vista_scheda).
+ * Fino a SITO_CERCA_PER_PAGINA per pagina, poi la paginazione. Un tema con la sua vista "cerca" la disegna lui, come prima.
+ * Ritorna [corpo, righe per la testa (il CSS del widget)].
+ */
+function vista_cerca_pagina(string $q, int $pagina = 1): array {
+    $q = trim($q);
+    $tutti = vista_cerca_trovati($q);
+    $totale = max(1, (int)ceil(count($tutti) / SITO_CERCA_PER_PAGINA));
+    $pagina = max(1, min($totale, $pagina));
+    $trovati = array_slice($tutti, ($pagina - 1) * SITO_CERCA_PER_PAGINA, SITO_CERCA_PER_PAGINA);
+    if (($t = vista_tema('cerca', ['q' => $q, 'trovati' => $trovati, 'pagina' => $pagina, 'pagine' => $totale, 'quanti' => count($tutti)])) !== null) return [$t, ''];
+    $testa = '<div class="wrap" style="padding-top:56px;padding-bottom:40px"><span class="occhiello">Cerca</span><h1 class="sez-titolo">Cosa stai cercando?</h1>'
+        . '<form action="/" method="get" role="search"><input name="s" class="cerca" type="search" value="' . h($q) . '" placeholder="Scrivi una parola…" aria-label="Cerca nel sito"></form>';
+    if (!$trovati) return [$testa . '<div class="griglia" style="margin-top:24px">' . (mb_strlen($q) >= 2 ? vista_cerca_niente($q) : '') . '</div></div>', ''];
+    $contenuti = array_column($trovati, 'c');
+    $pag = vista_cerca_paginazione($q, $pagina, $totale);
+    $annuncio = '<p class="pl-nascosto-vista" role="status">' . (count($tutti) === 1 ? '1 risultato' : count($tutti) . ' risultati') . ($totale > 1 ? ', pagina ' . $pagina . ' di ' . $totale : '') . '</p>';
+    if (($ed = vista_cerca_editor($contenuti)) !== null) {
+        return [str_replace('<div class="wrap" style="padding-top:56px;padding-bottom:40px">', '<div class="wrap" style="padding-top:56px;padding-bottom:24px">', $testa) . $annuncio . '</div>'
+            . '<div class="ed-pagina">' . $ed[0] . '</div>' . ($pag !== '' ? '<div class="wrap" style="padding-bottom:40px">' . $pag . '</div>' : '<div style="padding-bottom:40px"></div>'), $ed[1]];
     }
-    if (($t = vista_tema('cerca', ['q' => $q, 'trovati' => $trovati])) !== null) return $t;
-    if ($elenco === '' && mb_strlen($q) >= 2) $elenco = vista_cerca_niente($q);
-    return '<div class="wrap" style="padding-top:56px;padding-bottom:40px"><span class="occhiello">Cerca</span><h1 class="sez-titolo">Cosa stai cercando?</h1>'
-        . '<form action="/" method="get" role="search"><input name="s" class="cerca" type="search" value="' . h($q) . '" placeholder="Scrivi una parola…" aria-label="Cerca nel sito"></form>'
-        . '<div class="griglia" style="margin-top:24px">' . $elenco . '</div></div>';
+    return [$testa . $annuncio . '<div class="griglia" style="margin-top:24px">' . implode('', array_map('vista_scheda', $contenuti)) . '</div>' . $pag . '</div>', ''];
+}
+
+/** Compatibilità: il solo corpo della pagina dei risultati (la prima pagina). */
+function vista_cerca(string $q): string {
+    return vista_cerca_pagina($q)[0];
+}
+
+/**
+ * 3.5.1: i risultati con il widget elenco della pagina del blog fatta con l'editor, con le sue impostazioni (aspetto delle schede,
+ * colonne, immagine, proporzioni, meta, riassunto, stile, disegno della scheda) e lo stesso id: le stesse classi e lo stesso CSS
+ * della pagina del blog. Il widget sta in una sezione con la stessa larghezza di quella del blog, senza spazi sopra e sotto. I
+ * contenuti da mostrare arrivano al widget da $GLOBALS['sito_cerca_elenco'] (editor_articoli_disegna, ewx_griglia_disegna,
+ * nucleo_schede_voci). Ritorna [html, righe per la testa] oppure null (il blog non ha un widget così: schede standard).
+ */
+function vista_cerca_editor(array $contenuti): ?array {
+    $el = function_exists('sito_blog_widget_elenco') ? sito_blog_widget_elenco() : null;
+    if ($el === null || !function_exists('editor_disegna')) return null;
+    $sv = $el['sezione']['impostazioni'];
+    $larg = in_array($sv['larghezza'] ?? 'contenuta', ['contenuta', 'stretta', 'piena', 'personalizzata'], true) ? (string)($sv['larghezza'] ?? 'contenuta') : 'contenuta';
+    $imp = ['larghezza' => $larg, 'spazio_sopra' => ['d' => 0, 't' => 0, 'm' => 0], 'spazio_sotto' => ['d' => 0, 't' => 0, 'm' => 0]];
+    if ($larg === 'personalizzata' && isset($sv['larghezza_px'])) $imp['larghezza_px'] = $sv['larghezza_px'];
+    $albero = ['elementi' => [['id' => 'cercasez', 'tipo' => 'sezione', 'impostazioni' => $imp,
+        'figli' => [['id' => 'cercacol', 'tipo' => 'colonna', 'impostazioni' => [], 'figli' => [$el['widget']]]]]]];
+    $GLOBALS['sito_cerca_elenco'] = ['articoli' => $contenuti];
+    try {
+        [$html, $css] = editor_disegna($albero, '/');
+        if (empty($GLOBALS['sito_cerca_elenco']['preso'])) return null; // il widget non ha preso i risultati: schede standard
+    } catch (Throwable $e) {
+        error_log('vista_cerca_editor: ' . $e->getMessage());
+        return null;
+    } finally {
+        unset($GLOBALS['sito_cerca_elenco']);
+    }
+    return [$html, $css !== '' ? '<style id="ed-css">' . str_replace('</', '<\\/', $css) . '</style>' : ''];
+}
+
+/** 3.5.1: la paginazione dei risultati, con lo stesso aspetto di quella del blog: /?s=parola&pagina=N (noindex, nofollow). */
+function vista_cerca_paginazione(string $q, int $pagina, int $totale): string {
+    if ($totale < 2) return '';
+    $link = fn(int $n) => '/?s=' . rawurlencode($q) . ($n > 1 ? '&pagina=' . $n : '');
+    $out = '';
+    if ($pagina > 1) $out .= '<a class="pag-prec" href="' . h($link($pagina - 1)) . '" rel="prev nofollow"><span class="pag-freccia" aria-hidden="true">&larr;</span> Precedenti</a>';
+    $prima = 0;
+    for ($n = 1; $n <= $totale; $n++) {
+        if (!($totale <= 9 || $n === 1 || $n === $totale || abs($n - $pagina) <= 2)) continue;
+        if ($prima && $n > $prima + 1) $out .= '<span class="pag-salto" aria-hidden="true">&hellip;</span>';
+        $out .= $n === $pagina ? '<span aria-current="page">' . $n . '</span>' : '<a href="' . h($link($n)) . '" rel="nofollow" aria-label="Pagina ' . $n . '">' . $n . '</a>';
+        $prima = $n;
+    }
+    if ($pagina < $totale) $out .= '<a class="pag-succ" href="' . h($link($pagina + 1)) . '" rel="next nofollow">Successivi <span class="pag-freccia" aria-hidden="true">&rarr;</span></a>';
+    return '<nav class="paginazione" aria-label="Pagine dei risultati">' . $out . '</nav>';
 }
 
 /**

@@ -531,11 +531,19 @@ function ewx_griglia_disegna(array $v, array $ctx, string $catForzata = ''): str
     // con la paginazione page/N/ vera (sito_blog_elenco_prendi), non quella nel browser.
     $pb = $catForzata === '' && function_exists('sito_blog_elenco_prendi') ? sito_blog_elenco_prendi('griglia_contenuti', $v) : null;
     if ($pb !== null) $lista = $pb['articoli'];
+    // 3.5.1: nella pagina dei risultati della ricerca (vista_cerca_editor in sito/viste.php) i contenuti trovati, senza la
+    // paginazione nel browser (la pagina ha la sua). Anche le pagine: la loro scheda esce senza data.
+    $cercati = false;
+    if ($catForzata === '' && is_array($GLOBALS['sito_cerca_elenco'] ?? null) && empty($GLOBALS['sito_cerca_elenco']['preso'])) {
+        $GLOBALS['sito_cerca_elenco']['preso'] = true;
+        $lista = (array)$GLOBALS['sito_cerca_elenco']['articoli'];
+        $cercati = true;
+    }
     if (!$lista) return '<p class="ew-posts-vuoto vuoto">' . h($v['messaggio_vuoto']) . '</p>';
     $asp = in_array($v['aspetto'], ['schede', 'compatto', 'copertina'], true) ? $v['aspetto'] : 'classico';
     ewx_css_colonne($ctx, ' .ew-posts-griglia', $v['colonne']);
     $tag = ewx_tag($v);
-    $pag = $pb === null && $v['paginazione'] !== 'nessuna' && count($lista) > (int)$v['per_pagina'] ? ' data-ew-pagina="' . max(1, (int)$v['per_pagina']) . '" data-modo="' . ($v['paginazione'] === 'altri' ? 'altri' : 'numeri') . '"' : '';
+    $pag = $pb === null && !$cercati && $v['paginazione'] !== 'nessuna' && count($lista) > (int)$v['per_pagina'] ? ' data-ew-pagina="' . max(1, (int)$v['per_pagina']) . '" data-modo="' . ($v['paginazione'] === 'altri' ? 'altri' : 'numeri') . '"' : '';
     $out = '<div class="ew-posts ew-posts-' . $asp . '"' . $pag . '><div class="ew-posts-griglia' . ($asp === 'schede' ? ' griglia' : '') . '">';
     foreach ($lista as $i => $c) {
         if ($asp === 'schede') { $out .= str_replace('<a class="card', '<a class="ew-post card', vista_scheda($c)); continue; }
@@ -543,7 +551,7 @@ function ewx_griglia_disegna(array $v, array $ctx, string $catForzata = ''): str
         $nomeCat = $catSlug !== '' && function_exists('sito_categorie') ? (string)(sito_categorie()[$catSlug]['name'] ?? '') : '';
         $meta = [];
         if ($v['meta_categoria'] && $nomeCat !== '') $meta[] = '<span class="ew-post-cat">' . h($nomeCat) . '</span>';
-        if ($v['meta_data']) $meta[] = '<time datetime="' . h($c['data']) . '">' . sito_data_estesa($c['data']) . '</time>';
+        if ($v['meta_data'] && ($c['tipo'] ?? 'post') === 'post') $meta[] = '<time datetime="' . h($c['data']) . '">' . sito_data_estesa($c['data']) . '</time>';
         if ($v['meta_autore'] && cms_impostazione('autore_predefinito', '') !== '') $meta[] = '<span>' . h((string)cms_impostazione('autore_predefinito')) . '</span>';
         $img = '';
         if ($v['mostra_immagine'] && !empty($c['immagine']['url'])) $img = '<a class="ew-post-img" href="' . h($c['percorso']) . '" tabindex="-1" aria-hidden="true"><img src="' . h($c['immagine']['url']) . '" alt="" loading="lazy"></a>';

@@ -157,6 +157,34 @@ function sito_blog_per_widget(array $blog): ?int {
 }
 
 /**
+ * 3.5.1: il widget che fa da elenco degli articoli nella pagina del blog fatta con l'editor (lo stesso che sito_blog_per_widget
+ * conta: il primo Ultimi articoli o Griglia di articoli che elenca tutti gli articoli), con la sezione che lo contiene, dall'albero
+ * validato (stessi id della pagina del blog): ['sezione' => nodo, 'widget' => nodo], oppure null (blog classico, pagina Blog di
+ * partenza, disegno senza un widget così). Serve alla pagina dei risultati della ricerca (vista_cerca in sito/viste.php), che
+ * mostra i risultati con quel widget e le sue impostazioni.
+ */
+function sito_blog_widget_elenco(): ?array {
+    try {
+        $voce = sito_mappa()[SITO_PAGINA_BLOG] ?? null;
+        if (!is_array($voce) || empty($voce['per_widget']) || empty($voce['c'])) return null;
+        $blog = $voce['c'];
+        $json = sito_campo($blog['fonte'], 'struttura', (int)$blog['riga']['id']);
+        if (trim($json) === '' && sito_anteprima()) $json = sito_campo($blog['fonte'], 'struttura_bozza', (int)$blog['riga']['id']);
+        require_once __DIR__ . '/editor.php';
+        $albero = editor_decodifica($json);
+        if (!$albero) return null;
+        $def = editor_definizioni();
+        foreach ($albero['elementi'] as $s) foreach ($s['figli'] as $c) foreach ($c['figli'] as $w) {
+            if (!in_array($w['tipo'], ['articoli', 'griglia_contenuti'], true) || !isset($def[$w['tipo']])) continue;
+            if (sito_blog_widget_per($w['tipo'], editor_valori($w['tipo'], $w['impostazioni'])) > 0) return ['sezione' => $s, 'widget' => $w];
+        }
+    } catch (Throwable $e) {
+        error_log('sito_blog_widget_elenco: ' . $e->getMessage());
+    }
+    return null;
+}
+
+/**
  * 2.40.0: chiamata dai widget Ultimi articoli e Griglia di articoli mentre si disegna la pagina del blog fatta con l'editor
  * (sito/index.php mette la voce della mappa in $GLOBALS['sito_blog_elenco']). Il primo widget che elenca tutti gli articoli
  * prende la voce: gli articoli della pagina N, il numero della pagina e quante sono. Gli altri widget, la tela dell'editor e

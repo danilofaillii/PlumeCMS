@@ -1,5 +1,6 @@
 /*
  * 3.5.0: Cerca negli articoli e Pulsanti delle categorie (includes/editor-widget-cerca.php, api/articoli.php).
+ * 3.5.1: i pulsanti filtrano anche Ultimi articoli (data-wq-tipo="articoli").
  * Senza questo script il primo è un modulo di ricerca normale e i secondi sono link alle pagine delle categorie.
  * Niente librerie, niente gestori in linea (CSP a nonce). Il testo che arriva dal server entra solo come testo (textContent).
  */
@@ -204,6 +205,12 @@
       bottoni.forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.cat || '') === cat ? 'true' : 'false'); });
     }
     segna(st.cat);
+    // 3.5.1: Ultimi articoli ha le schede dentro il suo primo riquadro (senza articoli: un testo, nessuna scheda).
+    function quanti() {
+      if (griglia.dataset.wqTipo !== 'articoli') return griglia.querySelectorAll('.ew-post').length;
+      var p = griglia.firstElementChild;
+      return p && p.tagName === 'DIV' ? p.children.length : 0;
+    }
     function nome(cat) {
       for (var i = 0; i < bottoni.length; i++) if ((bottoni[i].dataset.cat || '') === cat) { var c = bottoni[i].cloneNode(true), x = c.querySelector('.wq-conta'); if (x) x.remove(); return c.textContent.trim(); }
       return '';
@@ -213,7 +220,7 @@
       st.cat = cat;
       st.barre.forEach(function (f) { f(cat); });
       if (window.ewAvvia) window.ewAvvia(griglia);
-      var n = griglia.querySelectorAll('.ew-post').length;
+      var n = quanti();
       annuncio.textContent = (cat ? 'Categoria ' + nome(cat) : 'Tutte le categorie') + ': ' + (n === 0 ? 'nessun articolo' : n === 1 ? '1 articolo' : n + ' articoli');
       if (storia && !tela && window.history && history.pushState) {
         var u = new URL(window.location.href);
