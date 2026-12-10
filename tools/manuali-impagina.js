@@ -48,7 +48,7 @@ function impagina(o) {
     const max = Math.floor(UTILE - capH - 2);
     const w = Math.min(f.clientWidth, img.naturalWidth);
     const h = w * img.naturalHeight / img.naturalWidth;
-    img.dataset.piena = Math.round(h);
+    img.dataset.piena = Math.round(Math.min(h, max)); // l'altezza a cui la figura sta in una pagina
     if (h > max) {
       img.style.maxHeight = max + 'px';
       esito.rimpicciolite.push({ src: img.getAttribute('src'), perche: 'più alta della pagina', da: Math.round(h / MM), a: Math.round(max / MM) });
@@ -88,6 +88,7 @@ function impagina(o) {
   const titolo = (e) => /^H[234]$/.test(e.tagName);
   const blocco = (e) => e && e.matches(BLOCCHI);
   const breve = (e) => e.tagName === 'P' && alto(e) <= 34; // fino a due righe
+  for (const p of contenuto()) if (breve(p)) p.classList.add('riga-breve'); // per il controllo
   const presenta = (e) => e.tagName === 'P' && alto(e) <= 70 && /:\s*$/.test(e.textContent);
   const prossimo = (e) => { let n = e.nextElementSibling; while (n && n.tagName === 'HR') n = n.nextElementSibling; return n; };
   const passi = (e) => e && e.tagName === 'OL';
@@ -115,10 +116,19 @@ function impagina(o) {
     const troppo = altezza([...gruppo, n]) - UTILE;
     if (troppo <= 0) return true;
     if (n.tagName === 'FIGURE') return stringi(n, troppo, 'per stare con il titolo o la riga che la presenta');
-    if (passi(n)) { const f = [...gruppo].reverse().find(g => g.tagName === 'FIGURE'); if (f) return stringi(f, troppo, 'per stare con i suoi passi'); }
+    const f = [...gruppo].reverse().find(g => g.tagName === 'FIGURE');
+    if (!f) return false;
+    if (passi(n)) return stringi(f, troppo, 'per stare con i suoi passi');
+    // la riga breve fra una schermata e i suoi passi ("**Esempio.** ..."): sulla stessa pagina della schermata con almeno il primo passo
+    const ol = prossimo(n);
+    if (n.tagName === 'P' && passi(ol) && ol.firstElementChild) {
+      const tutto = altezza([...gruppo, n, ol]) - UTILE;
+      if (tutto > 0 && stringi(f, tutto, 'per stare con i suoi passi')) return true;
+      return stringi(f, altezza([...gruppo, n, ol.firstElementChild]) - UTILE, 'per stare con il primo dei suoi passi');
+    }
     return false;
   };
-  esito.staccati = [];
+  esito.staccati = []; esito.divisi = [];
   let e = contenuto()[0];
   while (e) {
     let n = prossimo(e);
@@ -135,9 +145,19 @@ function impagina(o) {
         if (n.classList.contains('intero') && n.matches('table,ol,ul')) {
           n.classList.replace('intero', 'lungo');
           if (n.tagName !== 'TABLE') for (const c of n.children) c.classList.add('intero');
-          esito.lunghe.push({ tipo: n.tagName.toLowerCase(), testo: nome(n), mm: Math.round(alto(n) / MM), perche: 'non sta in una pagina con il titolo che lo presenta' });
+          if (passi(n) && gruppo.some(g => g.tagName === 'FIGURE')) esito.divisi.push({ dopo: nome(gruppo.find(g => g.tagName === 'FIGURE')), testo: nome(n), passi: Math.round(alto(n) / MM) });
+          else esito.lunghe.push({ tipo: n.tagName.toLowerCase(), testo: nome(n), mm: Math.round(alto(n) / MM), perche: 'non sta in una pagina con il titolo che lo presenta' });
         }
         segue = !n.classList.contains('intero') || n.tagName === 'P';
+      } else if (ultimo.tagName === 'FIGURE' && passi(n) && n.children.length > 1) {
+        // Una schermata alta con un elenco di passi lungo: rimpicciolirla sotto metà la renderebbe illeggibile. I passi cominciano
+        // subito sotto la schermata e l'elenco va a capo fra un passo e l'altro (mai dentro un passo). Lo dice il controllo.
+        const primo = altezza([...gruppo, n.firstElementChild]) - UTILE;
+        if (primo > 0) stringi(ultimo, primo, 'per stare con il primo dei suoi passi');
+        n.classList.remove('intero'); n.classList.add('lungo');
+        for (const c of n.children) c.classList.add('intero');
+        esito.divisi.push({ dopo: nome(ultimo), testo: nome(n), passi: Math.round(alto(n) / MM) });
+        segue = true;
       } else esito.staccati.push({ dopo: nome(ultimo), testo: nome(n) });
     }
     const fila = []; for (let x = gruppo[0]; x; x = x.nextElementSibling) { fila.push(x); if (x === ultimo) break; }
@@ -188,7 +208,7 @@ function segna() {
     else if ((el.tagName === 'OL' || el.tagName === 'UL') && el.children.length) { inizio = el.firstElementChild; fine = el.lastElementChild; }
     metti(el, inizio, fine);
     pezzi.push(Object.assign({ id, tipo: tipoDi(el), livello, testo: nome(el), intero: el.classList.contains('intero'), lungo: el.classList.contains('lungo'),
-      capitolo: el.classList.contains('capitolo'), segueParte: el.classList.contains('segue-parte'), titolo: /^H[234]$/.test(el.tagName) }, extra || {}));
+      capitolo: el.classList.contains('capitolo'), segueParte: el.classList.contains('segue-parte'), breve: el.classList.contains('riga-breve'), titolo: /^H[234]$/.test(el.tagName) }, extra || {}));
     return id;
   };
   const flusso = [...document.body.children].filter(e => !e.matches('.copertina, nav.indice') && getComputedStyle(e).display !== 'none');

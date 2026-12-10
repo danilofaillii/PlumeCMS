@@ -19,8 +19,9 @@ const SOLO = args.filter(a => /^manuale-[a-z]+$/.test(a));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'manuali-controllo-'));
 
 const pagine = (pdf) => execFileSync('pdftotext', ['-enc', 'UTF-8', pdf, '-'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\f').slice(0, -1);
-// le parole della pagina, in ordine alfabetico: i segni possono cambiare l'ordine in cui pdftotext legge i blocchi, non le parole
-const pulito = (t) => t.replace(/QK[SE]\d+Q/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+// le lettere della pagina, in ordine: i segni possono cambiare l'ordine in cui pdftotext legge i blocchi e come unisce le parole spezzate
+// a fine riga, non le lettere che stanno sulla pagina
+const pulito = (t) => [...t.replace(/QK[SE]\d+Q/g, '').replace(/[\s-]+/g, '')].sort().join(''); // anche i trattini: pdftotext toglie quello in fondo a una riga
 const breve = (t) => (t || '').slice(0, 60);
 
 function controlla(m, esito, pdfSegni) {
@@ -54,7 +55,7 @@ function controlla(m, esito, pdfSegni) {
   flusso.forEach((p, i) => {
     if (p.tipo !== 'figure') return;
     let j = i + 1;
-    if (flusso[j] && flusso[j].tipo === 'p' && flusso[j + 1] && flusso[j + 1].tipo === 'ol' && E.get(flusso[j].id) === E.get(p.id)) j++;
+    if (flusso[j] && flusso[j].tipo === 'p' && flusso[j].breve && flusso[j + 1] && flusso[j + 1].tipo === 'ol' && E.get(flusso[j].id) === E.get(p.id)) j++;
     const d = flusso[j];
     if (d && d.tipo === 'ol' && S.get(d.id) !== E.get(p.id)) difetti.push(`passi staccati dalla loro schermata (pagine ${E.get(p.id)} e ${S.get(d.id)}): "${breve(p.testo)}"`);
   });
@@ -112,6 +113,8 @@ function controlla(m, esito, pdfSegni) {
     console.log(`   tabelle più lunghe di una pagina: ${r.lunghe.length}`);
     for (const x of r.lunghe) console.log(`     - ${x}`);
     if (altri.length) { console.log(`   altri pezzi più lunghi di una pagina (si va a capo solo fra le voci): ${altri.length}`); for (const x of altri) console.log(`     - ${x.tipo}, ${x.mm} mm: "${breve(x.testo)}"`); }
+    if (esito.divisi.length) { console.log(`   elenchi di passi che vanno a capo fra un passo e l'altro, sotto una schermata alta: ${esito.divisi.length}`); for (const x of esito.divisi) console.log(`     - dopo "${breve(x.dopo)}" (${x.passi} mm di passi)`); }
+    for (const x of esito.staccati) r.difetti.push(`passi che non stanno con la loro schermata: "${breve(x.dopo)}"`);
     console.log(`   difetti: ${r.difetti.length}`);
     for (const d of r.difetti) console.log(`     ! ${d}`);
     errori += r.difetti.length;
