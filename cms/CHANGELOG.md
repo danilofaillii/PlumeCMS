@@ -1351,8 +1351,7 @@ Richiesta di Danilo: "Parti subito con il CRM che dovrà essere legato a doppia 
 - **Dal CRM alla newsletter**: gli inneschi "CRM: la trattativa entra in una fase" e "CRM: un compito si chiude con un esito" (solo
   per chi è iscritto), nei segmenti il gruppo CRM (fase, commerciale, azienda, punteggio, trattativa aperta, valore), dalla scheda
   "Aggiungi a una lista" e "Fai entrare in un'automazione".
-- **L'addon CRM Ads Evolution non c'è più** (decisione di Danilo: "Ads Evolution sparisce"). Sui siti che lo avevano l'aggiornamento
-  cancella la sua cartella e, alla prima dashboard, lo spegne, toglie indirizzo, segreto e coda, e lo dice con un avviso.
+- **L'addon che mandava i form a un CRM esterno non c'è più** (decisione di Danilo): al suo posto il CRM di plumeCMS.
 - Nel nucleo, per gli addon: azioni e inneschi delle automazioni e campi dei segmenti che arrivano da un addon, ruoli degli utenti
   dati da un addon, riquadri in dashboard, pulsanti nel report delle campagne. Senza addon accesi il pannello e il sito restano come
   prima. Manuale d'uso capitolo 44 (il 42 è tolto), manuale tecnico capitolo 61.

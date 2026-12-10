@@ -1633,7 +1633,7 @@ gli serve, e il pannello resta semplice.
 | 44 | CRM | chi segue clienti e trattative, da solo o con dei commerciali, insieme alla newsletter | manuale CRM |
 | 45 | Il tuo marchio | agenzie che danno il sito ai clienti con il proprio nome: non è un addon, serve il blocco White label della licenza | manuale generale |
 
-Il capitolo 42 (CRM Ads Evolution) è stato tolto con la 2.49.0: il numero resta vuoto, così i rimandi agli altri capitoli non cambiano.
+Il numero 42 resta vuoto, così i rimandi agli altri capitoli non cambiano.
 
 **È una beta.** La 2.0.0 è la prima versione con gli addon: sono provati (nel browser, contro gli attacchi,
 nell'installazione e nell'aggiornamento), ma non ancora su tanti siti veri. Ogni capitolo dice anche **cosa non c'è

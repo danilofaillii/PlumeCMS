@@ -66,7 +66,7 @@ pagine, gestire il sito) c'è il manuale d'uso, in cinque volumi dalla 3.3.0 (`d
 53. Le pagine degli elenchi per i motori di ricerca e il controllo SEO (dalla 2.39.2)
 54. Il blog fatto con l'editor, la descrizione e l'Open Graph degli elenchi, la sitemap degli addon (dalla 2.40.0)
 55. Il nome del mittente nelle email (dalla 2.40.1)
-56. L'evento modulo_inviato (dalla 2.41.0); l'addon CRM Ads Evolution, tolto nella 2.49.0
+56. L'evento modulo_inviato (dalla 2.41.0)
 57. Giro quotidiano, aggiornamenti automatici, controllo dei file e conteggio anonimo (dalla 2.42.0)
 58. Hubble, lato sito: collegamento alla console e firma dei pacchetti ufficiali (dalla 2.43.0)
 59. Hubble, la console: l'addon `hubble` (dalla 2.43.0)
@@ -3013,7 +3013,7 @@ Nella 2.17.1 "Da un modello" copiava il modello nel passo; dalla 2.18.0 lo **ric
   riscrive), una riga nel log del giro. Quando il passo richiama un altro modello (o il modello torna), al giro dopo l'email
   parte (con l'orario `ora`, alla prossima ora scelta). Attività dice "fermo: il modello dell'email non si può mandare".
 - *Dove è usato*: `nl_modelli_usati()` (`:860`, id del modello -> automazioni e passi) per Modelli e le conferme;
-  `nl_passi_senza_modello()` (`:877`) per l'avviso della dashboard (`admin/index.php:47`, solo amministratore, automazioni
+  `nl_passi_senza_modello()` (`:877`) per l'avviso della dashboard (`admin/index.php:28`, solo amministratore, automazioni
   non inattive, con quante persone sono ferme e il link all'automazione). Chi chiama queste funzioni da un altro file lo fa
   con `function_exists` (opcache dopo l'aggiornamento).
 - *Pannello del passo* (`admin/assets/flussi.js`): la tela dice "Modello: Ebook 05" (o "Modello #N non trovato") e l'oggetto
@@ -3433,7 +3433,7 @@ Elenco completo dei filtri e degli eventi chiamati nel codice:
 | `sito_query` | evento | query string, percorso | `sito/index.php:94` |
 | `sito_percorso` | evento | percorso, query: un modulo risponde ai suoi indirizzi (1.2.8) | `sito/index.php:117` |
 | `modulo_inviato` | evento | i dati di un invio con la privacy accettata, nella forma del capitolo 56 (2.41.0) | `includes/moduli.php:217` (`moduli_inviato()`), chiamata dai sette punti di invio |
-| `dashboard_avvisi` | filtro | l'elenco degli avvisi della dashboard, `[[testo, link], ...]` (2.41.0, solo amministratore) | `admin/index.php:72` |
+| `dashboard_avvisi` | filtro | l'elenco degli avvisi della dashboard, `[[testo, link], ...]` (2.41.0, solo amministratore) | `admin/index.php:53` |
 | `sito_genere` | evento | voce della mappa, metadati | `sito/index.php:222` |
 
 Un tema può usare solo quelli del sito pubblico (`docs/manuale-temi.md`, capitolo 9).
@@ -4882,7 +4882,7 @@ quando si cambia il kit si contano i widget scritti e quelli validati, pagina pe
   domande compilate con `su_misura_risposte()`; POST (`verify_csrf()`) salva le risposte e chiama
   `kit_cambia('su-misura', ...)` (`admin/sito-su-misura.php:25`), che dalla 1.7.0 accetta il kit uguale a quello in prova
   solo per `su-misura` (`includes/kit-partenza.php:351`). Se il cambio fallisce tornano le risposte di prima. La carta
-  della dashboard (`admin/index.php:174`) è un link a questa pagina, non un form.
+  della dashboard (`admin/index.php:155`) è un link a questa pagina, non un form.
 
 ### 29.5 Sostituisci
 
@@ -4923,7 +4923,7 @@ che ridisegnano la pagina (variabile `piede` di `viste/documento.php`) e con qua
 `.firma-sito` in `sito/assets/sito.css` (13 px, `--testo-2`, centrata).
 
 **Pannello**: Impostazioni, riquadro "La frase in fondo al sito" (`admin/impostazioni.php:101`, azione `save_firma`,
-`:33`, solo amministratore come tutta la pagina). Dashboard: `#db-ufficiale` (`admin/index.php:150`), per tutti i ruoli,
+`:33`, solo amministratore come tutta la pagina). Dashboard: `#db-ufficiale` (`admin/index.php:131`), per tutti i ruoli,
 senza chiusura.
 
 **Prove**: `prove/prova-firma.js` (14 controlli: banner, frase sul sito sotto il piede, cambio, senza link, HTML e
@@ -5031,7 +5031,7 @@ spento finché l'amministratore non lo accende da **Impostazioni > Addon**.
 | Area riservata | `membri` | `membri`, `membri_sessioni`, `membri_token` | Accesso membri |
 | Corsi online (richiede `membri`) | `corsi` | `corsi`, `corsi_moduli`, `corsi_lezioni`, avanzamento | Elenco corsi |
 | Copia del sito altrove | `copia-altrove` | `copia_altrove_registro` | (nessuno) |
-| (2.49.0) CRM | `crm` | `crm_fasi`, `crm_aziende`, `crm_persone`, `crm_trattative`, `crm_compiti`, `crm_note`, `crm_promemoria`; dalla 2.50.0 `crm_email`, `crm_calendari`, `crm_importazioni`, `crm_import_voci` | (nessuno; capitolo 61. Il CRM Ads Evolution della 2.41.0 è stato tolto nella 2.49.0) |
+| (2.49.0) CRM | `crm` | `crm_fasi`, `crm_aziende`, `crm_persone`, `crm_trattative`, `crm_compiti`, `crm_note`, `crm_promemoria`; dalla 2.50.0 `crm_email`, `crm_calendari`, `crm_importazioni`, `crm_import_voci` | (nessuno; capitolo 61) |
 
 Scelte comuni:
 - doppie prenotazioni e posti degli eventi: transazione con `SELECT ... FOR UPDATE` più un indice UNIQUE;
@@ -5649,7 +5649,7 @@ Il resoconto completo, con le prove prima e dopo, è in `docs-sviluppo/audit-202
 | `admin/newsletter.php:102` | nome o descrizione della lista con un'emoji: un messaggio; "Esiste già una lista" solo con l'errore 1062 |
 | `seo_cfg()` (`includes/seo.php:172`), `sito_contenuti()` (`includes/sito-dati.php`), `admin/contenuto.php` | `sito_4byte_veri()` su tutto il pannello SEO, su riassunto e In breve |
 | `scaricabili_elenco()` (`includes/scaricabili.php:264`) | titolo e descrizione dei Download con `scaricabili_4byte_veri()` |
-| Dashboard (`admin/index.php:271`), `admin/newsletter-statistiche.php:41` | l'oggetto della campagna con `newsletter_4byte_fuori()` |
+| Dashboard (`admin/index.php:252`), `admin/newsletter-statistiche.php:41` | l'oggetto della campagna con `newsletter_4byte_fuori()` |
 | Impostazioni di Prenotazioni ed Eventi (`addon/*/includes/admin-impostazioni.php`) | la pagina della privacy passa da `editor_link_sicuro()` (`privacy-policy` diventa `/privacy-policy`, `www.sito.it/x` `https://www.sito.it/x`); un valore che non è un indirizzo si rifiuta con un messaggio |
 | Vetrina > Impostazioni (`addon/vetrina/includes/admin-impostazioni.php:18`) | l'indirizzo del negozio non può essere quello di una pagina o di un articolo (nel cestino escluso) né di un altro addon |
 | `admin/versioni.php:84-125` | l'anteprima di una versione passa da `cms_con_cartella()` |
@@ -7280,7 +7280,7 @@ database" (schermate `27-cambia-db`, `27-cambia-db-fatto`, capitolo `27c` di `to
 
 Richiesta di Danilo: "Pulizia: fa un check di cosa c'è di eliminabile e propone la cancellazione totale o parziale, indicando il
 peso per ogni voce, compreso il DB." Motore `cms/includes/pulizia.php`, pagina `cms/admin/pulizia.php` (Impostazioni > Pulizia,
-voce del menu in `admin/includes/admin-header.php:87`), avviso della dashboard in `admin/index.php:53-60`. Prove:
+voce del menu in `admin/includes/admin-header.php:87`), avviso della dashboard in `admin/index.php:34-60`. Prove:
 `prove/prova-pulizia.js` con `prove/pulizia-cli.php`, gruppo 51 di `tools/sicurezza-prova.js`. Nessuna tabella nuova: l'unica
 impostazione nuova è `pulizia_stima` (JSON `{quando, byte}`). Il motore dei pacchetti non cambia.
 
@@ -8866,7 +8866,7 @@ I dati stanno dove stavano già; si aggiunge solo quello che mancava.
   `<div class="attivita-piede" id="attivita-piede"><address class="ap-dentro" aria-label="Dati dell'attività"><ul class="ap-riga ap-legale">…</ul><ul class="ap-riga ap-contatti">…</ul></address></div>`.
 - **Siti aggiornati**: senza ragione sociale, Partita IVA e indirizzo la riga non esce (HTML identico al byte, provato con le impronte di tutte le pagine
   della sitemap); con la Partita IVA o l'indirizzo già scritti in SEO e AEO esce da sola. Senza Partita IVA l'avviso in dashboard
-  (`cms/admin/index.php:91-94`, solo amministratore; `attivita_avviso_dashboard()` in `attivita-dati.php:315`): "Completa i dati dell'attività: la legge chiede
+  (`cms/admin/index.php:72-94`, solo amministratore; `attivita_avviso_dashboard()` in `attivita-dati.php:315`): "Completa i dati dell'attività: la legge chiede
   la partita IVA in ogni pagina". La spunta "Questo sito non è di un'attività" toglie la richiesta di Partita IVA, ragione sociale e indirizzo.
 - CSS in fondo a `cms/sito/assets/sito.css:888` (blocco `/* 3.1.0 attivita: ... */`): 13 px, `--testo-2`, al centro, separatori `·` con `::before`,
   link sottolineati alti almeno 24 px (padding), contorno del fuoco `--ciano`, `.sr-solo`. Righe allineate sulla linea del testo (`align-items:baseline`).
@@ -9096,7 +9096,7 @@ Regola nuova in `seo_cfg()['robots']`: `glossario` (`includes/seo.php:150`). Nes
   solo chiavi di `seo_predefiniti()['robots']`; 'scheda' solo `articles`/`pages`, id intero > 0, robots vuoto ("Normale") e
   `noindex = 0`; 'categoria' robots vuoto (automatica). Ogni altro valore: `InvalidArgumentException`.
 - "È voluto": `seo310_esclusi_voluto()` (`:76`) salva l'impronta; `seo310_esclusi_da_avvisare()` (`:80`) confronta.
-- Dashboard: `seo310_avvisi()` (`:244`), chiamato da `admin/index.php:135-144` solo per l'amministratore.
+- Dashboard: `seo310_avvisi()` (`:244`), chiamato da `admin/index.php:116-144` solo per l'amministratore.
 - "I motori riescono a leggere il sito?": `seo310_motori_righe()` (`:263`), chiamato da `includes/seo-motori.php:189-190` prima del
   salvataggio dell'esito (riga "Contenuti esclusi", esito `att` se ce ne sono).
 - Glossario: `sito_robots_chiave()` (`includes/sito-seo.php:37-38`) dà 'glossario' ai contenuti 'altro' solo quando la regola è
@@ -9294,7 +9294,7 @@ l'etichetta dopo un salvataggio delle impostazioni (il nome).
 ### 84.6 Le correzioni della pagina di sempre
 
 `palinsesto_base_cambiata()` (`:667`) confronta l'impronta della pagina di adesso con `base_impronta`; `palinsesto_da_allineare()`
-(`:674`) le elenca, anche per l'avviso della dashboard (`admin/index.php:95-103`, solo se `palinsesto_schema` c'è).
+(`:674`) le elenca, anche per l'avviso della dashboard (`admin/index.php:76-103`, solo se `palinsesto_schema` c'è).
 `palinsesto_differenza()` (`:687`) dà il confronto fra la pagina quando è nata la versione e la pagina di adesso.
 `palinsesto_porta_correzione()` (`:701`) porta nella versione solo le impostazioni dei widget cambiati nella pagina, e solo se è sicuro:
 la pagina di sempre deve avere la stessa forma di quando la versione è nata (stessi elementi, stessi genitori, stesso ordine: niente aggiunto, tolto o spostato) e i widget da correggere non devono essere stati cambiati anche nella versione; altrimenti non cambia niente e lo
@@ -9401,7 +9401,7 @@ compreso; nella barra alta del pannello ci sono i link per scaricare i manuali.
 
 ### Il registro dei riquadri
 
-`admin/index.php:184-227` costruisce, prima dell'intestazione, il registro `$dbRegistro` con `$dbR(id, nome, detto, partenza, dove,
+`admin/index.php:165-227` costruisce, prima dell'intestazione, il registro `$dbRegistro` con `$dbR(id, nome, detto, partenza, dove,
 puo)` (`index.php:205`). L'ordine del registro è l'ordine della dashboard; un riquadro che l'utente non può aprire (`puo` falso) non
 entra nel registro, quindi non esce né nella pagina né nella finestra e un POST con il suo id è "riquadro inventato".
 
@@ -10171,12 +10171,10 @@ sulla RFC 5322.
   (per un sito ancora sotto la 2.18.0, dove il pacchetto lo applica il motore vecchio: `sito.php` è già caricato da
   `aggiornamenti.php` prima che i file nuovi siano scritti). Prova: `$S/hh.sh` con `prove/home-hero-cli.php`.
 
-## 56. L'evento `modulo_inviato` (dalla 2.41.0); l'addon CRM Ads Evolution (2.41.0-2.48.0, tolto nella 2.49.0)
+## 56. L'evento `modulo_inviato` (dalla 2.41.0)
 
-**Com'era.** Dalla 2.41.0 alla 2.48.0 un addon mandava al CRM esterno Ads Evolution ogni invio di un visitatore con la privacy
-accettata. Nella 2.49.0 l'addon è stato tolto (decisione di Danilo: "Ads Evolution sparisce"), con le sue prove (`prova-crm-ads.js`,
-`crm-finto.php`, `crm-cli.php`), il gruppo 58 degli attacchi (il numero resta vuoto) e la specifica del collegamento. Resta nel nucleo
-l'evento `modulo_inviato`, qui sotto: lo ascolta il CRM interno (capitolo 61).
+**Cosa fa.** L'evento del nucleo che parte a ogni invio di un visitatore con la privacy accettata. Lo ascolta il CRM interno
+(capitolo 61). Il gruppo 58 degli attacchi è vuoto.
 
 ### 56.1 L'evento del nucleo: `modulo_inviato`
 
@@ -10184,7 +10182,7 @@ l'evento `modulo_inviato`, qui sotto: lo ascolta il CRM interno (capitolo 61).
 - `moduli_inviato($d)` (`:217`): se qualcuno ascolta (`moduli_inviato_ascolta()`, `:227`: un modulo o un addon acceso con
   `eventi.modulo_inviato`, oppure il tema) chiama `cms_evento('modulo_inviato', moduli_inviato_dati($d))`. Tutto in `try`: un errore
   va nel log, il visitatore vede il suo grazie. Senza nessuno in ascolto non fa niente (nessuna query, nessun output).
-- `moduli_inviato_dati($d)` (`:263`): la forma del punto 5 senza `versione`, `inviato_il` e `sito` (li mette l'addon): `form` (tipo,
+- `moduli_inviato_dati($d)` (`:263`): i dati dell'invio, senza `versione`, `inviato_il` e `sito` (li mette chi ascolta): `form` (tipo,
   id, nome, pagina come indirizzo intero, con la cartella del sito), `contatto` (nome, cognome, email minuscola e valida, telefono,
   azienda), `campi` (al massimo 50, i vuoti fuori, etichetta 120 caratteri, valore 5000; chiave da `moduli_inviato_chiave()`, `:244`,
   minuscole, cifre e `_`, unica nel form), `privacy` (`accettata: true`, `quando`, testo della casella senza HTML), `provenienza`
@@ -10206,21 +10204,10 @@ la trappola di opcache):
 | `test` | `test_sito_email()` (`addon/test/includes/sito.php:169`), il risultato per email | email | Test, Risultato, le risposte sulla persona, Vuole la newsletter |
 
 Non mandano niente: i form di tipo profilo e disiscrizione (non chiedono la privacy e non sono richieste), le recensioni, gli ordini
-della Vetrina e l'accesso dell'Area riservata (la specifica non li elenca fra i tipi). **La privacy**: tutti e sette i punti la
-chiedevano già e la controllano sul server (`empty($p['privacy'])` o, nel test, `consenso`), quindi l'addon non ha dovuto aggiungere
-caselle. Il testo che arriva al CRM è quello della casella: per i form il consenso scritto nel form o quello standard; per la richiesta
+della Vetrina e l'accesso dell'Area riservata. **La privacy**: tutti e sette i punti la chiedono e la controllano sul server
+(`empty($p['privacy'])` o, nel test, `consenso`). Il testo che arriva a chi ascolta è quello della casella: per i form il consenso scritto nel form o quello standard; per la richiesta
 di prenotazione, se il widget ha un testo suo, viaggia nella configurazione firmata (`includes/editor-widget-extra-e.php:224`) solo
-quando c'è un addon in ascolto, così con l'addon spento il widget resta identico al byte.
-
-### 56.2 L'addon tolto, sui siti che lo avevano (2.49.0)
-
-- I file spariscono con il pacchetto di aggiornamento (`TOLTI` di `tools/cms-pacchetto.py`: `addon/crm-ads-evolution/modulo.php`,
-  `includes/crm.php`, `includes/admin-collegamento.php`).
-- Alla prima dashboard di un amministratore (`admin/index.php:27`, una volta sola, impostazione `crm_ads_tolto` con la data):
-  `crm-ads-evolution` tolto da `moduli/addon-attivi.json` (`addon_scrivi()`), impostazioni `crm_ads` (indirizzo e segreto cifrato),
-  `crm_ads_schema`, `crm_ads_pulito`, `crm_ads_visti` cancellate, `DROP TABLE IF EXISTS crm_ads_coda`, la cartella cancellata se è
-  rimasta, e l'avviso "L'addon CRM Ads Evolution non c'è più: i form ora possono finire nel CRM di plumeCMS" se l'addon c'era.
-- La prova è `prove/prova-crm-ads-tolto.js` (un sito 2.47.0 con l'addon acceso e un invio in coda, aggiornato alla 2.49.0).
+quando qualcuno è in ascolto, così senza ascolto il widget resta identico al byte.
 
 ## 57. Giro quotidiano, aggiornamenti automatici, controllo dei file e conteggio anonimo (dalla 2.42.0)
 
@@ -10278,7 +10265,7 @@ non cambia: formato dei pacchetti, `agg_secondo_tempo()` e il ponte (`AGG_PONTE`
     Nessun parametro lo fa partire: solo l'ora in `giro.json`.
   - cron: `cron_giornaliero()` passo 5 (`includes/cron.php:103`), sempre (`giro_esegui('cron', ...)`); dal pulsante "Esegui adesso"
     del pannello senza installazione.
-  - dashboard: `admin/index.php:82` registra `giro_dal_pannello()` (`:83`) con `register_shutdown_function` se il giro è dovuto:
+  - dashboard: `admin/index.php:63` registra `giro_dal_pannello()` (`:83`) con `register_shutdown_function` se il giro è dovuto:
     la pagina esce intera (buffer svuotati, sessione chiusa), poi il giro; l'installazione solo con finish_request.
 - `giro_ricorda_pannello()` (`:321`) salva in `pannello_url` l'indirizzo del pannello quando lo apre l'amministratore (dashboard,
   Aggiornamenti): dal cron `cms_url_pannello()` è sbagliato (da riga di comando `cms_base()` ricava dal `SCRIPT_NAME` il percorso
@@ -10321,7 +10308,7 @@ non cambia: formato dei pacchetti, `agg_secondo_tempo()` e il ponte (`AGG_PONTE`
   `cms_versione()` dice ancora quella di prima). Risultato in `file_controllo` (elenchi fino a 200 voci, i numeri interi).
   `impronte_attuale()` (`:98`) vale solo per la versione di adesso; `impronte_differenze()` (`:103`).
 - Dove si vede: Sicurezza > Stato, riquadro `#file-cms` (`admin/sicurezza.php:151`) con **Controlla adesso** (`file_controlla`,
-  `:67`); avviso nella dashboard (`admin/index.php:79`). Senza `impronte.json` il riquadro lo dice.
+  `:67`); avviso nella dashboard (`admin/index.php:60`). Senza `impronte.json` il riquadro lo dice.
 
 ### 57.6 Prove
 
@@ -11613,8 +11600,7 @@ partono vuoti e si riempiono con i controlli e i rapporti che arrivano.
 
 ## 61. Il CRM interno: l'addon `crm`, a doppia mandata con la newsletter (dalla 2.49.0)
 
-Richiesta di Danilo (30 novembre 2026): "Parti subito con il CRM che dovrà essere legato a doppia mandata con le newsletter". Nella
-stessa versione l'addon CRM Ads Evolution (collegamento a un CRM esterno) è stato tolto (capitolo 56). Addon `addon/crm/`, spento
+Richiesta di Danilo (30 novembre 2026): "Parti subito con il CRM che dovrà essere legato a doppia mandata con le newsletter". Addon `addon/crm/`, spento
 finché non si accende da Impostazioni > Addon. Motore `addon/crm/includes/crm.php`, agganci con la newsletter
 `addon/crm/includes/agganci.php`, pagine `admin-oggi.php`, `admin-contatti.php`, `admin-aziende.php`, `admin-trattative.php`,
 `admin-compiti.php`, `admin-impostazioni.php`, `admin-campagna.php` con i pezzi comuni in `admin-comune.php`; `assets/crm.css` (solo
@@ -11724,7 +11710,7 @@ Il motore delle automazioni e dei segmenti non è stato riscritto: ha ricevuto p
 | filtro `automazioni_azioni` | `nl_azioni_extra()` (`:58`), `nl_tipo_esterno()` (`:70`), `nl_dati_esterni()` (`:542`), `nl_uscite()` (`:473`), `newsletter_flusso_salva()` (`:704`), `nl_corso_scorri()` (`:1138`) | azioni `crm_compito` e `crm_trattativa` (`crm_azioni()`, `agganci.php:31`) |
 | filtro `segmenti_campi` | `nl_seg_campi_extra()`, `includes/newsletter-segmenti.php:64`; validazione `:263`, SQL `:432` | campi `x:crm_fase`, `x:crm_commerciale`, `x:crm_azienda`, `x:crm_punteggio`, `x:crm_aperta`, `x:crm_valore` (`crm_segmenti_campi()`, `agganci.php:114`) |
 | filtro `campagna_azioni` | `admin/newsletter-report.php:95` | "Crea compiti nel CRM per chi ha cliccato" |
-| filtro `dashboard_riquadri` | `admin/index.php:330` | "I miei compiti di oggi" |
+| filtro `dashboard_riquadri` | `admin/index.php:311` | "I miei compiti di oggi" |
 | filtri `utenti_ruoli`, `utenti_ruoli_aiuto`; chiavi `pannello_ruoli`, `home_ruoli` | `admin/utenti.php:16`, `admin/includes/auth.php` | il ruolo Commerciale |
 | evento `modulo_inviato` (2.41.0, capitolo 56.1) | i sette punti di invio | `crm_da_form()`: la persona entra (o si ritrova), telefono e azienda, punteggio |
 | filtri `newsletter_importa_campi`, `_modi`, `_opzioni`, `_riga`, evento `newsletter_importa_giro_prima` (2.51.0) | `includes/newsletter-importa.php` (capitolo 15.8) | le colonne del CRM, "solo nel CRM", il commerciale, i dati del CRM di ogni riga (61.14) |
@@ -13421,7 +13407,7 @@ Per l'origine `form` chiama `form_iscrivi_attiva(..., true)` (`includes/form.php
 Il disiscriversi (`newsletter_esci()` `includes/newsletter.php:746`), la lista nera (`newsletter_contatto_blocca()` `:326`) e
 `newsletter_togli_iscritti()` tolgono subito la riga. Il giro parte da tre punti:
 - dal giro della newsletter (`newsletter_invia_giro()` `includes/newsletter.php:1050`, cioè dal cron);
-- dalla dashboard (`admin/index.php:115`);
+- dalla dashboard (`admin/index.php:96`);
 - dalla pagina Contatti.
 
 La pulizia degli `in_attesa` scaduti non tocca chi è in coda.
@@ -13445,7 +13431,7 @@ Le opzioni:
 
 | Dove | Cosa |
 |---|---|
-| Dashboard (`admin/index.php:115`) | avviso dal 90%, a 1.000 e con iscrizioni in coda, con "Sblocca" (`limiti_contatti_avviso()` `:187`) |
+| Dashboard (`admin/index.php:96`) | avviso dal 90%, a 1.000 e con iscrizioni in coda, con "Sblocca" (`limiti_contatti_avviso()` `:187`) |
 | Newsletter > Contatti (`admin/newsletter-contatti.php:299`) | `#limiti-quasi` dal 90%; il riquadro a 1.000 o con la coda |
 | Crea un contatto (`admin/newsletter-contatto.php:46`, `:166`) | il riquadro; il salvataggio rifiutato con `limiti_contatti_messaggio()` |
 | Importa contatti (`admin/newsletter-importa.php:145`, `:368`) | riquadro a 0 posti, `#nli-posti` sotto i 200; nel resoconto `#nli-oltre-limite` (i nuovi oltre i posti vanno negli scarti con il motivo `oltre_limite`) |
@@ -13566,7 +13552,7 @@ testo dell'aspetto ci sta sopra 4,5; la voce attiva del menu si misura sulla bar
 - Accesso: titolo "Accesso a NOME" e `#marchio-accesso` con il logo (se c'è) e sempre il nome `.marchio-nome`, in colonna e al centro
   (`admin/login.php:54`, `:78-81`; regole in `marchio_stile()` `:367-368`). Anche l'anteprima di Il tuo marchio mostra il nome sotto il logo
   (`admin/marchio.php:175`).
-- Dashboard (`admin/index.php:245`): con il marchio il banner "Visita il sito ufficiale plumeCMS" non c'è; `#db-ufficiale` resta nascosto
+- Dashboard (`admin/index.php:226`): con il marchio il banner "Visita il sito ufficiale plumeCMS" non c'è; `#db-ufficiale` resta nascosto
   e si mostra solo con "Nuova versione disponibile v. X" e Installa ora.
 - Informazioni (`admin/informazioni.php:11-12`, `:61`, `:66`, `:95`): nome del prodotto, riquadro `#info-assistenza` (`marchio_assistenza()`
   `:386`) al posto di manuali e licenza; "Novità per versione" nascosta.
@@ -13942,7 +13928,7 @@ leggeri spento e con le Statistiche spente il sito esce identico alla 2.71.1.
 
 - Dove: **Controlla il server** (`admin/controlla-server.php`), riquadro `#facili` sempre visibile, dopo i risultati dei controlli che partono col
   pulsante (senza controllo, subito sotto la testa della pagina). Scelta: Controlla il server è la pagina che "guarda e dice cosa sistemare" (verde, giallo, rosso con cosa fare); Velocità ha
-  solo interruttori di velocità e nessuno dei quattro controlli riguarda la velocità. Più una riga nella dashboard (`admin/index.php:125`)
+  solo interruttori di velocità e nessuno dei quattro controlli riguarda la velocità. Più una riga nella dashboard (`admin/index.php:106`)
   verso `controlla-server.php#facili` finché resta un avviso aperto, solo per l'amministratore.
 - `af_controlli()` (`:16`): `hsts` (indirizzo del sito in https e `sicurezza_cfg()['hsts']` spenta; link `sicurezza.php?scheda=impostazioni#hsts`,
   `admin/sicurezza.php:204`, con la cautela dei sei mesi ripetuta), `logo` (`seo_cfg()['org']['logo']` vuoto; `seo.php?scheda=schema#organizzazione`),

@@ -3873,8 +3873,7 @@ echo json_encode($o);
     fs57.rmSync(POSTA57, { recursive: true, force: true });
   } else console.log('--  Iniezione di intestazioni nelle email (2.40.1): saltato (serve CMS_DIR)');
 
-  // === 58. (2.41.0-2.48.0) L'addon CRM Ads Evolution: tolto nella 2.49.0 con le sue prove (decisione di Danilo, "Ads Evolution sparisce").
-  //          Il numero resta vuoto, come il 19 e il 41 dell'import da WordPress. Il CRM interno ha il gruppo 66.
+  // === 58. Vuoto (gruppo tolto nella 2.49.0), come il 19 e il 41. Il CRM interno ha il gruppo 66.
 
   // === 59. (2.42.0) conteggio anonimo delle installazioni, giro quotidiano, aggiornamenti automatici e controllo dei file.
   //          Serve CMS_DIR. Mette per un momento un file nella serie plumecms-ultima-aggiornamento (così il sito conta, come il

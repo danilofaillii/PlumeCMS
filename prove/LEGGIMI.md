@@ -1125,8 +1125,7 @@ nessuna intestazione in più anche lì (il nome con un a capo usciva codificato)
 ## prova-crm.js (2.49.0)
 
 Il CRM interno (addon `crm`), nel browser come l'amministratore e come due commerciali (`marco` e `luca`, password
-`Commerciale-Prova-2026`, creati da `prove/crm-interno-cli.php utente`). Dalla 2.49.0 l'addon CRM Ads Evolution e le sue prove
-(`prova-crm-ads.js`, `crm-finto.php`, `crm-cli.php`) non ci sono più.
+`Commerciale-Prova-2026`, creati da `prove/crm-interno-cli.php utente`).
 
 1. Un CMS installato (anche nuovo, senza kit): va su un sito da buttare. Il server di posta finto acceso:
    `python3 -I prove/smtp-finto.py <porta smtp> <cartella posta> &`.
@@ -1144,12 +1143,6 @@ Il CRM interno (addon `crm`), nel browser come l'amministratore e come due comme
    spento.
 
 Gli attacchi sono il gruppo 66 di `tools/sicurezza-prova.js` (`prove/attacchi-crm.js`, serve `CMS_DIR`).
-
-## prova-crm-ads-tolto.js (2.49.0)
-
-Un sito 2.47.0 con l'addon CRM Ads Evolution acceso, collegato e con un invio in coda, aggiornato alla 2.49.0 dal pannello.
-`node prove/prova-crm-ads-tolto.js <base> <cartella del CMS> <zip di aggiornamento 2.49.0>`. Atteso: cartella dell'addon
-assente, addon spento, impostazioni e tabella `crm_ads_coda` tolte, avviso una volta sola in dashboard, nessun errore.
 
 ## prova-hubble-sito.js (2.43.0)
 

@@ -173,7 +173,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
   soluzione in generale ("un sito con la Barra contatti spenta", "segnalazione di Danilo"). Restano solo i nomi che fanno funzionare il codice
   (plumecms.it, hubble.plumecms.it, il controllo di `cms-pacchetto.py` che rifiuta un dominio, la migrazione del vecchio indirizzo ufficiale in
   `includes/firma.php`). Nei nomi di prova si usano nomi inventati (Bottega Rossi, Studio Faro).
-- **Regola di Danilo (30 novembre 2026): niente CRM Ads Evolution.** "Ads Evolution sparisce": l'addon che mandava i form al CRM esterno
+- **Regola di Danilo (30 novembre 2026): niente addon verso un CRM esterno.** L'addon che mandava i form a un CRM esterno
   (2.41.0) è tolto nella 2.49.0, al suo posto il CRM interno (addon `crm`). Non riproporlo.
 - **Regola di Danilo (3 novembre 2026): niente import da WordPress.** "Funziona malissimo e non ho intenzione di proseguire
   questa cosa. Non facciamo import da wordpress." Tolto nella 2.20.0 con il plugin Ponte, da codice, prove, manuali, sito di
@@ -387,17 +387,17 @@ su 2.49.0 192/192, attacchi 849/849, zero fatali. **PDF 14194 KB su 14336: margi
 **Non provato**: casella IMAP vera con SSL/STARTTLS, calendari veri di Google/Apple/Outlook, posta e hosting veri.
 
 Fatto: plumeCMS 2.49.0 (30 novembre, 15:38-17:22): **il CRM interno, a doppia mandata con la newsletter** (Danilo: "Parti subito con il CRM che
-dovrà essere legato a doppia mandata con le newsletter"; poi "Ads Evolution sparisce"). Agente nella worktree agent-aec1b2b0255e54236, ramo `crm-interno`
+dovrà essere legato a doppia mandata con le newsletter"). Agente nella worktree agent-aec1b2b0255e54236, ramo `crm-interno`
 (15:39-17:05), unito da me sopra la 2.48.1 (conflitti in CHANGELOG, NOVITA, tecnico, prova del sito). Addon `cms/addon/crm/` spento di partenza (Oggi,
 Contatti con scheda e cronologia unica, Aziende, Trattative a colonne con motivo di perdita, Compiti con email del mattino, Impostazioni, Campagna), tabelle
 `crm_*`; un contatto del CRM è la riga di `newsletter_iscritti`: chi nasce nel CRM o da un form non di iscrizione ha lo stato `solo_crm` e non riceve
 niente finché non si iscrive o il commerciale registra il consenso (`crm_mano` in `newsletter_consensi`, fonte obbligatoria); ruolo Commerciale
 (`users.role` diventa VARCHAR(20) all'accensione, 403 fuori dal CRM, 404 sulle schede altrui); punteggio con dimezzamento ogni 30 giorni (senza le visite
 anonime delle Statistiche); agganci generici nel nucleo (`nl_azioni_extra`, `nl_tipo_esterno`, `nl_dati_esterni`, `automazioni_inneschi_con_id`,
-`segmenti_campi`, `dashboard_riquadri`, `campagna_azioni`, `utenti_ruoli`, `pannello_ruoli`, `home_ruoli`, `auth_puo`). CRM Ads Evolution tolto (cartella,
+`segmenti_campi`, `dashboard_riquadri`, `campagna_azioni`, `utenti_ruoli`, `pannello_ruoli`, `home_ruoli`, `auth_puo`). Addon verso il CRM esterno tolto (cartella,
 prove, gruppo 58 vuoto, capitolo 42 del manuale d'uso vuoto, TOLTI, pulizia una volta alla dashboard); `modulo_inviato` ora lo ascolta il CRM. Manuale
 d'uso 44, tecnico 61 (56 ridotto all'evento), `prove/prova-crm.js` 115, gruppo 66 (83). Prove dell'agente sullo zip: install 38/38 radice e cartella, crm
-115/115 radice e cartella, attacchi 779/779, segmenti 179/179, automazioni 96/96, campagne 100/100, contatti 94/94, pulizia di Ads Evolution su un 2.47.0
+115/115 radice e cartella, attacchi 779/779, segmenti 179/179, automazioni 96/96, campagne 100/100, contatti 94/94, pulizia dell'addon tolto su un 2.47.0
 13/13 e 12/12, ux pannello 195/195. Mie (`$S/v42/b.sh`, 17:06-17:19): install 38/38, crm 115/115, tela 5/5, hubble sito 70/70, pacchetto unico su 2.48.1
 190/191 (KO della prova: novità 2.44.0 uscita, corretta, poi 191/191), attacchi 779/779, zero fatali. PDF 13813 KB. **Non provato**: posta e hosting veri,
 trascinamento col dito, altri addon accesi insieme, schermate del capitolo 44. **Attenzione**: `$S/crm/comuni.sh` imposta `R=/home/user/wt-crm`:
@@ -527,20 +527,7 @@ da Danilo, 2.41.1 un Applica ora e in 2 minuti 2.41.1 senza file diversi, ponte 
 indipendente dalla versione), pacchetto unico su 2.41.0 141/141 (ponte non scritto), attacchi 695/695, zero fatali. **Non provato**: l'hosting
 vero (Imunify360 potrebbe reagire diversamente al modulo che copia un .txt in un .php); con mod_php la pagina del pannello aspetta il secondo tempo.
 
-Fatto: plumeCMS 2.41.0 (27 novembre, 19:46-21:50): **addon "CRM Ads Evolution"** (richiesta di Danilo: ogni form del sito finisce nel suo CRM, repository
-`danilofaillii/Ads_evolution`, ramo `claude/contact-management-webapp-kNDbM`; travaso in `_ponti.md`). Decisioni sue: ricevitore dedicato nel CRM (lo fa il
-Claude del CRM con `docs-sviluppo/addon/crm-ads-evolution-specifiche.md`: POST JSON firmato HMAC `sha256=` di `tempo.corpo`, `X-Plume-Id` per i doppioni,
-campi assenti nel CRM creati come campi personalizzati con l'etichetta del campo del form, attività "Ha compilato «form» su sito", assegnato all'admin, più
-siti nella stessa azienda); tutti i form con l'addon acceso; privacy obbligatoria (lo era già in tutti e sette i punti). Agente costruttore nella worktree
-`/home/user/wt-crm`, ramo `crm-ads-evolution` (19:48-21:07): evento `modulo_inviato` (`moduli_inviato*` in `includes/moduli.php`, `form_evento_inviato()`),
-`cms/addon/crm-ads-evolution/` (pagina con indirizzo e segreto cifrato, prova, registro con Riprova, coda con tentativi 1-5-15-60 min, 6 e 24 ore, avviso
-in dashboard col filtro nuovo `dashboard_avvisi`), `prove/crm-finto.php`, `prove/crm-cli.php`, `prove/prova-crm-ads.js` 63, gruppo 58 degli attacchi, manuale
-d'uso capitolo 42, tecnico 56. Agente attaccante nuovo (21:12-21:30): segreto decifrabile dal solo database (ora anche `CMS_SEGRETO`), corpo oltre 64 KB
-con 50 campi di emoji, Riprova durante un invio mandava due volte; corretti, 4 attacchi nuovi. Non inviati: profilo, disiscrizione, recensioni, ordini della
-Vetrina, area riservata (non fra i tipi della specifica). Su mod_php o `php -S` il visitatore aspetta fino a 5 s l'invio (con PHP-FPM o LiteSpeed no).
-Gli zip delle versioni prima erano spariti con il contenitore: 2.40.4 ricostruita da `ffe9cd1` per `consegna.py --uno`. Prove mie sullo zip (`$S/v33/batteria.sh`,
-21:36-21:48): install 38/38 radice, cartella e terzo sito, CRM 63/63 radice e cartella, attacchi 695/695 con l'addon acceso, zero fatali, pacchetto unico su un
-2.40.4 139/139. PDF 13832 KB (margine 500 KB). **Non provato**: il ricevitore vero del CRM (non ancora fatto), un hosting vero, PHP 8.4.27.
+Fatto: plumeCMS 2.41.0 (27 novembre): un addon che mandava i form a un CRM esterno, tolto nella 2.49.0 (resta nel nucleo l'evento `modulo_inviato`).
 
 Fatto: plumeCMS 2.40.4 (21 novembre, 18:20-18:40): **pacchetti in due tempi** (Danilo: su cucinacreativalatina.it, stesso hosting, "Installa ora" della 2.40.3
 falliva come su plumecms.it; caricare il motore a mano da cPanel "non posso farlo, non tutti i siti sono i miei"). Lo zip di aggiornamento

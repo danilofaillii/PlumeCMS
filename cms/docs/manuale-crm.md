@@ -591,7 +591,5 @@ stanno tutte affiancate, una colonna per fase.
 - [ ] Se usi **Chi è sul sito adesso**, le Statistiche sono accese e l'informativa privacy ha il paragrafo "Riconoscimento dei contatti della newsletter".
 - [ ] I dati di chi emette i preventivi sono giusti (Impostazioni del CRM o Impostazioni del negozio della Vetrina), con la partita IVA.
 
-Il capitolo 42 non c'è più: era l'addon CRM Ads Evolution, tolto nella 2.49.0. Sui siti che lo avevano l'aggiornamento lo
-spegne e toglie i suoi dati; i form ora possono finire in questo CRM.
 
 ---
