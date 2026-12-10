@@ -1040,6 +1040,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.6.1', 'Manuali impaginati di nuovo', ['I sei manuali in PDF con ogni capitolo su una pagina nuova, niente più pezzi spezzati fra due pagine, schermate intere in una pagina e l\'indice con i numeri di pagina.']),
     ('3.6.0', 'Negozio per le aziende e altri programmi', ['Il negozio vende anche servizi e prodotti digitali, alle aziende con i dati per la fattura, e incassa con la carta.', 'Chiavi per collegare altri programmi, contatti in arrivo da fuori, avvisi firmati sugli ordini, registro dei collegamenti, colori del sito in un foglio e un tag a fine corso.', 'La ricerca nel sito trova anche gli articoli nascosti ai motori di ricerca, e la pagina dei manuali mostra i loro frontespizi.']),
     ('3.5.1', 'Categorie e ricerca come il blog', ['I pulsanti delle categorie filtrano anche gli ultimi articoli, e la pagina dei risultati della ricerca usa le schede del blog.']),
     ('3.5.0', 'Cercare e filtrare gli articoli', ['Due widget nuovi: la ricerca che mostra gli articoli mentre scrivi e i pulsanti delle categorie che filtrano la griglia degli articoli senza ricaricare la pagina.']),

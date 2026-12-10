@@ -2,6 +2,21 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.6.1 (10 dicembre 2026) - I manuali impaginati di nuovo
+
+Richiesta di Danilo: nei PDF dei manuali niente deve spezzarsi fra due pagine, ogni capitolo comincia su una pagina nuova, le
+schermate più alte della pagina si rimpiccioliscono in proporzione. Il CMS non cambia: cambiano i sei PDF.
+
+- **Ogni capitolo su una pagina nuova**, in tutti e sei i manuali (nel manuale CRM anche ogni sezione).
+- **Niente più pezzi spezzati**: schermate con la loro didascalia, riquadri, tabelle corte, blocchi di codice, voci degli elenchi,
+  titoli con quello che segue. I passi numerati stanno sulla stessa pagina della schermata che spiegano. Le due tabelle più lunghe di
+  una pagina vanno a capo fra una riga e l'altra, con l'intestazione ripetuta.
+- **Schermate rimpicciolite in proporzione** quando non ci stanno: mai deformate, mai tagliate, sempre intere in una pagina.
+- **Indice con i numeri di pagina** e segnalibri nel PDF.
+- Prima della 3.6.1 le schermate non diventavano mai figure (pandoc andava a capo dentro il tag): niente didascalie e nessuna regola
+  sulle immagini. Controllo pagina per pagina in `tools/manuali-controllo.js`.
+- Tolto ogni riferimento all'addon che mandava i form a un CRM esterno (tolto nella 2.49.0).
+
 ## 3.6.0 (10 dicembre 2026) - Il negozio per servizi e aziende, collegare altri programmi, ricerca completa
 - **Vetrina: servizi e pacchetti digitali, aziende, carta e altri programmi** (addon 1.1.0, tutto facoltativo: un negozio che non
   le usa resta com'era).
