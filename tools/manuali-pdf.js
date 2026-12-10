@@ -234,7 +234,6 @@ async function stampa(p, m, file, segni) {
       const azioni = buchi(pezzi, pos).filter(a => !no.has(a.qk) && !riempite.has(a.qk));
       if (!azioni.length) break;
       const fatte = await p.evaluate((a) => riempi(a), azioni);
-      if (process.env.MANUALI_DEBUG) console.error(m.file, 'giro', giro, JSON.stringify(azioni), JSON.stringify(fatte));
       for (const a of azioni) {
         const f = fatte.filter(x => x.qk === a.qk);
         if (f.length) { prove.set(a.qk, a.dopo); riempite.set(a.qk, f); } else no.add(a.qk);

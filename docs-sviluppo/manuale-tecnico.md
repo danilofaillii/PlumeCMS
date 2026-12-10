@@ -4327,49 +4327,86 @@ uscita un vecchio `manuale-uso-addon.pdf` (e dalla 3.3.0 `manuale-uso.pdf`), cos
 PDF per volume, con i tetti di 85.2.
 
 **Impaginazione (3.6.1, richiesta di Danilo: niente si spezza fra due pagine, ogni capitolo su una pagina nuova, le schermate più alte della
-pagina si rimpiccioliscono).** Le regole stanno in `tools/manuali-impagina.js`, `impagina()`, che gira dentro Chromium dopo il caricamento
-(`prepara()` in `tools/manuali-pdf.js`: caratteri e immagini caricati, `emulateMedia('print')`, poi `impagina({ capitoli })`) e misura ogni
-pezzo sulla larghezza vera della pagina (176 mm, A4 meno i margini di 17 mm) e sull'altezza utile vera (297 - 20 - 22 = 255 mm, con 4 mm
-di riserva: `UTILE`). Non tocca i testi: solo classi, involucri `div.insieme` e l'altezza massima delle immagini.
-- **Le cause di prima.** (1) pandoc andava a capo dentro il tag `<img>` (src e alt su due righe) e la sostituzione che fa le figure non
-  trovava niente: in tutti i PDF fino alla 3.6.0 nessuna immagine era una figura (niente didascalia, niente `break-inside: avoid`, niente
-  `max-height`); ora `--wrap=none` e la sostituzione accetta spazi fra gli attributi. (2) Tabelle, elenchi, riquadri e righe brevi che
-  presentano una figura potevano dividersi ovunque; `h2 { break-after: avoid }` da solo non teneva un titolo con una figura che non ci
-  stava sotto. (3) `max-height: 180mm` non teneva conto della didascalia né della pagina vera, e non valeva comunque (vedi 1).
-- **Capitoli**: ogni `##` del corpo (anche Prima di cominciare, le Parti, Checklist finale, Problemi frequenti) prende `.capitolo`
-  (`break-before: page`); nel CRM, che ha un solo `##`, anche i `###` (`capitoli: ['h2', 'h3']` in `MANUALI`). Una Parte senza testo
-  prima del capitolo che la segue (Parte quinta del generale) tiene sotto di sé quel capitolo (`.segue-parte`). L'indice e l'introduzione
-  (il riquadro dei cinque volumi) restano su pagine loro come prima.
-- **Schermate**: l'immagine di una figura non supera `UTILE` meno la didascalia (`max-height` in px, larghezza e altezza automatiche: il
-  rapporto resta, mai tagliata). Se un gruppo non sta in una pagina, `stringi()` la rimpicciolisce ancora fino a metà dell'altezza a cui sta
-  in una pagina e mai sotto 60 mm: per stare con il titolo o la riga che la presenta, o con i suoi passi.
-- **Pezzi interi**: tabelle, elenchi, `pre` e riquadri (`blockquote`) che stanno in una pagina prendono `.intero` (`break-inside: avoid`);
-  quelli più lunghi `.lungo`: le tabelle vanno a capo solo fra le righe (`tr { break-inside: avoid }`, intestazione ripetuta con
-  `thead { display: table-header-group }`, almeno tre righe in cima e in fondo con `break-after`/`break-before: avoid` sulle prime e ultime
-  due), gli elenchi solo fra le voci. `figure` e `li` non si dividono mai.
-- **Gruppi** (`div.insieme`, `break-inside: avoid`): un titolo (h2-h4) con il pezzo che lo segue; una riga breve (fino a due righe) o che
-  finisce con i due punti con la figura, la tabella o l'elenco che presenta; una figura con l'elenco numerato dei passi che la segue (anche con
-  una riga breve in mezzo). Se il pezzo dopo un titolo non ci sta nemmeno così, una tabella o un elenco interi diventano `.lungo` e il
-  titolo resta legato al loro inizio (`.segue`, `break-after: avoid`). Se una schermata alta e i suoi passi non stanno insieme neanche
-  rimpicciolendo fino a metà, i passi cominciano sotto la schermata e l'elenco va a capo fra un passo e l'altro (oggi uno solo: il riquadro
-  Google Drive nel capitolo 39, manuale sicurezza).
+pagina si rimpiccioliscono; secondo giro dopo il controllo del direttore editoriale su tutte le 622 pagine).** Le regole stanno in
+`tools/manuali-impagina.js` (`impagina()` `:73`, `regole()` `:21`), che gira dentro Chromium dopo il caricamento (`prepara()` in
+`tools/manuali-pdf.js`: caratteri e immagini caricati, `emulateMedia('print')`, poi `impagina({ capitoli })`) e misura ogni pezzo sulla
+larghezza vera della pagina (176 mm, A4 meno i margini di 17 mm) e sull'altezza utile vera (297 - 20 - 22 = 255 mm, con 4 mm di riserva:
+`UTILE`). Non tocca i testi: solo classi, involucri `div.insieme`, l'altezza massima delle immagini e le fette (sotto). L'unico cambio a un
+`.md` è di struttura: in `manuale-generale.md` la schermata "Il menu con Scegli dal sito" stava sulla stessa riga del testo dopo (pandoc
+la metteva in linea, senza figura): ora è un paragrafo suo.
+- **Le cause del primo giro.** (1) pandoc andava a capo dentro il tag `<img>` e la sostituzione che fa le figure non trovava niente: fino
+  alla 3.6.0 nessuna immagine era una figura; ora `--wrap=none` e la sostituzione accetta spazi fra gli attributi. (2) Tabelle, elenchi,
+  riquadri e righe brevi potevano dividersi ovunque. (3) `max-height: 180mm` non teneva conto della didascalia né della pagina vera.
+- **Capitoli**: ogni `##` del corpo prende `.capitolo` (`break-before: page`); nel CRM, che ha un solo `##`, anche i `###`
+  (`capitoli: ['h2', 'h3']` in `MANUALI`).
+- **Parti, una regola sola**: se il titolo della Parte con il suo testo prende al massimo un terzo della pagina, il capitolo che segue resta
+  sulla stessa pagina (`.segue-parte`, i pezzi della Parte hanno `data-parte`); altrimenti la Parte ha la sua pagina. Oggi: generale Parte
+  quarta (31 mm) e quinta (11 mm), widget Parte terza (36 mm) sopra il primo capitolo; marketing Parte seconda (239 mm) da sola.
+- **Indice e introduzione**: tutto quello che sta prima del primo capitolo (il riquadro dei cinque volumi, l'introduzione del manuale dei
+  temi) va in un `div.insieme.introduzione` subito sotto l'indice, sulla sua ultima pagina se ci sta (`nav.indice` non ha più
+  `break-after: page`). Le voci dell'indice sono `span.voce`, `span.punti` (puntini, flex) e `span.pagina` (8 mm, a destra, cifre a
+  larghezza fissa): il numero si scrive dopo l'ultima stampa di prova con `numeri()` (`:461`), dalle pagine vere dei titoli; prima resta
+  "000", così la lunghezza dell'indice non cambia fra la prova e la stampa vera.
+- **Segnalibri**: Chromium scrive l'outline del PDF solo con `tagged: true`, che raddoppia il peso (il manuale dei temi da 646 a 1443 KB).
+  Si stampa con `tagged: false` e i segnalibri li aggiunge `segnalibri()` in `manuali-pdf.js` con pypdf (`PdfWriter(clone_from=...)`,
+  `add_outline_item` a due livelli, i capitoli chiusi sotto le Parti, `page_mode=/UseOutlines`): stesse voci e stesse pagine dell'indice.
+- **Schermate**: l'immagine di una figura non supera `UTILE` meno la didascalia (`max-height` in px, il rapporto resta, mai tagliata).
+  Il limite di leggibilità è `LEGGIBILE = 0.62` (`:17`): `data-hmin` è il 62% dell'altezza a cui la schermata si vede nella colonna, misurata
+  sulla larghezza vera del file; le schermate del telefono (780 px, fatte con `deviceScaleFactor` 2) contano 390. Sotto `hmin` non si
+  rimpicciolisce mai.
+- **Fette**: una schermata alta e stretta che per stare in una pagina scenderebbe sotto `hmin` (oggi solo `17-email-conferma.jpg`,
+  600x1876, manuale marketing) si taglia in orizzontale nella stampa: `figure.fetta > div.ritaglio` con la stessa immagine spostata in su, il
+  numero di pezzi è ceil(altezza / (righe di una pagina x 0,92)), il taglio cade su una riga "quieta" trovata su un canvas (`quieta()`; per
+  questo Chromium parte con `--allow-file-access-from-files`). Didascalia sul primo pezzo, "(continua)" sugli altri, ogni pezzo in una
+  pagina. Il file della schermata resta com'è.
+- **Pezzi interi**: tabelle, elenchi, `pre` e riquadri che stanno in una pagina prendono `.intero` (`break-inside: avoid`); quelli più
+  lunghi `.lungo`: le tabelle vanno a capo solo fra le righe (intestazione ripetuta, almeno tre righe in cima e in fondo), gli elenchi solo fra
+  le voci. `figure` e `li` non si dividono mai.
+- **Passi e schermata, nei due versi.** `lega(ol)` in `regole()` dice a quale schermata appartiene un elenco numerato fra due figure:
+  'prima' (la schermata sopra, i passi la spiegano) o 'dopo' (i passi portano alla schermata sotto, la schermata del risultato). Con una
+  figura sola vicina, quella; con due, conta le parole in comune (di almeno 4 lettere, senza le parole vuote) fra l'elenco e la didascalia
+  (dal lato dopo anche la riga in mezzo); un elenco che comincia da 1 con un verbo d'azione (apri, premi, scegli, scrivi...) va 'dopo' se le
+  parole sono pari o di più, gli altri solo con 4 parole in più. La scelta resta in `data-lega`. I vicini si cercano saltando `hr`, i segni
+  del controllo e gli involucri. Legami (`legato()`): titolo con il pezzo dopo; riga breve o che finisce con i due punti con il blocco che
+  presenta; figura con l'elenco 'prima' (anche con la riga "Nella figura..." in mezzo); elenco con la figura che lo segue. Mai un legame
+  attraverso un capitolo.
+- **Gruppi e tagli.** I pezzi si mettono in `div.insieme` uno dopo l'altro finché stanno in `UTILE`, rimpicciolendo le schermate fino a
+  `hmin` (`stringi()`). Quando il pezzo dopo non ci sta, il gruppo si taglia all'ultimo legame debole (fra un elenco 'prima' e la figura
+  dopo, o fra una figura e un elenco 'dopo'). Se resta legato un elenco 'prima' seguito dalla sua figura dopo, `dueVersi()` tiene l'elenco
+  con la schermata sopra, lascia andare a capo l'elenco fra un passo e l'altro e porta l'ultimo passo (`.segue`) con la schermata sotto
+  (`data-fine="1"`); se non ci sta, o in una catena figura-passi-figura-passi-figura, rinuncia (`data-fine="no"`, nel controllo fra i
+  giustificati). Un elenco 'dopo' che non ci sta con la sua figura si divide: l'ultimo passo va con la figura. Alla fine ogni `ol.lungo`
+  seguito da una figura porta il suo ultimo passo con lei.
+- **Pagine quasi vuote**: `stampa()` fa fino a 8 giri: segna i pezzi (`segna()`, `:484`), stampa in un file temporaneo, legge le posizioni con
+  `pdftotext -bbox` (`posizioni()`), toglie i segni, controlla i rimpicciolimenti del giro prima (riusciti se il pezzo comincia dove finisce
+  quello prima, altrimenti `rimetti()`, `:453`), poi `buchi()` cerca il pezzo con figure mandato a pagina nuova mentre la pagina prima resta
+  bianca per più di metà e `riempi()` (`:427`) rimpicciolisce le sue figure fino a `hmin` per farlo stare lì. Poi i numeri dell'indice e la
+  stampa vera. Pagine bianche oltre il 70% in mezzo a un capitolo: 19 prima, 6 dopo (generale 70 e 106, marketing 124 e 169, CRM 21 e 27:
+  il gruppo dopo non ci sta nemmeno al limite di leggibilità).
 - **Indice**: le sue voci scorrono (`nav.indice li { break-inside: auto }`).
 
 **Il controllo: `tools/manuali-controllo.js`.** `NODE_PATH=/opt/node-tools/node_modules node tools/manuali-controllo.js [cartella dei PDF]
 [manuale-nome ...]` ristampa ogni manuale con la stessa impaginazione (`stampa()` esportata da `manuali-pdf.js`) più i segni di
-`segna()` (`manuali-impagina.js`): "QKS<n>Q" e "QKE<n>Q" in testo di 4 px a posizione assoluta, in cima e in fondo a ogni pezzo (per le
-tabelle nella prima cella del corpo e nell'ultima, per gli elenchi nella prima e nell'ultima voce), che non spostano niente. pdftotext dice
-la pagina di ogni segno (inizio: la prima pagina in cui compare, perché l'intestazione ripetuta lo ripete; fine: l'ultima). Difetti: capitolo
-che non comincia in testa a una pagina, titolo con il pezzo dopo su un'altra pagina, figura, gruppo, voce di elenco, riga di tabella o
-pezzo intero spezzato, passi staccati dalla loro schermata, tabella lunga con una o due righe sole in cima o in fondo, segno non trovato,
-schermata deformata (rapporto diverso dal file oltre l'1%). Elenca anche le schermate rimpicciolite (da quanti a quanti mm e perché), le
-tabelle più lunghe di una pagina con le righe per pagina e gli altri pezzi lunghi. Poi confronta la ristampa con i PDF veri: stesso numero
-di pagine e stesse lettere pagina per pagina (in ordine alfabetico, senza spazi e trattini: i segni cambiano l'ordine in cui pdftotext legge
-i blocchi, non quello che sta sulla pagina). Esce con 1 se c'è un difetto o se un PDF vero non corrisponde. Si lancia dopo
-`node tools/manuali-pdf.js`, a ogni versione.
+`segna()`: "QKS<n>Q" e "QKE<n>Q" in testo di 4 px a posizione assoluta, in cima e in fondo a ogni pezzo, che non spostano niente.
+pdftotext dice la pagina e l'altezza di ogni segno. Difetti: capitolo che non comincia in testa a una pagina; capitolo `.segue-parte`
+non sulla pagina della sua Parte; titolo con il pezzo dopo su un'altra pagina; figura, gruppo, voce di elenco, riga di tabella o pezzo
+intero spezzato; passi staccati dalla schermata, nei due versi (un elenco 'prima' che non comincia sull'ultima pagina della figura sopra, o
+che finisce su una pagina diversa da quella della figura dopo senza `data-fine="no"`; un elenco 'dopo' o la sua riga che non finisce sulla
+pagina della figura); tabella lunga con una o due righe sole in cima o in fondo; segno non trovato; schermata deformata (rapporto diverso dal
+file oltre l'1%); immagine fuori da una figura; numero dell'indice diverso dalla pagina del titolo; segnalibri del PDF vero (letti con pypdf)
+diversi dalle voci dell'indice per livello, pagina o testo. Elenca anche Parti, fette, schermate rimpicciolite e riempite (da quanti a
+quanti mm e perché), giustificati, tabelle e pezzi lunghi, pagine bianche oltre il 70% in mezzo a un capitolo (dalle pagine che non aprono
+un capitolo o una Parte). Poi confronta la ristampa con i PDF veri: stesso numero di pagine e stesse lettere pagina per pagina (in ordine
+alfabetico, senza spazi e trattini). Esce con 1 se c'è un difetto o se un PDF vero non corrisponde. Circa 52 secondi per i sei. Si lancia
+dopo `node tools/manuali-pdf.js`, a ogni versione.
+**Prova del controllo con le regole vecchie**: `MANUALI_IMPAGINA=<file>` fa usare a `manuali-pdf.js` (e quindi al controllo) un altro
+`manuali-impagina.js`. Con quello del primo giro il controllo trova 483 numeri dell'indice sbagliati, i segnalibri che mancano, 39 "passi
+staccati dalla schermata che li segue" e 54 "ultimo passo staccato"; con il `.md` di prima, "immagine fuori da una figura: 17-menu-scegli.jpg".
 I paragrafi di testo possono continuare alla pagina dopo (con almeno tre righe in fondo e in cima: `orphans`/`widows`): non sono pezzi.
-Pagine e pesi della 3.6.1 (prima -> dopo): generale 144 -> 149 pagine, 6622 -> 6758 KB; widget 110 -> 119, 5507 -> 5645; marketing 186 -> 198,
-8520 -> 8716; CRM 35 -> 38, 1634 -> 1665; sicurezza 81 -> 83, 3191 -> 3244; temi 34 -> 35, 652 -> 652.
+Pagine e pesi della 3.6.1 (prima della 3.6.1 -> primo giro -> secondo giro): generale 144 -> 149 -> 142 pagine, 6622 -> 6758 -> 6906 KB;
+widget 110 -> 119 -> 114, 5507 -> 5645 -> 5772; marketing 186 -> 198 -> 183, 8520 -> 8716 -> 8853; CRM 35 -> 38 -> 35, 1634 -> 1665 -> 1686;
+sicurezza 81 -> 83 -> 81, 3191 -> 3244 -> 3328; temi 34 -> 35 -> 34, 652 -> 652 -> 695 (il manuale dei temi pesa di più per i segnalibri e
+l'indice coi numeri). Nessun tetto superato. In tutto 589 pagine (622 dopo il primo giro).
 
 **`tools/manuale-uso-schermate.js` (1.4.2).** Le schermate del manuale d'uso. Esegue gli esempi del manuale come una
 persona, su un plumeCMS appena installato con il kit Attività (`prove/prova-kit.js ... attivita ...`), e fotografa ogni
@@ -9360,7 +9397,7 @@ unico, controlla che ogni capitolo stia in un volume solo, riscrive i rimandi. S
 
 ### 85.2 PDF, zip e consegna
 
-- `tools/manuali-pdf.js`: sei PDF in `releases/manuali/` (i cinque volumi e `manuale-temi.pdf`), tetto `MAX_KB` (`:28`) 14 MB al generale e
+- `tools/manuali-pdf.js`: sei PDF in `releases/manuali/` (i cinque volumi e `manuale-temi.pdf`), tetto `MAX_KB` (`:29`) 14 MB al generale e
   8 MB agli altri (10 MB al marketing dalla 3.6.0); oltre il tetto si alza di 2 MB e si dice nella consegna (regola di Danilo del 4 dicembre 2026). Cancella i vecchi
   `manuale-uso.pdf` e `manuale-uso-addon.pdf` dalla cartella di uscita. Pesi della 3.3.0: generale 6167 KB, widget 4864, marketing 7592,
   CRM 1389, sicurezza 2691, temi 573.
@@ -9507,7 +9544,7 @@ Tocca solo gli strumenti di sviluppo (`tools/`): il CMS e lo zip non cambiano.
   persone collegate da fili, con fili che partono dalle barbe; sicurezza (281) uno scudo di luce e tre anelli orbitali (metà dietro e
   metà davanti) attorno alla piuma; temi (320) un raggio che parte dalla piuma, entra in un prisma ed esce in otto fasce che finiscono in
   palette di tre tinte.
-- **Il testo** è HTML sopra la tavola (`tools/manuali-pdf.js:134-137`): in alto "plumeCMS" e "Volume N di 5" (il manuale dei temi:
+- **Il testo** è HTML sopra la tavola (`tools/manuali-pdf.js:144-147`): in alto "plumeCMS" e "Volume N di 5" (il manuale dei temi:
   "Manuale per sviluppatori"); in basso occhiello in ciano spaziato, titolo in Space Grotesk 700 maiuscolo con la parte in evidenza in
   `<em>` (viola chiaro), sottotitolo in Inter, riga con versione (da `cms/VERSIONE`) e data. Caratteri: i woff2 del sito pubblico
   (`cms/sito/assets/font/`, `caratteri()` riga 112), nel PDF entrano solo le lettere usate (come glifi Type 3: pdftoppm stampa
@@ -9520,7 +9557,7 @@ Tocca solo gli strumenti di sviluppo (`tools/`): il CMS e lo zip non cambiano.
 ### Al vivo: pagine e piede in CSS
 
 - Il piede non è più il `footerTemplate` di Playwright (veniva stampato anche sul frontespizio): sta nei margin box di `@page`
-  (`pagina()`, `tools/manuali-pdf.js:114`: `@bottom-left` "plumeCMS · Manuale ...", `@bottom-right` "N / totale", stessi margini di
+  (`pagina()`, `tools/manuali-pdf.js:124`: `@bottom-left` "plumeCMS · Manuale ...", `@bottom-right` "N / totale", stessi margini di
   prima). `@page :first { margin: 0 }` (riga 117) lascia la prima pagina senza margini e senza piede; il frontespizio conta come pagina 1,
   come prima. `p.pdf()` usa `preferCSSPageSize: true` (riga 160).
 - `.copertina` (riga 67) è 210 x 297 mm con `overflow: hidden` e `break-after: page`: la seconda pagina (l'indice) è pulita.
