@@ -2,7 +2,8 @@
 // categorie" e il loro indirizzo dei dati /api/articoli.php. Ogni OK è un attacco respinto.
 //  - Codice nei termini di ricerca e nei nomi delle categorie e dei titoli: mai eseguito, né nella risposta né nella pagina.
 //  - % e _ non sono caratteri jolly; ricerche lunghissime, a elenco, numeri fuori misura, fonti e azioni inventate: rifiutate.
-//  - Bozze, programmati, esclusi da Google e "solo per i membri" non escono mai, nemmeno dalla griglia filtrata.
+//  - Bozze, programmati e "solo per i membri" non escono mai, nemmeno dalla griglia filtrata (3.6.0: gli esclusi da Google sì,
+//    come nella pagina dei risultati /?s=; lo controllano prova-350-widget.js e attacchi-360-c.js).
 //  - La configurazione della griglia è firmata: cambiata o inventata, 403. Una categoria che non c'è: 404.
 //  - Troppe richieste dallo stesso indirizzo: 429 con Retry-After. Memoria breve e privata, nessuna sugli errori.
 // Semina con prove/cerca350-cli.php (articoli p350-*, pagine /cerca-prova/ e /filtro-prova/) e alla fine svuota i suoi tentativi.
@@ -19,7 +20,7 @@ module.exports = async function gruppo350w({ browser, BASE, DIR, ok }) {
   cli('tentativi');
   ok('103 preparazione: articoli e pagine di prova', s && s.articoli === 14, s);
   const prendi = async (q, opz) => { const r = await fetch(API + q, opz); let j = null; const t = await r.text(); try { j = JSON.parse(t); } catch (e) {} return { r, j, t }; };
-  const MAI = /Bozza segreta|del futuro|escluse da Google|solo per i membri/;
+  const MAI = /Bozza segreta|del futuro|solo per i membri/;
 
   // Codice nei termini
   let x = await prendi('?azione=cerca&q=' + encodeURIComponent('<script>alert(1)</script>'));
@@ -57,7 +58,7 @@ module.exports = async function gruppo350w({ browser, BASE, DIR, ok }) {
   // Contenuti nascosti
   for (const q of ['zucchine', 'segreta', 'futuro', 'escluse', 'membri', 'Bozza']) {
     x = await prendi('?azione=cerca&n=20&q=' + q);
-    ok(`103 "${q}": mai bozze, programmati, esclusi o riservati`, x.j && !x.j.risultati.some(r => MAI.test(r.titolo)), x.j && x.j.risultati.map(r => r.titolo));
+    ok(`103 "${q}": mai bozze, programmati o riservati`, x.j && !x.j.risultati.some(r => MAI.test(r.titolo)), x.j && x.j.risultati.map(r => r.titolo));
   }
   x = await prendi('?azione=cerca&q=zucchine&cat=ricette&n=20');
   ok('103 dentro una categoria: niente di nascosto', x.j && !x.j.risultati.some(r => MAI.test(r.titolo)), x.j);

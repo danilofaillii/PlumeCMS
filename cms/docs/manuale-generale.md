@@ -2540,6 +2540,10 @@ Passi:
 Nella stessa pagina, il riquadro **Esclusi di proposito** ricorda le pagine fuori da Google di partenza perché ripetono contenuti che
 ci sono già: tag, archivi per data, pagine 2, 3... Non entrano nel conto.
 
+Da sapere: un articolo escluso da Google resta nel sito per chi lo cerca. Lo trovano la ricerca del sito e il widget Cerca negli
+articoli, e lo mostrano la pagina della sua categoria e i Pulsanti delle categorie (dalla 3.6.0); restano fuori la mappa del sito per
+Google, i feed, llms.txt e la pagina del blog. Se un articolo non deve vederlo nessuno, mettilo in bozza.
+
 Da sapere: un articolo rimesso a **Normale** dall'editor (linguetta SEO, Indicizzazione) ora torna davvero su Google. Prima della
 3.1.0 poteva restare escluso se era stato escluso dalla scheda.
 
@@ -2636,7 +2640,8 @@ apri **Editor > Header e footer**, l'header del sito, e trascina il widget **Ric
 - **Vedi tutti i risultati** del widget Cerca negli articoli (capitolo 57, manuale widget) porta qui.
 
 Si trovano sempre le stesse cose di prima: mai bozze, articoli programmati, contenuti "solo per i membri" (tranne a un membro collegato)
-e pagine escluse da Google.
+e pagine escluse da Google. Gli **articoli** esclusi da Google invece si trovano: l'esclusione vale per Google, non per chi cerca nel sito.
+Dalla 3.6.0 li trova anche il widget Cerca negli articoli, così casella e pagina dei risultati danno le stesse cose.
 
 - [ ] Hai cercato una parola che c'è negli articoli: le schede sono uguali a quelle del blog.
 

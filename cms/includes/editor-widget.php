@@ -668,7 +668,19 @@ function editor_articoli_disegna(array $v, string $catForzata = ''): string {
             . vista_paginazione(SITO_PAGINA_BLOG, (int)$pb['pagina'], (int)$pb['totale']);
     }
     $cat = $catForzata !== '' ? $catForzata : trim((string)$v['categoria']);
-    $art = sito_ultimi(max(1, min(12, (int)$v['numero'])), fn($a) => (!$v['solo_pillar'] || $a['pillar']) && ($cat === '' || in_array($cat, $a['categorie'], true)));
+    $filtro = fn($a) => (!$v['solo_pillar'] || $a['pillar']) && ($cat === '' || in_array($cat, $a['categorie'], true));
+    $quanti = max(1, min(12, (int)$v['numero']));
+    if ($catForzata === '') $art = sito_ultimi($quanti, $filtro);
+    else {
+        // 3.6.0: con una categoria scelta dai Pulsanti delle categorie escono anche gli articoli esclusi da Google, come nella
+        // pagina della categoria e nel numero accanto al pulsante (sito_ultimi li toglie: la scelta di sempre senza pulsanti).
+        $art = [];
+        foreach (sito_contenuti_elenco('elenco') as $a) {
+            if ($a['tipo'] !== 'post' || $a['rediretto'] || !$filtro($a)) continue;
+            $art[] = $a;
+            if (count($art) >= $quanti) break;
+        }
+    }
     if (!$art && $catForzata !== '') return '<p class="wq-griglia-vuota">Ancora nessun articolo in questa categoria.</p>';
     return $art ? '<div class="griglia">' . implode('', array_map('vista_scheda', $art)) . '</div>' : '<div class="ed-vuoto">Ancora nessun articolo da mostrare con questi filtri.</div>';
 }

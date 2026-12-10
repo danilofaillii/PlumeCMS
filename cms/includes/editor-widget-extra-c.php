@@ -512,7 +512,9 @@ function ewx_griglia_disegna(array $v, array $ctx, string $catForzata = ''): str
     try { $contenuti = sito_contenuti_elenco('elenco'); } catch (Throwable $e) { return ewx_vuoto('Gli articoli si vedono quando il database risponde'); }
     $tabella = ewx_fonti_griglia()[$v['fonte']][1] ?? 'articles';
     foreach ($contenuti as $c) {
-        if ($c['tipo'] !== 'post' || $c['rediretto'] || $c['seo']['robots'] !== 'index') continue;
+        // 3.6.0: con una categoria scelta dai Pulsanti delle categorie escono anche gli articoli esclusi da Google, come nella
+        // pagina della categoria e nel numero accanto al pulsante (sito_categorie li conta). Senza, la Griglia di sempre.
+        if ($c['tipo'] !== 'post' || $c['rediretto'] || ($c['seo']['robots'] !== 'index' && $catForzata === '')) continue;
         if ($tabella !== '' && $c['fonte'] !== $tabella) continue;
         if ($v['solo_pillar'] && !$c['pillar']) continue;
         if ($cat !== '' && !in_array($cat, $c['categorie'], true)) continue;

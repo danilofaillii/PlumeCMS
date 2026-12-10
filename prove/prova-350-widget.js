@@ -13,7 +13,10 @@ const CART = new URL(B).pathname.replace(/\/$/, '');
 const cli = (...a) => execFileSync('php', [path.join(__dirname, 'cerca350-cli.php'), CMS, ...a], { encoding: 'utf8' });
 let ok = 0, ko = 0;
 const esito = (nome, v, d) => { if (v) { ok++; console.log('  OK  ' + nome); } else { ko++; console.log('  KO  ' + nome + (d !== undefined ? '  ' + JSON.stringify(d).slice(0, 300) : '')); } };
-const MAI = ['Bozza segreta', 'del futuro', 'escluse da Google', 'solo per i membri'];
+// 3.6.0: un articolo escluso da Google la ricerca lo trova (come la pagina /?s=); restano fuori bozze, programmati e riservati ai membri.
+const MAI = ['Bozza segreta', 'del futuro', 'solo per i membri'];
+const ESCLUSO = 'Zucchine escluse da Google';
+const titoliTutti = (p, sel = '[data-wq-griglia]') => p.$$eval(sel + ' .ew-post .ew-post-titolo', l => l.map(x => x.textContent.trim()));
 
 async function pagina(browser, opz = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opz });
@@ -49,7 +52,8 @@ const premuto = p => p.$$eval('[data-wq-filtro] .wq-bottone[aria-pressed="true"]
   esito('lettera per lettera parte al massimo una chiamata ogni 250 ms (attesa)', chiamate.length >= 1 && chiamate.length <= 3, chiamate.length);
   const voci = await p.$$eval('.wq-lista [role=option]', l => l.map(x => x.textContent));
   esito('trova gli articoli con le zucchine', voci.some(t => t.includes('Pasta con le zucchine')), voci);
-  esito('mai bozza, programmato, escluso da Google o solo per i membri', !voci.some(t => MAI.some(m => t.includes(m))), voci);
+  esito('mai bozza, programmato o solo per i membri', !voci.some(t => MAI.some(m => t.includes(m))), voci);
+  esito('trova anche l\'articolo escluso da Google (3.6.0)', voci.some(t => t.includes(ESCLUSO)), voci);
   esito('al massimo 5 risultati (impostazione del widget)', voci.length <= 5, voci.length);
   esito('la parola trovata è evidenziata', await p.locator('.wq-lista mark.wq-segno').count() > 0);
   esito('aria-expanded vero e annuncio per chi non vede', await inp.getAttribute('aria-expanded') === 'true' && /trovat/.test(await p.textContent('.wq-annuncio')), await p.textContent('.wq-annuncio'));
@@ -101,6 +105,7 @@ const premuto = p => p.$$eval('[data-wq-filtro] .wq-bottone[aria-pressed="true"]
   console.log('3. I dati della ricerca');
   const api = await (await fetch(B + '/api/articoli.php?azione=cerca&q=zucchine&n=20')).json();
   esito('la risposta non ha mai i contenuti nascosti', api.risultati.length >= 2 && !api.risultati.some(r => MAI.some(m => r.titolo.includes(m))), api.risultati.map(r => r.titolo));
+  esito('e ha l\'articolo escluso da Google (3.6.0)', api.risultati.some(r => r.titolo.includes(ESCLUSO)), api.risultati.map(r => r.titolo));
   esito('gli indirizzi hanno la cartella del sito', api.risultati.every(r => r.url.startsWith(CART + '/')), api.risultati.map(r => r.url));
   const rq = await fetch(B + '/api/articoli.php?azione=cerca&q=pane');
   esito('memoria breve e privata, niente indicizzazione', /private/.test(rq.headers.get('cache-control')) && /noindex/.test(rq.headers.get('x-robots-tag') || ''), [rq.headers.get('cache-control'), rq.headers.get('x-robots-tag')]);
@@ -162,6 +167,15 @@ const premuto = p => p.$$eval('[data-wq-filtro] .wq-bottone[aria-pressed="true"]
   esito('il link della categoria si apre', r.status() === 200 && (await p.content()).includes('Pomodori sul balcone'));
   const nulla = await p.goto(B + '/filtro-prova/?cat=inesistente');
   esito('una categoria che non c\'è: la griglia di sempre', nulla.status() === 200 && (await categorie(p)).length >= 14);
+  // 3.6.0: la categoria scelta mostra anche l'articolo escluso da Google, come la pagina della categoria e il numero sul pulsante;
+  // la griglia di sempre ("Tutte") resta senza.
+  await p.goto(B + '/filtro-prova/?cat=ricette');
+  const ric = await titoliTutti(p);
+  const numRic = +((await p.textContent('[data-wq-filtro] .wq-bottone[data-cat="ricette"] .wq-conta')) || -1);
+  esito('?cat=ricette: c\'è anche l\'articolo escluso da Google', ric.includes(ESCLUSO), ric);
+  esito('e gli articoli sono quanti dice il pulsante', ric.length === numRic, [ric.length, numRic]);
+  await p.goto(B + '/filtro-prova/');
+  esito('"Tutte": la griglia di sempre, senza l\'escluso da Google', !(await titoliTutti(p)).includes(ESCLUSO));
   await ctx.close();
 
   // 6. Pulsanti collegati alla seconda griglia (ID CSS), "Carica altri"
@@ -204,6 +218,7 @@ const premuto = p => p.$$eval('[data-wq-filtro] .wq-bottone[aria-pressed="true"]
   await p.waitForFunction(() => new URL(location.href).searchParams.get('cat') === 'ricette');
   await p.waitForFunction(() => !document.querySelector('[data-wq-griglia][aria-busy]'));
   esito('col dito filtra', (await categorie(p)).every(c => c === 'Ricette'));
+  esito('col dito: anche l\'articolo escluso da Google (3.6.0)', (await titoliTutti(p)).includes(ESCLUSO));
   await ctx.close();
 
   // 8. axe-core

@@ -14,6 +14,8 @@ const [B, DIR, UTENTE, PASSWORD, ZIP, V] = process.argv.slice(2);
 const NWIDGET = (([a, b]) => a > 3 || (a === 3 && b >= 5))(String(V || '0.0').split('.').map(Number)) ? 161 : (([a]) => a >= 3)(String(V || '0.0').split('.').map(Number)) ? 159 : (((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112);
 // 3.3.0: il manuale d'uso in cinque volumi; con una versione prima i controlli dei volumi non valgono (un sito di partenza con il pacchetto vecchio).
 const V33 = (([a, b]) => a > 3 || (a === 3 && b >= 3))(String(V || '0.0').split('.').map(Number));
+// 3.6.0: la Documentazione con i frontespizi dei manuali. FRONTESPIZI=1 accende i controlli anche con una versione prima (prove del costruttore).
+const V36 = (([a, b]) => a > 3 || (a === 3 && b >= 6))(String(V || '0.0').split('.').map(Number)) || process.env.FRONTESPIZI === '1';
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + JSON.stringify(extra).slice(0, 220) : '')); };
 
 // Lo stato del pacchetto si legge dal suo file in aggiornamenti/pacchetti (scritto dal motore alla fine).
@@ -422,6 +424,32 @@ async function contrastoParole(pg) {
   if (V33) ok('Documentazione (3.3.0): il manuale d\'uso in cinque volumi, un link per volume più il manuale dei temi', /in cinque volumi/.test(await v.locator('body').innerText())
     && (await Promise.all(['manuale-generale','manuale-widget','manuale-marketing','manuale-crm','manuale-sicurezza'].concat('manuale-temi').map(f => v.locator(`a[href$="/scarica/${f}/"]`).count()))).every(c => c >= 1));
   if (V33) ok('Documentazione (3.3.0): niente più il manuale d\'uso unico né quello degli addon', await v.locator('a[href*="manuale-uso"]').count() === 0);
+  // 3.6.0: ogni manuale è il suo frontespizio, grande, cliccabile, con titolo, testo, pagine e pulsante; al telefono una colonna.
+  if (V36) {
+    const MAN = ['manuale-generale', 'manuale-widget', 'manuale-marketing', 'manuale-crm', 'manuale-sicurezza', 'manuale-temi'];
+    const fr = await v.evaluate(async () => {
+      const imgs = [...document.querySelectorAll('.ed-pagina img[src*="frontespizio-"]')];
+      for (const im of imgs) { im.scrollIntoView(); if (!im.complete) await new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 4000); }); }
+      return imgs.map(im => ({ src: im.getAttribute('src'), alt: im.alt, w: im.naturalWidth, larga: Math.round(im.getBoundingClientRect().width),
+        href: (im.closest('a') || {}).getAttribute ? im.closest('a').getAttribute('href') : '' }));
+    });
+    ok('Documentazione (3.6.0): sei frontespizi caricati, larghi almeno 300 px', fr.length === 6 && fr.every(x => x.w >= 600 && x.larga >= 300), fr.map(x => [x.src, x.w, x.larga]));
+    ok('Documentazione (3.6.0): ogni frontespizio porta al suo PDF', MAN.every((f, i) => fr[i] && fr[i].href.endsWith(`/scarica/${f}/`)), fr.map(x => x.href));
+    ok('Documentazione (3.6.0): testo alternativo con il nome del manuale', fr.every(x => /^Frontespizio del manuale: .{5,}\. Scarica il PDF$/.test(x.alt)), fr.map(x => x.alt));
+    const tDoc = await v.locator('.ed-pagina').innerText();
+    ok('Documentazione (3.6.0): per ogni manuale titolo, pagine e pulsante "Scarica il PDF"', (tDoc.match(/PDF, \d+ pagine/g) || []).length === 6
+      && await v.locator('.ed-pagina a.btn', { hasText: 'Scarica il PDF' }).count() === 6
+      && ['Le funzionalità generali', 'L\'editor e i widget', 'Newsletter, marketing e addon', 'Il CRM', 'Sicurezza, aggiornamenti e Hubble', 'Manuale dei temi'].every(t => tDoc.includes(t)), tDoc.slice(0, 300));
+    const pdfOk = [];
+    for (const f of MAN) { const r = await v.request.get(B + `/scarica/${f}/`); pdfOk.push(r.status() === 200 && /pdf/.test(r.headers()['content-type'] || '') ? 1 : [f, r.status()]); }
+    ok('Documentazione (3.6.0): i sei PDF si scaricano', pdfOk.every(x => x === 1), pdfOk);
+    const tel = await br.newPage({ viewport: { width: 390, height: 844 } });
+    await tel.goto(B + '/documentazione/', { waitUntil: 'networkidle' });
+    const tt = await tel.evaluate(() => ({ largo: document.documentElement.scrollWidth <= innerWidth + 1,
+      x: [...document.querySelectorAll('.ed-pagina img[src*="frontespizio-"]')].map(im => [Math.round(im.getBoundingClientRect().left), Math.round(im.getBoundingClientRect().width)]) }));
+    ok('Documentazione (3.6.0) al telefono: niente scorrimento di lato, i frontespizi uno sotto l\'altro, larghi quasi tutta la pagina', tt.largo && tt.x.length === 6 && tt.x.every(([l, w]) => l >= 8 && w >= 300 && l === tt.x[0][0]), tt);
+    await tel.close();
+  }
   if (V33) ok('Piede (3.3.0): niente link al manuale d\'uso unico, il manuale generale c\'è', await v.locator('footer a[href*="/scarica/manuale-uso"]').count() === 0 && await v.locator('a[href$="/scarica/manuale-generale/"]').count() >= 1);
   await v.goto(B + '/domande-frequenti/', { waitUntil: 'networkidle' });
   ok('Domande frequenti: lo stesso invito sotto tutti gli articoli; i quaranta capitoli e gli addon (2.0.0)', /stesso invito sotto tutti gli articoli\?/.test(await v.locator('body').innerText()) && (V33 ? /stesso numero in tutti i volumi/ : /Quaranta capitoli/).test(await v.locator('body').textContent()) && /Cosa sono gli addon\?/.test(await v.locator('body').innerText()));

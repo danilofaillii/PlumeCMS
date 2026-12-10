@@ -483,17 +483,35 @@ VOLUMI_USO = [
 ]
 
 
+# 3.6.0 (richiesta di Danilo: la pagina "scarna", con i frontespizi dei manuali): ogni manuale è il suo frontespizio, grande e
+# cliccabile (immagini/frontespizio-<volume>.webp, fatte da sito-plumecms/frontespizi.js con le tavole di tools/copertine/copertine.js,
+# le stesse del PDF), con occhiello, titolo, cosa c'è dentro, pagine e pulsante. Tre per riga, uno per riga al telefono.
+FRONTESPIZI = {'manuale-generale': ('generale', 'Volume 1'), 'manuale-widget': ('widget', 'Volume 2'), 'manuale-marketing': ('marketing', 'Volume 3'),
+               'manuale-crm': ('crm', 'Volume 4'), 'manuale-sicurezza': ('sicurezza', 'Volume 5'), 'manuale-temi': ('temi', 'Per chi costruisce un tema')}
+
+
+def scheda_manuale(f, nome, pag, d):
+    img, occ = FRONTESPIZI[f]
+    occhiello = f'{occ} · Manuale d\'uso' if f != 'manuale-temi' else occ
+    return [w('immagine', immagine=U + f'frontespizio-{img}.webp', alt=f'Frontespizio del manuale: {nome}. Scarica il PDF',
+              link={'url': f'/scarica/{f}/', 'nuova': False}, arrotondamento=10, margine_sotto={'d': 20, 'm': 16}),
+            titolo(nome, occhiello, livello='h2', margine_sotto={'d': 8}),
+            ricco(d, f'<strong>PDF, {pag} pagine</strong>'),
+            pulsanti(('Scarica il PDF', f'/scarica/{f}/', 'viola'))]
+
+
 def documentazione(pagine_pdf):
     p = Pagina('documentazione')
     p.sezione([[titolo('I manuali, *da leggere anche offline.*', 'Documentazione',
-                       'Il manuale d\'uso in cinque volumi, uno per argomento, con le schermate vere; e il manuale per costruirti il tuo tema.',
+                       'Il manuale d\'uso in cinque volumi, uno per argomento, con le schermate vere; e il manuale per costruirti il tuo tema. '
+                       'Gratis, in PDF: un clic sulla copertina e lo scarichi.',
                        livello='h1', centro=True)]], larghezza='stretta', **spazi(72, 24))
-    man = [(ic, f'Manuale d\'uso: {n}', pagine_pdf[f], f, d) for ic, n, f, d in VOLUMI_USO]
-    man.append(('tavolozza', 'Manuale dei temi', pagine_pdf['manuale-temi'], 'manuale-temi',
+    man = [(f, n, pagine_pdf[f], d) for _ic, n, f, d in VOLUMI_USO]
+    man.append(('manuale-temi', 'Manuale dei temi', pagine_pdf['manuale-temi'],
                 'Come si costruisce un tema da zero: cartella, colori, header e footer, CSS, infografiche, PHP, prove, distribuzione. Con il tema d\'esempio Lavagna.'))
-    for gruppo, sotto in ((man[:3], 24), (man[3:], 56)):
-        p.sezione([[w('invito_libero', icona=ic, titolo=n, livello='h2', testo=f'{d} {pag} pagine.', pulsante_testo='Scarica il PDF',
-                      link={'url': f'/scarica/{f}/', 'nuova': False})] for ic, n, pag, f, d in gruppo], **spazi(24, sotto))
+    for i, gruppo in enumerate((man[:3], man[3:])):
+        p.sezione([scheda_manuale(*x) for x in gruppo], tablet=50, ancora='manuali' if i == 0 else 'manuali-2', spazio_colonne={'d': 40, 'm': 56},
+                  **spazi(32 if i == 0 else 24, 24 if i == 0 else 72, 24, 24 if i == 0 else 56))
     p.sezione([(50, [titolo('Quale volume aprire', livello='h3'),
                      w('elenco_icone', voci=[{'testo': t, 'icona': 'spunta', 'link': ''} for t in
                                              ['Prima volta nel pannello: il manuale generale, capitoli 1, 2 e 3',
@@ -974,7 +992,9 @@ USATE = ['palinsesto', 'crm-telefono', 'aggiornamenti-auto', 'controllo-sito', '
          'tema-cosmo', 'tema-aria', 'tema-bottega', 'tema-estate', 'tema-inverno', 'tema-autunno', 'tema-primavera', 'tema-giallo', 'tema-rosso', 'tema-verde',
          'tema-blu', 'tema-aula', 'tema-palco', 'tema-bussola', 'tema-accademia', 'tema-diploma', 'tema-quaderno', 'tema-diretta', 'tema-cantiere', 'tema-bacheca',
          'tema-respiro', 'tema-tatami', 'tema-inchiostro', 'tema-rete', 'tema-ring', 'tema-cintura', 'tema-montagna', 'tema-cerchio', 'tema-scudo', 'tema-podio',
-         'tema-mosaico']
+         'tema-mosaico',
+         # 3.6.0: i frontespizi dei manuali della pagina Documentazione (sito-plumecms/frontespizi.js)
+         'frontespizio-generale', 'frontespizio-widget', 'frontespizio-marketing', 'frontespizio-crm', 'frontespizio-sicurezza', 'frontespizio-temi']
 
 
 def immagini_da_schermate(cartella):
@@ -984,7 +1004,7 @@ def immagini_da_schermate(cartella):
         if not f.endswith('.png') or f[:-4] not in USATE:
             continue
         im = Image.open(os.path.join(cartella, f)).convert('RGB')
-        larg = 880 if f.startswith('editor-ritratto') else 1440
+        larg = 880 if f.startswith('editor-ritratto') else 720 if f.startswith('frontespizio-') else 1440
         if im.width > larg:
             im = im.resize((larg, round(im.height * larg / im.width)), Image.LANCZOS)
         im.save(os.path.join(IMG, f[:-4] + '.webp'), 'WEBP', quality=82, method=6)
