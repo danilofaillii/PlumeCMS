@@ -4326,6 +4326,51 @@ costruzione finisce con un errore). Oggi 6,9 MB, 133 pagine; il manuale dei temi
 uscita un vecchio `manuale-uso-addon.pdf` (e dalla 3.3.0 `manuale-uso.pdf`), così non si consegna per sbaglio. Dalla 3.3.0 un
 PDF per volume, con i tetti di 85.2.
 
+**Impaginazione (3.6.1, richiesta di Danilo: niente si spezza fra due pagine, ogni capitolo su una pagina nuova, le schermate più alte della
+pagina si rimpiccioliscono).** Le regole stanno in `tools/manuali-impagina.js`, `impagina()`, che gira dentro Chromium dopo il caricamento
+(`prepara()` in `tools/manuali-pdf.js`: caratteri e immagini caricati, `emulateMedia('print')`, poi `impagina({ capitoli })`) e misura ogni
+pezzo sulla larghezza vera della pagina (176 mm, A4 meno i margini di 17 mm) e sull'altezza utile vera (297 - 20 - 22 = 255 mm, con 4 mm
+di riserva: `UTILE`). Non tocca i testi: solo classi, involucri `div.insieme` e l'altezza massima delle immagini.
+- **Le cause di prima.** (1) pandoc andava a capo dentro il tag `<img>` (src e alt su due righe) e la sostituzione che fa le figure non
+  trovava niente: in tutti i PDF fino alla 3.6.0 nessuna immagine era una figura (niente didascalia, niente `break-inside: avoid`, niente
+  `max-height`); ora `--wrap=none` e la sostituzione accetta spazi fra gli attributi. (2) Tabelle, elenchi, riquadri e righe brevi che
+  presentano una figura potevano dividersi ovunque; `h2 { break-after: avoid }` da solo non teneva un titolo con una figura che non ci
+  stava sotto. (3) `max-height: 180mm` non teneva conto della didascalia né della pagina vera, e non valeva comunque (vedi 1).
+- **Capitoli**: ogni `##` del corpo (anche Prima di cominciare, le Parti, Checklist finale, Problemi frequenti) prende `.capitolo`
+  (`break-before: page`); nel CRM, che ha un solo `##`, anche i `###` (`capitoli: ['h2', 'h3']` in `MANUALI`). Una Parte senza testo
+  prima del capitolo che la segue (Parte quinta del generale) tiene sotto di sé quel capitolo (`.segue-parte`). L'indice e l'introduzione
+  (il riquadro dei cinque volumi) restano su pagine loro come prima.
+- **Schermate**: l'immagine di una figura non supera `UTILE` meno la didascalia (`max-height` in px, larghezza e altezza automatiche: il
+  rapporto resta, mai tagliata). Se un gruppo non sta in una pagina, `stringi()` la rimpicciolisce ancora fino a metà dell'altezza a cui sta
+  in una pagina e mai sotto 60 mm: per stare con il titolo o la riga che la presenta, o con i suoi passi.
+- **Pezzi interi**: tabelle, elenchi, `pre` e riquadri (`blockquote`) che stanno in una pagina prendono `.intero` (`break-inside: avoid`);
+  quelli più lunghi `.lungo`: le tabelle vanno a capo solo fra le righe (`tr { break-inside: avoid }`, intestazione ripetuta con
+  `thead { display: table-header-group }`, almeno tre righe in cima e in fondo con `break-after`/`break-before: avoid` sulle prime e ultime
+  due), gli elenchi solo fra le voci. `figure` e `li` non si dividono mai.
+- **Gruppi** (`div.insieme`, `break-inside: avoid`): un titolo (h2-h4) con il pezzo che lo segue; una riga breve (fino a due righe) o che
+  finisce con i due punti con la figura, la tabella o l'elenco che presenta; una figura con l'elenco numerato dei passi che la segue (anche con
+  una riga breve in mezzo). Se il pezzo dopo un titolo non ci sta nemmeno così, una tabella o un elenco interi diventano `.lungo` e il
+  titolo resta legato al loro inizio (`.segue`, `break-after: avoid`). Se una schermata alta e i suoi passi non stanno insieme neanche
+  rimpicciolendo fino a metà, i passi cominciano sotto la schermata e l'elenco va a capo fra un passo e l'altro (oggi uno solo: il riquadro
+  Google Drive nel capitolo 39, manuale sicurezza).
+- **Indice**: le sue voci scorrono (`nav.indice li { break-inside: auto }`).
+
+**Il controllo: `tools/manuali-controllo.js`.** `NODE_PATH=/opt/node-tools/node_modules node tools/manuali-controllo.js [cartella dei PDF]
+[manuale-nome ...]` ristampa ogni manuale con la stessa impaginazione (`stampa()` esportata da `manuali-pdf.js`) più i segni di
+`segna()` (`manuali-impagina.js`): "QKS<n>Q" e "QKE<n>Q" in testo di 4 px a posizione assoluta, in cima e in fondo a ogni pezzo (per le
+tabelle nella prima cella del corpo e nell'ultima, per gli elenchi nella prima e nell'ultima voce), che non spostano niente. pdftotext dice
+la pagina di ogni segno (inizio: la prima pagina in cui compare, perché l'intestazione ripetuta lo ripete; fine: l'ultima). Difetti: capitolo
+che non comincia in testa a una pagina, titolo con il pezzo dopo su un'altra pagina, figura, gruppo, voce di elenco, riga di tabella o
+pezzo intero spezzato, passi staccati dalla loro schermata, tabella lunga con una o due righe sole in cima o in fondo, segno non trovato,
+schermata deformata (rapporto diverso dal file oltre l'1%). Elenca anche le schermate rimpicciolite (da quanti a quanti mm e perché), le
+tabelle più lunghe di una pagina con le righe per pagina e gli altri pezzi lunghi. Poi confronta la ristampa con i PDF veri: stesso numero
+di pagine e stesse lettere pagina per pagina (in ordine alfabetico, senza spazi e trattini: i segni cambiano l'ordine in cui pdftotext legge
+i blocchi, non quello che sta sulla pagina). Esce con 1 se c'è un difetto o se un PDF vero non corrisponde. Si lancia dopo
+`node tools/manuali-pdf.js`, a ogni versione.
+I paragrafi di testo possono continuare alla pagina dopo (con almeno tre righe in fondo e in cima: `orphans`/`widows`): non sono pezzi.
+Pagine e pesi della 3.6.1 (prima -> dopo): generale 144 -> 149 pagine, 6622 -> 6758 KB; widget 110 -> 119, 5507 -> 5645; marketing 186 -> 198,
+8520 -> 8716; CRM 35 -> 38, 1634 -> 1665; sicurezza 81 -> 83, 3191 -> 3244; temi 34 -> 35, 652 -> 652.
+
 **`tools/manuale-uso-schermate.js` (1.4.2).** Le schermate del manuale d'uso. Esegue gli esempi del manuale come una
 persona, su un plumeCMS appena installato con il kit Attività (`prove/prova-kit.js ... attivita ...`), e fotografa ogni
 passo con i pallini rossi numerati: scrive l'articolo "Chiusi per ferie" nell'editor e lo pubblica dalla scheda, ne
@@ -9315,8 +9360,8 @@ unico, controlla che ogni capitolo stia in un volume solo, riscrive i rimandi. S
 
 ### 85.2 PDF, zip e consegna
 
-- `tools/manuali-pdf.js`: sei PDF in `releases/manuali/` (i cinque volumi e `manuale-temi.pdf`), tetto `MAX_KB` (`:26`) 14 MB al generale e
-  8 MB agli altri; oltre il tetto si alza di 2 MB e si dice nella consegna (regola di Danilo del 4 dicembre 2026). Cancella i vecchi
+- `tools/manuali-pdf.js`: sei PDF in `releases/manuali/` (i cinque volumi e `manuale-temi.pdf`), tetto `MAX_KB` (`:28`) 14 MB al generale e
+  8 MB agli altri (10 MB al marketing dalla 3.6.0); oltre il tetto si alza di 2 MB e si dice nella consegna (regola di Danilo del 4 dicembre 2026). Cancella i vecchi
   `manuale-uso.pdf` e `manuale-uso-addon.pdf` dalla cartella di uscita. Pesi della 3.3.0: generale 6167 KB, widget 4864, marketing 7592,
   CRM 1389, sicurezza 2691, temi 573.
 - `tools/cms-pacchetto.py`: `DOCS` (`:41`) con i sei file; `TOLTI` (`:268`) toglie `docs/manuale-uso.md` dai siti aggiornati.
@@ -9462,11 +9507,11 @@ Tocca solo gli strumenti di sviluppo (`tools/`): il CMS e lo zip non cambiano.
   persone collegate da fili, con fili che partono dalle barbe; sicurezza (281) uno scudo di luce e tre anelli orbitali (metà dietro e
   metà davanti) attorno alla piuma; temi (320) un raggio che parte dalla piuma, entra in un prisma ed esce in otto fasce che finiscono in
   palette di tre tinte.
-- **Il testo** è HTML sopra la tavola (`tools/manuali-pdf.js:114-119`): in alto "plumeCMS" e "Volume N di 5" (il manuale dei temi:
+- **Il testo** è HTML sopra la tavola (`tools/manuali-pdf.js:134-137`): in alto "plumeCMS" e "Volume N di 5" (il manuale dei temi:
   "Manuale per sviluppatori"); in basso occhiello in ciano spaziato, titolo in Space Grotesk 700 maiuscolo con la parte in evidenza in
   `<em>` (viola chiaro), sottotitolo in Inter, riga con versione (da `cms/VERSIONE`) e data. Caratteri: i woff2 del sito pubblico
-  (`cms/sito/assets/font/`, `caratteri()` riga 96), nel PDF entrano solo le lettere usate (come glifi Type 3: pdftoppm stampa
-  "Bad bounding box in Type 3 glyph", è solo un avviso; il testo resta selezionabile). Campi del volume in `MANUALI` (riga 30):
+  (`cms/sito/assets/font/`, `caratteri()` riga 112), nel PDF entrano solo le lettere usate (come glifi Type 3: pdftoppm stampa
+  "Bad bounding box in Type 3 glyph", è solo un avviso; il testo resta selezionabile). Campi del volume in `MANUALI` (riga 31):
   `tavola`, `volume`, `occhiello`, `frontespizio`.
 - **Contrasto**: il punto più chiaro della tavola sotto il testo, misurato pixel per pixel, dà almeno 5,2:1 con il colore di testo più
   scuro (marketing, fascia in alto), 8,2:1 o più sotto il blocco del titolo. Per questo `cielo()` non mette stelle sotto 198 mm e nella
@@ -9475,11 +9520,11 @@ Tocca solo gli strumenti di sviluppo (`tools/`): il CMS e lo zip non cambiano.
 ### Al vivo: pagine e piede in CSS
 
 - Il piede non è più il `footerTemplate` di Playwright (veniva stampato anche sul frontespizio): sta nei margin box di `@page`
-  (`pagina()`, `tools/manuali-pdf.js:98`: `@bottom-left` "plumeCMS · Manuale ...", `@bottom-right` "N / totale", stessi margini di
-  prima). `@page :first { margin: 0 }` (riga 101) lascia la prima pagina senza margini e senza piede; il frontespizio conta come pagina 1,
-  come prima. `p.pdf()` usa `preferCSSPageSize: true` (riga 137).
-- `.copertina` (riga 61) è 210 x 297 mm con `overflow: hidden` e `break-after: page`: la seconda pagina (l'indice) è pulita.
-- **Difetto vecchio corretto** (riga 84): le schermate fuori da una `<figure>` (in un elenco o in una tabella) non avevano
+  (`pagina()`, `tools/manuali-pdf.js:114`: `@bottom-left` "plumeCMS · Manuale ...", `@bottom-right` "N / totale", stessi margini di
+  prima). `@page :first { margin: 0 }` (riga 117) lascia la prima pagina senza margini e senza piede; il frontespizio conta come pagina 1,
+  come prima. `p.pdf()` usa `preferCSSPageSize: true` (riga 160).
+- `.copertina` (riga 67) è 210 x 297 mm con `overflow: hidden` e `break-after: page`: la seconda pagina (l'indice) è pulita.
+- **Difetto vecchio corretto** (riga 90): le schermate fuori da una `<figure>` (in un elenco o in una tabella) non avevano
   `max-width`; bastava una più larga della pagina perché Chromium rimpicciolisse **tutto** il PDF per farla stare (nei cinque volumi
   d'uso il testo usciva circa al 70%, e il frontespizio non arrivava ai bordi). Ora `img { max-width: 100%; box-sizing: border-box }`
   (il bordo dentro la misura: 100% più 2 px di bordo sforava di poco e rimpiccioliva lo 0,25%). Il testo torna a 10 pt e i volumi

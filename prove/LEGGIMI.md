@@ -504,6 +504,18 @@ nella tabella delle impostazioni dopo l'installazione: così i testi social e le
 5 minuti. Atteso: nessun "FERMO", 70 immagini, sotto 1450 KB in tutto; poi `node tools/manuali-pdf.js` e il manuale
 d'uso sotto 1900 KB.
 
+## tools/manuali-controllo.js (3.6.1)
+
+L'impaginazione dei manuali in PDF, pagina per pagina. Dopo `node tools/manuali-pdf.js`:
+`NODE_PATH=/opt/node-tools/node_modules node tools/manuali-controllo.js [cartella dei PDF, predefinita releases/manuali] [manuale-nome ...]`.
+Ristampa ogni manuale con la stessa impaginazione e dei segni invisibili in cima e in fondo a ogni pezzo (`tools/manuali-impagina.js`,
+`segna()`), legge con pdftotext su che pagina cadono e confronta la ristampa con i PDF veri (stesso numero di pagine, stesse lettere
+pagina per pagina). Per ogni PDF stampa pagine, capitoli, schermate rimpicciolite (da quanti a quanti mm e perché), tabelle più lunghe di
+una pagina (con le righe per pagina) e i difetti: capitolo non in testa a una pagina, titolo solo in fondo, figura, gruppo, voce, riga o
+pezzo intero spezzato, passi staccati dalla loro schermata, tabella lunga con una o due righe sole, schermata deformata. Atteso: "Nessun
+difetto." e uscita 0 su tutti e sei (3.6.1: generale 149 pagine, widget 119, marketing 198, CRM 38, sicurezza 83, temi 35). Circa un
+minuto. Se dice "NON corrisponde alla ristampa", i PDF della cartella sono vecchi: rifalli con `node tools/manuali-pdf.js`.
+
 ## prova-file-pannello.js (1.4.1)
 
 Fogli e script del pannello con la data nell'indirizzo. `node prove/prova-file-pannello.js <base> <utente> <password>`.

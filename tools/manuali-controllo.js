@@ -114,6 +114,7 @@ function controlla(m, esito, pdfSegni) {
     for (const x of r.lunghe) console.log(`     - ${x}`);
     if (altri.length) { console.log(`   altri pezzi più lunghi di una pagina (si va a capo solo fra le voci): ${altri.length}`); for (const x of altri) console.log(`     - ${x.tipo}, ${x.mm} mm: "${breve(x.testo)}"`); }
     if (esito.divisi.length) { console.log(`   elenchi di passi che vanno a capo fra un passo e l'altro, sotto una schermata alta: ${esito.divisi.length}`); for (const x of esito.divisi) console.log(`     - dopo "${breve(x.dopo)}" (${x.passi} mm di passi)`); }
+    for (const x of esito.deformate) r.difetti.push(`schermata deformata: ${path.basename(x)}`);
     for (const x of esito.staccati) r.difetti.push(`passi che non stanno con la loro schermata: "${breve(x.dopo)}"`);
     console.log(`   difetti: ${r.difetti.length}`);
     for (const d of r.difetti) console.log(`     ! ${d}`);

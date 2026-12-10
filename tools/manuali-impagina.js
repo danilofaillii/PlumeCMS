@@ -174,6 +174,14 @@ function impagina(o) {
       e = n;
     }
   }
+  // Mai deformata: il rapporto fra larghezza e altezza di ogni immagine resta quello del file.
+  esito.deformate = [];
+  for (const img of document.querySelectorAll('figure img')) {
+    const r = img.getBoundingClientRect();
+    const b = parseFloat(getComputedStyle(img).borderTopWidth) || 0;
+    const w = r.width - 2 * b, h = r.height - 2 * b;
+    if (img.naturalWidth && Math.abs((w / h) / (img.naturalWidth / img.naturalHeight) - 1) > 0.01) esito.deformate.push(img.getAttribute('src'));
+  }
   corpo.style.width = '';
   return esito;
 }
