@@ -98,6 +98,7 @@ ul.task-list input { width: 9pt; height: 9pt; margin: 0 6pt 0 0; vertical-align:
    ripetuta e almeno tre righe in cima e in fondo) o fra voci (elenchi); insieme = titolo e testo che lo segue, una riga che presenta una
    figura o una tabella, una schermata e i suoi passi; segue = legato al pezzo dopo. */
 figure, li, tr, .insieme, .intero { break-inside: avoid; }
+nav.indice li { break-inside: auto; } /* l'indice scorre: una voce di capitolo con le sue sottovoci può continuare alla pagina dopo */
 .lungo { break-inside: auto; }
 .segue { break-after: avoid; }
 table.lungo tbody tr:nth-child(-n+2) { break-after: avoid; }
