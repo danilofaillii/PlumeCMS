@@ -102,3 +102,13 @@ Le automazioni non riprovano: un invio non riuscito resta nel registro dell'auto
 
 `prove/integrazioni-finto.php` è un ricevitore finto che fa esattamente i controlli qui sopra e risponde come si chiede
 dall'indirizzo (`/ok`, `/errore`, `/rimanda`, `/lento`, `/poi-ok/<n>`); lo usano `prove/prova-360-b.js` e le schermate.
+
+## Dalla 3.7.0: gli avvisi degli addon e l'API degli ordini
+
+Gli avvisi di Impostazioni > Collegamenti > Avvisa altri programmi usano lo stesso protocollo (intestazioni, firma, tentativi),
+sul canale `webhook:avvisi`. Il primo evento è `corso.completato` (addon Corsi online), con `X-Plume-Id: corso-<corso>-<membro>`
+e il corpo `{evento, corso {id, titolo, slug, tag}, persona {email, nome, membro_id, contatto_id}, certificato {codice, data,
+verifica}, completato_il}`. "Manda una prova" manda l'evento `corso.completato.prova` con `"prova": true` e dati inventati.
+
+Chi preferisce chiedere invece di ricevere legge gli ordini con `GET /api/ordini.php` (permesso `ordini:leggi`): gli stessi campi
+del campo `ordine` dei webhook. Dettagli nel manuale tecnico, capitolo 93, e nel manuale della sicurezza, capitolo 58.

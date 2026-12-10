@@ -4367,6 +4367,10 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-360-c.js')))
     await require('../prove/attacchi-360-c.js')({ BASE, DIR, ok });
   else console.log('--  3.6.0, ricerca con gli esclusi: saltato (serve CMS_DIR e prove/attacchi-360-c.js)');
+  // === 108. (3.7.0) API degli ordini e avvisi firmati agli altri programmi: prove/attacchi-370.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-370.js')))
+    await require('../prove/attacchi-370.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.7.0, ordini e avvisi: saltato (serve CMS_DIR e prove/attacchi-370.js)');
 
 
   // === pulizia: elimina il redattore di prova

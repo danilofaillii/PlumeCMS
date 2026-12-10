@@ -257,10 +257,12 @@ async function contrastoParole(pg) {
     ok('Scarica: novità, elenco breve con l\'ultima versione in cima', r && r.voci.length >= 3 && r.voci.length <= 8 && r.voci[0].startsWith(V + ': '), r && r.voci);
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
+    if ((([a, b]) => a > 3 || (a === 3 && b >= 7))(V.split('.').map(Number))) ok('Scarica (3.7.0): fra le novità ordini e corsi per gli altri programmi, senza nomi di terzi', r && r.voci.some(x => /^3\.7\.0: Ordini e corsi per gli altri programmi/.test(x)), r && r.voci);
     if ((([a, b, c]) => a > 3 || (a === 3 && (b > 6 || (b === 6 && c >= 1))))(V.split('.').map(Number))) ok('Scarica (3.6.1): fra le novità i manuali impaginati di nuovo', r && r.voci.some(x => /^3\.6\.1: Manuali impaginati di nuovo/.test(x)), r && r.voci);
     if ((([a, b]) => a > 3 || (a === 3 && b >= 6))(V.split('.').map(Number))) ok('Scarica (3.6.0): fra le novità il negozio per le aziende, senza nomi di terzi', r && r.voci.some(x => /^3\.6\.0: Negozio per le aziende e altri programmi/.test(x) && !/stripe|paypal/i.test(x)), r && r.voci);
     if ((([a, b, c]) => a === 3 && (b > 5 || (b === 5 && c >= 1)) && b < 11)(V.split('.').map(Number))) ok('Scarica (3.5.1): fra le novità categorie e ricerca come il blog', r && r.voci.some(x => /^3\.5\.1: Categorie e ricerca come il blog/.test(x)), r && r.voci);
     if ((([a, b]) => a === 3 && b >= 5 && b < 11)(V.split('.').map(Number))) ok('Scarica (3.5.0): fra le novità cercare e filtrare gli articoli', r && r.voci.some(x => /^3\.5\.0: Cercare e filtrare gli articoli/.test(x)), r && r.voci);
+    // 3.7.0: con sei novità mostrate la 3.4.0 esce dall'elenco (il controllo vale solo per la 3.4.x).
     if ((([a, b]) => a === 3 && b === 4)(V.split('.').map(Number))) ok('Scarica (3.4.0): fra le novità Hubble in due modi', r && r.voci.some(x => /^3\.4\.0: Hubble in due modi/.test(x)), r && r.voci);
     // 2.59.0: la riga dello spazio e di Pulisci in Hubble; con sei novità mostrate la 2.53.1 esce dall'elenco dalla 2.59.0.
     if ((([a, b]) => a === 2 && b >= 59 && b < 65)(V.split('.').map(Number))) ok('Scarica (2.59.0): fra le novità quanto pesano i siti e Pulisci in Hubble', r && r.voci.some(x => /^2\.59\.0: Hubble: quanto pesano i siti e Pulisci/.test(x)), r && r.voci);

@@ -617,10 +617,10 @@ function corsi_completa(array $membro, array $lezione, bool $si): void {
     db()->prepare('UPDATE ' . tbl('corsi_iscritti') . ' SET completato = ' . ($av['completato'] ? 'COALESCE(completato, NOW())' : 'NULL') . ' WHERE corso_id = ? AND membro_id = ?')->execute([(int)$corso['id'], (int)$membro['id']]);
     if ($av['completato']) {
         $nuovo = false;
-        corsi_certificato_crea($membro, $corso, $nuovo);
+        $cert = corsi_certificato_crea($membro, $corso, $nuovo);
         // 3.6.0: solo quando il certificato nasce adesso (una volta per membro e corso): tag, automazioni "Completa un corso",
-        // evento corso_completato. Togliere poi la spunta a una lezione non toglie il tag.
-        if ($nuovo) corsi_completato($membro, $corso);
+        // evento corso_completato. Togliere poi la spunta a una lezione non toglie il tag. 3.7.0: e l'avviso firmato corso.completato.
+        if ($nuovo) corsi_completato($membro, $corso, $cert);
     }
 }
 
@@ -638,7 +638,7 @@ function corsi_tag_pulito(string $t): string {
  * automazioni "Completa un corso" (per chi è iscritto, come ogni innesco) e l'evento corso_completato per gli altri addon.
  * Non ferma mai il membro: un errore va nel log.
  */
-function corsi_completato(array $membro, array $corso): void {
+function corsi_completato(array $membro, array $corso, array $cert = []): void {
     $email = mb_strtolower(trim((string)($membro['email'] ?? '')));
     $iscritto = 0;
     try {
@@ -673,6 +673,39 @@ function corsi_completato(array $membro, array $corso): void {
     try {
         if (function_exists('cms_evento')) cms_evento('corso_completato', ['corso' => (int)$corso['id'], 'titolo' => (string)$corso['titolo'], 'membro' => (int)$membro['id'], 'email' => $email, 'contatto' => $iscritto]);
     } catch (Throwable $e) { error_log('corsi: evento corso_completato: ' . $e->getMessage()); }
+    // 3.7.0: l'avviso firmato agli altri programmi (Impostazioni > Collegamenti > Avvisa altri programmi), stesso protocollo dei
+    // webhook degli ordini. Id del messaggio fisso per membro e corso: chi riceve scarta i doppioni dei nuovi tentativi.
+    try {
+        $f = dirname(__DIR__, 3) . '/includes/integrazioni-avvisi.php';
+        if (is_file($f)) {
+            require_once $f;
+            if (integrazioni_avvisi_tutti()) integrazioni_avviso_manda('corso.completato', corsi_avviso_corpo($membro, $corso, $cert, $iscritto), 'corso-' . (int)$corso['id'] . '-' . (int)$membro['id']);
+        }
+    } catch (Throwable $e) { error_log('corsi: avviso corso.completato: ' . $e->getMessage()); }
+}
+
+/** 3.7.0: il corpo dell'avviso corso.completato (senza "evento", che lo aggiunge integrazioni_avviso_manda). */
+function corsi_avviso_corpo(array $membro, array $corso, array $cert, int $contatto = 0): array {
+    $sito = function_exists('cms_url_sito') ? cms_url_sito() : rtrim((string)(defined('SITO_URL') ? SITO_URL : ''), '/');
+    $codice = (string)($cert['codice'] ?? '');
+    $quando = (string)($cert['data'] ?? '') !== '' ? strtotime((string)$cert['data']) : time();
+    return [
+        'corso' => ['id' => (int)$corso['id'], 'titolo' => (string)$corso['titolo'], 'slug' => (string)($corso['slug'] ?? ''), 'tag' => (string)($corso['tag'] ?? '')],
+        'persona' => ['email' => mb_strtolower(trim((string)($membro['email'] ?? ''))), 'nome' => (string)($membro['nome'] ?? ''), 'membro_id' => (int)$membro['id'], 'contatto_id' => $contatto ?: null],
+        'certificato' => $codice !== '' ? ['codice' => $codice, 'data' => date('c', $quando), 'verifica' => $sito . '/certificato/' . rawurlencode($codice) . '/'] : null,
+        'completato_il' => date('c', $quando ?: time()),
+    ];
+}
+
+/** 3.7.0: un esempio del corpo per "Manda una prova" di Collegamenti (dati inventati, nessun membro vero). */
+function corsi_avviso_esempio(): array {
+    $sito = function_exists('cms_url_sito') ? cms_url_sito() : '';
+    return [
+        'corso' => ['id' => 0, 'titolo' => 'Corso di prova', 'slug' => 'corso-di-prova', 'tag' => 'corso-prova'],
+        'persona' => ['email' => 'anna@esempio.it', 'nome' => 'Anna Prova', 'membro_id' => 0, 'contatto_id' => null],
+        'certificato' => ['codice' => 'PROVA-0000-0000', 'data' => date('c'), 'verifica' => $sito . '/certificato/PROVA-0000-0000/'],
+        'completato_il' => date('c'),
+    ];
 }
 
 // ------------------------------------------------------------

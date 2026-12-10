@@ -7,7 +7,7 @@
  */
 return [
     'etichetta' => 'Corsi online',
-    'versione' => '1.2.0',
+    'versione' => '1.3.0',
     'descrizione' => 'Corsi fatti di moduli e lezioni, con testo, video e materiali da scaricare. Ogni membro vede quanto gli manca, riprende da dove era e alla fine riceve un certificato.',
     'richiede' => ['membri'],
     'installa' => function () { require_once __DIR__ . '/includes/corsi.php'; return corsi_installa(); },
@@ -31,6 +31,13 @@ return [
         'membro_eliminato' => function (int $id) { require_once __DIR__ . '/includes/corsi.php'; corsi_dimentica_membro($id); },
     ],
     'filtri' => [
+        // 3.7.0: l'avviso firmato corso.completato in Impostazioni > Collegamenti > Avvisa altri programmi.
+        'integrazioni_eventi' => function (array $e) { $e['corso.completato'] = 'Una persona completa un corso'; return $e; },
+        'integrazioni_evento_esempio' => function (array $esempio, string $evento = '') {
+            if ($evento !== 'corso.completato') return $esempio;
+            require_once __DIR__ . '/includes/corsi.php';
+            return corsi_avviso_esempio();
+        },
         // 3.6.0: l'innesco "Completa un corso" delle automazioni, con il corso scelto (o tutti), come i test e il CRM.
         'automazioni_inneschi' => function (array $nomi) { $nomi['corso'] = 'Completa un corso'; return $nomi; },
         'automazioni_inneschi_con_id' => function (array $t) { return array_merge($t, ['corso']); },

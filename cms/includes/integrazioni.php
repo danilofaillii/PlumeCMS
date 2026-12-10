@@ -26,7 +26,7 @@ if (!function_exists('get_setting')) require_once __DIR__ . '/functions.php';
 const INTEGRAZIONI_PERMESSI = [
     'contatti:scrivi' => 'Contatti: scrivi (crea e aggiorna contatti, liste, tag e consenso)',
     'contatti:leggi' => 'Contatti: leggi (un contatto cercato per email)',
-    'ordini:leggi' => 'Ordini: leggi',
+    'ordini:leggi' => 'Ordini: leggi (gli ordini del negozio, per numero o da una data)',
 ];
 /** Chiamate al minuto per chiave; tentativi con una chiave sbagliata per indirizzo IP in dieci minuti. */
 const INTEGRAZIONI_LIMITE_MINUTO = 120;

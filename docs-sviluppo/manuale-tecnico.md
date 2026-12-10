@@ -10125,6 +10125,77 @@ Prova: `prove/prova-sito-plumecms.js` dalla 3.6.0 (o con `FRONTESPIZI=1`): sei f
 link al suo PDF e l'alt giusto, sei "PDF, N pagine" e sei pulsanti, i sei PDF scaricati (200, application/pdf), a 390 px niente
 scorrimento di lato e i frontespizi in una colonna larga quasi tutta la pagina.
 
+## 93. Gli ordini per gli altri programmi e gli avvisi firmati degli addon (3.7.0)
+
+Richiesta di Danilo: un programma collegato deve poter leggere gli ordini del negozio e sapere quando una persona finisce un corso.
+Nessuna tabella nuova: le chiavi, il registro e la coda dei webhook sono quelli del capitolo 91.
+
+### 93.1 L'API degli ordini: `api/ordini.php` e `addon/vetrina/includes/api-ordini.php`
+
+`api/ordini.php` carica `includes/moduli.php` (config e database) e `includes/integrazioni.php`, risponde 204 a OPTIONS e 405
+(`Allow: GET`) a ogni metodo diverso da GET e HEAD, poi `integrazioni_chiave_verifica('ordini:leggi')` (canale `api:ordini`, stesse
+regole di 401, 403, 429 del capitolo 91.1). Senza l'addon Vetrina acceso (`cms_modulo('vetrina')`) aggiorna la riga del registro
+("negozio spento") e risponde 404. Altrimenti `vt_api_ordini($k)` (`addon/vetrina/includes/api-ordini.php:36`):
+
+- ogni parametro (`numero`, `stato`, `dal`, `al`, `pagina`, `per_pagina`) deve essere testo, altrimenti 422;
+- `numero` (regex `^\d{4}-\d{1,8}$`, senza `trim`: un `%00` o uno spazio sono 422) dà un ordine solo con `vt_ordine_per_numero`
+  (404 se non c'è), nella forma `{ok, ordine}`;
+- `stato`: `pagati` di partenza (`pagato_at IS NOT NULL`, data su `pagato_at`, ordine `pagato_at, id`), uno di `VT_STATI` o `tutti`
+  (data su `aggiornato`, ordine `aggiornato, id`);
+- `dal` e `al` con `vt_api_data()` (`:22`): `AAAA-MM-GG` (per `al` fino alle 23:59:59) o `AAAA-MM-GGThh:mm[:ss]`, con `checkdate`;
+  `al` prima di `dal` è 422;
+- `pagina` (cifre, al massimo 6) e `per_pagina` (1-`VT_API_PER_PAGINA_MAX` = 100, di partenza 50);
+- `COUNT(*)` e la pagina con `LIMIT/OFFSET` sui numeri già controllati, parametri sempre con `?`;
+- ogni ordine passa da `vt_ordine_completa()` e si restituisce `vt_webhook_corpo($o, stato)['ordine']`: la forma dei webhook degli
+  ordini, quindi mai `ip`, `stripe_*`, `storia`, `note`, `consenso`;
+- risposta `{ok, stato, dal, al, pagina, per_pagina, totale, pagine, ordini}` con `integrazioni_json()` (JSON, `no-store`); la riga
+  del registro diventa "N ordini su M" o il motivo del rifiuto (`integrazioni_api_no`), con i parametri tagliati a 40 caratteri.
+
+### 93.2 Gli avvisi firmati: `includes/integrazioni-avvisi.php`
+
+Un addon dichiara i suoi eventi con il filtro `integrazioni_eventi` (`['nome.evento' => 'etichetta']`, nome
+`^[a-z][a-z0-9_]{0,30}\.[a-z][a-z0-9_]{0,30}$`) e il corpo d'esempio con `integrazioni_evento_esempio($esempio, $evento)`.
+L'impostazione `integrazioni_avvisi` tiene fino a `INTEGRAZIONI_AVVISI_MAX` (5) indirizzi `{id (12 hex), url, segreto, eventi,
+creato}`; il segreto (`plume_` + 48 hex, come quelli degli ordini) è cifrato con `integrazioni_cifra()` e si mostra una volta sola.
+
+- `integrazioni_avvisi_aggiungi()` (`:64`): `integrazioni_url_controlla($url, true)` (https sulla 443, niente reti interne;
+  `CMS_WEBHOOK_LOCALE` solo per le prove), almeno un evento fra quelli noti (`integrazioni_avvisi_eventi_scelti()`), al massimo 5;
+- `integrazioni_avvisi_cambia($id, 'eventi'|'rigenera'|'togli')` (`:79`): l'id deve essere uno di quelli salvati;
+- `integrazioni_avviso_manda($evento, $corpo, $id)` (`:101`): per ogni indirizzo che ascolta l'evento mette in coda con
+  `integrazioni_webhook_accoda('webhook:avvisi', ...)`, con `evento` in testa al corpo; non lancia mai eccezioni (log);
+- `integrazioni_avvisi_prova($id)` (`:118`): l'esempio del primo evento, evento `<nome>.prova`, id `prova-<hex>`.
+
+Primo tentativo a fine richiesta, poi i tentativi del capitolo 91.1 (1, 5, 15, 60, 360, 1440 minuti), sempre con lo stesso
+`X-Plume-Id`.
+
+### 93.3 Il pannello: `admin/integrazioni.php`
+
+Azioni POST `avviso_aggiungi`, `avviso_eventi`, `avviso_rigenera`, `avviso_togli`, `avviso_prova` (tutte con `verify_csrf` e
+`require_admin`, redirect 303 a `#avvisi`; aggiunta e rigenera mettono il segreto in `$_SESSION['integrazioni_avviso_segreto']`, letto
+e tolto alla pagina dopo; `sicurezza_log` evento `integrazioni_avvisi`). Riquadro `#avvisi` "Avvisa altri programmi": `#ig-avviso-segreto`,
+tabella `#ig-avvisi` (righe `data-avviso`), modulo `#ig-avviso-nuovo`; senza addon che dichiarano eventi `#ig-avvisi-niente`. Nel
+riquadro `#indirizzi` l'indirizzo `#ig-api-ordini` con l'esempio `#ig-esempio-ordini`, solo con la Vetrina accesa (altrimenti
+`#ig-ordini-spento`). Il permesso `ordini:leggi` ha ora la spiegazione fra parentesi (`INTEGRAZIONI_PERMESSI`).
+
+### 93.4 Corsi online 1.3.0: `corso.completato`
+
+`corsi_completa()` passa il certificato appena nato a `corsi_completato($membro, $corso, $cert)`, che dopo tag, automazioni ed
+evento `corso_completato` (3.6.0) chiama `integrazioni_avviso_manda('corso.completato', corsi_avviso_corpo(...), 'corso-<corso>-<membro>')`
+(`addon/corsi/includes/corsi.php:682`) solo se c'è almeno un indirizzo. Parte quindi una volta sola per membro e corso (quando nasce il
+certificato) e anche per chi non è un contatto iscritto. Corpo (`corsi_avviso_corpo()`, `:688`): `corso {id, titolo, slug, tag}`,
+`persona {email, nome, membro_id, contatto_id|null}`, `certificato {codice, data, verifica}` (l'indirizzo pubblico
+`/certificato/<codice>/` con `cms_url_sito()`), `completato_il` (ISO 8601). `corsi_avviso_esempio()` (`:701`) dà l'esempio con dati
+inventati per "Manda una prova". Filtri in `addon/corsi/modulo.php:35`.
+
+### 93.5 Prove
+
+`prove/prova-370.js` (67 controlli, con `prove/ordini370-cli.php` e il ricevitore `prove/integrazioni-finto.php`): chiave dal pannello,
+negozio spento 404, 401/403/405/204, pagati di partenza, `dal`/`al`/ora, stati, pagine, numero, dieci parametri sbagliati 422, forma
+uguale ai webhook, registro senza la chiave; avvisi rifiutati verso la rete interna o senza eventi, segreto una volta e cifrato, prova
+firmata, `corso.completato` firmato con certificato verificabile e una volta sola, nuovo tentativo con lo stesso id, rigenera (firma
+vecchia rifiutata, nuova accettata), togli, telefono a 390 px. Attacchi: gruppo 108, `prove/attacchi-370.js` (66). Schermate
+`370-indirizzi.jpg` e `370-avvisi.jpg` con `docs-sviluppo/3.7.0/schermate-370.js`.
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

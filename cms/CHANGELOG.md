@@ -2,6 +2,23 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.7.0 (10 dicembre 2026) - Gli ordini per gli altri programmi e l'avviso dei corsi completati
+
+Richiesta di Danilo: un altro programma che si collega al sito deve poter leggere gli ordini del negozio e sapere quando una persona
+finisce un corso, senza dover chiedere ogni volta.
+
+- **API degli ordini** (`/api/ordini.php`, addon Vetrina acceso): con una chiave di Impostazioni > Collegamenti che ha il permesso
+  "Ordini: leggi". Di partenza dà gli ordini pagati, dal più vecchio (anche quelli poi spediti, consegnati o annullati), 50 per pagina;
+  `dal` e `al` (un giorno, o un giorno con l'ora per chiedere solo i nuovi), `stato` (nuovo, pagato, spedito, consegnato, annullato,
+  tutti), `numero` per un ordine solo, `pagina` e `per_pagina` (fino a 100). Ogni ordine ha la stessa forma dei webhook degli ordini:
+  chi li riceve usa lo stesso codice. Solo lettura (GET), errori in parole, ogni chiamata nel Registro delle integrazioni.
+- **Avvisa altri programmi** (Impostazioni > Collegamenti): fino a 5 indirizzi https che ricevono gli eventi degli addon, firmati come i
+  webhook degli ordini (X-Plume-Firma, X-Plume-Id, nuovi tentativi per un giorno). Il segreto si vede una volta sola e si può
+  rigenerare; "Manda una prova" manda un esempio. Nel riquadro "Gli indirizzi" c'è anche quello dell'API degli ordini, con l'esempio.
+- **Corsi online 1.3.0**: quando una persona completa un corso parte l'avviso `corso.completato` con il corso, la persona, il codice del
+  certificato con l'indirizzo per verificarlo e la data. Una volta sola per persona e corso: rifinire il corso non lo rimanda.
+- Gli addon possono dichiarare i loro eventi (filtri `integrazioni_eventi` e `integrazioni_evento_esempio`).
+
 ## 3.6.1 (10 dicembre 2026) - I manuali impaginati di nuovo
 
 Richiesta di Danilo: nei PDF dei manuali niente deve spezzarsi fra due pagine, ogni capitolo comincia su una pagina nuova, le

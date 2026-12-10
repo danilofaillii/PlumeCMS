@@ -2084,7 +2084,8 @@ se smetti di usarne uno, revochi la sua chiave e gli altri continuano a funziona
 3. In **Che cosa può fare** spunta solo i permessi che servono:
    - **Contatti: scrivi**: crea e aggiorna contatti, con liste, tag e consenso alla newsletter;
    - **Contatti: leggi**: legge un contatto cercato per email;
-   - **Ordini: leggi**: per i programmi che leggono gli ordini (gli addon possono aggiungere altri permessi).
+   - **Ordini: leggi**: legge gli ordini del negozio, con l'addon Vetrina acceso (dalla 3.7.0; gli addon possono aggiungere altri
+     permessi).
 4. Premi **Crea la chiave**.
 5. In cima compare **La chiave nuova**, che comincia con `plk_`. Fai clic nel campo per copiarla e incollala nel programma (o
    mandala a chi lo costruisce in un modo sicuro, non in un'email qualunque).
@@ -2150,6 +2151,86 @@ sono in parole: chiave mancante o sbagliata (401), permesso che manca (403), ema
 cognome, stato, se è iscritto o in lista nera, la data del consenso, le liste, i tag e gli attributi. Un'email che non c'è
 risponde 404.
 
+### L'API degli ordini
+
+Dalla 3.7.0, con l'addon **Vetrina** acceso, un altro programma (il gestionale, il programma della fattura, un'app) può leggere gli
+ordini del negozio. Serve una chiave con il permesso **Ordini: leggi**.
+
+![Gli indirizzi per chi collega un programma, con l'API degli ordini](immagini/manuale-uso/370-indirizzi.jpg)
+
+1. Apri **Impostazioni > Collegamenti** e crea una chiave con il solo permesso **Ordini: leggi** (sezione "Le chiavi API").
+2. Nel riquadro **Gli indirizzi per chi collega un programma** c'è **Ordini del negozio: leggi**, con l'indirizzo già scritto
+   (`https://www.tuosito.it/api/ordini.php`) e un esempio da copiare.
+3. Dai indirizzo, chiave e questa parte del manuale a chi costruisce il collegamento.
+
+Con il negozio spento l'indirizzo non compare e chi lo chiama riceve 404, "il negozio non è acceso".
+
+Per chi costruisce il collegamento (solo letture, `GET`, chiave in `Authorization: Bearer <chiave>`):
+
+```
+GET /api/ordini.php                         gli ordini pagati, dal più vecchio
+GET /api/ordini.php?dal=2026-12-01          pagati da quel giorno
+GET /api/ordini.php?dal=2026-12-08T20:45:00 pagati da quel momento (per chiedere solo i nuovi)
+GET /api/ordini.php?stato=spedito           in uno stato
+GET /api/ordini.php?numero=2026-0123        un ordine solo
+```
+
+- **Di partenza** dà gli ordini **pagati**: quelli con la data di pagamento, anche se poi sono stati spediti, consegnati o
+  annullati. Sono in ordine di pagamento, dal più vecchio.
+- **dal** e **al**: un giorno (`2026-12-01`, per **al** vale fino alle 23:59:59) o un giorno con l'ora (`2026-12-01T10:30:00`). Per
+  i pagati contano sulla data di pagamento, per gli altri stati sull'ultima modifica dell'ordine. Un programma che passa ogni ora
+  chiede `dal=` con la data dell'ultimo pagamento che ha già.
+- **stato**: `pagati` (di partenza), `nuovo`, `pagato`, `spedito`, `consegnato`, `annullato` oppure `tutti`.
+- **numero**: un ordine solo (404 se non c'è).
+- **pagina** e **per_pagina** (da 1 a 100, di partenza 50). La risposta dice `totale` e `pagine`.
+
+Ogni ordine ha esattamente gli stessi campi dei webhook degli ordini (capitolo 35, manuale marketing): numero, stato, data,
+data di pagamento, email, nome, telefono, privato o azienda con i dati per la fattura, consegna, pagamento, righe (codice,
+nome, variante, quantità, prezzo) e totali in centesimi. Mai l'indirizzo IP del cliente o i dati interni del pagamento.
+Parametri scritti male ricevono 422 con il motivo in parole; ogni chiamata, riuscita o rifiutata, è nel **Registro delle
+integrazioni** (canale `api:ordini`).
+
+### Avvisa altri programmi
+
+Dalla 3.7.0 il sito può **avvisare da solo** un altro programma quando succede qualcosa, invece di aspettare che il programma
+chieda. Oggi l'avviso c'è per i **corsi completati** (addon Corsi online); gli avvisi degli ordini del negozio si scelgono nelle
+Impostazioni del negozio (capitolo 35, manuale marketing).
+
+![Avvisa altri programmi: un indirizzo, i suoi eventi e il segreto appena creato](immagini/manuale-uso/370-avvisi.jpg)
+
+1. Apri **Impostazioni > Collegamenti**, riquadro **Avvisa altri programmi**.
+2. In **Aggiungi un indirizzo** scrivi l'**Indirizzo del programma che riceve** (te lo dà chi lo costruisce; deve cominciare con
+   `https://`, mai un indirizzo della rete interna).
+3. In **Quali avvisi mandare** lascia spuntato **Una persona completa un corso** (`corso.completato`).
+4. Premi **Aggiungi l'indirizzo**.
+5. In cima compare **Il segreto per firmare gli avvisi**: copialo adesso e dallo al programma che riceve. Ricaricando la pagina non
+   si vede più.
+6. Premi **Manda una prova**: arriva un esempio con dati inventati. Com'è andata lo vedi nel **Registro delle integrazioni**
+   (canale `webhook:avvisi`).
+
+Sulla riga di ogni indirizzo: le spunte degli eventi con **Salva gli eventi**, **Rigenera il segreto** (il vecchio smette subito
+di valere: va cambiato anche nel programma che riceve) e **Togli**. Fino a cinque indirizzi.
+
+Se il programma non risponde, il sito riprova da solo come per tutti gli avvisi (dopo 1, 5, 15 e 60 minuti, poi dopo 6 e 24 ore),
+sempre con lo stesso identificativo `X-Plume-Id`. L'avviso di un corso parte **una volta sola** per persona e corso: se la persona
+toglie una spunta e rifinisce il corso, non riparte.
+
+Per chi costruisce il programma che riceve: un POST JSON con le intestazioni `X-Plume-Evento` (`corso.completato`), `X-Plume-Id`
+(`corso-<corso>-<membro>`), `X-Plume-Tempo` e `X-Plume-Firma` (`sha256=` e l'HMAC SHA-256, con il segreto, di tempo, punto e
+corpo; un tempo più vecchio di 5 minuti si scarta). Il corpo:
+
+```
+{ "evento": "corso.completato",
+  "corso": { "id": 3, "titolo": "Fotografia per cominciare", "slug": "fotografia-per-cominciare", "tag": "fotografia base finita" },
+  "persona": { "email": "anna@esempio.it", "nome": "Anna Rossi", "membro_id": 12, "contatto_id": 40 },
+  "certificato": { "codice": "AB12-CD34-EF56", "data": "2026-12-10T15:20:00+01:00",
+                   "verifica": "https://www.tuosito.it/certificato/AB12-CD34-EF56/" },
+  "completato_il": "2026-12-10T15:20:00+01:00" }
+```
+
+`contatto_id` è vuoto (`null`) se la persona non è fra i contatti. L'indirizzo di **verifica** apre il certificato a chiunque lo
+abbia: il programma che riceve può controllarlo.
+
 ### Il registro delle integrazioni
 
 Qui vedi tutto quello che passa fra il sito e gli altri programmi, negli ultimi 90 giorni: dopo si cancella da solo.
@@ -2197,8 +2278,8 @@ Le variabili, sempre con questi nomi:
 Il riquadro in **Collegamenti** mostra ogni variabile con il suo valore di adesso. Il foglio non chiede la chiave: sono i colori
 che il sito mostra a tutti.
 
-**Cosa non c'è ancora.** L'API scrive e legge un contatto alla volta (niente elenchi interi); le chiavi non scadono da sole
-(si revocano a mano).
+**Cosa non c'è ancora.** L'API scrive e legge un contatto alla volta (niente elenchi interi di contatti); l'API degli ordini legge
+soltanto (gli ordini si cambiano dal pannello); le chiavi non scadono da sole (si revocano a mano).
 
 **Checklist**
 
@@ -2210,5 +2291,7 @@ che il sito mostra a tutti.
 - [ ] Ho revocato le chiavi dei programmi che non uso più.
 - [ ] Se il sito manda avvisi a un programma, nel registro non restano invii "Non riuscito"; quelli fermi li ho riprovati.
 - [ ] (Se serve) l'altra pagina usa `/tema/colori.css` e cambia colore quando cambio Stile del sito.
+- [ ] (3.7.0, se c'è il negozio) la chiave del gestionale ha solo **Ordini: leggi** e una chiamata a `/api/ordini.php` dà gli ordini pagati.
+- [ ] (3.7.0, se ci sono i corsi) in **Avvisa altri programmi** il segreto è copiato nel programma che riceve e **Manda una prova** è arrivata.
 
 ---

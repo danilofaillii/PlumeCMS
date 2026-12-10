@@ -2484,6 +2484,10 @@ e 60 minuti, poi dopo 6 e 24 ore), sempre con lo stesso identificativo: chi rice
 Per chi programma il ricevitore: le intestazioni sono `X-Plume-Evento`, `X-Plume-Id`, `X-Plume-Tempo` e `X-Plume-Firma`
 (`sha256=` e l'HMAC SHA-256, con il segreto, di tempo, punto e corpo).
 
+**Leggere gli ordini quando serve (3.7.0).** Un programma può anche chiedere lui gli ordini, per esempio quelli pagati da ieri,
+all'indirizzo `/api/ordini.php`, con una chiave che ha il permesso **Ordini: leggi** (Impostazioni > Collegamenti). Gli ordini
+hanno gli stessi campi dei webhook. Come si fa: capitolo 58 (manuale sicurezza), "L'API degli ordini".
+
 #### Un'automazione per chi paga un prodotto
 
 In **Newsletter e form > Automazioni** crea un'automazione (capitolo 20, "Le automazioni") e, fra gli **Inneschi**, scegli
@@ -2973,6 +2977,12 @@ Quando un membro finisce tutte le lezioni (nasce il suo certificato), il sito pu
 Il tag si dà una volta sola, quando il corso è finito la prima volta: se il membro toglie poi la spunta a una lezione, il tag
 resta, e rifinendo il corso non arriva un secondo tag. Gli altri addon possono ascoltare l'evento `corso_completato`.
 
+**Avvisare un altro programma (3.7.0).** Senza costruire un'automazione, il sito può mandare un avviso firmato a un altro
+programma (la piattaforma che gestisce gli attestati, un gestionale) ogni volta che una persona completa un corso, con il corso, la
+persona, il codice del certificato e la data. Si accende in **Impostazioni > Collegamenti**, riquadro **Avvisa altri programmi**,
+evento **Una persona completa un corso**: capitolo 58 (manuale sicurezza). Parte anche per chi non è iscritto alla newsletter, una
+volta sola per persona e corso.
+
 **Cosa non c'è ancora (beta).** Non ci sono quiz né corsi a pagamento. Un video di YouTube o Vimeo lo vede
 chiunque abbia il suo indirizzo su quei servizi: per un video davvero privato caricalo nel sito, o usa Vimeo con il
 dominio limitato.
@@ -2992,6 +3002,7 @@ dominio limitato.
 - [ ] Con un membro di prova: Inizia, Segna come completata, Riprendi, certificato, verifica del codice.
 - [ ] Il widget **Elenco corsi** (o un link a `/corsi/`) è in una pagina o nel menu.
 - [ ] (Se serve) il corso ha il **Tag a chi finisce il corso**, e con un membro di prova il tag arriva sul suo contatto alla fine.
+- [ ] (Se serve, 3.7.0) l'avviso **corso.completato** è acceso in Collegamenti e, con un membro di prova, arriva al programma che riceve.
 
 ---
 
