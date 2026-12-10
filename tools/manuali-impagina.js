@@ -34,11 +34,13 @@ function regole() {
   const precedente = (e) => { let n = e.previousElementSibling; while (salta(n)) n = n.previousElementSibling; return n; };
   // vicini "piatti": scavalcano gli involucri div.insieme, così i legami si leggono uguali prima e dopo i gruppi
   const gruppo = (x) => !!x && x.classList.contains('insieme');
-  const dopoPiatto = (e) => { const n = prossimo(e); if (!n && gruppo(e.parentElement)) return dopoPiatto(e.parentElement); return gruppo(n) ? n.firstElementChild : n; };
-  const primaPiatto = (e) => { const n = precedente(e); if (!n && gruppo(e.parentElement)) return primaPiatto(e.parentElement); return gruppo(n) ? n.lastElementChild : n; };
+  // (i figli di un involucro senza i segni del controllo, che segna() mette in fondo)
+  const figli = (g) => [...g.children].filter(c => !salta(c));
+  const dopoPiatto = (e) => { const n = prossimo(e); if (!n && gruppo(e.parentElement)) return dopoPiatto(e.parentElement); return gruppo(n) ? figli(n)[0] : n; };
+  const primaPiatto = (e) => { const n = precedente(e); if (!n && gruppo(e.parentElement)) return primaPiatto(e.parentElement); return gruppo(n) ? figli(n).pop() : n; };
   const figura = (e) => !!e && e.tagName === 'FIGURE';
   const breve = (e) => !!e && e.tagName === 'P' && (e.classList.contains('riga-breve') || alto(e) <= 34); // fino a due righe
-  const apreArgomento = (p) => !!p.firstChild && p.firstChild.nodeType === 1 && p.firstChild.tagName === 'STRONG';
+  const apreArgomento = (p) => !!p.firstChild && p.firstChild.nodeType === 1 && p.firstChild.tagName === 'STRONG' && /:\s*$/.test([...p.childNodes].filter(c => !(c.nodeType === 1 && c.classList.contains('qk'))).map(c => c.textContent).join('')); // (senza i segni del controllo)
   const didascalia = (f) => { const c = f && f.querySelector('figcaption'); return c ? c.textContent : ''; };
   // La schermata accanto a un elenco numerato, prima (verso -1) o dopo (+1), con al massimo una riga breve in mezzo ("Nella figura:",
   // "**Esempio.** ...").
@@ -46,8 +48,8 @@ function regole() {
     const vai = verso > 0 ? dopoPiatto : primaPiatto;
     const x = vai(o);
     if (figura(x)) return { fig: x, riga: null };
-    // all'indietro, una riga che comincia in grassetto ("**Le pagine** (...):", "**Esempio.** ...", "**A cosa serve.** ...") apre un
-    // argomento nuovo: l'elenco dopo non è della schermata sopra (terzo giro)
+    // all'indietro, una riga che comincia in grassetto e finisce con i due punti ("**Le pagine** (con ...):") apre un argomento nuovo:
+    // l'elenco dopo non è della schermata sopra (terzo giro)
     if (breve(x) && figura(vai(x)) && !(verso < 0 && apreArgomento(x))) return { fig: vai(x), riga: x };
     return null;
   };
@@ -61,9 +63,26 @@ function regole() {
   const parole = (t) => new Set(((t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z]{4,}/g) || []).filter(p => !VUOTE.has(p)));
   const comuni = (a, b) => { let n = 0; for (const p of a) if (b.has(p)) n++; return n; };
   // La legenda di una schermata (terzo giro): un elenco che comincia da 1 subito sotto una schermata (anche con una riga breve in mezzo,
-  // "Nella finestra:") ne spiega i numeri rossi. Resta intero con lei. Un elenco che continua la numerazione (5., 6., 7.) sotto una
-  // schermata è il seguito della procedura: il suo ultimo passo può scendere con la schermata del risultato.
-  const legenda = (o) => !!o && o.tagName === 'OL' && (+o.getAttribute('start') || 1) <= 1 && !!accanto(o, -1);
+  // "Nella finestra:", non una che apre un esempio in grassetto) e il cui primo punto descrive quello che si vede ("La casella del link:
+  // ...", "**Oggetto**: ...", "Le stelle, già scelte") ne spiega i numeri rossi. Resta intero con lei. Un elenco che comincia con
+  // un'azione ("Apri...", "Premi...") è una procedura, e uno che continua la numerazione (5., 6., 7.) ne è il seguito: il loro ultimo passo
+  // può scendere con la schermata del risultato.
+  const AZIONE = /^(apri|apre|premi|preme|vai|va|scegli|sceglie|scrivi|scrive|fai|tocca|metti|spunta|clicca|entra|carica|copia|incolla|trascina|seleziona|aggiungi|crea|controlla|torna|guarda|usa)\b/;
+  const azione = (li) => AZIONE.test((li ? li.textContent : '').trim().toLowerCase());
+  const attaccato = (o) => { // subito sotto una schermata (con al più una riga che non apre un esempio in grassetto)
+    const a = o && o.tagName === 'OL' ? accanto(o, -1) : null;
+    return !!a && !(a.riga && a.riga.firstChild && a.riga.firstChild.nodeType === 1 && a.riga.firstChild.tagName === 'STRONG');
+  };
+  // la schermata dopo l'elenco è il risultato dei passi (dopo di lei c'è testo, non i suoi passi): "Premi Prepara la versione", poi
+  // "La scheda della versione" e "Si apre la scheda..."
+  const risultato = (o) => {
+    const d = accanto(o, +1); if (!d) return false;
+    let x = dopoPiatto(d.fig); if (breve(x)) x = dopoPiatto(x);
+    return !(x && x.tagName === 'OL');
+  };
+  // tiene(o): l'elenco resta intero con la schermata sopra. Sempre per la legenda (primo punto che descrive); per una procedura, salvo
+  // che la schermata dopo sia il risultato del suo ultimo passo.
+  const legenda = (o) => attaccato(o) && (((+o.getAttribute('start') || 1) <= 1 && !azione(o.firstElementChild)) || !risultato(o));
   const lega = (o) => {
     if (!o || o.tagName !== 'OL') return null;
     if (o.dataset.lega) return o.dataset.lega; // deciso da impagina()
@@ -77,7 +96,7 @@ function regole() {
     const sd = comuni(w, parole(didascalia(d.fig) + ' ' + (d.riga ? d.riga.textContent : '')));
     if ((+o.getAttribute('start') || 1) > 1) return sp > sd ? 'prima' : 'dopo';
     const primo = (o.firstElementChild ? o.firstElementChild.textContent : '').trim().toLowerCase();
-    if (/^(apri|apre|premi|preme|vai|va|scegli|sceglie|scrivi|scrive|fai|tocca|metti|spunta|clicca|entra|carica|copia|incolla|trascina|seleziona|aggiungi|crea|controlla|torna|guarda|usa)\b/.test(primo)) return sd >= sp ? 'dopo' : 'prima';
+    if (AZIONE.test(primo)) return sd >= sp ? 'dopo' : 'prima';
     return sd >= sp + 4 ? 'dopo' : 'prima';
   };
   return { MM, UTILE, alto, nome, prossimo, precedente, figura, breve, accanto, lega, legenda };
@@ -207,12 +226,14 @@ function impagina(o) {
   };
   // Quando un gruppo non sta in una pagina si rimpicciolisce ancora una schermata del gruppo, in proporzione e mai sotto il 62% della sua
   // larghezza: meglio una schermata un po' più piccola che un titolo solo o i passi staccati dalla loro schermata.
-  const stringi = (fig, troppo, perche) => {
+  // Per tenere con la schermata la sua legenda si scende fino al 60% (LEGENDA): una legenda alla pagina dopo non si legge.
+  const LEGENDA = 0.60 / LEGGIBILE;
+  const stringi = (fig, troppo, perche, fattore) => {
     if (!fig) return false;
     const img = fig.querySelector('img'); if (!img || !img.dataset.hmin) return false;
     const h = alto(img);
     const nuovo = Math.floor(h - troppo - 1);
-    if (nuovo < +img.dataset.hmin) return false;
+    if (nuovo < +img.dataset.hmin * (fattore || 1)) return false;
     img.style.maxHeight = nuovo + 'px';
     esito.rimpicciolite.push({ src: img.getAttribute('src'), perche, da: Math.round(h / MM), a: Math.round(nuovo / MM) });
     return true;
@@ -220,10 +241,17 @@ function impagina(o) {
   const tienimi = (gruppo, n) => {
     const troppo = altezza([...gruppo, n]) - UTILE;
     if (troppo <= 0) return true;
-    if (figura(n)) return stringi(n, troppo, 'per stare con il titolo, la riga o i passi che la presentano');
+    if (figura(n)) {
+      if (stringi(n, troppo, 'per stare con il titolo, la riga o i passi che la presentano')) return true;
+      // una schermata più alta della pagina (alta quanto l'area utile) con la sola riga breve che la presenta sopra: scende ancora un
+      // poco (fino al 92%) per non lasciare la riga sola su una pagina vuota (terzo giro)
+      const im = n.querySelector('img');
+      return gruppo.length === 1 && breve(gruppo[0]) && !!im && +im.dataset.hmin >= +im.dataset.piena
+        && stringi(n, troppo, 'per stare con la riga che la presenta', 0.92);
+    }
     const f = [...gruppo].reverse().find(g => figura(g));
     if (!f) return false;
-    if (passi(n)) return n.dataset.lega === 'prima' && stringi(f, troppo, 'per stare con i suoi passi');
+    if (passi(n)) return n.dataset.lega === 'prima' && stringi(f, troppo, legenda(n) ? 'per stare con la sua legenda' : 'per stare con i suoi passi', legenda(n) ? LEGENDA : 1);
     // la riga breve fra una schermata e i suoi passi ("**Esempio.** ..."): sulla stessa pagina della schermata con almeno il primo passo
     const ol = prossimo(n);
     if (n.tagName === 'P' && passi(ol) && ol.firstElementChild && ol.dataset.lega === 'prima') {
@@ -338,7 +366,9 @@ function impagina(o) {
         // almeno due passi sotto la schermata (un elenco che va a capo non lascia una voce sola)
         // (con tre voci o meno, tutte: due per parte non si possono lasciare)
         const primo = altezza([...gruppo, n.children.length <= 3 ? n.lastElementChild : n.children[1]]) - UTILE;
-        if (primo > 0 && !stringi(ultimo, primo, 'per stare con i primi due dei suoi passi')) { n.dataset.fine = 'no'; n.classList.add('sotto'); } // la schermata riempie la pagina: comincia lo stesso sotto di lei
+        // una legenda che non sta intera nemmeno con la schermata al limite (60%): i primi passi sotto, gli altri alla pagina dopo
+        if (legenda(n)) { const im = ultimo.querySelector('img'); if (im && im.dataset.hmin && altezza([...gruppo, n]) - UTILE > alto(im) - im.dataset.hmin * LEGENDA) n.dataset.intera = 'no'; }
+        if (primo > 0 && !stringi(ultimo, primo, 'per stare con i primi due dei suoi passi', legenda(n) ? LEGENDA : 1)) { n.dataset.fine = 'no'; n.classList.add('sotto'); } // la schermata riempie la pagina: comincia lo stesso sotto di lei
         n.classList.remove('intero'); n.classList.add('lungo');
         for (const c of n.children) c.classList.add('intero');
         esito.divisi.push({ dopo: nome(ultimo), testo: nome(n), passi: Math.round(alto(n) / MM), verso: 'dopo la schermata' });
@@ -416,6 +446,30 @@ function rimetti(qk) {
   for (const [img, mh] of p) img.style.maxHeight = mh;
   delete window.__riempiPrima[qk];
   return true;
+}
+
+// dividi(qk, libero): un gruppo andato tutto alla pagina dopo, che lascia mezza pagina vuota, con dentro una schermata e la sua legenda
+// seguite da un'altra schermata (tenuta dal legame debole fra la legenda e la schermata dopo): si divide dopo la legenda, se la prima parte
+// sta nello spazio libero (libero in px). La schermata dopo va dove ci sta (terzo giro: "Un campo immagine", poi "La finestra").
+function dividi(qk, libero) {
+  const { alto, legenda } = regole();
+  const g = document.querySelector('.insieme[data-qk="' + qk + '"]'); if (!g) return false;
+  document.body.style.width = '176mm';
+  const figli = [...g.children].filter(c => !c.classList.contains('qk'));
+  let fatto = false;
+  for (let i = 1; i < figli.length - 1; i++) {
+    const ol = figli[i];
+    if (ol.tagName !== 'OL' || ol.dataset.lega !== 'prima' || !legenda(ol) || !figli.slice(0, i).some(c => c.tagName === 'FIGURE')) continue;
+    if (!figli.slice(i + 1).some(c => c.tagName === 'FIGURE')) continue;
+    const r0 = figli[0].getBoundingClientRect().top, r1 = ol.getBoundingClientRect().bottom;
+    if (r1 - r0 > libero) break;
+    const d = document.createElement('div'); d.className = g.className.replace(/\bsegue\b/, '').trim() || 'insieme';
+    g.before(d); for (const c of figli.slice(0, i + 1)) d.appendChild(c);
+    if (g.children.length < 2) { while (g.firstChild) g.before(g.firstChild); g.remove(); }
+    fatto = true; break;
+  }
+  document.body.style.width = '';
+  return fatto;
 }
 
 // acapo(azioni): un elenco che va a capo con una voce sola in cima o in fondo (le voci per pagina le legge la stampa dai segni).
@@ -496,13 +550,14 @@ function segna() {
     if (el.tagName === 'TABLE') { inizio = el.querySelector('tr > *'); const r = el.querySelectorAll('tr'); const u = r[r.length - 1]; fine = u.lastElementChild; }
     else if (el.tagName === 'TR') { inizio = el.firstElementChild; fine = el.lastElementChild; }
     else if ((el.tagName === 'OL' || el.tagName === 'UL') && el.children.length) { inizio = el.firstElementChild; fine = el.lastElementChild; }
+    const lg = el.tagName === 'OL' ? (lega(el) || undefined) : undefined, leg = legenda(el) || undefined; // prima dei segni, che cambiano i testi
     metti(el, inizio, fine);
     const primo = el.classList.contains('insieme') ? el.firstElementChild : el;
     pezzi.push(Object.assign({ id, tipo: tipoDi(el), livello, testo: nome(el), intero: el.classList.contains('intero'), lungo: el.classList.contains('lungo'),
       capitolo: !!primo && primo.classList.contains('capitolo') && !primo.classList.contains('segue-parte'),
       segueParte: el.classList.contains('segue-parte'), parte: !!el.dataset.parte, breve: el.classList.contains('riga-breve'),
       titolo: /^H[234]$/.test(el.tagName), ancora: /^H[234]$/.test(el.tagName) ? el.id : undefined,
-      lega: el.tagName === 'OL' ? (lega(el) || undefined) : undefined, fine: el.dataset.fine, legenda: legenda(el) || undefined, fetta: el.classList.contains('fetta'),
+      lega: lg, fine: el.dataset.fine, intera: el.dataset.intera, legenda: leg, fetta: el.classList.contains('fetta'),
       segue: el.classList.contains('segue'), figure: el.tagName === 'FIGURE' ? 1 : el.querySelectorAll('figure').length, alto: alto(el),
       margine: parseFloat(getComputedStyle(el).marginTop) || 0, mm: Math.round(alto(el) / MM) }, extra || {}));
     return id;
@@ -528,4 +583,4 @@ function segna() {
 }
 function togliSegni() { for (const s of document.querySelectorAll('span.qk')) s.remove(); }
 
-module.exports = { LEGGIBILE, regole, impagina, riempi, rimetti, acapo, numeri, indice, segna, togliSegni };
+module.exports = { LEGGIBILE, regole, impagina, riempi, rimetti, acapo, dividi, numeri, indice, segna, togliSegni };

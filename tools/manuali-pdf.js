@@ -112,8 +112,8 @@ table.lungo tbody tr:nth-child(-n+2) { break-after: avoid; }
 table.lungo tbody tr:nth-last-child(-n+2) { break-before: avoid; }
 /* 3.6.1, terzo giro: un elenco che va a capo lascia almeno due voci per parte (se non si può, va tutto alla pagina dopo con il titolo e la
    riga che lo presenta). L'ultima voce legata alla schermata dopo (segue: "Premi Pubblica", poi "L'articolo sul sito") scende da sola. */
-ol.lungo > li:first-child:not(:nth-last-child(2)), ul.lungo > li:first-child:not(:nth-last-child(2)) { break-after: avoid; } /* due voci: la seconda può scendere con la sua schermata */
-ol.lungo > li:last-child:not(.segue), ul.lungo > li:last-child:not(.segue) { break-before: avoid; }
+ol.lungo > li:first-child:not(:nth-last-child(2)):not(:has(figure)), ul.lungo > li:first-child:not(:nth-last-child(2)):not(:has(figure)) { break-after: avoid; } /* due voci: la seconda può scendere con la sua schermata */
+ol.lungo > li:last-child:not(.segue):not(:has(figure)), ul.lungo > li:last-child:not(.segue):not(:has(figure)) { break-before: avoid; } /* una voce con una schermata dentro sta bene anche da sola */
 ol.lungo.sotto > li:first-child { break-after: auto; } /* la legenda di una schermata che riempie quasi la pagina comincia sotto di lei */
 .a-capo { break-before: page; } /* messa da acapo() quando Chromium non tiene le due voci (impagina.js) */
 `;
@@ -155,10 +155,16 @@ ${conFigure}</body></html>`;
 // provare il controllo con le regole di prima: tools/manuali-controllo.js deve trovare i difetti che quelle regole lasciavano).
 function codice() {
   const f = impaginazione;
-  const imp = process.env.MANUALI_IMPAGINA ? require(path.resolve(process.env.MANUALI_IMPAGINA)).impagina : f.impagina;
-  return `const LEGGIBILE = ${f.LEGGIBILE};\n` + [f.regole, imp, f.riempi, f.rimetti, f.acapo, f.numeri, f.indice, f.segna, f.togliSegni].map(x => x.toString()).join('\n');
+  if (process.env.MANUALI_IMPAGINA) { // le regole e l'impaginazione di quel file, i segni del controllo di questo
+    const v = require(path.resolve(process.env.MANUALI_IMPAGINA));
+    const vecchie = v.regole.toString().replace(/^function regole\(/, 'function regoleProva(');
+    const imp = v.impagina.toString().replace(/\bregole\(\)/g, 'regoleProva()');
+    return `const LEGGIBILE = ${v.LEGGIBILE};\n` + [vecchie, f.regole, imp, f.riempi, f.rimetti, f.acapo, f.numeri, f.indice, f.segna, f.togliSegni].join('\n');
+  }
+  return `const LEGGIBILE = ${f.LEGGIBILE};\n` + [f.regole, f.impagina, f.riempi, f.rimetti, f.acapo, f.dividi, f.numeri, f.indice, f.segna, f.togliSegni].map(x => x.toString()).join('\n');
 }
-const apri = () => chromium.launch();
+// (le regole del secondo giro leggevano i pixel delle schermate per tagliarle a pezzi: per provarle serve il permesso sui file)
+const apri = () => chromium.launch(process.env.MANUALI_IMPAGINA ? { args: ['--allow-file-access-from-files'] } : {});
 
 // Dove cade ogni segno QKS/QKE in un PDF: pagina e altezza in punti dall'alto (pdftotext -bbox). S = la prima volta (l'intestazione di
 // una tabella si ripete), E = l'ultima.
@@ -191,7 +197,21 @@ function buchi(pezzi, pos) {
     const libero = FONDO_PT - ea.y;
     if (libero / UTILE_PT < 0.5) continue;
     const serve = b.alto - (libero / 0.75 - Math.max(b.margine, 8) - 5 * MM);
-    if (serve > 0) azioni.push({ qk: b.id, serve: Math.ceil(serve), dopo: a.id });
+    if (serve > 0) azioni.push({ qk: b.id, serve: Math.ceil(serve), dopo: a.id, libero: Math.floor(libero / 0.75 - Math.max(b.margine, 8) - 5 * MM), gruppo: b.tipo === 'insieme' && b.figure > 1 });
+  }
+  // Un pezzo breve senza schermate rimasto solo in cima a una pagina, seguito da un salto di pagina (un capitolo, un ### del CRM): torna
+  // alla pagina prima, rimpicciolendo un po' la schermata che sta lì ("Da sapere" dopo la casella di posta, terzo giro).
+  for (let i = 1; i < fila.length; i++) {
+    const a = fila[i - 1], b = fila[i], c = fila[i + 1];
+    const ea = pos.E.get(a.id), sb = pos.S.get(b.id), eb = pos.E.get(b.id), sc = c && pos.S.get(c.id);
+    if (!ea || !sb || !eb || sb.pagina !== ea.pagina + 1 || eb.pagina !== sb.pagina || (sc && sc.pagina === eb.pagina)) continue;
+    if (b.capitolo || b.segueParte || b.figure || b.lungo || (FONDO_PT - eb.y) / UTILE_PT < 0.5) continue;
+    let f = null;
+    for (let j = i - 1; j >= 0 && pos.E.get(fila[j].id) && pos.E.get(fila[j].id).pagina === ea.pagina; j--) if (fila[j].figure) { f = fila[j]; break; }
+    if (!f) continue;
+    const libero = FONDO_PT - ea.y;
+    const serve = b.alto - (libero / 0.75 - Math.max(b.margine, 8) - 5 * MM);
+    if (serve > 0) azioni.push({ qk: f.id, serve: Math.ceil(serve), dopo: a.id, chi: b.id });
   }
   return azioni;
 }
@@ -208,8 +228,8 @@ function vedove(pezzi, pos) {
     const primaPg = pg[0], ultimaPg = pg[pg.length - 1];
     if (primaPg === ultimaPg) continue;
     const legataSola = vv.length === 2 && vv[1].segue; // due passi, il secondo con la schermata dopo
-    if (pg.filter(x => x === primaPg).length < 2 && !legataSola) azioni.push({ qk, dove: 'inizio' });
-    else if (pg.filter(x => x === ultimaPg).length < 2 && !vv[vv.length - 1].segue) azioni.push({ qk, dove: 'fine' });
+    if (pg.filter(x => x === primaPg).length < 2 && !legataSola && !vv[0].figure) azioni.push({ qk, dove: 'inizio' });
+    else if (pg.filter(x => x === ultimaPg).length < 2 && !vv[vv.length - 1].segue && !vv[vv.length - 1].figure) azioni.push({ qk, dove: 'fine' });
   }
   return azioni;
 }
@@ -236,32 +256,39 @@ async function stampa(p, m, file, segni) {
   try {
     await p.goto('file://' + pagina, { waitUntil: 'load' });
     const esito = await prepara(p, m);
-    const riempite = new Map(), prove = new Map(), no = new Set(), capo = new Set();
+    const riempite = new Map(), prove = new Map(), no = new Set(), capo = new Set(), tentativi = new Map();
     let pos, pezzi, giro = 0;
     for (;;) {
       pezzi = await p.evaluate(() => segna());
       await p.pdf(Object.assign({ path: misura }, opzioni));
       pos = posizioni(misura);
       await p.evaluate(() => togliSegni());
-      let rimesse = false;
+      let rimesse = false, riuscita = false;
       for (const [qk, a] of prove) { // è servito se il pezzo ora comincia sulla pagina dove finisce quello prima
-        const s = pos.S.get(qk), e = pos.E.get(a);
-        if (!s || !e || s.pagina !== e.pagina) { await p.evaluate((q) => rimetti(q), qk); riempite.delete(qk); no.add(qk); rimesse = true; }
+        const s = pos.S.get(a.chi || qk), e = pos.E.get(a.dopo);
+        if (!s || !e || s.pagina !== e.pagina) {
+          await p.evaluate((q) => rimetti(q), qk); riempite.delete(qk); rimesse = true;
+          // un rimpicciolimento più in alto, riuscito nello stesso giro, sposta le pagine dopo: chi non è riuscito per questo riprova una volta
+          const t = (tentativi.get(qk) || 0) + 1; tentativi.set(qk, t);
+          if (!riuscita || t > 1) no.add(qk);
+        } else riuscita = true;
       }
       prove.clear();
       if (rimesse) continue;
-      if (giro++ >= 10) break;
+      if (giro++ >= 16) break;
       const va = vedove(pezzi, pos).filter(a => !capo.has(a.qk + a.dove));
-      if (process.env.MANUALI_DEBUG) console.error(m.file, giro, JSON.stringify(va));
       if (va.length) { for (const a of await p.evaluate((x) => acapo(x), va)) capo.add(a.qk + a.dove); for (const a of va) capo.add(a.qk + a.dove); continue; }
-      const azioni = buchi(pezzi, pos).filter(a => !no.has(a.qk) && !riempite.has(a.qk));
+      const azioni = buchi(pezzi, pos).filter((a, i, v) => !no.has(a.qk) && !riempite.has(a.qk) && v.findIndex(x => x.qk === a.qk) === i);
       if (!azioni.length) break;
       const fatte = await p.evaluate((a) => riempi(a), azioni);
       for (const a of azioni) {
         const f = fatte.filter(x => x.qk === a.qk);
-        if (f.length) { prove.set(a.qk, a.dopo); riempite.set(a.qk, f); } else no.add(a.qk);
+        if (f.length) { prove.set(a.qk, a); riempite.set(a.qk, f); } else no.add(a.qk);
       }
-      if (!fatte.length) break;
+      // non basta rimpicciolire: un gruppo con due schermate si divide dopo la legenda della prima, se quella parte ci sta (dividi())
+      let divisi = 0;
+      if (!process.env.MANUALI_IMPAGINA) for (const a of azioni) if (a.gruppo && !fatte.some(x => x.qk === a.qk) && await p.evaluate((x) => dividi(x.qk, x.libero), a)) divisi++;
+      if (!fatte.length && !divisi) break;
     }
     try { fs.unlinkSync(misura); } catch (e) {}
     // i numeri dell'indice dalla misura dell'ultimo giro (i numeri non cambiano l'impaginazione: hanno una larghezza fissa)

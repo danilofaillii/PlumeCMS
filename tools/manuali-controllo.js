@@ -67,13 +67,15 @@ function controlla(m, esito, pdfSegni) {
       const v = vicino(-1); if (!v) return;
       const pg = E.get(v.fig.id);
       if (p.fine === 'no' && S.get(p.id) === pg + 1) giustificati.push(`"${breve(v.fig.testo)}" (pagina ${pg}): la schermata riempie la pagina, la sua legenda comincia alla pagina dopo`);
-      else if (S.get(p.id) !== pg || (!p.lungo && E.get(p.id) !== pg) || (v.riga && S.get(v.riga.id) !== pg)) difetti.push(`legenda staccata dalla sua schermata (pagine ${pg} e ${E.get(p.id)}): "${breve(v.fig.testo)}"`);
-      else if (p.lungo && E.get(p.id) !== pg) giustificati.push(`"${breve(v.fig.testo)}" (pagina ${pg}): la legenda è più lunga dello spazio sotto la schermata anche al limite di leggibilità`);
+      else if (p.intera === 'no' && S.get(p.id) === pg && E.get(p.id) !== pg) giustificati.push(`"${breve(v.fig.testo)}" (pagina ${pg}): la legenda non sta intera nemmeno con la schermata al limite, i primi passi sono sotto di lei`);
+      else if (S.get(p.id) !== pg || (E.get(p.id) !== pg && p.fine !== 'no') || (v.riga && S.get(v.riga.id) !== pg)) difetti.push(`legenda staccata dalla sua schermata (pagine ${pg} e ${E.get(p.id)}): "${breve(v.fig.testo)}"`);
+      else if (E.get(p.id) !== pg) giustificati.push(`"${breve(v.fig.testo)}" (pagina ${pg}): la legenda è più lunga dello spazio sotto la schermata anche al limite di leggibilità`);
       return;
     }
     if (p.lega === 'prima') {
       const v = vicino(-1);
-      if (v && (S.get(p.id) !== E.get(v.fig.id) || (v.riga && S.get(v.riga.id) !== E.get(v.fig.id)))) difetti.push(`passi staccati dalla schermata che li precede (pagine ${E.get(v.fig.id)} e ${S.get(p.id)}): "${breve(v.fig.testo)}"`);
+      if (v && p.fine === 'no' && S.get(p.id) === E.get(v.fig.id) + 1) giustificati.push(`"${breve(v.fig.testo)}" (pagina ${E.get(v.fig.id)}): la schermata riempie la pagina, i suoi passi cominciano alla pagina dopo`);
+      else if (v && (S.get(p.id) !== E.get(v.fig.id) || (v.riga && S.get(v.riga.id) !== E.get(v.fig.id)))) difetti.push(`passi staccati dalla schermata che li precede (pagine ${E.get(v.fig.id)} e ${S.get(p.id)}): "${breve(v.fig.testo)}"`);
       // e anche nell'altro verso: se l'elenco finisce dove comincia una schermata (il risultato dell'ultimo passo), l'ultimo passo sta con
       // lei. Va alla pagina dopo da sola solo se impagina() ha provato e non ci stavano (fine = 'no': si elenca, non è un difetto)
       const d = vicino(1);
@@ -120,7 +122,7 @@ function controlla(m, esito, pdfSegni) {
     if (ks.length < 2) continue;
     const ultima = vv[vv.length - 1], el = pezzi[t - 1] || {};
     if (el.fine === 'no' && conta[ks[0]] < 2) { giustificati.push(`"${breve(el.testo)}" (pagina ${ks[0]}): la legenda comincia sotto la sua schermata con una voce sola, non ci stava di più nemmeno al limite di leggibilità`); continue; }
-    if ((conta[ks[0]] < 2 && !(vv.length === 2 && ultima.segue)) || (conta[ks[ks.length - 1]] < 2 && !ultima.segue)) difetti.push(`elenco che va a capo con una voce sola (${ks.map(k => conta[k]).join('+')}): "${breve((pezzi[t - 1] || {}).testo)}"`);
+    if ((conta[ks[0]] < 2 && !(vv.length === 2 && ultima.segue) && !vv[0].figure) || (conta[ks[ks.length - 1]] < 2 && !ultima.segue && !ultima.figure)) difetti.push(`elenco che va a capo con una voce sola (${ks.map(k => conta[k]).join('+')}): "${breve((pezzi[t - 1] || {}).testo)}"`);
   }
   // 5. l'indice: ogni numero è la pagina vera del suo titolo
   const pagTitolo = new Map(pezzi.filter(p => p.ancora && S.has(p.id)).map(p => [p.ancora, S.get(p.id)]));
