@@ -136,7 +136,7 @@ const aspetta = ms => new Promise(r => setTimeout(r, ms));
   await fetch(F + '/svuota');
   r = await chiama(CS, { email: 'anna@prova360.it', tag_aggiungi: ['vip'] });
   const vip = cli('tag-id', 'vip');
-  const fl = au('salva', JSON.stringify({ nome: 'AU 360 vip', stato: 'attiva', inneschi: [{ tipo: 'tag', id: vip }], grafo: { nodi: [{ id: 0, tipo: 'innesco', x: 40, y: 40, dati: {} }, { id: 1, tipo: 'webhook', x: 40, y: 160, dati: { url: `${F}/ok` } }], archi: [{ da: 0, uscita: 'poi', a: 1 }] } }));
+  const fl = au('salva', JSON.stringify({ nome: 'AU 360 vip', stato: 'attiva', inneschi: [{ tipo: 'tag', id: 0, tag: [vip] }], grafo: { nodi: [{ id: 0, tipo: 'innesco', x: 40, y: 40, dati: {} }, { id: 1, tipo: 'webhook', x: 40, y: 160, dati: { url: `${F}/ok` } }], archi: [{ da: 0, uscita: 'poi', a: 1 }] } }));
   esito('automazione "Riceve il tag vip" con un passo Webhook salvata', typeof fl === 'number', fl);
   r = await chiama(CS, { email: 'bruno@prova360.it', tag_aggiungi: ['vip'] });
   esito('il tag aggiunto a un iscritto dall\'API', r.j.tag_aggiunti.includes('vip'), r.j);
