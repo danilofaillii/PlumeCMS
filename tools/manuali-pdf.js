@@ -13,6 +13,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { tavola } = require('./copertine/copertine.js');
+const { impagina, segna } = require('./manuali-impagina.js');
 
 const RADICE = path.join(__dirname, '..');
 const USCITA = path.resolve(process.argv[2] || path.join(RADICE, 'releases', 'manuali'));
@@ -31,7 +32,7 @@ const MANUALI = [
   { file: 'manuale-generale', tavola: 'generale', volume: 1, occhiello: 'Manuale d\'uso', frontespizio: 'Le funzionalità <em>generali</em>', titolo: 'Manuale d\'uso: le funzionalità generali', piede: 'Manuale generale', sotto: 'Il pannello, articoli e pagine, immagini, stile, temi, header e footer, menu, file da scaricare, SEO, AI collegate, il marchio e il palinsesto. Con esempi veri, schermate e checklist.' },
   { file: 'manuale-widget', tavola: 'widget', volume: 2, occhiello: 'Manuale d\'uso', frontespizio: 'L\'editor e i <em>widget</em>', titolo: 'Manuale d\'uso: l\'editor e i widget', piede: 'Manuale widget', sotto: 'L\'editor visuale, come si costruisce una pagina, le sezioni pronte, le aperture e tutti i widget. Con esempi veri, schermate e checklist.' },
   { file: 'manuale-marketing', tavola: 'marketing', volume: 3, occhiello: 'Manuale d\'uso', frontespizio: 'Newsletter, <em>marketing</em> e addon', titolo: 'Manuale d\'uso: newsletter, marketing e addon', piede: 'Manuale marketing', sotto: 'Form, popup, newsletter, social e gli addon: prenotazioni, eventi, recensioni, vetrina, statistiche, area riservata, corsi, test. Con esempi veri, schermate e checklist.' },
-  { file: 'manuale-crm', tavola: 'crm', volume: 4, occhiello: 'Manuale d\'uso', frontespizio: 'Il <em>CRM</em>', titolo: 'Manuale d\'uso: il CRM', piede: 'Manuale CRM', sotto: 'Contatti, aziende, trattative, attività, preventivi e l\'area dei commerciali. Con esempi veri, schermate e checklist.' },
+  { file: 'manuale-crm', capitoli: ['h2', 'h3'], tavola: 'crm', volume: 4, occhiello: 'Manuale d\'uso', frontespizio: 'Il <em>CRM</em>', titolo: 'Manuale d\'uso: il CRM', piede: 'Manuale CRM', sotto: 'Contatti, aziende, trattative, attività, preventivi e l\'area dei commerciali. Con esempi veri, schermate e checklist.' },
   { file: 'manuale-sicurezza', tavola: 'sicurezza', volume: 5, occhiello: 'Manuale d\'uso', frontespizio: '<em>Sicurezza</em>, aggiornamenti e Hubble', titolo: 'Manuale d\'uso: sicurezza, aggiornamenti e Hubble', piede: 'Manuale sicurezza', sotto: 'Utenti e ruoli, email del sito, cron, sicurezza, aggiornamenti, copie del sito, Controlla il server e la console Hubble. Con esempi veri, schermate e checklist.' },
   { file: 'manuale-temi', tavola: 'temi', volume: 0, occhiello: 'Per chi costruisce un tema', frontespizio: 'Manuale dei <em>temi</em>', titolo: 'Manuale dei temi', piede: 'Manuale dei temi', sotto: 'Come si costruisce un tema da zero, file per file, con un esempio completo.' },
 ];
@@ -40,13 +41,18 @@ const CSS = `
 html { font-family: Carlito, 'DejaVu Sans', sans-serif; font-size: 10pt; color: #1d2433; line-height: 1.5; }
 body { margin: 0; }
 h1, h2, h3, h4 { font-family: Carlito, sans-serif; color: #141a33; line-height: 1.2; break-after: avoid; }
-h2 { font-size: 17pt; margin: 0 0 10pt; padding-top: 4pt; border-bottom: 2px solid #e4e1f7; padding-bottom: 6pt; break-before: page; }
+h2 { font-size: 17pt; margin: 0 0 10pt; padding-top: 4pt; border-bottom: 2px solid #e4e1f7; padding-bottom: 6pt; }
+/* 3.6.1: ogni capitolo su una pagina nuova. Il capitolo lo segna tools/manuali-impagina.js (impagina()): ogni ## del corpo, nel CRM anche
+   i ###; una "Parte" senza testo tiene sotto di sé il capitolo che la segue (segue-parte). */
+.capitolo { break-before: page; }
+.capitolo.segue-parte { break-before: auto; }
+h3.capitolo { font-size: 15pt; margin-top: 0; }
 h3 { font-size: 12.5pt; margin: 16pt 0 6pt; color: #3d2fb8; }
 h4 { font-size: 11pt; margin: 12pt 0 4pt; }
 p, li { orphans: 3; widows: 3; }
 a { color: #3d2fb8; text-decoration: none; }
 code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.4pt; background: #f2f0fb; border-radius: 3px; padding: 0 2px; word-break: break-word; }
-pre { background: #151a2e; color: #e8e6f5; border-radius: 6px; padding: 9pt 11pt; font-size: 8pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+pre { background: #151a2e; color: #e8e6f5; border-radius: 6px; padding: 9pt 11pt; font-size: 8pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
 pre code { background: none; color: inherit; padding: 0; font-size: 8pt; }
 table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt; font-size: 8.6pt; break-inside: auto; }
 thead { display: table-header-group; }
@@ -82,11 +88,20 @@ nav.indice ul ul li { margin: 1.5pt 0; font-size: 9pt; }
 nav.indice a { color: #1d2433; }
 figure { margin: 6pt 0 12pt; break-inside: avoid; text-align: center; }
 img { max-width: 100%; height: auto; box-sizing: border-box; } /* 3.4.0: anche le immagini fuori da una figura (in un elenco, in una tabella): una sola più larga della pagina faceva rimpicciolire tutto il PDF; il bordo dentro la misura, se no 100% + 2 px sfora */
-figure img { max-width: 100%; max-height: 180mm; border: 1px solid #d9d6ea; border-radius: 6px; }
+figure img { max-width: 100%; border: 1px solid #d9d6ea; border-radius: 6px; } /* 3.6.1: l'altezza massima la calcola impagina() sullo spazio vero (255 mm meno la didascalia) */
 figcaption { font-size: 8.4pt; color: #5d5a78; margin-top: 3pt; font-style: italic; }
 ul.task-list { list-style: none; padding-left: 2pt; }
 ul.task-list li { margin: 2pt 0; }
 ul.task-list input { width: 9pt; height: 9pt; margin: 0 6pt 0 0; vertical-align: -1pt; }
+/* 3.6.1: niente si spezza fra due pagine. Le classi le mette impagina() dopo aver misurato ogni pezzo sull'area utile vera (176 x 255 mm):
+   intero = sta in una pagina e non si divide; lungo = più lungo di una pagina, si va a capo solo fra righe (tabelle, con l'intestazione
+   ripetuta e almeno tre righe in cima e in fondo) o fra voci (elenchi); insieme = titolo e testo che lo segue, una riga che presenta una
+   figura o una tabella, una schermata e i suoi passi; segue = legato al pezzo dopo. */
+figure, li, tr, .insieme, .intero { break-inside: avoid; }
+.lungo { break-inside: auto; }
+.segue { break-after: avoid; }
+table.lungo tbody tr:nth-child(-n+2) { break-after: avoid; }
+table.lungo tbody tr:nth-last-child(-n+2) { break-before: avoid; }
 `;
 
 // 3.4.0: pagine e piede in CSS (margin box di @page): così la prima pagina, il frontespizio, resta al vivo e senza numero; dalla seconda
@@ -104,12 +119,14 @@ function html(m) {
   let md = fs.readFileSync(path.join(RADICE, 'cms', 'docs', m.file + '.md'), 'utf8');
   md = md.replace(/^# .*\n/, '').replace(/^Versione del manuale:.*\n/m, '');
   md = md.replace(/^## Indice\n[\s\S]*?(?=^---$)/m, ''); // l'indice lo fa pandoc, con i collegamenti
-  const tpl = path.join(USCITA, '.modello.html');
+  const tpl = path.join(require('os').tmpdir(), '.modello-manuali-' + process.pid + '.html'); // 3.6.1: non nella cartella di uscita (la usa anche il controllo)
   fs.writeFileSync(tpl, '<nav class="indice"><h2>Indice</h2>\n$toc$\n</nav>\n$body$\n');
-  const corpo = execFileSync('pandoc', ['-f', 'gfm', '-t', 'html5', '--toc', '--toc-depth=3', '--template', tpl, '--metadata', 'title=' + m.titolo],
+  const corpo = execFileSync('pandoc', ['-f', 'gfm', '-t', 'html5', '--wrap=none', '--toc', '--toc-depth=3', '--template', tpl, '--metadata', 'title=' + m.titolo],
     { input: md, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   fs.unlinkSync(tpl);
-  const conFigure = corpo.replace(/<p><img src="([^"]+)" alt="([^"]*)" \/><\/p>/g, '<figure><img src="$1" alt="$2"><figcaption>$2</figcaption></figure>');
+  // 3.6.1: con --wrap=none l'immagine sta su una riga sola. Prima pandoc andava a capo dentro il tag (src e alt su due righe) e questa
+  // sostituzione non trovava niente: nessuna immagine diventava una figura (niente didascalia, niente break-inside, niente altezza massima).
+  const conFigure = corpo.replace(/<p><img src="([^"]+)"\s+alt="([^"]*)"\s*\/><\/p>/g, '<figure><img src="$1" alt="$2"><figcaption>$2</figcaption></figure>');
   const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
   const numero = m.volume ? `Volume ${m.volume} di 5` : 'Manuale per sviluppatori';
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>plumeCMS - ${m.titolo}</title><style>${caratteri()}${pagina(m.piede)}${CSS}</style></head><body>
@@ -120,7 +137,31 @@ function html(m) {
 ${conFigure}</body></html>`;
 }
 
-(async () => {
+// Prepara la pagina già aperta in Chromium: aspetta caratteri e immagini, poi impagina() (3.6.1). Con segni = true mette anche i segni del
+// controllo (tools/manuali-controllo.js). Restituisce quello che dicono impagina() e segna().
+async function prepara(p, m, segni) {
+  await p.evaluate(() => document.fonts.ready);
+  await p.evaluate(() => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))));
+  await p.emulateMedia({ media: 'print' });
+  await p.addScriptTag({ content: impagina.toString() + '\n' + segna.toString() });
+  const esito = await p.evaluate((o) => impagina(o), { capitoli: m.capitoli || ['h2'] });
+  if (segni) esito.pezzi = await p.evaluate(() => segna());
+  return esito;
+}
+
+// Stampa un manuale: scrive il PDF in "file" e restituisce l'esito dell'impaginazione.
+async function stampa(p, m, file, segni) {
+  const pagina = path.join(RADICE, 'cms', 'docs', '.stampa-' + m.file + (segni ? '-controllo' : '') + '.html');
+  fs.writeFileSync(pagina, html(m));
+  try {
+    await p.goto('file://' + pagina, { waitUntil: 'load' });
+    const esito = await prepara(p, m, segni);
+    await p.pdf({ path: file, printBackground: true, preferCSSPageSize: true, outline: true, tagged: false });
+    return esito;
+  } finally { fs.unlinkSync(pagina); }
+}
+
+async function principale() {
   fs.mkdirSync(USCITA, { recursive: true });
   for (const vecchio of ['manuale-uso-addon.pdf', 'manuale-uso.pdf']) { try { fs.unlinkSync(path.join(USCITA, vecchio)); } catch (e) {} } // 2.1.0 e 3.3.0: non esistono più
   const br = await chromium.launch();
@@ -128,16 +169,14 @@ ${conFigure}</body></html>`;
   for (const m of MANUALI) {
     // Da un file accanto al Markdown: le immagini (immagini/...) si trovano.
     const nome = m.file;
-    const pagina = path.join(RADICE, 'cms', 'docs', '.stampa-' + nome + '.html');
-    fs.writeFileSync(pagina, html(m));
-    await p.goto('file://' + pagina, { waitUntil: 'load' });
-    fs.unlinkSync(pagina);
-    await p.evaluate(() => document.fonts.ready);
     const file = path.join(USCITA, nome + '.pdf');
-    await p.pdf({ path: file, printBackground: true, preferCSSPageSize: true, outline: true, tagged: false });
+    const esito = await stampa(p, m, file, false);
     const kb = Math.round(fs.statSync(file).size / 1024);
-    console.log(`${file}: ${kb} KB`);
+    console.log(`${file}: ${kb} KB (schermate rimpicciolite: ${esito.rimpicciolite.length}, pezzi più lunghi di una pagina: ${esito.lunghe.length})`);
     if (MAX_KB[nome] && kb > MAX_KB[nome]) { console.error(`ERRORE: ${nome}.pdf pesa ${kb} KB, oltre ${MAX_KB[nome]} KB: alza MAX_KB di 2 MB in tools/manuali-pdf.js e dillo nella consegna (regola di Danilo del 4 dicembre 2026)`); process.exitCode = 1; }
   }
   await br.close();
-})();
+}
+
+module.exports = { MANUALI, MAX_KB, html, stampa, RADICE };
+if (require.main === module) principale();
