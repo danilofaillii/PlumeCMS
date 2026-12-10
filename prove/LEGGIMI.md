@@ -510,17 +510,19 @@ L'impaginazione dei manuali in PDF, pagina per pagina. Dopo `node tools/manuali-
 `NODE_PATH=/opt/node-tools/node_modules node tools/manuali-controllo.js [cartella dei PDF, predefinita releases/manuali] [manuale-nome ...]`.
 Ristampa ogni manuale con la stessa impaginazione e dei segni invisibili in cima e in fondo a ogni pezzo (`tools/manuali-impagina.js`,
 `segna()`), legge con pdftotext su che pagina e a che altezza cadono e confronta la ristampa con i PDF veri (stesso numero di pagine,
-stesse lettere pagina per pagina). Per ogni PDF stampa pagine, capitoli, Parti, fette, schermate rimpicciolite e riempite (da quanti a quanti
+stesse lettere pagina per pagina). Per ogni PDF stampa pagine, capitoli, Parti, schermate rimpicciolite e riempite (da quanti a quanti
 mm e perché), giustificati, tabelle più lunghe di una pagina, pagine bianche oltre il 70% in mezzo a un capitolo, e i difetti: capitolo
-non in testa a una pagina o non sulla pagina della sua Parte, titolo solo in fondo, figura, gruppo, voce, riga o pezzo intero spezzato, passi
+non in testa a una pagina o non sulla pagina della sua Parte, titolo solo in fondo, figura, gruppo, voce, riga o pezzo intero spezzato, schermata divisa in pezzi, legenda staccata dalla sua
+schermata, elenco che va a capo con una voce sola in cima o in fondo (terzo giro), passi
 staccati dalla schermata nei due versi (elenco con la schermata sopra, ultimo passo con la schermata sotto), tabella lunga con una o due
 righe sole, schermata deformata, immagine fuori da una figura, numero dell'indice diverso dalla pagina del titolo, segnalibri del PDF
-(letti con pypdf) diversi dall'indice. Atteso: "Nessun difetto." e uscita 0 su tutti e sei (3.6.1: generale 142 pagine, widget 114,
-marketing 183, CRM 35, sicurezza 81, temi 34). Circa 52 secondi. Se dice "NON corrisponde alla ristampa", i PDF della cartella sono
+(letti con pypdf) diversi dall'indice. Atteso: "Nessun difetto." e uscita 0 su tutti e sei (3.6.1, terzo giro: generale 140 pagine, widget 114,
+marketing 178, CRM 32, sicurezza 80, temi 34). Circa 52 secondi. Se dice "NON corrisponde alla ristampa", i PDF della cartella sono
 vecchi: rifalli con `node tools/manuali-pdf.js`.
 Per provare che il controllo vede i difetti: `MANUALI_IMPAGINA=<un altro manuali-impagina.js>` fa stampare e controllare con altre
 regole (con quelle del primo giro della 3.6.1, preso da git in un file a parte: centinaia di numeri dell'indice sbagliati, segnalibri
-mancanti, passi staccati); rimettere un'immagine sulla stessa riga del testo in un `.md` dà "immagine fuori da una figura".
+mancanti, passi staccati; con quelle del secondo giro, sui PDF di allora, 37 "legenda staccata dalla sua schermata" con i
+nove casi del direttore e "schermata divisa in pezzi"); rimettere un'immagine sulla stessa riga del testo in un `.md` dà "immagine fuori da una figura".
 
 ## prova-file-pannello.js (1.4.1)
 
