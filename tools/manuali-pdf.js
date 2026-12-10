@@ -24,7 +24,7 @@ const VERSIONE = fs.readFileSync(path.join(RADICE, 'cms', 'VERSIONE'), 'utf8').t
 // suo PDF; il manuale-uso.pdf unico non c'è più. Tetto per volume: 14 MB al generale (ha più capitoli e schermate), 8 MB agli altri
 // (la storia del tetto del PDF unico: 8 MB, poi 12, 14, 16, 18, 20 e 22 MB con la 3.1.0; regola di Danilo del 4 dicembre 2026:
 // quando un PDF supera il suo tetto si alza di 2 MB e si dice nella consegna, senza chiedere).
-const MAX_KB = { 'manuale-generale': 14 * 1024, 'manuale-widget': 8 * 1024, 'manuale-marketing': 8 * 1024, 'manuale-crm': 8 * 1024, 'manuale-sicurezza': 8 * 1024 };
+const MAX_KB = { 'manuale-generale': 14 * 1024, 'manuale-widget': 8 * 1024, 'manuale-marketing': 10 * 1024, 'manuale-crm': 8 * 1024, 'manuale-sicurezza': 8 * 1024 };
 // 3.4.0: ogni volume ha la sua tavola (tools/copertine/copertine.js) e il frontespizio: occhiello, titolo con la parte in evidenza (<em>),
 // numero del volume. Il titolo lungo resta in "titolo" (titolo della pagina e segnalibri).
 const MANUALI = [

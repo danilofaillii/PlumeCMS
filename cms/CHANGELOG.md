@@ -2,6 +2,58 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.6.0 (10 dicembre 2026) - Il negozio per servizi e aziende, collegare altri programmi, ricerca completa
+- **Vetrina: servizi e pacchetti digitali, aziende, carta e altri programmi** (addon 1.1.0, tutto facoltativo: un negozio che non
+  le usa resta com'era).
+  - **Codice prodotto** (SKU) facoltativo sul prodotto e su ogni variante, unico nel negozio (prodotti e varianti insieme): un
+    doppione non si salva e il pannello dice quale prodotto lo usa. Il codice va nelle righe dell'ordine, nell'email al negozio,
+    nell'esportazione e nei webhook.
+  - **Senza consegna (digitale o servizio)**: un carrello di soli prodotti così non chiede consegna né indirizzo, non ha spese di
+    spedizione e non offre il pagamento alla consegna. Un carrello misto resta come prima.
+  - **Privato o Azienda** nella richiesta d'ordine (Impostazioni del negozio > Fattura alle aziende, spenta di partenza): ragione
+    sociale, partita IVA con la cifra di controllo (prefisso IT facoltativo, aziende di altri paesi con le due lettere), codice
+    fiscale, codice destinatario SDI o PEC, sede. Nella scheda dell'ordine (campi da copiare), nell'email al negozio e nel CSV.
+  - **Esporta in CSV** in Vetrina > Ordini: una riga per prodotto, con i filtri scelti; niente formule nelle celle.
+  - **Webhook sugli ordini**: fino a cinque indirizzi https, segreto per indirizzo mostrato una volta e rigenerabile, eventi a
+    scelta (di partenza Pagato e Annullato), Manda una prova. Invio firmato con la coda e i tentativi delle integrazioni: lo
+    stesso evento ha sempre lo stesso identificativo.
+  - **Innesco "Paga un ordine del negozio"** nelle automazioni, per qualunque ordine, per un prodotto o per il codice di una
+    variante. Una volta sola per ordine, mai per un ordine annullato prima del pagamento; entra solo un contatto già iscritto.
+  - **Carta con Stripe Checkout**: chiavi cifrate nelle Impostazioni del negozio, sessione creata dal server, l'ordine diventa
+    Pagato da solo alla conferma firmata di Stripe (una volta sola anche se Stripe la rimanda), un rimborso intero lo annulla,
+    un pagamento abbandonato lo lascia Nuovo con "Paga con la carta" per riprovare.
+  - Nucleo: gli inneschi degli addon con un id accettano id grandi e col segno meno (`nl_inneschi_validi()`).
+- **Collegare altri programmi** (Impostazioni > Collegamenti, solo amministratore): chiavi API con i permessi (Contatti: scrivi, Contatti:
+  leggi, Ordini: leggi), mostrate una volta sola e salvate solo come impronta, revoca immediata, "ultima volta usata"; 120 chiamate al minuto
+  per chiave, indirizzo fermato per 10 minuti dopo 30 chiavi sbagliate.
+- **API dei contatti** (`/api/contatti.php`): crea o aggiorna un contatto per email con nome, cognome, attributi, liste, tag da aggiungere e
+  da togliere e il consenso con data e fonte; legge un contatto per email. Niente doppioni, la lista nera non si riscrive mai, senza
+  consenso il contatto entra solo nel CRM; i tag fanno partire "Riceve un tag". Errori in parole, in JSON.
+- **Webhook firmati in coda** per chi li userà (`integrazioni_webhook_accoda()`): firma `sha256` di "tempo.corpo", stesso `X-Plume-Id` a ogni
+  tentativo, nuovi tentativi dopo 1, 5, 15 e 60 minuti, 6 e 24 ore, Riprova a mano; solo https e mai indirizzi interni. Il passo Webhook delle
+  automazioni manda anche `X-Plume-Evento`, `X-Plume-Tempo` e `X-Plume-Id` (la firma resta quella di prima).
+- **Registro delle integrazioni** (Impostazioni, solo amministratore): chiamate ricevute e webhook inviati per 90 giorni, con filtri e
+  Riprova; mai chiavi né segreti; si pulisce dal giro quotidiano.
+- **Il foglio dei colori** `/tema/colori.css`: i colori, i caratteri e gli angoli di Stile del sito come variabili CSS (`--plume-colore-...`),
+  da usare in un'app esterna; memoria di 5 minuti, aperto a ogni sito. Nginx: riga nuova nell'esempio.
+- **Corsi 1.2.0**: un tag facoltativo a chi finisce il corso (una volta sola) e l'innesco "Completa un corso" nelle automazioni, con il
+  corso facoltativo.
+- Manuale sicurezza, capitolo 58 "Collegare altri programmi"; manuale marketing, capitolo 38 (il tag dei corsi).
+- **La ricerca trova anche gli articoli esclusi da Google** (segnalazione di Danilo: "la ricerca sul sito deve ritornare un risultato
+  corretto, compresi gli articoli che google non ha"). Il widget Cerca negli articoli e la sua richiesta `api/articoli.php?azione=cerca`
+  li trovano come già faceva la pagina dei risultati `/?s=`; i Pulsanti delle categorie, con una categoria scelta, li mostrano nella
+  Griglia di articoli e in Ultimi articoli, come la pagina della categoria e il numero accanto al pulsante. Restano fuori come prima bozze,
+  programmati, rediretti e contenuti "solo per i membri"; sitemap, feed, llms.txt, la pagina del blog, "Tutte" e i widget senza pulsanti
+  non cambiano. File: `includes/cerca-articoli.php` (`wq_contenuti()`), `includes/editor-widget-extra-c.php` (`ewx_griglia_disegna()`),
+  `includes/editor-widget.php` (`editor_articoli_disegna()`). Manuale tecnico 92 (e due righe dei capitoli 88 e 89), manuale widget 57,
+  manuale generale (Esclusi da Google, La pagina dei risultati); prove `prova-350-widget.js`, `prova-351.js`, `attacchi-350-w.js`,
+  gruppo 107 (`prove/attacchi-360-c.js`).
+- **Sito di plumeCMS: la Documentazione con i frontespizi dei manuali** (richiesta di Danilo). Ogni manuale è il suo frontespizio, grande e
+  cliccabile, con titolo, cosa c'è dentro, numero di pagine e pulsante; tre per riga, uno per riga al telefono. Le immagini le fa
+  `sito-plumecms/frontespizi.js` con le stesse tavole dei PDF. `prove/prova-sito-plumecms.js` con i controlli della pagina nuova.
+- Prove: `prove/prova-360-a.js`, `prove/attacchi-360-a.js` (gruppo 105), `prove/prova-360-b.js`, `prove/attacchi-360-b.js` (gruppo 106),
+  `prove/attacchi-360-c.js` (gruppo 107). Manuale tecnico, capitoli 90, 91 e 92.
+
 ## 3.5.1 (9 dicembre 2026) - Pulsanti delle categorie con Ultimi articoli, risultati della ricerca con le schede del blog
 - **Pulsanti delle categorie anche su Ultimi articoli** (richiesta di Danilo): i pulsanti filtrano anche il widget Ultimi articoli,
   come la Griglia di articoli: senza ricaricare, con il conteggio, l'indirizzo con `?cat=` che funziona anche senza JavaScript, il

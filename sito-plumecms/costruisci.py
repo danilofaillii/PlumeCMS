@@ -289,7 +289,7 @@ OTTO = [
      'Tutti i tuoi siti in una console', 'aggiornati con un clic'),
     ('crm', '04 · CRM', 'Chi compila un form *diventa un cliente*, senza esportare niente.',
      'Contatti, trattative, attività e preventivi stanno nello stesso sito di newsletter e form. I commerciali lavorano dal telefono, '
-     'senza entrare nel pannello.',
+     'senza entrare nel pannello. E i contatti arrivano anche da altri programmi, con le chiavi che decidi tu.',
      ['<strong>Preventivi accettati online</strong>, con numero e firma del testo.',
       '<strong>Chi è sul sito adesso</strong>, se ha aperto la tua email.',
       '<strong>L\'area dei commerciali</strong> sul telefono, come un\'app.'],
@@ -340,7 +340,7 @@ TESSERE = [
     ('email', 'Newsletter', 'campagne, automazioni, segmenti', 'newsletter'),
     ('blocco-note', 'Form e popup', 'con la doppia conferma', ''),
     ('scudo-spunta', 'Sicurezza', 'due fattori e oltre 1900 attacchi respinti', 'sicurezza'),
-    ('puzzle', 'Addon', 'prenotazioni, eventi, vetrina, corsi', ''),
+    ('puzzle', 'Addon', 'prenotazioni, eventi, corsi, vetrina con la carta e la fattura alle aziende', ''),
     ('condividi', 'Social', 'i post pronti ogni mattina', ''),
     ('copia', 'Copia del sito', 'e ripristino sicuro', ''),
     ('etichetta', 'Il tuo marchio', 'sul pannello, per le agenzie', ''),
@@ -1040,6 +1040,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.6.0', 'Negozio per le aziende e altri programmi', ['Il negozio vende anche servizi e prodotti digitali, alle aziende con i dati per la fattura, e incassa con la carta.', 'Chiavi per collegare altri programmi, contatti in arrivo da fuori, avvisi firmati sugli ordini, registro dei collegamenti, colori del sito in un foglio e un tag a fine corso.', 'La ricerca nel sito trova anche gli articoli nascosti ai motori di ricerca, e la pagina dei manuali mostra i loro frontespizi.']),
     ('3.5.1', 'Categorie e ricerca come il blog', ['I pulsanti delle categorie filtrano anche gli ultimi articoli, e la pagina dei risultati della ricerca usa le schede del blog.']),
     ('3.5.0', 'Cercare e filtrare gli articoli', ['Due widget nuovi: la ricerca che mostra gli articoli mentre scrivi e i pulsanti delle categorie che filtrano la griglia degli articoli senza ricaricare la pagina.']),
     ('3.4.0', 'Hubble in due modi, la dashboard a scelta', ['Hubble: la console in due modi, Insieme per tutti i siti e Sito per uno, con i semafori e la barra dei comandi.', 'La dashboard la scegli tu: togli e aggiungi i riquadri, nove nuovi, e i manuali in PDF dalla barra in alto del pannello.', 'Frontespizi nuovi per i sei manuali in PDF: una tavola d\'autore per volume, con la piuma, e testo a grandezza piena.']),

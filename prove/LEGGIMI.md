@@ -2040,3 +2040,74 @@ categoria cattiva. Pagina dei risultati: codice nel termine (mai eseguito né sc
 enorme, a elenco, col carattere nullo, in notazione scientifica (200, noindex, schede), termine a elenco o di 5600 lettere, paginazione
 nofollow, bozze/programmati/riservati mai a pagina 1 e 2, anche con il blog fatto con l'editor. Alla fine rimette il blog classico e
 svuota i tentativi.
+
+### Le prove della 3.6.0
+
+**`prova-360-a.js`** (78 controlli), su un sito col kit Attività appena installato (radice o cartella):
+
+```
+node prove/prova-360-a.js <base> <cartella CMS> <porta stripe> <porta ricevitore> <porta smtp> <cartella posta> [utente] [password]
+```
+
+Prima, sullo stesso computer:
+
+- `STRIPE_FINTO_SEGRETO=whsec_ProvaFintaDelNegozio360 STRIPE_FINTO_WEBHOOK=<base>/negozio/stripe/ php -S 127.0.0.1:<porta stripe> prove/stripe-finto.php`
+  (il finto Stripe: crea le sessioni, mostra la pagina di pagamento con Paga e Annulla, manda gli eventi firmati al sito;
+  `POST /rimborsa/<sessione>[?parziale=1]`, `POST /rimanda/<sessione>`, `GET /sessioni`; stato in `/tmp/stripe-finto-<porta>.json`);
+- `php -S 127.0.0.1:<porta ricevitore> prove/ricevi-finto-360a.php` (il programma che riceve i webhook: verifica la firma con i
+  segreti che la prova scrive in `/tmp/ricevi-finto-<porta>.segreti`, segna i doppioni per X-Plume-Id; `GET /giu` e `/su`
+  per fingere di non rispondere, `/svuota`, `/elenco`);
+- `python3 -I prove/smtp-finto.py <porta smtp> <cartella posta>`;
+- nel `config.local.php` del sito: `define('CMS_STRIPE_API_PROVA', 'http://127.0.0.1:<porta stripe>');`,
+  `define('CMS_WEBHOOK_LOCALE', '127.0.0.1:<porta ricevitore>');` e `define('CMS_AGGIORNAMENTI_HTTP_PROVA', true);` (l'origine
+  http del finto Stripe in form-action);
+- le funzioni delle integrazioni del costruttore B (`integrazioni_webhook_accoda()`, `integrazioni_registra()`): finché non sono
+  nel CMS, la loro copia di prova in `includes/integrazioni.php` del sito installato (il comando `giro` di `vetrina360-cli.php`
+  rimanda i webhook in coda solo con quella copia; con le funzioni vere di B il controllo del nuovo tentativo va adattato al
+  suo giro di `cron_spesso`).
+
+`prove/vetrina360-cli.php <cartella CMS> <comando>` aiuta prova e attacchi (ordini, stati, iscritti, automazioni con l'innesco,
+cammini, coda, firma alla Stripe, impostazioni, prodotti, redattore di prova). La prova lascia sul sito prodotti e ordini: va
+lanciata su un sito nuovo (rilanciata sullo stesso sito, i codici prodotto ci sono già).
+
+**`attacchi-360-a.js`** (gruppo 105, 77 attacchi), agganciato in `tools/sicurezza-prova.js` con
+`require('../prove/attacchi-360-a.js')({ browser, BASE, DIR, ok })`. Si prepara da sé (accende la Vetrina, chiavi di prova,
+`CMS_WEBHOOK_LOCALE` a `127.0.0.1:9719`, un amministratore e un redattore suoi) e alla fine toglie quello che ha messo (utenti,
+webhook, automazione, carta spenta, `CMS_WEBHOOK_LOCALE` vuoto). Si può rilanciare sullo stesso sito.
+
+Schermate del manuale: `node docs-sviluppo/3.6.0/schermate-360-a.js <base> <cartella CMS> <porta ricevitore> [uscita]` su un sito
+col kit appena installato, con lo stesso config della prova.
+
+**Collegamenti (3.6.0)**
+
+- `prova-360-b.js <base> <cartella del CMS> [utente] [password] [porta del finto]`: chiavi API (creazione, una volta sola, revoca, permessi),
+  API dei contatti (nuovo con e senza consenso, aggiornamento senza doppioni, lista nera, tag e "Riceve un tag" con un passo Webhook, lettura,
+  errori in parole), limite delle chiamate, coda dei webhook (firma, stesso id, tentativi, rimandi non seguiti, indirizzi interni rifiutati,
+  Riprova), pagina del registro con i filtri, `/tema/colori.css` (intestazioni, 304, CORS, cambia con Stile del sito), corsi (tag a fine corso
+  una volta sola, innesco "Completa un corso"), telefono a 390 px. 73 controlli. Accende da sé `integrazioni-finto.php` sulla porta del finto
+  (di partenza 9736) e scrive `CMS_WEBHOOK_LOCALE` nel config con `integrazioni-cli.php locale`. Radice e cartella.
+- `attacchi-360-b.js <base> <utente> <password>` (gruppo 106, 66 attacchi; `CMS_DIR` per la cartella del CMS): chiavi false, revocate, di
+  altri permessi, nell'indirizzo; 30 chiavi sbagliate e raffica oltre 120 al minuto; metodi sbagliati; corpi enormi, rotti, a elenco,
+  annidati, email con a capo o SQL; codice nei nomi, attributi e tag; lista nera; webhook verso indirizzi interni, http, porte, credenziali
+  e schemi strani; segreti e chiavi mai nel registro né nella pagina; pannello per il redattore, senza accesso e senza CSRF; colori.css senza
+  testo iniettato; tag dei corsi con codice. Da solo o come gruppo di `tools/sicurezza-prova.js`.
+- `integrazioni-finto.php` (ricevitore finto dei webhook: `/ok`, `/errore`, `/rimanda`, `/lento`, `/poi-ok/<n>`, controlla la firma con il
+  segreto di prova, `/registro`, `/svuota`; `FINTO_DIR` per i file) e `integrazioni-cli.php` (comandi per le prove: chiavi, coda, registro,
+  contatti, corsi).
+
+**Ricerca e Documentazione (3.6.0)**
+
+- `prove/prova-350-widget.js` e `prove/prova-351.js`: cambiate per la 3.6.0. L'articolo escluso da Google seminato da
+  `prove/cerca350-cli.php semina` ("Zucchine escluse da Google", categoria Ricette) ora deve uscire nella ricerca del widget, nella sua
+  richiesta e, con la categoria Ricette scelta, nella Griglia e in Ultimi articoli (anche senza JavaScript con `?cat=ricette`); con "Tutte"
+  resta fuori. Il numero accanto al pulsante Ricette è uguale agli articoli della griglia con quella categoria. Su una 3.5.x queste due
+  prove danno KO sui controlli nuovi: voluto.
+- `prove/attacchi-360-c.js`: gruppo 107 degli attacchi (`module.exports = async ({ BASE, DIR, ok })`, si chiama da
+  `tools/sicurezza-prova.js` con `CMS_DIR`). Semina da solo (`semina`, `semina-351`), poi bozze, programmati, riservati ai membri e pagine
+  mai nella ricerca e nelle categorie con nessuna parola, fonte o categoria; "Tutte" senza l'escluso; l'escluso resta noindex e fuori da
+  sitemap, feed e llms.txt. Alla fine svuotare `<prefisso>sicurezza_tentativi`.
+- `prove/prova-sito-plumecms.js`: dalla 3.6.0 (o con `FRONTESPIZI=1` per provarlo con un numero di versione prima) controlla nella
+  Documentazione i sei frontespizi caricati e grandi, ognuno dentro il link al suo `/scarica/<file>/`, l'alt, "PDF, N pagine", i pulsanti
+  "Scarica il PDF", i sei PDF scaricati davvero, e al telefono (390 px) niente scorrimento di lato e copertine una sotto l'altra.
+- `sito-plumecms/frontespizi.js <cartella>`: scrive i sei `frontespizio-*.png` dalle tavole di `tools/copertine/copertine.js`; poi
+  `python3 sito-plumecms/costruisci.py --schermate <cartella>` li porta in WebP da 720 px in `sito-plumecms/immagini/`.

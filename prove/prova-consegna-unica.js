@@ -29,7 +29,8 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
   py('import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);open(sys.argv[3],"wb").write(z.read(sys.argv[2]))', CONSEGNA, unico, path.join(tmp, unico));
   const pdf = JSON.parse(py('import sys,json,zipfile;z=zipfile.ZipFile(sys.argv[1]);print(json.dumps([z.getinfo("manuali/"+n+".pdf").file_size for n in sys.argv[2:]]))', CONSEGNA, ...MANUALI));
   // 3.3.0: cinque volumi; tetto 14 MB al generale e 8 MB agli altri (MAX_KB di tools/manuali-pdf.js).
-  ok('i cinque volumi del manuale d\'uso sotto il loro tetto (14 MB il generale, 8 MB gli altri)', pdf.slice(0, 5).every((x, i) => x > 3e5 && x < (i === 0 ? 14 : 8) * 1048576), pdf.map(x => Math.round(x / 1024) + ' KB'));
+  // 3.6.0: il marketing a 10 MB.
+  ok('i cinque volumi del manuale d\'uso sotto il loro tetto (14 MB il generale, 10 MB il marketing, 8 MB gli altri)', pdf.slice(0, 5).every((x, i) => x > 3e5 && x < (i === 0 ? 14 : i === 2 ? 10 : 8) * 1048576), pdf.map(x => Math.round(x / 1024) + ' KB'));
 
   // 2. Il manifest del pacchetto unico.
   const m = JSON.parse(py('import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read("manifest.json").decode())', path.join(tmp, unico)));

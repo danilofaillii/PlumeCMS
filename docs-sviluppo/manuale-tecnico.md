@@ -9539,8 +9539,7 @@ Fogli e script si caricano con `editor_registra_asset()` (`editor-widget-cerca.p
 ### Quali contenuti escono
 
 `wq_contenuti($fonte, $cat)` (`cerca-articoli.php:70`) parte da `sito_contenuti_elenco('elenco')` (lo stesso elenco del blog e della
-Griglia, che toglie bozze, programmati e, con l'addon Area riservata, i riservati a chi non è entrato) e tiene solo: tipo `post`,
-non rediretti, robots `index` (gli esclusi da Google no, anche se la Griglia li mostra), la fonte e la categoria scelte. In più toglie
+Griglia, che toglie bozze, programmati e, con l'addon Area riservata, i riservati a chi non è entrato) e tiene solo: tipo `post`, non rediretti, la fonte e la categoria scelte. Dalla 3.6.0 tiene anche gli articoli esclusi da Google (capitolo 92). In più toglie
 sempre i contenuti "solo per i membri" (`membri_contenuto_riservato()` e `membri_riservati()`, se l'addon c'è): la risposta è uguale
 per tutti e un membro entrato non li vede nella ricerca. Le fonti (`wq_fonti()`, riga 28) sono gli articoli più i tipi da leggere
 degli addon (`seo_tipi_moduli()`) e "tutti"; il valore che arriva dall'indirizzo si confronta con questo elenco.
@@ -9668,8 +9667,7 @@ Il resto (una richiesta firmata, `aria-pressed`, annuncio, `history.pushState`, 
 `/?s=parola` (`sito/index.php:228-232`) chiama `vista_cerca_pagina($q, $pagina)` (`sito/viste.php:601`), che ritorna
 `[corpo, righe per la testa]`; `sito_html()` mette le righe nella testa (il CSS del widget). Le regole della ricerca non cambiano e
 stanno in `vista_cerca_trovati()` (riga 580): almeno 2 lettere, `sito_contenuti_elenco('cerca')` (un contenuto "solo per i membri"
-lo trova solo un membro collegato; mai bozze e programmati), mai i rediretti, mai le pagine escluse da Google. Come prima un articolo
-escluso da Google la ricerca del sito lo trova (lo esclude solo il widget Cerca negli articoli).
+lo trova solo un membro collegato; mai bozze e programmati), mai i rediretti, mai le pagine escluse da Google. Un articolo escluso da Google la ricerca del sito lo trova; dalla 3.6.0 anche il widget Cerca negli articoli e i Pulsanti delle categorie (capitolo 92).
 
 - **Prima il tema**: se il tema attivo ha `viste/cerca.php`, disegna lui (`vista_tema('cerca', ...)`, riga 607) con `$q`,
   `$trovati` (i soli risultati della pagina, `[['c' => contenuto, 'e' => estratto], ...]`), e in più `$pagina`, `$pagine` e `$quanti`
@@ -9710,6 +9708,308 @@ articoli porta qui, come prima.
   ha `blog-editor [aspetto] [colonne] [tipo]` e `blog-classico` (rimette la pagina Blog com'era).
 - `prove/attacchi-351.js`, gruppo 104 di `tools/sicurezza-prova.js` (52 attacchi).
 - Le schermate: `docs-sviluppo/3.5.1/schermate-351.js <base> <cartella CMS>` su un sito col kit Attività appena installato.
+
+## 90. La Vetrina che vende servizi e pacchetti digitali ad aziende (3.6.0)
+
+Sei aggiunte all'addon Vetrina (`cms/addon/vetrina/`, addon 1.1.0), generiche per qualunque negozio. Tutte spente o vuote di
+partenza: un negozio che non le usa esce come prima (stesse pagine, stesso checkout, stesse email). Il nucleo cambia in un solo
+punto (90.7).
+
+### 90.1 Tabelle e impostazioni
+
+- `vt_tabelle()` (`includes/vetrina.php:34`): `vetrina_prodotti.senza_consegna` TINYINT (la colonna `codice` c'era già dalla 2.0.0,
+  non usata nel pannello), `vetrina_varianti.codice` VARCHAR(60), `vetrina_ordini.fatturazione` TEXT (JSON o NULL), `pagato_at`
+  DATETIME NULL, `stripe_sessione` e `stripe_pi` VARCHAR(255). Le tabelle nate prima ricevono le colonne da `vt_installa()`
+  (`includes/vetrina.php:119`, righe 125-131), che parte quando cambia l'impronta di `vt_schema()`.
+- Impostazioni predefinite (`includes/vetrina.php:196-199`): `carta` 0, `stripe_chiave` e `stripe_firma` (cifrate), `fattura` 0.
+- Costanti: `VT_METODI` con `carta` (`:19`), `VT_WEBHOOK_MAX` 5 (`:21`), `VT_CONSEGNE` con `nessuna` (`:23`).
+- Segreti: `vt_chiave_cifra()`, `vt_cifra()`, `vt_decifra()` (`:250`, `:256`, `:268`), come il CRM: AES-256-GCM (`v1:`) o
+  sodium (`v2:`), chiave derivata da `moduli_segreto()` e `CMS_SEGRETO` con l'etichetta `plumecms|vetrina|segreti|`. In chiaro
+  non escono mai nel pannello dopo il salvataggio né nei registri.
+
+### 90.2 Codice prodotto (SKU) e prodotti senza consegna
+
+- `vt_codice_pulito()` (`:496`) e `vt_codici_controlla($id, $codice, $varianti)` (`:505`): i codici del prodotto e delle sue
+  varianti attive sono diversi fra loro e da quelli degli altri prodotti e delle varianti attive degli altri prodotti
+  (collazione del database: maiuscole e minuscole uguali). Chiamata da `vt_prodotto_salva()` (`:531`) prima della transazione:
+  un doppione non salva niente e torna il messaggio "Il codice prodotto «X» è già usato dal prodotto «N»...". Il controllo
+  non regge due salvataggi nello stesso istante (non c'è un indice unico su due tabelle): scelta voluta, il pannello del
+  negozio lo usa una persona alla volta.
+- `vt_carrello_calcola()` (`:740`): ogni riga ha `codice` (della variante, se no del prodotto) e `senza_consegna`; un carrello
+  di sole righe senza consegna non ha spedizione e torna `senza_consegna` vero (`:765`).
+- `vt_metodi_attivi(bool $senzaConsegna)` (`:236`): la carta per prima quando è pronta; il pagamento alla consegna non c'è per
+  un carrello senza consegna.
+- `vt_ordine_leggi($p, $senzaConsegna)` (`:797`): consegna `nessuna`, niente indirizzo. `vt_ordine_crea()` (`:890`) copia il
+  `codice` nelle righe dell'ordine (`:908`): se poi il codice cambia, l'ordine tiene quello di allora.
+- Pannello: `includes/admin-prodotto.php` (campo "Codice prodotto (facoltativo)", colonna "Codice prodotto" delle varianti
+  `var[i][codice]`, spunta `#vt-senza-consegna`). Sito: `includes/sito.php`, `vt_pagina_ordine()` (`:273`) senza consegna mostra
+  la frase `[data-vt-senza-consegna]` al posto della scelta e dell'indirizzo.
+
+### 90.3 Privato o Azienda
+
+- Impostazione `fattura` (riquadro `#vt-fattura` di `includes/admin-impostazioni.php`). Spenta: il checkout non cambia.
+- `vt_piva_it_valida()` (`:831`): 11 cifre con la cifra di controllo. `vt_fatturazione_leggi($p)` (`:848`): solo con
+  `cliente=azienda` e l'impostazione accesa; ragione sociale, partita IVA (prefisso IT tolto; per un altro paese due lettere e
+  2-13 caratteri, nazione da lì, SDI e PEC non obbligatori), codice fiscale (11 cifre o 16 caratteri), SDI di 7 caratteri o
+  PEC (almeno uno per l'Italia; PEC senza a capo, virgole, `<>`), sede con CAP di 5 cifre e provincia di due lettere. Torna
+  `[dati, errori]`; gli errori vanno sotto i campi.
+- Sito: sezione "Fattura" in `vt_pagina_ordine()` (`includes/sito.php:332`), radio `name=cliente`, blocco `[data-vt-azienda]`
+  mostrato e nascosto da `assets/vetrina.js` (senza JavaScript i campi si vedono sempre).
+- Uscite: `vt_fatturazione_righe()` (`:1125`) e `vt_fatturazione_html()` (`:1133`) per l'email al negozio; riquadro
+  `#vt-fatturazione` in `includes/admin-ordini.php:73` (campi in sola lettura con `data-copia-se-stesso`); colonne del CSV.
+
+### 90.4 Stati, eventi e CSV
+
+- `vt_ordine_stato($id, $stato, $avvisa, $messaggio, $da, $soloDa)` (`:989`): voce della storia con `da` (per esempio "Stripe"),
+  UPDATE condizionato allo stato di prima (`WHERE id = ? AND stato = ?`): due cambi nello stesso istante non scrivono due volte;
+  `$soloDa` cambia solo se l'ordine è ancora in quello stato. Dopo il commit chiama `vt_ordine_eventi()`.
+- `vt_ordine_eventi($o, $stato)` (`:1168`): i webhook dell'evento; su `pagato` un UPDATE condizionato `pagato_at IS NULL`
+  decide la prima volta e solo allora `vt_innesco_pagato()`. `vt_ordine_crea()` chiama l'evento `nuovo`.
+- `vt_ordini_csv($ordini)` (`:1453`): punto e virgola, una riga per riga d'ordine, 25 colonne, BOM; una cella che comincia
+  con `= + - @`, tabulazione o a capo prende un apostrofo davanti (niente formule in Excel). Pannello: `?esporta=csv` in
+  `includes/admin-ordini.php:12` con i filtri di stato e ricerca, `no-store` e `nosniff`.
+
+### 90.5 Webhook sugli ordini
+
+- Impostazione `vetrina_webhook`: elenco JSON di `{id, url, segreto (cifrato), eventi, creato}`, al massimo `VT_WEBHOOK_MAX`.
+  `vt_webhook_tutti()` (`:1178`), `vt_webhook_salva_tutti()` (`:1188`), `vt_webhook_segreto_nuovo()` (`:1193`, `plume_` e 48
+  esadecimali).
+- Pannello (`includes/admin-impostazioni.php:15-56`, riquadro `#vt-webhook` fuori dal modulo delle impostazioni): azioni
+  `webhook_aggiungi` (indirizzo controllato da `nl_aut_webhook_controlla($url, true)`: https sulla 443, niente nomi locali,
+  numeri o reti interne; `CMS_WEBHOOK_LOCALE` ammette un host:porta locale solo nelle prove), `webhook_eventi`,
+  `webhook_rigenera`, `webhook_togli`, `webhook_prova`. Il segreto in chiaro passa una volta in sessione
+  (`vt_segreto_nuovo`) e si vede solo nella pagina dopo il salvataggio (`#vt-segreto`).
+- `vt_webhook_corpo($o, $evento)` (`:1198`): `evento` (`ordine.pagato`...), `ordine` con numero, stato, data, pagato_il, email,
+  nome, telefono, cliente, fatturazione, consegna, pagamento, righe (codice, nome, variante, quantità, prezzo e totale in
+  centesimi), totali in centesimi, valuta EUR.
+- `vt_webhook_manda()` (`:1219`): `integrazioni_webhook_accoda('webhook:ordini', $url, $segreto, 'ordine.<stato>', $corpo,
+  '<numero>.<stato>')` del costruttore B (coda, firma `X-Plume-Firma`, tentativi): lo stesso evento rimandato ha lo stesso
+  `X-Plume-Id`. Senza la funzione (B non ancora unito) non manda niente e lo scrive nel registro degli errori.
+  `vt_webhook_prova()` (`:1236`): ordine d'esempio `PROVA-xxxxxx`, evento `ordine.prova`.
+
+### 90.6 Innesco "Paga un ordine del negozio"
+
+- `modulo.php:74-76`: filtri `automazioni_inneschi` (`vetrina_pagato`), `automazioni_inneschi_con_id`,
+  `automazioni_inneschi_cosa` (`vt_innesco_scelte()`, `:1277`: i prodotti con il loro codice e, col segno meno, le varianti con
+  un codice).
+- `vt_innesco_pagato($o)` (`:1260`): il contatto è quello con l'email dell'ordine (`newsletter_id_da_email`), solo se esiste già;
+  `newsletter_flussi_innesco('vetrina_pagato', $id, $iscritto)` per ogni prodotto e per ogni variante (id negativo) delle
+  righe; un'automazione su Qualunque (id 0) entra alla prima chiamata (`newsletter-flussi.php:924`). Il motore delle automazioni fa entrare solo gli iscritti attivi (mai lista nera o disiscritti) e mai due volte
+  nello stesso flusso. Comprare non iscrive nessuno (scelta voluta: il consenso al trattamento dell'ordine non è un consenso
+  alla newsletter).
+
+### 90.7 Il nucleo
+
+- `includes/newsletter-flussi.php:405` (`nl_inneschi_validi()`): gli inneschi degli addon con un id tengono id fra -999999999 e
+  999999999; prima si fermavano fra -365 e 3650 e le varianti (id negativi grandi) si perdevano. Nessun altro file del nucleo.
+- `sicurezza_csp_pagina('form-action', ...)` del nucleo (`includes/sicurezza.php:756`) si usa com'è (90.8).
+
+### 90.8 Carta con Stripe Checkout
+
+- Impostazioni (`includes/admin-impostazioni.php`, riquadro `#vt-carta`): chiave `sk_`/`rk_` `test|live` e segreto `whsec_`
+  controllati con un'espressione, salvati cifrati; un campo vuoto tiene quello salvato; `stripe_togli` li cancella e spegne la
+  carta. L'indirizzo da dare a Stripe (`#vt-stripe-url`) è `vt_url('stripe/')`.
+- `vt_stripe_pronto()` (`:1291`), `vt_stripe_api_base()` (`:1300`: `https://api.stripe.com`, o `CMS_STRIPE_API_PROVA` se è
+  `http://127.0.0.1:<porta>`, solo prove), `vt_stripe_chiama()` (`:1317`: cURL, Bearer, `Stripe-Version 2024-06-20`, certificato
+  verificato sul server vero), `vt_stripe_sessione($o)` (`:1343`: `mode=payment`, `client_reference_id` = numero, email, righe
+  dall'ordine più la spedizione, `success_url` e `cancel_url` verso la pagina firmata dell'ordine; accetta solo un `cs_...` e un
+  indirizzo di `checkout.stripe.com`; salva `stripe_sessione`).
+- `vt_stripe_csp()` (`:1310`): la pagina del checkout con la carta e quella dell'ordine con "Paga con la carta" ammettono
+  `checkout.stripe.com` in `form-action` (il browser applica form-action anche al 303 dopo l'invio: senza, il cliente restava
+  fermo sul sito). Nelle prove l'origine del finto Stripe passa solo con `CMS_AGGIORNAMENTI_HTTP_PROVA`.
+- Sito: dopo l'ordine con la carta 303 verso Stripe (`includes/sito.php:294`); `/negozio/ordine/paga/` (`vt_pagina_paga()`,
+  `:387`: POST con `n` e `k` firmati, solo ordini Nuovi con la carta, 10 sessioni l'ora per ordine con `sicurezza_limite`);
+  `/negozio/stripe/` (`vt_pagina_stripe()`, `:402`, prima del controllo dell'Origin: lo protegge la firma).
+- `vt_stripe_firma_valida($corpo, $intestazione, $segreto)` (`:1384`): `t=` e uno o più `v1=`, HMAC SHA-256 di `t.corpo`,
+  `hash_equals`, al massimo 300 secondi di differenza.
+- `vt_stripe_ricevi($corpo, $firma)` (`:1404`): 404 con la carta spenta, 413 oltre 256 KB, 400 con la firma sbagliata (oltre
+  30 in 10 minuti dallo stesso indirizzo, 429 senza scrivere nel registro). `checkout.session.completed` e
+  `..._async_payment_succeeded`: ordine dal `client_reference_id`, metodo carta, sessione uguale (`hash_equals`),
+  `payment_status=paid`, `amount_total` uguale al totale e valuta eur; poi `vt_ordine_stato(..., 'pagato', true, '', 'Stripe',
+  'nuovo')`: una volta sola anche se Stripe rimanda l'evento. `charge.refunded` dal `payment_intent`: intero porta ad Annullato,
+  parziale solo nel registro. Ogni altro evento: 200 e registro. Registro: `vt_integrazione_registra()` (`:1375`) verso
+  `integrazioni_registra()` del costruttore B, canale `stripe:webhook`.
+- Pagamento non riuscito o abbandonato: l'ordine resta Nuovo, la pagina dell'ordine (`vt_pagina_fatto()`, `:361`) lo dice
+  (`pagamento=annullato|errore`) e offre "Paga con la carta".
+
+### 90.9 Prove
+
+`prove/prova-360-a.js` (78 controlli: le sei aggiunte nel browser, come amministratore e come cliente, con `prove/stripe-finto.php`,
+`prove/ricevi-finto-360a.php`, `prove/smtp-finto.py` e `prove/vetrina360-cli.php`), `prove/attacchi-360-a.js` (gruppo 105, 77
+attacchi). Schermate: `docs-sviluppo/3.6.0/schermate-360-a.js`.
+
+## 91. Collegare altri programmi: chiavi API, API dei contatti, webhook, registro e colori (3.6.0)
+
+Tutto nel nucleo, spento finché non si crea la prima chiave o si accoda il primo webhook: senza, nessuna tabella nasce e nessuna query
+parte (il giro e il cron guardano solo due impostazioni, `integrazioni_schema` e `integrazioni_coda_attesa`). Un sito aggiornato senza toccare
+niente esce identico al byte nelle pagine pubbliche; `/tema/colori.css` prima era una 404.
+
+### 91.1 Il motore: `includes/integrazioni.php`
+
+- Costanti (`integrazioni.php:26-42`): permessi `contatti:scrivi`, `contatti:leggi`, `ordini:leggi` (il terzo pronto per chi farà gli ordini;
+  il filtro `integrazioni_permessi` ne aggiunge altri, `:252`), 120 chiamate al minuto per chiave, 30 chiavi sbagliate in 10 minuti per
+  indirizzo, 90 giorni di registro, attese 1, 5, 15, 60, 360, 1440 minuti, 5 secondi per invio, corpo del webhook fino a 256 KB, dati del
+  registro fino a 2 KB.
+- Tabelle (`:48`, `integrazioni_installa()` `:95`, impronta `integrazioni_schema` `:101`): `integrazioni_chiavi` (nome, inizio visibile,
+  `hash` CHAR(64) unico, permessi, creato, creato_da, ultimo, usi, revocato), `integrazioni_registro` (creato, verso `ricevuta|inviato`,
+  canale, esito `ok|rifiutato|errore`, motivo, dati JSON, chiave_id, coda_id), `integrazioni_coda` (canale, url, segreto cifrato, evento,
+  corpo, id_messaggio, tentativi, stato `attesa|invio|inviato|fallito`, prossimo, esito). utf8 a 3 byte come il resto: ogni testo passa da
+  `integrazioni_testo()` (`:118`) che toglie i caratteri a 4 byte e i caratteri di controllo. Provate con `sql_mode` stretto.
+- Registro: `integrazioni_registra($verso, $canale, $esito, $motivo, $dati)` (`:167`) con `_chiave_id` e `_coda_id` dentro `$dati`; i dati
+  passano da `integrazioni_dati_puliti()` (`:142`), che toglie ogni campo dal nome di segreto (`integrazioni_nome_segreto()`, `:127`: chiave,
+  segreto, password, token, authorization, firma...) e gli indirizzi li accorcia senza query string (`integrazioni_url_pulito()`, `:132`).
+  Elenco con filtri e pagine `integrazioni_registro_elenco()` (`:216`), pulizia oltre 90 giorni (registro e coda chiusa) `integrazioni_pulizia()`
+  (`:239`), chiamata dal giro quotidiano completo (`includes/giro.php:170-177`).
+- Chiavi: `plk_` più 32 byte casuali in base64url (`integrazioni_chiave_nuova()`, `:278`); nel database solo l'HMAC
+  `'integrazioni|' . moduli_segreto()` (`integrazioni_hash()`, `:272`) e i primi 10 caratteri per riconoscerla. `integrazioni_chiave_crea()`
+  (`:285`) restituisce la chiave una volta sola; `integrazioni_chiave_revoca()` (`:303`) vale dalla richiesta dopo.
+- `integrazioni_chiave_verifica($permesso)` (`:364`): legge `Authorization: Bearer` (anche `REDIRECT_HTTP_AUTHORIZATION` e `getallheaders()`,
+  `:324`); un indirizzo con 30 chiavi sbagliate in 10 minuti riceve 429 (anche con una chiave giusta, finché non scade la finestra: scelta per
+  non dare un oracolo); chiave assente 401, sconosciuta o revocata 401, permesso mancante 403 con il nome del permesso in parole, oltre 120 al
+  minuto 429 con `Retry-After`. Ogni rifiuto e ogni chiamata va nel registro; `ultimo` e `usi` si aggiornano. Risposte con
+  `integrazioni_json()` (`:331`, `no-store`, `nosniff`). Limiti con `sicurezza_limite`-stile su righe `integ:` di `sicurezza_tentativi`
+  (`integrazioni_limite()`, `:352`; l'indirizzo è un HMAC, `:345`).
+- Segreti: cifrati con una chiave derivata da `CMS_SEGRETO` e `moduli_segreto()` (`:408-440`, AES-256-GCM con OpenSSL, sodium di riserva),
+  come Hubble; mai nel registro, mai a schermo.
+- Webhook: `integrazioni_webhook_accoda($canale, $url, $segreto, $evento, $corpo, $id_messaggio)` (`:453`) controlla l'indirizzo con
+  `nl_aut_webhook_controlla()` delle automazioni (`integrazioni_url_controlla()`, `:442`: solo https, mai indirizzi interni; in prova
+  `CMS_WEBHOOK_LOCALE`), mette la riga in coda e tenta subito a fine richiesta (`integrazioni_subito()`, `:485`, dopo `fastcgi_finish_request`
+  se c'è). `integrazioni_invia()` (`:505`) prende la riga con un UPDATE condizionato (`attesa` -> `invio`: due giri non mandano due volte),
+  `integrazioni_manda()` (`:537`) fa il POST con cURL all'indirizzo risolto e fissato (`CURLOPT_RESOLVE`), senza rimandi, senza proxy, 5 s;
+  intestazioni `X-Plume-Evento`, `X-Plume-Id` (uguale a ogni tentativo), `X-Plume-Tempo`, `X-Plume-Firma: sha256=<HMAC di "tempo.corpo">`.
+  2xx = arrivato; altrimenti attesa dopo 1, 5, 15, 60 minuti, 6 e 24 ore, poi `fallito`. Ogni tentativo è una riga del registro.
+  Giro della coda `integrazioni_coda_giro()` (`:581`: rimette in attesa le righe ferme in `invio` da oltre 10 minuti) dal giro quotidiano
+  (`giro.php:172-176`) e dal cron (`cron.php:195-202`, solo se `integrazioni_coda_attesa` è 1); Riprova a mano `integrazioni_webhook_riprova()`
+  (`:600`). Il protocollo per chi riceve è in `docs-sviluppo/3.6.0/b/protocollo-webhook.md`.
+
+Riuso: forma della chiave, hash HMAC, lettura del Bearer e risposta JSON vengono dalle chiavi personali dell'addon AI collegate
+(`addon/ai-collegate/includes/oauth.php`), portati nel nucleo con nomi propri; la cifratura dei segreti segue Hubble; i limiti usano la
+tabella `sicurezza_tentativi` come `sicurezza_limite()`; i controlli degli indirizzi sono quelli del passo Webhook delle automazioni.
+
+### 91.2 L'API dei contatti: `api/contatti.php` e `includes/integrazioni-api.php`
+
+`api/contatti.php` include il motore e chiama `integrazioni_api_contatti()` (`integrazioni-api.php:36`): OPTIONS 204, POST con
+`contatti:scrivi`, GET `?email=` con `contatti:leggi`, il resto 405. Corpo oltre 64 KB 413, JSON rotto o non oggetto 400.
+`integrazioni_api_contatto_scrivi()` (`:108`) usa solo le funzioni della newsletter e del CRM che ci sono:
+
+- email valida obbligatoria; un indirizzo soppresso (`newsletter_soppresso`) 409; i limiti di contatti con `limiti_lucchetto_*`;
+- contatto nuovo: con `consenso.newsletter` vero (data facoltativa, mai nel futuro, fonte obbligatoria) nasce `attivo` con
+  `nl_consenso_registra()` tipo `api`, entra nelle liste chieste (o nella principale) e parte l'innesco `iscrizione`; senza consenso nasce
+  `solo_crm`, senza liste;
+- contatto esistente: si aggiorna per email (mai doppioni); `solo_crm` o `in_attesa` con il consenso diventa `attivo`; uno in lista nera
+  (`NL_BLOCCATI`) non torna mai iscritto (avviso nella risposta);
+- nome, cognome (`integrazioni_api_testo()`, `:73`: niente tag e niente `<` `>`), attributi per nome tranne quelli di sistema
+  (`INTEGRAZIONI_API_ATTR_NO`, `:27`); tag tolti e poi aggiunti con `newsletter_tag_aggiungi()`, che fa partire "Riceve un tag" per i contatti
+  attivi;
+- risposta `{ok, id, creato, stato, iscritto, liste, tag_aggiunti, tag_tolti, attributi, avvisi}`; nel registro l'email è mascherata
+  (`integrazioni_api_email_vedi()`, `:65`).
+
+`integrazioni_api_contatto_leggi()` (`:270`) restituisce stato, nome, liste, tag e attributi (senza quelli di sistema), 404 se non c'è.
+
+### 91.3 Il pannello
+
+- `admin/integrazioni.php` (Impostazioni > Collegamenti, solo admin): crea (nome, permessi), la chiave nuova una volta sola in un campo che
+  si copia al clic (dalla sessione, poi tolta), elenco con permessi, creata, ultima volta usata, Revoca con conferma; gli indirizzi
+  dell'API con un esempio `curl`; il foglio dei colori con l'elenco delle variabili. Eventi in `sicurezza_log`.
+- `admin/integrazioni-registro.php` (Impostazioni > Registro delle integrazioni, solo admin): "Invii non ancora arrivati" con Riprova, poi il
+  registro con filtri verso, esito, canale, periodo e 50 righe per pagina.
+- Menu in `admin/includes/admin-header.php:93` e `:105-106`.
+
+### 91.4 Il foglio dei colori: `includes/tema-colori.php`
+
+`/tema/colori.css` (`sito/index.php:390`, Nginx `install/esempi/nginx.txt:42`): `tema_colori_servi()` (`tema-colori.php:76`) risponde con
+`text/css`, `Cache-Control: public, max-age=300`, `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, ETag con 304,
+`X-Robots-Tag: noindex`; OPTIONS 204. `tema_colori_variabili()` (`:33`) legge Stile del sito (`design_valori()`): `--plume-colore-<id>` per ogni
+colore globale, `--plume-font-<id>` e `--plume-font-<id>-peso`, `--plume-raggio-pulsanti`, `--plume-raggio-immagini`, `--plume-raggio-campi`,
+`--plume-larghezza`. I valori passano da `tema_colori_colore()` e `tema_colori_misura()` (`:16`, `:22`): niente testo che chiude la regola.
+
+### 91.5 Corsi: tag e automazioni (addon Corsi 1.2.0)
+
+- Colonna `corsi.tag` (`addon/corsi/includes/corsi.php:87`), campo "Tag a chi finisce il corso" (`admin-corso.php:104`), salvato con
+  `corsi_tag_pulito()` (`corsi.php:628`).
+- `corsi_certificato_crea(..., &$nuovo)` (`corsi.php:689`) dice se il certificato è di questa richiesta; solo allora `corsi_completa()` chiama
+  `corsi_completato()` (`:619-623`, `:641`): trova il contatto per email (o, se il corso ha un tag, lo crea `solo_crm` con fonte `corsi`),
+  scrive la storia, dà il tag, fa partire l'innesco `corso` (`newsletter_flussi_innesco`) e `cms_evento('corso_completato', ...)`. Togliere la
+  spunta a una lezione non toglie il tag.
+- Innesco "Completa un corso" con il corso facoltativo: filtri `automazioni_inneschi`, `automazioni_inneschi_con_id`, `automazioni_inneschi_cosa`
+  in `addon/corsi/modulo.php:35-37`.
+
+### 91.6 Webhook delle automazioni
+
+Il passo Webhook (`newsletter-automazioni.php:113-117`) manda anche `X-Plume-Evento: automazione`, `X-Plume-Tempo` e `X-Plume-Id`
+(`aut-<flusso>-<nodo>-<iscritto>-<corsa>`). La firma resta quella di sempre (HMAC del solo corpo) per non rompere chi la verifica già.
+
+### 91.7 Prove
+
+`prove/prova-360-b.js` (73 controlli; vuole `prove/integrazioni-finto.php` sulla porta data, di partenza 9736, e `prove/integrazioni-cli.php`),
+`prove/attacchi-360-b.js` (gruppo 106, 66 attacchi; da solo o dentro `tools/sicurezza-prova.js`).
+
+## 92. La ricerca e i pulsanti delle categorie con gli articoli esclusi da Google; la Documentazione con i frontespizi (3.6.0)
+
+Due correzioni chieste da Danilo.
+
+### Gli articoli esclusi da Google nella ricerca del sito
+
+Richiesta: "la ricerca sul sito deve ritornare un risultato corretto, compresi gli articoli che google non ha". Un articolo è
+escluso da Google quando il suo robots effettivo non è `index` (`$c['seo']['robots']`, calcolato in `includes/sito-dati.php` da
+`sito_robots_articolo()` e dalla regola per tipo, capitolo 83): scelto nella scheda ("Nascosto a Google"), nell'editor (linguetta
+SEO, Indicizzazione) o dalla regola di Globale SEO > Indicizzazione per tipo. L'esclusione vale per i motori di ricerca, non per chi
+cerca dentro il sito: la pagina dei risultati `/?s=` (`vista_cerca_trovati()`, `sito/viste.php:580`) li trovava già dalla 3.5.0,
+il widget Cerca negli articoli no. Ora tutti e due danno le stesse cose.
+
+Cosa è cambiato:
+
+| Dove | Prima | Dalla 3.6.0 |
+|---|---|---|
+| `wq_contenuti()` (`includes/cerca-articoli.php:73`, riga 80): widget Cerca negli articoli e `api/articoli.php?azione=cerca` | toglieva `robots !== 'index'` | li tiene; restano fuori bozze, programmati, rediretti, "solo per i membri" (sempre, anche per un membro entrato) e la fonte o categoria non scelta |
+| `ewx_griglia_disegna()` (`includes/editor-widget-extra-c.php:507`, riga 517): Griglia di articoli **con una categoria scelta dai Pulsanti delle categorie** (`$catForzata`, da `?cat=` o da `azione=griglia`) | li toglieva | li tiene |
+| `editor_articoli_disegna()` (`includes/editor-widget.php:658`, righe 672-684): Ultimi articoli con una categoria scelta dai pulsanti | `sito_ultimi()` li toglieva | un giro suo su `sito_contenuti_elenco('elenco')` con lo stesso filtro, senza il robots; `sito_ultimi()` non è cambiata (nessuna funzione nuova fra file: niente trappola di opcache) |
+
+Perché anche i pulsanti delle categorie: il numero accanto al pulsante (`wq_categorie()` legge `sito_categorie()`, `includes/sito-dati.php:223`,
+che conta gli articoli dell'elenco **con** gli esclusi) e la pagina della categoria `/category/<slug>/` (`sito-mappa.php:65`, gli
+articoli dell'elenco senza filtro sul robots) li hanno sempre contati e mostrati: con il filtro che li toglieva, "Ricette 5" mostrava 4
+articoli. Ora la categoria scelta mostra quanti dice il pulsante.
+
+Cosa non è cambiato, apposta:
+
+- **"Tutte"** (nessuna categoria scelta) e la Griglia o Ultimi articoli **senza** pulsanti: escono come prima, senza gli esclusi, come la
+  pagina del blog (`sito-mappa.php:48`, `$nel`). Una pagina aggiornata senza pulsanti, o con i pulsanti su "Tutte", è identica al byte.
+  Toccarli avrebbe cambiato le pagine di tutti i siti e la paginazione del blog fatto con l'editor (`sito_blog_elenco_prendi()` conta
+  con `$nel`).
+- **Sitemap, feed, llms.txt, IndexNow, mappa del sito per Google**: l'esclusione lì è giusta (`seo.php`, `seo-aeo.php:173` e `:264`).
+- Il widget **Mappa del sito** (`wt_mappa_ammesso()`, `editor-widget-contenuti.php:472`): la mappa ricalca quella per Google, non è una
+  ricerca.
+- La pagina del **blog** e `sito_ultimi()` (home dei temi, widget e viste che la usano): elenchi "in vetrina", non ricerche.
+- `wt_risposte_cerca()` (`contenuti-motore.php:584`, il widget Risposta) e `/?s=`: toglievano già solo le **pagine** escluse, non gli
+  articoli; restano così.
+- Le pagine (`tipo` `page`) escluse da Google restano fuori da tutte le ricerche (decisione della 3.5.0: di solito sono ringraziamenti e
+  prove); il widget Cerca negli articoli cerca solo articoli e contenuti da leggere.
+- Le categorie con robots `noindex` hanno comunque il loro pulsante (come prima, `wq_categorie()` guarda solo il conteggio).
+
+Prove: `prove/prova-350-widget.js` (i controlli "mai escluso da Google" ora controllano il contrario: la casella e la risposta
+`azione=cerca` hanno "Zucchine escluse da Google"; `?cat=ricette` lo mostra e gli articoli sono quanti dice il pulsante; "Tutte" no; col
+dito anche), `prove/prova-351.js` (Ultimi articoli: i 12 di "Tutte" senza l'escluso, Ricette con, anche senza JavaScript),
+`prove/attacchi-350-w.js` (gruppo 103: l'espressione `MAI` non ha più "escluse da Google"), `prove/attacchi-360-c.js` (gruppo 107).
+
+### La Documentazione del sito di plumeCMS con i frontespizi
+
+`sito-plumecms/frontespizi.js <cartella>` disegna con Chromium un PNG per volume (794 x 1123 px, A4 a 96 punti per pollice) con la tavola
+di `tools/copertine/copertine.js` (la stessa del PDF), marchio, numero del volume, occhiello e titolo; senza il riassunto, la versione e
+la data del frontespizio del PDF (in piccolo non si leggono e cambierebbero a ogni versione). I titoli ripetono `MANUALI` di
+`tools/manuali-pdf.js`: se cambia un frontespizio là, si cambia qui. Poi `costruisci.py --schermate <cartella>` li porta a 720 px in WebP
+(`immagini_da_schermate()`, riga con `frontespizio-`), da 33 a 55 KB l'una, e `USATE` li mette nel pacchetto (`uploads/plumecms/`).
+
+`documentazione()` (`sito-plumecms/costruisci.py`): apertura, due sezioni da tre colonne (ancore `manuali` e `manuali-2`; al tablet due
+colonne, al telefono una; spazio fra le colonne 40 px, 56 px al telefono, che fa da spazio fra un manuale e il
+successivo quando vanno uno sotto l'altro), ognuna con `scheda_manuale()`: Immagine con il frontespizio e il link a `/scarica/<file>/` (alt "Frontespizio del
+manuale: <titolo>. Scarica il PDF", angoli 10 px, l'ombra la mette la regola `.ed-w-immagine img` del CSS del sito), Titolo h2 con
+l'occhiello ("Volume N · Manuale d'uso", "Per chi costruisce un tema"), testo con cosa c'è dentro e "PDF, N pagine" (contate da `pypdf`),
+pulsante "Scarica il PDF". Poi come prima: "Quale volume aprire" e "Cosa c'è nel manuale dei temi", la riga dello zip, Leggi anche.
+`FRONTESPIZI` lega il file del PDF all'immagine e all'occhiello. Nessun CSS nuovo nel sito: solo widget del CMS.
+
+Prova: `prove/prova-sito-plumecms.js` dalla 3.6.0 (o con `FRONTESPIZI=1`): sei frontespizi caricati e larghi almeno 300 px, ognuno con il
+link al suo PDF e l'alt giusto, sei "PDF, N pagine" e sei pulsanti, i sei PDF scaricati (200, application/pdf), a 390 px niente
+scorrimento di lato e i frontespizi in una colonna larga quasi tutta la pagina.
 
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 

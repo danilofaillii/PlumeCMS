@@ -65,11 +65,11 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
    (un capitolo non cambia mai numero; un capitolo nuovo va nel volume del suo argomento, con il numero dopo l'ultimo):
    `cms/docs/manuale-generale.md` (1-7, 12-17, 22, 23, 41, 45, 52-56, introduzione, Checklist finale, Problemi frequenti),
    `manuale-widget.md` (8-11, 46-51, 57), `manuale-marketing.md` (18-21, 31-38, 40, gli addon), `manuale-crm.md` (44),
-   `manuale-sicurezza.md` (24-30, 39, 43). Ogni volume comincia con il riquadro "I cinque volumi"; un rimando a un altro volume si
+   `manuale-sicurezza.md` (24-30, 39, 43, 58). Ogni volume comincia con il riquadro "I cinque volumi"; un rimando a un altro volume si
    scrive "capitolo N (manuale nome)". Esempi, schermate con i passi numerati, checklist. Le schermate le fa
    `tools/manuale-uso-schermate.js` eseguendo gli esempi su un sito di prova (kit Attività, in `/home/studioprova/public_html`):
    **quando cambia il pannello si rifanno le schermate e si ricontrolla il capitolo**. Un PDF per volume; tetti (`MAX_KB` in
-   `tools/manuali-pdf.js`): 14 MB il generale, 8 MB gli altri; schermate JPEG a qualità 55. **Non si chiede a Danilo** (regola del
+   `tools/manuali-pdf.js`): 14 MB il generale, 10 MB il marketing (dalla 3.6.0), 8 MB gli altri; schermate JPEG a qualità 55. **Non si chiede a Danilo** (regola del
    4 dicembre 2026, "Non chiedermi più del tetto del pdf, fallo e basta"): quando un volume supera il suo tetto si alza quel tetto di
    2 MB e si dice nella consegna. Nel PDF vanno JPEG: Chromium rimette i PNG senza tavolozza e pesano di più.
    `cms/docs/manuale-temi.md`: il manuale per chi costruisce un tema, con il tema d'esempio Lavagna.
@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.5.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.6.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -1499,6 +1499,7 @@ Errori veri, già pagati. Non ripeterli.
 | Uno script della pagina che aspetta un messaggio mandato una volta sola da un iframe al suo caricamento | se lo script arriva dopo l'iframe (file grandi prima di lui, iframe già in memoria) il messaggio si perde: la tela dell'editor restava vuota a volte sì a volte no (2.48.1). Chi aspetta chiede lui (`ping`) e chi risponde risponde sempre |
 | Un colore fisso in un foglio stampato in più pagine del pannello (`versioni_confronto_css()`) | negli aspetti scuri il testo grigio sopra `--fondo-2` scende sotto 4,5:1 (Lavagna 2,72); correggerlo in una pagina sola (il palinsesto nella 3.2.0) lascia le altre rotte. Nei fogli del pannello solo variabili degli aspetti e la prova con axe nei quattro aspetti |
 | Una parola uguale a una classe di `sito.css` (`fonte`, `paginazione`, `fatta`) scritta in uno script del sito | i fogli leggeri leggono le parole di tutti gli script del sito e rimettono quelle regole in ogni pagina: le pagine della 3.4.0 cambiavano di 6 righe (3.5.0, il parametro è diventato `dove`). Negli script del sito, nei nomi e nei commenti, niente parole che sono classi di `sito.css`; si confrontano al byte le pagine di prima e dopo |
+| Le prove lanciate dopo mezzanotte | i seminatori (`cerca350-cli.php`, `seo310-cli.php`, `accessibile310-cli.php`) mettono articoli "oggi alle 07:00": dopo mezzanotte sono programmati e le prove della ricerca, dell'accessibilità, degli esclusi e dei link rotti danno KO falsi (3.6.0). Di notte si scrive `define('CMS_FUSO', 'Pacific/Auckland');` nel config del sito di prova, o si prova di giorno |
 | Fidarsi del resoconto di un agente | è successo che un agente dichiarasse lavoro mai scritto su disco. Si controllano i file veri e si rifanno le prove |
 
 ## Tono con l'utente

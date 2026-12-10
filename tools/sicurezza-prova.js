@@ -4356,6 +4356,18 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-351.js')))
     await require('../prove/attacchi-351.js')({ browser, BASE, DIR, ok });
   else console.log('--  3.5.1, Ultimi articoli e risultati della ricerca: saltato (serve CMS_DIR e prove/attacchi-351.js)');
+  // === 105. (3.6.0) Vetrina: codice prodotto, senza consegna, fattura alle aziende, webhook, innesco, carta: prove/attacchi-360-a.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-360-a.js')))
+    await require('../prove/attacchi-360-a.js')({ browser, BASE, DIR, ok });
+  else console.log('--  3.6.0, Vetrina: saltato (serve CMS_DIR e prove/attacchi-360-a.js)');
+  // === 106. (3.6.0) Collegamenti: chiavi API, API dei contatti, registro, webhook, foglio dei colori: prove/attacchi-360-b.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-360-b.js')))
+    await require('../prove/attacchi-360-b.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.6.0, Collegamenti: saltato (serve CMS_DIR e prove/attacchi-360-b.js)');
+  // === 107. (3.6.0) La ricerca con gli articoli esclusi da Google: prove/attacchi-360-c.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-360-c.js')))
+    await require('../prove/attacchi-360-c.js')({ BASE, DIR, ok });
+  else console.log('--  3.6.0, ricerca con gli esclusi: saltato (serve CMS_DIR e prove/attacchi-360-c.js)');
 
 
   // === pulizia: elimina il redattore di prova
