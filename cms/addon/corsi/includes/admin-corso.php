@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         switch ($azione) {
             case 'salva':
                 corsi_salva($cid, ['titolo' => (string)($_POST['titolo'] ?? ''), 'slug' => (string)($_POST['slug'] ?? ''), 'descrizione' => (string)($_POST['descrizione'] ?? ''),
-                    'immagine' => (string)($_POST['immagine'] ?? ''), 'accesso' => (string)($_POST['accesso'] ?? ''), 'stato' => (string)($_POST['stato'] ?? '')]);
+                    'immagine' => (string)($_POST['immagine'] ?? ''), 'accesso' => (string)($_POST['accesso'] ?? ''), 'stato' => (string)($_POST['stato'] ?? ''), 'tag' => is_string($_POST['tag'] ?? null) ? $_POST['tag'] : '']);
                 flash('success', 'Corso salvato.');
                 break;
             case 'modulo_nuovo': corsi_modulo_crea($cid, (string)($_POST['titolo'] ?? '')); flash('success', 'Modulo aggiunto.'); $ancora = '#programma'; break;
@@ -101,6 +101,8 @@ require CMS_ADMIN . '/includes/admin-header.php';
       </fieldset>
       <label for="co-stato">Stato</label><select id="co-stato" name="stato"><?php foreach (CORSI_STATI as $k => $et): ?><option value="<?= h($k) ?>"<?= $corso['stato'] === $k ? ' selected' : '' ?>><?= h($et) ?></option><?php endforeach; ?></select>
       <p class="hint">In bozza il corso non si vede sul sito (tu lo vedi con "Vedi sul sito").</p>
+      <label for="co-tag">Tag a chi finisce il corso (facoltativo)</label><input type="text" id="co-tag" name="tag" value="<?= h((string)($corso['tag'] ?? '')) ?>" maxlength="60" placeholder="Per esempio: corso base finito" aria-describedby="co-tag-nota">
+      <p class="hint" id="co-tag-nota">Quando un membro finisce tutte le lezioni, il suo contatto riceve questo tag (una volta sola). Con le automazioni "Completa un corso" puoi anche mandargli un'email o chiamare un webhook.</p>
       <button class="btn btn-primary" type="submit">Salva il corso</button>
     </form>
   </div></div>

@@ -1,0 +1,138 @@
+<?php
+/**
+ * Impostazioni > Collegamenti (3.6.0): le chiavi API per gli altri programmi (crea, con i permessi; revoca), gli indirizzi
+ * delle API e il foglio pubblico dei colori del sito. Motore in includes/integrazioni.php; manuale tecnico, capitolo 91.
+ * Solo per l'amministratore. Una chiave si vede una volta sola, subito dopo averla creata: nel database c'è solo l'impronta.
+ */
+require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/admin-functions.php';
+require_once dirname(__DIR__) . '/includes/integrazioni.php';
+require_once dirname(__DIR__) . '/includes/tema-colori.php';
+require_admin();
+
+$adminTitle = 'Collegamenti';
+$chi = (string)(current_user()['username'] ?? $_SESSION['admin_username'] ?? '');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    $azione = (string)($_POST['azione'] ?? '');
+    if ($azione === 'crea') {
+        $perm = is_array($_POST['permessi'] ?? null) ? array_values(array_filter($_POST['permessi'], 'is_string')) : [];
+        $r = integrazioni_chiave_crea(is_string($_POST['nome'] ?? null) ? $_POST['nome'] : '', $perm, $chi);
+        if (isset($r['errore'])) flash('error', $r['errore']);
+        else {
+            $_SESSION['integrazioni_chiave_nuova'] = ['id' => $r['id'], 'chiave' => $r['chiave']];
+            if (function_exists('sicurezza_log')) sicurezza_log('integrazioni_chiave', $chi, (int)(current_user()['id'] ?? 0), 'chiave API ' . $r['id'] . ' creata');
+            flash('success', 'Chiave creata. Copiala adesso: dopo non si vede più.');
+        }
+    } elseif ($azione === 'revoca') {
+        $id = (int)($_POST['id'] ?? 0);
+        if (integrazioni_chiave_revoca($id, $chi)) {
+            if (function_exists('sicurezza_log')) sicurezza_log('integrazioni_chiave', $chi, (int)(current_user()['id'] ?? 0), 'chiave API ' . $id . ' revocata');
+            flash('success', 'Chiave revocata: da adesso chi la usa riceve "chiave revocata".');
+        } else flash('error', 'Questa chiave non c\'è o è già revocata.');
+    }
+    header('Location: integrazioni.php#chiavi', true, 303);
+    exit;
+}
+
+$nuova = $_SESSION['integrazioni_chiave_nuova'] ?? null;
+unset($_SESSION['integrazioni_chiave_nuova']);
+$chiavi = integrazioni_chiavi();
+$permessi = integrazioni_permessi();
+$attive = count(array_filter($chiavi, fn($k) => $k['revocato'] === null));
+$sito = function_exists('cms_url_sito') ? cms_url_sito() : '';
+$api = $sito . '/api/contatti.php';
+$colori = $sito . '/tema/colori.css';
+$variabili = tema_colori_variabili();
+$data = fn($d) => $d ? date('d/m/Y H:i', strtotime((string)$d)) : '';
+
+require_once __DIR__ . '/includes/admin-header.php';
+?>
+<style>
+.ig-largo{max-width:1000px}
+.ig-nota{font-size:.88rem;color:var(--text-muted);line-height:1.55;margin:.4rem 0 0}
+.ig-tab{width:100%;border-collapse:collapse;font-size:.88rem;margin:.6rem 0}
+.ig-tab th,.ig-tab td{text-align:left;padding:.45rem .5rem;border-bottom:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
+.ig-tab form{margin:0}
+.ig-permessi{display:grid;gap:.45rem;margin:.3rem 0 .2rem}
+.ig-permessi label{display:flex;gap:.55rem;align-items:flex-start;font-weight:400}
+.ig-permessi input{margin-top:.2rem}
+.ig-nuova{border:2px solid var(--coral);border-radius:10px;padding:1rem;margin:0 0 1rem;background:var(--fondo-2)}
+.ig-nuova input{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem}
+.ig-codice{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;background:var(--fondo-2);border:1px solid var(--border);border-radius:8px;padding:.7rem;margin:.5rem 0}
+.ig-stato-no{color:var(--text-muted)}
+.ig-campione{display:inline-block;width:1.1rem;height:1.1rem;border-radius:4px;border:1px solid var(--border);vertical-align:-3px;margin-right:.4rem}
+.ig-indirizzo{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.ig-indirizzo input{flex:1 1 320px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+</style>
+<div class="ig-largo">
+<p class="ig-nota" style="margin:0 0 1rem">Qui colleghi il sito ad altri programmi: un'app delle prenotazioni, un gestionale, un altro sito. Ogni programma riceve una <b>chiave API</b> con solo i permessi che gli servono; tutto quello che entra ed esce si vede nel <a href="integrazioni-registro.php">Registro delle integrazioni</a>.</p>
+
+<section class="form-card" id="chiavi">
+  <h3>Le chiavi API</h3>
+  <?php if ($nuova): ?>
+  <div class="ig-nuova" role="status" id="ig-nuova">
+    <p style="margin:0 0 .5rem"><b>La chiave nuova.</b> Copiala adesso e incollala nel programma da collegare: dopo aver lasciato questa pagina non si vede più (il sito ne tiene solo un'impronta). Se la perdi, revocala e creane un'altra.</p>
+    <label for="ig-chiave-nuova">Chiave</label>
+    <input type="text" id="ig-chiave-nuova" value="<?= h((string)$nuova['chiave']) ?>" readonly data-copia-se-stesso aria-describedby="ig-copia-nota">
+    <p class="hint" id="ig-copia-nota">Fai clic nel campo per copiarla. Il programma la manda nell'intestazione <code>Authorization: Bearer &lt;chiave&gt;</code>.</p>
+  </div>
+  <?php endif; ?>
+  <?php if (!$chiavi): ?>
+  <p class="ig-nota" style="margin-top:0" id="ig-nessuna">Non hai ancora nessuna chiave. Creane una qui sotto per il primo programma da collegare.</p>
+  <?php else: ?>
+  <table class="ig-tab" id="ig-chiavi"><thead><tr><th>Nome</th><th>Permessi</th><th>Creata</th><th>Ultima volta usata</th><th>Stato</th><th>Azione</th></tr></thead><tbody>
+  <?php foreach ($chiavi as $k): $rev = $k['revocato'] !== null; ?><tr<?= $rev ? ' class="ig-stato-no"' : '' ?> data-chiave="<?= (int)$k['id'] ?>">
+    <td data-label="Nome"><b><?= h((string)$k['nome']) ?></b><br><span class="hint"><?= h((string)$k['inizio']) ?>&hellip;</span></td>
+    <td data-label="Permessi"><?= h(implode(', ', array_map(fn($p) => explode(' (', $permessi[$p] ?? $p)[0], $k['permessi']))) ?></td>
+    <td data-label="Creata"><?= h($data($k['creato'])) ?><?= $k['creato_da'] !== '' ? '<br><span class="hint">da ' . h((string)$k['creato_da']) . '</span>' : '' ?></td>
+    <td data-label="Ultima volta usata"><?= $k['ultimo'] ? h($data($k['ultimo'])) . '<br><span class="hint">' . (int)$k['usi'] . ' chiamate in tutto</span>' : '<span class="hint">mai</span>' ?></td>
+    <td data-label="Stato"><?= $rev ? 'Revocata il ' . h($data($k['revocato'])) : 'Attiva' ?></td>
+    <td data-label="Azione"><?php if (!$rev): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="revoca"><input type="hidden" name="id" value="<?= (int)$k['id'] ?>">
+      <button type="submit" class="btn btn-danger btn-sm" data-conferma="Revocare la chiave «<?= h((string)$k['nome']) ?>»? Il programma che la usa smette subito di funzionare con il sito.">Revoca</button></form><?php endif; ?></td>
+  </tr><?php endforeach; ?>
+  </tbody></table>
+  <p class="hint"><?= (int)$attive ?> chiavi attive.</p>
+  <?php endif; ?>
+
+  <h4 style="margin:1.2rem 0 .4rem">Crea una chiave</h4>
+  <form method="post" id="ig-crea"><?= csrf_field() ?><input type="hidden" name="azione" value="crea">
+    <div class="form-group"><label for="ig-nome">Nome della chiave</label>
+      <input type="text" id="ig-nome" name="nome" maxlength="100" required placeholder="Per esempio: App delle prenotazioni" aria-describedby="ig-nome-nota">
+      <p class="hint" id="ig-nome-nota">Un nome per riconoscerla: di solito il programma che la userà.</p></div>
+    <fieldset class="form-group"><legend>Che cosa può fare</legend>
+      <div class="ig-permessi">
+      <?php foreach ($permessi as $p => $et): ?><label><input type="checkbox" name="permessi[]" value="<?= h($p) ?>"> <span><?= h($et) ?></span></label><?php endforeach; ?>
+      </div>
+      <p class="hint">Dai solo i permessi che servono: una chiave che legge i contatti non deve poterli scrivere.</p></fieldset>
+    <button type="submit" class="btn btn-primary">Crea la chiave</button>
+  </form>
+</section>
+
+<section class="form-card" id="indirizzi">
+  <h3>Gli indirizzi per chi collega un programma</h3>
+  <p class="ig-nota" style="margin-top:0">Dai questi indirizzi, con la chiave, a chi costruisce il collegamento. Le istruzioni complete sono nel manuale della sicurezza, capitolo 58.</p>
+  <div class="form-group"><label for="ig-api">Contatti: crea o aggiorna (POST) e leggi (GET con ?email=)</label>
+    <div class="ig-indirizzo"><input type="text" id="ig-api" value="<?= h($api) ?>" readonly data-copia-se-stesso></div></div>
+  <span class="ig-codice" id="ig-esempio">curl -X POST <?= h($api) ?> \
+  -H "Authorization: Bearer LA_TUA_CHIAVE" -H "Content-Type: application/json" \
+  -d '{"email":"anna@esempio.it","nome":"Anna","tag_aggiungi":["cliente"],
+       "consenso":{"newsletter":true,"data":"2026-12-09 10:30","fonte":"app delle prenotazioni"}}'</span>
+  <p class="hint">Senza consenso il contatto entra solo nel CRM e non riceve newsletter. Un contatto in lista nera non si riiscrive mai da qui. Al massimo <?= INTEGRAZIONI_LIMITE_MINUTO ?> chiamate al minuto per chiave.</p>
+</section>
+
+<section class="form-card" id="colori">
+  <h3>Il foglio dei colori del sito</h3>
+  <p class="ig-nota" style="margin-top:0">Un altro sito o un'app può usare gli stessi colori, caratteri e raggi di questo sito, sempre aggiornati: basta collegare questo foglio. Non serve una chiave: sono i colori che il sito mostra a tutti. Se cambi un colore in Stile del sito o cambi tema, il foglio cambia subito (chi lo usa lo vede entro qualche minuto).</p>
+  <div class="form-group"><label for="ig-colori">Indirizzo del foglio</label>
+    <div class="ig-indirizzo"><input type="text" id="ig-colori" value="<?= h($colori) ?>" readonly data-copia-se-stesso>
+    <a class="btn btn-secondary btn-sm" href="<?= h($colori) ?>" target="_blank" rel="noopener">Apri il foglio</a></div></div>
+  <span class="ig-codice">&lt;link rel="stylesheet" href="<?= h($colori) ?>"&gt;
+.pulsante { background: var(--plume-colore-primario); border-radius: var(--plume-raggio-pulsanti); }</span>
+  <table class="ig-tab" id="ig-variabili"><thead><tr><th>Variabile</th><th>Valore adesso</th></tr></thead><tbody>
+  <?php foreach ($variabili as $n => $x): ?><tr><td data-label="Variabile"><code><?= h($n) ?></code></td><td data-label="Valore adesso"><?php if (str_starts_with($n, '--plume-colore-')): ?><span class="ig-campione" style="background:<?= h($x) ?>" aria-hidden="true"></span><?php endif; ?><?= h($x) ?></td></tr><?php endforeach; ?>
+  </tbody></table>
+</section>
+</div>
+<?php require_once __DIR__ . '/includes/admin-footer.php'; ?>

@@ -110,7 +110,11 @@ function nl_aut_webhook(array $f, array $nodo, array $r): string {
         CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*', CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => NL_AUT_WEBHOOK_TEMPO,
         CURLOPT_HTTPHEADER => ['Content-Type: application/json; charset=utf-8', 'User-Agent: ' . CMS_NOME . '/' . cms_versione() . ' (automazioni)',
-            'X-Plume-Firma: sha256=' . hash_hmac('sha256', $corpo, moduli_segreto())],
+            'X-Plume-Firma: sha256=' . hash_hmac('sha256', $corpo, moduli_segreto()),
+            // 3.6.0: gli stessi nomi della coda delle integrazioni (includes/integrazioni.php): evento, id del messaggio (uguale per
+            // lo stesso passo dello stesso contatto nello stesso cammino) e ora. La firma qui sopra resta quella di prima.
+            'X-Plume-Evento: automazione', 'X-Plume-Tempo: ' . time(),
+            'X-Plume-Id: aut-' . (int)$f['id'] . '-' . (int)$nodo['id'] . '-' . (int)$r['iscritto_id'] . '-' . (int)($r['id'] ?? 0)],
         CURLOPT_WRITEFUNCTION => function ($x, $pezzo) use (&$letto) { $letto .= $pezzo; return strlen($letto) > 2048 ? -1 : strlen($pezzo); },
     ]);
     $ok = curl_exec($h);

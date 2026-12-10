@@ -9,7 +9,7 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing** (questo): newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
-> - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie e Hubble; capitoli 24-30, 39 e 43.
+> - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie, Hubble e i collegamenti con altri programmi; capitoli 24-30, 39, 43 e 58.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
 Questo volume racconta come raccogliere e tenere i contatti: form, popup, newsletter, social (capitoli 18-21), e gli addon, le funzioni in più che accendi solo se ti servono (capitoli 31-38 e 40). Il CRM ha un volume suo, il manuale CRM.
@@ -2956,6 +2956,23 @@ visita e il codice del certificato, se c'è.
 Per mostrare i corsi in una pagina: nell'editor, gruppo **Dal sito**, il widget **Elenco corsi** (tutti i corsi
 pubblicati, oppure solo quelli che chi guarda può seguire). Oppure un link a `/corsi/` nel menu.
 
+### Il tag a chi finisce il corso e le automazioni
+
+Quando un membro finisce tutte le lezioni (nasce il suo certificato), il sito può dargli un tag e far partire un'automazione.
+
+![Il tag a chi finisce il corso, nella pagina del corso](immagini/manuale-uso/360-b-corso-tag.jpg)
+
+1. Nella pagina del corso, riquadro **Il corso**, scrivi il **Tag a chi finisce il corso**, per esempio "fotografia base finita".
+2. Premi **Salva il corso**.
+3. Da quel momento chi finisce il corso riceve il tag sul suo contatto (in **Newsletter > Contatti**). Se non era ancora un
+   contatto, entra "solo nel CRM", senza essere iscritto alla newsletter.
+4. In **Newsletter > Automazioni** c'è l'innesco **Completa un corso**: scegli il corso (o "tutti") e poi i passi, per esempio
+   un'email con il corso successivo o un passo **Webhook** che avvisa un altro programma. Come ogni automazione, parte per i
+   contatti iscritti alla newsletter.
+
+Il tag si dà una volta sola, quando il corso è finito la prima volta: se il membro toglie poi la spunta a una lezione, il tag
+resta, e rifinendo il corso non arriva un secondo tag. Gli altri addon possono ascoltare l'evento `corso_completato`.
+
 **Cosa non c'è ancora (beta).** Non ci sono quiz né corsi a pagamento. Un video di YouTube o Vimeo lo vede
 chiunque abbia il suo indirizzo su quei servizi: per un video davvero privato caricalo nel sito, o usa Vimeo con il
 dominio limitato.
@@ -2974,6 +2991,7 @@ dominio limitato.
 - [ ] Il corso è **Pubblicato** e chi deve seguirlo può (tutti i membri, oppure assegnato).
 - [ ] Con un membro di prova: Inizia, Segna come completata, Riprendi, certificato, verifica del codice.
 - [ ] Il widget **Elenco corsi** (o un link a `/corsi/`) è in una pagina o nel menu.
+- [ ] (Se serve) il corso ha il **Tag a chi finisce il corso**, e con un membro di prova il tag arriva sul suo contatto alla fine.
 
 ---
 

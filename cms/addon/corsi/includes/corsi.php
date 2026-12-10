@@ -30,6 +30,7 @@ function corsi_tabelle(): array {
             `id` INT NOT NULL AUTO_INCREMENT, `slug` VARCHAR(120) NOT NULL, `titolo` VARCHAR(200) NOT NULL, `descrizione` TEXT,
             `immagine` VARCHAR(500) NOT NULL DEFAULT '', `accesso` VARCHAR(12) NOT NULL DEFAULT 'tutti', `stato` VARCHAR(12) NOT NULL DEFAULT 'bozza',
             `ordine` INT NOT NULL DEFAULT 0, `creato` DATETIME NOT NULL, `aggiornato` DATETIME NOT NULL,
+            `tag` VARCHAR(60) NOT NULL DEFAULT '',
             PRIMARY KEY (`id`), UNIQUE KEY `slug` (`slug`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         'CREATE TABLE IF NOT EXISTS ' . tbl('corsi_moduli') . " (
@@ -80,6 +81,10 @@ function corsi_colonne_nuove(): void {
     if (!isset($ci['struttura'])) db()->exec('ALTER TABLE ' . $tab . ' ADD COLUMN `struttura` MEDIUMTEXT NULL');
     if (!isset($ci['struttura_bozza'])) db()->exec('ALTER TABLE ' . $tab . ' ADD COLUMN `struttura_bozza` MEDIUMTEXT NULL');
     if (!isset($ci['struttura_aggiornata'])) db()->exec('ALTER TABLE ' . $tab . ' ADD COLUMN `struttura_aggiornata` DATETIME NULL DEFAULT NULL');
+    // 3.6.0: il tag dato a chi finisce il corso (facoltativo, nella scheda del corso).
+    $cc = [];
+    foreach (db()->query('SHOW COLUMNS FROM ' . tbl('corsi'))->fetchAll() as $c) $cc[$c['Field']] = true;
+    if (!isset($cc['tag'])) db()->exec('ALTER TABLE ' . tbl('corsi') . " ADD COLUMN `tag` VARCHAR(60) NOT NULL DEFAULT ''");
 }
 
 function corsi_schema(): void {
@@ -164,8 +169,10 @@ function corsi_salva(int $id, array $d): void {
     if ($img !== '' && sicurezza_url_pulito($img, true) === '') throw new RuntimeException('L\'indirizzo dell\'immagine non va bene: usa un\'immagine di Media (comincia con /uploads/) o un indirizzo https.');
     $accesso = isset(CORSI_ACCESSI[$d['accesso'] ?? '']) ? $d['accesso'] : $c['accesso'];
     $stato = isset(CORSI_STATI[$d['stato'] ?? '']) ? $d['stato'] : $c['stato'];
-    db()->prepare('UPDATE ' . tbl('corsi') . ' SET titolo = ?, slug = ?, descrizione = ?, immagine = ?, accesso = ?, stato = ?, aggiornato = NOW() WHERE id = ?')
-        ->execute([$titolo, $slug, membri_testo((string)($d['descrizione'] ?? $c['descrizione']), 3000), mb_substr($img, 0, 500), $accesso, $stato, $id]);
+    // 3.6.0: il tag a chi finisce il corso, pulito come i tag dei contatti (newsletter_tag_nome: niente virgole, al massimo 60).
+    $tag = array_key_exists('tag', $d) ? corsi_tag_pulito((string)$d['tag']) : (string)($c['tag'] ?? '');
+    db()->prepare('UPDATE ' . tbl('corsi') . ' SET titolo = ?, slug = ?, descrizione = ?, immagine = ?, accesso = ?, stato = ?, tag = ?, aggiornato = NOW() WHERE id = ?')
+        ->execute([$titolo, $slug, membri_testo((string)($d['descrizione'] ?? $c['descrizione']), 3000), mb_substr($img, 0, 500), $accesso, $stato, $tag, $id]);
 }
 
 function corsi_elimina(int $id): void {
@@ -608,7 +615,64 @@ function corsi_completa(array $membro, array $lezione, bool $si): void {
     if (!$corso) return;
     $av = corsi_avanzamento((int)$membro['id'], $corso);
     db()->prepare('UPDATE ' . tbl('corsi_iscritti') . ' SET completato = ' . ($av['completato'] ? 'COALESCE(completato, NOW())' : 'NULL') . ' WHERE corso_id = ? AND membro_id = ?')->execute([(int)$corso['id'], (int)$membro['id']]);
-    if ($av['completato']) corsi_certificato_crea($membro, $corso);
+    if ($av['completato']) {
+        $nuovo = false;
+        corsi_certificato_crea($membro, $corso, $nuovo);
+        // 3.6.0: solo quando il certificato nasce adesso (una volta per membro e corso): tag, automazioni "Completa un corso",
+        // evento corso_completato. Togliere poi la spunta a una lezione non toglie il tag.
+        if ($nuovo) corsi_completato($membro, $corso);
+    }
+}
+
+/** Il nome di un tag scritto nella scheda del corso ('' se vuoto o non valido). */
+function corsi_tag_pulito(string $t): string {
+    $nucleo = dirname(__DIR__, 3) . '/includes/';
+    if (!function_exists('newsletter_tag_nome') && is_file($nucleo . 'newsletter-tag.php')) { require_once $nucleo . 'newsletter.php'; require_once $nucleo . 'newsletter-tag.php'; }
+    if (function_exists('newsletter_tag_nome')) return mb_substr(newsletter_tag_nome($t), 0, 60);
+    return mb_substr(trim((string)preg_replace('/[\x00-\x1F\x7F<>,;]+/u', ' ', strip_tags($t))), 0, 60);
+}
+
+/**
+ * 3.6.0: un membro ha appena finito un corso (il certificato è nato adesso). Il contatto con la sua email (trovato, o creato
+ * "solo nel CRM" se non c'è: chi segue un corso non è per questo iscritto alla newsletter) riceve il tag del corso, partono le
+ * automazioni "Completa un corso" (per chi è iscritto, come ogni innesco) e l'evento corso_completato per gli altri addon.
+ * Non ferma mai il membro: un errore va nel log.
+ */
+function corsi_completato(array $membro, array $corso): void {
+    $email = mb_strtolower(trim((string)($membro['email'] ?? '')));
+    $iscritto = 0;
+    try {
+        $nucleo = dirname(__DIR__, 3) . '/includes/';
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) && is_file($nucleo . 'newsletter-tag.php')) {
+            require_once $nucleo . 'newsletter.php';
+            require_once $nucleo . 'newsletter-tag.php';
+            require_once $nucleo . 'newsletter-contatti.php';
+            if (is_file($nucleo . 'newsletter-flussi.php')) require_once $nucleo . 'newsletter-flussi.php';
+            newsletter_schema();
+            $iscritto = newsletter_id_da_email($email);
+            $tag = (string)($corso['tag'] ?? '');
+            if (!$iscritto && $tag !== '' && !newsletter_soppresso($email)) {
+                if (function_exists('limiti_lucchetto_prendi') && !limiti_lucchetto_prendi()) throw new RuntimeException('limite dei contatti occupato');
+                try {
+                    if (!function_exists('limiti_contatti_ammessi') || limiti_contatti_ammessi(1)) {
+                        $ora = date('Y-m-d H:i:s');
+                        db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, 'solo_crm', 'corsi', '', ?, ?)")
+                            ->execute([$email, mb_substr(newsletter_testo_pulito((string)($membro['nome'] ?? ''), 100), 0, 100), $ora, $ora]);
+                        $iscritto = (int)db()->lastInsertId();
+                        newsletter_storia_scrivi($iscritto, 'creato', 'Ha finito un corso dell\'area riservata (non iscritto alla newsletter)');
+                    }
+                } finally { if (function_exists('limiti_lucchetto_lascia')) limiti_lucchetto_lascia(); }
+            }
+            if ($iscritto) {
+                newsletter_storia_scrivi($iscritto, 'corso', mb_substr('Ha finito il corso «' . (string)$corso['titolo'] . '»', 0, 255), (int)$corso['id']);
+                if ($tag !== '') newsletter_tag_aggiungi($iscritto, [$tag], 'corso «' . mb_substr((string)$corso['titolo'], 0, 80) . '» finito');
+                if (function_exists('newsletter_flussi_innesco')) newsletter_flussi_innesco('corso', (int)$corso['id'], $iscritto);
+            }
+        }
+    } catch (Throwable $e) { error_log('corsi: corso completato: ' . $e->getMessage()); }
+    try {
+        if (function_exists('cms_evento')) cms_evento('corso_completato', ['corso' => (int)$corso['id'], 'titolo' => (string)$corso['titolo'], 'membro' => (int)$membro['id'], 'email' => $email, 'contatto' => $iscritto]);
+    } catch (Throwable $e) { error_log('corsi: evento corso_completato: ' . $e->getMessage()); }
 }
 
 // ------------------------------------------------------------
@@ -622,13 +686,15 @@ function corsi_codice_nuovo(): string {
 }
 
 /** Il certificato del membro per il corso: c'è già, oppure nasce adesso (con il nome di oggi e la data di oggi). */
-function corsi_certificato_crea(array $membro, array $corso): array {
+function corsi_certificato_crea(array $membro, array $corso, bool &$nuovo = false): array {
+    $nuovo = false;
     $c = corsi_certificato_di((int)$membro['id'], (int)$corso['id']);
     if ($c) return $c;
     for ($i = 0; $i < 5; $i++) {
         try {
             db()->prepare('INSERT INTO ' . tbl('corsi_certificati') . ' (codice, corso_id, membro_id, nome, corso_titolo, data) VALUES (?, ?, ?, ?, ?, NOW())')
                 ->execute([corsi_codice_nuovo(), (int)$corso['id'], (int)$membro['id'], (string)($membro['nome'] ?: $membro['email']), (string)$corso['titolo']]);
+            $nuovo = true; // 3.6.0: la riga è di questa richiesta (con due richieste insieme, la seconda trova il doppione: 23000)
             break;
         } catch (PDOException $e) {
             if ((string)$e->getCode() !== '23000') throw $e;

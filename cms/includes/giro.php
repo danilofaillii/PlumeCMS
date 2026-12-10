@@ -167,6 +167,16 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
                 if (function_exists('velocita_giro')) foreach (velocita_giro(5.0) as $x) $righe[] = 'Velocità: ' . $x;
             } catch (Throwable $e) { $righe[] = 'Velocità: errore, ' . $e->getMessage(); }
         }
+        // 3.6.0: le integrazioni (includes/integrazioni.php), solo su un sito che le usa: i webhook rimasti in coda (senza cron
+        // il giro frequente non c'è) e, nel giro completo, il registro e gli invii finiti oltre 90 giorni.
+        if (is_file(__DIR__ . '/integrazioni.php') && (string)get_setting('integrazioni_schema', '') !== '') {
+            try {
+                if (!function_exists('integrazioni_coda_giro')) require_once __DIR__ . '/integrazioni.php';
+                $_ig = integrazioni_coda_giro(30, 10.0);
+                if ($_ig !== '') $righe[] = 'Integrazioni: ' . $_ig;
+                if ($completo) { $_ig = integrazioni_pulizia(); if ($_ig !== '') $righe[] = 'Integrazioni: ' . $_ig; }
+            } catch (Throwable $e) { $righe[] = 'Integrazioni: errore, ' . $e->getMessage(); }
+        }
         // 2.43.0: Hubble, se il sito è collegato a una console: i comandi rimasti in attesa e il rapporto del giorno.
         if (is_file(__DIR__ . '/hubble.php')) {
             try {
