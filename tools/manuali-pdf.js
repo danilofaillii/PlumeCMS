@@ -290,7 +290,7 @@ async function principale() {
     const file = path.join(USCITA, nome + '.pdf');
     const esito = await stampa(p, m, file, false);
     const kb = Math.round(fs.statSync(file).size / 1024);
-    console.log(`${file}: ${kb} KB (schermate rimpicciolite: ${new Set(esito.rimpicciolite.concat(esito.riempite).map(x => x.src)).size}, a pezzi: ${esito.fette.length}, pezzi più lunghi di una pagina: ${esito.lunghe.length}, giri: ${esito.giri})`);
+    console.log(`${file}: ${kb} KB (schermate rimpicciolite: ${new Set(esito.rimpicciolite.concat(esito.riempite || []).map(x => x.src)).size}, a pezzi: ${(esito.fette || []).length}, pezzi più lunghi di una pagina: ${esito.lunghe.length}, giri: ${esito.giri})`);
     if (esito.mancanti) { console.error(`ERRORE: ${nome}: ${esito.mancanti} voci dell'indice senza numero di pagina`); process.exitCode = 1; }
     if (MAX_KB[nome] && kb > MAX_KB[nome]) { console.error(`ERRORE: ${nome}.pdf pesa ${kb} KB, oltre ${MAX_KB[nome]} KB: alza MAX_KB di 2 MB in tools/manuali-pdf.js e dillo nella consegna (regola di Danilo del 4 dicembre 2026)`); process.exitCode = 1; }
   }

@@ -23,8 +23,9 @@ function regole() {
   const UTILE = (255 - 4) * MM; // l'altezza utile, con 4 mm di riserva per gli arrotondamenti di Chromium
   const alto = (e) => e.getBoundingClientRect().height;
   const nome = (e) => (e.textContent || '').replace(/QK[SE]\d+Q/g, '').replace(/\s+/g, ' ').trim().slice(0, 70);
-  const prossimo = (e) => { let n = e.nextElementSibling; while (n && n.tagName === 'HR') n = n.nextElementSibling; return n; };
-  const precedente = (e) => { let n = e.previousElementSibling; while (n && n.tagName === 'HR') n = n.previousElementSibling; return n; };
+  const salta = (n) => n && (n.tagName === 'HR' || n.classList.contains('qk')); // le righe orizzontali (nascoste) e i segni del controllo
+  const prossimo = (e) => { let n = e.nextElementSibling; while (salta(n)) n = n.nextElementSibling; return n; };
+  const precedente = (e) => { let n = e.previousElementSibling; while (salta(n)) n = n.previousElementSibling; return n; };
   // vicini "piatti": scavalcano gli involucri div.insieme, così i legami si leggono uguali prima e dopo i gruppi
   const gruppo = (x) => !!x && x.classList.contains('insieme');
   const dopoPiatto = (e) => { const n = prossimo(e); if (!n && gruppo(e.parentElement)) return dopoPiatto(e.parentElement); return gruppo(n) ? n.firstElementChild : n; };
@@ -284,6 +285,33 @@ function impagina(o) {
       if (segue) d.classList.add('segue');
     } else if (fila.length === 1 && segue) fila[0].classList.add('segue');
   };
+  // I passi sono della schermata prima e non stanno tutti e tre (schermata, passi, schermata dopo) in una pagina. Con due passi o più si
+  // tengono i due versi: l'inizio dell'elenco resta sotto la schermata prima, l'ultimo passo (il cui risultato è la schermata dopo)
+  // scende con lei, e con lei quello che le sta legato dopo (i passi che la spiegano). Se nemmeno così ci sta, la schermata dopo va alla
+  // pagina dopo (fine = 'no': il controllo lo elenca). Restituisce il gruppo accorciato e da dove ripartire, o null.
+  const dueVersi = (ol, gruppo, k) => {
+    const v = verso(ol);
+    if (!v || ol.children.length < 2) { ol.dataset.fine = 'no'; return null; }
+    const fg = v.fig, riga = v.riga, ul = ol.lastElementChild;
+    const eraIntero = ol.classList.contains('intero');
+    ol.classList.remove('intero'); ol.classList.add('lungo');
+    for (const c of ol.children) c.classList.add('intero');
+    const coda = [fg];
+    let x = prossimo(fg);
+    if (x && breve(x) && passi(prossimo(x)) && prossimo(x).dataset.lega === 'prima') { coda.push(x); x = prossimo(x); }
+    if (passi(x) && x.dataset.lega === 'prima') coda.push(x);
+    // una catena (schermata, passi, schermata, passi, schermata...): legare l'ultimo passo alla schermata dopo legherebbe tutta la
+    // catena in una pagina sola, che non c'è. Lì ogni elenco resta solo con la sua schermata.
+    const catena = passi(coda[coda.length - 1]) && verso(coda[coda.length - 1]);
+    const serve = catena ? Infinity : altezza([ul, ...(riga ? [riga] : []), ...coda]) - UTILE;
+    if (serve <= 0 || (!catena && stringi(fg, serve, 'per stare con l\'ultimo dei passi che la precedono'))) {
+      ul.classList.add('segue'); if (riga) riga.classList.add('segue'); ol.dataset.fine = '1';
+      return { gruppo: gruppo.slice(0, k), poi: riga || fg };
+    }
+    if (eraIntero) { ol.classList.replace('lungo', 'intero'); for (const c of ol.children) c.classList.remove('intero'); }
+    ol.dataset.fine = 'no';
+    return null;
+  };
   const filaDa = (a, b) => { const fila = []; for (let x = a; x; x = x.nextElementSibling) { fila.push(x); if (x === b) break; } return fila; };
   let e = contenuto()[0];
   while (e) {
@@ -300,32 +328,24 @@ function impagina(o) {
       || (figura(a) && passi(b) && b.dataset.lega === 'dopo') || (figura(a) && breve(b) && passi(prossimo(b)) && prossimo(b).dataset.lega === 'dopo');
     let taglio = -1;
     if (n && legato(ultimo, n)) for (let j = gruppo.length - 1; j > 0; j--) if (debole(gruppo[j - 1], gruppo[j])) { taglio = j; break; }
-    if (taglio > 0) { poi = gruppo[taglio]; gruppo = gruppo.slice(0, taglio); ultimo = gruppo[gruppo.length - 1]; }
+    if (taglio > 0) {
+      poi = gruppo[taglio]; const ol = gruppo[taglio - 1];
+      gruppo = gruppo.slice(0, taglio); ultimo = gruppo[gruppo.length - 1];
+      // il taglio è fra un elenco e la schermata dopo, che non è la sua: se si può, il suo ultimo passo scende con lei
+      if (passi(ol) && ol.dataset.lega === 'prima') {
+        const r = dueVersi(ol, gruppo, gruppo.length - 1);
+        if (r) { gruppo = r.gruppo; ultimo = gruppo[gruppo.length - 1]; segue = true; poi = r.poi; }
+      }
+    }
     else if (n && legato(ultimo, n)) {
       const ol = passi(ultimo) ? ultimo : (breve(ultimo) && passi(precedente(ultimo)) && verso(precedente(ultimo)) && verso(precedente(ultimo)).riga === ultimo ? precedente(ultimo) : null);
       const k = ol ? gruppo.indexOf(ol) : -1;
       if (ol && k >= 0 && (n === verso(ol).fig || n === verso(ol).riga)) {
         const fg = verso(ol).fig;
         const dietro = k > 0 && daDietro(ol) && gruppo.includes(daDietro(ol).fig);
-        if (dietro && ol.dataset.lega === 'prima') {
-          // I passi sono della schermata prima e non stanno tutti e tre in una pagina. Con due passi o più si tengono i due versi: l'inizio
-          // dell'elenco resta sotto la schermata prima, l'ultimo passo (il risultato del quale è la schermata dopo) scende con lei. Se
-          // nemmeno così ci sta, la schermata dopo va alla pagina dopo.
-          if (ol.children.length > 1) {
-            const riga = verso(ol).riga, ul = ol.lastElementChild;
-            ol.classList.remove('intero'); ol.classList.add('lungo');
-            for (const c of ol.children) c.classList.add('intero');
-            // con la schermata scende anche quello che le sta legato dopo (i passi che la spiegano, con la riga in mezzo)
-            const coda = [fg];
-            let x = prossimo(fg);
-            if (x && breve(x) && passi(prossimo(x)) && prossimo(x).dataset.lega === 'prima') { coda.push(x); x = prossimo(x); }
-            if (passi(x) && x.dataset.lega === 'prima') coda.push(x);
-            const serve = altezza([ul, ...(riga ? [riga] : []), ...coda]) - UTILE;
-            if (serve <= 0 || stringi(fg, serve, 'per stare con l\'ultimo dei passi che la precedono')) {
-              ul.classList.add('segue'); if (riga) riga.classList.add('segue'); ol.dataset.fine = '1';
-              gruppo = gruppo.slice(0, k); ultimo = gruppo[gruppo.length - 1]; segue = true; poi = riga || fg;
-            } else { ol.classList.replace('lungo', 'intero'); for (const c of ol.children) c.classList.remove('intero'); }
-          }
+        if (ol.dataset.lega === 'prima') {
+          const r = dueVersi(ol, gruppo, k);
+          if (r) { gruppo = r.gruppo; ultimo = gruppo[gruppo.length - 1]; segue = true; poi = r.poi; }
         } else if (dietro) {
           // Passi PRIMA della loro schermata, presi da una schermata di prima (l'elenco fra due schermate): si separano da quella, il
           // gruppo si chiude prima dei passi e i passi ripartono con la loro schermata.
@@ -382,7 +402,7 @@ function impagina(o) {
     const serve = altezza([ul, ...(v.riga ? [v.riga] : []), v.fig]) - UTILE;
     if (serve > 0 && !stringi(v.fig, serve, 'per stare con l\'ultimo dei passi che la precedono')) {
       // non ci stanno nemmeno così: l'elenco è della schermata prima (con lei comincia), la schermata dopo va alla pagina dopo
-      ul.classList.remove('segue'); if (v.riga) v.riga.classList.remove('segue'); delete ol.dataset.fine;
+      ul.classList.remove('segue'); if (v.riga) v.riga.classList.remove('segue'); ol.dataset.fine = 'no';
       if (ol.dataset.lega === 'dopo') esito.staccati.push({ dopo: nome(ol), testo: nome(v.fig) });
     }
   }
@@ -494,7 +514,7 @@ function segna() {
       capitolo: !!primo && primo.classList.contains('capitolo') && !primo.classList.contains('segue-parte'),
       segueParte: el.classList.contains('segue-parte'), parte: !!el.dataset.parte, breve: el.classList.contains('riga-breve'),
       titolo: /^H[234]$/.test(el.tagName), ancora: /^H[234]$/.test(el.tagName) ? el.id : undefined,
-      lega: el.tagName === 'OL' ? (lega(el) || undefined) : undefined, fine: !!el.dataset.fine, fetta: el.classList.contains('fetta'),
+      lega: el.tagName === 'OL' ? (lega(el) || undefined) : undefined, fine: el.dataset.fine, fetta: el.classList.contains('fetta'),
       figure: el.tagName === 'FIGURE' ? 1 : el.querySelectorAll('figure').length, alto: alto(el),
       margine: parseFloat(getComputedStyle(el).marginTop) || 0, mm: Math.round(alto(el) / MM) }, extra || {}));
     return id;
@@ -503,7 +523,7 @@ function segna() {
   for (const e of flusso) {
     if (e.classList.contains('insieme')) {
       aggiungi(e, 0);
-      for (const c of e.children) if (getComputedStyle(c).display !== 'none') visita(c, 1);
+      for (const c of e.children) if (getComputedStyle(c).display !== 'none' && !c.classList.contains('qk')) visita(c, 1);
     } else visita(e, 0);
   }
   function visita(e, livello) {

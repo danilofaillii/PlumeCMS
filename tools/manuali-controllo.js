@@ -55,6 +55,7 @@ function controlla(m, esito, pdfSegni) {
     const dopo = flusso[i + 1];
     if (dopo && S.get(dopo.id) !== E.get(p.id)) difetti.push(`titolo solo in fondo alla pagina ${E.get(p.id)}: "${breve(p.testo)}"`);
   });
+  const giustificati = [];
   // 2b. i passi numerati e la loro schermata, nei due versi (anche con una riga breve in mezzo, una "Nella figura:"): un elenco che spiega
   // la schermata prima comincia sulla sua pagina; un elenco che porta alla schermata dopo (i passi, poi "L'articolo sul sito") finisce
   // sulla pagina della schermata, e la riga in mezzo con loro. A quale schermata appartiene lo dice lega() (tools/manuali-impagina.js)
@@ -64,9 +65,13 @@ function controlla(m, esito, pdfSegni) {
     if (p.lega === 'prima') {
       const v = vicino(-1);
       if (v && (S.get(p.id) !== E.get(v.fig.id) || (v.riga && S.get(v.riga.id) !== E.get(v.fig.id)))) difetti.push(`passi staccati dalla schermata che li precede (pagine ${E.get(v.fig.id)} e ${S.get(p.id)}): "${breve(v.fig.testo)}"`);
-      // un elenco che va a capo e finisce dove comincia una schermata: l'ultimo passo sta con lei
-      const d = p.fine && vicino(1);
-      if (d && E.get(p.id) !== S.get(d.fig.id)) difetti.push(`ultimo passo staccato dalla schermata che lo segue (pagine ${E.get(p.id)} e ${S.get(d.fig.id)}): "${breve(d.fig.testo)}"`);
+      // e anche nell'altro verso: se l'elenco finisce dove comincia una schermata (il risultato dell'ultimo passo), l'ultimo passo sta con
+      // lei. Va alla pagina dopo da sola solo se impagina() ha provato e non ci stavano (fine = 'no': si elenca, non è un difetto)
+      const d = vicino(1);
+      if (d && E.get(p.id) !== S.get(d.fig.id)) {
+        if (p.fine === 'no') giustificati.push(`"${breve(d.fig.testo)}" (pagina ${S.get(d.fig.id)}): l'elenco prima non ci stava con lei`);
+        else difetti.push(`ultimo passo staccato dalla schermata che lo segue (pagine ${E.get(p.id)} e ${S.get(d.fig.id)}): "${breve(d.fig.testo)}"`);
+      }
     } else {
       const v = vicino(1); if (!v) return;
       if (E.get(p.id) !== S.get(v.fig.id) || (v.riga && E.get(v.riga.id) !== S.get(v.fig.id))) difetti.push(`passi staccati dalla schermata che li segue (pagine ${E.get(p.id)} e ${S.get(v.fig.id)}): "${breve(p.testo)}"`);
@@ -115,7 +120,7 @@ function controlla(m, esito, pdfSegni) {
     const bianco = (FONDO_PT - fondo.get(pg)) / UTILE_PT;
     if (bianco > 0.7) vuote.push(`${pg} (${Math.round(bianco * 100)}%)`);
   }
-  return { pagine: testi.length, capitoli, difetti, lunghe, testi, numeriGiusti, vuote };
+  return { pagine: testi.length, capitoli, difetti, lunghe, testi, numeriGiusti, vuote, giustificati };
 }
 
 (async () => {
@@ -143,11 +148,11 @@ function controlla(m, esito, pdfSegni) {
     console.log(`   pagine: ${r.pagine}; capitoli: ${r.capitoli}; pezzi controllati: ${esito.pezzi.length}; gruppi tenuti insieme: ${esito.gruppi}`);
     console.log(`   schermate rimpicciolite: ${esito.rimpicciolite.length}`);
     for (const x of esito.rimpicciolite) console.log(`     - ${path.basename(x.src)}: da ${x.da} a ${x.a} mm di altezza (${x.perche})`);
-    const altri = esito.lunghe.filter(x => x.tipo !== 'tabella');
+    const altri = (esito.lunghe || []).filter(x => x.tipo !== 'tabella');
     console.log(`   tabelle più lunghe di una pagina: ${r.lunghe.length}`);
     for (const x of r.lunghe) console.log(`     - ${x}`);
     if (altri.length) { console.log(`   altri pezzi più lunghi di una pagina (si va a capo solo fra le voci): ${altri.length}`); for (const x of altri) console.log(`     - ${x.tipo}, ${x.mm} mm: "${breve(x.testo)}"`); }
-    if (esito.divisi.length) { console.log(`   elenchi di passi che vanno a capo fra un passo e l'altro, sotto una schermata alta: ${esito.divisi.length}`); for (const x of esito.divisi) console.log(`     - dopo "${breve(x.dopo)}" (${x.passi} mm di passi)`); }
+    if ((esito.divisi || []).length) { console.log(`   elenchi di passi che vanno a capo fra un passo e l'altro, sotto una schermata alta: ${esito.divisi.length}`); for (const x of esito.divisi) console.log(`     - dopo "${breve(x.dopo)}" (${x.passi} mm di passi)`); }
     console.log(`   indice: ${r.numeriGiusti} numeri di pagina giusti su ${(esito.indice || []).length}`);
     if (fs.existsSync(vero)) {
       // i segnalibri del PDF vero: uno per voce dell'indice, sulla pagina giusta
@@ -159,13 +164,14 @@ function controlla(m, esito, pdfSegni) {
       console.log(`   segnalibri del PDF: ${righe.length}, giusti ${giusti} su ${voci.length}`);
       if (righe.length !== voci.length || giusti !== voci.length) r.difetti.push(`segnalibri del PDF diversi dall'indice (${giusti} giusti su ${voci.length}, ${righe.length} segnalibri)`);
     }
+    if (r.giustificati.length) { console.log(`   schermate dopo un elenco che restano alla pagina dopo perché non ci stavano con il suo ultimo passo: ${r.giustificati.length}`); for (const x of r.giustificati) console.log(`     - ${x}`); }
     console.log(`   pagine con più del 70% di bianco a metà capitolo: ${r.vuote.length}${r.vuote.length ? ': ' + r.vuote.join(', ') : ''}`);
-    if (esito.parti.length) { console.log('   Parti:'); for (const x of esito.parti) console.log(`     - ${breve(x.testo)}: ${x.mm} mm, ${x.dove}`); }
-    if (esito.fette.length) { console.log(`   schermate mostrate a pezzi: ${esito.fette.length}`); for (const x of esito.fette) console.log(`     - ${path.basename(x.src)}: ${x.mm} mm alla larghezza di ${x.larghezza} mm, ${x.pezzi} pezzi`); }
+    if ((esito.parti || []).length) { console.log('   Parti:'); for (const x of esito.parti) console.log(`     - ${breve(x.testo)}: ${x.mm} mm, ${x.dove}`); }
+    if ((esito.fette || []).length) { console.log(`   schermate mostrate a pezzi: ${esito.fette.length}`); for (const x of esito.fette) console.log(`     - ${path.basename(x.src)}: ${x.mm} mm alla larghezza di ${x.larghezza} mm, ${x.pezzi} pezzi`); }
     if ((esito.riempite || []).length) { console.log(`   schermate rimpicciolite per non lasciare una pagina quasi vuota: ${esito.riempite.length}`); for (const x of esito.riempite) console.log(`     - ${path.basename(x.src)}: da ${x.a < x.da ? x.da : x.a} a ${x.a} mm`); }
     for (const x of esito.sciolte || []) r.difetti.push(`immagine fuori da una figura (sulla stessa riga del testo?): ${path.basename(x)}`);
-    for (const x of esito.deformate) r.difetti.push(`schermata deformata: ${path.basename(x)}`);
-    for (const x of esito.staccati) r.difetti.push(`passi che non stanno con la loro schermata: "${breve(x.dopo)}"`);
+    for (const x of esito.deformate || []) r.difetti.push(`schermata deformata: ${path.basename(x)}`);
+    for (const x of esito.staccati || []) r.difetti.push(`passi che non stanno con la loro schermata: "${breve(x.dopo)}"`);
     console.log(`   difetti: ${r.difetti.length}`);
     for (const d of r.difetti) console.log(`     ! ${d}`);
     errori += r.difetti.length;
