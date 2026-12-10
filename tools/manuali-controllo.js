@@ -62,8 +62,11 @@ function controlla(m, esito, pdfSegni) {
     if (p.tipo !== 'ol' || !p.lega) return;
     const vicino = (v) => { const a = flusso[i + v], b = flusso[i + 2 * v]; if (a && a.tipo === 'figure') return { fig: a }; if (a && a.tipo === 'p' && a.breve && b && b.tipo === 'figure') return { fig: b, riga: a }; return null; };
     if (p.lega === 'prima') {
-      const v = vicino(-1); if (!v) return;
-      if (S.get(p.id) !== E.get(v.fig.id) || (v.riga && S.get(v.riga.id) !== E.get(v.fig.id))) difetti.push(`passi staccati dalla schermata che li precede (pagine ${E.get(v.fig.id)} e ${S.get(p.id)}): "${breve(v.fig.testo)}"`);
+      const v = vicino(-1);
+      if (v && (S.get(p.id) !== E.get(v.fig.id) || (v.riga && S.get(v.riga.id) !== E.get(v.fig.id)))) difetti.push(`passi staccati dalla schermata che li precede (pagine ${E.get(v.fig.id)} e ${S.get(p.id)}): "${breve(v.fig.testo)}"`);
+      // un elenco che va a capo e finisce dove comincia una schermata: l'ultimo passo sta con lei
+      const d = p.fine && vicino(1);
+      if (d && E.get(p.id) !== S.get(d.fig.id)) difetti.push(`ultimo passo staccato dalla schermata che lo segue (pagine ${E.get(p.id)} e ${S.get(d.fig.id)}): "${breve(d.fig.testo)}"`);
     } else {
       const v = vicino(1); if (!v) return;
       if (E.get(p.id) !== S.get(v.fig.id) || (v.riga && E.get(v.riga.id) !== S.get(v.fig.id))) difetti.push(`passi staccati dalla schermata che li segue (pagine ${E.get(p.id)} e ${S.get(v.fig.id)}): "${breve(p.testo)}"`);

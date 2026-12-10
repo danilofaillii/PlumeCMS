@@ -41,9 +41,11 @@ function regole() {
     if (breve(x) && figura(vai(x))) return { fig: vai(x), riga: x };
     return null;
   };
-  // A quale schermata appartiene un elenco di passi che ne ha una prima e una dopo: a quella con cui ha più parole in comune (la
-  // didascalia e la riga in mezzo); a pari parole, un elenco che continua la numerazione (3., 4. ...) va con la schermata dopo, uno
-  // che comincia da 1 con quella prima.
+  // A quale schermata appartiene un elenco di passi che ne ha una prima e una dopo. Nei manuali la forma più comune è "schermata, poi
+  // 1. 2. 3. che la spiegano": un elenco che comincia da 1 va con la schermata prima, salvo che cominci con un'azione ("Apri", "Premi",
+  // "Vai"...) e abbia almeno tante parole in comune con la didascalia dopo, o che con quella ne abbia molte di più (4). Un elenco che
+  // continua la numerazione (4., 5. ...) va con la schermata dopo (i passi, poi "L'articolo sul sito"), salvo che abbia più parole in
+  // comune con quella prima ("5. Sotto compare una mini mappa" dopo "Le coordinate e la mini mappa").
   const VUOTE = new Set(['della', 'delle', 'dello', 'degli', 'nella', 'nelle', 'nello', 'negli', 'sulla', 'sulle', 'dalla', 'dalle', 'alla', 'alle',
     'come', 'quando', 'dopo', 'prima', 'sotto', 'sopra', 'anche', 'sono', 'questa', 'questo', 'quella', 'quello', 'ogni', 'tutti', 'tutte', 'solo', 'molto']);
   const parole = (t) => new Set(((t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z]{4,}/g) || []).filter(p => !VUOTE.has(p)));
@@ -58,8 +60,10 @@ function regole() {
     const w = parole(o.textContent);
     const sp = comuni(w, parole(didascalia(p.fig) + ' ' + (p.riga ? p.riga.textContent : '')));
     const sd = comuni(w, parole(didascalia(d.fig) + ' ' + (d.riga ? d.riga.textContent : '')));
-    if (sp !== sd) return sp > sd ? 'prima' : 'dopo';
-    return (+o.getAttribute('start') || 1) > 1 ? 'dopo' : 'prima';
+    if ((+o.getAttribute('start') || 1) > 1) return sp > sd ? 'prima' : 'dopo';
+    const primo = (o.firstElementChild ? o.firstElementChild.textContent : '').trim().toLowerCase();
+    if (/^(apri|premi|vai|scegli|scrivi|fai|tocca|metti|spunta|clicca|entra|carica|copia|incolla|trascina|seleziona|aggiungi|crea|controlla|torna|guarda|usa)\b/.test(primo)) return sd >= sp ? 'dopo' : 'prima';
+    return sd >= sp + 4 ? 'dopo' : 'prima';
   };
   return { MM, UTILE, alto, nome, prossimo, precedente, figura, breve, accanto, lega };
 }
@@ -290,11 +294,18 @@ function impagina(o) {
     while (n && legato(ultimo, n) && tienimi(gruppo, n)) { gruppo.push(n); ultimo = n; n = prossimo(n); }
     let segue = false;
     let poi = n; // da dove riparte il giro
-    if (n && legato(ultimo, n)) {
-      // Il pezzo dopo non ci sta, neanche rimpicciolendo.
+    // Il pezzo dopo non ci sta, neanche rimpicciolendo. Se nel gruppo c'è un legame debole (un elenco fra due schermate tiene anche quella
+    // che non è la sua), il gruppo si taglia lì: l'elenco resta con la sua schermata e il resto riparte, con più spazio.
+    const debole = (a, b) => (passi(a) && a.dataset.lega === 'prima' && (figura(b) || (breve(b) && verso(a) && verso(a).riga === b)))
+      || (figura(a) && passi(b) && b.dataset.lega === 'dopo') || (figura(a) && breve(b) && passi(prossimo(b)) && prossimo(b).dataset.lega === 'dopo');
+    let taglio = -1;
+    if (n && legato(ultimo, n)) for (let j = gruppo.length - 1; j > 0; j--) if (debole(gruppo[j - 1], gruppo[j])) { taglio = j; break; }
+    if (taglio > 0) { poi = gruppo[taglio]; gruppo = gruppo.slice(0, taglio); ultimo = gruppo[gruppo.length - 1]; }
+    else if (n && legato(ultimo, n)) {
       const ol = passi(ultimo) ? ultimo : (breve(ultimo) && passi(precedente(ultimo)) && verso(precedente(ultimo)) && verso(precedente(ultimo)).riga === ultimo ? precedente(ultimo) : null);
       const k = ol ? gruppo.indexOf(ol) : -1;
-      if (ol && k >= 0 && n === verso(ol).fig) {
+      if (ol && k >= 0 && (n === verso(ol).fig || n === verso(ol).riga)) {
+        const fg = verso(ol).fig;
         const dietro = k > 0 && daDietro(ol) && gruppo.includes(daDietro(ol).fig);
         if (dietro && ol.dataset.lega === 'prima') {
           // i passi restano con la schermata prima, che è la loro; la schermata dopo va alla pagina dopo
@@ -302,7 +313,7 @@ function impagina(o) {
           // Passi PRIMA della loro schermata, presi da una schermata di prima (l'elenco fra due schermate): si separano da quella, il
           // gruppo si chiude prima dei passi e i passi ripartono con la loro schermata.
           gruppo = gruppo.slice(0, k); ultimo = gruppo[gruppo.length - 1]; poi = ol;
-        } else {
+        } else if (ol.dataset.lega === 'dopo') {
           // I passi e la loro schermata non stanno in una pagina: i passi vanno a capo fra un passo e l'altro; i primi restano con
           // quello che li presenta, l'ultimo passo (con la riga in mezzo) scende con la schermata, rimpicciolita se serve.
           const riga = verso(ol).riga;
@@ -310,10 +321,10 @@ function impagina(o) {
           for (const c of ol.children) c.classList.add('intero');
           const ul = ol.lastElementChild;
           ul.classList.add('segue'); if (riga) riga.classList.add('segue');
-          const serve = altezza([ul, ...(riga ? [riga] : []), n]) - UTILE;
-          if (serve > 0 && !stringi(n, serve, 'per stare con l\'ultimo dei suoi passi')) esito.staccati.push({ dopo: nome(ol), testo: nome(n) });
-          esito.divisi.push({ dopo: nome(n), testo: nome(ol), passi: Math.round(alto(ol) / MM), verso: 'prima della schermata' });
-          gruppo = gruppo.slice(0, k); ultimo = gruppo[gruppo.length - 1]; segue = true; poi = n;
+          const serve = altezza([ul, ...(riga ? [riga] : []), fg]) - UTILE;
+          if (serve > 0 && !stringi(fg, serve, 'per stare con l\'ultimo dei suoi passi')) esito.staccati.push({ dopo: nome(ol), testo: nome(fg) });
+          esito.divisi.push({ dopo: nome(fg), testo: nome(ol), passi: Math.round(alto(ol) / MM), verso: 'prima della schermata' });
+          gruppo = gruppo.slice(0, k); ultimo = gruppo[gruppo.length - 1]; segue = true; poi = riga || fg;
         }
       } else if (titolo(ultimo) || breve(ultimo) || presenta(ultimo)) {
         // Dopo un titolo o una riga che presenta: il pezzo dopo si divide (tabelle fra le righe, con l'intestazione ripetuta; elenchi fra
@@ -341,6 +352,22 @@ function impagina(o) {
     }
     if (gruppo.length) avvolgi(filaDa(gruppo[0], ultimo), segue);
     e = poi;
+  }
+  // Un elenco di passi che va a capo fra un passo e l'altro (lungo) e finisce dove comincia una schermata: l'ultimo passo sta con lei,
+  // qualunque sia la schermata a cui appartiene l'elenco (il suo inizio è già su un'altra pagina: tenere l'ultimo passo con la schermata
+  // dopo non toglie niente). È il risultato dopo l'ultimo passo: "Premi Pubblica", poi "L'articolo sul sito".
+  for (const ol of document.querySelectorAll('ol.lungo')) {
+    const v = ol.parentElement === corpo || ol.parentElement.classList.contains('insieme') ? verso(ol) : null;
+    if (!v || !ol.lastElementChild) continue;
+    const ul = ol.lastElementChild;
+    ul.classList.add('segue'); if (v.riga) v.riga.classList.add('segue');
+    ol.dataset.fine = '1';
+    const serve = altezza([ul, ...(v.riga ? [v.riga] : []), v.fig]) - UTILE;
+    if (serve > 0 && !stringi(v.fig, serve, 'per stare con l\'ultimo dei passi che la precedono')) {
+      // non ci stanno nemmeno così: l'elenco è della schermata prima (con lei comincia), la schermata dopo va alla pagina dopo
+      ul.classList.remove('segue'); if (v.riga) v.riga.classList.remove('segue'); delete ol.dataset.fine;
+      if (ol.dataset.lega === 'dopo') esito.staccati.push({ dopo: nome(ol), testo: nome(v.fig) });
+    }
   }
   // Mai deformata: il rapporto fra larghezza e altezza di ogni immagine resta quello del file.
   esito.deformate = [];
@@ -450,7 +477,7 @@ function segna() {
       capitolo: !!primo && primo.classList.contains('capitolo') && !primo.classList.contains('segue-parte'),
       segueParte: el.classList.contains('segue-parte'), parte: !!el.dataset.parte, breve: el.classList.contains('riga-breve'),
       titolo: /^H[234]$/.test(el.tagName), ancora: /^H[234]$/.test(el.tagName) ? el.id : undefined,
-      lega: el.tagName === 'OL' ? (lega(el) || undefined) : undefined, fetta: el.classList.contains('fetta'),
+      lega: el.tagName === 'OL' ? (lega(el) || undefined) : undefined, fine: !!el.dataset.fine, fetta: el.classList.contains('fetta'),
       figure: el.tagName === 'FIGURE' ? 1 : el.querySelectorAll('figure').length, alto: alto(el),
       margine: parseFloat(getComputedStyle(el).marginTop) || 0, mm: Math.round(alto(el) / MM) }, extra || {}));
     return id;
