@@ -40,6 +40,9 @@ const aspetta = ms => new Promise(r => setTimeout(r, ms));
   await aspetta(800);
   cli('locale', `127.0.0.1:${PF}`);
   cli('pulisci'); cli('tentativi');
+  // Il piano gratuito tiene attiva un'automazione sola: la prova ne usa due ("Riceve il tag vip" e "Completa un corso"), con la licenza
+  // di prova di tutti i blocchi (prove/limiti-cli.php). Senza, la seconda nasce in pausa e il suo Webhook non parte.
+  execFileSync('php', [path.join(__dirname, 'limiti-cli.php'), CMS, 'motore']); execFileSync('php', [path.join(__dirname, 'limiti-cli.php'), CMS, 'licenza', '{"blocchi":["tutto"],"stato":"attiva"}']);
   await fetch(F + '/svuota');
   const browser = await chromium.launch();
   const { p } = await pagina(browser);

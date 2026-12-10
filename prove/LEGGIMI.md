@@ -2061,10 +2061,8 @@ Prima, sullo stesso computer:
 - nel `config.local.php` del sito: `define('CMS_STRIPE_API_PROVA', 'http://127.0.0.1:<porta stripe>');`,
   `define('CMS_WEBHOOK_LOCALE', '127.0.0.1:<porta ricevitore>');` e `define('CMS_AGGIORNAMENTI_HTTP_PROVA', true);` (l'origine
   http del finto Stripe in form-action);
-- le funzioni delle integrazioni del costruttore B (`integrazioni_webhook_accoda()`, `integrazioni_registra()`): finché non sono
-  nel CMS, la loro copia di prova in `includes/integrazioni.php` del sito installato (il comando `giro` di `vetrina360-cli.php`
-  rimanda i webhook in coda solo con quella copia; con le funzioni vere di B il controllo del nuovo tentativo va adattato al
-  suo giro di `cron_spesso`).
+- la coda dei webhook è quella delle integrazioni del nucleo: la prova la guarda e la gira con `prove/integrazioni-cli.php` (`coda`,
+  `anticipa`, `giro`).
 
 `prove/vetrina360-cli.php <cartella CMS> <comando>` aiuta prova e attacchi (ordini, stati, iscritti, automazioni con l'innesco,
 cammini, coda, firma alla Stripe, impostazioni, prodotti, redattore di prova). La prova lascia sul sito prodotti e ordini: va

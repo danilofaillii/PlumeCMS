@@ -11,8 +11,7 @@
 //     STRIPE_FINTO_WEBHOOK=<base>/negozio/stripe/;
 //   - prove/ricevi-finto-360a.php acceso su <porta ricevitore>; prove/smtp-finto.py su <porta smtp> con la <cartella posta>;
 //   - nel config: CMS_STRIPE_API_PROVA (http://127.0.0.1:<porta stripe>) e CMS_WEBHOOK_LOCALE (127.0.0.1:<porta ricevitore>);
-//   - le funzioni delle integrazioni (coda dei webhook, del costruttore B): finché B non è unito, la copia di prova
-//     integrazioni-finta.php in includes/integrazioni.php del sito installato (mai nel CMS del repository).
+//   - la coda dei webhook è quella delle integrazioni del nucleo: la prova la guarda e la gira con prove/integrazioni-cli.php.
 // uso: node prove/prova-360-a.js <base> <cartella CMS> <porta stripe> <porta ricevitore> <porta smtp> <cartella posta> [utente] [password]
 const { chromium } = require('playwright');
 const pnConferme = require('./conferme-pannello');
@@ -279,11 +278,13 @@ const dorme = ms => new Promise(r => setTimeout(r, ms));
   // ---- 4. Chi riceve non risponde: il webhook resta in coda e si riprova con lo stesso id ----
   await fetch(RIC + '/giu');
   cli('stato', num4, 'annullato');
-  const coda = cli('coda');
-  const inCoda = Array.isArray(coda) && coda.find(x => x.id === num4 + '.annullato');
-  ok('il programma che riceve non risponde: l\'invio resta da rifare', inCoda && inCoda.stato === 'da_rifare', inCoda);
+  // La coda e il giro sono quelli delle integrazioni (prove/integrazioni-cli.php): "anticipa" porta adesso il prossimo tentativo.
+  const ic = (...a) => { try { return JSON.parse(cp.execFileSync('php', [path.join(__dirname, 'integrazioni-cli.php'), CMS, ...a.map(String)], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { return { errore_cli: String(e.message).slice(0, 300) }; } };
+  const coda = ic('coda');
+  const inCoda = Array.isArray(coda) && coda.find(x => x.id_messaggio === num4 + '.annullato');
+  ok('il programma che riceve non risponde: l\'invio resta da rifare', inCoda && inCoda.stato === 'attesa' && +inCoda.tentativi >= 1, inCoda && { stato: inCoda.stato, tentativi: inCoda.tentativi });
   await fetch(RIC + '/su');
-  cli('giro');
+  ic('anticipa'); ic('giro');
   r = await ricevute();
   const tent = r.filter(x => x.id === num4 + '.annullato');
   ok('il nuovo tentativo arriva con lo stesso X-Plume-Id e la firma buona', tent.length === 2 && tent[1].firma_buona && !tent[1].giu, tent.map(x => [x.giu, x.firma_buona]));

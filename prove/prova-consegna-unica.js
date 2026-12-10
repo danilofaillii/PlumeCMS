@@ -36,7 +36,7 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
   const m = JSON.parse(py('import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read("manifest.json").decode())', path.join(tmp, unico)));
   // 2.59.0: anche le voci dei due tempi (2.40.4) e della firma di plumeCMS (2.43.0), che il motore conosce da allora.
   const note = ['nome', 'descrizione', 'creato', 'applica_dal', 'sql', 'file', 'redirect', 'elimina', 'articoli', 'test', 'azioni', 'pagine', 'editor', 'editor_ambiti', 'impostazioni', 'note', 'firma', 'seo',
-    'file_dopo_motore', 'elimina_dopo_motore', 'impronte_voci', 'firma_plume'];
+    'file_dopo_motore', 'elimina_dopo_motore', 'impronte_voci', 'firma_plume', 'sempre_riscrivi'];
   // 2.36.0: "seo" la conosce il motore dalla 2.35.0 (consegna.py la mette nel pacchetto unico solo sopra quella versione).
   ok('manifest: solo voci che il motore installato conosce', Object.keys(m).every(k => note.includes(k)), Object.keys(m));
   ok('manifest: azioni conosciute (sito-pagine-e-stile)', (m.azioni || []).every(a => ['attiva-sito-nuovo', 'sito-pagine-e-stile'].includes(a)), m.azioni);
