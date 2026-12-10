@@ -62,6 +62,15 @@ function controlla(m, esito, pdfSegni) {
   flusso.forEach((p, i) => {
     if (p.tipo !== 'ol' || !p.lega) return;
     const vicino = (v) => { const a = flusso[i + v], b = flusso[i + 2 * v]; if (a && a.tipo === 'figure') return { fig: a }; if (a && a.tipo === 'p' && a.breve && b && b.tipo === 'figure') return { fig: b, riga: a }; return null; };
+    if (p.legenda) {
+      // la legenda di una schermata (un elenco da 1 subito sotto di lei) sta tutta sulla sua pagina; la schermata dopo va dove ci sta
+      const v = vicino(-1); if (!v) return;
+      const pg = E.get(v.fig.id);
+      if (p.fine === 'no' && S.get(p.id) === pg + 1) giustificati.push(`"${breve(v.fig.testo)}" (pagina ${pg}): la schermata riempie la pagina, la sua legenda comincia alla pagina dopo`);
+      else if (S.get(p.id) !== pg || (!p.lungo && E.get(p.id) !== pg) || (v.riga && S.get(v.riga.id) !== pg)) difetti.push(`legenda staccata dalla sua schermata (pagine ${pg} e ${E.get(p.id)}): "${breve(v.fig.testo)}"`);
+      else if (p.lungo && E.get(p.id) !== pg) giustificati.push(`"${breve(v.fig.testo)}" (pagina ${pg}): la legenda è più lunga dello spazio sotto la schermata anche al limite di leggibilità`);
+      return;
+    }
     if (p.lega === 'prima') {
       const v = vicino(-1);
       if (v && (S.get(p.id) !== E.get(v.fig.id) || (v.riga && S.get(v.riga.id) !== E.get(v.fig.id)))) difetti.push(`passi staccati dalla schermata che li precede (pagine ${E.get(v.fig.id)} e ${S.get(p.id)}): "${breve(v.fig.testo)}"`);
@@ -98,6 +107,20 @@ function controlla(m, esito, pdfSegni) {
     const tab = pezzi[t - 1];
     lunghe.push(`"${breve(tab && tab.testo)}" (${pg.length} righe, pagine ${ks[0]}-${ks[ks.length - 1]}, righe per pagina ${ks.map(k => conta[k]).join('+')})`);
     if (ks.length > 1 && pg.length >= 6 && (conta[ks[0]] < 3 || conta[ks[ks.length - 1]] < 3)) difetti.push(`tabella lunga con righe sole (${ks.map(k => conta[k]).join('+')}): "${breve(tab && tab.testo)}"`);
+  }
+  // 4b. elenchi lunghi: mai una voce sola in cima o in fondo (salvo l'ultima voce legata alla schermata dopo)
+  const perElenco = new Map();
+  for (const p of pezzi) if (p.voce !== undefined && S.has(p.id)) {
+    if (!perElenco.has(p.voce)) perElenco.set(p.voce, []);
+    perElenco.get(p.voce).push(p);
+  }
+  for (const [t, vv] of perElenco) {
+    const conta = {}; vv.forEach(x => { const k = S.get(x.id); conta[k] = (conta[k] || 0) + 1; });
+    const ks = Object.keys(conta).map(Number).sort((a, b) => a - b);
+    if (ks.length < 2) continue;
+    const ultima = vv[vv.length - 1], el = pezzi[t - 1] || {};
+    if (el.fine === 'no' && conta[ks[0]] < 2) { giustificati.push(`"${breve(el.testo)}" (pagina ${ks[0]}): la legenda comincia sotto la sua schermata con una voce sola, non ci stava di più nemmeno al limite di leggibilità`); continue; }
+    if ((conta[ks[0]] < 2 && !(vv.length === 2 && ultima.segue)) || (conta[ks[ks.length - 1]] < 2 && !ultima.segue)) difetti.push(`elenco che va a capo con una voce sola (${ks.map(k => conta[k]).join('+')}): "${breve((pezzi[t - 1] || {}).testo)}"`);
   }
   // 5. l'indice: ogni numero è la pagina vera del suo titolo
   const pagTitolo = new Map(pezzi.filter(p => p.ancora && S.has(p.id)).map(p => [p.ancora, S.get(p.id)]));
@@ -164,10 +187,10 @@ function controlla(m, esito, pdfSegni) {
       console.log(`   segnalibri del PDF: ${righe.length}, giusti ${giusti} su ${voci.length}`);
       if (righe.length !== voci.length || giusti !== voci.length) r.difetti.push(`segnalibri del PDF diversi dall'indice (${giusti} giusti su ${voci.length}, ${righe.length} segnalibri)`);
     }
-    if (r.giustificati.length) { console.log(`   schermate dopo un elenco che restano alla pagina dopo perché non ci stavano con il suo ultimo passo: ${r.giustificati.length}`); for (const x of r.giustificati) console.log(`     - ${x}`); }
+    if (r.giustificati.length) { console.log(`   casi giustificati (non ci stavano nemmeno al limite di leggibilità): ${r.giustificati.length}`); for (const x of r.giustificati) console.log(`     - ${x}`); }
     console.log(`   pagine con più del 70% di bianco a metà capitolo: ${r.vuote.length}${r.vuote.length ? ': ' + r.vuote.join(', ') : ''}`);
     if ((esito.parti || []).length) { console.log('   Parti:'); for (const x of esito.parti) console.log(`     - ${breve(x.testo)}: ${x.mm} mm, ${x.dove}`); }
-    if ((esito.fette || []).length) { console.log(`   schermate mostrate a pezzi: ${esito.fette.length}`); for (const x of esito.fette) console.log(`     - ${path.basename(x.src)}: ${x.mm} mm alla larghezza di ${x.larghezza} mm, ${x.pezzi} pezzi`); }
+    for (const x of esito.pezzi.filter(x => x.fetta && /^\(continua\)/.test(x.testo) === false)) r.difetti.push(`schermata divisa in pezzi: "${breve(x.testo)}"`);
     if ((esito.riempite || []).length) { console.log(`   schermate rimpicciolite per non lasciare una pagina quasi vuota: ${esito.riempite.length}`); for (const x of esito.riempite) console.log(`     - ${path.basename(x.src)}: da ${x.a < x.da ? x.da : x.a} a ${x.a} mm`); }
     for (const x of esito.sciolte || []) r.difetti.push(`immagine fuori da una figura (sulla stessa riga del testo?): ${path.basename(x)}`);
     for (const x of esito.deformate || []) r.difetti.push(`schermata deformata: ${path.basename(x)}`);

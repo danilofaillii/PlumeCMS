@@ -4,16 +4,22 @@
 // della pagina (A4 meno i margini: 176 mm) e sull'altezza utile vera (297 - 20 - 22 = 255 mm) e decidono dove non si può andare a capo.
 // Le usano tools/manuali-pdf.js (la stampa) e tools/manuali-controllo.js (il controllo pagina per pagina).
 // Niente di quello che fanno tocca i testi: solo classi, involucri (div.insieme), l'altezza massima delle immagini, i numeri di pagina
-// dell'indice e, per le schermate molto alte e strette, i ritagli (la stessa immagine mostrata a pezzi: il file resta com'è).
+// dell'indice.
 //
 // Secondo giro (10 dicembre 2026, il direttore editoriale sulle 622 pagine): i passi che vengono PRIMA della loro schermata stanno con lei
-// come quelli che vengono dopo; le schermate troppo alte e strette per stare intere in una pagina a una larghezza leggibile si mostrano a
-// pezzi; una pagina che resterebbe quasi vuota perché la schermata dopo non ci sta si riempie rimpicciolendo un po' la schermata (mai
+// come quelli che vengono dopo; una pagina che resterebbe quasi vuota perché la schermata dopo non ci sta si riempie rimpicciolendo un po' la schermata (mai
 // sotto il 62% della sua larghezza); una Parte con poche righe sta in cima alla pagina del suo primo capitolo; l'introduzione del volume
 // sta sotto la fine dell'indice; l'indice ha i numeri di pagina.
+//
+// Terzo giro (10 dicembre 2026, seconda rilettura del direttore): un elenco che comincia da 1 subito sotto una schermata è la sua legenda
+// (spiega i numeri rossi) e resta intero con lei: l'ultimo passo non scende più con la schermata dopo. Una schermata non si mostra mai a
+// pezzi (Danilo: "rendili più piccoli, sempre proporzionalmente, così da farli entrare in una sola pagina"): una schermata più alta della
+// pagina si rimpicciolisce fino a starci intera, anche sotto il limite di leggibilità e anche su una pagina tutta sua. Un elenco che va a
+// capo lascia almeno due voci per parte; un riquadro "Da sapere" resta con il pezzo prima.
 
 // Quanto si può rimpicciolire una schermata restando leggibile: il 62% della larghezza a cui la si vedrebbe intera (la colonna, o la
-// larghezza vera dell'immagine se è più stretta). Sotto, una schermata più alta della pagina si mostra a pezzi.
+// larghezza vera dell'immagine se è più stretta). Vale per i rimpicciolimenti che servono a tenere insieme le cose; una schermata più
+// alta della pagina si rimpicciolisce comunque fino a starci intera.
 const LEGGIBILE = 0.62;
 
 // Le regole comuni: misure, chi è una figura, chi è un elenco di passi e a quale schermata appartiene. Le usa impagina() per decidere e
@@ -32,6 +38,7 @@ function regole() {
   const primaPiatto = (e) => { const n = precedente(e); if (!n && gruppo(e.parentElement)) return primaPiatto(e.parentElement); return gruppo(n) ? n.lastElementChild : n; };
   const figura = (e) => !!e && e.tagName === 'FIGURE';
   const breve = (e) => !!e && e.tagName === 'P' && (e.classList.contains('riga-breve') || alto(e) <= 34); // fino a due righe
+  const apreArgomento = (p) => !!p.firstChild && p.firstChild.nodeType === 1 && p.firstChild.tagName === 'STRONG';
   const didascalia = (f) => { const c = f && f.querySelector('figcaption'); return c ? c.textContent : ''; };
   // La schermata accanto a un elenco numerato, prima (verso -1) o dopo (+1), con al massimo una riga breve in mezzo ("Nella figura:",
   // "**Esempio.** ...").
@@ -39,7 +46,9 @@ function regole() {
     const vai = verso > 0 ? dopoPiatto : primaPiatto;
     const x = vai(o);
     if (figura(x)) return { fig: x, riga: null };
-    if (breve(x) && figura(vai(x))) return { fig: vai(x), riga: x };
+    // all'indietro, una riga che comincia in grassetto ("**Le pagine** (...):", "**Esempio.** ...", "**A cosa serve.** ...") apre un
+    // argomento nuovo: l'elenco dopo non è della schermata sopra (terzo giro)
+    if (breve(x) && figura(vai(x)) && !(verso < 0 && apreArgomento(x))) return { fig: vai(x), riga: x };
     return null;
   };
   // A quale schermata appartiene un elenco di passi che ne ha una prima e una dopo. Nei manuali la forma più comune è "schermata, poi
@@ -51,9 +60,14 @@ function regole() {
     'come', 'quando', 'dopo', 'prima', 'sotto', 'sopra', 'anche', 'sono', 'questa', 'questo', 'quella', 'quello', 'ogni', 'tutti', 'tutte', 'solo', 'molto']);
   const parole = (t) => new Set(((t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z]{4,}/g) || []).filter(p => !VUOTE.has(p)));
   const comuni = (a, b) => { let n = 0; for (const p of a) if (b.has(p)) n++; return n; };
+  // La legenda di una schermata (terzo giro): un elenco che comincia da 1 subito sotto una schermata (anche con una riga breve in mezzo,
+  // "Nella finestra:") ne spiega i numeri rossi. Resta intero con lei. Un elenco che continua la numerazione (5., 6., 7.) sotto una
+  // schermata è il seguito della procedura: il suo ultimo passo può scendere con la schermata del risultato.
+  const legenda = (o) => !!o && o.tagName === 'OL' && (+o.getAttribute('start') || 1) <= 1 && !!accanto(o, -1);
   const lega = (o) => {
     if (!o || o.tagName !== 'OL') return null;
     if (o.dataset.lega) return o.dataset.lega; // deciso da impagina()
+    if (legenda(o)) return 'prima';
     const p = accanto(o, -1), d = accanto(o, +1);
     if (!p && !d) return null;
     if (!d) return 'prima';
@@ -66,17 +80,17 @@ function regole() {
     if (/^(apri|apre|premi|preme|vai|va|scegli|sceglie|scrivi|scrive|fai|tocca|metti|spunta|clicca|entra|carica|copia|incolla|trascina|seleziona|aggiungi|crea|controlla|torna|guarda|usa)\b/.test(primo)) return sd >= sp ? 'dopo' : 'prima';
     return sd >= sp + 4 ? 'dopo' : 'prima';
   };
-  return { MM, UTILE, alto, nome, prossimo, precedente, figura, breve, accanto, lega };
+  return { MM, UTILE, alto, nome, prossimo, precedente, figura, breve, accanto, lega, legenda };
 }
 
 // impagina(o): o.capitoli = selettori dei titoli che aprono un capitolo (['h2'], nel CRM anche 'h3').
 function impagina(o) {
-  const { MM, UTILE, alto, nome, prossimo, precedente, figura, breve, accanto, lega } = regole();
+  const { MM, UTILE, alto, nome, prossimo, precedente, figura, breve, accanto, lega, legenda } = regole();
   const LARGO = 176; // mm
   const BLOCCHI = 'FIGURE,TABLE,OL,UL,PRE,BLOCKQUOTE,DIV';
   const corpo = document.body;
   corpo.style.width = LARGO + 'mm'; // si misura come sulla carta
-  const esito = { rimpicciolite: [], lunghe: [], gruppi: 0, fette: [], parti: [], staccati: [], divisi: [] };
+  const esito = { rimpicciolite: [], lunghe: [], gruppi: 0, parti: [], staccati: [], divisi: [] };
   const prima = (e) => parseFloat(getComputedStyle(e).marginTop) || 0;
   // Altezza di una fila di fratelli consecutivi, dal bordo alto del primo al bordo basso dell'ultimo.
   const altezza = (els) => {
@@ -121,28 +135,8 @@ function impagina(o) {
   }
 
   // 2. Le schermate: figura (immagine e didascalia) mai più alta dell'area utile. Si rimpicciolisce in proporzione (max-height con
-  // larghezza e altezza automatiche: il rapporto resta), mai tagliata, mai deformata. Se per starci dovrebbe scendere sotto il 62% della
-  // sua larghezza (una schermata molto alta e stretta: un'email intera, un modulo lungo) si mostra a pezzi: la stessa immagine ritagliata
-  // in due o più fette, ognuna larga come la schermata intera e alta al massimo una pagina, tagliate dove l'immagine ha una riga uniforme
-  // (fra un riquadro e l'altro, non a metà di una scritta). La prima fetta ha la didascalia, le altre "(continua)". Il file resta com'è.
-  const quieta = (img, da, a) => { // la riga più uniforme fra da e a (in pixel dell'immagine), o null se non si può leggere l'immagine
-    try {
-      const c = document.createElement('canvas');
-      c.width = img.naturalWidth; c.height = a - da + 1;
-      const g = c.getContext('2d');
-      g.drawImage(img, 0, da, img.naturalWidth, a - da + 1, 0, 0, img.naturalWidth, a - da + 1);
-      const px = g.getImageData(0, 0, c.width, c.height).data;
-      let meglio = null, punti = Infinity;
-      const centro = (a - da) / 2;
-      for (let y = 0; y < c.height; y++) {
-        let min = 255, max = 0;
-        for (let x = 0; x < c.width; x += 2) { const i = (y * c.width + x) * 4; const l = (px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10; if (l < min) min = l; if (l > max) max = l; }
-        const s = (max - min) + Math.abs(y - centro) / c.height * 8; // uniforme, e vicina al punto ideale
-        if (s < punti) { punti = s; meglio = da + y; }
-      }
-      return meglio;
-    } catch (e) { return null; }
-  };
+  // larghezza e altezza automatiche: il rapporto resta), mai tagliata, mai deformata, mai a pezzi: una schermata molto alta e stretta
+  // (un'email intera) sta intera in una pagina, alta quanto l'area utile meno la didascalia, anche su una pagina tutta sua.
   for (const f of [...document.querySelectorAll('figure')]) {
     const img = f.querySelector('img'); if (!img || !img.naturalWidth) continue;
     const cap = f.querySelector('figcaption');
@@ -152,50 +146,14 @@ function impagina(o) {
     const h = w * img.naturalHeight / img.naturalWidth;
     img.dataset.h0 = Math.round(h); // l'altezza della schermata intera, alla sua larghezza
     // l'altezza minima leggibile: il 62% della larghezza a cui si vede intera; le schermate del telefono sono fatte a 390 px con densità 2
-    // (larghe 780, tools/manuale-uso-schermate.js): la loro misura vera è 390 px, scritte grandi il doppio
+    // (larghe 780, tools/manuale-uso-schermate.js): la loro misura vera è 390 px, scritte grandi il doppio. Mai più di quanto entra in una
+    // pagina: una schermata che sta in una pagina solo sotto quel limite non si rimpicciolisce oltre per stare con altro.
     const vera = img.naturalWidth === 780 ? 390 : img.naturalWidth;
-    img.dataset.hmin = Math.round(LEGGIBILE * Math.min(w, vera) * img.naturalHeight / img.naturalWidth);
+    img.dataset.hmin = Math.round(Math.min(max, LEGGIBILE * Math.min(w, vera) * img.naturalHeight / img.naturalWidth));
     img.dataset.piena = Math.round(Math.min(h, max)); // l'altezza a cui la figura sta in una pagina
     if (h <= max) continue;
-    if (max >= +img.dataset.hmin || f.closest('li, td, th, blockquote')) {
-      img.style.maxHeight = max + 'px';
-      esito.rimpicciolite.push({ src: img.getAttribute('src'), perche: 'più alta della pagina', da: Math.round(h / MM), a: Math.round(max / MM) });
-      continue;
-    }
-    // a pezzi: k fette, ognuna alta al massimo "max" alla larghezza piena (il bordo di 1 px sta dentro il ritaglio)
-    const scala = (w - 2) / img.naturalWidth; // pixel della pagina per pixel dell'immagine
-    const righeMax = Math.floor((max - 2) / scala);
-    const k = Math.ceil(img.naturalHeight / (righeMax * 0.92));
-    const tagli = [0];
-    for (let i = 1; i < k; i++) {
-      const da = tagli[i - 1];
-      const ideale = Math.round(da + (img.naturalHeight - da) / (k - i + 1));
-      const fin = Math.round((img.naturalHeight - da) / (k - i + 1) * 0.15);
-      const lo = Math.max(da + 10, ideale - fin), hi = Math.min(da + righeMax, ideale + fin, img.naturalHeight - 10);
-      tagli.push(quieta(img, lo, hi) || Math.min(ideale, da + righeMax));
-    }
-    tagli.push(img.naturalHeight);
-    const src = img.getAttribute('src'), alt = img.getAttribute('alt') || '';
-    const pezzi = [];
-    for (let i = 0; i < k; i++) {
-      const fig = document.createElement('figure');
-      fig.className = 'fetta';
-      const r = document.createElement('div');
-      r.className = 'ritaglio';
-      r.style.width = w + 'px';
-      r.style.height = (Math.round((tagli[i + 1] - tagli[i]) * scala) + 2) + 'px';
-      const im = document.createElement('img');
-      im.src = src; im.alt = alt;
-      im.style.width = (w - 2) + 'px';
-      im.style.marginTop = (-Math.round(tagli[i] * scala)) + 'px';
-      r.appendChild(im);
-      const c = document.createElement('figcaption');
-      c.textContent = i === 0 ? alt : '(continua)';
-      fig.append(r, c);
-      pezzi.push(fig);
-    }
-    f.replaceWith(...pezzi);
-    esito.fette.push({ src, pezzi: k, mm: Math.round(h / MM), larghezza: Math.round(w / MM), tagli: tagli.slice(1, -1) });
+    img.style.maxHeight = max + 'px';
+    esito.rimpicciolite.push({ src: img.getAttribute('src'), perche: 'più alta della pagina', da: Math.round(h / MM), a: Math.round(max / MM) });
   }
   for (const img of document.querySelectorAll('img')) { // un'immagine fuori da una figura (in una tabella, in un elenco)
     if (img.closest('figure') || img.closest('.copertina') || !img.naturalWidth) continue;
@@ -250,7 +208,7 @@ function impagina(o) {
   // Quando un gruppo non sta in una pagina si rimpicciolisce ancora una schermata del gruppo, in proporzione e mai sotto il 62% della sua
   // larghezza: meglio una schermata un po' più piccola che un titolo solo o i passi staccati dalla loro schermata.
   const stringi = (fig, troppo, perche) => {
-    if (!fig || fig.classList.contains('fetta')) return false;
+    if (!fig) return false;
     const img = fig.querySelector('img'); if (!img || !img.dataset.hmin) return false;
     const h = alto(img);
     const nuovo = Math.floor(h - troppo - 1);
@@ -291,6 +249,7 @@ function impagina(o) {
   // pagina dopo (fine = 'no': il controllo lo elenca). Restituisce il gruppo accorciato e da dove ripartire, o null.
   const dueVersi = (ol, gruppo, k) => {
     const v = verso(ol);
+    if (legenda(ol)) return null; // la legenda resta intera con la sua schermata: la schermata dopo va dove ci sta
     if (!v || ol.children.length < 2) { ol.dataset.fine = 'no'; return null; }
     const fg = v.fig, riga = v.riga, ul = ol.lastElementChild;
     const eraIntero = ol.classList.contains('intero');
@@ -376,8 +335,10 @@ function impagina(o) {
       } else if (figura(ultimo) && passi(n) && n.dataset.lega === 'prima' && n.children.length > 1) {
         // Una schermata alta con un elenco di passi lungo: i passi cominciano subito sotto la schermata e l'elenco va a capo fra un passo
         // e l'altro (mai dentro un passo).
-        const primo = altezza([...gruppo, n.firstElementChild]) - UTILE;
-        if (primo > 0) stringi(ultimo, primo, 'per stare con il primo dei suoi passi');
+        // almeno due passi sotto la schermata (un elenco che va a capo non lascia una voce sola)
+        // (con tre voci o meno, tutte: due per parte non si possono lasciare)
+        const primo = altezza([...gruppo, n.children.length <= 3 ? n.lastElementChild : n.children[1]]) - UTILE;
+        if (primo > 0 && !stringi(ultimo, primo, 'per stare con i primi due dei suoi passi')) { n.dataset.fine = 'no'; n.classList.add('sotto'); } // la schermata riempie la pagina: comincia lo stesso sotto di lei
         n.classList.remove('intero'); n.classList.add('lungo');
         for (const c of n.children) c.classList.add('intero');
         esito.divisi.push({ dopo: nome(ultimo), testo: nome(n), passi: Math.round(alto(n) / MM), verso: 'dopo la schermata' });
@@ -395,7 +356,7 @@ function impagina(o) {
   // dopo non toglie niente). È il risultato dopo l'ultimo passo: "Premi Pubblica", poi "L'articolo sul sito".
   for (const ol of document.querySelectorAll('ol.lungo')) {
     const v = ol.parentElement === corpo || ol.parentElement.classList.contains('insieme') ? verso(ol) : null;
-    if (!v || !ol.lastElementChild) continue;
+    if (!v || !ol.lastElementChild || legenda(ol)) continue;
     const ul = ol.lastElementChild;
     ul.classList.add('segue'); if (v.riga) v.riga.classList.add('segue');
     ol.dataset.fine = '1';
@@ -431,7 +392,7 @@ function riempi(azioni) {
   window.__riempiPrima = window.__riempiPrima || {};
   for (const a of azioni) {
     const el = document.querySelector('[data-qk="' + a.qk + '"]'); if (!el) continue;
-    const figs = (el.tagName === 'FIGURE' ? [el] : [...el.querySelectorAll('figure')]).filter(f => !f.classList.contains('fetta'));
+    const figs = el.tagName === 'FIGURE' ? [el] : [...el.querySelectorAll('figure')];
     const imgs = figs.map(f => f.querySelector('img')).filter(i => i && i.dataset.hmin);
     const quanto = imgs.map(i => Math.max(0, alto(i) - +i.dataset.hmin - 1));
     const tot = quanto.reduce((s, x) => s + x, 0);
@@ -455,6 +416,34 @@ function rimetti(qk) {
   for (const [img, mh] of p) img.style.maxHeight = mh;
   delete window.__riempiPrima[qk];
   return true;
+}
+
+// acapo(azioni): un elenco che va a capo con una voce sola in cima o in fondo (le voci per pagina le legge la stampa dai segni).
+// azioni = [{ qk, dove }]: dove = 'inizio' (una voce sola in fondo alla pagina: l'elenco va tutto alla pagina dopo, con il titolo e la riga
+// che lo presentano) o 'fine' (una voce sola in cima alla pagina dopo: la penultima voce va a capo con lei).
+function acapo(azioni) {
+  const fatte = [];
+  const salta = (n) => n && (n.tagName === 'HR' || n.classList.contains('qk'));
+  const prima = (e) => { let n = e.previousElementSibling; while (salta(n)) n = n.previousElementSibling; return n; };
+  for (const a of azioni) {
+    const el = document.querySelector('[data-qk="' + a.qk + '"]'); if (!el) continue;
+    let t = el;
+    if (a.dove === 'fine') { const v = [...el.children].filter(c => c.tagName === 'LI'); t = v[v.length - 2]; if (!t) continue; }
+    else {
+      // risale ai pezzi legati che lo presentano (un titolo, una riga con .segue o breve) e all'involucro se ne è il primo pezzo
+      for (;;) {
+        const p = prima(t);
+        if (p && p.tagName === 'FIGURE') { if (t === el) t = null; break; } // la legenda di una schermata resta sotto di lei (ci pensa impagina())
+        if (p && (/^H[234]$/.test(p.tagName) || p.classList.contains('segue') || p.classList.contains('riga-breve')) && !p.classList.contains('capitolo')) { t = p; continue; }
+        if (!p && t.parentElement && t.parentElement.classList.contains('insieme')) { t = t.parentElement; continue; }
+        break;
+      }
+      if (!t || t.classList.contains('capitolo')) continue; // è già in testa a una pagina
+    }
+    t.classList.add('a-capo');
+    fatte.push({ qk: a.qk, dove: a.dove });
+  }
+  return fatte;
 }
 
 // numeri(pagine): scrive nell'indice il numero di pagina di ogni titolo (pagine = { id del titolo: numero }).
@@ -482,7 +471,7 @@ function indice() {
 // dell'indice, pagine quasi vuote: poi li toglie con togliSegni()) e il controllo. Restituisce l'elenco dei pezzi in ordine, con il tipo,
 // il testo iniziale e, per gli elenchi di passi, a quale schermata appartengono.
 function segna() {
-  const { MM, alto, lega } = regole();
+  const { MM, alto, lega, legenda } = regole();
   document.body.style.width = '176mm'; // le altezze come sulla carta
   let n = 0;
   const pezzi = [];
@@ -507,15 +496,14 @@ function segna() {
     if (el.tagName === 'TABLE') { inizio = el.querySelector('tr > *'); const r = el.querySelectorAll('tr'); const u = r[r.length - 1]; fine = u.lastElementChild; }
     else if (el.tagName === 'TR') { inizio = el.firstElementChild; fine = el.lastElementChild; }
     else if ((el.tagName === 'OL' || el.tagName === 'UL') && el.children.length) { inizio = el.firstElementChild; fine = el.lastElementChild; }
-    else if (el.tagName === 'FIGURE' && el.querySelector('.ritaglio')) inizio = el.querySelector('.ritaglio');
     metti(el, inizio, fine);
     const primo = el.classList.contains('insieme') ? el.firstElementChild : el;
     pezzi.push(Object.assign({ id, tipo: tipoDi(el), livello, testo: nome(el), intero: el.classList.contains('intero'), lungo: el.classList.contains('lungo'),
       capitolo: !!primo && primo.classList.contains('capitolo') && !primo.classList.contains('segue-parte'),
       segueParte: el.classList.contains('segue-parte'), parte: !!el.dataset.parte, breve: el.classList.contains('riga-breve'),
       titolo: /^H[234]$/.test(el.tagName), ancora: /^H[234]$/.test(el.tagName) ? el.id : undefined,
-      lega: el.tagName === 'OL' ? (lega(el) || undefined) : undefined, fine: el.dataset.fine, fetta: el.classList.contains('fetta'),
-      figure: el.tagName === 'FIGURE' ? 1 : el.querySelectorAll('figure').length, alto: alto(el),
+      lega: el.tagName === 'OL' ? (lega(el) || undefined) : undefined, fine: el.dataset.fine, legenda: legenda(el) || undefined, fetta: el.classList.contains('fetta'),
+      segue: el.classList.contains('segue'), figure: el.tagName === 'FIGURE' ? 1 : el.querySelectorAll('figure').length, alto: alto(el),
       margine: parseFloat(getComputedStyle(el).marginTop) || 0, mm: Math.round(alto(el) / MM) }, extra || {}));
     return id;
   };
@@ -540,4 +528,4 @@ function segna() {
 }
 function togliSegni() { for (const s of document.querySelectorAll('span.qk')) s.remove(); }
 
-module.exports = { LEGGIBILE, regole, impagina, riempi, rimetti, numeri, indice, segna, togliSegni };
+module.exports = { LEGGIBILE, regole, impagina, riempi, rimetti, acapo, numeri, indice, segna, togliSegni };

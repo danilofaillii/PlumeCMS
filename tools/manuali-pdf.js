@@ -96,9 +96,6 @@ nav.indice a { color: #1d2433; }
 figure { margin: 6pt 0 12pt; break-inside: avoid; text-align: center; }
 img { max-width: 100%; height: auto; box-sizing: border-box; } /* 3.4.0: anche le immagini fuori da una figura (in un elenco, in una tabella): una sola più larga della pagina faceva rimpicciolire tutto il PDF; il bordo dentro la misura, se no 100% + 2 px sfora */
 figure img { max-width: 100%; border: 1px solid #d9d6ea; border-radius: 6px; } /* 3.6.1: l'altezza massima la calcola impagina() sullo spazio vero (255 mm meno la didascalia) */
-/* 3.6.1: una schermata molto alta e stretta mostrata a pezzi (impagina()): ogni fetta è la stessa immagine dentro un ritaglio */
-figure.fetta .ritaglio { overflow: hidden; margin: 0 auto; border: 1px solid #d9d6ea; border-radius: 6px; box-sizing: border-box; }
-figure.fetta .ritaglio img { display: block; max-width: none; height: auto; border: 0; border-radius: 0; }
 figcaption { font-size: 8.4pt; color: #5d5a78; margin-top: 3pt; font-style: italic; }
 ul.task-list { list-style: none; padding-left: 2pt; }
 ul.task-list li { margin: 2pt 0; }
@@ -113,6 +110,12 @@ nav.indice li { break-inside: auto; } /* l'indice scorre: una voce di capitolo c
 .segue { break-after: avoid; }
 table.lungo tbody tr:nth-child(-n+2) { break-after: avoid; }
 table.lungo tbody tr:nth-last-child(-n+2) { break-before: avoid; }
+/* 3.6.1, terzo giro: un elenco che va a capo lascia almeno due voci per parte (se non si può, va tutto alla pagina dopo con il titolo e la
+   riga che lo presenta). L'ultima voce legata alla schermata dopo (segue: "Premi Pubblica", poi "L'articolo sul sito") scende da sola. */
+ol.lungo > li:first-child:not(:nth-last-child(2)), ul.lungo > li:first-child:not(:nth-last-child(2)) { break-after: avoid; } /* due voci: la seconda può scendere con la sua schermata */
+ol.lungo > li:last-child:not(.segue), ul.lungo > li:last-child:not(.segue) { break-before: avoid; }
+ol.lungo.sotto > li:first-child { break-after: auto; } /* la legenda di una schermata che riempie quasi la pagina comincia sotto di lei */
+.a-capo { break-before: page; } /* messa da acapo() quando Chromium non tiene le due voci (impagina.js) */
 `;
 
 // 3.4.0: pagine e piede in CSS (margin box di @page): così la prima pagina, il frontespizio, resta al vivo e senza numero; dalla seconda
@@ -153,10 +156,9 @@ ${conFigure}</body></html>`;
 function codice() {
   const f = impaginazione;
   const imp = process.env.MANUALI_IMPAGINA ? require(path.resolve(process.env.MANUALI_IMPAGINA)).impagina : f.impagina;
-  return `const LEGGIBILE = ${f.LEGGIBILE};\n` + [f.regole, imp, f.riempi, f.rimetti, f.numeri, f.indice, f.segna, f.togliSegni].map(x => x.toString()).join('\n');
+  return `const LEGGIBILE = ${f.LEGGIBILE};\n` + [f.regole, imp, f.riempi, f.rimetti, f.acapo, f.numeri, f.indice, f.segna, f.togliSegni].map(x => x.toString()).join('\n');
 }
-// Chromium che può leggere i pixel delle schermate (file://): serve per tagliare le schermate a pezzi in una riga vuota.
-const apri = () => chromium.launch({ args: ['--allow-file-access-from-files'] });
+const apri = () => chromium.launch();
 
 // Dove cade ogni segno QKS/QKE in un PDF: pagina e altezza in punti dall'alto (pdftotext -bbox). S = la prima volta (l'intestazione di
 // una tabella si ripete), E = l'ultima.
@@ -194,6 +196,24 @@ function buchi(pezzi, pos) {
   return azioni;
 }
 
+// Gli elenchi lunghi che vanno a capo con una voce sola in cima o in fondo (l'ultima voce legata alla schermata dopo può scendere da sola).
+function vedove(pezzi, pos) {
+  const voci = new Map();
+  for (const x of pezzi) if (x.voce !== undefined && pos.S.get(x.id)) { if (!voci.has(x.voce)) voci.set(x.voce, []); voci.get(x.voce).push(x); }
+  const azioni = [];
+  const lista = new Map(pezzi.map(x => [x.id, x]));
+  for (const [qk, vv] of voci) {
+    if ((lista.get(qk) || {}).fine === 'no') continue; // la legenda che comincia sotto una schermata alta (impagina())
+    const pg = vv.map(x => pos.S.get(x.id).pagina);
+    const primaPg = pg[0], ultimaPg = pg[pg.length - 1];
+    if (primaPg === ultimaPg) continue;
+    const legataSola = vv.length === 2 && vv[1].segue; // due passi, il secondo con la schermata dopo
+    if (pg.filter(x => x === primaPg).length < 2 && !legataSola) azioni.push({ qk, dove: 'inizio' });
+    else if (pg.filter(x => x === ultimaPg).length < 2 && !vv[vv.length - 1].segue) azioni.push({ qk, dove: 'fine' });
+  }
+  return azioni;
+}
+
 // Prepara la pagina già aperta in Chromium: aspetta caratteri e immagini, poi impagina() (3.6.1).
 async function prepara(p, m) {
   await p.evaluate(() => document.fonts.ready);
@@ -216,7 +236,7 @@ async function stampa(p, m, file, segni) {
   try {
     await p.goto('file://' + pagina, { waitUntil: 'load' });
     const esito = await prepara(p, m);
-    const riempite = new Map(), prove = new Map(), no = new Set();
+    const riempite = new Map(), prove = new Map(), no = new Set(), capo = new Set();
     let pos, pezzi, giro = 0;
     for (;;) {
       pezzi = await p.evaluate(() => segna());
@@ -230,7 +250,10 @@ async function stampa(p, m, file, segni) {
       }
       prove.clear();
       if (rimesse) continue;
-      if (giro++ >= 8) break;
+      if (giro++ >= 10) break;
+      const va = vedove(pezzi, pos).filter(a => !capo.has(a.qk + a.dove));
+      if (process.env.MANUALI_DEBUG) console.error(m.file, giro, JSON.stringify(va));
+      if (va.length) { for (const a of await p.evaluate((x) => acapo(x), va)) capo.add(a.qk + a.dove); for (const a of va) capo.add(a.qk + a.dove); continue; }
       const azioni = buchi(pezzi, pos).filter(a => !no.has(a.qk) && !riempite.has(a.qk));
       if (!azioni.length) break;
       const fatte = await p.evaluate((a) => riempi(a), azioni);
@@ -289,7 +312,7 @@ async function principale() {
     const file = path.join(USCITA, nome + '.pdf');
     const esito = await stampa(p, m, file, false);
     const kb = Math.round(fs.statSync(file).size / 1024);
-    console.log(`${file}: ${kb} KB (schermate rimpicciolite: ${new Set(esito.rimpicciolite.concat(esito.riempite || []).map(x => x.src)).size}, a pezzi: ${(esito.fette || []).length}, pezzi più lunghi di una pagina: ${esito.lunghe.length}, giri: ${esito.giri})`);
+    console.log(`${file}: ${kb} KB (schermate rimpicciolite: ${new Set(esito.rimpicciolite.concat(esito.riempite || []).map(x => x.src)).size}, pezzi più lunghi di una pagina: ${esito.lunghe.length}, giri: ${esito.giri})`);
     if (esito.mancanti) { console.error(`ERRORE: ${nome}: ${esito.mancanti} voci dell'indice senza numero di pagina`); process.exitCode = 1; }
     if (MAX_KB[nome] && kb > MAX_KB[nome]) { console.error(`ERRORE: ${nome}.pdf pesa ${kb} KB, oltre ${MAX_KB[nome]} KB: alza MAX_KB di 2 MB in tools/manuali-pdf.js e dillo nella consegna (regola di Danilo del 4 dicembre 2026)`); process.exitCode = 1; }
   }
