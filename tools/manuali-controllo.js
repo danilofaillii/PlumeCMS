@@ -11,7 +11,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { MANUALI, stampa, RADICE } = require('./manuali-pdf.js');
+const { MANUALI, stampa, posizioni, apri, RADICE, FONDO_PT, UTILE_PT } = require('./manuali-pdf.js');
 
 const args = process.argv.slice(2);
 const CARTELLA = path.resolve(args.find(a => a.includes('/') || a.endsWith('manuali')) || path.join(RADICE, 'releases', 'manuali'));
@@ -26,24 +26,28 @@ const breve = (t) => (t || '').slice(0, 60);
 
 function controlla(m, esito, pdfSegni) {
   const testi = pagine(pdfSegni);
-  const S = new Map(), E = new Map();
-  testi.forEach((t, i) => {
-    // un segno può comparire due volte (l'intestazione di una tabella si ripete su ogni pagina): vale la prima pagina per l'inizio,
-    // l'ultima per la fine
-    for (const x of t.matchAll(/QK([SE])(\d+)Q/g)) { if (x[1] === 'S') { if (!S.has(+x[2])) S.set(+x[2], i + 1); } else E.set(+x[2], i + 1); }
-  });
+  // un segno può comparire due volte (l'intestazione di una tabella si ripete su ogni pagina): vale la prima pagina per l'inizio,
+  // l'ultima per la fine
+  const pos = posizioni(pdfSegni);
+  const S = new Map([...pos.S].map(([k, v]) => [k, v.pagina])), E = new Map([...pos.E].map(([k, v]) => [k, v.pagina]));
   const difetti = [];
   const pezzi = esito.pezzi;
   const manca = pezzi.filter(p => !S.has(p.id) || !E.has(p.id));
   for (const p of manca) difetti.push(`segno non trovato (${p.tipo}): "${breve(p.testo)}"`);
   const flusso = pezzi.filter(p => p.flusso && S.has(p.id) && E.has(p.id));
-  // 1. capitoli in testa a una pagina: il pezzo prima finisce su una pagina precedente
-  let capitoli = 0;
+  // 1. capitoli in testa a una pagina: il pezzo prima finisce su una pagina precedente. Una Parte breve sta in cima alla pagina del suo
+  // primo capitolo: quel capitolo deve cominciare sulla pagina della Parte
+  let capitoli = 0, parte = null;
   flusso.forEach((p, i) => {
+    if (p.capitolo && p.titolo) { capitoli++; parte = /^Parte\b/.test(p.testo) ? p : null; }
+    if (p.segueParte) {
+      capitoli++;
+      if (!parte || S.get(parte.id) !== S.get(p.id)) difetti.push(`capitolo non sulla pagina della sua Parte (pagina ${S.get(p.id)}): "${breve(p.testo)}"`);
+      return;
+    }
     if (!p.capitolo) return;
-    capitoli++;
     const prima = flusso[i - 1];
-    if (prima && E.get(prima.id) >= S.get(p.id) && !p.segueParte) difetti.push(`capitolo non in testa alla pagina ${S.get(p.id)}: "${breve(p.testo)}"`);
+    if (prima && E.get(prima.id) >= S.get(p.id)) difetti.push(`capitolo non in testa alla pagina ${S.get(p.id)}: "${breve(p.testo)}"`);
   });
   // 2. titoli rimasti soli in fondo alla pagina: il pezzo dopo comincia su un'altra pagina
   flusso.forEach((p, i) => {
@@ -51,13 +55,19 @@ function controlla(m, esito, pdfSegni) {
     const dopo = flusso[i + 1];
     if (dopo && S.get(dopo.id) !== E.get(p.id)) difetti.push(`titolo solo in fondo alla pagina ${E.get(p.id)}: "${breve(p.testo)}"`);
   });
-  // 2b. una schermata e i passi numerati che la seguono (anche con una riga breve in mezzo): sulla stessa pagina
+  // 2b. i passi numerati e la loro schermata, nei due versi (anche con una riga breve in mezzo, una "Nella figura:"): un elenco che spiega
+  // la schermata prima comincia sulla sua pagina; un elenco che porta alla schermata dopo (i passi, poi "L'articolo sul sito") finisce
+  // sulla pagina della schermata, e la riga in mezzo con loro. A quale schermata appartiene lo dice lega() (tools/manuali-impagina.js)
   flusso.forEach((p, i) => {
-    if (p.tipo !== 'figure') return;
-    let j = i + 1;
-    if (flusso[j] && flusso[j].tipo === 'p' && flusso[j].breve && flusso[j + 1] && flusso[j + 1].tipo === 'ol' && E.get(flusso[j].id) === E.get(p.id)) j++;
-    const d = flusso[j];
-    if (d && d.tipo === 'ol' && S.get(d.id) !== E.get(p.id)) difetti.push(`passi staccati dalla loro schermata (pagine ${E.get(p.id)} e ${S.get(d.id)}): "${breve(p.testo)}"`);
+    if (p.tipo !== 'ol' || !p.lega) return;
+    const vicino = (v) => { const a = flusso[i + v], b = flusso[i + 2 * v]; if (a && a.tipo === 'figure') return { fig: a }; if (a && a.tipo === 'p' && a.breve && b && b.tipo === 'figure') return { fig: b, riga: a }; return null; };
+    if (p.lega === 'prima') {
+      const v = vicino(-1); if (!v) return;
+      if (S.get(p.id) !== E.get(v.fig.id) || (v.riga && S.get(v.riga.id) !== E.get(v.fig.id))) difetti.push(`passi staccati dalla schermata che li precede (pagine ${E.get(v.fig.id)} e ${S.get(p.id)}): "${breve(v.fig.testo)}"`);
+    } else {
+      const v = vicino(1); if (!v) return;
+      if (E.get(p.id) !== S.get(v.fig.id) || (v.riga && E.get(v.riga.id) !== S.get(v.fig.id))) difetti.push(`passi staccati dalla schermata che li segue (pagine ${E.get(p.id)} e ${S.get(v.fig.id)}): "${breve(p.testo)}"`);
+    }
   });
   // 3. pezzi spezzati
   const nomi = { figure: 'figura', pre: 'blocco di codice', blockquote: 'riquadro', table: 'tabella', ol: 'elenco numerato', ul: 'elenco',
@@ -81,11 +91,32 @@ function controlla(m, esito, pdfSegni) {
     lunghe.push(`"${breve(tab && tab.testo)}" (${pg.length} righe, pagine ${ks[0]}-${ks[ks.length - 1]}, righe per pagina ${ks.map(k => conta[k]).join('+')})`);
     if (ks.length > 1 && pg.length >= 6 && (conta[ks[0]] < 3 || conta[ks[ks.length - 1]] < 3)) difetti.push(`tabella lunga con righe sole (${ks.map(k => conta[k]).join('+')}): "${breve(tab && tab.testo)}"`);
   }
-  return { pagine: testi.length, capitoli, difetti, lunghe, testi };
+  // 5. l'indice: ogni numero è la pagina vera del suo titolo
+  const pagTitolo = new Map(pezzi.filter(p => p.ancora && S.has(p.id)).map(p => [p.ancora, S.get(p.id)]));
+  let numeriGiusti = 0;
+  for (const v of esito.indice || []) {
+    const vero = pagTitolo.get(v.id);
+    if (!vero) difetti.push(`voce dell'indice senza il suo titolo: "${breve(v.titolo)}"`);
+    else if (String(vero) !== v.numero) difetti.push(`numero sbagliato nell'indice: "${breve(v.titolo)}" dice ${v.numero}, il titolo è a pagina ${vero}`);
+    else numeriGiusti++;
+  }
+  if (!(esito.indice || []).length) difetti.push('indice senza numeri di pagina');
+  // 6. le pagine quasi vuote (più del 70% bianco) a metà capitolo: la pagina dopo non apre un capitolo
+  const fondo = new Map();
+  for (const [id, v] of pos.E) fondo.set(v.pagina, Math.max(fondo.get(v.pagina) || 0, v.y));
+  const apre = new Set(flusso.filter(p => p.capitolo || (p.titolo && /^Parte\b/.test(p.testo))).map(p => S.get(p.id)));
+  const primaDelCorpo = Math.min(...flusso.map(p => S.get(p.id)));
+  const vuote = [];
+  for (let pg = primaDelCorpo; pg < testi.length; pg++) {
+    if (apre.has(pg + 1) || !fondo.has(pg)) continue;
+    const bianco = (FONDO_PT - fondo.get(pg)) / UTILE_PT;
+    if (bianco > 0.7) vuote.push(`${pg} (${Math.round(bianco * 100)}%)`);
+  }
+  return { pagine: testi.length, capitoli, difetti, lunghe, testi, numeriGiusti, vuote };
 }
 
 (async () => {
-  const br = await chromium.launch();
+  const br = await apri();
   const p = await br.newPage();
   let errori = 0;
   for (const m of MANUALI) {
@@ -114,6 +145,22 @@ function controlla(m, esito, pdfSegni) {
     for (const x of r.lunghe) console.log(`     - ${x}`);
     if (altri.length) { console.log(`   altri pezzi più lunghi di una pagina (si va a capo solo fra le voci): ${altri.length}`); for (const x of altri) console.log(`     - ${x.tipo}, ${x.mm} mm: "${breve(x.testo)}"`); }
     if (esito.divisi.length) { console.log(`   elenchi di passi che vanno a capo fra un passo e l'altro, sotto una schermata alta: ${esito.divisi.length}`); for (const x of esito.divisi) console.log(`     - dopo "${breve(x.dopo)}" (${x.passi} mm di passi)`); }
+    console.log(`   indice: ${r.numeriGiusti} numeri di pagina giusti su ${(esito.indice || []).length}`);
+    if (fs.existsSync(vero)) {
+      // i segnalibri del PDF vero: uno per voce dell'indice, sulla pagina giusta
+      const py = 'import sys, logging\nlogging.disable(logging.WARNING)\nfrom pypdf import PdfReader\nr = PdfReader(sys.argv[1])\ndef giro(o, l):\n    for x in o:\n        if isinstance(x, list): giro(x, l + 1)\n        else: print(l, r.get_destination_page_number(x) + 1, x.title, sep="\\t")\ngiro(r.outline, 1)\n';
+      const righe = execFileSync('python3', ['-c', py, vero], { encoding: 'utf8' }).trim().split('\n').filter(Boolean).map(x => x.split('\t'));
+      const voci = (esito.indice || []).filter(v => v.numero && v.numero !== '?');
+      let giusti = 0;
+      voci.forEach((v, i) => { const s = righe[i]; if (s && +s[1] === +v.numero && s[2] === v.titolo && +s[0] === v.livello) giusti++; });
+      console.log(`   segnalibri del PDF: ${righe.length}, giusti ${giusti} su ${voci.length}`);
+      if (righe.length !== voci.length || giusti !== voci.length) r.difetti.push(`segnalibri del PDF diversi dall'indice (${giusti} giusti su ${voci.length}, ${righe.length} segnalibri)`);
+    }
+    console.log(`   pagine con più del 70% di bianco a metà capitolo: ${r.vuote.length}${r.vuote.length ? ': ' + r.vuote.join(', ') : ''}`);
+    if (esito.parti.length) { console.log('   Parti:'); for (const x of esito.parti) console.log(`     - ${breve(x.testo)}: ${x.mm} mm, ${x.dove}`); }
+    if (esito.fette.length) { console.log(`   schermate mostrate a pezzi: ${esito.fette.length}`); for (const x of esito.fette) console.log(`     - ${path.basename(x.src)}: ${x.mm} mm alla larghezza di ${x.larghezza} mm, ${x.pezzi} pezzi`); }
+    if ((esito.riempite || []).length) { console.log(`   schermate rimpicciolite per non lasciare una pagina quasi vuota: ${esito.riempite.length}`); for (const x of esito.riempite) console.log(`     - ${path.basename(x.src)}: da ${x.a < x.da ? x.da : x.a} a ${x.a} mm`); }
+    for (const x of esito.sciolte || []) r.difetti.push(`immagine fuori da una figura (sulla stessa riga del testo?): ${path.basename(x)}`);
     for (const x of esito.deformate) r.difetti.push(`schermata deformata: ${path.basename(x)}`);
     for (const x of esito.staccati) r.difetti.push(`passi che non stanno con la loro schermata: "${breve(x.dopo)}"`);
     console.log(`   difetti: ${r.difetti.length}`);

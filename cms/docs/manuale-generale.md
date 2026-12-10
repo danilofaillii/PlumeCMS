@@ -1056,7 +1056,9 @@ testo della voce si riempie con il titolo e la voce diventa di quel tipo (Pagina
 l'indirizzo della pagina, il menu la segue da solo. Lo stesso pulsante c'è nell'Indirizzo di ogni voce del menu, quando la
 apri con la freccia.
 
-![Il menu con Scegli dal sito](immagini/manuale-uso/17-menu-scegli.jpg) In alto, **Menu da modificare** passa agli altri menu (per esempio quello del footer); **Crea un nuovo
+![Il menu con Scegli dal sito](immagini/manuale-uso/17-menu-scegli.jpg)
+
+In alto, **Menu da modificare** passa agli altri menu (per esempio quello del footer); **Crea un nuovo
 menu** ne fa uno nuovo.
 
 **Checklist**

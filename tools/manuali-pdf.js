@@ -13,7 +13,8 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { tavola } = require('./copertine/copertine.js');
-const { impagina, segna } = require('./manuali-impagina.js');
+const os = require('os');
+const impaginazione = require('./manuali-impagina.js');
 
 const RADICE = path.join(__dirname, '..');
 const USCITA = path.resolve(process.argv[2] || path.join(RADICE, 'releases', 'manuali'));
@@ -79,7 +80,13 @@ blockquote { margin: 8pt 0; padding: 6pt 10pt; border-left: 3px solid #7b6cf0; b
 .copertina .sotto { margin: 0 0 9mm; max-width: 150mm; font: 400 11pt/1.5 Inter, Carlito, sans-serif; color: #c9d1e6; }
 .copertina .piede { display: flex; justify-content: space-between; padding-top: 4mm; border-top: .3mm solid rgba(165, 243, 252, .35);
   font: 500 8.5pt Inter, Carlito, sans-serif; letter-spacing: .08em; color: #a7b1c6; }
-nav.indice { break-after: page; }
+/* 3.6.1: l'indice ha i numeri di pagina (titolo, puntini, numero a destra in una larghezza fissa) e non chiude più la pagina:
+   l'introduzione del volume, che non è un capitolo, sta sotto la sua fine se ci sta (div.introduzione, mai spezzata). */
+nav.indice a { display: flex; align-items: baseline; }
+nav.indice .voce { flex: 0 1 auto; }
+nav.indice .punti { flex: 1 1 auto; min-width: 6mm; margin: 0 1.6mm; border-bottom: 1px dotted #a9a5c4; position: relative; top: -2.4pt; }
+nav.indice .pagina { flex: 0 0 auto; width: 8mm; text-align: right; font-variant-numeric: tabular-nums; color: #5d5a78; font-weight: 400; }
+.introduzione { margin-top: 16pt; padding-top: 10pt; border-top: 2px solid #e4e1f7; }
 nav.indice h2 { break-before: auto; }
 nav.indice ul { list-style: none; padding-left: 0; margin: 0; }
 nav.indice > ul > li { margin: 0 0 5pt; font-weight: 600; }
@@ -89,6 +96,9 @@ nav.indice a { color: #1d2433; }
 figure { margin: 6pt 0 12pt; break-inside: avoid; text-align: center; }
 img { max-width: 100%; height: auto; box-sizing: border-box; } /* 3.4.0: anche le immagini fuori da una figura (in un elenco, in una tabella): una sola più larga della pagina faceva rimpicciolire tutto il PDF; il bordo dentro la misura, se no 100% + 2 px sfora */
 figure img { max-width: 100%; border: 1px solid #d9d6ea; border-radius: 6px; } /* 3.6.1: l'altezza massima la calcola impagina() sullo spazio vero (255 mm meno la didascalia) */
+/* 3.6.1: una schermata molto alta e stretta mostrata a pezzi (impagina()): ogni fetta è la stessa immagine dentro un ritaglio */
+figure.fetta .ritaglio { overflow: hidden; margin: 0 auto; border: 1px solid #d9d6ea; border-radius: 6px; box-sizing: border-box; }
+figure.fetta .ritaglio img { display: block; max-width: none; height: auto; border: 0; border-radius: 0; }
 figcaption { font-size: 8.4pt; color: #5d5a78; margin-top: 3pt; font-style: italic; }
 ul.task-list { list-style: none; padding-left: 2pt; }
 ul.task-list li { margin: 2pt 0; }
@@ -138,34 +148,141 @@ function html(m) {
 ${conFigure}</body></html>`;
 }
 
-// Prepara la pagina già aperta in Chromium: aspetta caratteri e immagini, poi impagina() (3.6.1). Con segni = true mette anche i segni del
-// controllo (tools/manuali-controllo.js). Restituisce quello che dicono impagina() e segna().
-async function prepara(p, m, segni) {
+// Le funzioni di tools/manuali-impagina.js, da mettere nella pagina. MANUALI_IMPAGINA=<file> prende impagina() da un altro file (solo per
+// provare il controllo con le regole di prima: tools/manuali-controllo.js deve trovare i difetti che quelle regole lasciavano).
+function codice() {
+  const f = impaginazione;
+  const imp = process.env.MANUALI_IMPAGINA ? require(path.resolve(process.env.MANUALI_IMPAGINA)).impagina : f.impagina;
+  return `const LEGGIBILE = ${f.LEGGIBILE};\n` + [f.regole, imp, f.riempi, f.rimetti, f.numeri, f.indice, f.segna, f.togliSegni].map(x => x.toString()).join('\n');
+}
+// Chromium che può leggere i pixel delle schermate (file://): serve per tagliare le schermate a pezzi in una riga vuota.
+const apri = () => chromium.launch({ args: ['--allow-file-access-from-files'] });
+
+// Dove cade ogni segno QKS/QKE in un PDF: pagina e altezza in punti dall'alto (pdftotext -bbox). S = la prima volta (l'intestazione di
+// una tabella si ripete), E = l'ultima.
+function posizioni(pdf) {
+  const xml = execFileSync('pdftotext', ['-bbox', '-enc', 'UTF-8', pdf, '-'], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+  const S = new Map(), E = new Map();
+  let pagina = 0;
+  for (const riga of xml.split('\n')) {
+    if (riga.includes('<page ')) { pagina++; continue; }
+    const w = riga.match(/<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="([^"]+)">([^<]*)</); if (!w) continue;
+    for (const x of w[3].matchAll(/QK([SE])(\d+)Q/g)) {
+      if (x[1] === 'S') { if (!S.has(+x[2])) S.set(+x[2], { pagina, y: +w[1] }); } else E.set(+x[2], { pagina, y: +w[2] });
+    }
+  }
+  return { S, E, pagine: pagina };
+}
+// Il foglio A4 in punti: alto 841,92; l'area utile finisce a 22 mm dal fondo ed è alta 255 mm.
+const PT = 72 / 25.4, PAGINA_PT = 841.92, FONDO_PT = PAGINA_PT - 22 * PT, UTILE_PT = 255 * PT;
+// Le pagine che restano quasi vuote (più della metà bianca) a metà capitolo perché il pezzo dopo, con una schermata, non ci sta: di
+// quanto accorciarlo perché stia nello spazio rimasto (riempi() decide se si può senza scendere sotto il 62% della larghezza).
+function buchi(pezzi, pos) {
+  const MM = 96 / 25.4;
+  const fila = pezzi.filter(x => x.livello === 0);
+  const azioni = [];
+  for (let i = 1; i < fila.length; i++) {
+    const a = fila[i - 1], b = fila[i];
+    const ea = pos.E.get(a.id), sb = pos.S.get(b.id);
+    if (!ea || !sb || sb.pagina !== ea.pagina + 1) continue;
+    if (b.capitolo || b.segueParte || !b.figure || b.lungo) continue;
+    const libero = FONDO_PT - ea.y;
+    if (libero / UTILE_PT < 0.5) continue;
+    const serve = b.alto - (libero / 0.75 - Math.max(b.margine, 8) - 5 * MM);
+    if (serve > 0) azioni.push({ qk: b.id, serve: Math.ceil(serve), dopo: a.id });
+  }
+  return azioni;
+}
+
+// Prepara la pagina già aperta in Chromium: aspetta caratteri e immagini, poi impagina() (3.6.1).
+async function prepara(p, m) {
   await p.evaluate(() => document.fonts.ready);
   await p.evaluate(() => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))));
   await p.emulateMedia({ media: 'print' });
-  await p.addScriptTag({ content: impagina.toString() + '\n' + segna.toString() });
-  const esito = await p.evaluate((o) => impagina(o), { capitoli: m.capitoli || ['h2'] });
-  if (segni) esito.pezzi = await p.evaluate(() => segna());
-  return esito;
+  await p.addScriptTag({ content: codice() });
+  return p.evaluate((o) => impagina(o), { capitoli: m.capitoli || ['h2'] });
 }
 
-// Stampa un manuale: scrive il PDF in "file" e restituisce l'esito dell'impaginazione.
+// Stampa un manuale: scrive il PDF in "file" e restituisce l'esito dell'impaginazione. Lavora a giri (3.6.1): stampa con i segni, legge
+// dove cade ogni pezzo, riempie le pagine rimaste quasi vuote rimpicciolendo un po' la schermata che non ci stava (e la rimette com'era
+// se non è servito), finché non cambia più niente; poi scrive nell'indice il numero di pagina di ogni titolo e stampa il PDF vero
+// (con segni = true lo stampa con i segni, per tools/manuali-controllo.js). Al PDF vero aggiunge i segnalibri (il pannello laterale dei
+// lettori di PDF), uguali all'indice: Chromium li fa solo con il PDF "tagged", che pesa il doppio.
 async function stampa(p, m, file, segni) {
   const pagina = path.join(RADICE, 'cms', 'docs', '.stampa-' + m.file + (segni ? '-controllo' : '') + '.html');
+  const misura = path.join(os.tmpdir(), '.misura-' + m.file + '-' + process.pid + '.pdf');
+  const opzioni = { printBackground: true, preferCSSPageSize: true, tagged: false };
   fs.writeFileSync(pagina, html(m));
   try {
     await p.goto('file://' + pagina, { waitUntil: 'load' });
-    const esito = await prepara(p, m, segni);
-    await p.pdf({ path: file, printBackground: true, preferCSSPageSize: true, outline: true, tagged: false });
+    const esito = await prepara(p, m);
+    const riempite = new Map(), prove = new Map(), no = new Set();
+    let pos, pezzi, giro = 0;
+    for (;;) {
+      pezzi = await p.evaluate(() => segna());
+      await p.pdf(Object.assign({ path: misura }, opzioni));
+      pos = posizioni(misura);
+      await p.evaluate(() => togliSegni());
+      let rimesse = false;
+      for (const [qk, a] of prove) { // è servito se il pezzo ora comincia sulla pagina dove finisce quello prima
+        const s = pos.S.get(qk), e = pos.E.get(a);
+        if (!s || !e || s.pagina !== e.pagina) { await p.evaluate((q) => rimetti(q), qk); riempite.delete(qk); no.add(qk); rimesse = true; }
+      }
+      prove.clear();
+      if (rimesse) continue;
+      if (giro++ >= 8) break;
+      const azioni = buchi(pezzi, pos).filter(a => !no.has(a.qk) && !riempite.has(a.qk));
+      if (!azioni.length) break;
+      const fatte = await p.evaluate((a) => riempi(a), azioni);
+      if (process.env.MANUALI_DEBUG) console.error(m.file, 'giro', giro, JSON.stringify(azioni), JSON.stringify(fatte));
+      for (const a of azioni) {
+        const f = fatte.filter(x => x.qk === a.qk);
+        if (f.length) { prove.set(a.qk, a.dopo); riempite.set(a.qk, f); } else no.add(a.qk);
+      }
+      if (!fatte.length) break;
+    }
+    try { fs.unlinkSync(misura); } catch (e) {}
+    // i numeri dell'indice dalla misura dell'ultimo giro (i numeri non cambiano l'impaginazione: hanno una larghezza fissa)
+    const pag = {}, titoli = {};
+    for (const x of pezzi) if (x.ancora && pos.S.get(x.id)) { pag[x.ancora] = pos.S.get(x.id).pagina; titoli[x.ancora] = pos.S.get(x.id); }
+    esito.mancanti = await p.evaluate((n) => numeri(n), pag);
+    esito.indice = await p.evaluate(() => indice());
+    esito.riempite = [...riempite.values()].flat();
+    esito.giri = giro;
+    if (segni) esito.pezzi = await p.evaluate(() => segna());
+    await p.pdf(Object.assign({ path: file }, opzioni));
+    if (!segni) segnalibri(file, esito.indice.filter(v => titoli[v.id]).map(v => ({ titolo: v.titolo, livello: v.livello, pagina: titoli[v.id].pagina, top: Math.round(PAGINA_PT - titoli[v.id].y + 6) })));
     return esito;
   } finally { fs.unlinkSync(pagina); }
+}
+
+// I segnalibri del PDF (pypdf): un capitolo per voce, i paragrafi sotto, chiusi; il lettore si apre con il pannello dei segnalibri.
+function segnalibri(file, voci) {
+  const dati = path.join(os.tmpdir(), '.segnalibri-' + process.pid + '.json');
+  fs.writeFileSync(dati, JSON.stringify(voci));
+  const py = `import json, sys, os, logging
+logging.disable(logging.WARNING)
+from pypdf import PdfWriter
+from pypdf.generic import Fit
+voci = json.load(open(sys.argv[1])); f = sys.argv[2]
+w = PdfWriter(clone_from=f)
+padre = None
+for v in voci:
+    fit = Fit.xyz(left=0, top=v['top'], zoom=None)
+    if v['livello'] == 1 or padre is None:
+        padre = w.add_outline_item(v['titolo'], v['pagina'] - 1, fit=fit, is_open=False)
+    else:
+        w.add_outline_item(v['titolo'], v['pagina'] - 1, parent=padre, fit=fit)
+w.page_mode = '/UseOutlines'
+w.write(f + '.tmp'); os.replace(f + '.tmp', f)
+`;
+  try { execFileSync('python3', ['-c', py, dati, file], { stdio: ['ignore', 'ignore', 'inherit'] }); } finally { fs.unlinkSync(dati); }
 }
 
 async function principale() {
   fs.mkdirSync(USCITA, { recursive: true });
   for (const vecchio of ['manuale-uso-addon.pdf', 'manuale-uso.pdf']) { try { fs.unlinkSync(path.join(USCITA, vecchio)); } catch (e) {} } // 2.1.0 e 3.3.0: non esistono più
-  const br = await chromium.launch();
+  const br = await apri();
   const p = await br.newPage();
   for (const m of MANUALI) {
     // Da un file accanto al Markdown: le immagini (immagini/...) si trovano.
@@ -173,11 +290,12 @@ async function principale() {
     const file = path.join(USCITA, nome + '.pdf');
     const esito = await stampa(p, m, file, false);
     const kb = Math.round(fs.statSync(file).size / 1024);
-    console.log(`${file}: ${kb} KB (schermate rimpicciolite: ${esito.rimpicciolite.length}, pezzi più lunghi di una pagina: ${esito.lunghe.length})`);
+    console.log(`${file}: ${kb} KB (schermate rimpicciolite: ${new Set(esito.rimpicciolite.concat(esito.riempite).map(x => x.src)).size}, a pezzi: ${esito.fette.length}, pezzi più lunghi di una pagina: ${esito.lunghe.length}, giri: ${esito.giri})`);
+    if (esito.mancanti) { console.error(`ERRORE: ${nome}: ${esito.mancanti} voci dell'indice senza numero di pagina`); process.exitCode = 1; }
     if (MAX_KB[nome] && kb > MAX_KB[nome]) { console.error(`ERRORE: ${nome}.pdf pesa ${kb} KB, oltre ${MAX_KB[nome]} KB: alza MAX_KB di 2 MB in tools/manuali-pdf.js e dillo nella consegna (regola di Danilo del 4 dicembre 2026)`); process.exitCode = 1; }
   }
   await br.close();
 }
 
-module.exports = { MANUALI, MAX_KB, html, stampa, RADICE };
+module.exports = { MANUALI, MAX_KB, html, stampa, posizioni, apri, RADICE, FONDO_PT, UTILE_PT };
 if (require.main === module) principale();
