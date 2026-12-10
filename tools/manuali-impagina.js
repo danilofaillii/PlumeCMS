@@ -58,11 +58,11 @@ function regole() {
     if (!d) return 'prima';
     if (!p) return 'dopo';
     const w = parole(o.textContent);
-    const sp = comuni(w, parole(didascalia(p.fig) + ' ' + (p.riga ? p.riga.textContent : '')));
+    const sp = comuni(w, parole(didascalia(p.fig))); // la riga fra la schermata e l'elenco presenta l'elenco: non conta per quella prima
     const sd = comuni(w, parole(didascalia(d.fig) + ' ' + (d.riga ? d.riga.textContent : '')));
     if ((+o.getAttribute('start') || 1) > 1) return sp > sd ? 'prima' : 'dopo';
     const primo = (o.firstElementChild ? o.firstElementChild.textContent : '').trim().toLowerCase();
-    if (/^(apri|premi|vai|scegli|scrivi|fai|tocca|metti|spunta|clicca|entra|carica|copia|incolla|trascina|seleziona|aggiungi|crea|controlla|torna|guarda|usa)\b/.test(primo)) return sd >= sp ? 'dopo' : 'prima';
+    if (/^(apri|apre|premi|preme|vai|va|scegli|sceglie|scrivi|scrive|fai|tocca|metti|spunta|clicca|entra|carica|copia|incolla|trascina|seleziona|aggiungi|crea|controlla|torna|guarda|usa)\b/.test(primo)) return sd >= sp ? 'dopo' : 'prima';
     return sd >= sp + 4 ? 'dopo' : 'prima';
   };
   return { MM, UTILE, alto, nome, prossimo, precedente, figura, breve, accanto, lega };
@@ -308,7 +308,24 @@ function impagina(o) {
         const fg = verso(ol).fig;
         const dietro = k > 0 && daDietro(ol) && gruppo.includes(daDietro(ol).fig);
         if (dietro && ol.dataset.lega === 'prima') {
-          // i passi restano con la schermata prima, che è la loro; la schermata dopo va alla pagina dopo
+          // I passi sono della schermata prima e non stanno tutti e tre in una pagina. Con due passi o più si tengono i due versi: l'inizio
+          // dell'elenco resta sotto la schermata prima, l'ultimo passo (il risultato del quale è la schermata dopo) scende con lei. Se
+          // nemmeno così ci sta, la schermata dopo va alla pagina dopo.
+          if (ol.children.length > 1) {
+            const riga = verso(ol).riga, ul = ol.lastElementChild;
+            ol.classList.remove('intero'); ol.classList.add('lungo');
+            for (const c of ol.children) c.classList.add('intero');
+            // con la schermata scende anche quello che le sta legato dopo (i passi che la spiegano, con la riga in mezzo)
+            const coda = [fg];
+            let x = prossimo(fg);
+            if (x && breve(x) && passi(prossimo(x)) && prossimo(x).dataset.lega === 'prima') { coda.push(x); x = prossimo(x); }
+            if (passi(x) && x.dataset.lega === 'prima') coda.push(x);
+            const serve = altezza([ul, ...(riga ? [riga] : []), ...coda]) - UTILE;
+            if (serve <= 0 || stringi(fg, serve, 'per stare con l\'ultimo dei passi che la precedono')) {
+              ul.classList.add('segue'); if (riga) riga.classList.add('segue'); ol.dataset.fine = '1';
+              gruppo = gruppo.slice(0, k); ultimo = gruppo[gruppo.length - 1]; segue = true; poi = riga || fg;
+            } else { ol.classList.replace('lungo', 'intero'); for (const c of ol.children) c.classList.remove('intero'); }
+          }
         } else if (dietro) {
           // Passi PRIMA della loro schermata, presi da una schermata di prima (l'elenco fra due schermate): si separano da quella, il
           // gruppo si chiude prima dei passi e i passi ripartono con la loro schermata.
