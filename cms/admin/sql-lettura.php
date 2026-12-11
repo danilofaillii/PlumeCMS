@@ -115,9 +115,10 @@ require_once __DIR__ . '/includes/admin-header.php';
 .sq-mono,.sq-tab td,.sq-tab th{font-family:var(--font-codice,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace)}
 textarea.sq-mono{width:100%;min-height:9rem;font-size:.92rem;line-height:1.45;resize:vertical;tab-size:4}
 .sq-azioni{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.4rem}
+.sq-azioni .btn,#sq-conferma .btn,#sq-chiudi .btn{min-height:44px}
 .sq-scorri{overflow-x:auto;max-width:100%;border:1px solid var(--border);border-radius:var(--radius);-webkit-overflow-scrolling:touch}
-.sq-tab{border-collapse:collapse;font-size:.82rem;min-width:100%}
-.sq-tab th,.sq-tab td{padding:.35rem .6rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;white-space:pre-wrap;word-break:normal;max-width:28rem;overflow-wrap:anywhere}
+.sq-tab{border-collapse:collapse;font-size:.82rem;min-width:100%;display:table!important;width:auto!important;max-width:none!important}
+.sq-tab th,.sq-tab td{padding:.35rem .6rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;white-space:pre-wrap;word-break:normal;overflow-wrap:break-word;min-width:6ch}
 .sq-tab th{background:var(--fondo-2,var(--surface));position:sticky;top:0;white-space:nowrap}
 .sq-null{color:var(--text-muted);font-style:italic}
 .sq-maschera{color:var(--text-muted)}
@@ -191,7 +192,7 @@ textarea.sq-mono{width:100%;min-height:9rem;font-size:.92rem;line-height:1.45;re
       <p class="hint">Un clic scrive nel riquadro la query per guardare le prime 50 righe.</p>
       <?php if (!$tabelle): ?><p>Non trovo tabelle con il prefisso <code><?= h(DB_PREFIX) ?></code>.</p>
       <?php else: ?><ul class="sq-elenco"><?php foreach ($tabelle as $t): ?>
-        <li><a href="sql-lettura.php?tabella=<?= h(rawurlencode($t['nome'])) ?>"><span><?= h($t['nome']) ?></span><span class="sq-quante"><?= $t['vista'] ? 'vista' : ($t['righe'] === null ? '' : 'circa ' . $num($t['righe'])) ?></span></a></li>
+        <li><a href="sql-lettura.php?tabella=<?= h(rawurlencode($t['nome'])) ?>"><span><?= h($t['nome']) ?></span><?php if ($t['vista']): ?><span class="sq-quante">vista</span><?php endif; ?></a></li>
       <?php endforeach; ?></ul><?php endif; ?>
     </section>
     <section class="form-card" id="sq-recenti" style="margin-top:1.2rem"><h3>Le tue query recenti</h3>
