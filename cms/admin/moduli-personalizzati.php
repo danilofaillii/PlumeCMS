@@ -96,7 +96,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .mp-voci li{margin:.15rem 0}
 .mp-tab{width:100%}
 .mp-errori{font-family:ui-monospace,monospace;font-size:.8rem;white-space:pre-wrap;word-break:break-all;background:var(--fondo-2,var(--surface));padding:.6rem .8rem;border-radius:var(--radius);margin:0}
-.mp-pericolo{border-color:var(--danger,#b91c1c)}
+.mp-pericolo{border-color:var(--errore-bordo,#b91c1c)}
 .mp-pericolo form{margin-top:1rem}
 </style>
 <?php if (!$scheda): ?>

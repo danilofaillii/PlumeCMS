@@ -123,13 +123,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($ora < 0 || $ora > 23) throw new RuntimeException('L\'ora va da 0 a 23.');
             save_setting('aggiornamento_auto', !empty($_POST['attivo']) ? '1' : '0');
             save_setting('aggiornamento_auto_ora', (string)$ora);
+            // 3.10.0: "Aggiorna da solo anche se il sito ha moduli suoi", spenta di partenza; si salva solo dove la spunta si vede
+            if (!empty($_POST['con_moduli_mostrata'])) save_setting('aggiornamento_auto_moduli', !empty($_POST['con_moduli']) ? '1' : '0');
             flash('success', !empty($_POST['attivo']) ? 'Aggiornamenti automatici accesi: una versione nuova si installa da sola di notte, dalle ore ' . $ora . ' alle ' . (($ora + 3) % 24) . ' (con lo snapshot prima e il ritorno indietro se qualcosa non va).' : 'Aggiornamenti automatici spenti: le versioni nuove le installi tu da questa pagina.');
         } elseif ($action === 'auto_riprova') {
             require_once dirname(__DIR__) . '/includes/giro.php';
             $s = agg_auto_stato();
             $s['fallita'] = '';
             agg_auto_stato_salva($s);
-            if (!versione_installabile_qui()) throw new RuntimeException('Questo sito ha moduli suoi: le versioni nuove si installano con "Scarica e prepara".');
+            if (!agg_auto_puo_qui()) throw new RuntimeException('Questo sito ha moduli suoi: le versioni nuove si installano con "Scarica e prepara".');
             session_write_close();
             ob_start();
             versione_controlla(true);
@@ -166,7 +168,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <style>
 .agg-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.2rem}
 @media(max-width:900px){.agg-grid{grid-template-columns:1fr}}
-.agg-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem}
+.agg-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;overflow-wrap:anywhere;min-width:0}
 .agg-card h2{font-size:1.05rem;margin:0 0 0.8rem}
 .agg-check{list-style:none;padding:0;margin:0;font-size:0.88rem}
 .agg-check li{padding:0.25rem 0;display:flex;gap:0.5rem;align-items:flex-start}
@@ -241,17 +243,23 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
   <p class="agg-note" style="margin-top:0">Quando esce una versione nuova di <?= h(marchio_nome()) ?>, il sito la installa da solo: la scarica dal sito ufficiale, controlla che sia intera e originale, fa prima una copia di sicurezza (snapshot), la installa e poi apre la home e la pagina di accesso del pannello. Se qualcosa non va, rimette il sito com'era. Ti arriva un'email con l'esito, all'indirizzo degli avvisi.</p>
   <?php if (!$autoQui): ?>
   <?php require_once dirname(__DIR__) . '/includes/moduli-sito.php'; $autoMod = moduli_sito_nomi(); ?>
+  <?php if (agg_auto_con_moduli()): ?>
+  <p class="agg-note"><b>Parte anche con i moduli del sito</b> (<?= h(implode(', ', array_map(fn($n) => 'moduli/' . $n, $autoMod))) ?>): la spunta qui sotto è accesa. Se un pacchetto volesse cambiare la cartella dei moduli, non si installa da solo. Dopo ogni aggiornamento guarda che le parti del sito fatte dai moduli funzionino. <a href="moduli-personalizzati.php">Guarda cosa fa<?= count($autoMod) === 1 ? '' : 'nno' ?></a>.</p>
+  <?php else: ?>
   <p class="agg-note"><b>Su questo sito non parte:</b> il sito ha <?= count($autoMod) === 1 ? 'un modulo suo' : 'moduli suoi' ?> (<?= h(implode(', ', array_map(fn($n) => 'moduli/' . $n, $autoMod))) ?>), che <?= count($autoMod) === 1 ? 'può' : 'possono' ?> volere un pacchetto fatto apposta. Le versioni nuove le installi tu con "Scarica e prepara". <a href="moduli-personalizzati.php">Guarda cosa fa<?= count($autoMod) === 1 ? '' : 'nno' ?></a>.</p>
+  <?php endif; ?>
   <?php endif; ?>
   <form method="post" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin-top:.7rem">
     <?= csrf_field() ?><input type="hidden" name="action" value="auto_salva">
     <label style="display:flex;gap:.4rem;align-items:center;margin:0"><input type="checkbox" name="attivo" value="1"<?= agg_auto_attivo() ? ' checked' : '' ?>> Installa da solo le versioni nuove</label>
+    <?php if (!$autoQui): ?><input type="hidden" name="con_moduli_mostrata" value="1">
+    <label style="display:flex;gap:.4rem;align-items:center;margin:0"><input type="checkbox" name="con_moduli" value="1"<?= agg_auto_con_moduli() ? ' checked' : '' ?>> Aggiorna da solo anche se il sito ha moduli suoi</label><?php endif; ?>
     <div class="form-group" style="margin:0"><label for="auto-ora">Dalle ore</label>
       <select name="ora" id="auto-ora" aria-describedby="auto-ora-aiuto"><?php for ($o = 0; $o < 24; $o++): ?><option value="<?= $o ?>"<?= $o === agg_auto_ora() ? ' selected' : '' ?>><?= sprintf('%02d:00', $o) ?></option><?php endfor; ?></select></div>
     <button class="agg-btn primary" type="submit">Salva gli aggiornamenti automatici</button>
   </form>
   <p class="agg-note" id="auto-ora-aiuto">Il sito installa di notte, nelle tre ore dall'ora scelta (di partenza dalle 03:00 alle 06:00), al primo giro di controllo: una visita, la dashboard o il cron. Se per tre notti nessun giro cade in quelle ore (un sito con poche visite di notte), la installa al primo giro dopo e il registro lo dice. Una versione che non si installa non viene riprovata da sola.</p>
-  <?php if ($autoStato['fallita'] !== '' && $autoQui): ?>
+  <?php if ($autoStato['fallita'] !== '' && ($autoQui || agg_auto_con_moduli())): ?>
   <div class="agg-esito ko" style="margin:.8rem 0 0" role="alert">
     <strong>La versione <?= h($autoStato['fallita']) ?> non si è installata da sola.</strong> Il motivo è nel registro qui sotto. Il sito non la riprova finché non premi Riprova.
     <form method="post" style="margin-top:.5rem" data-conferma="Riprovo a installare la versione <?= h($autoStato['fallita']) ?> adesso? Prima il pannello fa una copia di sicurezza; se qualcosa non va, rimette tutto com'era. Ci vuole circa un minuto: non chiudere la pagina.">

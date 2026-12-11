@@ -2135,3 +2135,10 @@ col kit appena installato, con lo stesso config della prova.
 - `prove/attacchi-390.js`: gruppo 109 degli attacchi (`CMS_DIR`; da solo anche con `SIC_DB=<database>`). Alla fine svuotare
   `<prefisso>sicurezza_tentativi`.
 - `prove/prova-ux-pannello.js` con `UX_MODULO=bottega-rossi` (e il modulo copiato nel sito) guarda elenco e scheda nei quattro aspetti.
+
+## 3.10.0: il sito con moduli suoi che non è aggiornato
+
+- `prove/prova-3100-indietro.js <base> <cartella del CMS>` (21): finge la versione 99.0.0 nella memoria del controllo e guarda l'avviso
+  "Il sito non è aggiornato" della dashboard, con e senza il modulo finto `prove/moduli-prova/bottega-rossi`, la spunta "Aggiorna da solo
+  anche se il sito ha moduli suoi" (spenta di partenza), il fallimento dell'automatico e il telefono. Alla fine rimette tutto.
+- `prove/attacchi-3100.js`: gruppo 110 degli attacchi (`CMS_DIR`).

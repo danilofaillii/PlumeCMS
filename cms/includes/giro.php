@@ -225,6 +225,21 @@ function giro_prossimo(int $ultimo, bool $guardaAggiornamento): int {
 // Aggiornamento automatico
 // ------------------------------------------------------------
 
+/**
+ * 3.10.0 (scelta di Danilo, 11 dicembre 2026: "sui siti che hanno moduli personalizzati, spenta di partenza"): la spunta
+ * "Aggiorna da solo anche se il sito ha moduli suoi" (impostazione aggiornamento_auto_moduli). Spenta, un sito con moduli suoi non
+ * si aggiorna da solo e la dashboard lo dice in grande (admin/index.php, #db-indietro).
+ */
+function agg_auto_con_moduli(): bool {
+    return (string)get_setting('aggiornamento_auto_moduli', '0') === '1';
+}
+
+/** 3.10.0: l'aggiornamento automatico può installare su questo sito? (senza moduli suoi, o con la spunta accesa) */
+function agg_auto_puo_qui(): bool {
+    require_once __DIR__ . '/versione-nuova.php';
+    return versione_installabile_qui() || agg_auto_con_moduli();
+}
+
 /** 3.9.0: le ore della finestra della notte, a partire da "Dalle ore" (3 di partenza): 3:00-5:59. */
 const AGG_AUTO_FINESTRA_ORE = 3;
 /** 3.9.0: dopo quante notti senza un giro nella finestra la versione si installa al primo giro utile. */
@@ -305,7 +320,7 @@ function agg_auto_stato_salva(array $s): void {
 /** C'è una versione nuova che l'aggiornamento automatico installerà (acceso, sito senza moduli, versione non già fallita)? */
 function agg_auto_in_attesa(): bool {
     require_once __DIR__ . '/versione-nuova.php';
-    if (!agg_auto_attivo() || !versione_installabile_qui()) return false;
+    if (!agg_auto_attivo() || !agg_auto_puo_qui()) return false;
     $d = versione_cache()['dati'] ?? null;
     if (!is_array($d) || !version_compare((string)$d['versione'], cms_versione(), '>')) return false;
     return (string)agg_auto_stato()['fallita'] !== (string)$d['versione'];
@@ -324,7 +339,7 @@ function agg_auto_giro(string $da, bool $forza = false): string {
     // l'ora (lo chiede il tecnico a cui il proprietario ha dato il consenso collegando il sito); valgono sito con moduli suoi e
     // "una volta per versione".
     if (!agg_auto_attivo() && $da !== 'hubble') return 'spento.';
-    if (!$forza && !versione_installabile_qui()) return 'questo sito ha moduli suoi: le versioni nuove si installano dal pannello.';
+    if (!$forza && !agg_auto_puo_qui()) return 'questo sito ha moduli suoi: le versioni nuove si installano dal pannello (o con la spunta "Aggiorna da solo anche se il sito ha moduli suoi").';
     $d = versione_cache()['dati'] ?? null;
     if (!is_array($d) || !version_compare((string)$d['versione'], cms_versione(), '>')) return 'nessuna versione nuova.';
     if (!$forza && (string)agg_auto_stato()['fallita'] === (string)$d['versione'] && $da !== 'riprova')
@@ -368,7 +383,8 @@ function agg_auto_installa(string $da, bool $forza = false): string {
         $voce['a'] = $nuova;
         // 2.53.1: forzando su un sito con moduli suoi, il pacchetto non deve toccare la cartella dei moduli. Quello ufficiale non la
         // tocca (scrive solo moduli/.gitkeep e mai addon-attivi.json, tools/cms-pacchetto.py), ma lo si controlla qui, prima della copia.
-        if ($forza && ($tocca = agg_auto_tocca_moduli($id)) !== '') {
+        // 3.10.0: lo stesso controllo quando il sito ha moduli suoi e la spunta "anche con i moduli" è accesa.
+        if (($forza || !versione_installabile_qui()) && ($tocca = agg_auto_tocca_moduli($id)) !== '') {
             agg_elimina_pacchetto($id);
             throw new RuntimeException('il pacchetto cambierebbe la cartella dei moduli del sito (' . $tocca . '): non lo installo, neanche forzando');
         }

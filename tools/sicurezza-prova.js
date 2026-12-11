@@ -4375,6 +4375,10 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-390.js')))
     await require('../prove/attacchi-390.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.9.0, moduli personalizzati: saltato (serve CMS_DIR e prove/attacchi-390.js)');
+  // === 110. (3.10.0) La spunta "anche con i moduli" e l'avviso del sito non aggiornato: prove/attacchi-3100.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3100.js')))
+    await require('../prove/attacchi-3100.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.10.0, spunta e avviso: saltato (serve CMS_DIR e prove/attacchi-3100.js)');
 
 
   // === pulizia: elimina il redattore di prova

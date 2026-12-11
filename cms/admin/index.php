@@ -331,6 +331,13 @@ require_once __DIR__ . '/includes/admin-header.php';
 .db-passi li a{font-size:.8rem;font-weight:600;color:var(--accento-testo);text-decoration:none}
 .db-passi li form{display:block;margin-top:.45rem}
 .db-passi-fine{display:flex;justify-content:flex-end;margin-top:.8rem}
+.db-indietro{background:var(--errore-chiaro,#fef2f2);border:2px solid var(--errore-bordo,#b91c1c);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1rem;color:var(--text)}
+.db-indietro h2{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:.5rem;margin:0 0 .5rem;font-size:1.2rem;color:var(--errore-testo,#b91c1c)}
+.db-indietro-tit{display:inline-flex;align-items:center;gap:.5rem}
+.db-indietro-icona{width:1.3em;height:1.3em;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+.db-indietro p{margin:.3rem 0}
+.db-indietro-azioni{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem}
+.db-indietro-azioni form{margin:0}
 .db-ufficiale{display:flex;align-items:center;gap:.6rem;background:var(--coral-light);border:1px solid var(--border);border-radius:var(--radius);padding:.7rem 1.1rem;margin-bottom:1rem;font-size:.92rem;color:var(--text)}
 .db-ufficiale svg{width:18px;height:18px;flex:none;color:var(--accento-testo)}
 .db-ufficiale span{flex:1 1 auto}
@@ -391,6 +398,47 @@ require_once __DIR__ . '/includes/admin-header.php';
 }
 </style>
 
+<?php
+/* 3.10.0 (richiesta di Danilo, 11 dicembre 2026): un sito con moduli suoi che non si aggiorna da solo (spunta "anche con i moduli"
+   spenta, la partenza) e ha una versione nuova lo dice in grande, in cima alla dashboard, e non si chiude: va aggiornato quanto prima.
+   Solo l'amministratore. Da quanti giorni: dallo stato degli automatici ('attesa', segnato qui la prima volta). */
+$dbIndietro = null;
+if ($dbAdmin && $versioneNuova && is_file(dirname(__DIR__) . '/includes/giro.php')) {
+    try {
+        require_once dirname(__DIR__) . '/includes/giro.php';
+        require_once dirname(__DIR__) . '/includes/moduli-sito.php';
+        $_iFallita = (string)agg_auto_stato()['fallita'] === (string)$versioneNuova['versione'];
+        if (!agg_auto_puo_qui() || !agg_auto_attivo() || $_iFallita) {
+            agg_auto_segna_attesa((string)$versioneNuova['versione']);
+            $_iDal = (int)(agg_auto_stato()['attesa']['dal'] ?? time());
+            $dbIndietro = ['versione' => (string)$versioneNuova['versione'], 'giorni' => max(0, intdiv(time() - $_iDal, 86400)),
+                'moduli' => versione_installabile_qui() ? [] : moduli_sito_nomi(), 'fallita' => $_iFallita, 'spenti' => !agg_auto_attivo(),
+                'coda' => versione_in_coda($versioneNuova)];
+        }
+    } catch (Throwable $e) { error_log('dashboard, sito indietro: ' . $e->getMessage()); }
+    unset($_iFallita, $_iDal);
+}
+?>
+<?php if ($dbIndietro): $_i = $dbIndietro; ?>
+<section class="db-indietro" id="db-indietro" aria-labelledby="db-indietro-titolo">
+  <h2 id="db-indietro-titolo"><span class="db-indietro-tit"><?= icona_svg('avviso', 'db-indietro-icona') ?><span>Il sito non è aggiornato</span></span></h2>
+  <p>Questo sito ha la versione <b><?= h(cms_versione()) ?></b>; è uscita la <b><?= h($_i['versione']) ?></b><?= $_i['giorni'] > 0 ? ', ' . ($_i['giorni'] === 1 ? 'ieri' : 'da ' . $_i['giorni'] . ' giorni') : '' ?>.
+  <?php if ($_i['fallita']): ?>L'aggiornamento automatico non è riuscito a installarla (il motivo è in Impostazioni &gt; Aggiornamenti).
+  <?php elseif ($_i['moduli']): ?>Il sito ha <?= count($_i['moduli']) === 1 ? 'un modulo personalizzato' : count($_i['moduli']) . ' moduli personalizzati' ?> (<?= h(implode(', ', $_i['moduli'])) ?>), quindi non si aggiorna da solo.
+  <?php elseif ($_i['spenti']): ?>Gli aggiornamenti automatici sono spenti.
+  <?php endif; ?></p>
+  <p><b>Aggiornalo quanto prima:</b> ogni versione porta correzioni, anche di sicurezza. Prima di cambiare qualcosa il pannello fa una copia del sito e, se un passo non va, rimette tutto com'era.</p>
+  <div class="db-indietro-azioni">
+  <?php if ($_i['coda']): ?>
+    <a class="btn btn-primary" href="aggiornamenti.php">È già scaricata: apri Aggiornamenti e premi Applica ora</a>
+  <?php else: ?>
+    <form method="post" action="aggiornamenti.php"><?= csrf_field() ?><input type="hidden" name="action" value="<?= versione_installabile_qui() ? 'versione_installa' : 'versione_prepara' ?>"><button type="submit" class="btn btn-primary" data-conferma="<?= h(versione_installabile_qui() ? 'Installare la versione nuova adesso? Prima il pannello fa una copia di sicurezza del sito. Ci vuole circa un minuto: non chiudere la pagina.' : 'Scarico e preparo la versione nuova; poi in Aggiornamenti leggi il riepilogo e premi Applica ora.') ?>"><?= versione_installabile_qui() ? 'Aggiorna adesso' : 'Scarica e prepara l\'aggiornamento' ?></button></form>
+  <?php endif; ?>
+  <?php if ($_i['moduli']): ?><a class="btn btn-secondary" href="moduli-personalizzati.php">Guarda i moduli</a><?php endif; ?>
+    <a class="btn btn-secondary" href="aggiornamenti.php#auto">Aggiornamenti automatici</a>
+  </div>
+</section>
+<?php unset($_i); endif; ?>
 <?php /* 1.8.0, richiesta di Danilo: il banner del sito ufficiale, sempre, per tutti; non si chiude. */ ?>
 <?php /* 2.3.0, richiesta di Danilo: subito dopo, se c'è, la versione nuova con "Installa ora" (solo l'amministratore installa). */ ?>
 <?php require_once dirname(__DIR__) . '/includes/marchio.php'; $_mcAttivo = marchio_attivo(); /* 2.70.0: con il marchio niente sito ufficiale, solo la versione nuova (senza nomi) */ ?>

@@ -10355,6 +10355,30 @@ aggiornamenti. Un modulo fermo (`DISATTIVO`) li ferma ancora: è sempre codice d
 - `prove/prova-ux-pannello.js` con `UX_MODULO=<nome>` guarda elenco e scheda nei quattro aspetti.
 - Attacchi: gruppo 109 di `tools/sicurezza-prova.js`.
 
+## 96. Il sito con moduli suoi che non è aggiornato: la spunta e l'avviso in dashboard (3.10.0)
+
+Scelta di Danilo dell'11 dicembre 2026, dopo la 3.9.0: "Sui siti che hanno moduli personalizzati, spenta di partenza, ma in dashboard deve
+comparire in modo evidente che il sito non è aggiornato, di procedere quanto prima".
+
+- `includes/giro.php`: `agg_auto_con_moduli()` (impostazione `aggiornamento_auto_moduli`, di partenza '0') e `agg_auto_puo_qui()` =
+  `versione_installabile_qui() || agg_auto_con_moduli()`, usata da `agg_auto_in_attesa()` e `agg_auto_giro()` al posto di
+  `versione_installabile_qui()`. In `agg_auto_installa()` il controllo `agg_auto_tocca_moduli()` (capitolo 59.23) vale ora anche quando il
+  sito ha moduli e installa per la spunta, non solo forzando: un pacchetto che scrive o toglie in `new/moduli/` (tranne `.gitkeep`) non si
+  installa da solo.
+- `admin/aggiornamenti.php`, riquadro `#auto`: la spunta `con_moduli` c'è solo se `versione_installabile_qui()` è falso; il campo nascosto
+  `con_moduli_mostrata` fa salvare l'impostazione solo da quel modulo (altrimenti salvare dove la spunta non si vede la spegnerebbe). Con la
+  spunta accesa la nota dice "Parte anche con i moduli del sito"; Riprova c'è anche sui siti con moduli e `auto_riprova` usa
+  `agg_auto_puo_qui()`. `.agg-card` ha `overflow-wrap:anywhere` (i percorsi lunghi dei Controlli facevano scorrere la pagina a 390 px).
+- `admin/index.php`, `#db-indietro`, prima del banner del sito ufficiale: solo amministratore, quando `versione_nuova()` dà una versione e
+  `!agg_auto_puo_qui()` o gli automatici sono spenti o quella versione è `fallita` nello stato. Da quanti giorni: lo stato `attesa`
+  (`agg_auto_segna_attesa()`, capitolo 95.3), segnato qui la prima volta se il giro non l'ha fatto (sui siti con moduli il giro esce prima).
+  Il pulsante manda `versione_prepara` (o `versione_installa` dove si può) ad `aggiornamenti.php`; con il pacchetto già in coda
+  (`versione_in_coda()`) è un link ad Aggiornamenti. Non è un riquadro della dashboard (non si toglie dalla finestra di Personalizza).
+  Colori: `--errore-chiaro`, `--errore-bordo`, `--errore-testo` degli aspetti.
+- Prove: `prove/prova-3100-indietro.js <base> <cartella del CMS>` (21: finge la 99.0.0 nella memoria del controllo, con e senza il modulo
+  finto, la spunta, il fallimento, il telefono); gruppo 110 degli attacchi (`prove/attacchi-3100.js`); schermata `3100-avviso.jpg` da
+  `docs-sviluppo/3.10.0/schermate-3100.js`.
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

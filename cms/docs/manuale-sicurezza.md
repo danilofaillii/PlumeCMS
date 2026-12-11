@@ -1,6 +1,6 @@
 # Manuale d'uso: sicurezza, aggiornamenti e Hubble
 
-Versione del manuale: plumeCMS 3.9.0, 11 dicembre 2026.
+Versione del manuale: plumeCMS 3.10.0, 11 dicembre 2026.
 
 > **I cinque volumi del manuale d'uso.** I capitoli hanno lo stesso numero in tutti i volumi: quando un capitolo ne cita
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
@@ -457,9 +457,28 @@ Un sito con poche visite di notte potrebbe non avere nessun giro fra le 3 e le 6
 **tre notti**, il sito la installa al primo giro dopo, anche di giorno, e nel **Registro degli aggiornamenti automatici** la riga
 comincia con **Fuori dalla notte**. **Riprova** e il comando di Hubble installano a ogni ora.
 
-Non partono mai su un sito con moduli suoi (fatti apposta per lui), né quando nella lista **Pacchetti** c'è uno zip
-caricato a mano e non ancora applicato. Nel riquadro compare **Su questo sito non parte**, con i nomi dei moduli e il link
-**Guarda cosa fanno** (capitolo 59). Il ponte del motore degli aggiornamenti (`moduli/plume-motore`), se è rimasto lì da una
+Su un sito con moduli suoi (fatti apposta per lui) di partenza non partono: nel riquadro compare **Su questo sito non parte**,
+con i nomi dei moduli e il link **Guarda cosa fanno** (capitolo 59). Non partono nemmeno quando nella lista **Pacchetti** c'è
+uno zip caricato a mano e non ancora applicato.
+
+**I siti con moduli suoi (dalla 3.10.0).** Quando esce una versione nuova, in cima alla **Dashboard** compare un riquadro con il
+bordo rosso, **Il sito non è aggiornato**, che non si chiude: dice che versione ha il sito, qual è quella nuova e da quanti giorni
+è uscita, e perché il sito non si è aggiornato da solo. Per aggiornare:
+
+1. premi **Scarica e prepara l'aggiornamento** nel riquadro rosso e conferma;
+2. si apre **Impostazioni > Aggiornamenti** con il pacchetto nella lista: leggi il riepilogo;
+3. premi **Applica ora** e aspetta: alla fine in alto c'è il numero della versione nuova e il riquadro rosso sparisce.
+
+Se preferisci che anche questo sito si aggiorni da solo di notte, in **Impostazioni > Aggiornamenti**, riquadro **Aggiornamenti
+automatici**, metti la spunta **Aggiorna da solo anche se il sito ha moduli suoi** (spenta di partenza) e premi **Salva gli
+aggiornamenti automatici**. Il riquadro dice allora **Parte anche con i moduli del sito**. Un pacchetto che volesse cambiare la cartella
+dei moduli non si installa da solo. Dopo ogni aggiornamento conviene guardare che le parti del sito fatte dai moduli funzionino; se una
+non va, il capitolo 59 spiega come fermare un modulo e provare il sito senza di lui.
+
+![Il riquadro Il sito non è aggiornato in cima alla dashboard](immagini/manuale-uso/3100-avviso.jpg)
+
+Lo stesso riquadro rosso compare su ogni sito quando l'aggiornamento automatico non è riuscito a installare una versione, o quando gli
+aggiornamenti automatici sono spenti. Il ponte del motore degli aggiornamenti (`moduli/plume-motore`), se è rimasto lì da una
 versione vecchia, non è un modulo del sito: non ferma niente.
 
 Se una versione non si installa, il sito non la riprova da solo: nel riquadro compare **La versione ... non si è installata
@@ -2319,7 +2338,8 @@ Se il sito non ha moduli personalizzati, in questo capitolo non c'è niente da f
 - in **Impostazioni** compare la voce **Moduli personalizzati**;
 - in **Dashboard** compare il riquadro **Moduli personalizzati**, con il nome di ogni modulo, **Acceso** o **Fermo** e in breve
   quello che fa (per esempio "1 widget, 2 agganci al sito, 1 tabella");
-- in **Impostazioni > Aggiornamenti** il riquadro degli aggiornamenti automatici dice quali moduli li fermano.
+- in **Impostazioni > Aggiornamenti** il riquadro degli aggiornamenti automatici dice quali moduli li fermano;
+- quando esce una versione nuova, in cima alla dashboard il riquadro rosso **Il sito non è aggiornato** (capitolo 28).
 
 ![Il riquadro Moduli personalizzati della dashboard](immagini/manuale-uso/390-riquadro.jpg)
 

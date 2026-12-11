@@ -143,6 +143,10 @@ nella finestra e lo aggiungi quando vuoi.
 
 **Senza JavaScript.** Funziona lo stesso: Personalizza la dashboard apre la finestra in una pagina, e ogni pulsante salva.
 
+**Il sito non è aggiornato (dalla 3.10.0).** Non è un riquadro da scegliere: quando il sito ha una versione vecchia e non si aggiorna
+da solo (ha moduli suoi, o l'aggiornamento automatico non è riuscito o è spento), in cima alla dashboard l'amministratore vede un
+riquadro con il bordo rosso che non si chiude, con il pulsante per aggiornare (capitolo 28, manuale sicurezza).
+
 **Installazioni di plumeCMS (dalla 3.8.0).** Questo riquadro c'è solo sul sito da cui si scarica plumeCMS, e lo vede solo
 l'amministratore. Ogni sito plumeCMS, una volta al giorno, chiede a quel sito se c'è una versione nuova e dice solo un numero
 casuale suo, la versione di plumeCMS e quella di PHP: niente indirizzi, nomi o email. Il riquadro mostra:

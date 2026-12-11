@@ -2,6 +2,20 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.10.0 (11 dicembre 2026) - Il sito con moduli suoi che non è aggiornato si vede subito
+
+Scelta di Danilo dopo la 3.9.0: sui siti con moduli personalizzati l'aggiornamento da solo resta spento di partenza, ma la dashboard deve
+dire in modo evidente che il sito non è aggiornato e di procedere quanto prima.
+
+- **Avviso "Il sito non è aggiornato"** in cima alla dashboard (solo amministratore, non si chiude): la versione del sito, quella nuova e da
+  quanti giorni è uscita, il perché (i moduli personalizzati con il nome, l'aggiornamento automatico non riuscito o spento) e "Aggiornalo
+  quanto prima", con "Scarica e prepara l'aggiornamento" (o "Aggiorna adesso"), "Guarda i moduli" e "Aggiornamenti automatici". Se la
+  versione è già scaricata, porta ad Aggiornamenti per premere Applica ora.
+- **Spunta "Aggiorna da solo anche se il sito ha moduli suoi"** in Impostazioni > Aggiornamenti, solo sui siti con moduli, spenta di
+  partenza. Accesa, il sito si aggiorna di notte come gli altri; un pacchetto che volesse cambiare la cartella dei moduli non si installa
+  da solo, e Riprova c'è anche qui.
+- Impostazioni > Aggiornamenti al telefono non scorre più di lato quando i percorsi delle cartelle sono lunghi.
+
 ## 3.9.0 (11 dicembre 2026) - I moduli personalizzati nel pannello e l'aggiornamento automatico di notte
 
 Richieste di Danilo: l'aggiornamento automatico deve essere già acceso alle 03:00 di notte; e, davanti a un sito che non si aggiornava da
