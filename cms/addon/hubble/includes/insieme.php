@@ -170,9 +170,53 @@ function hc_tessere_siti_html(array $siti, int $ridotti): string {
     foreach ($siti as $s) {
         $liv = $s['breve']['liv'];
         $h .= '<li class="hc-ts-sito hc-ts-' . h($liv) . '" data-sito="' . h($s['sito_id']) . '"><a href="/hubble/sito/' . h($s['sito_id']) . '/"><span class="hc-ts-nome">' . h((string)$s['nome']) . '</span>'
+            . hc_moduli_etichetta((int)($s['breve']['moduli'] ?? 0))
             . hc_pallini_html($s['pallini']) . '<span class="hc-ts-ver">' . ((string)$s['versione'] !== '' ? h((string)$s['versione']) : 'versione non nota') . '</span></a></li>';
     }
     return $h . '</ul>' . ($ridotti ? '<p class="hc-aiuto">E ' . $ridotti . ($ridotti === 1 ? ' sito oltre il limite, che resta' : ' siti oltre il limite, che restano') . ' solo nome e indirizzo in <a href="/hubble/siti/">Sito</a>.</p>' : '');
+}
+
+// ------------------------------------------------------------ 3.11.0: i moduli personalizzati dei siti
+
+/**
+ * 3.11.0 (richiesta di Danilo: "anche in hubble sia evidenziata la presenza di moduli nel sito"): l'etichetta "Moduli suoi: N" per
+ * l'elenco di Sito e le tessere di Insieme. '' senza moduli o per i siti che non lo dicono (sotto la 3.11.0).
+ */
+function hc_moduli_etichetta(int $n): string {
+    if ($n <= 0) return '';
+    $n = min($n, 10000);
+    return '<span class="hc-etichetta hc-et-moduli" title="' . h($n === 1 ? 'Il sito ha un modulo personalizzato: non si aggiorna da solo, a meno che non lo permetta il suo pannello' : 'Il sito ha ' . $n . ' moduli personalizzati: non si aggiorna da solo, a meno che non lo permetta il suo pannello') . '">Moduli suoi: ' . $n . '</span>';
+}
+
+/**
+ * 3.11.0: il riquadro "Moduli personalizzati" della scheda del sito: l'elenco (nome leggibile, nome della cartella, versione, acceso o
+ * fermo), cosa significa per gli aggiornamenti e cosa fare. Tutto quello che si mostra arriva dal sito: passa da h(). '' senza moduli.
+ */
+function hc_moduli_riquadro(array $s, bool $prop): string {
+    $m = function_exists('hc_moduli') ? hc_moduli($s) : null;
+    if (!$m || $m['quanti'] <= 0) return '';
+    $n = $m['quanti'];
+    $h = '<section class="hc-moduli" id="hc-moduli" aria-labelledby="hc-moduli-t"><h3 class="hc-lab" id="hc-moduli-t">Moduli personalizzati <span class="hc-etichetta hc-et-moduli">' . $n . '</span></h3>'
+        . '<p>Questo sito ha ' . ($n === 1 ? 'un modulo personalizzato' : $n . ' moduli personalizzati') . ': codice scritto apposta per lui, che non arriva con plumeCMS e che gli aggiornamenti non toccano.</p>';
+    $h .= '<ul class="hc-moduli-elenco" id="hc-moduli-elenco">';
+    foreach ($m['elenco'] as $x) {
+        $et = (string)($x['etichetta'] ?? ''); $nome = (string)($x['nome'] ?? '');
+        $h .= '<li class="hc-modulo' . (!empty($x['fermo']) ? ' hc-modulo-fermo' : '') . '"><b>' . h($et !== '' ? $et : $nome) . '</b>'
+            . ($et !== '' && $et !== $nome ? ' <code>' . h($nome) . '</code>' : '')
+            . ((string)($x['versione'] ?? '') !== '' ? ' <span class="hc-modulo-ver">versione ' . h((string)$x['versione']) . '</span>' : '')
+            . ' <span class="hc-etichetta ' . (!empty($x['fermo']) ? 'hc-et-fermo">Fermo' : 'hc-et-acceso">Acceso') . '</span></li>';
+    }
+    if ($n > count($m['elenco'])) $h .= '<li class="hc-modulo-altri">E altri ' . ($n - count($m['elenco'])) . ': li vedi tutti nel pannello del sito, in Impostazioni, Moduli personalizzati.</li>';
+    $h .= '</ul>';
+    if ($m['aggiorna_da_solo']) {
+        $h .= '<p class="hc-moduli-stato" id="hc-moduli-stato">Il sito <b>si aggiorna da solo</b> lo stesso: nel suo pannello è accesa la spunta "Aggiorna da solo anche se il sito ha moduli suoi". Dopo ogni aggiornamento conviene controllare che ' . ($n === 1 ? 'il modulo funzioni' : 'i moduli funzionino') . '.</p>';
+    } else {
+        $h .= '<p class="hc-moduli-stato hc-moduli-fermo" id="hc-moduli-stato">Per via ' . ($n === 1 ? 'del modulo' : 'dei moduli') . ' il sito <b>non si aggiorna da solo</b>: l\'aggiornamento automatico della notte e "Aggiorna ora" non installano le versioni nuove, per non rompere quello che ' . ($n === 1 ? 'il modulo fa' : 'i moduli fanno') . '.</p>'
+            . '<p class="hc-moduli-cosa"><b>Cosa fare</b>: quando esce una versione nuova, controlla che ' . ($n === 1 ? 'il modulo la regga' : 'i moduli la reggano') . ' (chiedi a chi ' . ($n === 1 ? 'l\'ha scritto' : 'li ha scritti') . '), poi aggiorna il sito dal suo pannello, in Impostazioni, Aggiornamenti'
+            . ($prop ? ', oppure da qui con "Aggiorna comunque"' : '') . '. Se ' . ($n === 1 ? 'il modulo è provato' : 'i moduli sono provati') . ', nel pannello del sito si può accendere "Aggiorna da solo anche se il sito ha moduli suoi".</p>';
+    }
+    if (!$prop && ($s['ruolo_qui'] ?? '') === 'lettura') $h .= '<p class="hc-aiuto">Gli aggiornamenti li decide il tecnico che segue il sito.</p>';
+    return $h . '</section>';
 }
 
 // ------------------------------------------------------------ Sito: l'elenco con i pallini
@@ -246,6 +290,7 @@ function hc_elenco_siti(array $a, array $q, string $scelto = ''): array {
             foreach ($mappaEt[(int)$s['id']] as $et) $dopo .= hc_etichetta_html($et, 'span', $url('tutti', '', (int)$et['id']));
             $dopo .= '</span>';
         }
+        if ($b !== null) $dopo .= hc_moduli_etichetta((int)($b['moduli'] ?? 0)); // 3.11.0
         if ($s['ruolo_qui'] === 'lettura') $dopo .= '<span class="hc-etichetta">Sola lettura</span>';
         if ($b === null) $dopo .= '<span class="hc-etichetta">Solo nome e indirizzo</span>';
         $urlS = (string)$s['sito_url'];
@@ -286,7 +331,7 @@ function hc_elenco_siti(array $a, array $q, string $scelto = ''): array {
     }
     if ($mostrati) $html .= '<ul class="hc-siti hc-voci" id="hc-voci" aria-label="I siti">' . $lista . '</ul>';
     elseif ($cerca !== '') $html .= '<p class="hc-vuoto" id="hc-nessuno">Nessun sito con «' . h($cerca) . '»' . ($f !== 'tutti' ? ' fra quelli ' . h(mb_strtolower((HC_FILTRI[$f] ?? 'A posto'))) : '') . '. Prova una parola più corta, oppure <a href="/hubble/siti/">mostra tutti i siti</a>.</p>';
-    else $html .= '<p class="hc-vuoto" id="hc-nessuno">' . h($c !== '' ? 'Nessun sito con ' . mb_strtolower(HC_PALLINI[$c]) . ' da sistemare o da guardare' : (['aggiornare' => 'Nessun sito con un aggiornamento da installare', 'problemi' => 'Nessun sito con problemi', 'rossi' => 'Nessun sito da sistemare', 'gialli' => 'Nessun sito da migliorare', 'verdi' => 'Nessun sito tutto a posto', 'giu' => 'Nessun sito non raggiungibile', 'pulire' => 'Nessun sito con più di ' . hc_peso(HC_SOGLIA_PULIRE) . ' da liberare', 'senza_copia' => 'Nessun sito senza una copia da ' . HC_GIORNI_COPIA . ' giorni'][$f] ?? 'Nessun sito')) . ' in questo momento: bene così. <a href="/hubble/siti/">Mostra tutti i siti</a>.</p>';
+    else $html .= '<p class="hc-vuoto" id="hc-nessuno">' . h($c !== '' ? 'Nessun sito con ' . mb_strtolower(HC_PALLINI[$c]) . ' da sistemare o da guardare' : (['aggiornare' => 'Nessun sito con un aggiornamento da installare', 'problemi' => 'Nessun sito con problemi', 'rossi' => 'Nessun sito da sistemare', 'gialli' => 'Nessun sito da migliorare', 'verdi' => 'Nessun sito tutto a posto', 'giu' => 'Nessun sito non raggiungibile', 'pulire' => 'Nessun sito con più di ' . hc_peso(HC_SOGLIA_PULIRE) . ' da liberare', 'senza_copia' => 'Nessun sito senza una copia da ' . HC_GIORNI_COPIA . ' giorni', 'moduli' => 'Nessun sito con moduli suoi'][$f] ?? 'Nessun sito')) . ' in questo momento: bene così. <a href="/hubble/siti/">Mostra tutti i siti</a>.</p>';
     if ($tecnico) $html .= '<p class="hc-aiuto" id="hc-lancia-aiuto">' . ($daAgg ? 'Si chiede a ogni sito di installare l\'ultima versione ufficiale, pochi siti alla volta: puoi chiudere la pagina, la console continua da sola.' : 'Nessun sito con una versione più nuova disponibile: i pulsanti di aggiornamento si accendono quando un sito ne ha una.') . '</p></form>';
     return ['html' => $html, 'mostrati' => $ordine, 'daAgg' => $daAgg, 'selezionabili' => $selezionabili, 'pulibili' => $pulibili, 'copiabili' => $copiabili];
 }
@@ -345,6 +390,8 @@ function hc_azioni_problema(array $s, array $p, bool $prop): array {
     if (!$prop) return in_array($p['cat'], ['online', 'certificato', 'dominio'], true) ? $apri : [];
     switch ($p['cat']) {
         case 'aggiornamenti':
+            // 3.11.0: il sito con moduli suoi rifiuta "Aggiorna ora": il pannello del sito o "Aggiorna comunque" (con la seconda conferma).
+            if (($p['tipo'] ?? '') === 'moduli') return $pannello + ['comunque' => hc_modulo_conferma($s, '/hubble/siti/aggiorna/', 'Aggiorna comunque', 'hc-cf-comunque-mod', ['forza' => '1'])];
             $arrivo = hc_da_aggiornare($s);
             if ($arrivo !== '') return ['aggiorna' => hc_modulo_aggiorna($s, $arrivo, 'Aggiorna a ' . $arrivo)];
             if ($p['liv'] === 'errore') return ['comunque' => hc_modulo_conferma($s, '/hubble/siti/aggiorna/', 'Aggiorna comunque', 'hc-cf-comunque', ['forza' => '1'])];
@@ -437,6 +484,8 @@ function hc_scheda_html(array $s, bool $prop, string $apri = '', string $torna =
     foreach ($pl as $k => $x) if (in_array($x['liv'], ['errore', 'attenzione'], true)) $cf .= str_replace('<div class="hc-cosafare"', '<div class="hc-cosafare"' . ($apri === $k ? '' : ' hidden'), hc_cosa_fare_html($s, $k, $x, $prop));
     if ($cf !== '') $h .= '<div class="hc-cosafare-tutti" id="hc-cosafare">' . $cf . '</div>';
     elseif (hc_rapporto($s)) $h .= '<p class="hc-tutto-ok" id="hc-tutto-ok">' . hc_segno('ok') . 'Tutto a posto: niente da sistemare in questo sito.</p>';
+    // 3.11.0: i moduli personalizzati del sito, se ne ha (niente per i siti che non lo dicono)
+    $h .= hc_moduli_riquadro($s, $prop);
     // Le azioni
     $h .= '<h3 class="hc-lab" id="hc-azioni-t">Azioni</h3><div class="hc-azioni hc-scheda-azioni" id="hc-scheda-azioni" aria-labelledby="hc-azioni-t">';
     if ($prop) {

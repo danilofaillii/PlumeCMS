@@ -765,3 +765,16 @@ a.hc-lamp-a:hover{background:rgba(var(--ciano-rgb),.08)}
 @media (max-width:640px){.hc-tessere-6{grid-template-columns:repeat(2,minmax(0,1fr))}.hc-striscia{grid-template-columns:repeat(2,minmax(0,1fr))!important}.hc-crono li{grid-template-columns:minmax(0,1fr)}.hc-scheda{padding:14px 12px}.hc-cerca-comandi kbd{display:none}}
 @media print{.hc-modi,.hc-cerca-comandi,.hc-lista,.hc-scheda-azioni,.hc-cf-azioni{display:none!important}.hc-modo-sito{display:block}}
 .hc-pagina .hc-art>h1{overflow-wrap:anywhere}
+/* 3.11.0: i moduli personalizzati dei siti (etichetta "Moduli suoi: N", riquadro della scheda) */
+.hc-et-moduli{border-color:rgba(var(--hc-attenzione-rgb,var(--viola-rgb)),var(--hc-alfa,.8));background:rgba(var(--hc-attenzione-rgb,var(--viola-rgb)),calc(var(--hc-tinta,1)*.13));color:var(--testo);font-weight:600}
+.hc-ts .hc-et-moduli{align-self:flex-start}
+.hc-moduli{border:1px solid var(--bordo);border-left:4px solid rgba(var(--hc-attenzione-rgb,var(--viola-rgb)),var(--hc-alfa,.8));border-radius:12px;padding:4px 16px 12px;margin:16px 0;background:var(--vetro)}
+.hc-moduli .hc-lab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hc-moduli p{margin:8px 0;overflow-wrap:anywhere}
+.hc-moduli-elenco{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.hc-moduli-elenco li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 0;border-bottom:1px solid var(--bordo);overflow-wrap:anywhere;min-width:0}
+.hc-moduli-elenco li:last-child{border-bottom:0}
+.hc-moduli-elenco code{font-size:13px;color:var(--testo-2);overflow-wrap:anywhere}
+.hc-modulo-ver{color:var(--testo-2);font-size:14px}
+.hc-et-fermo{border-style:dashed}
+.hc-moduli-fermo{font-weight:500}

@@ -253,6 +253,9 @@ function hc_mensile_dati(array $s, string $mese): array {
         $d['senza_2fa'] = (int)($ultimo['sicurezza']['amministratori_senza_2fa'] ?? 0);
         $d['cartella_install'] = !empty($ultimo['sicurezza']['cartella_install']);
         $d['seo'] = is_array($ultimo['seo'] ?? null) ? $ultimo['seo'] : null;
+        // 3.11.0: i moduli personalizzati, dall'ultimo rapporto del mese (null per i siti prima della 3.11.0)
+        $mo = is_array($ultimo['moduli'] ?? null) ? $ultimo['moduli'] : null;
+        $d['moduli'] = $mo && is_numeric($mo['quanti'] ?? null) ? ['quanti' => max(0, min(10000, (int)$mo['quanti'])), 'aggiorna_da_solo' => !empty($mo['aggiorna_da_solo'])] : null;
     }
     // Le visite: dal primo rapporto dei primi giorni del mese dopo (i suoi "ultimi 30 giorni" sono il mese), altrimenti dall'ultimo del mese.
     $vis = null;
@@ -305,6 +308,9 @@ function hc_mensile_sezioni(array $s, array $d): array {
     $righe = [['Versione di plumeCMS', $d['versione_fine'] !== '' ? ($d['versione_inizio'] !== '' && $d['versione_inizio'] !== $d['versione_fine'] ? 'da ' . $d['versione_inizio'] . ' a ' . $d['versione_fine'] : $d['versione_fine']) : 'non nota']];
     $righe[] = ['Aggiornamenti fatti', (string)count($d['aggiornamenti']), count($d['aggiornamenti']) ? 'ok' : ''];
     if ($d['non_riusciti']) $righe[] = ['Aggiornamenti non riusciti', (string)count($d['non_riusciti']), 'errore'];
+    // 3.11.0: una riga se il sito ha moduli personalizzati (che tengono fermo l'aggiornamento automatico, se la spunta del sito è spenta)
+    $mo = $d['moduli'] ?? null;
+    if (is_array($mo) && $mo['quanti'] > 0) $righe[] = ['Moduli personalizzati', $mo['quanti'] . ', ' . ($mo['aggiorna_da_solo'] ? 'si aggiorna da solo lo stesso' : 'non si aggiorna da solo: lo aggiorna il tecnico'), $mo['aggiorna_da_solo'] ? '' : 'attenzione'];
     $el = [];
     foreach ($d['aggiornamenti'] as $u) $el[] = date('d/m/Y', strtotime($u['quando'])) . ': aggiornato ' . ($u['da'] !== '' ? 'da ' . $u['da'] . ' ' : '') . 'a ' . $u['a'];
     foreach ($d['non_riusciti'] as $u) $el[] = date('d/m/Y', strtotime($u['quando'])) . ': aggiornamento a ' . $u['versione'] . ' non riuscito, il sito è tornato com\'era' . ($u['motivo'] !== '' ? ' (' . $u['motivo'] . ')' : '');

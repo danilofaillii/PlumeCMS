@@ -273,8 +273,33 @@ function hc_rapporto_pulisci(array $j): array {
         'copie' => hc_copie_pulisci($j['copie'] ?? null),
         'posta' => hc_posta_pulisci($j['posta'] ?? null),
         'accessi' => hc_accessi_pulisci($j['accessi'] ?? null),
+        // 3.11.0: i moduli personalizzati del sito (null per i siti prima della 3.11.0).
+        'moduli' => hc_moduli_pulisci($j['moduli'] ?? null),
         'comandi_eseguiti' => $comandi,
     ];
+}
+
+/** 3.11.0: i moduli descritti al massimo (il sito ne manda al massimo 20; "quanti" resta il numero vero, fino a 10.000). */
+const HC_MODULI_ELENCO = 20;
+
+/**
+ * 3.11.0: la parte "moduli" del rapporto, o null. Nomi solo [a-z0-9_-] (come moduli_sito_nome_ok() del sito; il ponte plume-motore
+ * scartato), nome leggibile 80 caratteri, versione solo [0-9A-Za-z.+-] fino a 20, fermo e aggiorna_da_solo come veri booleani.
+ * "quanti" non è mai meno delle voci dell'elenco. Niente altro passa (percorsi o testi in più si perdono qui).
+ */
+function hc_moduli_pulisci(mixed $v): ?array {
+    if (!is_array($v) || array_is_list($v) || !is_numeric($v['quanti'] ?? null)) return null;
+    $elenco = [];
+    $visti = [];
+    foreach (array_slice(is_array($v['elenco'] ?? null) ? array_values($v['elenco']) : [], 0, HC_MODULI_ELENCO) as $x) {
+        if (!is_array($x) || !is_string($x['nome'] ?? null) || !preg_match('/^[a-z][a-z0-9_-]{0,60}$/D', $x['nome']) || $x['nome'] === 'plume-motore' || isset($visti[$x['nome']])) continue;
+        $visti[$x['nome']] = true;
+        $et = is_scalar($x['etichetta'] ?? null) && !is_bool($x['etichetta']) ? hc_testo((string)$x['etichetta'], 80) : '';
+        $ver = is_string($x['versione'] ?? null) && preg_match('/^[0-9A-Za-z][0-9A-Za-z.+-]{0,19}$/D', $x['versione']) ? $x['versione'] : '';
+        $elenco[] = ['nome' => $x['nome'], 'etichetta' => $et !== '' ? $et : $x['nome'], 'versione' => $ver, 'fermo' => ($x['fermo'] ?? false) === true];
+    }
+    $quanti = (int)max(0, min(10000, (float)$v['quanti']));
+    return ['quanti' => max($quanti, count($elenco)), 'elenco' => $elenco, 'aggiorna_da_solo' => ($v['aggiorna_da_solo'] ?? false) === true];
 }
 
 /** 2.66.0: la parte "audit" del rapporto (il controllo settimanale del sito), o null. */

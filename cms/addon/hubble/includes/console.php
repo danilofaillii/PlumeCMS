@@ -1016,6 +1016,29 @@ function hc_spazio(array $s): ?array {
     return is_array($r['spazio'] ?? null) ? $r['spazio'] : null;
 }
 
+/**
+ * 3.11.0: la parte "moduli" del rapporto (i moduli personalizzati del sito, capitolo 97), oppure null: siti sotto la 3.11.0, che non la
+ * mandano. {quanti, elenco: [{nome, etichetta, versione, fermo}], aggiorna_da_solo}. Già pulita da hc_moduli_pulisci() (includes/api.php).
+ */
+function hc_moduli(array $s): ?array {
+    $r = hc_rapporto($s);
+    $m = is_array($r['moduli'] ?? null) ? $r['moduli'] : null;
+    if (!$m || !isset($m['quanti'])) return null;
+    return ['quanti' => max(0, (int)$m['quanti']), 'elenco' => is_array($m['elenco'] ?? null) ? $m['elenco'] : [], 'aggiorna_da_solo' => !empty($m['aggiorna_da_solo'])];
+}
+
+/** 3.11.0: quanti moduli personalizzati ha il sito (0 anche per i siti che non lo dicono). */
+function hc_moduli_quanti(array $s): int {
+    $m = hc_moduli($s);
+    return $m ? $m['quanti'] : 0;
+}
+
+/** 3.11.0: i moduli del sito tengono fermo l'aggiornamento automatico (e "Aggiorna ora")? Sì se ne ha e la spunta del sito è spenta. */
+function hc_moduli_bloccano(array $s): bool {
+    $m = hc_moduli($s);
+    return $m !== null && $m['quanti'] > 0 && !$m['aggiorna_da_solo'];
+}
+
 /** 2.59.0: i byte che la pulizia sicura libera nel sito (0 se il sito non lo dice). */
 function hc_liberabile(array $s): int {
     $sp = hc_spazio($s);
@@ -1765,6 +1788,15 @@ function hc_problemi(array $s, ?int $adesso = null): array {
             $add('aggiornamenti', 'errore', 'Aggiornamento a ' . $u['versione'] . ' non riuscito',
                 'L\'aggiornamento alla ' . $u['versione'] . ' non è riuscito' . ($u['quando'] ? ' il ' . $quando($u['quando']) : '') . ($u['motivo'] !== '' ? ' (' . $u['motivo'] . ')' : '') . '.',
                 'Il sito è tornato com\'era, quindi funziona. Riprova con "Aggiorna ora"; se non riesce di nuovo, nel pannello del sito apri Impostazioni, Aggiornamenti e guarda il registro.');
+        } elseif ($disp !== '' && hc_moduli_bloccano($s)) {
+            // 3.11.0: il sito ha moduli suoi e la spunta "Aggiorna da solo anche se il sito ha moduli suoi" è spenta: né l'aggiornamento
+            // automatico né "Aggiorna ora" installano. Una voce sola, con il perché e le due strade (tipo "moduli": le azioni giuste).
+            $nm = hc_moduli_quanti($s);
+            $v[] = ['cat' => 'aggiornamenti', 'liv' => 'attenzione', 'tipo' => 'moduli', 'file' => [],
+                'breve' => 'Da aggiornare a ' . $disp . ', ha moduli suoi',
+                'titolo' => 'Versione ' . ($ver !== '' ? $ver : 'non nota') . ': c\'è la ' . $disp . ', ma il sito ha ' . ($nm === 1 ? 'un modulo personalizzato' : $nm . ' moduli personalizzati')
+                    . ', quindi non si aggiorna da solo: l\'aggiornamento automatico della notte e "Aggiorna ora" non installano, per non rompere ' . ($nm === 1 ? 'il modulo' : 'i moduli') . '.',
+                'cosa' => 'Controlla che ' . ($nm === 1 ? 'il modulo regga' : 'i moduli reggano') . ' la versione nuova (chiedi a chi ' . ($nm === 1 ? 'l\'ha scritto' : 'li ha scritti') . '), poi aggiorna il sito dal suo pannello, in Impostazioni, Aggiornamenti, oppure da qui con "Aggiorna comunque". Se ' . ($nm === 1 ? 'il modulo è provato' : 'i moduli sono provati') . ', nel pannello del sito puoi accendere "Aggiorna da solo anche se il sito ha moduli suoi".'];
         } elseif ($disp !== '') {
             $add('aggiornamenti', 'attenzione', 'Da aggiornare a ' . $disp, 'Versione ' . ($ver !== '' ? $ver : 'non nota') . ': c\'è la ' . $disp . '.',
                 'Premi "Aggiorna ora", oppure aspetta l\'aggiornamento automatico della notte se è acceso.');

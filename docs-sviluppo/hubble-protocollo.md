@@ -44,8 +44,15 @@ chiede. Contiene solo numeri e dati tecnici, **mai dati di visitatori, iscritti 
   "audit": null | {"quando":<unix>, "voci":[{"id","liv":"ok"|"att"|"ko"|"no","n"} max 12]},
   "licenza": null | {"stato":"attiva"|"tolleranza"|"scaduta"|"revocata"|"nessuna", "blocchi":[...], "blocchi_licenza":[...], "scade",
               "tolleranza_fino", "prova":bool, "prova_fino", "omaggio":bool, "senza_scadenza":bool, "commerciali_max", "testo"},
+  "moduli": null | {"quanti", "elenco":[{"nome","etichetta","versione","fermo":bool} max 20], "aggiorna_da_solo":bool},
   "comandi_eseguiti": [{"id","esito","testo"}] }
 ```
+**`moduli` (3.11.0).** I moduli personalizzati del sito (`hubble_moduli()` in `includes/hubble.php`, dal motore dei moduli della 3.9.0):
+`quanti` è il numero vero (senza il ponte `plume-motore`), `elenco` i primi 20 con il nome della cartella, il nome leggibile (80 caratteri,
+una riga, la cartella del sito tolta), la versione (solo `[0-9A-Za-z.+-]`, 20 caratteri) e `fermo` (file `DISATTIVO`); `aggiorna_da_solo` è
+`agg_auto_con_moduli()`, la spunta della 3.10.0. Mai percorsi, codice o contenuto dei file. La console (`hc_moduli_pulisci()` in
+`addon/hubble/includes/api.php`) rifà i controlli e tiene solo questi campi. Un sito prima della 3.11.0 non la manda (null).
+
 **`licenza` (2.71.0).** Lo stato della licenza del sito (`hubble_licenza()` in `includes/hubble.php`, da `licenze_stato()`): blocchi
 attivi adesso e quelli scritti nella licenza, scadenza, prova in corso e omaggio (`senza_scadenza` = omaggio fino al 2099-12-31), commerciali
 consentiti e la frase del pannello (`testo`, 200 caratteri). **Mai il testo firmato della licenza.** Un sito prima della 2.71.0 non manda

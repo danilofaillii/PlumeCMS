@@ -36,7 +36,8 @@ const HC_STATI_LANCIO = [
 const HC_FORZA_DA = '2.53.1';      // 2.53.1: i siti che conoscono "forza" (Aggiorna comunque); quelli prima rifiutano come sempre
 const HC_FILTRI = ['tutti' => 'Tutti', 'aggiornare' => 'Con un aggiornamento', 'problemi' => 'Con problemi', 'rossi' => 'Da sistemare', 'gialli' => 'Da migliorare', 'giu' => 'Non raggiungibili',
     'pulire' => 'Da pulire', // 2.59.0: "Da pulire" = oltre HC_SOGLIA_PULIRE liberabili con la pulizia sicura
-    'senza_copia' => 'Senza copia da 14 giorni']; // 2.60.0: i siti che dicono di non avere una copia da HC_GIORNI_COPIA giorni (o nessuna)
+    'senza_copia' => 'Senza copia da 14 giorni', // 2.60.0: i siti che dicono di non avere una copia da HC_GIORNI_COPIA giorni (o nessuna)
+    'moduli' => 'Con moduli suoi']; // 3.11.0: i siti che dicono di avere moduli personalizzati (rapporto dalla 3.11.0)
 
 // ------------------------------------------------------------ Lo stato di un sito, in breve
 
@@ -61,6 +62,7 @@ function hc_breve(array $s): array {
     return ['liv' => $liv, 'pb' => $pb, 'agg' => hc_da_aggiornare($s), 'giu' => $s['online'] !== null && (int)$s['online'] === 0, 'cert' => $cert,
         'spazio' => hc_spazio($s), 'libera' => hc_liberabile($s), // 2.59.0
         'copia' => hc_copia_giorni($s), // 2.60.0: null = il sito non lo dice
+        'moduli' => function_exists('hc_moduli_quanti') ? hc_moduli_quanti($s) : 0, // 3.11.0: 0 anche per i siti che non lo dicono
         'dom' => !empty($s['dominio_scade']) ? (int)floor(((int)strtotime((string)$s['dominio_scade']) - time()) / 86400) : null,
         'cert_male' => $s['cert_controllato'] !== null && ($s['cert_scade'] === null ? (string)$s['cert_motivo'] !== 'il sito non usa https' : !(int)$s['cert_valido'])];
 }
@@ -78,6 +80,7 @@ function hc_filtro_passa(string $f, array $s, ?array $b): bool {
         'giu' => $b['giu'],
         'pulire' => $b['libera'] >= HC_SOGLIA_PULIRE,
         'senza_copia' => $b['copia'] !== null && $b['copia'] >= HC_GIORNI_COPIA,
+        'moduli' => ($b['moduli'] ?? 0) > 0,
         default => false,
     };
 }

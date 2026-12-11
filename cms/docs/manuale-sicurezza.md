@@ -1357,7 +1357,7 @@ rinnovo**).
 
 1. Nella barra in alto premi **Sito**. A sinistra c'è l'elenco dei siti, con i sei pallini accanto al nome, dai rossi ai verdi.
 2. In cima all'elenco scegli un filtro (**Tutti**, **Con un aggiornamento**, **Con problemi**, **Da sistemare**, **Da migliorare**, **Non
-   raggiungibili**, **Da pulire**, **Senza copia da 14 giorni**) o scrivi una parte del nome in **Cerca per nome o indirizzo** e premi **Cerca**.
+   raggiungibili**, **Da pulire**, **Senza copia da 14 giorni**, **Con moduli suoi**) o scrivi una parte del nome in **Cerca per nome o indirizzo** e premi **Cerca**.
    Le etichette, le caselle e i pulsanti **Aggiorna i selezionati**, **Aggiorna tutti quelli da aggiornare**, **Pulisci i selezionati** e
    **Fai una copia dei selezionati** funzionano come prima.
 3. Premi il nome di un sito: a destra si apre la sua scheda, senza ricaricare la pagina. In alto l'indirizzo, la versione di plumeCMS e il
@@ -1477,6 +1477,54 @@ le sue pagine dopo e torna com'era da solo se il controllo non passa. La cartell
 resta lì, non applicato e non cancellato. Nel registro degli aggiornamenti del sito (Impostazioni > Aggiornamenti) resta scritto
 "Forzato da Hubble". Forza solo il tecnico che segue il sito. Un sito con una versione prima della 2.53.1 non conosce l'aggiornamento
 forzato: la console lo dice ("aggiornalo dal pannello") e non glielo manda.
+
+### I siti con moduli personalizzati
+
+Un modulo personalizzato è codice scritto apposta per un sito (nella cartella `moduli/` del sito, capitolo 59): non arriva con plumeCMS e
+gli aggiornamenti non lo toccano. Per non rompere quello che fa, un sito con moduli suoi **non si aggiorna da solo**: l'aggiornamento
+automatico della notte e **Aggiorna ora** non installano le versioni nuove, a meno che nel suo pannello sia accesa **Aggiorna da solo anche
+se il sito ha moduli suoi** (capitolo 28). Dalla 3.11.0 Hubble te lo fa vedere subito, per ogni sito.
+
+**Esempio.** Marco segue 14 siti. La ferramenta ha due moduli scritti da un altro programmatore: una vetrina e le prenotazioni, che oggi è
+ferma. Esce la 3.11.0, gli altri siti si aggiornano di notte, la ferramenta no. Marco lo vede in Hubble e sa perché.
+
+![Hubble, Sito: il filtro "Con moduli suoi", le etichette "Moduli suoi" nell'elenco e il riquadro "Moduli personalizzati" nella scheda](immagini/manuale-uso/3110-h-elenco.jpg)
+
+1. Nella barra in alto premi **Sito**. Accanto al nome dei siti con moduli c'è l'etichetta **Moduli suoi: N** (la vedi anche sulle tessere di
+   **Insieme**). Passandoci sopra con il mouse, la console spiega cosa vuol dire.
+2. Fra i filtri premi **Con moduli suoi**: restano solo quei siti. L'indirizzo della pagina finisce con `?f=moduli`, quindi puoi salvarlo fra
+   i preferiti.
+3. Premi il nome del sito. Nella scheda, sotto i semafori, c'è il riquadro **Moduli personalizzati** con il numero: per ogni modulo il nome
+   leggibile, il nome della cartella, la versione (se il modulo la dichiara) e se è **Acceso** o **Fermo**. Con più di 20 moduli la console
+   ne mostra 20 e dice quanti altri ce ne sono.
+4. Sotto l'elenco il riquadro dice se il sito **si aggiorna da solo** (la spunta del suo pannello è accesa) o **non si aggiorna da solo**, e
+   cosa fare.
+
+![Hubble, la scheda: il semaforo Aggiornamenti giallo con "ha moduli suoi", Cosa fare con "Apri il pannello del sito" e "Aggiorna comunque"](immagini/manuale-uso/3110-h-scheda.jpg)
+
+Quando c'è una versione nuova e il sito non si aggiorna da solo per i moduli, il semaforo **Aggiornamenti** è giallo con la riga **Da
+aggiornare a 3.11.0, ha moduli suoi**, e il sito conta fra i gialli di **Insieme**. Premi il semaforo: **Cosa fare** spiega il motivo e ha
+due pulsanti.
+
+1. Prima controlla che i moduli reggano la versione nuova: chiedi a chi li ha scritti.
+2. Poi aggiorna il sito: con **Apri il pannello del sito**, in Impostazioni, Aggiornamenti (capitolo 28), oppure da qui con **Aggiorna
+   comunque**, che ti chiede una seconda conferma con il rischio (sezione "Aggiornare anche chi rifiuta" qui sopra).
+3. Se i moduli sono provati e vuoi che il sito si aggiorni da solo come gli altri, nel pannello del sito accendi **Aggiorna da solo anche se
+   il sito ha moduli suoi**: alla notte dopo il riquadro dirà "si aggiorna da solo" e il semaforo tornerà verde.
+
+Un sito con moduli e la spunta accesa ha l'etichetta (è un'informazione) ma niente giallo. Un sito con la versione prima della 3.11.0 non
+manda l'elenco dei moduli: niente etichetta né riquadro finché non si aggiorna. Il **rapporto del mese** ha la riga **Moduli personalizzati**
+nella parte degli aggiornamenti. Il cliente in sola lettura vede l'etichetta, il filtro e il riquadro dei siti che segue, senza pulsanti: gli
+aggiornamenti li decide il tecnico.
+
+Hubble non riceve mai il codice dei moduli, i percorsi del server o il contenuto dei file: solo il nome della cartella, il nome leggibile, la
+versione e se il modulo è acceso.
+
+Checklist:
+
+- [ ] Il filtro **Con moduli suoi** mostra i siti con moduli che conosco.
+- [ ] Nella scheda di ogni sito con moduli so chi li ha scritti e se reggono la versione nuova.
+- [ ] I siti gialli "ha moduli suoi" li ho aggiornati dal pannello o con **Aggiorna comunque**, poi ho aperto le loro pagine importanti.
 
 ### Quanto pesano i siti e la pulizia sicura
 
