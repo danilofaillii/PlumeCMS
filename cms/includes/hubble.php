@@ -453,11 +453,15 @@ function hubble_moduli(): ?array {
     if (!function_exists('moduli_sito_nomi')) { if (!is_file(__DIR__ . '/moduli-sito.php')) return null; require_once __DIR__ . '/moduli-sito.php'; }
     if (!function_exists('agg_auto_con_moduli') && is_file(__DIR__ . '/giro.php')) require_once __DIR__ . '/giro.php';
     $nomi = moduli_sito_nomi();
+    // Un manifesto può scrivere nel suo nome __FILE__ o __DIR__: la cartella del sito sul server non esce mai (diventa "...").
+    $radici = array_values(array_unique(array_filter([dirname(__DIR__), (string)realpath(dirname(__DIR__))], fn($x) => strlen($x) > 1)));
+    usort($radici, fn($a, $b) => strlen($b) <=> strlen($a));
     $elenco = [];
     foreach (array_slice($nomi, 0, HUBBLE_MODULI_MAX) as $n) {
         $m = [];
         try { $m = moduli_sito_manifesto($n); } catch (Throwable $e) { $m = []; }
-        $et = hubble_testo_corto($m['etichetta'] ?? '', 80);
+        $et = is_scalar($m['etichetta'] ?? null) ? str_replace($radici, '...', (string)$m['etichetta']) : '';
+        $et = hubble_testo_corto($et, 80);
         $ver = hubble_testo_corto($m['versione'] ?? '', 20);
         $elenco[] = ['nome' => $n, 'etichetta' => $et !== '' ? $et : $n,
             'versione' => preg_match('/^[0-9A-Za-z][0-9A-Za-z.+-]{0,19}$/D', $ver) ? $ver : '', 'fermo' => moduli_sito_fermo($n) !== null];
