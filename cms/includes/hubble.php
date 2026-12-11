@@ -424,8 +424,46 @@ function hubble_rapporto_dati(): array {
     // 2.71.0: la licenza del sito per la console (capitolo 71): stato, blocchi, scadenza, prova e omaggio. Mai il testo firmato.
     try { $r['licenza'] = hubble_licenza(); } catch (Throwable $e) { $r['licenza'] = null; error_log('hubble, rapporto (licenza): ' . $e->getMessage()); }
     try { $r['accessi'] = hubble_accessi(); } catch (Throwable $e) { $r['accessi'] = null; error_log('hubble, rapporto (accessi): ' . $e->getMessage()); }
+    // 3.11.0: i moduli personalizzati del sito (capitolo 97): quanti, quali, accesi o fermi, e se l'aggiornamento automatico installa lo stesso.
+    try { $r['moduli'] = hubble_moduli(); } catch (Throwable $e) { $r['moduli'] = null; error_log('hubble, rapporto (moduli): ' . $e->getMessage()); }
     $r['comandi_eseguiti'] = array_values(array_slice((array)($c['da_dire'] ?? []), 0, 20));
     return $r;
+}
+
+/** 3.11.0: quanti moduli personalizzati si descrivono al massimo nel rapporto (il conteggio resta quello vero). */
+const HUBBLE_MODULI_MAX = 20;
+
+/** 3.11.0: un testo del manifesto di un modulo, pulito per il rapporto: una riga, senza caratteri di controllo, al massimo $max caratteri. */
+function hubble_testo_corto($t, int $max): string {
+    $t = mb_convert_encoding(is_scalar($t) ? (string)$t : '', 'UTF-8', 'UTF-8');
+    $t = preg_replace('/[\x00-\x1F\x7F\x{0085}\x{2028}\x{2029}]+/u', ' ', $t) ?? '';
+    if (function_exists('sito_senza_4byte')) $t = sito_senza_4byte($t);
+    else $t = preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $t) ?? '';
+    return mb_substr(trim(preg_replace('/\s+/u', ' ', $t) ?? ''), 0, $max);
+}
+
+/**
+ * 3.11.0 (richiesta di Danilo: "anche in hubble sia evidenziata la presenza di moduli nel sito"): la parte "moduli" del rapporto.
+ * null se il motore dei moduli (includes/moduli-sito.php, 3.9.0) non c'è. {quanti, elenco: [{nome, etichetta, versione, fermo}],
+ * aggiorna_da_solo}: "aggiorna_da_solo" vale true se l'aggiornamento automatico installa anche con i moduli (la spunta della 3.10.0,
+ * agg_auto_con_moduli()). Il ponte del motore (moduli/plume-motore) non è un modulo e non c'è. Mai percorsi, mai il contenuto dei file:
+ * del manifesto solo il nome leggibile e la versione, ripuliti e corti. Senza moduli: {quanti: 0, elenco: [], ...}.
+ */
+function hubble_moduli(): ?array {
+    if (!function_exists('moduli_sito_nomi')) { if (!is_file(__DIR__ . '/moduli-sito.php')) return null; require_once __DIR__ . '/moduli-sito.php'; }
+    if (!function_exists('agg_auto_con_moduli') && is_file(__DIR__ . '/giro.php')) require_once __DIR__ . '/giro.php';
+    $nomi = moduli_sito_nomi();
+    $elenco = [];
+    foreach (array_slice($nomi, 0, HUBBLE_MODULI_MAX) as $n) {
+        $m = [];
+        try { $m = moduli_sito_manifesto($n); } catch (Throwable $e) { $m = []; }
+        $et = hubble_testo_corto($m['etichetta'] ?? '', 80);
+        $ver = hubble_testo_corto($m['versione'] ?? '', 20);
+        $elenco[] = ['nome' => $n, 'etichetta' => $et !== '' ? $et : $n,
+            'versione' => preg_match('/^[0-9A-Za-z][0-9A-Za-z.+-]{0,19}$/D', $ver) ? $ver : '', 'fermo' => moduli_sito_fermo($n) !== null];
+    }
+    return ['quanti' => count($nomi), 'elenco' => $elenco,
+        'aggiorna_da_solo' => function_exists('agg_auto_con_moduli') ? agg_auto_con_moduli() : false];
 }
 
 /**
