@@ -2,7 +2,7 @@
 html:root{--f-titolo:"Arial Black","Arial Bold",Gadget,var(--g-font-primario)}
 :root{--r:12px;--vetro:#0f2aa6;--vetro-2:#2246e0;--velo-1:#ffe066;--velo-2:#1739d6;--velo-3:#0f2aa6;--fx-1:#ffe066;--fx-2:#ffffff}
 body{background:var(--bg)}
-.top,.ed-testata{background:rgba(23,57,214,.95);backdrop-filter:none}
+.top,.ed-testata{background:rgb(23,57,214);backdrop-filter:none}
 h1,h2,h3,.sez-titolo{line-height:.98}
 .btn{letter-spacing:.05em}
 .btn-viola{background:#ffe066;color:#0f1f6b;box-shadow:none}

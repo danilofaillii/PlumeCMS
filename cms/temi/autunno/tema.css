@@ -1,7 +1,7 @@
 /* Autunno: castagna, zucca, ocra e vino. Solo forme e luce: i colori stanno in stile.json. */
 :root{--r:12px;--velo-1:#e08a3c;--velo-2:#7a2e1f;--velo-3:#231912;--fx-1:#e08a3c;--fx-2:#d8a64a}
 body{background:radial-gradient(1000px 560px at 88% -14%,rgba(224,138,60,.14),transparent 62%),radial-gradient(800px 500px at -12% 40%,rgba(181,72,58,.08),transparent 60%),var(--bg);background-attachment:fixed}
-.top,.ed-testata{background:rgba(35,25,18,.9)}
+.top,.ed-testata{background:rgb(35,25,18)}
 .btn-viola{background:linear-gradient(180deg,#eb9a4f,#c9732b);color:#1d120a;box-shadow:0 8px 24px rgba(224,138,60,.22)}
 .btn-ciano{box-shadow:0 8px 24px rgba(216,166,74,.18)}
 .btn-filo{box-shadow:none}

@@ -1,7 +1,7 @@
 /* Scudo: grafite e verde calmo, angoli medi, riquadri pieni. Lo scudo accanto al nome del sito. */
 :root{--r:14px;--vetro:#2a302e;--vetro-2:#323937;--velo-1:#7dd6a8;--velo-2:#1f2422;--velo-3:#2a302e;--fx-1:#7dd6a8;--fx-2:#a9e9c7}
 body{background:var(--bg)}
-.top,.ed-testata{background:rgba(31,36,34,.94)}
+.top,.ed-testata{background:rgb(31,36,34)}
 .btn{letter-spacing:.03em;text-transform:none;font-weight:800}
 .btn-viola{background:#7dd6a8;color:#1f2422;box-shadow:none}
 .btn-viola:hover{background:#a9e9c7}

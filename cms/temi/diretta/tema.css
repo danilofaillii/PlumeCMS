@@ -1,7 +1,7 @@
 /* Diretta: lo studio scuro e la luce rossa "dal vivo". I colori stanno in stile.json, qui le forme. */
 :root{--r:14px;--vetro:#1d1d29;--vetro-2:#232333;--velo-1:#ff4d4d;--velo-2:#2a0f14;--velo-3:#12121a;--fx-1:#ff4d4d;--fx-2:#ff9a9a}
 .hero h1{text-transform:none}
-.top,.ed-testata{background:rgba(18,18,26,.9);border-bottom:1px solid #2a2a3b}
+.top,.ed-testata{background:rgb(18,18,26);border-bottom:1px solid #2a2a3b}
 h1,h2,.sez-titolo{letter-spacing:-.02em}
 .hero h1 em,.ed-titolo em,.frase em{background:none;color:#ff6b6b;-webkit-text-fill-color:#ff6b6b}
 /* L'occhiello è la spia "dal vivo": un punto rosso che pulsa piano (fermo per chi chiede meno movimento). */

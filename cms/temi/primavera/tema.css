@@ -1,7 +1,7 @@
 /* Primavera: germoglio, pesco e foglia. Solo forme e luce: i colori stanno in stile.json. */
 :root{--r:24px;--vetro:#fff;--vetro-2:#f1f7ec;--velo-1:#f4a6bf;--velo-2:#2f7a4d;--velo-3:#123d27;--fx-1:#d1496b;--fx-2:#2f7a4d}
 body{background:radial-gradient(800px 460px at 96% -6%,rgba(233,140,170,.20),transparent 62%),radial-gradient(760px 460px at -8% 30%,rgba(120,190,120,.14),transparent 60%),var(--bg);background-attachment:fixed}
-.top,.ed-testata{background:rgba(248,251,244,.9)}
+.top,.ed-testata{background:rgb(248,251,244)}
 .btn{letter-spacing:.05em}
 .btn-viola{box-shadow:0 8px 22px rgba(184,51,106,.22)}
 .btn-ciano{box-shadow:0 8px 22px rgba(47,122,77,.20)}

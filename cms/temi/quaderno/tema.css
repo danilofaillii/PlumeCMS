@@ -4,7 +4,7 @@
 body{background-color:var(--bg);background-image:linear-gradient(#e4e8f2 1px,transparent 1px),linear-gradient(90deg,#e4e8f2 1px,transparent 1px);background-size:28px 28px;background-attachment:fixed}
 /* Il margine rosso del quaderno, solo dove c'è spazio ai lati. */
 @media (min-width:1300px){body::after{content:"";position:fixed;top:0;bottom:0;left:56px;width:2px;background:#f2a0a0;pointer-events:none;z-index:0}}
-.top,.ed-testata{background:rgba(251,250,245,.94);border-bottom:1.5px solid #1d2230}
+.top,.ed-testata{background:rgb(251,250,245);border-bottom:1.5px solid #1d2230}
 h1,h2,.sez-titolo{letter-spacing:-.015em}
 /* L'evidenziatore verde sotto la parte in evidenza dei titoli. */
 .hero h1 em,.ed-titolo em,.frase em{font-style:normal;color:#1d2230;-webkit-text-fill-color:#1d2230;background:linear-gradient(transparent 55%,#d4f56a 55%);-webkit-background-clip:border-box;background-clip:border-box;padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}

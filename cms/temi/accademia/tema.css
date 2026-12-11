@@ -4,7 +4,7 @@
 .ed-test{--ig-oro:#e9c77a}
 .hero h1{text-transform:none}
 /* La fascia blu in cima, come la barra dei servizi di un ateneo. */
-.top,.ed-testata{background:rgba(255,255,255,.96);border-top:8px solid #1d3c78;border-bottom:1px solid #dfe3ea}
+.top,.ed-testata{background:rgb(255,255,255);border-top:8px solid #1d3c78;border-bottom:1px solid #dfe3ea}
 h1,h2,h3,.sez-titolo{letter-spacing:-.01em}
 .hero h1 em,.ed-titolo em,.frase em{font-style:italic;background:none;color:#1d3c78;-webkit-text-fill-color:#1d3c78}
 .occhiello{color:#1d3c78;letter-spacing:.12em;font-weight:700}

@@ -1,7 +1,7 @@
 /* Montagna: ocra, rosso scuro, il profilo delle montagne sopra il piede. Grazie sottili, righe calme. */
 :root{--r:2px;--vetro:#f6eedc;--vetro-2:#ebdfc4;--velo-1:#7a2318;--velo-2:#c8b083;--velo-3:#2d241b}
 body{background:var(--bg)}
-.top,.ed-testata{background:rgba(239,228,204,.94)}
+.top,.ed-testata{background:rgb(239,228,204)}
 h1,h2,h3,.sez-titolo{letter-spacing:0;line-height:1.05}
 .btn{letter-spacing:.04em;text-transform:none}
 .btn-viola{background:#7a2318;color:#f6eedc;box-shadow:none}

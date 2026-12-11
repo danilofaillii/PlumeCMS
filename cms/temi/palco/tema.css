@@ -1,7 +1,7 @@
 /* Palco: il buio della sala e un occhio di bue caldo. I colori stanno in stile.json, qui la luce e le forme. */
 :root{--r:10px;--vetro:#141312;--vetro-2:#1a1816;--velo-1:#ffb547;--velo-2:#4a3416;--velo-3:#0b0b0c;--fx-1:#ffb547;--fx-2:#ffd08a}
 body{background:radial-gradient(ellipse 760px 560px at 70% -8%,rgba(255,181,71,.22),transparent 70%),var(--bg);background-attachment:fixed}
-.top,.ed-testata{background:rgba(11,11,12,.88)}
+.top,.ed-testata{background:rgb(11,11,12)}
 /* Titoli da manifesto: stretti, enormi, in maiuscolo. */
 h1,h2,.sez-titolo,.ed-titolo .ed-t,.marchio b{font-family:Impact,Haettenschweiler,"Arial Narrow Bold","Roboto Condensed",var(--f-titolo);font-weight:400;letter-spacing:.01em}
 .hero h1,h1{line-height:.95}

@@ -1,8 +1,8 @@
 /* Header, footer e widget del tema (includes/modelli.php, includes/editor-widget-tema.php).
    Le regole riproducono la testata (.top) e il piede (.piede) di sito.css: con i valori di partenza niente cambia. */
 
-/* cornice dell'header: come .top */
-.ed-testata{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(var(--bg-rgb),.72);border-bottom:1px solid var(--bordo)}
+/* cornice dell'header: come .top. 3.11.0: niente backdrop-filter (con un'animazione nella pagina Chrome a volte non disegnava l'header per un istante: lampeggiava) e fondo pieno: con la sfocatura il testo sotto non si vedeva, senza sì */
+.ed-testata{position:sticky;top:0;z-index:40;background:rgb(var(--bg-rgb));border-bottom:1px solid var(--bordo)}
 .ed-testata .ed-sezione{position:relative}
 .ed-testata .ed-riga{flex-wrap:nowrap;align-items:center;min-height:72px}
 .ed-testata .ed-colonna{flex-direction:row;align-items:center;gap:28px;flex-wrap:nowrap}

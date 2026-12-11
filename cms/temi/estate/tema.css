@@ -1,7 +1,7 @@
 /* Estate: sabbia, corallo e mare. Solo forme e luce: i colori stanno in stile.json. */
 :root{--r:22px;--vetro:#fff;--vetro-2:#fff4e3;--velo-1:#0b5f7a;--velo-2:#c2410c;--velo-3:#7c2d12}
 body{background:radial-gradient(1100px 520px at 100% -12%,rgba(255,196,92,.30),transparent 62%),radial-gradient(900px 480px at -10% 105%,rgba(14,110,140,.10),transparent 60%),var(--bg);background-attachment:fixed}
-.top,.ed-testata{background:rgba(255,248,236,.9)}
+.top,.ed-testata{background:rgb(255,248,236)}
 .btn{letter-spacing:.04em}
 .btn-viola{background:linear-gradient(180deg,#c2410c,#9a3412);box-shadow:0 8px 22px rgba(194,65,12,.25)}
 .btn-ciano{box-shadow:0 8px 22px rgba(14,110,140,.22)}

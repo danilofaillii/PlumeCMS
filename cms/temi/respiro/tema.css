@@ -3,7 +3,7 @@
 .hero h1{text-transform:none}
 /* Un grande cerchio salvia, morbido, in alto a destra. */
 body{background:radial-gradient(circle 360px at 92% 4%,#dfe5d6 0 99%,transparent 100%),var(--bg);background-repeat:no-repeat}
-.top,.ed-testata{background:rgba(241,237,228,.9)}
+.top,.ed-testata{background:rgb(241,237,228)}
 h1,h2,h3,.sez-titolo{letter-spacing:-.015em}
 .hero h1 em,.ed-titolo em,.frase em{font-style:normal;background:none;color:#3f5843;-webkit-text-fill-color:#3f5843}
 .occhiello{color:#3f5843;letter-spacing:.14em;font-weight:700}

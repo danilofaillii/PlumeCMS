@@ -1,7 +1,7 @@
 /* Cerchio: crema, arancio bruciato, giallo e verde. Forme tonde, bordi scuri, il cerchio tratteggiato della roda. */
 :root{--r:24px;--vetro:#fffaf1;--vetro-2:#ffecc9;--velo-1:#c2410c;--velo-2:#ffd166;--velo-3:#2a1a0e}
 body{background:var(--bg)}
-.top,.ed-testata{background:rgba(255,244,226,.94)}
+.top,.ed-testata{background:rgb(255,244,226)}
 .btn{letter-spacing:.03em;text-transform:none;font-weight:800}
 .btn-viola{background:#c2410c;box-shadow:none}
 .btn-viola:hover{background:#9a340a}

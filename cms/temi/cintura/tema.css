@@ -1,7 +1,7 @@
 /* Cintura: bianco, blu e i colori delle cinture. Forme tonde, riquadri morbidi, una cintura sopra il piede. */
 :root{--r:18px;--vetro:#f7f9ff;--vetro-2:#eef3ff;--velo-1:#1f3a8a;--velo-2:#2f7de1;--velo-3:#1f2433}
 body{background:var(--bg)}
-.top,.ed-testata{background:rgba(255,255,255,.94)}
+.top,.ed-testata{background:rgb(255,255,255)}
 .btn{letter-spacing:.03em;text-transform:none}
 .btn-viola{background:#1f3a8a;box-shadow:0 8px 20px rgba(31,58,138,.22)}
 .btn-viola:hover{background:#132a6b}

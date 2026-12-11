@@ -525,6 +525,10 @@ Per vedere le classi di una pagina: tasto destro, **Ispeziona**, nel browser.
   in `temi/<nome>/img/`, ovunque sia installato il CMS.
 - **Niente `@import` di CSS esterni** e niente richieste ad altri siti: il CMS è fatto per non chiamare nessuno.
 - **Provalo su un sito con contenuti veri**, non solo sulla home d'esempio.
+- **Niente sfocatura sull'header** (dalla 3.11.0). Non mettere `backdrop-filter` su `.top` o `.ed-testata`: con
+  un'animazione nella pagina (una foto che gira, un carosello) Chrome a volte non disegna l'header per un istante e
+  l'header lampeggia. Dai all'header un fondo pieno (senza trasparenza: senza la sfocatura il testo della pagina si vedrebbe sotto): è quello che fanno tutti i temi
+  di partenza.
 - **Un carattere che il sito non ha, senza chiamare nessuno.** I titoli a mano di Aula e Bacheca, i titoli stretti di
   Cantiere e quelli di Palco non sono caratteri scaricati: in `tema.css` c'è una pila di caratteri che il computer di
   chi legge può già avere, con il carattere dei titoli dello Stile del sito in fondo come riserva:

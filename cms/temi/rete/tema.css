@@ -2,7 +2,7 @@
 html:root{--f-titolo:Impact,"Haettenschweiler","Arial Narrow Bold","Franklin Gothic Bold",var(--g-font-primario)}
 :root{--r:0px;--vetro:#161616;--vetro-2:#1e1e1e;--velo-1:#d7ff3a;--velo-2:#0d0d0d;--velo-3:#2b2b2b;--fx-1:#d7ff3a;--fx-2:#eaff8f}
 body{background-color:#0d0d0d;background-image:linear-gradient(45deg,rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(-45deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:26px 26px}
-.top,.ed-testata{background:rgba(13,13,13,.94);backdrop-filter:none;border-bottom:1px solid #2b2b2b}
+.top,.ed-testata{background:rgb(13,13,13);backdrop-filter:none;border-bottom:1px solid #2b2b2b}
 h1,h2,h3,.sez-titolo{letter-spacing:.01em;line-height:.98}
 .btn{letter-spacing:.06em}
 .btn-viola{background:#d7ff3a;color:#0d0d0d;box-shadow:none}

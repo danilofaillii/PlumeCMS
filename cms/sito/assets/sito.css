@@ -36,7 +36,7 @@ img{max-width:100%;display:block}
 
 
 /* intestazione */
-.top{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(var(--bg-rgb),.72);border-bottom:1px solid var(--bordo)}
+.top{position:sticky;top:0;z-index:40;background:rgb(var(--bg-rgb));border-bottom:1px solid var(--bordo)}
 .top .wrap{display:flex;align-items:center;gap:28px;height:72px}
 .marchio{text-decoration:none;line-height:1.05}
 .marchio b{display:block;font:700 19px/1 var(--f-titolo);letter-spacing:.02em}
