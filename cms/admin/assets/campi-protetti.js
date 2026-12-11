@@ -30,7 +30,8 @@
     Array.prototype.forEach.call(f.elements, function (el) {
       if (!el.name || el.disabled || el.name === '_csrf') return;
       if (el.tagName !== 'TEXTAREA' && !(el.tagName === 'INPUT' && el.type === 'hidden')) return;
-      var c = codifica(el.value);
+      // 3.11.0: data-sempre-protetto (la query SQL di Impostazioni > Database) va sempre in base64, anche senza virgolette.
+      var c = (el.hasAttribute('data-sempre-protetto') && el.value !== '') ? MARCA + base64(el.value) : codifica(el.value);
       if (c !== el.value) { ripristina.push([el, el.value]); el.value = c; }
     });
     // I dati del modulo sono già stati raccolti: la pagina torna com'era, nel caso resti aperta (per esempio tornando indietro).

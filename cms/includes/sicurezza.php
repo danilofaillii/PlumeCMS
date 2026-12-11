@@ -212,6 +212,7 @@ const SICUREZZA_EVENTI = [
     'csrf_rifiutato' => 'Richiesta rifiutata (CSRF o origine)', 'pacchetto' => 'Pacchetto applicato', 'impostazioni' => 'Impostazioni di sicurezza cambiate',
     'utente' => 'Utente modificato', 'upload_rifiutato' => 'Caricamento rifiutato', 'nuovo_ip' => 'Accesso admin da un IP nuovo',
     'pulizia' => 'Pulizia del sito',
+    'sql_lettura' => 'Database in sola lettura', // 3.11.0: admin/sql-lettura.php
 ];
 
 // ------------------------------------------------------------

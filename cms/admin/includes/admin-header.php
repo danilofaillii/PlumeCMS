@@ -90,7 +90,7 @@ $menu = [
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)
     ]))],
     // Il gruppo Impostazioni è dell'amministratore: per il redattore il filtro dei ruoli qui sotto lo toglie tutto (anche Log cron, cron-log.php è solo admin).
-    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'attivita.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php', 'integrazioni.php', 'integrazioni-registro.php', 'moduli-personalizzati.php'], true), array_values(array_filter([
+    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'attivita.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php', 'integrazioni.php', 'integrazioni-registro.php', 'moduli-personalizzati.php', 'sql-lettura.php'], true), array_values(array_filter([
         $sonoAdminMenu ? ['Configurazione email', 'impostazioni.php', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') !== 'sito'] : null,
         $sonoAdminMenu ? ['Sito', 'impostazioni.php?scheda=sito', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') === 'sito'] : null, // UX 2026-11: indirizzo e frase in fondo al sito
         $sonoAdminMenu ? ['Dati dell\'attività', 'attivita.php', $qui === 'attivita.php'] : null, // 3.1.0 (pacchetto B): dati legali e riga in fondo al sito (includes/attivita-dati.php)
@@ -108,6 +108,7 @@ $menu = [
         $sonoAdminMenu ? ['Copia del sito', 'copia-sito.php', $qui === 'copia-sito.php'] : null, // 1.3.0: scarica e ripristina tutto il sito
         $sonoAdminMenu ? ['Cambia database', 'cambia-db.php', $qui === 'cambia-db.php'] : null, // 2.37.0: sposta il sito su un altro database
         $sonoAdminMenu ? ['Pulizia', 'pulizia.php', $qui === 'pulizia.php'] : null, // 2.38.0: cosa si può togliere, con il peso (includes/pulizia.php)
+        $sonoAdminMenu ? ['Database (sola lettura)', 'sql-lettura.php', $qui === 'sql-lettura.php'] : null, // 3.11.0: guardare il database con una query che legge (includes/sql-lettura.php)
         ['Log cron', 'cron-log.php', $qui === 'cron-log.php'],
         $sonoAdminMenu ? ['Controlla il server', 'controlla-server.php', $qui === 'controlla-server.php'] : null, // 1.4.0: prove vere dal server
     ]))],
