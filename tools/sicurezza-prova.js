@@ -4380,6 +4380,16 @@ echo json_encode($o);
     await require('../prove/attacchi-3100.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.10.0, spunta e avviso: saltato (serve CMS_DIR e prove/attacchi-3100.js)');
 
+  // === 111. (3.11.0) I moduli personalizzati dei siti in Hubble: prove/attacchi-3110-h.js (su un sito normale solo la parte del sito).
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3110-h.js')))
+    await require('../prove/attacchi-3110-h.js')({ browser, BASE, DIR, ok });
+  else console.log('--  3.11.0, moduli in Hubble: saltato (serve CMS_DIR e prove/attacchi-3110-h.js)');
+
+  // === 112. (3.11.0) Impostazioni > Database (sola lettura): prove/attacchi-3110-s.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3110-s.js')))
+    await require('../prove/attacchi-3110-s.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post, PASSWORD, UTENTE });
+  else console.log('--  3.11.0, database in sola lettura: saltato (serve CMS_DIR e prove/attacchi-3110-s.js)');
+
 
   // === pulizia: elimina il redattore di prova
   {

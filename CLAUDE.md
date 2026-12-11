@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.10.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.11.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -1499,6 +1499,7 @@ Errori veri, già pagati. Non ripeterli.
 | Un colore fisso in un foglio stampato in più pagine del pannello (`versioni_confronto_css()`) | negli aspetti scuri il testo grigio sopra `--fondo-2` scende sotto 4,5:1 (Lavagna 2,72); correggerlo in una pagina sola (il palinsesto nella 3.2.0) lascia le altre rotte. Nei fogli del pannello solo variabili degli aspetti e la prova con axe nei quattro aspetti |
 | Una parola uguale a una classe di `sito.css` (`fonte`, `paginazione`, `fatta`) scritta in uno script del sito | i fogli leggeri leggono le parole di tutti gli script del sito e rimettono quelle regole in ogni pagina: le pagine della 3.4.0 cambiavano di 6 righe (3.5.0, il parametro è diventato `dove`). Negli script del sito, nei nomi e nei commenti, niente parole che sono classi di `sito.css`; si confrontano al byte le pagine di prima e dopo |
 | Le prove lanciate dopo mezzanotte | i seminatori (`cerca350-cli.php`, `seo310-cli.php`, `accessibile310-cli.php`) mettono articoli "oggi alle 07:00": dopo mezzanotte sono programmati e le prove della ricerca, dell'accessibilità, degli esclusi e dei link rotti danno KO falsi (3.6.0). Di notte si scrive `define('CMS_FUSO', 'Pacific/Auckland');` nel config del sito di prova, o si prova di giorno |
+| `backdrop-filter` su un elemento fisso (l'header) | in Chrome sul Mac, con un'animazione nella pagina (una foto che gira), l'header a volte non viene disegnato per un fotogramma e lampeggia (segnalazione di Danilo con un video, 3.11.0). Dalla 3.11.0 `.top` e `.ed-testata` hanno il fondo pieno e niente sfocatura, anche nei temi; `prove/prova-3110-header.js` lo controlla. Il lampeggio non si riproduce nel Chromium delle prove (niente scheda grafica) |
 | Fidarsi del resoconto di un agente | è successo che un agente dichiarasse lavoro mai scritto su disco. Si controllano i file veri e si rifanno le prove |
 
 ## Tono con l'utente

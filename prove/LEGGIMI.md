@@ -2142,3 +2142,24 @@ col kit appena installato, con lo stesso config della prova.
   "Il sito non è aggiornato" della dashboard, con e senza il modulo finto `prove/moduli-prova/bottega-rossi`, la spunta "Aggiorna da solo
   anche se il sito ha moduli suoi" (spenta di partenza), il fallimento dell'automatico e il telefono. Alla fine rimette tutto.
 - `prove/attacchi-3100.js`: gruppo 110 degli attacchi (`CMS_DIR`).
+
+## 3.11.0
+
+- `prove/prova-3110-header.js <base> <cartella del CMS>` (97 con 31 temi): l'header senza `backdrop-filter` e con il fondo pieno, senza tema e con ogni tema in anteprima; sulla 3.10.0 dà 44 KO.
+- `prova-3110-h.js` (3.11.0, 60 controlli): i moduli personalizzati dei siti nella console Hubble. Uso:
+  `node prove/prova-3110-h.js <base console> <cartella console> [<cartella del sito>]`. La console preparata come per
+  `prova-hubble-253.js` (addon hubble acceso con `hubble-console-cli.php accendi`, `CMS_HUBBLE_*` nel config; meglio
+  `CMS_AGGIORNAMENTI_URL` verso una porta chiusa). Con la cartella di un sito 3.11.0 fa anche la parte sito (copia
+  `prove/moduli-prova/bottega-rossi` e un ponte finto `plume-motore`, poi li toglie e rimette la spunta com'era). Semina 14 siti
+  (`semina-riepilogo`) e manda rapporti firmati come quelli veri. `FOTO=<cartella>` salva le schermate, `TIENI=1` lascia account e siti
+  (servono a `docs-sviluppo/3.11.0/schermate-3110-h.js`).
+- `attacchi-3110-h.js`: gruppo 111 (41 attacchi) per `tools/sicurezza-prova.js`, firma `({ browser, BASE, DIR, ok })`. Su un sito normale fa
+  solo i due controlli lato sito (la voce moduli non rivela la cartella del sito); la parte console si salta da sola se `DIR` non è una
+  console 3.11.0. Account `@hubble-attacco3110h.it`, tolti all'inizio e alla fine.
+- `prova-3110-s.js <base> <cartella del CMS> [utente] [password]`: Impostazioni > Database (sola lettura) nel browser, 47 controlli
+  (menu, password, tabelle, maschere, errori, rifiuti, 500 righe, 300 caratteri, CSV, recenti, registro, telefono, Chiudi adesso,
+  senza JavaScript, redattore 403). Crea e poi toglie il redattore `red3110s`. Va lanciata prima degli attacchi del gruppo 112
+  (che chiudono la pagina con 5 password sbagliate) o dopo aver svuotato `<prefisso>sicurezza_tentativi`.
+- `attacchi-3110-s.js`: gruppo 112 (agganciato a `tools/sicurezza-prova.js`); da solo con
+  `node prove/attacchi-3110-s.js <base> <cartella del CMS> <utente> <password>`. Crea la tabella sentinella `<prefisso>sql_sentinella`.
+  Dopo, svuotare `<prefisso>sicurezza_tentativi`.

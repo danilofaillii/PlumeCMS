@@ -2,6 +2,31 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.11.0 (11 dicembre 2026) - L'header che non lampeggia, i moduli dei siti in Hubble, il database in sola lettura
+
+Tre richieste di Danilo nella stessa versione.
+
+- **L'header non lampeggia più** (segnalazione di Danilo con un video: in alcuni momenti l'header dei siti spariva per un istante e si vedeva
+  il testo della pagina sotto). L'header fisso in alto non usa più la sfocatura del fondo (`backdrop-filter`), che in Chrome, con
+  un'animazione nella pagina, a volte non veniva disegnata; il fondo dell'header ora è pieno, senza tema e in tutti i temi. Manuale dei
+  temi 7.4, manuale tecnico 99, `prove/prova-3110-header.js`.
+- **I moduli personalizzati dei siti in Hubble** (richiesta di Danilo: "anche in hubble sia evidenziata la presenza di moduli nel sito").
+  Il rapporto che il sito manda alla console ha una voce nuova `moduli`: quanti moduli personalizzati ha, i primi 20 con nome, nome leggibile,
+  versione, acceso o fermo, e se la spunta "Aggiorna da solo anche se il sito ha moduli suoi" è accesa; mai percorsi, codice o contenuto dei
+  file. Nella console: l'etichetta "Moduli suoi: N" nell'elenco di Sito e nelle tessere di Insieme, il filtro "Con moduli suoi"
+  (`?f=moduli`), il riquadro "Moduli personalizzati" nella scheda del sito con cosa significa e cosa fare, il semaforo Aggiornamenti giallo
+  "Da aggiornare a X, ha moduli suoi" quando c'è una versione nuova che il sito non installerà da solo (con "Apri il pannello del sito" e
+  "Aggiorna comunque"), la riga "Moduli personalizzati" nel rapporto del mese. Il cliente in sola lettura vede tutto senza pulsanti. I siti
+  prima della 3.11.0 non mandano la voce: per loro niente cambia. Manuale della sicurezza, capitolo 43 ("I siti con moduli personalizzati",
+  schermate `3110-h-elenco.jpg` e `3110-h-scheda.jpg`); manuale tecnico 97; protocollo di Hubble; `prove/prova-3110-h.js` (60), gruppo di
+  attacchi 111 (`prove/attacchi-3110-h.js`, 41).
+- **Impostazioni > Database (sola lettura)** (richiesta di Danilo): l'amministratore guarda i dati del sito con una query SQL che legge
+  (SELECT, SHOW, DESCRIBE, EXPLAIN, WITH). Password da confermare ogni 15 minuti; query controllata prima di partire e poi eseguita in una
+  transazione di sola lettura per al massimo 5 secondi; 500 righe e 300 caratteri per cella; password, token, chiavi e codici segreti
+  mostrati come `••••`, anche nel CSV; un clic su una tabella per vederne le prime 50 righe; CSV con punto e virgola; le ultime 10 query;
+  ogni query, anche rifiutata, nel registro di Sicurezza. `includes/sql-lettura.php`, `admin/sql-lettura.php`, manuale sicurezza
+  capitolo 60, tecnico 98, `prove/prova-3110-s.js`, gruppo 112 degli attacchi.
+
 ## 3.10.0 (11 dicembre 2026) - Il sito con moduli suoi che non è aggiornato si vede subito
 
 Scelta di Danilo dopo la 3.9.0: sui siti con moduli personalizzati l'aggiornamento da solo resta spento di partenza, ma la dashboard deve

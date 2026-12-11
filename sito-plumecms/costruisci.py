@@ -1040,6 +1040,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.11.0', 'Header fermo, moduli in Hubble, database', ['L\'header in alto non lampeggia più quando nella pagina qualcosa si muove.', 'La console Hubble mostra quali siti hanno moduli scritti apposta e quali per questo non si aggiornano da soli.', 'In Impostazioni si guardano i dati del sito con una query che legge soltanto, con i segreti nascosti.']),
     ('3.10.0', 'Sito da aggiornare in evidenza', ['Sui siti con moduli scritti apposta, la dashboard dice in grande quando c\'è una versione nuova da installare.', 'Una spunta permette di aggiornarli da soli di notte come gli altri.']),
     ('3.9.0', 'Moduli del sito e aggiornamenti di notte', ['Il pannello dice quali moduli scritti apposta ha il sito, cosa fanno e da cosa dipendono; si possono fermare per provare il sito senza di loro.', 'Gli aggiornamenti automatici sono accesi su tutti i siti e installano le versioni nuove di notte.']),
     ('3.8.0', 'Menu del telefono e siti online', ['Al telefono il menu lungo scorre dentro lo schermo e si chiude da solo dopo una scelta.', 'Il pannello del sito ufficiale mostra quanti siti plumeCMS sono online, senza contare quelli di prova.']),
