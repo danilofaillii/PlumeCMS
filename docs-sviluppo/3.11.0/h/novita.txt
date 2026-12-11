@@ -1,0 +1,1 @@
+Hubble mostra i siti con moduli personalizzati: etichetta, filtro, riquadro nella scheda e avviso quando non si aggiornano da soli.
