@@ -298,7 +298,7 @@ OTTO = [
      'Il CRM dentro il sito', 'con i preventivi firmati online'),
     ('aggiornamenti', '05 · Aggiornamenti', 'Si aggiorna di notte. *E se sbaglia, torna indietro.*',
      'Alle 3 il sito si aggiorna da solo: controlla prima, controlla dopo, e se qualcosa non va rimette com\'era e ti scrive. I pacchetti '
-     'sono firmati, i file del CMS sorvegliati.',
+     'sono firmati, i file del CMS sorvegliati, e il codice scritto apposta per il sito si vede e si ferma con un clic.',
      ['<strong>Copia prima di ogni aggiornamento</strong>, ripristino in un clic.',
       '<strong>Cambia database</strong> dal pannello, senza fermare il sito per ore.',
       '<strong>Pulizia</strong> con il peso di ogni cosa che si può togliere.'],
@@ -1040,6 +1040,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.9.0', 'Moduli del sito e aggiornamenti di notte', ['Il pannello dice quali moduli scritti apposta ha il sito, cosa fanno e da cosa dipendono; si possono fermare per provare il sito senza di loro.', 'Gli aggiornamenti automatici sono accesi su tutti i siti e installano le versioni nuove di notte.']),
     ('3.8.0', 'Menu del telefono e siti online', ['Al telefono il menu lungo scorre dentro lo schermo e si chiude da solo dopo una scelta.', 'Il pannello del sito ufficiale mostra quanti siti plumeCMS sono online, senza contare quelli di prova.']),
     ('3.7.0', 'Ordini e corsi per gli altri programmi', ['Un altro programma legge gli ordini del negozio con la sua chiave, per esempio quelli pagati da ieri.', 'Il sito avvisa da solo un altro programma quando una persona completa un corso, con il certificato da verificare.']),
     ('3.6.1', 'Manuali impaginati di nuovo', ['I sei manuali in PDF con ogni capitolo su una pagina nuova, niente più pezzi spezzati fra due pagine, schermate intere in una pagina e l\'indice con i numeri di pagina.']),

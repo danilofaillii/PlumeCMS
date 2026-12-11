@@ -216,6 +216,10 @@ $dbR('spazio', 'Spazio usato', 'Quanto pesano database e file, e quanto si può 
 $dbR('palinsesto', 'Prossimi cambi del palinsesto', 'Le versioni programmate delle pagine che cominciano o finiscono presto.', false, 'griglia', $dbPalOn);
 $dbR('link-rotti', 'Link rotti', 'I link interni rotti trovati dal giro quotidiano.', false, 'griglia', $dbAdmin && is_file(dirname(__DIR__) . '/includes/seo310-pannello.php'));
 $dbR('installazioni', 'Installazioni di plumeCMS', 'Quanti siti plumeCMS sono online, con versioni e andamento.', true, 'griglia', $dbInstOn);
+// 3.9.0: i moduli personalizzati del sito (moduli/<nome>/), solo se ce ne sono.
+$dbModN = 0;
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/moduli-sito.php')) { try { require_once dirname(__DIR__) . '/includes/moduli-sito.php'; $dbModN = moduli_sito_conta(); } catch (Throwable $e) { error_log('dashboard, moduli: ' . $e->getMessage()); } }
+$dbR('moduli-sito', 'Moduli personalizzati', 'I moduli scritti apposta per questo sito: cosa fanno e se sono accesi.', true, 'griglia', $dbModN > 0);
 unset($dbR);
 // Le azioni: un modulo POST con il token, anche senza JavaScript. Un id che non è nel registro di questo utente non salva niente.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['dbr'])) {

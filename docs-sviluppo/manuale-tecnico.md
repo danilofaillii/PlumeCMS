@@ -10274,6 +10274,87 @@ sola, barre degli ultimi 14 giorni, le quattro versioni più usate) e riquadro `
 - `prove/prova-380-dashboard.js <base> <db> <base senza tabella> <db>` (8): i due riquadri con installazioni finte.
 - `prove/prova-hubble-fase1.js`: colonne nuove e "1 online adesso" (la riga si finge vista in due giorni).
 
+## 95. I moduli personalizzati nel pannello e l'aggiornamento automatico di notte (3.9.0)
+
+Richieste di Danilo dell'11 dicembre 2026: "nella prossima release deve essere già attivo l'aggiornamento automatico alle 03:00 di
+notte"; e, davanti a un sito che non si aggiornava da solo perché ha un modulo suo: dal pannello si deve sapere che ci sono moduli
+personalizzati e cosa fanno, con una voce di menu, un riquadro in dashboard, la scheda di ogni modulo (descrizione, dove entra in gioco,
+dipendenze), un pulsante per fermarlo e uno per eliminarlo con la conferma.
+
+### 95.1 Il motore: `includes/moduli-sito.php`
+
+Un modulo del sito è una cartella `moduli/<nome>/` con `modulo.php` che restituisce il manifesto (capitolo 32, `cms_moduli()` in
+`includes/cms.php:197`). Il file nuovo legge questi moduli senza cambiare il caricamento:
+
+- `moduli_sito_nomi()` (`:40`): le cartelle con `modulo.php`, nome come in `cms_moduli()`, niente link simbolici, niente ponte del motore
+  (`MODULI_SITO_PONTE`, `moduli/plume-motore` della 2.41.1, `moduli_sito_nome_ok()` `:35`). `moduli_sito_conta()` `:51`.
+- **Ferma e Riaccendi** (`moduli_sito_ferma()` `:64`): scrive o toglie `moduli/<nome>/DISATTIVO` (JSON con chi e quando, letto da
+  `moduli_sito_fermo()` `:56`). Il meccanismo c'era già: `cms_moduli()` salta una cartella con `DISATTIVO` (`includes/cms.php:203`), quindi
+  un modulo fermo non carica manifesto, filtri, eventi, widget, rotte e cron. Dopo il cambio `moduli_sito_dopo_cambio()` (`:80`)
+  svuota opcache e le pagine pronte (`pp_svuota()`, capitolo 64): senza, le pagine salvate mostravano ancora il modulo.
+- **Elimina** (`moduli_sito_elimina()` `:106`): prima uno zip della cartella in `aggiornamenti/moduli-tolti/<nome>-AAAAMMGG-HHMMSS.zip`
+  (ZipArchive; la cartella ha un `.htaccess` che nega tutto, come `aggiornamenti/`), poi `cms_cancella_cartella()`. Le tabelle restano.
+  `moduli_sito_copie()` `:95` elenca gli zip.
+- **Rimetti** (`moduli_sito_rimetti()` `:128`): accetta solo un nome di `moduli_sito_copie()`, controlla ogni voce dello zip (niente
+  percorsi assoluti, `..`, link), rifiuta se la cartella c'è già, estrae e scrive `DISATTIVO`: il modulo torna **fermo**.
+- **La scheda** (`moduli_sito_scheda()` `:337`):
+  - `moduli_sito_manifesto()` `:222` usa il manifesto vero (`cms_modulo()`) se il modulo è acceso; se è fermo legge `modulo.php` come
+    testo (etichetta, versione, descrizione, autore e le chiavi del manifesto con le espressioni regolari) senza eseguirlo;
+  - `moduli_sito_ganci()` `:167` dà le parole per circa 50 filtri ed eventi del nucleo e degli addon (un aggancio senza parole esce
+    "Un aggancio interno del CMS" con il nome);
+  - `moduli_sito_file()` `:238`: file, PHP, peso, ultima modifica (al massimo `MODULI_SITO_FILE_MAX` file);
+  - `moduli_sito_analisi()` `:255` legge i file (fino a 2 MB l'uno): tabelle (`tbl('...')`), file del CMS che carica (`includes/x.php`
+    che non è un file del modulo stesso) e quelli che non ci sono più, addon (`cms_modulo('...')`), estensioni di PHP (espressioni
+    regolari: `db()->exec(` non conta come comando del server), host esterni, widget registrati, impostazioni lette;
+  - i widget con il nome dell'editor (`editor_definizioni()`, `origine` `modulo:<nome>`, capitolo 9);
+  - `moduli_sito_uso_widget()` `:302`: pagine, articoli e modelli con `"tipo":"<id>"` in `struttura` o `struttura_bozza`;
+  - `moduli_sito_tabelle()` `:285` con le righe; `moduli_sito_errori()` `:319`: le ultime righe di `logs/php-errori.log` che nominano
+    `/moduli/<nome>/`.
+  - `moduli_sito_riassunto()` `:391` è la riga breve di dashboard ed elenco.
+
+### 95.2 Il pannello
+
+- `admin/moduli-personalizzati.php`: solo amministratore. Senza `m` l'elenco (carte con stato, descrizione, riassunto, Cosa fa,
+  Ferma/Riaccendi) e **Moduli eliminati** (Scarica, Rimetti); con `?m=<nome>` la scheda in riquadri (`#mp-stato`, `#mp-dove`,
+  `#mp-dipende`, `#mp-dati`, `#mp-errori`, `#mp-elimina`). Ogni azione in POST con `verify_csrf()` e `sicurezza_log('moduli', ...)`.
+  Elimina vuole il nome della cartella scritto uguale e la password (`sicurezza_password_verifica()`), con `data-conferma` e
+  `data-conferma-pericolo` (`pannello.js`). Scarica (`?scarica=`) manda solo uno zip che `moduli_sito_copie()` conosce, altrimenti 404.
+- Menu: voce **Moduli personalizzati** in Impostazioni (`admin/includes/admin-header.php:102`) solo per l'amministratore e solo con
+  almeno un modulo.
+- Dashboard: riquadro `moduli-sito` (`admin/index.php`, registrato dopo `installazioni`, di partenza acceso, solo con moduli;
+  `admin/includes/dashboard-nuovi.php`, `#rq-moduli-sito`).
+- Aggiornamenti: "Su questo sito non parte" nomina le cartelle dei moduli e porta alla pagina (`admin/aggiornamenti.php:244`).
+
+### 95.3 L'aggiornamento automatico di notte
+
+In `includes/giro.php`:
+
+- `agg_auto_notte_una_volta()` (`:243`), chiamata da `agg_auto_attivo()`: se manca l'impostazione `aggiornamento_auto_notte` scrive
+  `aggiornamento_auto` = 1, `aggiornamento_auto_ora` = 3 e il segno con la data. Una volta per sito: dopo vale la scelta del pannello.
+- La finestra: `agg_auto_finestra()` `:256` dà [ora, ora + `AGG_AUTO_FINESTRA_ORE`] (3 ore), `agg_auto_nella_finestra()` `:262` anche a
+  cavallo della mezzanotte. In `agg_auto_giro()` (`:334`) visite, dashboard **e cron** installano solo nella finestra (prima il cron
+  installava a ogni ora e le visite da "Dalle ore" fino a mezzanotte); `riprova` e `hubble` a ogni ora come prima.
+- Il recupero: fuori dalla finestra `agg_auto_segna_attesa()` `:281` scrive nello stato `attesa` = [versione, dal]; passate
+  `AGG_AUTO_RECUPERO_NOTTI` (3) notti `agg_auto_recupero()` `:273` lascia installare al primo giro e `agg_auto_installa()` riceve
+  `$da = 'recupero'`, che nel registro diventa "Fuori dalla notte".
+- `giro_prossimo()` (`:208`): con una versione in attesa, nella finestra o in recupero il prossimo giro è fra un'ora; prima della
+  finestra all'inizio di stanotte; dopo, all'inizio della notte seguente (prima tornava a un'ora dopo e girava tutto il giorno).
+
+`versione_installabile_qui()` (`includes/versione-nuova.php:56`) non conta più `moduli/plume-motore`: un ponte rimasto non ferma gli
+aggiornamenti. Un modulo fermo (`DISATTIVO`) li ferma ancora: è sempre codice del sito che un pacchetto del prodotto non conosce.
+
+### 95.4 Prove
+
+- `prove/prova-390-moduli.js <base> <database> <cartella del CMS>` (53): copia il modulo finto `prove/moduli-prova/bottega-rossi`
+  (widget `offerta_giorno`, filtro `sito_piede_script`, evento, cron, tabella), mette il widget in una pagina e prova menu, riquadro,
+  scheda, Ferma e Riaccendi sul sito vero, CSRF, nomi con `../`, il ponte, Scarica fuori percorso, Elimina con nome e password
+  sbagliati e giusti, la copia, Scarica, Rimetti (fermo), il riquadro di Aggiornamenti. Alla fine toglie modulo, tabella e pagina.
+- `prove/prova-390-notte.php <cartella del CMS>` (22, da riga di comando; vuole `CMS_AGGIORNAMENTI_URL` verso una porta chiusa): il segno
+  una volta sola, la finestra (anche con le 23), l'attesa fuori dalla notte (le prove 3 e 4 si saltano se le si lancia fra le 3 e le 6),
+  il prossimo giro, il recupero con "recupero" nel registro, il ponte.
+- `prove/prova-ux-pannello.js` con `UX_MODULO=<nome>` guarda elenco e scheda nei quattro aspetti.
+- Attacchi: gruppo 109 di `tools/sicurezza-prova.js`.
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

@@ -9,7 +9,7 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
-> - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie, Hubble e i collegamenti con altri programmi; capitoli 24-30, 39, 43 e 58.
+> - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi e i moduli personalizzati; capitoli 24-30, 39, 43, 58 e 59.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
 ## Prima di cominciare
@@ -128,6 +128,7 @@ Gli avvisi in giallo non hanno la croce: restano finché non sistemi quello che 
 | Prossimi cambi del palinsesto | le versioni delle pagine che cominciano o finiscono presto (capitolo 56) |
 | Link rotti | i link interni rotti trovati dal controllo di ogni giorno (capitolo 55) |
 | Installazioni di plumeCMS | solo sul sito da cui si scarica plumeCMS: i siti online, i nuovi e l'andamento (sotto) |
+| Moduli personalizzati | solo se il sito ha moduli scritti apposta per lui: il nome, Acceso o Fermo e in breve cosa fanno (capitolo 59, manuale sicurezza) |
 
 ![Alcuni riquadri nuovi](immagini/manuale-uso/340-d-nuovi.jpg)
 

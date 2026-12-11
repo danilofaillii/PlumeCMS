@@ -90,7 +90,7 @@ $menu = [
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)
     ]))],
     // Il gruppo Impostazioni è dell'amministratore: per il redattore il filtro dei ruoli qui sotto lo toglie tutto (anche Log cron, cron-log.php è solo admin).
-    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'attivita.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php', 'integrazioni.php', 'integrazioni-registro.php'], true), array_values(array_filter([
+    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'attivita.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php', 'integrazioni.php', 'integrazioni-registro.php', 'moduli-personalizzati.php'], true), array_values(array_filter([
         $sonoAdminMenu ? ['Configurazione email', 'impostazioni.php', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') !== 'sito'] : null,
         $sonoAdminMenu ? ['Sito', 'impostazioni.php?scheda=sito', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') === 'sito'] : null, // UX 2026-11: indirizzo e frase in fondo al sito
         $sonoAdminMenu ? ['Dati dell\'attività', 'attivita.php', $qui === 'attivita.php'] : null, // 3.1.0 (pacchetto B): dati legali e riga in fondo al sito (includes/attivita-dati.php)
@@ -99,6 +99,7 @@ $menu = [
         $sonoAdminMenu ? ['Velocità', 'velocita.php', $qui === 'velocita.php'] : null, // 2.63.0: pagine pronte, fogli leggeri, caratteri dal sito
         $sonoAdminMenu ? ['Sicurezza', 'sicurezza.php', $qui === 'sicurezza.php'] : null, // sicurezza: checklist, 2FA, blocchi, CSP, registro
         $sonoAdminMenu ? ['Addon', 'addon.php', $qui === 'addon.php'] : null, // 2.0.0: le funzioni in più, da accendere
+        ($sonoAdminMenu && is_file(dirname(__DIR__, 2) . '/includes/moduli-sito.php') && (require_once dirname(__DIR__, 2) . '/includes/moduli-sito.php') && moduli_sito_conta() > 0) ? ['Moduli personalizzati', 'moduli-personalizzati.php', $qui === 'moduli-personalizzati.php'] : null, // 3.9.0: solo se il sito ne ha
         $sonoAdminMenu ? ['Aggiornamenti', 'aggiornamenti.php', $qui === 'aggiornamenti.php'] : null,
         $sonoAdminMenu ? ['Licenze', 'licenze.php', $qui === 'licenze.php'] : null, // 2.68.0: la licenza del sito (includes/licenze.php)
         $sonoAdminMenu ? ['Hubble', 'hubble.php', $qui === 'hubble.php'] : null, // 2.43.0: il collegamento alla console di chi segue il sito (includes/hubble.php)

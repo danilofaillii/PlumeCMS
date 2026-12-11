@@ -4371,6 +4371,10 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-370.js')))
     await require('../prove/attacchi-370.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.7.0, ordini e avvisi: saltato (serve CMS_DIR e prove/attacchi-370.js)');
+  // === 109. (3.9.0) Moduli personalizzati: prove/attacchi-390.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-390.js')))
+    await require('../prove/attacchi-390.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.9.0, moduli personalizzati: saltato (serve CMS_DIR e prove/attacchi-390.js)');
 
 
   // === pulizia: elimina il redattore di prova

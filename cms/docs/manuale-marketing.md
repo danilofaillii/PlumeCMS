@@ -9,7 +9,7 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing** (questo): newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
-> - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie, Hubble e i collegamenti con altri programmi; capitoli 24-30, 39, 43 e 58.
+> - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi e i moduli personalizzati; capitoli 24-30, 39, 43, 58 e 59.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
 Questo volume racconta come raccogliere e tenere i contatti: form, popup, newsletter, social (capitoli 18-21), e gli addon, le funzioni in più che accendi solo se ti servono (capitoli 31-38 e 40). Il CRM ha un volume suo, il manuale CRM.

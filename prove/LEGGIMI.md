@@ -2122,3 +2122,16 @@ col kit appena installato, con lo stesso config della prova.
   "Scarica il PDF", i sei PDF scaricati davvero, e al telefono (390 px) niente scorrimento di lato e copertine una sotto l'altra.
 - `sito-plumecms/frontespizi.js <cartella>`: scrive i sei `frontespizio-*.png` dalle tavole di `tools/copertine/copertine.js`; poi
   `python3 sito-plumecms/costruisci.py --schermate <cartella>` li porta in WebP da 720 px in `sito-plumecms/immagini/`.
+
+## 3.9.0: moduli personalizzati e aggiornamento automatico di notte
+
+- `prove/prova-390-moduli.js <base> <database> <cartella del CMS> [prefisso]` (53): copia nel sito il modulo finto
+  `prove/moduli-prova/bottega-rossi` (widget `offerta_giorno`, filtro `sito_piede_script`, evento, cron, tabella `bottega_offerte`), mette il
+  widget in una pagina e prova voce di menu, riquadro della dashboard, scheda, Ferma e Riaccendi sul sito vero (svuota da sé le pagine
+  pronte), Elimina con nome e password, la copia zip, Scarica, Rimetti (torna fermo) e il riquadro di Aggiornamenti. Alla fine toglie modulo,
+  tabella e pagina. Vuole Docker con `cmsdb370`.
+- `prove/prova-390-notte.php <cartella del CMS>` (22, riga di comando): vuole `define('CMS_AGGIORNAMENTI_URL', 'http://127.0.0.1:9');` nel
+  config (lo scaricamento del recupero deve fallire subito). Fra le 3 e le 6 salta le prove dell'attesa e del recupero (lo dice).
+- `prove/attacchi-390.js`: gruppo 109 degli attacchi (`CMS_DIR`; da solo anche con `SIC_DB=<database>`). Alla fine svuotare
+  `<prefisso>sicurezza_tentativi`.
+- `prove/prova-ux-pannello.js` con `UX_MODULO=bottega-rossi` (e il modulo copiato nel sito) guarda elenco e scheda nei quattro aspetti.

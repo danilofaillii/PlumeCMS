@@ -199,4 +199,16 @@ if ($dbOn('installazioni')):
     <?= $dbX('installazioni') ?>
   </div>
 <?php unset($_nIn, $_nMx, $_nr, $_nv, $_nn, $_nDal); endif;
+if ($dbOn('moduli-sito')):
+    // 3.9.0: i moduli personalizzati del sito, con lo stato e cosa fanno in breve (includes/moduli-sito.php).
+    $_nMo = [];
+    try { foreach (moduli_sito_nomi() as $_nm) { $_ns = moduli_sito_scheda($_nm); if ($_ns) $_nMo[] = $_ns; } } catch (Throwable $e) { error_log('dashboard, moduli: ' . $e->getMessage()); } ?>
+  <div class="db-scatola db-rq" id="rq-moduli-sito">
+    <h3>Moduli personalizzati <a href="moduli-personalizzati.php">apri</a></h3>
+    <p>Questo sito ha <?= count($_nMo) === 1 ? 'un modulo scritto' : count($_nMo) . ' moduli scritti' ?> apposta per lui: codice che non arriva con plumeCMS e che gli aggiornamenti non toccano.</p>
+    <ul class="db-lista"><?php foreach ($_nMo as $_ns): ?><li style="display:block"><a href="moduli-personalizzati.php?m=<?= h(rawurlencode($_ns['nome'])) ?>"><?= h($_ns['etichetta']) ?></a> <small class="badge <?= $_ns['fermo'] ? 'badge-draft' : 'badge-published' ?>"><?= $_ns['fermo'] ? 'Fermo' : 'Acceso' ?></small><br><small><?= h(moduli_sito_riassunto($_ns)) ?></small></li><?php endforeach; ?></ul>
+    <p class="hint">Se qualcosa nel sito non va, apri il modulo: puoi vedere cosa fa e fermarlo per provare il sito senza di lui.</p>
+    <?= $dbX('moduli-sito') ?>
+  </div>
+<?php unset($_nMo, $_nm, $_ns); endif;
 unset($_nData);

@@ -2,6 +2,29 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.9.0 (11 dicembre 2026) - I moduli personalizzati nel pannello e l'aggiornamento automatico di notte
+
+Richieste di Danilo: l'aggiornamento automatico deve essere già acceso alle 03:00 di notte; e, davanti a un sito che non si aggiornava da
+solo perché ha un modulo scritto apposta, dal pannello si deve sapere che ci sono moduli personalizzati e cosa fanno, poterli fermare per
+provare il sito senza di loro ed eliminarli con una conferma.
+
+- **Moduli personalizzati** (Impostazioni, solo amministratore, solo sui siti che ne hanno): una carta per ogni modulo della cartella
+  `moduli/`, con lo stato e in breve cosa fa. La scheda di ogni modulo dice cosa fa (la descrizione, chi lo ha scritto, versione, file),
+  **dove entra in gioco** (gli agganci al sito detti in parole, i widget e le pagine che li usano, le pagine e le voci del pannello, i
+  lavori programmati), **da cosa dipende** (parti del CMS, addon, estensioni di PHP, siti esterni, impostazioni), **i suoi dati** (le
+  tabelle con le righe) e **gli ultimi errori** di PHP che vengono dai suoi file.
+- **Ferma e Riaccendi**: un modulo fermo non gira più, il sito si vede senza di lui e i suoi dati restano. Serve a capire se un problema
+  viene da lì.
+- **Elimina il modulo**, con il nome della cartella scritto a mano, la password e la conferma: prima una copia zip, che si scarica o si
+  rimette (il modulo torna fermo). Le tabelle restano.
+- **Riquadro in dashboard** con i moduli del sito, e in Aggiornamenti il motivo per cui gli automatici non partono dice quali moduli e
+  porta alla pagina.
+- **Aggiornamento automatico di notte**: si accende una volta su tutti i siti, dalle 03:00, anche dove era spento o spostato; dopo
+  resta la scelta del pannello. Le versioni nuove si installano solo fra le 3 e le 6 (le tre ore da "Dalle ore"), anche dal cron. Se per
+  tre notti nessun giro cade in quelle ore, la versione si installa al primo giro dopo e il registro lo dice ("Fuori dalla notte").
+- Il ponte del motore degli aggiornamenti (`moduli/plume-motore`), se è rimasto da una versione vecchia, non ferma più gli aggiornamenti
+  automatici.
+
 ## 3.8.0 (11 dicembre 2026) - Il menu del telefono e il conteggio delle installazioni
 
 Segnalazione di Danilo: dal telefono il menu a panino "non funziona". Il pannello si apriva, ma era più alto dello schermo: le ultime

@@ -1,6 +1,6 @@
 # Manuale d'uso: sicurezza, aggiornamenti e Hubble
 
-Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
+Versione del manuale: plumeCMS 3.9.0, 11 dicembre 2026.
 
 > **I cinque volumi del manuale d'uso.** I capitoli hanno lo stesso numero in tutti i volumi: quando un capitolo ne cita
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
@@ -9,10 +9,10 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
-> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie, Hubble e i collegamenti con altri programmi; capitoli 24-30, 39, 43 e 58.
+> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi e i moduli personalizzati; capitoli 24-30, 39, 43, 58 e 59.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
-Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server, Hubble, la console per chi segue più siti, e i collegamenti con altri programmi (capitolo 58).
+Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server, Hubble, la console per chi segue più siti, i collegamenti con altri programmi (capitolo 58) e i moduli personalizzati (capitolo 59).
 
 ## 24. Utenti e ruoli
 
@@ -444,13 +444,23 @@ Per scegliere l'ora o spegnerli:
 3. in **Dalle ore** scegli da che ora può partire (di partenza le 03:00: di notte il sito ha meno visite);
 4. premi **Salva gli aggiornamenti automatici**: in alto compare il messaggio verde.
 
-Quando partono: dal cron del mattino, se l'hai messo (capitolo 26), al suo giro; altrimenti dalla prima visita al sito o
-dalla prima apertura della dashboard dopo l'ora scelta. Sui server che lo permettono (LiteSpeed o PHP-FPM, i più comuni)
-il visitatore non aspetta niente: la pagina gli arriva prima. Dalla dashboard, su un server che farebbe aspettare, il sito
-controlla solo se c'è una versione nuova, senza installarla.
+**Di notte, dalla 3.9.0.** Il sito installa una versione nuova solo nelle tre ore che partono da **Dalle ore**: di partenza
+dalle 03:00 alle 06:00. Con la 3.9.0 gli aggiornamenti automatici si accendono una volta su tutti i siti, con le 03:00, anche
+dove erano spenti o spostati a un'altra ora; dopo, quello che scegli in questo riquadro resta.
+
+Quando partono: al primo giro di controllo che cade in quelle tre ore. Il giro parte dal cron (capitolo 26), dalla prima
+visita al sito o dalla dashboard. Sui server che lo permettono (LiteSpeed o PHP-FPM, i più comuni) il visitatore non aspetta
+niente: la pagina gli arriva prima. Dalla dashboard, su un server che farebbe aspettare, il sito controlla solo se c'è una
+versione nuova, senza installarla.
+
+Un sito con poche visite di notte potrebbe non avere nessun giro fra le 3 e le 6. Per questo, se la versione nuova aspetta da
+**tre notti**, il sito la installa al primo giro dopo, anche di giorno, e nel **Registro degli aggiornamenti automatici** la riga
+comincia con **Fuori dalla notte**. **Riprova** e il comando di Hubble installano a ogni ora.
 
 Non partono mai su un sito con moduli suoi (fatti apposta per lui), né quando nella lista **Pacchetti** c'è uno zip
-caricato a mano e non ancora applicato.
+caricato a mano e non ancora applicato. Nel riquadro compare **Su questo sito non parte**, con i nomi dei moduli e il link
+**Guarda cosa fanno** (capitolo 59). Il ponte del motore degli aggiornamenti (`moduli/plume-motore`), se è rimasto lì da una
+versione vecchia, non è un modulo del sito: non ferma niente.
 
 Se una versione non si installa, il sito non la riprova da solo: nel riquadro compare **La versione ... non si è installata
 da sola** e il pulsante **Riprova**. Il motivo è nel **Registro degli aggiornamenti automatici**, sotto. Se il registro dice
@@ -2295,3 +2305,87 @@ soltanto (gli ordini si cambiano dal pannello); le chiavi non scadono da sole (s
 - [ ] (3.7.0, se ci sono i corsi) in **Avvisa altri programmi** il segreto è copiato nel programma che riceve e **Manda una prova** è arrivata.
 
 ---
+
+## 59. Moduli personalizzati
+
+**A cosa serve.** Un **modulo personalizzato** è codice scritto apposta per un sito, da chi lo ha costruito: una pagina speciale,
+un widget che hanno solo loro, un collegamento a un programma dell'azienda. Sta nella cartella `moduli/` del sito, non arriva con
+plumeCMS e gli aggiornamenti non lo toccano. Dalla 3.9.0 il pannello ti dice se ce ne sono, cosa fanno e ti fa provare il sito senza di loro.
+
+Se il sito non ha moduli personalizzati, in questo capitolo non c'è niente da fare: la voce del menu e il riquadro non compaiono.
+
+### Come sai che ci sono
+
+- in **Impostazioni** compare la voce **Moduli personalizzati**;
+- in **Dashboard** compare il riquadro **Moduli personalizzati**, con il nome di ogni modulo, **Acceso** o **Fermo** e in breve
+  quello che fa (per esempio "1 widget, 2 agganci al sito, 1 tabella");
+- in **Impostazioni > Aggiornamenti** il riquadro degli aggiornamenti automatici dice quali moduli li fermano.
+
+![Il riquadro Moduli personalizzati della dashboard](immagini/manuale-uso/390-riquadro.jpg)
+
+### Cosa fa un modulo
+
+1. apri **Impostazioni > Moduli personalizzati**: c'è una carta per ogni modulo;
+2. premi **Cosa fa**: si apre la scheda del modulo, divisa in riquadri.
+
+![Impostazioni > Moduli personalizzati: una carta per ogni modulo](immagini/manuale-uso/390-elenco.jpg)
+
+![La scheda del modulo: il riquadro in alto, con Ferma](immagini/manuale-uso/390-scheda.jpg)
+
+- **Il riquadro in alto**: il nome, la descrizione scritta da chi lo ha fatto, la cartella, la versione, chi lo ha scritto, quanti file
+  ha e quando sono cambiati l'ultima volta. Se la descrizione manca, il pannello lo dice: tutto il resto lo legge dai file.
+- **Dove entra in gioco**: le parti del sito dove il modulo lavora, dette in parole (per esempio "Aggiunge script in fondo a ogni
+  pagina del sito", "Fa qualcosa quando qualcuno compila un form"), i suoi widget, le pagine e le voci del pannello, i tipi di contenuto,
+  i lavori programmati, le impostazioni. Sotto, **Dove sono usati i suoi widget**: le pagine, gli articoli e i modelli (header, footer,
+  popup) che li contengono, con il link all'editor.
+
+  ![Dove entra in gioco](immagini/manuale-uso/390-dove.jpg)
+- **Da cosa dipende**: quello che il modulo dice di richiedere, le parti del CMS che usa (se una non c'è più, lo dice in neretto: il
+  modulo potrebbe non funzionare), gli addon (e se sono spenti), le estensioni di PHP, i siti esterni che nomina, le impostazioni che legge.
+- **I suoi dati**: le tabelle sue nel database, con quante righe hanno.
+- **Ultimi errori**: gli ultimi errori di PHP che vengono dai file del modulo. Se il sito dà un errore e qui ce n'è uno, la causa è
+  quasi sempre questo modulo.
+
+### Fermare un modulo per provare il sito senza di lui
+
+Quando qualcosa nel sito non va e non sai da dove viene:
+
+1. nella scheda del modulo, o nella sua carta, premi **Ferma**;
+2. conferma nella finestra: in alto compare "Il modulo ... è fermo" e lo stato diventa **Fermo**;
+3. apri il sito in un'altra scheda del browser e guarda: il sito si vede **senza** il modulo (i suoi widget spariscono dalle pagine, le
+   sue aggiunte non ci sono più);
+4. se il problema è sparito, era il modulo: lascialo fermo e scrivi a chi lo ha fatto;
+5. per rimetterlo com'era, premi **Riaccendi**.
+
+Fermare un modulo non cancella niente: i suoi file e i suoi dati restano. Con il modulo fermo la scheda si legge dai file, senza farlo girare.
+
+### Eliminare un modulo
+
+Elimina toglie il modulo dalla cartella `moduli/`. Prima di farlo il pannello ne fa una **copia zip**: niente si perde. Le tabelle del
+modulo nel database restano.
+
+![Il riquadro Elimina il modulo](immagini/manuale-uso/390-elimina.jpg)
+
+1. in fondo alla scheda del modulo c'è il riquadro rosso **Elimina il modulo**;
+2. in **Scrivi il nome del modulo** scrivi il nome che vedi lì sopra, in neretto (è il nome della cartella);
+3. in **La tua password** scrivi la password con cui entri nel pannello;
+4. premi **Elimina il modulo** e conferma nella finestra rossa;
+5. torni all'elenco con il messaggio verde, che dice il nome della copia.
+
+Se il nome o la password sono sbagliati, il modulo resta e un messaggio rosso dice cosa correggere.
+
+### Le copie dei moduli eliminati
+
+In fondo a **Impostazioni > Moduli personalizzati** c'è **Moduli eliminati**, con una riga per ogni copia:
+
+- **Scarica** salva lo zip sul tuo computer, per darlo a chi ha fatto il modulo;
+- **Rimetti** riporta il modulo nella cartella. Torna **fermo**: guardi la scheda e, se va bene, premi **Riaccendi**.
+
+Le copie stanno in una cartella del sito che dal web non si apre.
+
+### Checklist
+
+- [ ] So se il sito ha moduli personalizzati (voce in Impostazioni, riquadro in dashboard).
+- [ ] Ho letto la scheda di ogni modulo: cosa fa, dove entra in gioco, da cosa dipende.
+- [ ] Davanti a un problema, ho provato a fermare il modulo e a guardare il sito.
+- [ ] Prima di eliminare un modulo so che resta una copia zip e che le tabelle restano.

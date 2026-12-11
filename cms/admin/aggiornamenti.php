@@ -123,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($ora < 0 || $ora > 23) throw new RuntimeException('L\'ora va da 0 a 23.');
             save_setting('aggiornamento_auto', !empty($_POST['attivo']) ? '1' : '0');
             save_setting('aggiornamento_auto_ora', (string)$ora);
-            flash('success', !empty($_POST['attivo']) ? 'Aggiornamenti automatici accesi: una versione nuova si installa da sola dalle ore ' . $ora . ' (con lo snapshot prima e il ritorno indietro se qualcosa non va).' : 'Aggiornamenti automatici spenti: le versioni nuove le installi tu da questa pagina.');
+            flash('success', !empty($_POST['attivo']) ? 'Aggiornamenti automatici accesi: una versione nuova si installa da sola di notte, dalle ore ' . $ora . ' alle ' . (($ora + 3) % 24) . ' (con lo snapshot prima e il ritorno indietro se qualcosa non va).' : 'Aggiornamenti automatici spenti: le versioni nuove le installi tu da questa pagina.');
         } elseif ($action === 'auto_riprova') {
             require_once dirname(__DIR__) . '/includes/giro.php';
             $s = agg_auto_stato();
@@ -240,7 +240,8 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
   <h2>Aggiornamenti automatici</h2>
   <p class="agg-note" style="margin-top:0">Quando esce una versione nuova di <?= h(marchio_nome()) ?>, il sito la installa da solo: la scarica dal sito ufficiale, controlla che sia intera e originale, fa prima una copia di sicurezza (snapshot), la installa e poi apre la home e la pagina di accesso del pannello. Se qualcosa non va, rimette il sito com'era. Ti arriva un'email con l'esito, all'indirizzo degli avvisi.</p>
   <?php if (!$autoQui): ?>
-  <p class="agg-note"><b>Su questo sito non parte:</b> il sito ha moduli suoi, che possono volere un pacchetto fatto apposta. Le versioni nuove le installi tu con "Scarica e prepara".</p>
+  <?php require_once dirname(__DIR__) . '/includes/moduli-sito.php'; $autoMod = moduli_sito_nomi(); ?>
+  <p class="agg-note"><b>Su questo sito non parte:</b> il sito ha <?= count($autoMod) === 1 ? 'un modulo suo' : 'moduli suoi' ?> (<?= h(implode(', ', array_map(fn($n) => 'moduli/' . $n, $autoMod))) ?>), che <?= count($autoMod) === 1 ? 'può' : 'possono' ?> volere un pacchetto fatto apposta. Le versioni nuove le installi tu con "Scarica e prepara". <a href="moduli-personalizzati.php">Guarda cosa fa<?= count($autoMod) === 1 ? '' : 'nno' ?></a>.</p>
   <?php endif; ?>
   <form method="post" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;margin-top:.7rem">
     <?= csrf_field() ?><input type="hidden" name="action" value="auto_salva">
@@ -249,7 +250,7 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
       <select name="ora" id="auto-ora" aria-describedby="auto-ora-aiuto"><?php for ($o = 0; $o < 24; $o++): ?><option value="<?= $o ?>"<?= $o === agg_auto_ora() ? ' selected' : '' ?>><?= sprintf('%02d:00', $o) ?></option><?php endfor; ?></select></div>
     <button class="agg-btn primary" type="submit">Salva gli aggiornamenti automatici</button>
   </form>
-  <p class="agg-note" id="auto-ora-aiuto">L'ora vale per i giri che partono dalle visite e dalla dashboard; il cron del mattino, se c'è, installa al suo giro. Una versione che non si installa non viene riprovata da sola.</p>
+  <p class="agg-note" id="auto-ora-aiuto">Il sito installa di notte, nelle tre ore dall'ora scelta (di partenza dalle 03:00 alle 06:00), al primo giro di controllo: una visita, la dashboard o il cron. Se per tre notti nessun giro cade in quelle ore (un sito con poche visite di notte), la installa al primo giro dopo e il registro lo dice. Una versione che non si installa non viene riprovata da sola.</p>
   <?php if ($autoStato['fallita'] !== '' && $autoQui): ?>
   <div class="agg-esito ko" style="margin:.8rem 0 0" role="alert">
     <strong>La versione <?= h($autoStato['fallita']) ?> non si è installata da sola.</strong> Il motivo è nel registro qui sotto. Il sito non la riprova finché non premi Riprova.
@@ -265,7 +266,7 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
     <?php foreach ($autoStato['registro'] as $r): ?>
     <tr><td style="white-space:nowrap"><?= h(date('d/m/Y H:i', (int)($r['quando'] ?? 0))) ?></td><td><?= h(($r['da'] ?? '') . ' → ' . ($r['a'] ?? '')) ?></td>
       <td><span class="agg-stato <?= ($r['esito'] ?? '') === 'ok' ? 'applicato' : 'fallito' ?>"><?= ($r['esito'] ?? '') === 'ok' ? 'installata' : 'non installata' ?></span></td>
-      <td><?= !empty($r['forzato']) ? '<b>Forzato da Hubble.</b> ' : '' ?><?= h(($r['esito'] ?? '') === 'ok' ? (string)($r['controllo'] ?? '') : ($r['motivo'] ?? '') . (!empty($r['tornato']) ? '. Il sito è rimasto com\'era.' : '')) ?></td></tr>
+      <td><?= !empty($r['forzato']) ? '<b>Forzato da Hubble.</b> ' : '' ?><?= ($r['origine'] ?? '') === 'recupero' ? '<b>Fuori dalla notte:</b> per tre notti nessun giro è caduto nella finestra. ' : '' ?><?= h(($r['esito'] ?? '') === 'ok' ? (string)($r['controllo'] ?? '') : ($r['motivo'] ?? '') . (!empty($r['tornato']) ? '. Il sito è rimasto com\'era.' : '')) ?></td></tr>
     <?php endforeach; ?>
     </tbody>
   </table>

@@ -210,9 +210,12 @@ function giro_prossimo(int $ultimo, bool $guardaAggiornamento): int {
     if (!$guardaAggiornamento) return $base;
     try {
         if (!agg_auto_in_attesa()) return $base;
+        // 3.9.0: la finestra della notte (agg_auto_finestra()). Dentro, si riguarda fra un'ora; prima, all'inizio di stanotte;
+        // dopo, all'inizio della notte dopo. Passate tre notti senza giro (agg_auto_recupero()), alla prossima visita.
+        if (agg_auto_nella_finestra() || agg_auto_recupero()) return min($base, time() + 3600);
         $ora = mktime(agg_auto_ora(), 0, 0);
-        if ($ora > time()) return min($base, $ora);
-        return min($base, time() + 3600); // l'ora c'è già ma non si è fatto (un altro pacchetto, un errore): si riguarda fra un'ora
+        if ($ora <= time()) $ora = mktime(agg_auto_ora(), 0, 0, (int)date('n'), (int)date('j') + 1);
+        return min($base, $ora);
     } catch (Throwable $e) {
         return $base;
     }
@@ -222,8 +225,64 @@ function giro_prossimo(int $ultimo, bool $guardaAggiornamento): int {
 // Aggiornamento automatico
 // ------------------------------------------------------------
 
+/** 3.9.0: le ore della finestra della notte, a partire da "Dalle ore" (3 di partenza): 3:00-5:59. */
+const AGG_AUTO_FINESTRA_ORE = 3;
+/** 3.9.0: dopo quante notti senza un giro nella finestra la versione si installa al primo giro utile. */
+const AGG_AUTO_RECUPERO_NOTTI = 3;
+
 function agg_auto_attivo(): bool {
+    agg_auto_notte_una_volta();
     return (string)get_setting('aggiornamento_auto', '1') !== '0';
+}
+
+/**
+ * 3.9.0 (richiesta di Danilo, 11 dicembre 2026: "deve essere già attivo l'aggiornamento automatico alle 03:00 di notte"): una
+ * volta sola, su ogni sito, gli aggiornamenti automatici si accendono con "Dalle ore 3", anche dove erano stati spenti o spostati.
+ * Dopo, la scelta fatta in Impostazioni > Aggiornamenti resta. Il segno è l'impostazione aggiornamento_auto_notte.
+ */
+function agg_auto_notte_una_volta(): void {
+    static $fatto = false;
+    if ($fatto) return;
+    $fatto = true;
+    try {
+        if ((string)get_setting('aggiornamento_auto_notte', '') !== '') return;
+        save_setting('aggiornamento_auto', '1');
+        save_setting('aggiornamento_auto_ora', '3');
+        save_setting('aggiornamento_auto_notte', date('Y-m-d H:i:s'));
+    } catch (Throwable $e) { error_log('aggiornamento automatico, notte: ' . $e->getMessage()); }
+}
+
+/** 3.9.0: la finestra della notte, [ora di inizio, ora di fine esclusa], nell'ora del sito. */
+function agg_auto_finestra(): array {
+    $da = agg_auto_ora();
+    return [$da, $da + AGG_AUTO_FINESTRA_ORE];
+}
+
+/** 3.9.0: adesso siamo nella finestra? (anche a cavallo della mezzanotte, con "Dalle ore 23") */
+function agg_auto_nella_finestra(?int $adesso = null): bool {
+    $o = (int)date('G', $adesso ?? time());
+    [$da, $a] = agg_auto_finestra();
+    return $a <= 24 ? ($o >= $da && $o < $a) : ($o >= $da || $o < $a - 24);
+}
+
+/**
+ * 3.9.0: la versione nuova aspetta da almeno tre notti (nessun giro è caduto nella finestra: un sito con poche visite di notte, un
+ * cron che parte di giorno)? Allora si installa al primo giro utile e il registro lo dice. Il giorno in cui la versione è stata vista
+ * la prima volta sta nello stato ('attesa' => [versione, dal]).
+ */
+function agg_auto_recupero(): bool {
+    $d = versione_cache()['dati'] ?? null;
+    if (!is_array($d)) return false;
+    $a = agg_auto_stato()['attesa'] ?? null;
+    return is_array($a) && (string)($a['versione'] ?? '') === (string)$d['versione'] && time() - (int)($a['dal'] ?? time()) >= AGG_AUTO_RECUPERO_NOTTI * 86400;
+}
+
+/** 3.9.0: segna da quando la versione nuova aspetta (una volta per versione). */
+function agg_auto_segna_attesa(string $versione): void {
+    $s = agg_auto_stato();
+    if ((string)($s['attesa']['versione'] ?? '') === $versione) return;
+    $s['attesa'] = ['versione' => $versione, 'dal' => time()];
+    agg_auto_stato_salva($s);
 }
 
 /** Dalle ore (0-23), predefinito 3. */
@@ -270,8 +329,17 @@ function agg_auto_giro(string $da, bool $forza = false): string {
     if (!is_array($d) || !version_compare((string)$d['versione'], cms_versione(), '>')) return 'nessuna versione nuova.';
     if (!$forza && (string)agg_auto_stato()['fallita'] === (string)$d['versione'] && $da !== 'riprova')
         return 'la versione ' . $d['versione'] . ' non si è installata l\'ultima volta: non riprovo da solo (c\'è Riprova in Impostazioni > Aggiornamenti).';
-    if ($da !== 'cron' && $da !== 'riprova' && $da !== 'hubble' && (int)date('G') < agg_auto_ora())
-        return 'la versione ' . $d['versione'] . ' è disponibile: la installo dalle ore ' . agg_auto_ora() . '.';
+    // 3.9.0: le visite, la dashboard e il cron installano solo nella finestra della notte (dalle 3 alle 6 di partenza); "Riprova"
+    // e il comando di Hubble a ogni ora. Dopo tre notti senza un giro nella finestra, al primo giro utile (agg_auto_recupero()).
+    $recupero = false;
+    if ($da !== 'riprova' && $da !== 'hubble' && !agg_auto_nella_finestra()) {
+        agg_auto_segna_attesa((string)$d['versione']);
+        if (!agg_auto_recupero()) {
+            [$fa, $fb] = agg_auto_finestra();
+            return 'la versione ' . $d['versione'] . ' è disponibile: la installo stanotte, fra le ' . sprintf('%02d:00', $fa) . ' e le ' . sprintf('%02d:00', $fb % 24) . '.';
+        }
+        $recupero = true;
+    }
     foreach ($forza ? [] : agg_lista_pacchetti() as $p) {
         if (($p['stato'] ?? '') === 'in_attesa' && ($p['file_zip'] ?? '') !== $d['nome'])
             return 'c\'è un pacchetto caricato e non ancora applicato (' . ($p['nome'] ?? $p['id']) . '): finché resta lì non installo niente da solo.';
@@ -279,7 +347,7 @@ function agg_auto_giro(string $da, bool $forza = false): string {
     $blocco = @fopen(giro_dir() . '/.auto.lock', 'c');
     if (!$blocco || !flock($blocco, LOCK_EX | LOCK_NB)) { if ($blocco) fclose($blocco); return 'un aggiornamento è già in corso.'; }
     try {
-        return agg_auto_installa($da, $forza);
+        return agg_auto_installa($recupero ? 'recupero' : $da, $forza);
     } finally {
         flock($blocco, LOCK_UN);
         fclose($blocco);

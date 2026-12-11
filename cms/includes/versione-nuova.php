@@ -54,7 +54,9 @@ function versione_sito(): string {
  * Aggiornamenti, dove prima si legge il riepilogo e poi si applica.
  */
 function versione_installabile_qui(): bool {
-    return !(glob(cms_radice() . '/moduli/*/modulo.php') ?: []);
+    // 3.9.0: il ponte del motore (moduli/plume-motore, 2.41.1) non è un modulo del sito: rimasto lì, non ferma gli aggiornamenti.
+    foreach (glob(cms_radice() . '/moduli/*/modulo.php') ?: [] as $f) if (basename(dirname($f)) !== 'plume-motore') return false;
+    return true;
 }
 
 /**

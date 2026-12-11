@@ -24,6 +24,8 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   // 3.3.0: Editor > Versioni con il confronto aperto (UX_VERSIONE=<id di una versione>, per esempio da prove/versioni330-cli.php)
   ...(process.env.UX_VERSIONE ? ['versioni.php?confronta=' + process.env.UX_VERSIONE + '&con=precedente'] : []),
   ...(process.env.UX_SCHEDA ? ['media.php?immagine=' + encodeURIComponent(process.env.UX_SCHEDA)] : []),
+  // 3.9.0: la scheda di un modulo personalizzato (UX_MODULO=<nome della cartella>, la voce del menu c'è solo con un modulo)
+  ...(process.env.UX_MODULO ? ['moduli-personalizzati.php', 'moduli-personalizzati.php?m=' + encodeURIComponent(process.env.UX_MODULO)] : []),
   'addon-pagina.php?a=ai-collegate&p=idee&vista=piano', 'addon-pagina.php?a=ai-collegate&p=idee&vista=tutte', // 2.34.0: Idee per articoli (con l'addon acceso)
   // 2.8.0: Contatti, scheda del contatto, Attributi dei contatti (le voci del menu ci sono già)
   'newsletter-contatti.php?scheda=liste', 'newsletter-contatto.php?id=1', 'newsletter-contatto.php?id=1&scheda=cronologia', 'newsletter-contatto.php?id=1&scheda=liste',
