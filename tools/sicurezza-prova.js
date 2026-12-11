@@ -3901,7 +3901,7 @@ echo json_encode($o);
     ok('2.42.0: versione con SQL e PHP con HTML si salvano vuoti; la risposta resta quella di sempre', (await r59.text()) === buona59 && riga59.startsWith(id59 + '||'), riga59);
     const tutto59 = cli59('uno', "SELECT GROUP_CONCAT(CONCAT_WS('|', id, versione, php) SEPARATOR ';') FROM {p}installazioni");
     const col59 = cli59('uno', "SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY ORDINAL_POSITION) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{p}installazioni'");
-    ok('2.42.0: nessun IP, referer o browser salvato (colonne solo id, versione, php, primo, ultimo)', col59 === 'id,versione,php,primo,ultimo' && !/203\.0\.113|198\.51\.100|127\.0\.0\.1|spia|Mozilla/.test(tutto59), col59);
+    ok('2.42.0: nessun IP, referer o browser salvato (colonne solo id, versione, php, primo, ultimo; dalla 3.8.0 anche giorni e ultimo_giorno)', ['id,versione,php,primo,ultimo', 'id,versione,php,primo,ultimo,giorni,ultimo_giorno'].includes(col59) && !/203\.0\.113|198\.51\.100|127\.0\.0\.1|spia|Mozilla/.test(tutto59), col59);
     ok('2.42.0: la tabella degli utenti c\'è ancora', +cli59('uno', 'SELECT COUNT(*) FROM {p}users') > 0);
     const lungo59 = await anon59.request.get(V59 + `&i=${'5a'.repeat(16)}&cms=${'1.'.repeat(5000)}1&php=${'8'.repeat(5000)}`);
     ok('2.42.0: valori lunghissimi: riga con versione e PHP vuoti, nessun errore', lungo59.status() === 200 && cli59('uno', `SELECT CONCAT(versione, '|', php) FROM {p}installazioni WHERE id = '${'5a'.repeat(16)}'`) === '|');
