@@ -10196,6 +10196,84 @@ firmata, `corso.completato` firmato con certificato verificabile e una volta sol
 vecchia rifiutata, nuova accettata), togli, telefono a 390 px. Attacchi: gruppo 108, `prove/attacchi-370.js` (66). Schermate
 `370-indirizzi.jpg` e `370-avvisi.jpg` con `docs-sviluppo/3.7.0/schermate-370.js`.
 
+## 94. Il menu del telefono e il conteggio delle installazioni (3.8.0)
+
+Segnalazione di Danilo: dal telefono il menu a panino "non funziona". Richiesta di Danilo: vedere dal pannello del sito ufficiale
+quante installazioni di plumeCMS sono online, con un numero credibile (quello di prima era troppo alto).
+
+### 94.1 Il menu del telefono
+
+Due menu del telefono, tutti e due fatti con `<details>`: quello del widget Menu dell'header costruito
+(`includes/editor-widget-tema.php`, `<details class="mn-h mn-telefono"><summary>` e `<nav class="mn-h-pannello">`, foglio
+`sito/assets/tema.css`) e quello classico dei siti senza header costruito (`sito/viste.php`, `vista_header_footer()`:
+`<details class="menu"><summary>Menu</summary><nav>`, foglio `sito/assets/sito.css`, regola del `@media (max-width:960px)`).
+
+I difetti, visti su un sito vero con un menu di 13 voci: il pannello aperto è `position:absolute` sotto la testata fissa e alto
+quanto le sue voci (796 px su uno schermo da 568), quindi le ultime voci stavano sotto il fondo dello schermo; scorrendo, la pagina
+scorreva insieme alla testata e il pannello con lei, e le ultime voci non arrivavano mai. Toccando una voce con un'ancora della
+stessa pagina (`#funzioni`) la pagina scorreva ma `<details>` restava aperto e copriva tutto.
+
+La correzione:
+
+- CSS: il pannello aperto ha `max-height:calc(100vh - 80px)` (e `100dvh` dove c'è), `overflow-y:auto`,
+  `overscroll-behavior:contain`; le voci `flex-shrink:0` (senza, in un flex in colonna con l'altezza massima si schiacciavano).
+- `sito/assets/menu-telefono.js` (nuovo): per ogni `<details>` che ha un `<summary>` come primo figlio e un `<nav>` come ultimo,
+  all'apertura misura lo spazio vero fino al fondo dello schermo (`innerHeight - y - 8`) e lo mette come `maxHeight`; chiude dopo il
+  clic su un link del pannello, con Esc (rimettendo il fuoco sul pulsante se era dentro) e con un clic fuori; rimisura a ogni
+  `resize`. Senza lo script il pannello funziona lo stesso con il CSS.
+- `vista_asset_modelli()` (`sito/viste.php:143`) aggiunge lo script in fondo alla pagina, con `sito_versione_asset()`, solo se la
+  pagina ha `class="mn-h-pannello"` o `<details class="menu">`, e una volta sola.
+- Lo script non usa parole che sono classi di `sito.css` (`nav`, `top`, `css`...): i fogli leggeri (capitolo 73) leggono le parole
+  degli script e le rimetterebbero in ogni pagina. Per questo trova il pannello con `tagName === 'NAV'` e non con un selettore.
+
+Effetto sulle pagine: una riga `<script src=".../menu-telefono.js?v=..." defer>` in più dove c'è il menu del telefono, e i due fogli
+con le regole nuove.
+
+### 94.2 Il conteggio delle installazioni
+
+Il conteggio è quello della 2.42.0 (capitolo 57): ogni sito, una volta al giorno, chiede l'ultima versione al sito ufficiale
+(`versione_chiedi()`, `includes/versione-nuova.php`) con tre valori in più (`i`, `cms`, `php`), e `api/versione.php` li passa a
+`installazioni_registra()` (`includes/installazioni.php`). Perché il numero era troppo alto: ogni sito di prova (le prove di questo
+repository installano centinaia di siti con `127.0.0.1`, e chiedevano la versione a plumecms.it) nasceva con un numero casuale
+nuovo, e ogni sito rifatto contava di nuovo; "attive" voleva dire solo "viste negli ultimi 30 giorni".
+
+Lato sito:
+
+- `versione_conteggio_ammesso()` (`includes/versione-nuova.php:219`): con `CMS_AGGIORNAMENTI_URL` nel config (sito ufficiale finto
+  delle prove) sempre sì; altrimenti `versione_host_contabile()` sull'host di `cms_url_sito()`: no per `localhost`, `::1`, nomi che
+  finiscono in `.local`, `.localhost`, `.test`, `.invalid`, `.example`, `.lan`, `.internal`, nomi senza punto, indirizzi IP privati
+  o riservati (`FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE`, quindi anche `127.x`). La richiesta della versione parte lo
+  stesso, solo senza `i`, `cms` e `php`.
+
+Lato sito ufficiale (`includes/installazioni.php`):
+
+- colonne nuove `giorni` (INT, di partenza 1) e `ultimo_giorno` (DATE), aggiunte con ALTER alle tabelle di prima
+  (`installazioni_installa()`); `installazioni_registra()` fa `giorni + 1` solo se `ultimo_giorno < CURDATE()`.
+- tabella nuova `<prefisso>installazioni_storico` (`giorno` chiave, `online`, `attive`, `una_volta`, `totale`): la prima richiesta
+  del giorno scrive la riga di oggi (`installazioni_storico_se_manca()`), la dashboard la riscrive (`installazioni_storico_oggi()`).
+- azzeramento una volta sola (`installazioni_azzera_una_volta()`): se l'impostazione `installazioni_azzerate` è vuota, TRUNCATE
+  delle due tabelle e la data nell'impostazione. Parte alla prima chiamata di `installazioni_installa()` dopo l'aggiornamento (una
+  richiesta della versione o l'apertura della dashboard), solo dove la tabella c'è o nasce, cioè sul sito ufficiale.
+- `installazioni_conti()`: `online` = `ultimo` negli ultimi `INSTALLAZIONI_ONLINE_GIORNI` (7) e `giorni >= 2`; `attive` = 30 giorni
+  e `giorni >= 2`; `una_volta` = 30 giorni e `giorni < 2`; `totale` = tutte le righe dall'azzeramento.
+- `installazioni_numeri()` aggiunge `nuove` (primo negli ultimi 7 giorni e `giorni >= 2`), `versioni` e `php` dei siti online, `storico`
+  (ultimi 30 giorni) e `dal` (data dell'azzeramento).
+
+Pannello: riquadro `installazioni` della dashboard (registro in `admin/index.php`, solo amministratore, solo se la tabella esiste,
+acceso di partenza; disegno in `admin/includes/dashboard-nuovi.php`, `#rq-installazioni`: online, nuove in 7 giorni, visti una volta
+sola, barre degli ultimi 14 giorni, le quattro versioni più usate) e riquadro `#dl-installazioni` del Download con gli stessi numeri.
+
+### 94.3 Prove
+
+- `prove/prova-380-menu.js <base> <database> <cartella del CMS>` (37): menu dell'editor allungato a 16 voci e menu classico
+  (header in bozza), iPhone SE e iPhone 13: si apre, non va oltre lo schermo, ogni voce si raggiunge, chiude dopo una voce della
+  stessa pagina, con Esc e con un tocco fuori, nessun errore; senza JavaScript il classico si apre. Svuota le pagine pronte dopo ogni
+  cambio scritto nel database.
+- `php prove/prova-380-installazioni.php <cartella del CMS>` (23): azzeramento una volta sola da una tabella della 3.7.0, colonne
+  nuove, giorni, i numeri, lo storico, gli host che si contano e quelli no.
+- `prove/prova-380-dashboard.js <base> <db> <base senza tabella> <db>` (8): i due riquadri con installazioni finte.
+- `prove/prova-hubble-fase1.js`: colonne nuove e "1 online adesso" (la riga si finge vista in due giorni).
+
 ## Appendice A. Dove i documenti vecchi non corrispondono al codice
 
 I documenti di `docs-sviluppo/` (fino alla 1.6.4 in `docs/`) sono nati quando il CMS era il pannello di un solo sito.

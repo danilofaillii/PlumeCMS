@@ -172,4 +172,31 @@ if ($dbOn('link-rotti')):
     <?= $dbX('link-rotti') ?>
   </div>
 <?php unset($_nRotti, $_nStato, $_nr); endif;
+
+if ($dbOn('installazioni')):
+    // 3.8.0: i siti plumeCMS online (visti in almeno due giorni, vivi negli ultimi 7), dal conteggio anonimo (includes/installazioni.php).
+    $_nIn = null;
+    try { require_once dirname(__DIR__, 2) . '/includes/installazioni.php'; $_nIn = installazioni_numeri(); } catch (Throwable $e) { error_log('dashboard, installazioni: ' . $e->getMessage()); } ?>
+  <div class="db-scatola db-rq" id="rq-installazioni">
+    <h3>Installazioni di plumeCMS <a href="scaricabili.php#dl-installazioni">dettagli</a></h3>
+    <?php if (!$_nIn): ?><p class="db-vuoto">Nessun sito si è ancora fatto vivo<?= ($_nDal = (string)get_setting('installazioni_azzerate', '')) !== '' ? ' dall\'azzeramento del ' . h(date('d/m/Y', strtotime($_nDal))) : '' ?>: i siti chiedono la versione una volta al giorno.</p>
+    <?php else: ?><div class="db-numeri">
+      <div><b><?= number_format($_nIn['online'], 0, ',', '.') ?></b><span>online adesso</span></div>
+      <div><b><?= number_format($_nIn['nuove'], 0, ',', '.') ?></b><span>nuove in 7 giorni</span></div>
+      <div><b><?= number_format($_nIn['una_volta'], 0, ',', '.') ?></b><span>visti una volta sola</span></div>
+    </div>
+<?php if (count($_nIn['storico']) > 1): $_nMx = max(1, ...array_column($_nIn['storico'], 'online')); ?>
+    <ol class="db-barre" aria-label="Siti online giorno per giorno, dal più vecchio">
+<?php foreach (array_slice($_nIn['storico'], -14) as $_nr): ?>
+      <li><span class="db-barra" style="height:<?= max(3, (int)round($_nr['online'] / $_nMx * 80)) ?>px" aria-hidden="true"></span><b><?= (int)$_nr['online'] ?></b><small><span class="sr-solo">giorno </span><?= h(date('d/m', strtotime($_nr['giorno']))) ?></small></li>
+<?php endforeach; ?>
+    </ol>
+<?php endif; ?>
+<?php if ($_nIn['versioni']): ?>
+    <ul class="db-lista"><?php foreach (array_slice($_nIn['versioni'], 0, 4, true) as $_nv => $_nn): ?><li><span>plumeCMS <?= h((string)$_nv) ?></span><small><?= (int)$_nn ?> <?= $_nn === 1 ? 'sito' : 'siti' ?></small></li><?php endforeach; ?></ul>
+<?php endif; ?>
+    <p class="hint">Online: si è fatto vivo negli ultimi 7 giorni e in almeno due giorni diversi. I siti di prova e in locale non si contano<?= $_nIn['dal'] !== '' ? '; conto ripartito il ' . h(date('d/m/Y', strtotime($_nIn['dal']))) : '' ?>.</p><?php endif; ?>
+    <?= $dbX('installazioni') ?>
+  </div>
+<?php unset($_nIn, $_nMx, $_nr, $_nv, $_nn, $_nDal); endif;
 unset($_nData);

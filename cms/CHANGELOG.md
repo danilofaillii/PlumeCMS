@@ -2,6 +2,25 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.8.0 (11 dicembre 2026) - Il menu del telefono e il conteggio delle installazioni
+
+Segnalazione di Danilo: dal telefono il menu a panino "non funziona". Il pannello si apriva, ma era più alto dello schermo: le ultime
+voci restavano fuori e non si raggiungevano nemmeno scorrendo la pagina; e toccando una voce che porta a un punto della stessa
+pagina il menu restava aperto e copriva il contenuto. Richiesta di Danilo: vedere dal pannello del sito ufficiale quante
+installazioni di plumeCMS sono online, con un numero vero (quello di prima era troppo alto).
+
+- **Il menu del telefono si usa tutto**: aperto non va oltre il fondo dello schermo e scorre dentro, così ogni voce si raggiunge. Vale
+  per il menu dell'editor (widget Menu dell'header) e per quello classico dei siti senza header costruito.
+- **Il menu si chiude da solo** dopo aver toccato una voce, con Esc e toccando fuori. Il file nuovo `sito/assets/menu-telefono.js`
+  arriva solo nelle pagine che hanno il menu del telefono; senza JavaScript il menu funziona come prima.
+- **Installazioni di plumeCMS nella dashboard** del sito ufficiale (riquadro nuovo, solo amministratore): siti online adesso, nuovi in 7
+  giorni, visti una volta sola, l'andamento giorno per giorno e le versioni più usate. Online vuol dire: si è fatto vivo negli ultimi
+  7 giorni ed è stato visto in almeno due giorni diversi.
+- **Il conteggio riparte da zero** una volta sola, al primo uso dopo l'aggiornamento: dentro c'erano siti di prova e siti visti un
+  giorno solo.
+- **I siti di prova e in locale non si contano più** (localhost, 127.0.0.1, nomi che finiscono in .local o .test, reti private): chiedono
+  la versione nuova come sempre, ma senza il numero anonimo.
+
 ## 3.7.0 (10 dicembre 2026) - Gli ordini per gli altri programmi e l'avviso dei corsi completati
 
 Richiesta di Danilo: un altro programma che si collega al sito deve poter leggere gli ordini del negozio e sapere quando una persona

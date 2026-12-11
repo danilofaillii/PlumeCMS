@@ -80,7 +80,7 @@ const sha = f => require('crypto').createHash('sha256').update(fs.readFileSync(f
     s.ok('sul sito ufficiale una riga in installazioni con il numero, la versione e PHP', righe() === 1
       && cli(CMSU, 'uno', `SELECT CONCAT(id,'|',versione,'|',php) FROM {p}installazioni`) === `${id}|${V}|${codice(CMS, 'return PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')}`, cli(CMSU, 'uno', `SELECT CONCAT(id,'|',versione,'|',php) FROM {p}installazioni`));
     const colonne = cli(CMSU, 'uno', `SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY ORDINAL_POSITION) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{p}installazioni'`);
-    s.ok('la tabella non ha colonne per IP o indirizzi: solo id, versione, php, primo, ultimo', colonne === 'id,versione,php,primo,ultimo', colonne);
+    s.ok('la tabella non ha colonne per IP o indirizzi: solo id, versione, php, primo, ultimo, giorni, ultimo_giorno', colonne === 'id,versione,php,primo,ultimo,giorni,ultimo_giorno', colonne);
     s.ok('nessun IP salvato nella riga', !/127\.0\.0\.1|::1/.test(cli(CMSU, 'uno', `SELECT CONCAT_WS('|',id,versione,php,primo,ultimo) FROM {p}installazioni`)));
     codice(CMS, leggiVersione, ['-d', 'allow_url_fopen=0']);
     s.ok('un secondo controllo: sempre una riga, e il numero del sito non cambia', righe() === 1 && cli(CMS, 'leggi', 'installazione_id') === id);
@@ -117,10 +117,12 @@ const sha = f => require('crypto').createHash('sha256').update(fs.readFileSync(f
     s.ok('senza curl, con allow_url_fopen acceso: gli stream fanno lo stesso lavoro', c3.errore === '' && c3.dati && c3.dati.versione === V && richieste().length === n0 + 1, c3);
 
     // Riquadri: installazioni sul sito ufficiale (amministratore), assente sul cliente
+    // 3.8.0: un sito visto un giorno solo non è online; lo si finge visto ieri e oggi
+    cli(CMSU, 'esegui', 'UPDATE {p}installazioni SET giorni = 2');
     const pu = await pagina(br, err); await entraPannello(pu, UFF, UT, PW);
     await pu.goto(UFF + '/admin/scaricabili.php', { waitUntil: 'networkidle' });
     const box = pu.locator('#dl-installazioni');
-    s.ok('Download del sito ufficiale: riquadro "Installazioni di plumeCMS" con 1 attiva e la versione', await box.count() === 1 && /1 attive negli ultimi 30 giorni/.test(await box.innerText()) && (await box.innerText()).includes(V));
+    s.ok('Download del sito ufficiale: riquadro "Installazioni di plumeCMS" con 1 online e la versione', await box.count() === 1 && /1 online adesso/.test(await box.innerText()) && (await box.innerText()).includes(V), await box.count() ? await box.innerText() : '');
     await pu.screenshot({ path: path.join(LAV, 'installazioni.png'), fullPage: true });
     const pc = await pagina(br, err); await entraPannello(pc, B, UT, PW);
     await pc.goto(B + '/admin/scaricabili.php', { waitUntil: 'networkidle' });

@@ -141,6 +141,11 @@ function vista_pagina(array $meta, string $corpo, string $jsonld = '', string $a
  * editor-pagina.js (video, animazioni, sticky) in fondo al piede. Ritorna [testa, piede].
  */
 function vista_asset_modelli(string $testa, string $tutto, string $piede): array {
+    // 3.8.0: il pannello del telefono (menu del widget e menu classico) chiude dopo una scelta e scorre dentro lo schermo.
+    if (str_contains($tutto, 'class="mn-h-pannello"') || str_contains($tutto, '<details class="menu">')) {
+        $src = sito_versione_asset('menu-telefono.js');
+        if (!str_contains($testa . $tutto . $piede, 'src="' . $src . '"')) $piede .= '<script src="' . $src . '" defer></script>';
+    }
     if (!function_exists('editor_asset_pagina') || !str_contains($tutto, 'ed-w-') && !str_contains($tutto, 'data-ed-hero-js')) return [$testa, $piede];
     $asset = editor_asset_pagina($tutto);
     $gia = $testa . $tutto;

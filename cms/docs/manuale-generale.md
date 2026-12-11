@@ -127,6 +127,7 @@ Gli avvisi in giallo non hanno la croce: restano finché non sistemi quello che 
 | Spazio usato | quanto pesano database e file e quanto si può liberare con la Pulizia |
 | Prossimi cambi del palinsesto | le versioni delle pagine che cominciano o finiscono presto (capitolo 56) |
 | Link rotti | i link interni rotti trovati dal controllo di ogni giorno (capitolo 55) |
+| Installazioni di plumeCMS | solo sul sito da cui si scarica plumeCMS: i siti online, i nuovi e l'andamento (sotto) |
 
 ![Alcuni riquadri nuovi](immagini/manuale-uso/340-d-nuovi.jpg)
 
@@ -140,6 +141,20 @@ già fatte restano fatte. Su un sito che non lo mostrava (installato prima della
 nella finestra e lo aggiungi quando vuoi.
 
 **Senza JavaScript.** Funziona lo stesso: Personalizza la dashboard apre la finestra in una pagina, e ogni pulsante salva.
+
+**Installazioni di plumeCMS (dalla 3.8.0).** Questo riquadro c'è solo sul sito da cui si scarica plumeCMS, e lo vede solo
+l'amministratore. Ogni sito plumeCMS, una volta al giorno, chiede a quel sito se c'è una versione nuova e dice solo un numero
+casuale suo, la versione di plumeCMS e quella di PHP: niente indirizzi, nomi o email. Il riquadro mostra:
+
+- **online adesso**: i siti che si sono fatti vivi negli ultimi 7 giorni e in almeno due giorni diversi;
+- **nuove in 7 giorni**: i siti nati nell'ultima settimana e già visti due giorni;
+- **visti una volta sola**: i siti visti un giorno solo nell'ultimo mese (una prova, un sito rifatto, un'installazione abbandonata),
+  che non contano fra quelli online;
+- le barre degli ultimi giorni, con i siti online giorno per giorno, e le versioni di plumeCMS più usate.
+
+I siti di prova e quelli che girano sul computer (indirizzi come localhost o 127.0.0.1) non si contano. Con la 3.8.0 il conteggio
+riparte da zero una volta sola: la data è scritta in fondo al riquadro. **dettagli** porta al riquadro completo in Download, con le
+versioni di PHP.
 
 Checklist:
 
@@ -1066,6 +1081,10 @@ menu** ne fa uno nuovo.
 - [ ] Ogni pagina importante è nel menu.
 - [ ] Le voci sono poche (sei o sette al massimo) e nell'ordine in cui le cerca chi visita.
 - [ ] Ho premuto **Salva il menu** e ho guardato il sito anche al telefono.
+
+**Al telefono (dalla 3.8.0).** Sotto i 960 pixel di larghezza il menu diventa il pulsante **Menu**. Se le voci sono tante, il menu
+aperto si ferma al fondo dello schermo e scorre dentro: le ultime voci si raggiungono scorrendo con il dito. Toccata una voce il menu
+si chiude da solo, anche quando la voce porta a un punto della stessa pagina; si chiude anche toccando fuori.
 
 ---
 

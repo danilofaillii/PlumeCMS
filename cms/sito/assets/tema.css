@@ -56,6 +56,9 @@
 .mn-h .mn-h-pannello a{padding:12px 4px;text-decoration:none;border-bottom:1px solid var(--bordo);color:var(--testo)}
 .mn-h .mn-h-pannello .mn-h-sotto{padding-left:20px}
 .mn-h[open] .mn-h-pannello{position:absolute;top:100%;left:0;right:0;background:var(--bg-2);border-bottom:1px solid var(--bordo);padding:8px 16px 16px;z-index:60}
+/* 3.8.0: aperto non va oltre il fondo dello schermo e scorre dentro (menu-telefono.js lo misura esatto) */
+.mn-h[open] .mn-h-pannello{max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.mn-h .mn-h-pannello>*{flex-shrink:0}
 .mn-telefono{display:none}
 .mn-t .mn-h{position:relative;display:inline-block}
 .mn-t .mn-h[open] .mn-h-pannello{right:auto;min-width:240px;border:1px solid var(--bordo);border-radius:12px;margin-top:8px}

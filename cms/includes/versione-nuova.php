@@ -211,6 +211,29 @@ function versione_conteggio(): array {
 }
 
 /**
+ * 3.8.0: il conteggio parte solo da un sito vero. Un sito di prova o in locale (localhost, 127.x, ::1, nomi che finiscono in
+ * .local, .test, .localhost, .invalid, .example, indirizzi di reti private) chiede la versione lo stesso, ma senza i tre valori:
+ * prima riempiva il conteggio di installazioni che non esistono. Con CMS_AGGIORNAMENTI_URL (solo nelle prove, sito ufficiale
+ * finto) il conteggio parte sempre, così le prove del conteggio restano possibili.
+ */
+function versione_conteggio_ammesso(): bool {
+    if (defined('CMS_AGGIORNAMENTI_URL')) return true;
+    $u = function_exists('cms_url_sito') ? cms_url_sito() : '';
+    return versione_host_contabile(strtolower(trim((string)parse_url($u, PHP_URL_HOST), '[]')));
+}
+
+/** 3.8.0: un nome di host è di un sito vero (si conta) o di prova e in locale (non si conta)? */
+function versione_host_contabile(string $h): bool {
+    if ($h === '') return false;
+    if (in_array($h, ['localhost', '::1'], true)) return false;
+    if (preg_match('/\.(local|localhost|test|invalid|example|lan|internal)$/D', $h)) return false;
+    if (filter_var($h, FILTER_VALIDATE_IP)) {
+        return (bool)filter_var($h, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+    }
+    return str_contains($h, '.');
+}
+
+/**
  * Chiede al sito ufficiale l'ultima versione. Ritorna i dati controllati: versione, nome, sha256, dimensione, url.
  * 2.53.1: $serie e $conteggio per la console Hubble, che chiede anche l'ultima versione del prodotto (VERSIONE_SERIE) per sapere a
  * quale versione arrivano i siti che segue (hc_ultima_ufficiale(), addon/hubble/includes/console.php): stessa strada, stesse
@@ -219,7 +242,7 @@ function versione_conteggio(): array {
 function versione_chiedi(?string $serie = null, bool $conteggio = true): array {
     // 2.42.0: il conteggio anonimo delle installazioni (decisione di Danilo): solo un numero casuale del sito, la versione di
     // plumeCMS e quella di PHP (maggiore e minore). Niente indirizzo, nome o email. Il sito ufficiale non salva l'IP.
-    $u = versione_sito() . '/api/versione.php?' . http_build_query(['serie' => $serie ?? versione_serie()] + ($conteggio ? versione_conteggio() : []), '', '&', PHP_QUERY_RFC3986);
+    $u = versione_sito() . '/api/versione.php?' . http_build_query(['serie' => $serie ?? versione_serie()] + ($conteggio && versione_conteggio_ammesso() ? versione_conteggio() : []), '', '&', PHP_QUERY_RFC3986);
     $j = json_decode(versione_http($u, 16384, VERSIONE_TIMEOUT), true);
     if (!is_array($j)) throw new RuntimeException('Il sito ufficiale non ha dato una risposta leggibile.');
     $v = (string)($j['versione'] ?? ''); $nome = (string)($j['nome'] ?? ''); $sha = strtolower((string)($j['sha256'] ?? ''));

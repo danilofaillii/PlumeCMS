@@ -223,7 +223,7 @@ details.menu>summary{list-style:none;cursor:pointer;border:1px solid var(--bordo
 details.menu>summary::-webkit-details-marker{display:none}
 details.menu nav{display:flex;flex-direction:column;gap:4px}
 details.menu nav a{padding:12px 4px;text-decoration:none;border-bottom:1px solid var(--bordo)}
-@media (max-width:960px){details.menu>summary{display:block}details.menu[open] nav{position:absolute;top:72px;left:0;right:0;background:var(--bg-2);border-bottom:1px solid var(--bordo);padding:8px 16px 16px}}
+@media (max-width:960px){details.menu>summary{display:block}details.menu[open] nav{position:absolute;top:72px;left:0;right:0;background:var(--bg-2);border-bottom:1px solid var(--bordo);padding:8px 16px 16px;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain}details.menu nav>*{flex-shrink:0}}
 @media (min-width:961px){details.menu{display:none}}
 
 /* test */

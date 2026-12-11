@@ -182,6 +182,16 @@ $dbPassiPartenza = false;
 if ($dbAdmin) { try { require_once dirname(__DIR__) . '/includes/primi-passi.php'; $dbPassiPartenza = primi_passi_attivi(); } catch (Throwable $e) {} }
 $dbStatOn = $dbAdmin && in_array('statistiche', cms_addon_attivi(), true) && is_file(dirname(__DIR__) . '/addon/statistiche/includes/statistiche.php');
 $dbPalOn = $dbAdmin && is_file(dirname(__DIR__) . '/includes/palinsesto.php');
+// 3.8.0: il riquadro delle installazioni di plumeCMS, solo dove arrivano i conteggi (il sito ufficiale: la tabella c'è).
+$dbInstOn = false;
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/installazioni.php')) {
+    try {
+        $_dbi = db()->prepare('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
+        $_dbi->execute([trim(tbl('installazioni'), '`')]);
+        $dbInstOn = (bool)$_dbi->fetchColumn();
+    } catch (Throwable $e) { error_log('dashboard, installazioni: ' . $e->getMessage()); }
+    unset($_dbi);
+}
 $dbRegistro = [];
 $dbR = function (string $id, string $nome, string $detto, bool $partenza, string $dove, bool $puo) use (&$dbRegistro) {
     if ($puo) $dbRegistro[$id] = compact('id', 'nome', 'detto', 'partenza', 'dove');
@@ -205,6 +215,7 @@ $dbR('visite-oggi', 'Visite di oggi', 'Visite e visitatori di oggi, dalle Statis
 $dbR('spazio', 'Spazio usato', 'Quanto pesano database e file, e quanto si può liberare con la Pulizia.', false, 'griglia', $dbAdmin && is_file(dirname(__DIR__) . '/includes/pulizia.php'));
 $dbR('palinsesto', 'Prossimi cambi del palinsesto', 'Le versioni programmate delle pagine che cominciano o finiscono presto.', false, 'griglia', $dbPalOn);
 $dbR('link-rotti', 'Link rotti', 'I link interni rotti trovati dal giro quotidiano.', false, 'griglia', $dbAdmin && is_file(dirname(__DIR__) . '/includes/seo310-pannello.php'));
+$dbR('installazioni', 'Installazioni di plumeCMS', 'Quanti siti plumeCMS sono online, con versioni e andamento.', true, 'griglia', $dbInstOn);
 unset($dbR);
 // Le azioni: un modulo POST con il token, anche senza JavaScript. Un id che non è nel registro di questo utente non salva niente.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['dbr'])) {
