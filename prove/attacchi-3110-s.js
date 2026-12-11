@@ -48,7 +48,15 @@ async function gruppo({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post
     r = await post(admin.p, URL_, corpo({ _csrf: t, azione: 'csv', query: `SELECT * FROM ${P}users` }), H);
     ok('112 senza la password confermata: niente CSV', !/text\/csv/.test(r.type) && !r.body.includes('password_hash;'));
     if (red && red.dentro) {
-      const g = await red.p.evaluate(async u => (await fetch(u)).status, URL_);
+      // Nel giro completo i gruppi prima possono aver chiuso la sessione del redattore: se il pannello lo rimanda al login, rientra
+      // (stesso redattore di tools/sicurezza-prova.js). Senza, il GET seguiva il rimando e dava il 200 della pagina di login.
+      const viva = await red.p.evaluate(async u => (await fetch(u, { redirect: 'manual' })).status === 200, ADMIN + '/index.php');
+      if (!viva) {
+        await red.p.goto(ADMIN + '/login.php', { waitUntil: 'networkidle' });
+        await red.p.fill('#username', 'sic_prova_red'); await red.p.fill('#password', 'Red-Prova-Sicura-2026');
+        await Promise.all([red.p.waitForNavigation().catch(() => {}), red.p.click('button[type=submit]')]);
+      }
+      const g = await red.p.evaluate(async u => (await fetch(u, { redirect: 'manual' })).status, URL_);
       const tr = await tokenDi(red.p, ADMIN + '/index.php');
       const rr = await post(red.p, URL_, corpo({ _csrf: tr, azione: 'conferma', password_admin: 'Red-Prova-Sicura-2026' }), H);
       const rq = await post(red.p, URL_, corpo({ _csrf: tr, azione: 'esegui', query: `SELECT * FROM ${P}users` }), H);
