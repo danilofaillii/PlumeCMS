@@ -118,7 +118,7 @@ const conta = t => +php(`echo (int)db()->query('SELECT COUNT(*) FROM ' . tbl('${
     s('registro: password sbagliata e giusta', reg.some(r => /^password sbagliata/.test(r)) && reg.some(r => /^password confermata/.test(r)));
     s('registro: query eseguita con le righe e il testo', reg.some(r => new RegExp(`^eseguita \\(${utentiPrima} righe\\) \\| SELECT \\* FROM \`${PREF}users\``).test(r)), reg.slice(0, 4));
     s('registro: rifiutata con il motivo, ed errore del database', reg.some(r => /^rifiutata: La query comincia con «DELETE»/.test(r)) && reg.some(r => /^errore del database/.test(r)));
-    s('registro: CSV scaricato', reg.some(r => /^CSV scaricato \(\d+ righe\)/.test(r)));
+    s('registro: CSV scaricato', reg.some(r => /^CSV scaricato \(\d+ righ[ea]\)/.test(r)));
     await pg.goto(A + '/sicurezza.php?scheda=registro&evento=sql_lettura', { waitUntil: 'networkidle' });
     s('Sicurezza > Registro: l\'evento "Database in sola lettura" si filtra', /Database in sola lettura/.test(await pg.locator('body').innerText()));
     // telefono

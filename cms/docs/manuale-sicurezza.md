@@ -9,10 +9,10 @@ Versione del manuale: plumeCMS 3.10.0, 11 dicembre 2026.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
-> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi e i moduli personalizzati; capitoli 24-30, 39, 43, 58 e 59.
+> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi, i moduli personalizzati e il database in sola lettura; capitoli 24-30, 39, 43 e 58-60.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
-Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server, Hubble, la console per chi segue più siti, i collegamenti con altri programmi (capitolo 58) e i moduli personalizzati (capitolo 59).
+Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server, Hubble, la console per chi segue più siti, i collegamenti con altri programmi (capitolo 58), i moduli personalizzati (capitolo 59) e la pagina per guardare il database in sola lettura (capitolo 60).
 
 ## 24. Utenti e ruoli
 
@@ -2409,3 +2409,104 @@ Le copie stanno in una cartella del sito che dal web non si apre.
 - [ ] Ho letto la scheda di ogni modulo: cosa fa, dove entra in gioco, da cosa dipende.
 - [ ] Davanti a un problema, ho provato a fermare il modulo e a guardare il sito.
 - [ ] Prima di eliminare un modulo so che resta una copia zip e che le tabelle restano.
+
+## 60. Guardare il database in sola lettura
+
+**A cosa serve.** Tutto quello che il sito sa (pagine, articoli, contatti, ordini, impostazioni) sta nel **database**. Dalla 3.11.0 in
+**Impostazioni > Database (sola lettura)** l'amministratore può guardarci dentro scrivendo una **query SQL**, la domanda che il database
+capisce, senza programmi esterni. Serve quando chi ti segue il sito ti chiede "quante righe ci sono in quella tabella?" o "che valore ha
+quell'impostazione?", o quando vuoi controllare un dato senza aprire pagina per pagina.
+
+> **Serve a guardare, non a cambiare.** La pagina non cambia niente: una query che scrive, cancella o blocca viene rifiutata prima di
+> partire, e ogni query gira in una transazione di sola lettura, al massimo per 5 secondi. Ma i risultati possono contenere **dati delle
+> persone** (nomi, email, telefoni): non condividerli, non mandarli per email, non lasciare il CSV sul desktop. Ogni query resta nel
+> registro di Sicurezza con il tuo nome.
+
+La pagina c'è solo per l'**amministratore**: il redattore e gli altri ruoli non vedono la voce nel menu e, se aprono l'indirizzo, la
+pagina risponde che non è per loro.
+
+### Aprire il database
+
+![Prima di aprire il database si conferma la password](immagini/manuale-uso/3110-s-conferma.jpg)
+
+1. apri **Impostazioni > Database (sola lettura)**;
+2. leggi il riquadro giallo **Serve a guardare, non a cambiare**;
+3. in **La tua password** scrivi la password con cui entri nel pannello;
+4. premi **Apri il database**.
+
+La conferma vale **15 minuti**: se qualcuno trova il pannello aperto sul tuo computer, dopo un quarto d'ora non può leggere i dati senza
+la tua password. Dopo **5 password sbagliate** la pagina resta chiusa per 15 minuti (il resto del pannello e l'accesso continuano a
+funzionare) e l'avviso arriva in Sicurezza.
+
+### Scrivere una query
+
+![La pagina aperta: la query a sinistra, le tabelle a destra](immagini/manuale-uso/3110-s-pagina.jpg)
+
+1. nel riquadro grande scrivi la query, per esempio `SELECT status, COUNT(*) AS quante FROM cms_pages GROUP BY status`
+   (al posto di `cms_` va il prefisso delle tabelle del tuo sito: lo vedi nell'elenco a destra);
+2. se non sai da dove partire, a destra c'è **Le tabelle del sito**: un clic sul nome di una tabella scrive per te
+   `SELECT * FROM <tabella> LIMIT 50`, le prime 50 righe;
+3. sotto il riquadro, **Esempi di query** ne mostra alcune da copiare;
+4. premi **Esegui la query**.
+
+Si possono usare solo le query che leggono: **SELECT**, **SHOW**, **DESCRIBE** (o **DESC**), **EXPLAIN** e **WITH**. Una query alla volta.
+
+### Leggere il risultato
+
+![Il risultato: righe, tempo e la tabella che scorre dentro il suo riquadro](immagini/manuale-uso/3110-s-risultato.jpg)
+
+- sopra la tabella c'è quante righe sono uscite e in quanti millisecondi;
+- si vedono al massimo **500 righe**: se ce ne sono di più la pagina lo dice (aggiungi un `WHERE` o un `LIMIT` per restringere);
+- una cella lunga si vede fino a **300 caratteri**, poi è tagliata con i puntini;
+- le colonne con **password, impronte, token, chiavi e codici segreti** compaiono come `••••`: il valore vero non esce mai, né a
+  schermo né nel CSV. Se la query nomina una di quelle colonne (anche con un altro nome, `AS ...`), tutte le colonne del risultato
+  escono come `••••` e la pagina dice perché;
+- al telefono la tabella scorre di lato dentro il suo riquadro: la pagina resta ferma.
+
+### Scaricare il risultato
+
+1. scrivi la query (o lasciala com'è dopo averla eseguita);
+2. premi **Scarica il risultato in CSV**.
+
+Il file `query-<data>-<ora>.csv` si apre con un foglio di calcolo: colonne separate dal punto e virgola, accenti giusti. Ha gli stessi
+limiti e le stesse maschere della pagina. Il CSV è una copia dei dati: tienilo solo il tempo che ti serve e poi cancellalo.
+
+### Le query recenti
+
+Sotto le tabelle, **Le tue query recenti** tiene le ultime 10 che hai eseguito: un clic la rimette nel riquadro. Le vedi solo tu.
+
+### Quando una query viene rifiutata
+
+![Una query che cancella viene rifiutata prima di partire](immagini/manuale-uso/3110-s-rifiutata.jpg)
+
+Il messaggio rosso dice in parole perché. Succede quando la query:
+
+- comincia con una parola che cambia i dati (`DELETE`, `UPDATE`, `INSERT`, `DROP`, `ALTER`, `CREATE`, `TRUNCATE`...);
+- ne contiene più di una, separate dal punto e virgola;
+- prova a scrivere un file (`INTO OUTFILE`), a leggere un file del server (`LOAD_FILE`), a bloccare righe (`FOR UPDATE`) o ad aspettare
+  (`SLEEP`, `BENCHMARK`);
+- dura più di 5 secondi: restringila con un `WHERE` o un `LIMIT`.
+
+Se la query ha un errore (una tabella o una colonna che non esiste, una parola sbagliata), il messaggio lo dice senza mostrare percorsi
+del server. Dopo **60 query in un minuto** la pagina chiede di aspettare un momento.
+
+### Il registro
+
+![Il registro di Sicurezza con le query eseguite e rifiutate](immagini/manuale-uso/3110-s-registro.jpg)
+
+Ogni query, anche quelle rifiutate, va in **Sicurezza > Registro** con l'evento **Database in sola lettura**: chi, quando, la query
+(fino a 1000 caratteri), com'è andata e quante righe sono uscite. Così sai sempre chi ha guardato cosa.
+
+### Chiudere
+
+Nel riquadro **Accesso al database** vedi quanti minuti restano. Quando hai finito premi **Chiudi adesso**: per riaprire serve di nuovo
+la password.
+
+### Checklist
+
+- [ ] So che la pagina serve a guardare e che non può cambiare niente.
+- [ ] Ho confermato la password e so che la conferma dura 15 minuti.
+- [ ] So aprire le prime 50 righe di una tabella con un clic.
+- [ ] So che password, token e chiavi compaiono come `••••`, anche nel CSV.
+- [ ] Non condivido risultati o CSV con dati delle persone e cancello il CSV quando non serve più.
+- [ ] Quando ho finito premo **Chiudi adesso**.

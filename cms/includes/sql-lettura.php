@@ -350,5 +350,5 @@ function sqll_recenti_aggiungi(int $uid, string $q): void {
 /** Una riga nel registro di Sicurezza: esito, righe, la query tagliata a 1000 caratteri (niente caratteri a 4 byte). */
 function sqll_registra(string $utente, int $uid, string $esito, string $q, int $righe = -1): void {
     $q = preg_replace('/[\x{10000}-\x{10FFFF}]/u', '?', mb_substr(trim($q), 0, 1000)) ?? '';
-    sicurezza_log('sql_lettura', $utente, $uid, $esito . ($righe >= 0 ? ' (' . $righe . ' righe)' : '') . ' | ' . $q);
+    sicurezza_log('sql_lettura', $utente, $uid, $esito . ($righe >= 0 ? ' (' . ($righe === 1 ? '1 riga' : $righe . ' righe') . ')' : '') . ($q !== '' ? ' | ' . $q : ''));
 }

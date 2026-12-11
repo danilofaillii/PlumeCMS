@@ -1,0 +1,1 @@
+Guardare il database in sola lettura: query che leggono, segreti nascosti, CSV e registro di ogni query.

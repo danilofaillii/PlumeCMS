@@ -130,6 +130,7 @@ textarea.sq-mono{width:100%;min-height:9rem;font-size:.92rem;line-height:1.45;re
 .sq-recente{font-family:var(--font-codice,ui-monospace,monospace);font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sq-avviso{border-left:4px solid var(--attenzione-bordo,#b45309);background:var(--attenzione-chiaro,var(--surface));color:var(--text);padding:.8rem 1rem;border-radius:var(--radius);margin:0 0 1.2rem;max-width:62rem}
 .sq-stato{margin:.2rem 0 .8rem;font-weight:600}
+#sq-conferma>p,#sq-chiudi>p{margin:0 0 .9rem}
 </style>
 
 <p style="max-width:62rem;margin:0 0 1rem">Qui puoi <b>guardare</b> i dati del database del sito scrivendo una query SQL: <code>SELECT</code>, <code>SHOW</code>, <code>DESCRIBE</code>, <code>EXPLAIN</code> o <code>WITH</code>. La pagina non cambia niente: una query che scrive, cancella o blocca viene rifiutata prima di partire, e ogni query gira in una transazione di sola lettura, al massimo per <?= SQLL_TEMPO_MS / 1000 ?> secondi.</p>
