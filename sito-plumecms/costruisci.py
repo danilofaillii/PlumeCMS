@@ -132,7 +132,7 @@ IN_BREVE = {
                       'spiega come costruire un tema da zero. Sono anche dentro lo zip, nella cartella docs.',
     'installazione': 'plumeCMS si installa in circa cinque minuti su un normale hosting con PHP 8.2 e MySQL 8 o MariaDB 10.6. Carichi '
                      'lo zip nella cartella del sito, apri l\'indirizzo nel browser e l\'installatore ti guida in cinque passi: '
-                     'requisiti, database, sito e amministratore, installazione, fine. Il sito parte pulito; dalla dashboard carichi un sito di partenza in bozza. Funziona anche in una cartella del dominio.',
+                     'requisiti, database, sito e amministratore, installazione, fine. Il sito parte pulito: i siti pronti si caricano in bozza dalla dashboard.',
     'scarica': 'plumeCMS si scarica e si usa gratis; solo alcuni blocchi in più si sbloccano con una licenza. Lo zip completo '
                'serve per un sito nuovo; il pacchetto di aggiornamento è per chi ha già plumeCMS e si carica dal pannello, con la '
                'copia di sicurezza prima. Con lo zip ci sono anche i manuali in PDF.',
