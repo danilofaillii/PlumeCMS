@@ -2,7 +2,8 @@
 // ogni pagina del menu, al computer e al telefono. Controlla: risposta 200, un solo h1, niente scorrimento orizzontale,
 // immagini caricate, nessun segnaposto {..} rimasto, link interni che restano nella cartella del sito, menu del kit
 // nell'header, nessun errore JavaScript; poi apre la home nell'editor. Lascia <kit>-<pagina>-pc.png e -tel.png.
-// uso: DBPASS=... node prova-kit.js <base, es. http://127.0.0.1:8081 oppure http://127.0.0.1:8081/test> <kit> <db> <cartella schermate>
+// uso: DBPASS=... node prova-kit.js <base, es. http://127.0.0.1:8081 oppure http://127.0.0.1:8081/test> <kit> <db> <cartella schermate> <cartella del CMS>
+// Dalla 3.12.0 il kit non lo sceglie più l'installatore: lo costruisce prove/kit-cli.php, pubblicato e in prova come prima.
 const { chromium } = require('playwright');
 const [B, KIT, DB, OUT] = process.argv.slice(2);
 const MENU = { personale: ['Home', 'Chi sono', 'Blog', 'Contatti'], attivita: ['Home', 'Servizi', 'Chi siamo', 'Blog', 'Contatti'], blog: ['Home', 'Blog', 'Chi sono', 'Contatti'], portfolio: ['Home', 'Lavori', 'Chi sono', 'Blog', 'Contatti'], formazione: ['Home', 'Percorsi', 'Calendario', 'Chi sono', 'Testimonianze', 'Fai il test', 'Contatti'], dojo: ['Home', 'Discipline', 'Orari', 'Maestri', 'Gare ed esami', 'Lezione di prova', 'Contatti'], vuoto: ['Home', 'Chi sono', 'Blog', 'Contatti'] };
@@ -20,19 +21,15 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   await p.fill('#nome', 'Studio Prova'); await p.fill('#descrizione', 'Un sito di prova costruito dal kit di partenza.'); await p.fill('#email', 'sito@esempio.it');
   await p.fill('#admin_nome', 'prova'); await p.fill('#admin_email', 'prova@esempio.it'); await p.fill('#admin_password', 'Collaudo-Officina-2026'); await p.fill('#admin_password2', 'Collaudo-Officina-2026');
   await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
-  // Passo 4: la scelta del kit
-  // Le carte: Vuoto, Su misura e un file per kit in includes/kit/ (2.58.0: contate dai file, non scritte qui).
-  const nCarte = 2 + require('fs').readdirSync(require('path').join(__dirname, '..', 'cms', 'includes', 'kit')).filter(f => /^[a-z0-9-]{2,40}\.php$/.test(f)).length;
-  const carte = await p.locator('.kit-scelta .kit').count();
-  ok(`passo 4: "Che sito vuoi fare?" con ${nCarte} carte (dalla 1.7.0 anche Su misura, dalla 2.57.0 Formazione, dalla 2.58.0 Dojo)`, carte === nCarte && await p.locator('.kit-scelta .kit-su-misura').count() === 1 && await p.locator('.kit-scelta .kit-formazione').count() === 1 && await p.locator('.kit-scelta .kit-dojo').count() === 1 && await p.locator('h3:has-text("Che sito vuoi fare")').count() === 1, carte);
-  ok('passo 4: Vuoto scelto se non si tocca niente', await p.locator('.kit input[value=vuoto]').isChecked());
-  await p.locator('.kit-' + KIT).click();
-  ok('passo 4: il kit ' + KIT + ' si sceglie con un clic sulla carta', await p.locator('.kit input[value=' + KIT + ']').isChecked());
-  await p.screenshot({ path: `${OUT}/${KIT}-installatore.png`, fullPage: true });
+  // Passo 4: dalla 3.12.0 l'installatore non chiede il kit (il sito parte vuoto). Il kit lo costruisce, pubblicato e "in prova"
+  // come faceva l'installatore fino alla 3.11.0, prove/kit-cli.php: serve la cartella del CMS (quinto argomento o CMS_DIR).
+  const CMSDIR = process.argv[6] || process.env.CMS_DIR;
+  if (!CMSDIR) { console.error('dalla 3.12.0 serve la cartella del CMS: quinto argomento o CMS_DIR'); process.exit(2); }
+  ok('passo 4: niente scelta del kit, il sito parte vuoto', await p.locator('.kit-scelta').count() === 0 && /sito parte vuoto/.test(await p.locator('main, body').first().innerText()));
   await Promise.all([p.waitForNavigation({ timeout: 120000 }), p.click('button:has-text("Installa adesso")')]);
   ok('installazione completata', p.url().includes('passo=5'), p.url());
-  const voci = await p.locator('.elenco.piccolo li').allInnerTexts();
-  if (KIT !== 'vuoto') ok('log: il kit ha costruito la home', voci.some(v => v.includes('kit ') && v.includes('Home')), voci.filter(v => /kit|pagina/.test(v)));
+  const voci = require('child_process').execFileSync('php', [require('path').join(__dirname, 'kit-cli.php'), CMSDIR, KIT], { encoding: 'utf8' }).split('\n');
+  if (KIT !== 'vuoto') ok('kit-cli: il kit ha costruito la home', voci.some(v => v.includes('kit ') && v.includes('Home')), voci.filter(v => /kit|pagina/.test(v)));
   // Il sito, pagina per pagina dal menu dell'header
   await p.goto(B + '/', { waitUntil: 'networkidle' });
   const menu = (await p.locator('header nav a').allInnerTexts()).map(t => t.trim().toLowerCase());

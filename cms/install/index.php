@@ -264,41 +264,17 @@ if ($passo === 3) {
 if ($passo === 4) {
     if (empty($d['db']) || empty($d['sito'])) { header('Location: ?passo=2'); exit; }
     $esegui = !empty($_GET['esegui']) && !empty($d['scritto']);
-    $kit = kit_elenco();
     if (!inst_csrf_ok() && !$esegui) {
         $s = $d['sito']; $db = $d['db'];
-        // 1.3.0: il kit di partenza. Vuoto (il sito di sempre) e scelto se non si tocca niente.
-        $scelto = isset($kit[$d['kit'] ?? '']) ? $d['kit'] : 'vuoto';
-        $carte = '';
-        foreach ($kit as $id => $k) {
-            $carte .= '<label class="kit kit-' . ih($id) . '"><input type="radio" name="kit" value="' . ih($id) . '"' . ($id === $scelto ? ' checked' : '') . '>'
-                . '<span class="kit-disegno" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>' . ih($k['nome']) . '</b><small>' . ih($k['descrizione']) . '</small></label>';
-        }
+        // 3.12.0 (Danilo): il sito parte vuoto. I siti di partenza (i kit, il sito su misura) si caricano dopo dalla dashboard, in bozza.
         inst_pagina('Installazione', '<form method="post">' . $csrf
-            . '<h3>Che sito vuoi fare?</h3><p class="nota-kit">Il CMS parte con la home, le pagine principali e il menu già fatti con l\'editor, e testi d\'esempio che dicono cosa scriverci. Si cambia tutto dopo, una sezione alla volta.</p>'
-            . '<div class="kit-scelta">' . $carte . '</div>'
             . '<h3>Cosa succede premendo il pulsante</h3><ul class="elenco">'
             . '<li>si scrive <code>includes/config.local.php</code> con i dati del database (<b>' . ih($db['nome']) . '</b>, prefisso <b>' . ih($db['prefisso']) . '</b>) e una chiave segreta generata adesso;</li>'
             . '<li>si creano le tabelle del CMS' . (cms_moduli() ? ' e dei moduli (' . ih(implode(', ', array_keys(cms_moduli()))) . ')' : '') . ';</li>'
             . '<li>si crea l\'amministratore <b>' . ih($s['admin_nome']) . '</b>;</li>'
-            . '<li>si preparano i contenuti di partenza del sito scelto: la home nell\'editor, le pagine, un form dei contatti, un articolo di benvenuto, header e footer con il menu Principale, lo stile predefinito, sitemap e robots.txt.</li></ul>'
-            // 2.5.x (scelta di Danilo): con la carta Su misura il pulsante porta alle quattro domande e lo dice. Solo CSS (:has),
-            // niente script: il testo nascosto non è letto dal lettore di schermo (display:none).
-            . '<p><a class="btn-filo" href="?passo=3">Indietro</a> <button class="btn" type="submit"><span class="testo-installa">Installa adesso</span><span class="testo-domande">Avanti: le quattro domande</span></button></p></form>', 4);
-    }
-    if (!$esegui) $d['kit'] = isset($kit[(string)($_POST['kit'] ?? '')]) ? (string)$_POST['kit'] : 'vuoto';
-    // 1.7.0: il sito su misura. Scelta la carta, prima di installare si risponde alle quattro domande (una pagina in più
-    // dentro il passo 4); le risposte restano nella sessione e il kit le legge quando costruisce il sito.
-    if (!$esegui && $d['kit'] === 'su-misura' && empty($_POST['sm'])) {
-        require_once $radice . '/includes/sito-su-misura.php';
-        inst_pagina('Il tuo sito su misura', '<form method="post" class="sm">' . $csrf . '<input type="hidden" name="kit" value="su-misura"><input type="hidden" name="sm" value="1">'
-            . '<p class="nota-kit">Quattro domande e il sito si compone da solo: home, pagine, menu e testi pensati per la tua attività, con foto finte che dicono cosa metterci. Le sostituisci dal pannello, in Media, quando hai le tue.</p>'
-            . su_misura_campi_html($d['su_misura'] ?? su_misura_risposte_vuote(), 'ih')
-            . '<p><a class="btn-filo" href="?passo=4">Indietro</a> <button class="btn" type="submit">Installa adesso</button></p></form>', 4);
-    }
-    if (!$esegui && $d['kit'] === 'su-misura') {
-        require_once $radice . '/includes/sito-su-misura.php';
-        $d['su_misura'] = su_misura_pulisci($_POST);
+            . '<li>il sito parte vuoto: una home bianca con il nome del sito, header e footer con il menu Principale, lo stile predefinito.</li></ul>'
+            . '<p class="nota-kit">Dopo, dalla dashboard, puoi caricare un sito di partenza (Attività, Portfolio, Blog, Su misura e gli altri): le sue pagine arrivano in bozza e le pubblichi tu, una alla volta.</p>'
+            . '<p><a class="btn-filo" href="?passo=3">Indietro</a> <button class="btn" type="submit">Installa adesso</button></p></form>', 4);
     }
     $s = $d['sito']; $db = $d['db'];
     $log = $d['log'] ?? [];
@@ -358,26 +334,10 @@ if ($passo === 4) {
             $autore = $s['nome'];
             // Oggi alle 0:00, già passato: con le 6:00 chi installava fra mezzanotte e l'alba trovava il sito vuoto (fino alla 1.2.7).
             $oggi = date('Y-m-d');
-            // 1.3.0: il kit scelto al passo 4 (Vuoto e il sito di sempre). Dalla 1.4.0 lo costruisce kit_costruisci(),
-            // la stessa funzione del cambio di tipo di sito dalla dashboard, e cio che crea entra nel registro kit_prova.
-            $kitId = (string)($d['kit'] ?? 'vuoto');
-            if ($kitId === 'su-misura') {
-                // 1.7.0: le risposte prima del kit, che le legge dalle impostazioni (le stesse che riapre il pannello).
-                require_once $radice . '/includes/sito-su-misura.php';
-                su_misura_salva_risposte($d['su_misura'] ?? su_misura_risposte_vuote());
-            }
-            if ($kitId !== 'vuoto' && !kit_leggi($kitId)) $kitId = 'vuoto';
-            // Menu e modelli (header e footer) di partenza prima dei contenuti: il kit scrive le sue voci nel menu Principale.
-            menu_installa(); modelli_installa();
-            if ((int)db()->query('SELECT COUNT(*) FROM ' . tbl('menu'))->fetchColumn() === 0) menu_crea_di_partenza();
-            if ((int)db()->query('SELECT COUNT(*) FROM ' . tbl('modelli'))->fetchColumn() === 0) modelli_crea_di_partenza();
-            $costruito = kit_costruisci($kitId, $s['nome'], $s['descrizione'], $autore, ['oggi' => $oggi]);
-            foreach ($costruito['log'] as $r) $log[] = $r;
-            // 1.4.0: il tipo di sito resta "in prova" finché non si preme Definitivo nella dashboard; e i primi passi.
-            kit_prova_inizia($kitId, $costruito['creati']);
+            // 3.12.0: il sito vuoto (includes/sito-partenza.php): home bianca, menu con la Home, header, footer e stile di partenza.
+            require_once $radice . '/includes/sito-partenza.php';
+            foreach (partenza_crea_base($s['nome'], $s['descrizione'], $autore) as $r) $log[] = $r;
             save_setting('primi_passi', 'mostra');
-            $log[] = 'menu Principale, header e footer';
-            if (function_exists('design_installa')) { design_installa(); $log[] = 'stile predefinito'; }
             // temi: temi/.htaccess (dal web nella cartella dei temi non si esegue niente).
             require_once dirname(__DIR__) . '/includes/temi.php';
             if (temi_proteggi()) $log[] = 'protezione della cartella dei temi';

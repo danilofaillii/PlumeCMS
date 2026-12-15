@@ -27,6 +27,35 @@ try {
         @session_start();
         flash('success', 'Il sito ora è ' . $nome . '. Prima del cambio il pannello ha fatto una copia del sito (' . $r['copia'] . ', in Impostazioni, Copia del sito).');
         header('Location: index.php#tipo-sito'); exit;
+    } elseif ($azione === 'carica') {
+        // 3.12.0: un sito di partenza in bozza (includes/sito-partenza.php). Il sito pubblico non cambia.
+        require_once dirname(__DIR__) . '/includes/sito-partenza.php';
+        $nuovo = (string)($_POST['kit'] ?? '');
+        if ($nuovo === 'su-misura') { header('Location: sito-su-misura.php'); exit; }
+        session_write_close();
+        ob_start();
+        $r = partenza_carica($nuovo, $autore);
+        ob_end_clean();
+        @session_start();
+        flash('success', partenza_frase($r));
+        header('Location: index.php#sito-partenza'); exit;
+    } elseif ($azione === 'azzera') {
+        // 3.12.0: "Elimina tutte le personalizzazioni". Password dell'amministratore e spunta, come la Pulizia.
+        require_once dirname(__DIR__) . '/includes/sito-partenza.php';
+        $io = current_user();
+        if (partenza_azzera_vietato()) throw new RuntimeException('Sulla console non si eliminano le personalizzazioni.');
+        if (empty($_POST['capito'])) throw new RuntimeException('Per eliminare tutto spunta "Ho capito": niente è stato tolto.');
+        if (!sicurezza_password_verifica($io, (string)($_POST['password_admin'] ?? ''))) {
+            sicurezza_log('azzera', $autore, (int)($io['id'] ?? 0), 'eliminazione delle personalizzazioni rifiutata: password sbagliata');
+            throw new RuntimeException('La password non è giusta: niente è stato tolto.');
+        }
+        session_write_close();
+        ob_start();
+        $r = partenza_azzera((int)$io['id'], $autore);
+        ob_end_clean();
+        @session_start();
+        flash('success', 'Fatto: il sito è tornato come appena installato (' . $r['tabelle'] . ' tabelle svuotate, ' . $r['file'] . ' file tolti). Prima il pannello ha fatto una copia del sito (' . $r['copia'] . ', in Impostazioni, Copia del sito).');
+        header('Location: index.php'); exit;
     } elseif ($azione === 'definitivo') {
         kit_definitivo($autore);
         flash('success', 'Fatto: il tipo di sito è definitivo. Da qui in poi lo cambi pagina per pagina con l\'editor.');

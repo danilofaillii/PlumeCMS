@@ -220,6 +220,10 @@ function kit_costruisci(string $kitId, string $sito, string $descrizione, string
     if ($kitId !== 'vuoto' && !$kitDati) throw new RuntimeException('Il tipo di sito «' . $kitId . '» non c\'è.');
     $oggi = (string)($opz['oggi'] ?? date('Y-m-d'));
     $log = []; $creati = []; $saltati = [];
+    // 3.12.0: 'bozza' => true (il sito di partenza caricato dalla dashboard, includes/sito-partenza.php): pagine e articoli in
+    // bozza, la home del kit nella bozza della home che c'è già, il menu del kit come menu nuovo senza posizione.
+    $bozza = !empty($opz['bozza']);
+    $homeBozza = false; $menuNome = '';
 
     // Il form dei contatti: lo stesso per ogni kit, cambiano titolo e frase.
     $formDati = ['nome' => 'Contatti', 'titolo' => (string)($kitDati['form']['titolo'] ?? 'Scrivimi'), 'intro' => (string)($kitDati['form']['intro'] ?? 'Rispondo appena posso.'), 'pulsante' => 'Invia', 'attivo' => 1, 'avviso' => 1,
@@ -243,9 +247,23 @@ function kit_costruisci(string $kitId, string $sito, string $descrizione, string
     }
 
     // Le pagine. Un indirizzo già preso resta di chi lo ha.
-    $pagina = function (string $titolo, string $slug, array $albero, string $testo = '') use ($autore, $oggi, &$creati, &$saltati, &$log): int {
-        if (!contenuti_slug_libero('pagine', $slug, 0)) { $saltati[] = ['pagina', $titolo, $slug]; return 0; }
-        $id = contenuti_salva('pagine', 0, ['title' => $titolo, 'slug' => $slug, 'stato' => 'pubblicato', 'data' => $oggi, 'ora' => '00:00', 'contenuto' => $testo, 'robots' => 'index'], $autore);
+    $pagina = function (string $titolo, string $slug, array $albero, string $testo = '') use ($autore, $oggi, $bozza, &$homeBozza, &$creati, &$saltati, &$log): int {
+        if (!contenuti_slug_libero('pagine', $slug, 0)) {
+            if ($bozza && $slug === 'home') {
+                // La home c'è già: il disegno del kit va nella sua bozza, se non ce n'è già una della persona.
+                $st = db()->prepare('SELECT id, struttura_bozza FROM ' . tbl('pages') . " WHERE slug = 'home' AND cestino IS NULL LIMIT 1");
+                $st->execute();
+                $h = $st->fetch();
+                if ($h && ($h['struttura_bozza'] === null || $h['struttura_bozza'] === '')) {
+                    editor_salva((int)$h['id'], editor_valida(['elementi' => $albero]), false, $autore, 'Home del sito di partenza', 'pagine');
+                    $homeBozza = true;
+                    $log[] = 'home del kit nella bozza della home';
+                }
+            }
+            $saltati[] = ['pagina', $titolo, $slug];
+            return 0;
+        }
+        $id = contenuti_salva('pagine', 0, ['title' => $titolo, 'slug' => $slug, 'stato' => $bozza ? 'bozza' : 'pubblicato', 'data' => $oggi, 'ora' => '00:00', 'contenuto' => $testo, 'robots' => 'index'], $autore);
         editor_salva($id, editor_valida(['elementi' => $albero]), true, $autore, 'Pagina di partenza', 'pagine');
         $creati[] = ['t' => 'pagina', 'id' => $id, 'nome' => $titolo, 'slug' => $slug];
         return $id;
@@ -281,9 +299,9 @@ function kit_costruisci(string $kitId, string $sito, string $descrizione, string
     }
 
     // Gli articoli: quello di benvenuto e quelli d'esempio del kit.
-    $articolo = function (array $a) use ($autore, &$creati, &$saltati): int {
+    $articolo = function (array $a) use ($autore, $bozza, &$creati, &$saltati): int {
         if (!contenuti_slug_libero('articoli', (string)$a['slug'], 0)) { $saltati[] = ['articolo', $a['title'], $a['slug']]; return 0; }
-        $id = contenuti_salva('articoli', 0, $a + ['stato' => 'pubblicato', 'ora' => '00:00', 'content_format' => 'html', 'categorie' => ['notizie'], 'robots' => 'index'], $autore);
+        $id = contenuti_salva('articoli', 0, $a + ['stato' => $bozza ? 'bozza' : 'pubblicato', 'ora' => '00:00', 'content_format' => 'html', 'categorie' => ['notizie'], 'robots' => 'index'], $autore);
         $creati[] = ['t' => 'articolo', 'id' => $id, 'nome' => $a['title'], 'slug' => $a['slug']];
         return $id;
     };
@@ -297,7 +315,14 @@ function kit_costruisci(string $kitId, string $sito, string $descrizione, string
     }
 
     // Il menu Principale con le pagine del kit.
-    if (($opz['menu'] ?? true) && ($m = menu_per_posizione('principale'))) {
+    if ($bozza) {
+        $v = fn(string $e, string $u, array $figli = []) => ['id' => menu_id_voce(), 'etichetta' => $e, 'tipo' => 'link', 'rif' => '', 'url' => $u, 'nuova' => false, 'classi' => '', 'figli' => $figli];
+        $voci = $kitDati ? array_map(fn($x) => $v((string)$x[0], (string)$x[1], array_map(fn($y) => $v((string)$y[0], (string)$y[1]), (array)($x[2] ?? []))), (array)$kitDati['menu']) : [$v('Home', '/'), $v('Chi sono', '/chi-sono/'), $v('Blog', '/blog/'), $v('Contatti', '/contatti/')];
+        $menuNome = (string)($opz['menu_nome'] ?? 'Menu del sito di partenza');
+        $mid = menu_salva(0, $menuNome, '', $voci);
+        $creati[] = ['t' => 'menu', 'id' => $mid, 'nome' => $menuNome];
+        $log[] = 'menu «' . $menuNome . '» (senza posizione)';
+    } elseif (($opz['menu'] ?? true) && ($m = menu_per_posizione('principale'))) {
         $v = fn(string $e, string $u, array $figli = []) => ['id' => menu_id_voce(), 'etichetta' => $e, 'tipo' => 'link', 'rif' => '', 'url' => $u, 'nuova' => false, 'classi' => '', 'figli' => $figli];
         // Una voce [etichetta, indirizzo] o [etichetta, indirizzo, [[etichetta, indirizzo], ...]] (le sottovoci: il sito su misura, 1.7.0).
         $voci = $kitDati ? array_map(fn($x) => $v((string)$x[0], (string)$x[1], array_map(fn($y) => $v((string)$y[0], (string)$y[1]), (array)($x[2] ?? []))), (array)$kitDati['menu']) : [$v('Home', '/'), $v('Chi sono', '/chi-sono/'), $v('Blog', '/blog/'), $v('Contatti', '/contatti/')];
@@ -307,7 +332,7 @@ function kit_costruisci(string $kitId, string $sito, string $descrizione, string
 
     // Le impronte, adesso che tutto e scritto.
     foreach ($creati as $i => $c) $creati[$i]['impronta'] = (string)kit_impronta($c);
-    return ['log' => $log, 'creati' => $creati, 'saltati' => $saltati];
+    return ['log' => $log, 'creati' => $creati, 'saltati' => $saltati, 'home_bozza' => $homeBozza, 'menu_nome' => $menuNome];
 }
 
 /** Il primo stato del tipo di sito in prova, scritto dall'installatore. */
@@ -438,6 +463,8 @@ function kit_definitivo(string $autore): void {
 /** Vero se la persona ha scritto qualcosa: una pagina o un articolo che il kit non ha creato, o uno del kit cambiato. */
 function kit_contenuto_scritto(): bool {
     $s = kit_prova();
+    // 3.12.0: le pagine di un sito di partenza caricate in bozza non contano: conta quello che la persona pubblica.
+    $soloPubblicati = ($s['kit'] ?? '') === 'bianco' ? " AND status <> 'draft'" : '';
     $ids = ['pagina' => [], 'articolo' => []];
     foreach ((array)($s['creati'] ?? []) as $c) {
         if (!isset($ids[$c['t'] ?? ''])) continue;
@@ -447,7 +474,7 @@ function kit_contenuto_scritto(): bool {
     }
     foreach (['pagina' => 'pages', 'articolo' => 'articles'] as $t => $tab) {
         $fuori = $ids[$t] ? ' AND id NOT IN (' . implode(',', $ids[$t]) . ')' : '';
-        if ((int)db()->query('SELECT COUNT(*) FROM ' . tbl($tab) . ' WHERE cestino IS NULL' . $fuori)->fetchColumn()) return true;
+        if ((int)db()->query('SELECT COUNT(*) FROM ' . tbl($tab) . ' WHERE cestino IS NULL' . $soloPubblicati . $fuori)->fetchColumn()) return true;
     }
     return false;
 }

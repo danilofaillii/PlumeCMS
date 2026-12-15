@@ -80,11 +80,8 @@ const nomiMancanti = (p, radice) => p.evaluate((R) => [...document.querySelector
       await p.fill('#admin_email', 'prova@esempio.it'); await p.fill('#admin_password', 'Collaudo-Officina-2026'); await p.fill('#admin_password2', 'Collaudo-Officina-2026');
       await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
       const testo = async () => (await p.locator('form button[type=submit]').innerText()).trim();
-      ok('installatore, passo 4: con Vuoto il pulsante dice "Installa adesso"', await testo() === 'Installa adesso', await testo());
-      await p.locator('.kit-su-misura').click();
-      ok('installatore, passo 4: con la carta Su misura il pulsante dice "Avanti: le quattro domande"', await testo() === 'Avanti: le quattro domande', await testo());
-      await p.locator('.kit-personale').click();
-      ok('installatore, passo 4: tornando a un kit normale, di nuovo "Installa adesso"', await testo() === 'Installa adesso', await testo());
+      // 3.12.0: niente scelta del kit al passo 4, il sito parte vuoto.
+      ok('installatore, passo 4: il pulsante dice "Installa adesso" e non ci sono carte dei kit', await testo() === 'Installa adesso' && await p.locator('.kit-scelta').count() === 0, await testo());
     } else ok('installatore, passi 3 e 4: saltati (manca il database vuoto o DBPASS)', true);
     await p.close();
   } else ok('installatore: saltato (manca la base di una copia non installata)', true);

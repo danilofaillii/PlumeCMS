@@ -14,7 +14,8 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 
 ## Prima di cominciare
 
-Hai installato plumeCMS e hai davanti un sito che esiste già: pagine, menu, testi d'esempio. Adesso deve diventare tuo.
+Hai installato plumeCMS e hai davanti un sito pulito: una home bianca con il nome del sito, il menu con la Home, header e footer.
+Dalla dashboard puoi caricare un sito di partenza (le sue pagine arrivano in bozza) o cominciare da zero. Adesso deve diventare tuo.
 Questo manuale ti accompagna lì, un passo alla volta.
 
 Ogni capitolo è fatto allo stesso modo:
@@ -88,7 +89,7 @@ v. 2.3.1** (con il numero vero) e accanto il pulsante **Installa ora** (capitolo
 In alto a sinistra, accanto al nome plumeCMS, c'è sempre la versione installata, per esempio **v. 2.3.0**: la vedi in
 ogni pagina del pannello. Al telefono sta accanto al pulsante del menu.
 
-Sotto trovi i riquadri del **tipo di sito** e dei **Primi passi** (capitoli 2 e 3), gli avvisi in giallo, e i numeri
+Sotto trovi i riquadri del **sito di partenza** e dei **Primi passi** (capitoli 2 e 3), gli avvisi in giallo, e i numeri
 del sito: articoli online, programmati e in bozza, iscritti alla newsletter, form compilati, ultime modifiche, e un
 riquadro **Sistema** che dice quando sono girati per l'ultima volta i compiti automatici (il cron, capitolo 26, manuale sicurezza). Quali riquadri vedere lo scegli tu: vedi sotto.
 
@@ -261,55 +262,106 @@ scorrere di lato.
 
 ---
 
-## 2. Il tipo di sito in prova
+## 2. Il sito di partenza
 
-**A cosa serve.** All'installazione hai scelto un tipo di sito: Vuoto, Personale, Attività, Blog, Portfolio, Formazione, Dojo (dalla 2.58.0, per una scuola di arti marziali) o Su misura. Finché
-non lo dichiari definitivo puoi provarli tutti, con un clic, e vedere quale ti somiglia di più.
+**A cosa serve.** Dalla 3.12.0 il sito nasce vuoto: una sola pagina, la **Home** bianca con il nome del sito e la sua descrizione, il
+menu **Principale** con la sola Home, l'header e il footer di partenza, lo stile predefinito. Nessuna pagina, nessun articolo e
+nessuna foto d'esempio. Se non vuoi partire da zero, dalla dashboard carichi un **sito di partenza**: le sue pagine, i suoi articoli e
+il suo menu arrivano **in bozza**, e il sito che vedono le persone non cambia finché non pubblichi tu.
 
-![Il riquadro del tipo di sito, sulla dashboard](immagini/manuale-uso/02-tipo-sito.jpg)
+![Il riquadro Sito di partenza, sulla dashboard](immagini/manuale-uso/02-sito-partenza.jpg)
 
-Il riquadro **Stai provando il sito ...** è aperto la prima volta che entri nella dashboard; dalle volte dopo è chiuso
-in una riga, per lasciare spazio al resto. Si apre con un clic sul titolo (o su **Apri per cambiare tipo di sito o
-tenerlo così**). Il link **Vai al riquadro** dei Primi passi lo apre da solo.
+I siti di partenza sono otto: **Base** (Home, Chi sono, Blog e Contatti con il form), **Personale**, **Attività**, **Blog**,
+**Portfolio**, **Formazione**, **Dojo** (per una scuola di arti marziali) e **Su misura** (quattro domande e il sito si compone per la
+tua attività).
 
-**Esempio.** Studio Prova è partito come **Attività** (la scheda azzurra, "In prova adesso"). Vogliamo vedere come
-starebbe da Blog.
+**Esempio.** Studio Prova è un negozio: parte dal sito **Attività**.
 
-1. Fai clic sulla scheda **Blog**. Il pannello chiede conferma nella sua finestra: premi **Conferma**. Prima di cambiare fa da solo una copia
-   del sito (la ritrovi in Impostazioni > Copia del sito), poi cambia le pagine, il menu e i testi d'esempio che il kit
-   aveva preparato e che **non hai toccato**. Quello che hai scritto o cambiato tu resta dov'è, e il riquadro ti dice
-   cosa è rimasto com'era.
-2. Quando il sito ti piace, premi **Definitivo** e conferma con **Definitivo** nella finestra. Il riquadro sparisce e il tipo di sito non si cambia più
-   da qui: da quel momento ogni modifica la fai con l'editor, pagina per pagina.
+1. Nella dashboard, riquadro **Sito di partenza**, fai clic sulla carta **Attività**.
+2. Il pannello chiede conferma nella sua finestra: premi **Carica in bozza**.
+3. In cima alla pagina compare il messaggio verde: quante pagine e quanti articoli sono nati in bozza, dove trovarli e come si chiama il
+   menu nuovo. Il sito pubblico non è cambiato.
 
-Apri il sito (Vedi sito) dopo ogni cambio: è il modo più veloce per decidere.
+Cosa succede, in dettaglio:
+
+- le **pagine** e gli **articoli** del sito scelto nascono in bozza: li trovi in **Pagine** e **Articoli**, scheda **Bozze**. Li apri,
+  li riscrivi con le tue parole e li pubblichi uno alla volta;
+- la **home** del sito scelto va nella **bozza della tua Home**: apri la Home nell'editor, la vedi, la ritocchi e premi **Pubblica**.
+  Fino a quel momento il sito mostra la home bianca;
+- il **menu** del sito scelto diventa un menu nuovo, **Menu del sito Attività**, senza posizione. Il menu Principale resta com'è, così
+  l'header non porta a pagine ancora in bozza. Quando le pagine sono pubblicate, apri **Menu**, prendi il menu nuovo e mettilo nella
+  posizione **Principale** (capitolo 17);
+- il **form dei contatti** nasce subito, pronto da usare nella pagina Contatti;
+- se un indirizzo è già usato da una tua pagina (per esempio hai già una pagina /contatti/), quella pagina non si tocca e il messaggio
+  te lo dice. Anche la tua Home, se ha già una bozza tua, resta com'è.
+
+Puoi caricare più siti di partenza uno dopo l'altro: ogni volta nascono solo le pagine che non ci sono ancora.
 
 **Checklist**
 
-- [ ] Ho provato almeno un altro tipo di sito oltre a quello di partenza.
-- [ ] Ho scelto quello giusto e ho premuto **Definitivo**.
+- [ ] Ho caricato il sito di partenza più vicino al mio (o ho deciso di partire da zero).
+- [ ] Ho riscritto e pubblicato le pagine che mi servono; quelle che non uso le ho cestinate.
+- [ ] Ho pubblicato la Home dall'editor.
+- [ ] Ho messo il menu nuovo nella posizione Principale, solo dopo aver pubblicato le sue pagine.
 
 **Se qualcosa non va**
 
-- *Vedo solo una riga "Stai provando il sito".* È il riquadro chiuso: fai clic sul titolo per aprirlo.
-- *Non vedo il riquadro.* Compare solo sulle installazioni nuove (dalla 1.4.0) e solo all'amministratore. Se il sito è
-  stato aggiornato da una versione più vecchia, o se hai già premuto Definitivo, il riquadro non c'è.
-- *Ho cambiato tipo e una pagina che avevo ritoccato è rimasta quella vecchia.* È voluto: quello che hai cambiato tu
-  non si tocca. Se vuoi la pagina del nuovo tipo, cancella la tua e cambia di nuovo tipo.
+- *Ho caricato il sito ma non vedo niente sul sito.* È voluto: è tutto in bozza. Per vedere una pagina prima di pubblicarla, aprila
+  nell'editor e premi **Anteprima**.
+- *Il menu del sito ha ancora la sola Home.* Il menu nuovo è senza posizione: mettilo in Principale da **Menu** quando le pagine
+  sono pubblicate.
+- *Una pagina del sito di partenza non è nata.* Il suo indirizzo era già usato da una pagina tua: il messaggio verde te lo ha detto.
+- *Non vedo il riquadro.* Lo vede solo l'amministratore. Se è stato tolto, rimettilo con **Personalizza la dashboard** (capitolo 1).
+- *Il mio sito è nato prima della 3.12.0 e vedo "Stai provando il sito".* I siti installati prima, se non hanno mai premuto
+  **Definitivo**, tengono il riquadro di allora: le carte cambiano il tipo di sito (con una copia prima) e **Definitivo** lo chiude.
+  Dopo Definitivo compare il riquadro Sito di partenza.
 
+### Elimina tutte le personalizzazioni
+
+**A cosa serve.** Riporta il sito a come era appena installato. Serve quando vuoi ricominciare da capo: hai provato un sito di
+partenza, hai fatto prove, e vuoi tornare alla home bianca senza reinstallare.
+
+![La finestra di conferma di Elimina tutte le personalizzazioni](immagini/manuale-uso/02-azzera.jpg)
+
+1. Nella dashboard, in fondo al riquadro **Sito di partenza**, premi il pulsante rosso **Elimina tutte le personalizzazioni**.
+2. Si apre una finestra che dice, in due colonne, **cosa viene tolto** e **cosa resta**. Leggila tutta.
+3. Scrivi la **tua password**, spunta **Ho capito** e premi **Elimina tutto**. Ci vuole qualche secondo (di più con tante foto).
+4. La dashboard si riapre con il messaggio verde: il sito è tornato come appena installato.
+
+Cosa viene tolto: tutte le pagine e gli articoli (con categorie, tag e cestino), menu, header, footer e popup, lo stile del sito e il
+tema attivo, tutte le foto e i file caricati, i form e le richieste arrivate, la newsletter con contatti, liste, campagne e
+automazioni, gli altri utenti, tutte le impostazioni (SEO, email, social, integrazioni, chiavi), i dati degli addon (che si spengono),
+le versioni dell'editor, il palinsesto e le statistiche.
+
+Cosa resta: il tuo utente con la tua password, il nome, la descrizione e l'indirizzo del sito, la licenza e il collegamento alla
+console, gli aggiornamenti automatici, il registro della sicurezza e le copie del sito.
+
+**Prima di togliere qualcosa il pannello fa una copia di tutto il sito.** Se cambi idea, la rimetti da **Impostazioni > Copia del
+sito** (capitolo 29, manuale sicurezza): la trovi con "prima-di-azzerare" nel nome.
+
+**Checklist**
+
+- [ ] Ho letto cosa viene tolto.
+- [ ] So dove ritrovare la copia fatta prima.
+
+**Se qualcosa non va**
+
+- *"La password non è giusta: niente è stato tolto."* Scrivi la password con cui entri nel pannello e riprova.
+- *Il pulsante Elimina tutto non fa niente.* Manca la spunta **Ho capito** o la password: il browser segna il campo vuoto.
+- *Non vedo il pulsante.* Lo vede solo l'amministratore. Sulla console Hubble non c'è: lì cancellerebbe la console.
 
 ### Il kit Formazione
 
-**A cosa serve.** È il tipo di sito per chi insegna: corsi in aula o online, formatori, docenti, coach. Lo scegli nell'installatore,
-al passo 4, con la carta **Formazione** (la lavagna verde), oppure dopo, da questo riquadro, finché il tipo di sito è in prova.
+**A cosa serve.** È il sito di partenza per chi insegna: corsi in aula o online, formatori, docenti, coach. Lo carichi dalla
+dashboard con la carta **Formazione** (la lavagna verde): le pagine arrivano in bozza.
 
-Prepara sette pagine, già nel menu: **Home** (apertura, i numeri, i tre corsi, le prossime date, le testimonianze e l'invito),
+Prepara sette pagine, con il loro menu: **Home** (apertura, i numeri, i tre corsi, le prossime date, le testimonianze e l'invito),
 **Percorsi** (tre listini con il prezzo, i passi e le domande frequenti), **Calendario** (le date dei corsi con il widget Eventi),
 **Chi sono**, **Testimonianze**, **Fai il test** e **Contatti** con il form "Scrivimi"; più due articoli d'esempio. Usa solo i
 widget del pannello: gli addon restano spenti finché non li accendi tu. Sta bene con tutti i temi, e in particolare con i dieci
 temi per chi insegna (capitolo 14).
 
-**Esempio.** Marta tiene corsi di scrittura. Ha scelto Formazione e ora mette le sue date.
+**Esempio.** Marta tiene corsi di scrittura. Ha caricato Formazione e ora mette le sue date, poi pubblica.
 
 1. Apre **Pagine**, poi **Calendario**, e preme **Apri nell'editor visuale**.
 2. Fa clic sul widget **Eventi**: nella colonna a sinistra ci sono le quattro date d'esempio.
@@ -337,8 +389,7 @@ verso Contatti e verso Percorsi. Così funziona anche senza addon. Se vuoi un te
 solo: home, pagine, menu e testi pensati per la tua attività. Dove andrà una foto c'è un disegno che dice cosa
 fotografare ("La vetrina", "Un prodotto", "Le persone"), e lo sostituisci quando hai le foto vere (capitolo 7).
 
-Lo trovi in due posti: nell'installatore, al passo 4, è la carta **Su misura**; dopo, finché il tipo di sito è in prova,
-è la carta **Su misura** di questo riquadro.
+Lo trovi nel riquadro **Sito di partenza** della dashboard, carta **Su misura**. Come gli altri, compone tutto **in bozza**.
 
 ![Le quattro domande del sito su misura](immagini/manuale-uso/02-su-misura.jpg)
 
@@ -354,13 +405,13 @@ Lo trovi in due posti: nell'installatore, al passo 4, è la carta **Su misura**;
    quelli tipici dell'attività.
 4. **Quali pagine vuoi?** Spunta quelle che servono: qui aggiungiamo **Domande frequenti**. La home c'è sempre. Con
    **Una pagina per ogni servizio** ogni servizio ha la sua pagina, sotto Servizi nel menu.
-5. Premi **Componi il sito su misura** e conferma. Come per gli altri cambi, prima il pannello fa una copia del sito.
-   Nell'installatore, con la carta Su misura, il pulsante dice **Avanti: le quattro domande**.
+5. Premi **Componi il sito in bozza** e conferma con **Componi in bozza**. Pagine, articoli e menu nascono in bozza, la home va nella
+   bozza della tua Home: il sito pubblico non cambia finché non pubblichi.
 
 ![La home di un sito su misura appena composto](immagini/manuale-uso/02-su-misura-home.jpg)
 
-Le risposte restano: se riapri la carta Su misura le ritrovi già scritte. Cambiane una e premi **Ricomponi il sito**:
-le pagine che hai già ritoccato, o in cui hai messo una foto vera, restano tue, il riquadro te lo dice.
+Le risposte restano: se riapri la carta Su misura le ritrovi già scritte. Se componi di nuovo, nascono solo le pagine che non ci
+sono ancora.
 
 **Checklist**
 
@@ -374,14 +425,13 @@ le pagine che hai già ritoccato, o in cui hai messo una foto vera, restano tue,
 - *Le foto hanno una scritta "Sostituisci questa foto".* È voluto: sono finte. Si cambiano in Media (capitolo 7).
 - *Ho scritto un'emoji nel nome di un servizio e non c'è più.* Il nome di un servizio diventa anche il titolo e
   l'indirizzo di una pagina: le emoji si tolgono.
-- *Non vedo la carta Su misura nella dashboard.* Il tipo di sito è già definitivo: da lì in poi il sito si cambia con
-  l'editor, pagina per pagina.
+- *Non vedo le pagine sul sito.* Sono in bozza: pubblicale da Pagine, scheda Bozze.
 
 ---
 
 ## 3. I primi passi
 
-**A cosa serve.** Sei cose (sette in un sito su misura) che servono perché il sito sia davvero pronto. Le trovi sulla dashboard, ognuna con il link
+**A cosa serve.** Cinque cose (sei con le foto finte del sito su misura) che servono perché il sito sia davvero pronto. Le trovi sulla dashboard, ognuna con il link
 alla pagina giusta, e si spuntano da sole quando le hai fatte.
 
 ![I Primi passi, sulla dashboard](immagini/manuale-uso/03-primi-passi.jpg)
@@ -392,9 +442,10 @@ alla pagina giusta, e si spuntano da sole quando le hai fatte.
 | I tuoi colori | Stile del sito, Colori globali | 13 |
 | Le email partono | Manda un'email di prova al tuo indirizzo | 24 |
 | Il cron è attivo | Le due righe nei Cron Job dell'hosting | 25 |
-| La prima pagina o il primo articolo | Riscrivi una pagina d'esempio o scrivi un articolo | 4, 9 |
+| La prima pagina o il primo articolo | Scrivi e pubblica una pagina o un articolo (anche dal sito di partenza) | 2, 4, 9 |
 | Le tue foto al posto di quelle finte (solo nei siti su misura) | Media, Da sostituire, Sostituisci | 7 |
-| Il tipo di sito è definitivo | Premi Definitivo nel riquadro sopra | 2 |
+
+Nei siti nati prima della 3.12.0 e ancora in prova c'è anche **Il tipo di sito è definitivo**.
 
 Quando sono tutte verdi compare **Tutto fatto: nascondi**: premilo e la dashboard torna pulita.
 
@@ -403,7 +454,7 @@ La rimetti con **Personalizza la dashboard** (capitolo 1).
 
 **Checklist**
 
-- [ ] Le voci dei Primi passi sono verdi (sei, sette in un sito su misura).
+- [ ] Le voci dei Primi passi sono verdi (cinque, sei con le foto finte).
 - [ ] Ho nascosto il riquadro.
 
 ---

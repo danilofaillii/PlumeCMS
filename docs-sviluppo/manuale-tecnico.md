@@ -114,7 +114,8 @@ includes/           il motore
   contenuti.php     articoli, pagine, stati, revisioni, cestino
   editor*.php       editor: albero, validazione, disegno, controlli, widget
   sezioni-pronte*.php  le sezioni pronte dell'editor: motore e dati (9.11)
-  kit-partenza.php, kit/  i kit di partenza dell'installatore: motore e un file di dati per kit (2.2); il tipo di sito in prova (2.4)
+  kit-partenza.php, kit/  i kit di partenza: motore e un file di dati per kit (2.2); il tipo di sito in prova (2.4), dalla 3.12.0 solo per i siti nati prima
+  sito-partenza.php       il sito vuoto dell'installatore, i siti di partenza in bozza ed Elimina tutte le personalizzazioni (100)
   primi-passi.php   i Primi passi della dashboard (2.4)
   cron.php          i due giri del cron, il loro stato e le righe da copiare (20)
   controllo-server.php  Controlla il server e l'email di prova (7.4)
@@ -198,21 +199,15 @@ Si caricano i file nella cartella scelta e si apre l'indirizzo nel browser. Finc
 3. **Sito e amministratore.** Nome del sito (obbligatorio), descrizione, indirizzo (`https://dominio` oppure
    `https://dominio/cartella`, senza barra finale), lingua (2 lettere), fuso orario, email. Amministratore:
    nome utente (3-100 caratteri `A-Za-z0-9._-`), email, password secondo le regole del capitolo 18.3.
-4. **Installazione.** Prima la domanda **"Che sito vuoi fare?"** (dalla 1.3.0): le carte dei kit, Vuoto (scelto se non si
-   tocca niente), Personale, Attività, Blog, Portfolio, Formazione (2.57.0), più Su misura (`kit_elenco()`, `includes/kit-partenza.php:27`). Poi, in due richieste:
+4. **Installazione.** Dalla 3.12.0 niente domanda sul tipo di sito: il passo 4 dice cosa succede e ha il pulsante **Installa adesso**
+   (fino alla 3.11.0 c'erano le carte dei kit e il Su misura). Poi, in due richieste:
    - scrive `includes/config.local.php` (2.3);
    - crea tutte le tabelle con `cms_installa_tutto()` (capitolo 6), salva le impostazioni del sito, crea
-     l'amministratore (solo se `users` è vuota) e i contenuti di partenza (solo se `pages` è vuota):
-     - menu, header e footer di partenza, poi i contenuti del kit con `kit_costruisci()` (dalla 1.4.0,
-       `includes/kit-partenza.php:211`, la stessa funzione del cambio di tipo di sito dalla dashboard, 2.4):
-     - form "Contatti" (Nome, Email, Messaggio, consenso; titolo e frase dal kit);
-     - con Vuoto, pagine fatte con l'editor: Home (slug `home`), Blog, Chi sono, Contatti; con un kit, la Home, Blog e
-       le pagine del kit (vedi sotto);
-     - articolo "Benvenuto nel tuo nuovo sito" (slug `benvenuto`, categoria `notizie`), piu gli articoli d'esempio del kit;
-     - menu "principale" con Home, Chi sono, Blog, Contatti (o le voci del kit); header e footer di partenza; stile di partenza;
-     - `temi/.htaccess` (scritto da `temi_proteggi()`);
-     - (1.4.0) il registro di quello che il kit ha creato, con le impronte (`kit_prova_inizia()`, impostazione `kit_prova`,
-       2.4) e `primi_passi` = `mostra`. Solo l'installatore scrive queste due impostazioni: un sito che si aggiorna non le ha.
+     l'amministratore (solo se `users` è vuota) e i contenuti di partenza (solo se `pages` è vuota) con
+     `partenza_crea_base()` (`includes/sito-partenza.php:47`, capitolo 100): la Home bianca pubblicata (slug `home`, titolo h1 con il
+     nome del sito e un testo con la descrizione), il menu "principale" con la sola Home, header e footer di partenza, lo stile
+     predefinito (`design_installa`), il registro `kit_prova` con `kit` = `bianco` e `stato` = `definitivo`;
+   - `temi/.htaccess` (scritto da `temi_proteggi()`) e `primi_passi` = `mostra`.
    - Pagine e articoli escono alle 00:00 del giorno dell'installazione (fino alla 1.2.7 alle 06:00: installando di
      notte la home rispondeva 404 fino alle 6).
    - Alla fine scrive `install/.installato` con la data.
@@ -14471,3 +14466,77 @@ della pagina, poi torna. Nel video c'era una sfera che gira nella pagina, e il b
 - Prova: `prove/prova-3110-header.js <base> <cartella del CMS>`: per il sito senza tema e per ogni tema in anteprima (`?preview=1&tema=`),
   header sticky, `backdrop-filter` none, fondo con alfa 1 (o un'immagine); a pagina scorsa l'header resta in cima. Sulla 3.10.0 dà 44 KO,
   sulla 3.11.0 97/97 (31 temi più senza tema).
+
+## 100. Il sito che parte vuoto, i siti di partenza in bozza ed Elimina tutte le personalizzazioni (3.12.0)
+
+Richiesta di Danilo: "L'installazione del cms deve partire vuota. Poi in dashboard c'è la possibilità di caricare il sito con le
+impostazioni che abbiamo messo, ma deve anche esserci un pulsante Elimina tutte le personalizzazioni, con UAC e descrizione di cosa
+viene tolto"; scelte sue: "Solo una home bianca", "tutto tranne l'utente loggato", "Voglio che sia possibile creare pagine e metterle
+in bozza". Il codice sta in `includes/sito-partenza.php`; le azioni in `admin/tipo-sito.php`.
+
+### 100.1 Il sito vuoto
+
+- `partenza_crea_base($sito, $descrizione, $autore)`: `menu_installa()` e `modelli_installa()` (con `menu_crea_di_partenza()` e
+  `modelli_crea_di_partenza()` se le tabelle sono vuote), poi il menu `principale` riscritto con la sola voce Home, `design_installa()`,
+  la Home pubblicata con `partenza_home_albero()` (una sezione larga come un articolo: Titolo h1 col nome del sito, Testo con la
+  descrizione o "Il sito è in costruzione.") e `kit_prova_salva(['kit' => 'bianco', 'stato' => 'definitivo', 'creati' => [la home con la
+  sua impronta]])`. La usano l'installatore e `partenza_azzera()`.
+- Il blog esiste solo quando c'è la pagina con slug `blog` (`sito_mappa()`, 16): su un sito vuoto `/blog/` dà 404, gli articoli
+  pubblicati escono al loro indirizzo e nella sitemap.
+- Primi passi (`includes/primi-passi.php`): il passo `definitivo` compare solo se `kit_prova` è in prova (siti nati prima della 3.12.0).
+  `kit_contenuto_scritto()` con `kit` = `bianco` conta solo pagine e articoli pubblicati: le bozze di un sito di partenza non bastano.
+
+### 100.2 I siti di partenza in bozza
+
+- `partenza_elenco()`: `kit_elenco()` con Vuoto rinominato **Base**. Dashboard, riquadro `sito-partenza` (registro dei riquadri, 3.4.0),
+  solo amministratore e solo se il sito non è in prova: una carta per kit (`form` con `azione=carica`, `kit`, conferma del pannello) e
+  la carta Su misura che porta a `admin/sito-su-misura.php`.
+- `partenza_carica($kit, $autore)`: chiama `kit_costruisci($kit, ..., ['bozza' => true, 'menu_nome' => 'Menu del sito <nome>'])`
+  (`includes/kit-partenza.php:218`). Con `bozza`:
+  - pagine e articoli nuovi con `stato` = `bozza`; un indirizzo già usato non si tocca (finisce in `saltati`);
+  - la home del kit va in `struttura_bozza` della home esistente con `editor_salva(..., false, ...)`, se quella bozza è vuota
+    (`home_bozza` nel risultato);
+  - il menu del kit è un menu nuovo con `posizione` vuota (`menu_salva(0, ...)`): il menu dell'header non punta mai a bozze;
+  - il form Contatti nasce come sempre (i form non hanno bozza).
+  Ritorna nome, numero di pagine e articoli, `home`, `menu`, `saltati`; `partenza_frase()` ne fa il messaggio. `sicurezza_log('kit')`.
+- `admin/sito-su-misura.php`: se il sito non è in prova salva le risposte e chiama `partenza_carica('su-misura')`; se è in prova fa
+  come prima (`kit_cambia`).
+- Un nome di kit che non sta in `partenza_elenco()` è rifiutato prima di toccare qualcosa.
+
+### 100.3 Elimina tutte le personalizzazioni
+
+- Pulsante rosso nel riquadro (e nel riquadro "Stai provando il sito" dei siti in prova), `<dialog id="db-azzera">` con cosa si toglie,
+  cosa resta, password (`password_admin`) e spunta `capito`, tutte e due `required`. Non c'è sulla console Hubble
+  (`partenza_azzera_vietato()` = `cms_hubble_console_qui()`).
+- `tipo-sito.php`, `azione=azzera`: solo amministratore (`require_admin`), CSRF, console rifiutata, spunta obbligatoria,
+  `sicurezza_password_verifica()` (una password sbagliata va nel registro, evento `azzera`, e niente si tocca), poi `partenza_azzera()`
+  con la sessione chiusa e l'output trattenuto, come `cambia`.
+- `partenza_azzera($utenteId, $autore)`:
+  1. `copia_crea('prima-di-azzerare')` (Impostazioni > Copia del sito);
+  2. tutte le tabelle del prefisso (`information_schema.TABLES`, solo `BASE TABLE`: le viste no), tranne le tabelle d'appoggio `rip`/`vec` del cambio di
+     database e del ripristino, `PARTENZA_TABELLE_TIENI` (`sicurezza_log`, `sicurezza_tentativi`, `sicurezza_token`, `sicurezza_csp`,
+     `installazioni`, `installazioni_storico`) e `hc_*`; con `FOREIGN_KEY_CHECKS = 0`:
+     - `users`: tutte le righe tranne `id = $utenteId`;
+     - `settings`: tutte tranne `PARTENZA_TIENI` (nome, titolo, descrizione, indirizzo e lingua del sito, pagine home e blog, versione
+       installata, id dell'installazione, licenza, Hubble, configurazione della sicurezza, segreto dei moduli) e le chiavi tecniche di
+       `PARTENZA_TIENI_REGEX` (`*_schema`, `*_impronta`, `*_migrati`, `aggiornamento_auto*`, `cms_*`, `hubble_*`): così le tabelle
+       non si ricreano e le migrazioni non ripartono;
+     - `sicurezza_sessioni`: le sessioni degli altri;
+     - le altre: `DELETE` di tutte le righe;
+  3. `addon_scrivi([])` (addon tutti spenti), `partenza_svuota_uploads()` (tutti i file di `uploads/` tranne `.htaccess`, gli altri file
+     nascosti e `index.html`/`index.php`; le cartelle vuote sotto la prima si tolgono), `pp_svuota()` (pagine pronte);
+  4. `partenza_crea_base()` con nome e descrizione rimasti, `primi_passi` = `mostra`, `sicurezza_log('azzera')`.
+  Ritorna `copia`, `tabelle` (quante svuotate), `file` (quanti tolti). I temi installati restano in `temi/`, `tema_attivo` è tolto.
+- Su un sito piccolo dura meno di un secondo (la copia è la parte più lunga).
+
+### 100.4 Prove
+
+- `prove/prova-install.js` (38): il log senza articolo, l'header con la sola Home, `/blog/`, `/benvenuto/`, `/contatti/` in 404,
+  la sitemap con la sola home, l'articolo nuovo al suo indirizzo.
+- `prove/prova-3120.js <base> <cartella del CMS>` (47): sito vuoto, riquadro e carte, Primi passi, Attività in bozza (sito pubblico
+  identico, bozze in 404, anteprima, menu senza posizione), di nuovo senza doppioni, Su misura in bozza, la finestra, password
+  sbagliata, eliminazione (solo la home, solo io, impostazioni, file, copia, registro), di nuovo dentro, telefono a 390 px. Azzera il
+  sito: si lancia per ultima.
+- `prove/attacchi-3120.js`, gruppo 113 degli attacchi: redattore 403, CSRF assente o inventato, password sbagliata o assente, senza
+  spunta, nomi di kit inventati o con un percorso; non elimina mai.
+- Schermate del manuale generale, capitolo 2: `docs-sviluppo/3.12.0/schermate-3120.js <base>` su un sito appena installato.

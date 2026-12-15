@@ -902,11 +902,15 @@ echo json_encode($o);
   }
 
   // === 23b. (1.7.0) Dopo il Definitivo (premuto dal gruppo 20) il sito su misura non si ricompone più, nemmeno con il token.
+  // Dalla 3.12.0 dopo il Definitivo il Su misura si compone IN BOZZA (riquadro Sito di partenza): il tipo di sito resta
+  // definitivo e nessuna pagina pubblicata cambia.
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'settings-cli.php'))) {
     const { execFileSync } = require('child_process');
     const leggi = (k) => { try { return execFileSync('php', [path.join(__dirname, '..', 'prove', 'settings-cli.php'), DIR, 'leggi', k], { encoding: 'utf8' }).trim(); } catch (e) { return ''; } };
     const kp = (() => { try { return JSON.parse(leggi('kit_prova')); } catch (e) { return null; } })();
     const prima = leggi('su_misura_risposte');
+    const pubblicate = () => { try { return execFileSync('php', ['-r', 'chdir(' + JSON.stringify(DIR) + '); require "includes/config.php"; require_once "includes/db.php"; echo db()->query("SELECT GROUP_CONCAT(CONCAT(id, \':\', MD5(CONCAT(COALESCE(struttura, \'\'), title))) ORDER BY id) FROM " . tbl("pages") . " WHERE status <> \'draft\' AND cestino IS NULL")->fetchColumn();'], { encoding: 'utf8' }).trim(); } catch (e) { return 'errore'; } };
+    const pubPrima = pubblicate();
     if (kp && kp.stato === 'definitivo') {
       const t = await tokenDi(admin.p, ADMIN + '/index.php');
       const r = await admin.p.evaluate(async ({ url, t }) => {
@@ -914,7 +918,7 @@ echo json_encode($o);
         const x = await fetch(url, { method: 'POST', body: b, credentials: 'include' }); const h = await x.text();
         return (h.match(/class="flash flash-(?:success|error)"[^>]*>([^<]*)/) || [])[1] || '';
       }, { url: ADMIN + '/sito-su-misura.php', t });
-      ok('1.7.0: sito su misura dopo il Definitivo, con il token giusto: rifiutato, risposte e tipo di sito com\'erano', /definitivo/.test(r) && leggi('su_misura_risposte') === prima && JSON.parse(leggi('kit_prova') || '{}').stato === 'definitivo', { flash: r });
+      ok('3.12.0: sito su misura dopo il Definitivo: composto solo in bozza, tipo di sito definitivo, pagine pubblicate com\'erano', /in bozza/.test(r) && JSON.parse(leggi('kit_prova') || '{}').stato === 'definitivo' && pubblicate() === pubPrima && pubPrima !== 'errore', { flash: r });
     } else console.log('--  sito su misura dopo il Definitivo: saltata (il sito non ha un tipo di sito definitivo)');
   }
 
@@ -4389,6 +4393,11 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3110-s.js')))
     await require('../prove/attacchi-3110-s.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post, PASSWORD, UTENTE });
   else console.log('--  3.11.0, database in sola lettura: saltato (serve CMS_DIR e prove/attacchi-3110-s.js)');
+
+  // === 113. (3.12.0) Sito di partenza ed Elimina tutte le personalizzazioni: prove/attacchi-3120.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3120.js')))
+    await require('../prove/attacchi-3120.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
+  else console.log('--  3.12.0, sito di partenza: saltato (serve CMS_DIR e prove/attacchi-3120.js)');
 
 
   // === pulizia: elimina il redattore di prova

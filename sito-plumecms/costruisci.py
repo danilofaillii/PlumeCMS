@@ -132,7 +132,7 @@ IN_BREVE = {
                       'spiega come costruire un tema da zero. Sono anche dentro lo zip, nella cartella docs.',
     'installazione': 'plumeCMS si installa in circa cinque minuti su un normale hosting con PHP 8.2 e MySQL 8 o MariaDB 10.6. Carichi '
                      'lo zip nella cartella del sito, apri l\'indirizzo nel browser e l\'installatore ti guida in cinque passi: '
-                     'requisiti, database, sito e amministratore, tipo di sito, fine. Funziona anche in una cartella del dominio.',
+                     'requisiti, database, sito e amministratore, installazione, fine. Il sito parte pulito; dalla dashboard carichi un sito di partenza in bozza. Funziona anche in una cartella del dominio.',
     'scarica': 'plumeCMS si scarica e si usa gratis; solo alcuni blocchi in più si sbloccano con una licenza. Lo zip completo '
                'serve per un sito nuovo; il pacchetto di aggiornamento è per chi ha già plumeCMS e si carica dal pannello, con la '
                'copia di sicurezza prima. Con lo zip ci sono anche i manuali in PDF.',
@@ -446,7 +446,7 @@ def temi():
                 ('tema-podio.webp', 'Podio', 'Blu elettrico e giallo medaglia, per una squadra.'),
                 ('tema-mosaico.webp', 'Mosaico', 'Un colore pastello per ogni disciplina.')]
     p.sezione([[titolo('Per le scuole di arti marziali.', 'Novità della 2.58.0',
-                       'Dieci temi, dal dojo tradizionale alla palestra di sport da combattimento. Con il tipo di sito Dojo, all\'installazione, '
+                       'Dieci temi, dal dojo tradizionale alla palestra di sport da combattimento. Con il sito di partenza Dojo, dalla dashboard, '
                        'trovi già discipline, orario, maestri, lezione di prova, gare ed esami.', centro=True)]],
               larghezza='stretta', **spazi(48, 16))
     p.sezione([[immagine(img, 'Il tema ' + n + ' di plumeCMS'), titolo(n, livello='h3'), ricco(d)] for img, n, d in marziali[:5]], **spazi(16, 16))
@@ -553,8 +553,8 @@ PASSI_INSTALLA = [
      'Scrivi host (di solito localhost), nome, utente e password del database. Il prefisso delle tabelle lascialo com\'è, a meno che nello stesso database ci sia già un altro sito.'),
     ('Sito e amministratore', 'Il nome del sito, l\'indirizzo (lo trova da solo) e il tuo utente.',
      'Nome del sito, una descrizione in una riga, l\'indirizzo e il tuo utente con una password di almeno 12 caratteri. Annotala: è la chiave di casa.'),
-    ('Installazione', 'Scegli che sito vuoi fare, poi Installa adesso.',
-     'Scegli il punto di partenza: personale, attività, blog, portfolio, vuoto, oppure su misura (quattro domande sulla tua attività e il sito si compone da solo). L\'installatore ti dice cosa farà (tabelle, amministratore, pagine, menu, header e footer): premi Installa adesso e aspetti qualche secondo.'),
+    ('Installazione', 'Il riepilogo di cosa succede, poi Installa adesso.',
+     'L\'installatore ti dice cosa farà: tabelle, amministratore, una home bianca con il nome del sito, header e footer con il menu. Premi Installa adesso e aspetti qualche secondo. Dopo, dalla dashboard, puoi caricare un sito di partenza (personale, attività, blog, portfolio, su misura e gli altri): le sue pagine arrivano in bozza.'),
     ('Fine', 'Il sito è pronto. Entri nel pannello e cominci.',
      'Trovi il link al pannello e quello al sito, e le due righe per i compiti pianificati. Entri, scegli un tema e il sito è tuo.'),
 ]
@@ -596,8 +596,8 @@ def installazione():
                            'Il percorso esatto te lo mostra l\'installatore all\'ultimo passo.')])], **spazi(64, 32))
     p.sezione([[titolo('Dopo l\'installazione', livello='h3'),
                 w('elenco_icone', voci=[{'testo': t, 'icona': 'freccia-destra', 'link': ''} for t in [
-                    'Nella dashboard trovi i Primi passi: sei caselle che si spuntano da sole quando il sito è pronto.',
-                    'Il tipo di sito resta in prova: dalla dashboard lo cambi con un clic, finché non premi Definitivo.',
+                    'Nella dashboard trovi i Primi passi: le caselle si spuntano da sole quando il sito è pronto.',
+                    'Il sito parte pulito. Dalla dashboard carichi un sito di partenza: le sue pagine arrivano in bozza e le pubblichi tu.',
                     'In Impostazioni, Controlla il server guarda se all\'hosting manca qualcosa.',
                     'In Impostazioni, Sicurezza togli la cartella install/ con il pulsante apposito.',
                     'In Impostazioni, Configurazione email imposta il server di posta (SMTP), se il tuo hosting lo chiede.',
@@ -740,7 +740,7 @@ def confronto():
                     'lavori con un professionista o un\'agenzia che usa già WordPress',
                     'conti su una comunità grande e su tante guide in tutte le lingue']])]], **spazi(64, 48))
     domande = [
-        ('Posso spostare un sito da WordPress a plumeCMS?', 'Non c\'è un\'importazione automatica. Pagine e articoli si ricostruiscono con l\'editor visuale; il kit di partenza dell\'installatore ti dà già home, pagine e menu da riempire.'),
+        ('Posso spostare un sito da WordPress a plumeCMS?', 'Non c\'è un\'importazione automatica. Pagine e articoli si ricostruiscono con l\'editor visuale; un sito di partenza, caricato dalla dashboard, ti dà già home, pagine e menu da riempire, in bozza.'),
         ('Con plumeCMS servono plugin?', 'No. Quello che di solito chiede un plugin è già dentro, e le funzioni in più (prenotazioni, eventi, negozio, statistiche, area riservata, corsi, AI collegate) sono addon che accendi in Impostazioni > Addon.'),
         ('Posso usare un tema di WordPress?', 'No: i temi di plumeCMS sono fatti in un altro modo. Ci sono trentuno temi pronti e il manuale dei temi spiega come costruirne uno tuo.'),
         ('Quanto costa passare a plumeCMS?', 'plumeCMS è gratuito: solo alcuni blocchi in più si sbloccano con una licenza. Servono un dominio e un hosting con PHP 8.2 e MySQL, come per WordPress.')]
@@ -1040,6 +1040,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.12.0', 'Si parte puliti, i siti pronti in bozza', ['Il sito appena installato è una home bianca con il nome del sito: niente pagine d\'esempio da togliere.', 'Dalla dashboard carichi un sito di partenza: pagine, articoli e menu arrivano in bozza e li pubblichi quando sono pronti.', 'Un pulsante riporta il sito a come era appena installato, dopo una conferma che dice cosa si toglie, e con una copia prima.']),
     ('3.11.0', 'Header fermo, moduli in Hubble, database', ['L\'header in alto non lampeggia più quando nella pagina qualcosa si muove.', 'La console Hubble mostra quali siti hanno moduli scritti apposta e quali per questo non si aggiornano da soli.', 'In Impostazioni si guardano i dati del sito con una query che legge soltanto, con i segreti nascosti.']),
     ('3.10.0', 'Sito da aggiornare in evidenza', ['Sui siti con moduli scritti apposta, la dashboard dice in grande quando c\'è una versione nuova da installare.', 'Una spunta permette di aggiornarli da soli di notte come gli altri.']),
     ('3.9.0', 'Moduli del sito e aggiornamenti di notte', ['Il pannello dice quali moduli scritti apposta ha il sito, cosa fanno e da cosa dipendono; si possono fermare per provare il sito senza di loro.', 'Gli aggiornamenti automatici sono accesi su tutti i siti e installano le versioni nuove di notte.']),

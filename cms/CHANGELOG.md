@@ -2,6 +2,29 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.12.0 (15 dicembre 2026) - Il sito parte vuoto, i siti di partenza in bozza, Elimina tutte le personalizzazioni
+
+Richiesta di Danilo: "L'installazione del cms deve partire vuota. Poi in dashboard c'è la possibilità di caricare il sito con le
+impostazioni che abbiamo messo, ma deve anche esserci un pulsante Elimina tutte le personalizzazioni, con UAC e descrizione di cosa
+viene tolto"; e "Voglio che sia possibile creare pagine e metterle in bozza".
+
+- **L'installazione parte vuota.** Il passo 4 dell'installatore non chiede più il tipo di sito: il sito nasce con una sola pagina, la Home
+  bianca con il nome del sito e la sua descrizione, il menu Principale con la sola Home, l'header e il footer di partenza, lo stile
+  predefinito. Niente pagine, articoli, form o foto d'esempio (`includes/sito-partenza.php`, `partenza_crea_base()`).
+- **Il riquadro "Sito di partenza" nella dashboard** (solo amministratore): le carte dei siti pronti (Base, Attività, Portfolio, Blog,
+  Personale, Formazione, Dojo e Su misura). Un clic e il pannello crea pagine, articoli e menu del sito scelto **in bozza**: il sito pubblico
+  non cambia finché la persona non pubblica. La home del sito scelto va nella bozza della Home (si pubblica dall'editor), il menu diventa un
+  menu nuovo senza posizione ("Menu del sito ..."), un indirizzo già usato non si tocca. Su misura fa le sue quattro domande e compone in
+  bozza (`kit_costruisci()` con l'opzione `bozza`, `partenza_carica()`).
+- **Elimina tutte le personalizzazioni.** Un pulsante rosso nel riquadro apre una finestra di conferma con cosa viene tolto (pagine, articoli,
+  menu, header e footer, stile e tema, media, form, newsletter e contatti, altri utenti, impostazioni, dati degli addon, versioni) e cosa
+  resta (il proprio utente, nome e indirizzo del sito, licenza e console, aggiornamenti automatici, registro della sicurezza, copie del
+  sito). Vuole la password dell'amministratore e la spunta "Ho capito". Prima di togliere il pannello fa una copia di tutto il sito; poi il
+  sito torna come appena installato. Non si può usare sulla console Hubble (`partenza_azzera()`).
+- I siti nati prima della 3.12.0 e ancora "in prova" tengono il riquadro di sempre (cambia tipo, Definitivo), con in più il pulsante per
+  eliminare le personalizzazioni. Nei Primi passi il passo "Il tipo di sito è definitivo" compare solo per loro.
+- Manuale tecnico 100, manuale generale (installazione e dashboard), `prove/prova-3120.js`, gruppo 113 degli attacchi.
+
 ## 3.11.0 (11 dicembre 2026) - L'header che non lampeggia, i moduli dei siti in Hubble, il database in sola lettura
 
 Tre richieste di Danilo nella stessa versione.

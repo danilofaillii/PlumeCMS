@@ -4,11 +4,14 @@
  * includes/sito-su-misura.php), già compilate con le risposte di prima. Salvando, le risposte vanno nelle impostazioni e
  * il sito si ricompone con kit_cambia('su-misura'): copia del sito prima, poi cambia solo quello che il kit aveva
  * preparato e che la persona non ha toccato. Solo amministratore e solo finché il tipo di sito è in prova.
+ * 3.12.0: sui siti che non sono in prova (quelli nati vuoti) le risposte compongono il sito IN BOZZA, con partenza_carica()
+ * (includes/sito-partenza.php): pagine, articoli e menu nuovi in bozza, il sito pubblico non cambia.
  */
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
 require_once dirname(__DIR__) . '/includes/kit-partenza.php';
 require_once dirname(__DIR__) . '/includes/sito-su-misura.php';
+require_once dirname(__DIR__) . '/includes/sito-partenza.php';
 require_admin();
 $adminTitle = 'Sito su misura';
 $prova = kit_in_prova() ? kit_prova() : null;
@@ -16,7 +19,15 @@ $prova = kit_in_prova() ? kit_prova() : null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     try {
-        if (!$prova) throw new RuntimeException('Il tipo di sito è già definitivo: il sito su misura non si rifà più da qui.');
+        if (!$prova) {
+            su_misura_salva_risposte($_POST);
+            session_write_close();
+            ob_start();
+            try { $r = partenza_carica('su-misura', (string)(current_user()['username'] ?? '')); }
+            finally { ob_end_clean(); @session_start(); }
+            flash('success', partenza_frase($r) . ' Le foto finte da sostituire sono in Media, Da sostituire.');
+            header('Location: index.php#sito-partenza'); exit;
+        }
         $vecchie = su_misura_risposte();
         su_misura_salva_risposte($_POST);
         session_write_close(); // la copia del sito può durare: le altre schede del pannello non aspettano
@@ -72,8 +83,17 @@ require_once __DIR__ . '/includes/admin-header.php';
 
 <div class="sm-scatola" id="sito-su-misura">
 <?php if (!$prova): ?>
-  <p>Il tipo di sito di questo sito è definitivo (o il sito è nato prima della 1.4.0): il sito su misura non si compone più da qui. Le pagine si cambiano con l'editor, una alla volta.</p>
-  <p><a class="btn btn-secondary" href="index.php">Torna alla dashboard</a></p>
+  <p>Quattro domande e il pannello compone il sito per la tua attività: home, pagine, menu e testi, con foto finte che dicono cosa metterci.
+    Tutto arriva <b>in bozza</b>: il sito pubblico non cambia finché non pubblichi tu. Le pagine che hai già restano.</p>
+  <form method="post" id="sm-modulo" data-conferma="<?= h('Il pannello crea in bozza le pagine, gli articoli e il menu del sito su misura. Il sito pubblico non cambia: le pubblichi tu quando sono pronte.') ?>" data-conferma-ok="Componi in bozza">
+    <?= csrf_field() ?>
+    <?= su_misura_campi_html($risposte, 'h') ?>
+    <div class="sm-piede">
+      <button type="submit" class="btn btn-primary" id="sm-componi">Componi il sito in bozza</button>
+      <a class="btn btn-secondary" href="index.php#sito-partenza">Annulla</a>
+      <small>Le foto finte stanno in Media, nella cartella Da sostituire: ognuna ha il pulsante Sostituisci.</small>
+    </div>
+  </form>
 <?php else: ?>
   <p><?= $giaQui ? 'Il sito che stai provando è nato da queste risposte. Cambiale e premi il pulsante: il sito si ricompone.' : 'Quattro domande e il sito si compone da solo: home, pagine, menu e testi pensati per la tua attività, con foto finte che dicono cosa metterci.' ?>
     Le pagine che hai già scritto o cambiato restano, e prima del cambio il pannello fa una copia del sito.</p>

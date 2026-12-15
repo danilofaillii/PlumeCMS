@@ -376,12 +376,26 @@ casella mai salvata, poi accesa, poi spenta dal pannello; controlla riquadro, an
 390 px. Lascia un form "Prova avvisi" e i suoi invii: va su un sito da buttare. Atteso (2.31.0): 36 su 36 in radice, in
 cartella e su un sito aggiornato dalla 2.30.0.
 
+## kit-cli.php, prova-3120.js e attacchi-3120.js (3.12.0)
+
+Dalla 3.12.0 l'installatore lascia il sito **vuoto** (home bianca, menu con la Home). Le prove che vogliono "un sito con il kit
+Attività" lo preparano con `php prove/kit-cli.php <cartella CMS> <kit>` subito dopo l'installazione: toglie la home bianca e
+costruisce il kit pubblicato e "in prova", come faceva l'installatore fino alla 3.11.0. `prova-kit.js` lo chiama da sola (vuole la
+cartella del CMS come quinto argomento o in `CMS_DIR`).
+
+`node prove/prova-3120.js <base> <cartella CMS>` (47): il riquadro Sito di partenza, i siti di partenza in bozza (Attività due volte,
+Su misura) ed Elimina tutte le personalizzazioni, su un sito appena installato con `prova-install.js`. **Azzera il sito**: si lancia
+per ultima o su un sito suo. `prove/attacchi-3120.js` è il gruppo 113 di `tools/sicurezza-prova.js` e non elimina mai.
+
+`prova-su-misura.js` prova il Su misura dell'installatore, che dalla 3.12.0 non c'è più: vale solo per le versioni fino alla 3.11.0.
+Il Su misura dalla dashboard (in bozza) lo prova `prova-3120.js`.
+
 ## prova-kit.js (1.3.0)
 
 I kit di partenza dell'installatore. Su una cartella appena estratta e un database vuoto (come per `prova-install.js`):
 `DBPASS=... node prove/prova-kit.js <base> <kit> <db> <cartella schermate>`, con `<kit>` fra `vuoto`, `personale`, `dojo`,
 `attivita`, `blog`, `portfolio`; `DBHOST=127.0.0.1:3309` per un database su un altro server (MariaDB, MySQL 5.7; di
-partenza `127.0.0.1:3308`), `PREFISSO=cms_b_` per una seconda installazione nello stesso database. Installa scegliendo il kit al passo 4, poi visita ogni pagina del menu dell'header al
+partenza `127.0.0.1:3308`), `PREFISSO=cms_b_` per una seconda installazione nello stesso database. Installa (dalla 3.12.0 il kit lo costruisce `kit-cli.php`, sopra), poi visita ogni pagina del menu dell'header al
 computer e al telefono: 200, un solo h1, niente scorrimento orizzontale, immagini caricate, nessun segnaposto `{...}`
 rimasto, link interni nella cartella del sito; apre la home nell'editor. Con il CMS in una cartella la base è quella con la
 cartella (`http://127.0.0.1:8082/test`, server con `CMS_CARTELLA=/test`). Ogni kit vuole un'installazione nuova.

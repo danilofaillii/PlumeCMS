@@ -6,7 +6,7 @@ const [B, OUT, PRE, DB, CMSB = ''] = process.argv.slice(2);
 let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + t + (extra ? ' ' + JSON.stringify(extra).slice(0, 200) : '')); };
 (async () => {
   const br = await chromium.launch(); const ctx = await br.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage();
-  const err = []; p.on('pageerror', e => err.push(e.message.slice(0, 200))); p.on('console', m => { if (m.type() === 'error' && !(m.location().url || '').includes('/pagina-che-non-esiste/')) err.push(m.text().slice(0, 200) + ' ' + (m.location().url || '')); }); // il 404 cercato apposta non e un errore
+  const err = []; p.on('pageerror', e => err.push(e.message.slice(0, 200))); p.on('console', m => { if (m.type() === 'error' && !/\/(pagina-che-non-esiste|blog|benvenuto|contatti)\/$/.test(m.location().url || '')) err.push(m.text().slice(0, 200) + ' ' + (m.location().url || '')); }); // il 404 cercato apposta non e un errore
   const shot = (nome) => p.screenshot({ path: `${OUT}/${PRE}-${nome}.png`, fullPage: false });
   // 1. la home rimanda all'installatore
   const r = await p.goto(B + '/', { waitUntil: 'networkidle' });
@@ -43,7 +43,8 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   ok('installazione completata (passo 5)', p.url().includes('passo=5'), p.url());
   await shot('install-5-fine');
   const voci = await p.locator('.elenco.piccolo li').allInnerTexts();
-  ok('log: amministratore, home, articolo, menu', voci.some(v => /amministratore/.test(v)) && voci.some(v => /Home/.test(v)) && voci.some(v => /articolo/.test(v)) && voci.some(v => /menu/.test(v)), voci.slice(0, 40));
+  // 3.12.0: il sito parte vuoto (una home bianca, il menu con la Home, header e footer): niente articolo d'esempio.
+  ok('log: amministratore, home, menu, niente articolo', voci.some(v => /amministratore/.test(v)) && voci.some(v => /[Hh]ome/.test(v)) && !voci.some(v => /articolo/.test(v)) && voci.some(v => /menu/.test(v)), voci.slice(0, 40));
   // 4. l'installatore ora rimanda al pannello
   await p.goto(B + CMSB + '/install/'); await p.waitForLoadState('networkidle');
   ok('install/ dopo l\'installazione rimanda al pannello', p.url().includes('/admin/'), p.url());
@@ -52,17 +53,16 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   ok('home 200', home.status() === 200);
   const h1 = await p.locator('h1').first().innerText();
   ok('home con il nome del sito nel titolo', /Bottega di prova/i.test(h1), h1);
-  ok('header con il menu Principale', await p.locator('header a:has-text("Chi sono")').count() >= 1 && await p.locator('header a:has-text("Contatti")').count() >= 1);
+  ok('header con il menu Principale: solo la Home', await p.locator('header nav a:has-text("Home")').count() >= 1 && await p.locator('header a:has-text("Chi sono")').count() === 0 && await p.locator('header a:has-text("Contatti")').count() === 0);
   ok('footer presente', await p.locator('footer').count() >= 1);
   // 1.8.0: il link al sito ufficiale (dalla 2.4.0 plumecms.it, la frase in fondo al sito) è voluto; nessun altro sito linkato.
   { const _host = new URL(B).host; const _fuori = [...(await p.content()).matchAll(/<a\b[^>]*\shref="(https?:\/\/[^"\/]+)/gi)].map(m => new URL(m[1]).host).filter(h => h !== _host && h !== 'plumecms.it');
     ok('nessun link ad altri siti nella home (tranne il sito ufficiale)', _fuori.length === 0, _fuori); }
   await shot('sito-home');
-  const blog = await p.goto(B + '/blog/', { waitUntil: 'networkidle' }); ok('blog 200 con l\'articolo di benvenuto', blog.status() === 200 && (await p.content()).includes('Benvenuto'));
-  const art = await p.goto(B + '/benvenuto/', { waitUntil: 'networkidle' }); ok('articolo di benvenuto 200', art.status() === 200 && /Benvenuto/.test(await p.locator('h1').first().innerText()));
-  await shot('sito-articolo');
-  const cont = await p.goto(B + '/contatti/', { waitUntil: 'networkidle' }); ok('contatti 200 con il form', cont.status() === 200 && await p.locator('form').count() >= 1);
-  const sm = await p.goto(B + '/sitemap.xml'); const smT = await sm.text(); ok('sitemap.xml con home e articolo', sm.status() === 200 && smT.includes('<urlset') && smT.includes('/benvenuto/'));
+  const blog = await p.goto(B + '/blog/'); ok('niente blog finché non c\'è la pagina Blog (404)', blog.status() === 404);
+  const art = await p.goto(B + '/benvenuto/'); ok('niente articolo di benvenuto (404)', art.status() === 404);
+  const cont = await p.goto(B + '/contatti/'); ok('niente pagina Contatti (404)', cont.status() === 404);
+  const sm = await p.goto(B + '/sitemap.xml'); const smT = await sm.text(); ok('sitemap.xml con la sola home', sm.status() === 200 && smT.includes('<urlset') && (smT.match(/<loc>/g) || []).length === 1, smT.slice(0, 300));
   const rb = await p.goto(B + '/robots.txt'); const rbT = await rb.text(); ok('robots.txt con la sitemap', rb.status() === 200 && /Sitemap:/.test(rbT), rbT.split('\n').slice(0, 4));
   const no = await p.goto(B + '/pagina-che-non-esiste/'); ok('404 su una pagina inesistente', no.status() === 404);
   // 1.4.0: l'icona di partenza, a /favicon.ico e nel <link rel="icon">, anche con il CMS in una cartella.
@@ -111,8 +111,8 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   const ta = p.locator('textarea[name=contenuto], textarea[name=content]').first(); if (await ta.count()) await ta.fill('<p>Testo del secondo articolo.</p>');
   const pubblica = p.locator('.sc-pubblica-azioni .btn-primary, button[name=azione][value=pubblica]').first();
   if (await pubblica.count()) { await Promise.all([p.waitForNavigation(), pubblica.click()]); }
-  const a2 = await p.goto(B + '/blog/', { waitUntil: 'networkidle' });
-  ok('articolo nuovo nel blog', a2.status() === 200 && (await p.content()).includes('Secondo articolo di prova'));
+  const a2 = await p.goto(B + '/secondo-articolo-di-prova/', { waitUntil: 'networkidle' });
+  ok('articolo nuovo pubblicato al suo indirizzo', a2.status() === 200 && (await p.content()).includes('Secondo articolo di prova'), a2.status());
   // Media (blindatura, attacco 3): un'immagine vera caricata dalla libreria risponde 200 al suo indirizzo,
   // e la pagina Sicurezza controlla la stessa cartella.
   await p.goto(B + CMSB + '/admin/media.php', { waitUntil: 'networkidle' });

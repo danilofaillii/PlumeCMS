@@ -153,6 +153,17 @@ if ($dbAdmin) {
         if (primi_passi_attivi()) $passi = primi_passi();
     } catch (Throwable $e) { error_log('dashboard, tipo di sito e primi passi: ' . $e->getMessage()); }
 }
+// 3.12.0 (richiesta di Danilo): il sito parte vuoto e dalla dashboard si carica un sito di partenza in bozza, o si torna come
+// appena installato con "Elimina tutte le personalizzazioni" (includes/sito-partenza.php, azioni in tipo-sito.php). Solo l'amministratore;
+// sui siti ancora "in prova" (nati prima della 3.12.0) resta il riquadro di sempre, con in più il pulsante per eliminare.
+$partenzaTutti = []; $azzeraPuo = false;
+if ($dbAdmin) {
+    try {
+        require_once dirname(__DIR__) . '/includes/sito-partenza.php';
+        if (!$kitProva) $partenzaTutti = partenza_elenco();
+        $azzeraPuo = !partenza_azzera_vietato();
+    } catch (Throwable $e) { error_log('dashboard, sito di partenza: ' . $e->getMessage()); }
+}
 // UX 2026-11 (punto 9 deciso da Danilo): il riquadro "Stai provando il sito" e aperto alla prima visita di ogni amministratore,
 // poi chiuso (si apre con un clic, o da solo con #tipo-sito nell'indirizzo, dopo un cambio). La memoria e un'impostazione per utente.
 $kitAperto = false;
@@ -197,6 +208,7 @@ $dbR = function (string $id, string $nome, string $detto, bool $partenza, string
     if ($puo) $dbRegistro[$id] = compact('id', 'nome', 'detto', 'partenza', 'dove');
 };
 $dbR('tipo-sito', 'Stai provando il sito', 'Il tipo di sito in prova, con le carte per cambiarlo e il pulsante Definitivo.', true, 'sopra', (bool)$kitProva);
+$dbR('sito-partenza', 'Sito di partenza', 'Carica un sito pronto con le pagine in bozza, o elimina tutte le personalizzazioni.', true, 'sopra', (bool)$partenzaTutti);
 $dbR('primi-passi', 'Primi passi', 'Le cose da fare perché il sito sia pronto: si spuntano da sole.', $dbPassiPartenza, 'sopra', $dbAdmin);
 foreach ($dbAddon as $_dba) $dbR($_dba['id'], $_dba['nome'], 'Un riquadro di un addon acceso.', true, 'addon', true);
 unset($_dba);
@@ -264,7 +276,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .db-avvisi a{color:var(--attenzione-testo);font-weight:600}
 .db-azioni{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
 /* 1.4.0: tipo di sito in prova e primi passi. Solo le variabili del pannello, niente colori scritti qui. */
-.db-kit,.db-passi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;margin-bottom:1rem}
+.db-kit,.db-passi,.db-pt{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;margin-bottom:1rem}
 .db-kit h2,.db-passi h2{font-size:1.1rem;margin:0 0 .3rem}
 .db-kit>p,.db-passi>p{font-size:.88rem;color:var(--text-muted);margin:0 0 .9rem;max-width:62rem}
 .db-kit-carte{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem}
@@ -357,13 +369,27 @@ require_once __DIR__ . '/includes/admin-header.php';
 .db-togli:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
 .db-togli .ico{width:16px;height:16px}
 .admin-content .db-rq>h3:first-child,.admin-content .db-rq-addon h3:first-of-type{padding-right:3rem}
-.db-rq.db-passi>h2,.db-rq-kit .db-kit>summary{padding-right:2.8rem}
+.db-rq.db-passi>h2,.db-rq.db-pt>h2,.db-rq-kit .db-kit>summary{padding-right:2.8rem}
 .db-personalizza-apri .ico{width:15px;height:15px;vertical-align:-2px}
 .db-personalizza{width:min(640px,calc(100vw - 2rem));max-height:calc(100vh - 3rem);padding:1.2rem 1.3rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);box-shadow:var(--ombra-grande)}
 .db-personalizza:not([open]){display:none}
 .db-personalizza:modal{margin:auto}
 .db-personalizza::backdrop{background:var(--velo)}
 .db-personalizza[open]:not(:modal){position:relative;margin:0 0 1rem;width:auto;max-height:none;box-shadow:none}
+.db-pt>h2{margin-top:0}.db-pt>p{color:var(--text-muted);font-size:.9rem;max-width:780px;margin:.3rem 0 1rem}
+.db-pt-azzera{margin:.8rem 0 0}
+.db-azzera{width:min(820px,calc(100vw - 2rem))}
+.db-azzera-testa{display:flex;gap:.9rem;align-items:flex-start;margin-bottom:.8rem}
+.db-azzera-testa h2{font-size:1.15rem;margin:0 0 .2rem}.db-azzera-testa p{margin:0;color:var(--text-muted);font-size:.9rem}
+.db-azzera-segno{flex:none;width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.2rem;background:var(--errore-chiaro);color:var(--errore-testo);border:1px solid var(--errore-bordo)}
+.db-azzera-colonne{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.6rem 1.4rem;font-size:.88rem}
+.db-azzera-colonne ul{margin:.3rem 0 .7rem;padding-left:1.1rem}.db-azzera-colonne li{margin:.15rem 0}
+.db-azzera-copia{background:var(--fondo-2);border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem;margin:0;font-size:.85rem}
+.db-azzera-modulo{border-top:1px solid var(--border);margin-top:.6rem;padding-top:.8rem;display:grid;gap:.6rem}
+.db-azzera-campo span{display:block;font-weight:600;font-size:.88rem;margin-bottom:.25rem}
+.db-azzera-campo input{width:100%;max-width:360px;box-sizing:border-box;padding:.55rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--campo);color:var(--text);font:inherit}
+.db-azzera-campo input:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 3px var(--fuoco)}
+.db-azzera-spunta{display:flex;gap:.5rem;align-items:flex-start;font-size:.9rem}.db-azzera-spunta input{margin-top:.2rem}
 .db-personalizza-testa{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.4rem}
 .db-personalizza-testa h2{font-size:1.15rem;margin:0}
 .db-personalizza-lista{list-style:none;margin:.8rem 0;padding:0;display:grid;gap:.45rem}
@@ -530,8 +556,90 @@ fetch('aggiornamenti.php', { method: 'POST', credentials: 'same-origin', headers
       <button type="submit" class="btn btn-primary btn-sm" id="kit-definitivo">Definitivo</button>
     </form>
   </div>
+<?php if ($azzeraPuo): ?>
+  <p class="db-pt-azzera"><button type="button" class="btn btn-danger btn-sm" data-apri-dialogo="#db-azzera" aria-haspopup="dialog">Elimina tutte le personalizzazioni</button></p>
+<?php endif; ?>
 </details>
 </div>
+<?php endif; ?>
+
+<?php if ($partenzaTutti && $dbOn('sito-partenza')): ?>
+<section class="db-rq db-pt" id="sito-partenza" aria-labelledby="sito-partenza-titolo"><?= $dbX('sito-partenza') ?>
+  <h2 id="sito-partenza-titolo">Sito di partenza</h2>
+  <p>Vuoi partire da un sito già pronto? Scegline uno: il pannello crea le sue pagine, i suoi articoli e il suo menu <b>in bozza</b>. Il sito pubblico non cambia finché non pubblichi tu, una pagina alla volta. Le pagine che hai già restano come sono.</p>
+  <div class="db-kit-carte">
+<?php foreach ($partenzaTutti as $kid => $k): ?>
+<?php if ($kid === 'su-misura'): ?>
+    <div class="db-kit-carta">
+      <a href="sito-su-misura.php" class="db-kit-link" data-kit="su-misura">
+        <span class="db-kit-disegno db-k-su-misura" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <b><?= h($k['nome']) ?></b><small><?= h($k['descrizione']) ?> Le pagine arrivano in bozza.</small>
+      </a>
+    </div>
+<?php continue; endif; ?>
+    <form method="post" action="tipo-sito.php" class="db-kit-carta" data-conferma="<?= h('Il pannello crea in bozza le pagine, gli articoli e il menu del sito ' . $k['nome'] . '. Il sito pubblico non cambia: le pubblichi tu quando sono pronte. Le pagine che hai già restano.') ?>" data-conferma-ok="Carica in bozza">
+      <?= csrf_field() ?><input type="hidden" name="azione" value="carica"><input type="hidden" name="kit" value="<?= h($kid) ?>">
+      <button type="submit" data-kit="<?= h($kid) ?>">
+        <span class="db-kit-disegno db-k-<?= h($kid) ?>" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <b><?= h($k['nome']) ?></b><small><?= h($k['descrizione']) ?></small>
+      </button>
+    </form>
+<?php endforeach; ?>
+  </div>
+<?php if ($azzeraPuo): ?>
+  <div class="db-kit-piede">
+    <span>Vuoi ricominciare da capo? Il sito torna come appena installato: resta solo il tuo utente.</span>
+    <button type="button" class="btn btn-danger btn-sm" id="db-azzera-apri" data-apri-dialogo="#db-azzera" aria-haspopup="dialog">Elimina tutte le personalizzazioni</button>
+  </div>
+<?php endif; ?>
+</section>
+<?php endif; ?>
+
+<?php if ($azzeraPuo && ($partenzaTutti || $kitProva)): /* 3.12.0: la finestra di conferma, come quelle di Windows: cosa si toglie, cosa resta, password e spunta */ ?>
+<dialog class="db-personalizza db-azzera" id="db-azzera" role="alertdialog" aria-labelledby="db-azzera-titolo" aria-describedby="db-azzera-detto">
+  <div class="db-azzera-testa">
+    <span class="db-azzera-segno" aria-hidden="true">!</span>
+    <div><h2 id="db-azzera-titolo">Elimina tutte le personalizzazioni</h2>
+    <p id="db-azzera-detto">Il sito torna come appena installato. È un'operazione grande: leggi cosa succede prima di confermare.</p></div>
+  </div>
+  <div class="db-azzera-colonne">
+    <div><b>Cosa viene tolto</b>
+      <ul>
+        <li>tutte le pagine e tutti gli articoli, con categorie, tag e cestino</li>
+        <li>menu, header, footer, popup e il riquadro in fondo agli articoli</li>
+        <li>lo stile del sito e il tema attivo (i temi restano installati, nessuno acceso)</li>
+        <li>tutti i media: foto, video e file caricati</li>
+        <li>i form e le richieste arrivate</li>
+        <li>la newsletter: contatti, liste, campagne, automazioni e modelli</li>
+        <li>gli altri utenti, amministratori e redattori</li>
+        <li>tutte le impostazioni: SEO, email, social, integrazioni e chiavi</li>
+        <li>gli addon: si spengono e i loro dati si cancellano (prenotazioni, eventi, CRM, negozio, corsi...)</li>
+        <li>le versioni dell'editor, il palinsesto e le statistiche</li>
+      </ul>
+    </div>
+    <div><b>Cosa resta</b>
+      <ul>
+        <li>il tuo utente, con la tua password e il secondo fattore</li>
+        <li>nome, descrizione e indirizzo del sito</li>
+        <li>la licenza e il collegamento alla console</li>
+        <li>gli aggiornamenti automatici</li>
+        <li>il registro della sicurezza</li>
+        <li>le copie del sito</li>
+      </ul>
+      <b>Dopo</b>
+      <ul><li>una home bianca con il nome del sito, il menu con la sola Home, header e footer di partenza</li></ul>
+      <p class="db-azzera-copia">Prima di togliere qualcosa il pannello fa una copia di tutto il sito. Se cambi idea la rimetti da Impostazioni, Copia del sito.</p>
+    </div>
+  </div>
+  <form method="post" action="tipo-sito.php" class="db-azzera-modulo">
+    <?= csrf_field() ?><input type="hidden" name="azione" value="azzera">
+    <label class="db-azzera-campo" for="db-azzera-password"><span>La tua password, per confermare</span>
+      <input type="password" id="db-azzera-password" name="password_admin" autocomplete="current-password" required></label>
+    <label class="db-azzera-spunta"><input type="checkbox" name="capito" value="1" id="db-azzera-capito" required> Ho capito: pagine, articoli, media, contatti e impostazioni si cancellano.</label>
+    <div class="pn-conferma-azioni"><button type="button" class="btn btn-secondary" data-chiudi-dialogo="#db-azzera">Annulla</button>
+      <button type="submit" class="btn btn-pericolo" id="db-azzera-conferma">Elimina tutto</button></div>
+  </form>
+</dialog>
 <?php endif; ?>
 
 <?php if ($passi && $dbOn('primi-passi')): $fatti = count(array_filter($passi, fn($x) => $x['fatto'])); ?>
