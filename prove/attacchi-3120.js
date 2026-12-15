@@ -11,10 +11,12 @@ module.exports = async function gruppo({ BASE, ADMIN, DIR, ok, red, admin, token
   ADMIN = ADMIN || B + '/admin';
   const php = c => cp.execFileSync('php', ['-r', 'chdir(' + JSON.stringify(DIR) + '); require "includes/config.php"; require_once "includes/db.php"; ' + c], { encoding: 'utf8' }).trim();
   const H = { 'Content-Type': 'application/x-www-form-urlencoded' };
-  const conta = () => php(`echo json_encode([(int)db()->query('SELECT COUNT(*) FROM ' . tbl('pages'))->fetchColumn(), (int)db()->query('SELECT COUNT(*) FROM ' . tbl('articles'))->fetchColumn(), (int)db()->query('SELECT COUNT(*) FROM ' . tbl('users'))->fetchColumn(), (int)db()->query('SELECT COUNT(*) FROM ' . tbl('settings') . " WHERE setting_key NOT LIKE 'dashboard\\\\_%'")->fetchColumn(), (int)db()->query('SELECT COUNT(*) FROM ' . tbl('menu'))->fetchColumn()]);`);
+  // Pagine, articoli, utenti, menu, form e media: quello che "Elimina tutto" toglierebbe. Le impostazioni no: la dashboard aperta ne
+  // riscrive da sola alcune in sottofondo (il controllo della versione, il riquadro già visto) e il conteggio cambierebbe per conto suo.
+  const conta = () => php(`echo json_encode(array_map(fn($t) => (int)db()->query('SELECT COUNT(*) FROM ' . tbl($t))->fetchColumn(), ['pages', 'articles', 'users', 'menu', 'moduli', 'media']));`);
   console.log('--  113. (3.12.0) Sito di partenza ed Elimina tutte le personalizzazioni');
   const prima = conta();
-  const uguale = () => conta() === prima; // le impostazioni dashboard_* (riquadro già visto) le scrive la dashboard aperta: non contano
+  const uguale = () => conta() === prima;
   const azzera = extra => new URLSearchParams(Object.assign({ azione: 'azzera', capito: '1', password_admin: 'sbagliata-' + Date.now() }, extra)).toString();
   if (red && red.dentro) {
     const tr = await tokenDi(red.p, ADMIN + '/index.php');
