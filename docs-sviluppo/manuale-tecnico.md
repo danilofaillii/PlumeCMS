@@ -14758,7 +14758,7 @@ con l'innesco "Riceve un tag" del suo proprietario (mai in quelle di altri). Pro
   `webhook:avvisi` con `integrazioni_avviso_manda()`.
 - `proprietario` è la chiave dello spazio o `"sito"` (`nl_avviso_proprietario()`). Un evento di un contatto (`nl_avviso_contatto()`:38) ha solo
   `contatto.email`, `motivo` e `data`: mai attributi, tag o dati di altri proprietari. Agganci: `newsletter_contatto_blocca()` (`newsletter.php:337`),
-  `newsletter_segnala_spam()` (:737), uscita (:761), rimbalzo (:769); il blocco propagato a tutti i proprietari (`newsletter_prop_propaga_blocco()`,
+  `newsletter_segnala_spam()` (:737), uscita (:761), rimbalzo (:769); il blocco propagato a tutti i proprietari (`nl_prop_propaga_blocco()`,
   `newsletter-proprietari.php:137`) manda un avviso **per ogni riga** (ogni proprietario sa del suo contatto).
 - `invio.completato` (`nl_avviso_invio()`:74, id `nl-invio-<id>`) parte quando la campagna passa a `inviata` con un UPDATE condizionato
   (`newsletter.php:1151`): una volta sola anche con due giri insieme. Corpo con `campagna`, `giro` (null se non ricorrente) e `numeri`.

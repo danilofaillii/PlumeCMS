@@ -1,4 +1,4 @@
-# Spazi dei professionisti: il contratto delle chiamate (plumeCMS 3.13.0)
+# Spazi dei professionisti: il contratto delle chiamate (plumeCMS 3.13.0, aggiornato alla 3.14.0)
 
 Per chi scrive l'altro programma (il gestionale che segue i professionisti). Il sito ha l'addon **Spazi dei professionisti** acceso e
 una chiave di Impostazioni > Collegamenti. Tutto viaggia in HTTPS con l'intestazione `Authorization: Bearer <chiave>` e corpi JSON in
@@ -113,7 +113,7 @@ curl -s -X POST "https://sito.esempio/api/spazi.php?accesso=1" \
 Risposta: `{"ok": true, "url": "https://sito.esempio/spazio/entra/<64 caratteri>/", "scade_tra_secondi": 120, "scartati": []}`.
 
 - Il link vale **una volta sola** e per **2 minuti**: va chiesto al momento del clic, mai prima, mai salvato.
-- `vai`: `""` (l'inizio dello spazio), `"nuova-email"`, `"modelli"`, `"periodiche"` (le email programmate), `"statistiche"`.
+- `vai`: `""` (l'inizio dello spazio), `"nuova-email"`, `"modelli"`, `"periodiche"` (le email programmate e, dalla 3.14.0, in cima quelle che si ripetono), `"statistiche"`.
 - Con `"nuova-email"` e `destinatari` lo spazio apre una email già indirizzata a quelle persone (al massimo 200). Valgono solo le email
   che sono già contatti di quello spazio; le altre tornano in `scartati`.
 - Dentro, lo spazio resta aperto fino a 8 ore, 2 se il professionista non fa niente. Poi serve un link nuovo.
@@ -122,9 +122,64 @@ Risposta: `{"ok": true, "url": "https://sito.esempio/spazio/entra/<64 caratteri>
 ## 5. Limiti
 
 Li sceglie l'amministratore del sito nella pagina Spazi dei professionisti: di partenza 200 spazi, 2000 contatti per spazio, 300 email
-all'ora per spazio (oltre, le email aspettano l'ora dopo). Uno spazio in più del limite: 422; un contatto in più in uno spazio pieno: 409, con la frase.
+all'ora per spazio (oltre, le email aspettano l'ora dopo) e, dalla 3.14.0, un limite di email al mese (di partenza nessuno). Dalla 3.14.0
+l'amministratore può dare a uno spazio limiti suoi (contatti, all'ora, al mese); vuoto = quelli del sito. Gli spazi non dipendono dalla
+licenza di plumeCMS.
 
-## 6. Cosa non c'è nella 3.13.0
+| Caso | Risposta |
+|---|---|
+| uno spazio in più del limite degli spazi | 422, con la frase |
+| un contatto in più in uno spazio pieno | 409, `"errore": "Questo spazio ha già 2000 contatti: è il massimo scelto dal sito. Cancella quelli che non servono più, o chiedi al sito di alzare il limite."` (il numero è quello dello spazio) |
+| molte chiamate insieme sullo stesso spazio | 409, `"errore": "Lo spazio sta registrando altri contatti in questo momento: riprova fra qualche secondo."`: si ripete la chiamata dopo qualche secondo |
+| email oltre il limite dell'ora o del mese | nessun errore: le email restano in coda e partono quando il limite lo permette, senza perderne nessuna |
 
-Nessun avviso in uscita (webhook) per gli spazi, nessuna campagna ricorrente, nessun innesco "N giorni dopo una data" del contatto, nessun
-limite diverso per piano: sono proposte per la 3.14.0.
+Il professionista vede nello spazio quanto ha usato e quanto gli resta ("Hai 120 contatti su 2000", "Questo mese 340 email su 1000").
+
+## 6. Avvisi verso l'altro programma (dalla 3.14.0)
+
+L'amministratore del sito mette l'indirizzo dell'altro programma in Integrazioni > Avvisa altri programmi e sceglie gli eventi. Ogni avviso
+è un POST JSON firmato come gli altri avvisi del sito (intestazione `X-Plume-Firma`, segreto `plume_...` mostrato una volta; `X-Plume-Id`
+diverso per ogni avviso, da usare per non contarne due volte uno ripetuto). Se l'altro programma non risponde 2xx, il sito riprova più tardi.
+
+In ogni avviso `proprietario` è la chiave dello spazio (`"studio-faro"`) oppure `"sito"` per i contatti e le campagne del sito. Un avviso porta
+solo i dati di quel proprietario: mai attributi, tag o altri contatti.
+
+| Evento | Quando |
+|---|---|
+| `contatto.disiscritto` | la persona è uscita dalle email di quel proprietario (`motivo` dice come, per esempio `unsubscribedViaEmail`) |
+| `contatto.rimbalzato` | l'indirizzo non esiste (rimbalzo definitivo): vale per tutti, arriva un avviso per ogni proprietario che ha quel contatto |
+| `contatto.spam` | la persona ha segnato un'email come spam: vale per tutti, un avviso per ogni proprietario |
+| `invio.completato` | una campagna (o un giro di una campagna che si ripete) ha finito di partire |
+
+Esempio di `contatto.disiscritto`:
+
+```json
+{"evento": "contatto.disiscritto", "proprietario": "studio-faro",
+ "contatto": {"email": "anna.neri@esempio.it"}, "motivo": "unsubscribedViaEmail", "data": "2026-12-16T09:00:00+01:00"}
+```
+
+Esempio di `invio.completato`:
+
+```json
+{"evento": "invio.completato", "proprietario": "studio-faro",
+  "campagna": {"id": 42, "nome": "Il promemoria di dicembre", "oggetto": "Il promemoria di Studio Faro"},
+  "giro": {"ricorrente_id": 40, "data": "2026-12-16"},
+  "numeri": {"mandate": 120, "consegnate": 118, "aperte": 0, "clic": 0, "rimbalzi": 2, "uscite": 0},
+  "data": "2026-12-16T09:14:00+01:00"}
+```
+
+`giro` è `null` per una campagna che non si ripete. I numeri sono quelli del momento in cui l'invio finisce: aperture e clic crescono dopo e
+si leggono nello spazio.
+
+## 7. Cosa fa il professionista dentro lo spazio (dalla 3.14.0)
+
+- **Email che si ripetono**: ogni settimana in certi giorni, ogni mese in un giorno o "il primo lunedì", ogni N giorni, con una fine
+  facoltativa; si mettono in pausa, si riprendono, si fermano. Ogni giro è un invio a sé con le sue statistiche.
+- **Automazione "N giorni dopo una data"**: parte per ogni contatto N giorni dopo (o prima) una data del contatto (per esempio una scadenza
+  messa dall'altro programma come attributo), all'ora scelta, una volta per data; se la data cambia, riparte.
+- **Tag dall'altro programma**: un tag aggiunto con `POST /api/contatti.php` (campo `tag`, sezione 3) fa partire le automazioni "Riceve un tag" dello spazio.
+
+## 8. Cosa non c'è nella 3.14.0
+
+Nessun limite legato a un piano o a una licenza (solo quelli dell'amministratore), nessun avviso per aperture e clic una per una, nessuna
+lettura delle statistiche dall'API: si leggono nello spazio.

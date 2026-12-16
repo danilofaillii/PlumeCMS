@@ -2197,3 +2197,28 @@ Gli spazi email dei professionisti (addon Spazi dei professionisti).
   dei comandi è in testa al file). Mai nel prodotto.
 - `docs-sviluppo/3.13.0/schermate-3130.js <base> <cartella CMS>`: le schermate `3130-*.jpg` del capitolo 61 (manuale marketing), su un
   sito col kit Attività appena fatto con `kit-cli.php`.
+
+## prova-3140.js e attacchi-3140.js (3.14.0)
+
+Le email che si ripetono, l'innesco "N giorni dopo una data", gli avvisi dei contatti e degli invii, i limiti e il registro degli spazi.
+
+- `node prove/prova-3140.js <base> <cartella CMS> [utente] [password] [porta smtp] [porta ricevitore]` (125): su un sito appena
+  installato (radice o cartella; anche aggiornato dalla 3.13.0). Accende l'addon degli spazi, accende `smtp-finto.py` (porta di partenza
+  9485) e il ricevitore finto `integrazioni-finto.php` (porta di partenza 9796, come `prova-370.js`): le due porte vanno lasciate libere.
+  Sposta l'orologio degli invii con `INVII_ADESSO` passato a `spazi-cli.php` (`CMS_INVII_ADESSO`): regole e prossime date, giri (uno per
+  data anche con due richieste insieme, uno solo dopo un fermo, pausa, riprendi, ferma, fine), Ripeti nel pannello e nello spazio, tag nelle
+  campagne del sito, innesco data (dopo, prima, il giorno stesso, una volta per data, di nuovo se la data cambia, solo i contatti dello
+  spazio), tag dall'API verso "Riceve un tag", avvisi firmati per proprietario, limiti per spazio (contatti 409, ora e mese che fanno
+  aspettare), registro degli invii. Le conferme del pannello sono la finestra di `pannello.js` (`.pn-conferma-si`).
+- `prove/attacchi-3140.js`: gruppo 115 (63) di `tools/sicurezza-prova.js`, firma `({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi,
+  post })`. Regole storte e enormi, azioni sulle email che si ripetono di altri spazi o del sito, redattore sui limiti e sul registro, CSRF,
+  inneschi con giorni e ore fuori misura, avvisi che non portano dati di altri proprietari, limiti scritti male, "Manda adesso" su un'email
+  che si ripete. Dopo, svuotare `<prefisso>sicurezza_tentativi`.
+- Comandi nuovi di `spazi-cli.php` (con `INVII_ADESSO='AAAA-MM-GG HH:MM:SS'` nell'ambiente per spostare l'orologio): `campagna <sito|chiave>
+  <nome> [tutti|tag:<nome>|tagid:<id>]`, `ripeti <id> '<json>'`, `ripeti-cambia`, `per-giro`, `prossime '<json>' <dopo> <n>`,
+  `attributo-data`, `valore <email> <prop> <NOME> <data>`, `flusso <sito|chiave> <nome> '<inneschi>'`, `inneschi '<json>'`, `aut-date`,
+  `tag-id`, `limite-spazio <chiave> <contatti> <ora> <mese>`, `uso`, `resto`, `registro [AAAA-MM]`, `avvisi-aggiungi|avvisi-forza <url>
+  <eventi>`, `conta <id>`, `esci|rimbalza|spam <email> <prop>`.
+- `docs-sviluppo/3.14.0/schermate-3140.js <base> <cartella CMS>`: le schermate `3140-*.jpg` del capitolo 61 (manuale marketing), su un
+  sito appena installato.
+- `prova-3130.js` legge la versione attesa da `VERSIONE` (prima la aveva scritta dentro).
