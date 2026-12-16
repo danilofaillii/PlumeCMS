@@ -171,10 +171,10 @@ function nl_per_campi(?array $r, string $pre = 'ric', array $classi = []): strin
     $o .= '<div' . $cl('gruppo') . '><label for="' . $pre . '-giorno-s">Se ogni settimana: il giorno</label><select id="' . $pre . '-giorno-s" name="' . $pre . '_giorno_s">' . $opz(NL_PER_GIORNI, $r['tipo'] === 'settimana' ? $r['giorno'] : 1) . '</select></div>';
     $o .= '<fieldset' . $cl('fieldset') . '><legend>Se ogni mese</legend>'
         . '<label' . $cl('spunta') . '><input type="radio" name="' . $pre . '_modo" value="giorno"' . (($r['modo'] ?? 'giorno') === 'giorno' ? ' checked' : '') . '> Un giorno del mese</label>'
-        . '<label for="' . $pre . '-giorno-m">Il giorno</label><select id="' . $pre . '-giorno-m" name="' . $pre . '_giorno_m">' . $opz($mesi, $r['tipo'] === 'mese' && ($r['modo'] ?? '') === 'giorno' ? $r['giorno'] : 1) . '</select>'
+        . '<div' . $cl('gruppo') . '><label for="' . $pre . '-giorno-m">Il giorno</label><select id="' . $pre . '-giorno-m" name="' . $pre . '_giorno_m">' . $opz($mesi, $r['tipo'] === 'mese' && ($r['modo'] ?? '') === 'giorno' ? $r['giorno'] : 1) . '</select></div>'
         . '<label' . $cl('spunta') . '><input type="radio" name="' . $pre . '_modo" value="ordinale"' . (($r['modo'] ?? '') === 'ordinale' ? ' checked' : '') . '> Un giorno della settimana del mese</label>'
-        . '<label for="' . $pre . '-ord">Quale</label><select id="' . $pre . '-ord" name="' . $pre . '_ordinale">' . $opz(NL_PER_ORDINALI, $r['ordinale'] ?? 1) . '</select>'
-        . '<label for="' . $pre . '-gs">Giorno della settimana</label><select id="' . $pre . '-gs" name="' . $pre . '_giorno_sett">' . $opz(NL_PER_GIORNI, $r['giorno_sett'] ?? 1) . '</select>'
+        . '<div' . $cl('gruppo') . '><label for="' . $pre . '-ord">Quale</label><select id="' . $pre . '-ord" name="' . $pre . '_ordinale">' . $opz(NL_PER_ORDINALI, $r['ordinale'] ?? 1) . '</select></div>'
+        . '<div' . $cl('gruppo') . '><label for="' . $pre . '-gs">Giorno della settimana</label><select id="' . $pre . '-gs" name="' . $pre . '_giorno_sett">' . $opz(NL_PER_GIORNI, $r['giorno_sett'] ?? 1) . '</select></div>'
         . '<p' . $cl('aiuto') . '>Il 29, il 30 e il 31: nei mesi che non li hanno parte l\'ultimo giorno del mese.</p></fieldset>';
     $o .= '<div' . $cl('gruppo') . '><label for="' . $pre . '-ogni">Se ogni tanti giorni: ogni quanti</label><input type="number" id="' . $pre . '-ogni" name="' . $pre . '_ogni" min="1" max="365" value="' . (int)($r['ogni'] ?? 7) . '"></div>';
     $o .= '<div' . $cl('gruppo') . '><label for="' . $pre . '-ora">Ora (ora di ' . h(date_default_timezone_get()) . ')</label><input type="time" id="' . $pre . '-ora" name="' . $pre . '_ora" value="' . h($r['ora']) . '" required></div>';

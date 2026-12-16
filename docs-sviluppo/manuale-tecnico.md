@@ -14717,10 +14717,10 @@ cambia.
   Ogni giro è una campagna figlia copiata dalla madre con `INSERT ... SELECT` (`nl_per_colonne_copia()`:251) con `ricorrenza_madre` e
   `ricorrenza_giro` (la data del giro); l'indice unico (`ricorrenza_madre`, `ricorrenza_giro`) fa sì che due richieste insieme non facciano due
   giri. Colonne create da `nl_per_schema()`:29.
-- **La regola** (`nl_per_regola()`:70): `settimana` con i giorni, `mese` con il giorno del mese (31 = l'ultimo giorno del mese) o il giorno
+- **La regola** (`nl_per_regola()`:70): `settimana` con un giorno, `mese` con il giorno del mese (oltre l'ultimo giorno di un mese corto vale l'ultimo) o il giorno
   della settimana con l'ordinale (1-4, 5 = l'ultimo), `giorni` ogni N giorni da `inizio`; ora 0-23; `fine` facoltativa (dopo la fine la madre
   diventa `finita`). Errori in parole italiane; date fra il 2000 e il 2100. `nl_per_prossima()`:135 cerca la prossima data al massimo 800 giorni
-  avanti (`NL_PER_CERCA_GIORNI`) nel fuso del sito; `nl_per_testo()` la scrive per le persone ("ogni lunedì e giovedì alle 9:00").
+  avanti (`NL_PER_CERCA_GIORNI`) nel fuso del sito; `nl_per_testo()` la scrive per le persone ("ogni lunedì alle 09:00, dal 01/12/2026").
 - **Il giro** (`nl_per_giro()`:265) è chiamato da `newsletter_invia_giro()` (`newsletter.php:1075`), quindi dal cron e dalle visite come gli
   altri invii. Per ogni madre attiva con `ricorrenza_prossima` passata: aggiorna la madre con un UPDATE condizionato (solo chi la cambia
   davvero crea il giro), poi la figlia. **Dopo un fermo** del server parte un giro solo, quello dell'ultima data passata: le date saltate non si

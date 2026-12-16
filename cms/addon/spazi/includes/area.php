@@ -650,7 +650,7 @@ function spazi_area_email(array $s, int $id, bool $post): never {
     $o .= '</section>';
     // Invio
     $o .= '<section class="sp-riquadro" id="sp-invio"><h2>' . ($c['stato'] === 'periodica' ? 'Si ripete' : 'Manda') . '</h2>';
-    $campiRic = fn(?array $r) => nl_per_campi($r, 'ric', ['spunta' => 'sp-spunta', 'aiuto' => 'sp-aiuto']);
+    $campiRic = fn(?array $r) => nl_per_campi($r, 'ric', ['spunta' => 'sp-spunta', 'aiuto' => 'sp-aiuto', 'gruppo' => 'sp-ric-campo', 'fieldset' => 'sp-ric-scelte']);
     if ($c['stato'] === 'periodica') {
         // 3.14.0: l'email che si ripete: stato, giri, pausa, riprendi, ferma, cambia la regola.
         $o .= spazi_area_ricorrente($c, $campiRic, $mod);

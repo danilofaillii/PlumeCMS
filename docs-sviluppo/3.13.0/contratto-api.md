@@ -137,7 +137,7 @@ Il professionista vede nello spazio quanto ha usato e quanto gli resta ("Hai 120
 
 ## 6. Avvisi verso l'altro programma (dalla 3.14.0)
 
-L'amministratore del sito mette l'indirizzo dell'altro programma in Integrazioni > Avvisa altri programmi e sceglie gli eventi. Ogni avviso
+L'amministratore del sito mette l'indirizzo dell'altro programma in Impostazioni > Collegamenti, riquadro Avvisa altri programmi, e sceglie gli eventi. Ogni avviso
 è un POST JSON firmato come gli altri avvisi del sito (intestazione `X-Plume-Firma`, segreto `plume_...` mostrato una volta; `X-Plume-Id`
 diverso per ogni avviso, da usare per non contarne due volte uno ripetuto). Se l'altro programma non risponde 2xx, il sito riprova più tardi.
 
@@ -173,7 +173,7 @@ si leggono nello spazio.
 
 ## 7. Cosa fa il professionista dentro lo spazio (dalla 3.14.0)
 
-- **Email che si ripetono**: ogni settimana in certi giorni, ogni mese in un giorno o "il primo lunedì", ogni N giorni, con una fine
+- **Email che si ripetono**: ogni settimana in un giorno, ogni mese in un giorno o "il primo lunedì", ogni N giorni, con una fine
   facoltativa; si mettono in pausa, si riprendono, si fermano. Ogni giro è un invio a sé con le sue statistiche.
 - **Automazione "N giorni dopo una data"**: parte per ogni contatto N giorni dopo (o prima) una data del contatto (per esempio una scadenza
   messa dall'altro programma come attributo), all'ora scelta, una volta per data; se la data cambia, riparte.

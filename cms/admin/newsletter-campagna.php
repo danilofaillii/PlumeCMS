@@ -561,7 +561,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <?php if ($c['stato'] === 'periodica'): /* 3.14.0: la campagna che si ripete: regola, giri, pausa, riprendi, ferma */
     $ricR = nl_per_regola_di($c); $giri = nl_per_giri($id, 60); $giriNum = $giri ? nl_rep_numeri_molte(array_column($giri, 'id')) : []; ?>
   <p id="nlr-ric-stato" role="status"><b><?= h(NL_PER_STATI[$c['ricorrenza_stato']] ?? '') ?></b>. <?= $ricR ? h(ucfirst(nl_per_testo($ricR))) . '.' : '' ?>
-    <?php if ($c['ricorrenza_stato'] === 'attiva' && $c['ricorrenza_prossima']): ?> Prossimo giro: <b><?= h(date('d/m/Y \a\l\l\e H:i', strtotime((string)$c['ricorrenza_prossima']))) ?></b>, oggi andrebbe a <?= (int)$sez['destinatari']['n'] ?> contatti.<?php endif; ?></p>
+    <?php if ($c['ricorrenza_stato'] === 'attiva' && $c['ricorrenza_prossima']): ?> Prossimo giro: <b><?= h(date('d/m/Y \a\l\l\e H:i', strtotime((string)$c['ricorrenza_prossima']))) ?></b>, oggi andrebbe a <?= (int)$sez['destinatari']['n'] === 1 ? '1 contatto' : (int)$sez['destinatari']['n'] . ' contatti' ?>.<?php endif; ?></p>
   <div class="nlr-azioni">
     <?php if ($c['ricorrenza_stato'] === 'attiva'): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="ripeti_pausa"><button class="btn btn-secondary" type="submit">Metti in pausa</button></form><?php endif; ?>
     <?php if ($c['ricorrenza_stato'] === 'pausa'): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="ripeti_riprendi"><button class="btn btn-primary" type="submit">Riprendi</button></form><?php endif; ?>

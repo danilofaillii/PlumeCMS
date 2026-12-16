@@ -3375,8 +3375,9 @@ sito: esistono tre Anna, una per ciascuno, e ognuno vede solo la sua.
 1. **Gli spazi**: per ognuno il nome, la chiave, il tipo e l'email, **Aperto** o **Chiuso**, quanti contatti ha (sul limite), le email
    partite nel mese, l'ultimo accesso. **Chiudi** ferma lo spazio subito: chi è dentro esce, le sue email non partono, i contatti restano.
    **Riapri** lo riapre. Lo chiude e lo riapre anche l'altro programma.
-2. **Limiti**: quanti spazi al massimo (200 di partenza), quanti contatti per spazio (2000) e quante email all'ora per spazio (300; oltre,
-   le email aspettano l'ora dopo). Vale anche il limite di tutto il sito (Consegna delle email).
+2. **Limiti**: quanti spazi al massimo (200 di partenza), quanti contatti per spazio (2000), quante email all'ora per spazio (300; oltre,
+   le email aspettano l'ora dopo) e, dalla 3.14.0, quante al mese (0 = senza limite, di partenza). Vale anche il limite di tutto il sito
+   (Consegna delle email). Ogni spazio può avere limiti suoi: vedi "I limiti di uno spazio e il registro degli invii" più avanti.
 3. **Modelli condivisi con gli spazi**: **Condividi** un modello della newsletter fatto con l'editor a blocchi e i professionisti lo
    trovano fra i "Modelli del sito", da usare o copiare fra i loro.
 4. **Automazioni condivise con gli spazi**: **Condividi** un'automazione e i professionisti la copiano fra le loro, in pausa, con le sue
@@ -3435,6 +3436,91 @@ Lo spazio si usa anche dal telefono: le tabelle diventano schede.
 
 ![Lo spazio al telefono](immagini/manuale-uso/3130-telefono.jpg)
 
+### Le email che si ripetono (dalla 3.14.0)
+
+Un promemoria che parte da solo ogni mese, le scadenze ogni lunedì, un saluto ogni 30 giorni: si scrive una volta e si ripete. Vale per le
+campagne del sito e per le email degli spazi.
+
+**Esempio.** Lo studio vuole ricordare ogni primo del mese le scadenze ai clienti con il tag "clienti".
+
+1. **Newsletter > Campagne**, apri la campagna (oggetto, testo e **Destinatari** a posto). Nei Destinatari, dalla 3.14.0, oltre a liste e
+   segmenti puoi scegliere **e a chi ha questi tag**: la campagna va a chi ha almeno uno dei tag spuntati.
+
+   ![I destinatari con i tag](immagini/manuale-uso/3140-destinatari.jpg)
+2. In **Programma** scegli **Ripeti nel tempo** e apri **Quando ripeterla**:
+   - **Ogni settimana**: il giorno;
+   - **Ogni mese**: un giorno del mese (il 29, il 30 e il 31 nei mesi che non li hanno diventano l'ultimo giorno), oppure "il primo lunedì",
+     "l'ultimo venerdì";
+   - **Ogni tanti giorni**: ogni quanti;
+   - l'**ora** (del fuso del sito), **Dal giorno** e, se vuoi, **Fino al giorno**.
+
+   ![Ripeti nel tempo](immagini/manuale-uso/3140-ripeti.jpg)
+3. **Manda la campagna**. In cima alla campagna leggi in parole come si ripete e quando parte il prossimo giro.
+
+   ![La campagna che si ripete](immagini/manuale-uso/3140-ricorrente.jpg)
+
+Ogni giro è una campagna a sé, con i suoi numeri, sotto **Giri partiti**, e va a chi **in quel momento** è fra i destinatari (chi riceve il
+tag dopo, è nel giro dopo). Le campagne che si ripetono stanno nella vista **Si ripetono** dell'elenco delle campagne. **Metti in pausa** e
+**Riprendi** le sospendono; **Ferma per sempre** non si torna indietro (si duplica, se serve). Se il sito resta fermo (per esempio il server
+spento due giorni), al primo giro utile ne parte **uno solo**, non tutti quelli persi.
+
+Nello spazio è uguale: nella scheda dell'email, sotto il pulsante Manda, **Oppure falla ripetere nel tempo** (va a tutti i contatti o a chi ha
+un tag, non a "Solo alcune persone"); la pagina **Programmate** mostra in cima **Si ripetono** con lo stato e i giri. Un'email che si ripete
+non si manda anche "una volta sola": per quello si usa **Duplica**.
+
+![Ripeti, nello spazio](immagini/manuale-uso/3140-spazio-ripeti.jpg)
+
+![Le email che si ripetono, nello spazio](immagini/manuale-uso/3140-spazio-ricorrenti.jpg)
+
+### L'automazione "N giorni dopo una data" (dalla 3.14.0)
+
+Per chi ha una data nel contatto (la scadenza di un abbonamento, una visita, la fine di un corso): l'email parte un certo numero di giorni
+prima o dopo quella data.
+
+**Esempio.** Sette giorni prima della scadenza dell'abbonamento, alle 9, un promemoria.
+
+1. Il contatto deve avere un **attributo di tipo data** (**Attributi dei contatti**, capitolo 20); spesso lo riempie l'altro programma.
+2. **Newsletter > Automazioni**, nuova automazione, scheda **Inneschi**: **Quando** "Tanti giorni prima o dopo una data", **Quale data**,
+   **Quanti giorni dopo la data** (0 = il giorno stesso; con il meno davanti, prima: -7 = una settimana prima) e **A che ora**.
+
+   ![L'innesco con la data](immagini/manuale-uso/3140-innesco-data.jpg)
+3. Aggiungi le email e accendi l'automazione.
+
+Ogni persona entra **una volta per data**: se la sua data cambia (l'abbonamento rinnovato), entra di nuovo per quella nuova. Se il sito resta
+fermo, recupera le date degli ultimi due giorni. Gli spazi trovano lo stesso innesco nelle automazioni condivise e guarda solo i loro contatti.
+
+Dalla 3.14.0 anche un tag messo dall'altro programma (con le chiamate dei contatti) fa partire le automazioni "Riceve un tag" del suo spazio.
+
+### I limiti di uno spazio e il registro degli invii (amministratore, dalla 3.14.0)
+
+Nella pagina **Spazi dei professionisti**:
+
+1. In ogni riga **Limiti di questo spazio**: contatti, email all'ora, email al mese. Vuoto = il limite di tutti gli spazi. **Salva i limiti
+   dello spazio**. Nella riga si vedono i contatti e le email del mese "su" il limite.
+
+   ![I limiti di uno spazio](immagini/manuale-uso/3140-limiti-spazio.jpg)
+2. In cima compare **Spazi arrivati a un limite** quando uno spazio è pieno di contatti o ha finito le email del mese o dell'ora.
+3. Il **Registro degli invii**: scegli il mese, **Mostra**. Per ogni spazio le email partite con le campagne, con le email che si ripetono e
+   con le automazioni, il totale, aperte e clic; poi tutti gli spazi insieme, il sito e il totale.
+
+   ![Il registro degli invii](immagini/manuale-uso/3140-registro.jpg)
+
+Cosa succede al limite: un contatto nuovo in uno spazio pieno viene rifiutato con una frase chiara; le email oltre il limite dell'ora o del
+mese **non si perdono**, aspettano in coda e partono appena il limite lo permette. Il professionista vede nell'Inizio del suo spazio
+**Quanto ti resta**.
+
+![Quanto ti resta, nello spazio](immagini/manuale-uso/3140-uso.jpg)
+
+Gli spazi non dipendono dalla licenza di plumeCMS: i limiti sono solo questi, scelti da te.
+
+### Avvisare l'altro programma (amministratore, dalla 3.14.0)
+
+In **Impostazioni > Collegamenti**, riquadro **Avvisa altri programmi** (capitolo 58, manuale sicurezza) ci sono quattro avvisi in più: una
+persona è uscita dalle email, un indirizzo rifiutato per sempre, una segnalazione di spam, una campagna (o un giro di una che si ripete) che ha finito di partire. Ogni
+avviso dice di chi è (il sito o lo spazio) e porta solo l'email della persona: mai i dati di altri.
+
+![Gli avvisi della newsletter](immagini/manuale-uso/3140-avvisi.jpg)
+
 ### Le comunicazioni di servizio (amministratore)
 
 Nella scheda di una campagna del sito c'è la casella **Comunicazione di servizio**: la campagna arriva anche a chi non è iscritto alla
@@ -3449,6 +3535,10 @@ legate a un contratto (scadenze, regole, servizio), mai per promozioni.** Solo l
 - [ ] i modelli e le automazioni che i professionisti devono usare sono **condivisi**;
 - [ ] una prova: il programma apre lo spazio, una email di prova arriva all'email del professionista con il suo nome;
 - [ ] uno spazio che non si usa più è **Chiuso**.
+- [ ] una campagna che si ripete mostra in cima il prossimo giro giusto, e il primo giro compare in **Giri partiti**;
+- [ ] gli spazi che hanno bisogno di più (o meno) hanno i loro **Limiti di questo spazio**;
+- [ ] a fine mese il **Registro degli invii** torna con quello che ti aspetti;
+- [ ] se l'altro programma deve sapere di uscite, rimbalzi e invii finiti, i quattro avvisi sono spuntati.
 
 ## Problemi frequenti degli addon
 
