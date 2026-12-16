@@ -1,0 +1,84 @@
+/* Addon Spazi dei professionisti (3.13.0): l'area /spazio/. Chiara, leggibile, con il colore del sito solo nella testata
+   (--sp-sito e --sp-sito-sopra, scelti in area.php con il contrasto giusto). Contrasti almeno 4,5:1, bordi dei campi 3:1. */
+:root{--sp-fondo:#f6f7fb;--sp-carta:#ffffff;--sp-testo:#1b1d27;--sp-testo-2:#4a4f63;--sp-bordo:#767b91;--sp-linea:#d7dae4;--sp-azione:#3730a3;--sp-azione-sopra:#ffffff;--sp-si:#166534;--sp-no:#9f1239;--sp-fuoco:#1d4ed8}
+*{box-sizing:border-box}
+html{font-size:16px}
+body.sp{margin:0;background:var(--sp-fondo);color:var(--sp-testo);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+a{color:var(--sp-azione)}
+:focus-visible{outline:2px solid var(--sp-fuoco);outline-offset:2px}
+.sr-solo{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.sp-salta{position:absolute;left:-9999px;top:0;background:#fff;color:#000;padding:.5rem 1rem;z-index:10}
+.sp-salta:focus{left:1rem;top:1rem}
+.sp-testa{background:var(--sp-sito);color:var(--sp-sito-sopra)}
+.sp-testa-dentro{max-width:72rem;margin:0 auto;padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.sp-marchio{display:flex;align-items:center;gap:.6rem;color:inherit;text-decoration:none;font-weight:700}
+.sp-logo{height:32px;width:auto;background:#fff;border-radius:6px;padding:2px}
+.sp-segno{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:2px solid currentColor;font-weight:800}
+.sp-io{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.sp-io form{margin:0}
+.sp-testa .sp-link{color:inherit}
+.sp-menu{background:var(--sp-carta);border-bottom:1px solid var(--sp-linea)}
+.sp-menu ul{max-width:72rem;margin:0 auto;padding:0 1rem;list-style:none;display:flex;gap:.25rem;overflow-x:auto}
+.sp-menu a{display:block;padding:.75rem .8rem;color:var(--sp-testo);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
+.sp-menu a[aria-current="page"]{border-bottom-color:var(--sp-azione);font-weight:700}
+.sp-main{max-width:72rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+.sp-main:focus{outline:none}
+h1{font-size:1.75rem;line-height:1.2;margin:.25rem 0 .5rem}
+h2{font-size:1.2rem;margin:0 0 .75rem}
+.sp-sotto{color:var(--sp-testo-2);margin:0 0 1.25rem;max-width:48rem}
+.sp-briciole{margin:0;font-size:.95rem}
+.sp-riquadro{background:var(--sp-carta);border:1px solid var(--sp-linea);border-radius:12px;padding:1.25rem;margin:0 0 1.25rem}
+.sp-numeri{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:1rem;margin:0 0 1.5rem}
+.sp-numero{display:block;background:var(--sp-carta);border:1px solid var(--sp-linea);border-radius:12px;padding:1rem;color:var(--sp-testo);text-decoration:none}
+.sp-numero b{display:block;font-size:1.8rem;line-height:1.1}
+.sp-numero span{color:var(--sp-testo-2)}
+a.sp-numero:hover{border-color:var(--sp-azione)}
+label{font-weight:600}
+input,select,textarea{font:inherit;color:var(--sp-testo);background:#fff;border:1px solid var(--sp-bordo);border-radius:8px;padding:.55rem .7rem;min-height:44px;max-width:100%}
+textarea{width:100%}
+.sp-modulo{display:grid;gap:.5rem;max-width:40rem}
+.sp-modulo fieldset,.sp-azioni{border:1px solid var(--sp-linea);border-radius:10px;padding:.75rem 1rem;display:grid;gap:.5rem;min-width:0}
+legend{font-weight:700;padding:0 .3rem}
+.sp-riga{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0}
+.sp-riga form{margin:0}
+.sp-spunta{font-weight:400;display:flex;gap:.5rem;align-items:center}
+.sp-spunta input{min-height:auto}
+.sp-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.55rem 1.1rem;border-radius:10px;border:2px solid var(--sp-azione);background:var(--sp-azione);color:var(--sp-azione-sopra);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.sp-btn-2{background:#fff;color:var(--sp-azione)}
+.sp-btn[disabled]{opacity:.6;cursor:not-allowed}
+.sp-link{background:none;border:0;padding:.25rem;font:inherit;text-decoration:underline;color:var(--sp-azione);cursor:pointer;min-height:44px}
+.sp-aiuto{color:var(--sp-testo-2);font-size:.95rem}
+.sp-vuoto{background:var(--sp-carta);border:1px dashed var(--sp-bordo);border-radius:12px;padding:1.25rem}
+.sp-msg{border-radius:10px;padding:.75rem 1rem;margin:0 0 1rem;border:1px solid}
+.sp-msg-success{background:#ecfdf3;border-color:#15803d;color:#14532d}
+.sp-msg-error{background:#fff1f2;border-color:#be123c;color:#881337}
+.sp-msg ul{margin:.25rem 0 0}
+.sp-filtri{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 1rem}
+.sp-tabella-cornice{overflow-x:auto;background:var(--sp-carta);border:1px solid var(--sp-linea);border-radius:12px;margin:0 0 1rem}
+.sp-tabella{width:100%;border-collapse:collapse}
+.sp-tabella caption{text-align:left;padding:.75rem 1rem;font-weight:700}
+.sp-tabella th,.sp-tabella td{padding:.6rem 1rem;border-top:1px solid var(--sp-linea);text-align:left;vertical-align:top}
+.sp-tabella small{color:var(--sp-testo-2)}
+.sp-stato b{font-weight:800}
+.sp-stato-si b{color:var(--sp-si)}
+.sp-stato-no b{color:var(--sp-no)}
+.sp-dati{display:grid;grid-template-columns:max-content 1fr;gap:.4rem 1rem;margin:0 0 1.25rem}
+.sp-dati dt{font-weight:700}
+.sp-dati dd{margin:0}
+.sp-tag{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.sp-tag li{display:flex;align-items:center;gap:.25rem;border:1px solid var(--sp-bordo);border-radius:999px;padding:0 .3rem 0 .8rem}
+.sp-tag form{margin:0}
+.sp-elenco,.sp-persone{list-style:none;padding:0;margin:0;display:grid;gap:.5rem}
+.sp-elenco li{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;border-top:1px solid var(--sp-linea);padding-top:.5rem}
+.sp-elenco form{margin:0}
+.sp-passi{display:grid;gap:.75rem;padding-left:1.25rem}
+.sp-pagine{display:flex;gap:1rem;align-items:center}
+.sp-piede{max-width:72rem;margin:0 auto;padding:1rem;color:var(--sp-testo-2);font-size:.9rem}
+@media (max-width:640px){
+  .sp-tabella thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .sp-tabella tr{display:block;border-top:1px solid var(--sp-linea);padding:.5rem 0}
+  .sp-tabella td{display:block;border:0;padding:.25rem 1rem}
+  .sp-tabella td[data-etichetta]::before{content:attr(data-etichetta) ": ";font-weight:700}
+  .sp-dati{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

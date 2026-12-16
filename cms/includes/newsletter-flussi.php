@@ -1159,7 +1159,9 @@ function newsletter_flussi_giro(int $posti): array {
             if (!in_array('disiscritto', array_column($f['inneschi'], 'tipo'), true)) { nl_corso_chiudi($corso, 'fermato', 'non è più iscritto', $fid, $iscritto, (int)$r['passo']); continue; }
             $soloAzioni = true;
         }
-        nl_corso_scorri($f, $r, $conto, $log, $soloAzioni);
+        // 3.13.0: l'automazione di uno spazio lavora per lui (i suoi tag, il suo mittente).
+        if ($fp > 0) nl_prop_con($fp, function () use ($f, $r, &$conto, &$log, $soloAzioni) { nl_corso_scorri($f, $r, $conto, $log, $soloAzioni); });
+        else nl_corso_scorri($f, $r, $conto, $log, $soloAzioni);
     }
     if ($conto['inviate']) $log[] = 'automazioni: ' . $conto['inviate'] . ' email mandate';
     return $log;

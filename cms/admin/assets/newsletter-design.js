@@ -328,7 +328,8 @@
             window.pnMedia.apri({ titolo: 'Un\'immagine per l\'email', carica: 'newsletter-immagine.php', assoluto: true, accetta: 'image/png,image/jpeg,image/gif,image/webp', attuale: x.value,
               scegli: function (u) { x.value = u; metti(u); } });
           });
-          box.appendChild(bm);
+          // 3.13.0: negli spazi dei professionisti niente Media del sito: l'immagine si scrive con il suo indirizzo.
+          if (!D.spazio) box.appendChild(bm);
           x.addEventListener('change', function () { metti(x.value.trim()); });
         }
         break;

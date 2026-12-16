@@ -64,7 +64,7 @@ function nd_pagina_dati(array $design, bool $campagna, bool $modificabile, strin
     return [
         'design' => $design, 'stile' => nd_spec_stile(), 'sezione' => nd_spec_sezione(), 'blocchi' => nd_spec_blocchi(),
         'layout' => ND_LAYOUT, 'reti' => ND_RETI, 'font' => ND_FONT, 'icone' => nd_asset('email/'), 'colori' => $colori, 'sezioni' => nd_sezioni(),
-        'indirizzo' => nl_prop() > 0 ? '' : newsletter_indirizzo_azienda(), 'campagna' => $campagna, 'modificabile' => $modificabile, 'csrf' => $csrf,
+        'indirizzo' => nl_prop() > 0 ? '' : newsletter_indirizzo_azienda(), 'campagna' => $campagna, 'modificabile' => $modificabile, 'csrf' => $csrf, 'spazio' => nl_prop() > 0,
     ];
 }
 
