@@ -2191,7 +2191,7 @@ Gli spazi email dei professionisti (addon Spazi dei professionisti).
   Toglie gli spazi e i contatti degli spazi del giro prima; il sito resta con l'addon acceso.
 - `prove/attacchi-3130.js`: gruppo 114 (73) di `tools/sicurezza-prova.js`, firma `({ browser, BASE, ADMIN, DIR, ok, admin })`. Da solo
   con uno script come `$S/v3130/g114.js`. Chiavi sbagliate e senza permesso, corpi grandi e storti, iniezioni nei nomi e nei tag, link
-  usati due volte o scaduti, uno spazio che legge o manda a contatti di un altro, CSRF e Origin nell'area, iframe, redattore. Contatti
+  usati due volte o scaduti, uno spazio che legge o manda a contatti di un altro, CSRF e Origin nell'area, iframe. Contatti
   `...114@esempio.it`, tolti all'inizio e alla fine; rimette l'addon com'era. Dopo, svuotare `<prefisso>sicurezza_tentativi`.
 - `php prove/spazi-cli.php <cartella CMS> <comando>`: gli aiuti delle due prove e di `docs-sviluppo/3.13.0/schermate-3130.js` (l'elenco
   dei comandi è in testa al file). Mai nel prodotto.
