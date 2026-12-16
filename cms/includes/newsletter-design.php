@@ -513,6 +513,8 @@ function nd_email_campagna(array $c, array $iscritto, string $uscita, array $x, 
     $h = str_replace('{{ doubleoptin }}', h(MODULI_URL . NEWSLETTER_PAGINA), $h);
     $h = nl_camp_link_speciali($h, $uscita, $x + ['web' => '', 'pref_sempre' => ''], true);
     $h = newsletter_personalizza($h, $iscritto, true);
+    // 3.13.0: l'email di uno spazio dice sempre da chi arriva e come uscire da quel professionista.
+    if ((int)($c['proprietario_id'] ?? 0) > 0 && function_exists('nl_prop_piede')) $h = str_replace('<!--nd-piede-->', nl_prop_piede((int)$c['proprietario_id'], $uscita) . '<!--nd-piede-->', $h);
     return nd_piede_obbligatorio($h, $uscita, (string)($x['indirizzo'] ?? ''), $d['stile']);
 }
 

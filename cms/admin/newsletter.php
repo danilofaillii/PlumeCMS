@@ -192,7 +192,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php if ($scheda === 'campagne'):
   $vista = isset(NL_CAMP_VISTE[$_GET['vista'] ?? '']) ? $_GET['vista'] : 'tutte';
   $conti = newsletter_campagne_conteggi();
-  $campagne = db()->query('SELECT * FROM ' . tbl('newsletter_campagne') . ' WHERE ' . NL_CAMP_VISTE[$vista][1] . ' ORDER BY id DESC LIMIT 200')->fetchAll();
+  $campagne = db()->query('SELECT * FROM ' . tbl('newsletter_campagne') . ' WHERE proprietario_id = 0 AND ' . NL_CAMP_VISTE[$vista][1] . ' ORDER BY id DESC LIMIT 200')->fetchAll();
   $dup = isset($_GET['duplica']) ? newsletter_campagna((int)$_GET['duplica']) : null;
   $rim = isset($_GET['rimanda']) ? newsletter_campagna((int)$_GET['rimanda']) : null;
   $nomeC = fn($c) => newsletter_4byte_fuori((string)($c['nome'] !== '' ? $c['nome'] : $c['oggetto'])) ?: '(senza nome)';

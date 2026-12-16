@@ -991,7 +991,7 @@ function newsletter_importa_elimina(int $id): void {
 
 /** Le campagne da cui si esporta (quelle partite), dalla più recente. */
 function newsletter_esporta_campagne(): array {
-    return db()->query('SELECT id, oggetto, invio_at FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata') ORDER BY id DESC LIMIT 200")->fetchAll();
+    return db()->query('SELECT id, oggetto, invio_at FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata') AND proprietario_id = 0 ORDER BY id DESC LIMIT 200")->fetchAll();
 }
 
 const NL_ESP_LISTA = ['tutti' => 'tutti i contatti', 'iscritti' => 'solo gli iscritti', 'lista_nera' => 'solo quelli in lista nera', 'usciti_lista' => 'solo i disiscritti da questa lista'];

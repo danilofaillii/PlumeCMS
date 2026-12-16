@@ -82,7 +82,7 @@ if ($postato) {
 $appenaSalvato = !empty(array_filter($_SESSION['flash'] ?? [], fn($x) => ($x['type'] ?? '') === 'success'));
 $liste = newsletter_liste();
 $forms = form_tutti();
-$campagne = db()->query('SELECT id, oggetto FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('inviata','in_invio','programmata') ORDER BY id DESC LIMIT 100")->fetchAll();
+$campagne = db()->query('SELECT id, oggetto FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('inviata','in_invio','programmata') AND proprietario_id = 0 ORDER BY id DESC LIMIT 100")->fetchAll();
 $nomiListe = array_map(fn($x) => newsletter_4byte_fuori((string)$x), array_column($liste, 'nome', 'id'));
 $date = [];
 foreach (newsletter_attributi() as $n => $a) if ($a['tipo'] === 'date' || (NL_SEG_COLONNE[$a['colonna'] ?? ''] ?? '') === 'date') $date[$n] = newsletter_attributo_etichetta($a);

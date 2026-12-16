@@ -165,13 +165,16 @@ function newsletter_campagna_where(array $c, array &$par): string {
     newsletter_campagne_schema();
     if (function_exists('newsletter_segmenti_schema')) newsletter_segmenti_schema();
     $il = tbl('newsletter_iscritti_liste'); $co = tbl('newsletter_coda'); $ev = tbl('newsletter_eventi');
+    // 3.13.0: la campagna di uno spazio ha i suoi destinatari (prop_dest), sempre e solo fra i contatti di quello spazio.
+    $prop = (int)($c['proprietario_id'] ?? 0);
+    if ($prop > 0) return function_exists('nl_prop_dest_where') ? nl_prop_dest_where($c, $par) : '';
     $rinvio = (int)($c['rinvio_di'] ?? 0);
     if ($rinvio) {
         $par[] = $rinvio; $par[] = $rinvio;
         // 2.16.0: chi non acconsente al tracciamento non si sa se l'ha aperta: il rinvio non gli arriva (non la riceve due volte).
         return "EXISTS (SELECT 1 FROM $co q WHERE q.iscritto_id = i.id AND q.campagna_id = ? AND q.stato = 'inviata')
             AND NOT EXISTS (SELECT 1 FROM $ev e WHERE e.iscritto_id = i.id AND e.campagna_id = ? AND e.tipo IN ('apertura', 'clic'))"
-            . (nl_tracciamento_colonna() ? ' AND i.tracciamento = 1' : '') . nl_camp_sql_gruppo($c);
+            . (nl_tracciamento_colonna() ? ' AND i.tracciamento = 1' : '') . nl_camp_sql_gruppo($c) . ' AND i.proprietario_id = 0';
     }
     $liste = array_values(array_intersect(nl_ids((string)($c['liste'] ?? '')), array_map('intval', array_column(newsletter_liste(), 'id'))));
     $segValidi = array_keys(nl_camp_segmenti());
@@ -180,7 +183,7 @@ function newsletter_campagna_where(array $c, array &$par): string {
     if ($liste) $dentro[] = "EXISTS (SELECT 1 FROM $il l WHERE l.iscritto_id = i.id AND l.lista_id IN (" . implode(',', $liste) . ')' . newsletter_sql_uscite_lista() . ')';
     foreach ($segmenti as $s) $dentro[] = 'COALESCE((' . newsletter_segmento_where($s, $par) . '), 0)';
     if (!$dentro) return '';
-    $w = '(' . implode(' OR ', $dentro) . ')';
+    $w = '(' . implode(' OR ', $dentro) . ') AND i.proprietario_id = 0'; // 3.13.0: le campagne del pannello vanno solo ai contatti del sito
     $escL = array_values(array_intersect(nl_ids((string)($c['escludi_liste'] ?? '')), array_map('intval', array_column(newsletter_liste(), 'id'))));
     if ($escL) $w .= " AND NOT EXISTS (SELECT 1 FROM $il x WHERE x.iscritto_id = i.id AND x.lista_id IN (" . implode(',', $escL) . '))';
     foreach (array_intersect(nl_ids((string)($c['escludi_segmenti'] ?? '')), $segValidi) as $s) $w .= ' AND NOT COALESCE((' . newsletter_segmento_where((int)$s, $par) . '), 0)';
@@ -219,12 +222,22 @@ function newsletter_non_coinvolti_giorni(): int {
     return max(30, min(365, (int)(newsletter_config()['coinvolti_giorni'] ?? 90)));
 }
 
+/**
+ * 3.13.0: chi può ricevere la campagna, in SQL: gli attivi (come sempre); per uno spazio anche chi ha un avviso registrato; per
+ * una campagna di servizio del sito anche chi è solo nel CRM e chi si è disiscritto dal marketing (mai lista nera, rimbalzi, spam).
+ */
+function nl_camp_sql_stato(array $c): string {
+    if ((int)($c['proprietario_id'] ?? 0) > 0) return nl_prop_sql_ricevibile('i');
+    if ((int)($c['servizio'] ?? 0) === 1) return nl_prop_sql_ricevibile('i', true);
+    return "i.stato = 'attivo'";
+}
+
 /** Quanti contatti attivi riceverebbero la campagna adesso (ognuno una volta sola). */
 function newsletter_campagna_conta(array $c): int {
     $par = [];
     $w = newsletter_campagna_where($c, $par);
     if ($w === '') return 0;
-    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " i WHERE i.stato = 'attivo' AND $w");
+    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . ' i WHERE ' . nl_camp_sql_stato($c) . " AND $w");
     $st->execute($par);
     return (int)$st->fetchColumn();
 }
@@ -243,7 +256,7 @@ function newsletter_campagna_avvia(array $c): string {
         return "campagna $id senza liste né segmenti: tornata bozza";
     }
     array_unshift($par, $id);
-    db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_coda') . ' (campagna_id, iscritto_id) SELECT ?, i.id FROM ' . tbl('newsletter_iscritti') . " i WHERE i.stato = 'attivo' AND $w ORDER BY i.id")->execute($par);
+    db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_coda') . ' (campagna_id, iscritto_id) SELECT ?, i.id FROM ' . tbl('newsletter_iscritti') . ' i WHERE ' . nl_camp_sql_stato($c) . " AND $w ORDER BY i.id")->execute($par);
     $n = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_coda') . ' WHERE campagna_id = ' . $id)->fetchColumn();
     $ab = ($c['tipo'] ?? '') === 'ab' && function_exists('nl_ab_avvia'); // 2.13.0: niente lotti nel test A/B
     // 2.14.0: all'orario migliore ogni contatto ha la sua ora (includes/newsletter-report.php): niente lotti.
@@ -549,7 +562,7 @@ function newsletter_campagna_archivia(int $id, bool $si): bool {
 function newsletter_campagne_conteggi(): array {
     newsletter_campagne_schema();
     $out = [];
-    foreach (NL_CAMP_VISTE as $k => [, $w]) $out[$k] = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_campagne') . " WHERE $w")->fetchColumn();
+    foreach (NL_CAMP_VISTE as $k => [, $w]) $out[$k] = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_campagne') . " WHERE proprietario_id = 0 AND $w")->fetchColumn();
     return $out;
 }
 

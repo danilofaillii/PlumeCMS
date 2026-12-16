@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('success', 'Contatto creato. Lo trovi anche nella pagina Contatti.');
         header('Location: newsletter-contatto.php?id=' . (int)$r['id']); exit;
     }
-    if (!newsletter_contatto($id)) { flash('error', 'Questo contatto non c\'è più.'); header('Location: newsletter-contatti.php'); exit; }
+    if (!($cx = newsletter_contatto($id)) || (int)($cx['proprietario_id'] ?? 0) !== 0) { flash('error', 'Questo contatto non c\'è più.'); header('Location: newsletter-contatti.php'); exit; } // 3.13.0: solo i contatti del sito
     if ($azione === 'salva') {
         $r = newsletter_valori_salva($id, nlk_dati_form($attributi));
         foreach ($r['errori'] as $e) flash('error', $e);
@@ -184,6 +184,7 @@ if ($nuovo) {
 }
 
 $c = newsletter_contatto($id);
+if ($c && (int)($c['proprietario_id'] ?? 0) !== 0) $c = null; // 3.13.0: i contatti degli spazi non si aprono dal pannello
 if (!$c) { flash('error', 'Questo contatto non c\'è: forse è stato eliminato.'); header('Location: newsletter-contatti.php'); exit; }
 $valori = newsletter_valori_di([$id])[$id] ?? [];
 $nera = in_array($c['stato'], NL_BLOCCATI, true);

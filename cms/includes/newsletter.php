@@ -334,6 +334,7 @@ function newsletter_contatto_blocca(int $id, string $motivo, string $dettaglio =
     db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
     try { db()->prepare('DELETE FROM ' . tbl('newsletter_oltre_limite') . ' WHERE iscritto_id = ?')->execute([$id]); } catch (PDOException $e) {} // 2.69.0: fuori dalla coda oltre il limite
     newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI[$motivo][0] . ($dettaglio !== '' ? ': ' . $dettaglio : ''));
+    if (function_exists('nl_prop_propaga_blocco')) nl_prop_propaga_blocco($id, $motivo); // 3.13.0: vale per l'indirizzo, per ogni proprietario
     return true;
 }
 
@@ -343,7 +344,7 @@ function newsletter_contatto_blocca(int $id, string $motivo, string $dettaglio =
  */
 function newsletter_contatto_sblocca(int $id, string $perche = 'a mano'): bool {
     newsletter_schema();
-    $st = db()->prepare('SELECT email, stato FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
+    $st = db()->prepare('SELECT email, stato, proprietario_id FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
     $st->execute([$id]);
     $c = $st->fetch();
     if (!$c || !in_array($c['stato'], NL_BLOCCATI, true)) return false;
@@ -354,7 +355,7 @@ function newsletter_contatto_sblocca(int $id, string $perche = 'a mano'): bool {
         db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'attivo', blocco_motivo = '', blocco_at = NULL, uscito_at = NULL, rimbalzato_at = NULL,
         errori_di_fila = 0, ultimo_errore = '', aggiornato = NOW() WHERE id = ?")->execute([$id]);
     } finally { limiti_lucchetto_lascia(); }
-    db()->prepare('DELETE FROM ' . tbl('newsletter_soppressi') . ' WHERE impronta = ?')->execute([newsletter_impronta((string)$c['email'])]);
+    db()->prepare('DELETE FROM ' . tbl('newsletter_soppressi') . ' WHERE impronta = ? AND proprietario_id = ?')->execute([newsletter_impronta((string)$c['email']), (int)($c['proprietario_id'] ?? 0)]);
     newsletter_storia_scrivi($id, 'sbloccato', 'Tolto dalla lista nera: ' . $perche);
     return true;
 }
@@ -429,8 +430,9 @@ function newsletter_in_lista(int $iscritto, int $lista, bool $flussi = true): vo
 }
 
 function newsletter_id_da_email(string $email): int {
-    $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
-    $st->execute([$email]);
+    // 3.13.0: il contatto del proprietario della richiesta (0 = il sito: nel pannello, nei form, nell'API senza proprietario).
+    $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = ?');
+    $st->execute([$email, function_exists('nl_prop') ? nl_prop() : 0]);
     return (int)$st->fetchColumn();
 }
 
@@ -474,15 +476,15 @@ function newsletter_impronta(string $email): string {
 
 function newsletter_soppresso(string $email): bool {
     newsletter_schema();
-    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_soppressi') . ' WHERE impronta = ?');
-    $st->execute([newsletter_impronta($email)]);
+    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_soppressi') . ' WHERE impronta = ? AND proprietario_id = ?');
+    $st->execute([newsletter_impronta($email), function_exists('nl_prop') ? nl_prop() : 0]);
     return (int)$st->fetchColumn() > 0;
 }
 
 /** Lo stato di un'email nell'elenco ('' se non c'è). */
 function newsletter_stato_email(string $email): string {
     newsletter_schema();
-    $st = db()->prepare('SELECT stato FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
+    $st = db()->prepare('SELECT stato FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = 0');
     $st->execute([mb_strtolower(trim($email))]);
     return (string)$st->fetchColumn();
 }
@@ -731,6 +733,7 @@ function newsletter_segnala_spam(int $id): void {
     db()->prepare('DELETE FROM ' . tbl('newsletter_coda') . " WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
     newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI['contactFlaggedAsSpam'][0]);
     db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_soppressi') . ' (impronta, creato) VALUES (?, NOW())')->execute([newsletter_impronta($email)]);
+    if (function_exists('nl_prop_propaga_blocco')) nl_prop_propaga_blocco($id, 'contactFlaggedAsSpam'); // 3.13.0: lo spam vale per tutti
 }
 
 /** L'iscritto del link di uscita, se il link è autentico. */
@@ -757,9 +760,10 @@ function newsletter_esci(int $id, string $motivo = 'unsubscribedViaEmail'): void
 
 /** Il server di posta ha rifiutato l'indirizzo per sempre (5xx): non riceve più niente, né campagne né flussi. */
 function newsletter_rimbalzato(int $id, string $errore): void {
-    $st = db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'rimbalzato', blocco_motivo = 'hardBounce', blocco_at = NOW(), rimbalzato_at = NOW(), ultimo_errore = ?, aggiornato = NOW() WHERE id = ? AND stato = 'attivo'");
+    $st = db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'rimbalzato', blocco_motivo = 'hardBounce', blocco_at = NOW(), rimbalzato_at = NOW(), ultimo_errore = ?, aggiornato = NOW() WHERE id = ? AND (stato = 'attivo' OR (proprietario_id > 0 AND stato IN ('solo_crm', 'in_attesa')))");
     $st->execute([mb_substr($errore, 0, 255), $id]);
     if ($st->rowCount()) newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI['hardBounce'][0] . ($errore !== '' ? ': ' . $errore : ''));
+    if ($st->rowCount() && function_exists('nl_prop_propaga_blocco')) nl_prop_propaga_blocco($id, 'hardBounce'); // 3.13.0: vale per tutti
     db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
 }
 
@@ -804,14 +808,17 @@ function newsletter_togli_iscritti(array $ids): void {
  */
 function newsletter_cancella_dati(int $id): string {
     newsletter_schema();
-    $st = db()->prepare('SELECT email FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
+    $st = db()->prepare('SELECT email, proprietario_id FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
     $st->execute([$id]);
-    $email = (string)$st->fetchColumn();
+    $riga = $st->fetch() ?: [];
+    $email = (string)($riga['email'] ?? '');
     if ($email === '') return '';
+    $prop = (int)($riga['proprietario_id'] ?? 0);
     newsletter_togli_iscritti([$id]);
-    // Gli invii dei form con questa email (la tabella c'è solo se un form esiste).
-    try { db()->prepare('DELETE FROM ' . tbl('moduli_invii') . ' WHERE email = ?')->execute([$email]); } catch (PDOException $e) {}
-    db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_soppressi') . ' (impronta, creato) VALUES (?, NOW())')->execute([newsletter_impronta($email)]);
+    // Gli invii dei form con questa email (la tabella c'è solo se un form esiste). 3.13.0: sono del sito, non di uno spazio.
+    if ($prop === 0) { try { db()->prepare('DELETE FROM ' . tbl('moduli_invii') . ' WHERE email = ?')->execute([$email]); } catch (PDOException $e) {} }
+    // 3.13.0: l'impronta vale per il proprietario del contatto (cancellare da uno spazio non tocca il sito né gli altri).
+    db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_soppressi') . ' (impronta, proprietario_id, creato) VALUES (?, ?, NOW())')->execute([newsletter_impronta($email), $prop]);
     return $email;
 }
 
@@ -828,7 +835,7 @@ function newsletter_pulizia(bool $forza = false): array {
     $n = posta_pulisci_registro(60);
     if ($n) $log[] = "registro della posta: $n righe vecchie tolte";
     db()->exec('DELETE FROM ' . tbl('newsletter_conferme') . ' WHERE scade < NOW()');
-    $ids = db()->query('SELECT id FROM ' . tbl('newsletter_iscritti') . " WHERE stato = 'in_attesa'
+    $ids = db()->query('SELECT id FROM ' . tbl('newsletter_iscritti') . " WHERE stato = 'in_attesa' AND proprietario_id = 0
         AND COALESCE(conferma_scade, DATE_ADD(aggiornato, INTERVAL " . MODULI_CONFERMA_GIORNI . ' DAY)) < DATE_SUB(NOW(), INTERVAL 30 DAY)
         AND NOT EXISTS (SELECT 1 FROM ' . tbl('newsletter_conferme') . ' c WHERE c.iscritto_id = ' . tbl('newsletter_iscritti') . '.id)
         AND NOT EXISTS (SELECT 1 FROM ' . tbl('newsletter_oltre_limite') . ' o WHERE o.iscritto_id = ' . tbl('newsletter_iscritti') . '.id) LIMIT 2000')->fetchAll(PDO::FETCH_COLUMN);
@@ -934,6 +941,9 @@ function newsletter_email(array $c, array $iscritto, ?array $traccia = null): ar
     $id = (int)($iscritto['id'] ?? 0);
     $uscita = $id ? newsletter_link_uscita($id, $traccia) : MODULI_URL . NEWSLETTER_ESCI;
     $x = function_exists('nl_camp_extra') ? nl_camp_extra($c, $iscritto) : ['web' => '', 'pref' => '', 'pref_sempre' => '', 'indirizzo' => ''];
+    // 3.13.0: l'email di uno spazio: sempre a blocchi, niente preferenze né indirizzo del sito, il piede del professionista.
+    $prop = (int)($c['proprietario_id'] ?? 0);
+    if ($prop > 0) { $x = ['web' => '', 'pref' => '', 'pref_sempre' => '', 'indirizzo' => '']; $c['editor'] = 'blocchi'; $c['utm'] = 0; $c['rispondi_a'] = ''; }
     if (($c['editor'] ?? 'semplice') === 'blocchi' && function_exists('nd_email_campagna')) {
         $html = nd_email_campagna($c, $iscritto, $uscita, $x, $oggetto); // 2.12.0: l'editor a blocchi (includes/newsletter-design.php)
     } elseif (($c['editor'] ?? 'semplice') === 'html' && function_exists('nl_camp_html')) {
@@ -974,6 +984,8 @@ function newsletter_email(array $c, array $iscritto, ?array $traccia = null): ar
     // 2.11.0: il Rispondi a della campagna vince su quello del mittente e su quello delle impostazioni.
     $rc = trim((string)($c['rispondi_a'] ?? ''));
     if ($rc !== '' && filter_var($rc, FILTER_VALIDATE_EMAIL)) { $mitt = preg_replace('/^Reply-To:[^\r\n]*\r\n/m', '', $mitt); $rispondi = $rc; }
+    // 3.13.0: uno spazio scrive con il nome del professionista (l'indirizzo resta quello confermato del sito) e le risposte vanno a lui.
+    if ($prop > 0 && function_exists('nl_prop_mittente') && ($pm = nl_prop_mittente($prop))) { $mitt = $pm['mittente']; $rispondi = $pm['rispondi']; }
     $intest = moduli_intestazioni($rispondi) . $mitt
         . ($id ? "List-Unsubscribe: <$uscita>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n" : '')
         . ($id && $traccia ? 'X-Plume-Rif: ' . consegna_rif((int)($traccia['c'] ?? 0), (int)($traccia['f'] ?? 0), (int)($traccia['p'] ?? 0), $id) . "\r\n" : '');
@@ -1000,10 +1012,10 @@ function newsletter_campagna(int $id): ?array {
 function newsletter_numeri(): array {
     newsletter_schema();
     $r = ['in_attesa' => 0, 'attivo' => 0, 'uscito' => 0, 'rimbalzato' => 0, 'spam' => 0, 'bloccato' => 0];
-    foreach (db()->query('SELECT stato, COUNT(*) n FROM ' . tbl('newsletter_iscritti') . ' GROUP BY stato') as $x) $r[$x['stato']] = (int)$x['n'];
+    foreach (db()->query('SELECT stato, COUNT(*) n FROM ' . tbl('newsletter_iscritti') . ' WHERE proprietario_id = 0 GROUP BY stato') as $x) $r[$x['stato']] = (int)$x['n'];
     $r['lista_nera'] = $r['uscito'] + $r['rimbalzato'] + $r['spam'] + $r['bloccato']; // 2.8.0
     // Attivi con tre errori temporanei di fila o più: da controllare.
-    $r['segnalati'] = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " WHERE stato = 'attivo' AND errori_di_fila >= 3")->fetchColumn();
+    $r['segnalati'] = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " WHERE stato = 'attivo' AND proprietario_id = 0 AND errori_di_fila >= 3")->fetchColumn();
     return $r;
 }
 
@@ -1066,13 +1078,22 @@ function newsletter_invia_giro(?int $massimo = null): array {
             $posti = min($posti, max(0, $alGiorno - posta_inviate(86400)));
             if ($posti === 0) return array_merge($log, [$caldo > 0 && $caldo === $alGiorno ? "limite del riscaldamento raggiunto ($caldo email in 24 ore)" : 'limite giornaliero raggiunto']);
         }
-        $righe = db()->query('SELECT q.id, q.campagna_id, q.tentativi' . ($ab ? ', q.versione' : '') . ', i.id AS iscritto_id, i.email, i.nome, i.cognome FROM ' . tbl('newsletter_coda') . ' q
+        // 3.13.0: le campagne degli spazi (proprietario_id > 0) e quelle di servizio arrivano anche a chi non è "attivo" (avviso
+        // registrato, solo nel CRM): la regola vera la dice nl_prop_puo_ricevere() riga per riga. Gli spazi chiusi, oltre il loro
+        // limite orario o con l'addon spento (filtro newsletter_proprietari_fermi: null = nessuno spazio può mandare) aspettano.
+        $fermi = function_exists('cms_filtro') ? cms_filtro('newsletter_proprietari_fermi', null) : null;
+        $wProp = is_array($fermi) ? ($fermi ? ' AND c.proprietario_id NOT IN (' . implode(',', array_map('intval', $fermi)) . ')' : '') : ' AND c.proprietario_id = 0';
+        $righe = db()->query('SELECT q.id, q.campagna_id, q.tentativi' . ($ab ? ', q.versione' : '') . ', i.id AS iscritto_id, i.email, i.nome, i.cognome, i.stato AS i_stato, i.blocco_motivo, i.avviso_data, i.avviso_fonte, c.proprietario_id AS c_prop, c.servizio AS c_servizio FROM ' . tbl('newsletter_coda') . ' q
             JOIN ' . tbl('newsletter_campagne') . ' c ON c.id = q.campagna_id AND c.stato = \'in_invio\'
-            JOIN ' . tbl('newsletter_iscritti') . " i ON i.id = q.iscritto_id AND i.stato = 'attivo'
-            WHERE q.stato = 'attesa'" . ($lotti ? ' AND (q.dopo IS NULL OR q.dopo <= NOW())' : '') . ' ORDER BY q.id LIMIT ' . (int)$posti)->fetchAll();
+            JOIN ' . tbl('newsletter_iscritti') . " i ON i.id = q.iscritto_id AND (i.stato = 'attivo' OR c.proprietario_id > 0 OR c.servizio = 1)
+            WHERE q.stato = 'attesa'" . $wProp . ($lotti ? ' AND (q.dopo IS NULL OR q.dopo <= NOW())' : '') . ' ORDER BY q.id LIMIT ' . (int)$posti)->fetchAll();
         $campagne = [];
         $ok = 0; $ko = 0; $rimbalzi = 0;
         foreach ($righe as $r) {
+            if ((int)$r['c_prop'] > 0 || (int)$r['c_servizio'] === 1) {
+                [$puo] = nl_prop_puo_ricevere(['stato' => $r['i_stato'], 'blocco_motivo' => $r['blocco_motivo'], 'avviso_data' => $r['avviso_data'], 'avviso_fonte' => $r['avviso_fonte']], (int)$r['c_servizio'] === 1 && (int)$r['c_prop'] === 0);
+                if (!$puo) { db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE id = ?")->execute([$r['id']]); continue; }
+            }
             $c = $campagne[$r['campagna_id'] . ($r['versione'] ?? '')] ??= $ab ? nl_ab_versione(newsletter_campagna((int)$r['campagna_id']), (string)$r['versione']) : newsletter_campagna((int)$r['campagna_id']);
             [$oggetto, $html, $intest] = newsletter_email($c, ['id' => $r['iscritto_id'], 'nome' => $r['nome'], 'email' => $r['email']]);
             $partita = posta_invia($r['email'], $oggetto, $html, $intest, 'campagna');
@@ -1101,7 +1122,7 @@ function newsletter_invia_giro(?int $massimo = null): array {
         }
         // Coda vuota: campagna inviata. Le righe di chi è uscito nel frattempo si chiudono. 2.13.0: il resto di un test A/B
         // (stato 'riserva') aspetta la versione vincente, e la campagna resta in invio.
-        db()->exec('UPDATE ' . tbl('newsletter_coda') . ' q JOIN ' . tbl('newsletter_iscritti') . " i ON i.id = q.iscritto_id SET q.stato = 'saltata' WHERE q.stato = 'attesa' AND i.stato <> 'attivo'");
+        db()->exec('UPDATE ' . tbl('newsletter_coda') . ' q JOIN ' . tbl('newsletter_iscritti') . ' i ON i.id = q.iscritto_id JOIN ' . tbl('newsletter_campagne') . " c ON c.id = q.campagna_id SET q.stato = 'saltata' WHERE q.stato = 'attesa' AND i.stato <> 'attivo' AND c.proprietario_id = 0 AND c.servizio = 0");
         db()->exec('UPDATE ' . tbl('newsletter_campagne') . " c SET stato = 'inviata', aggiornato = NOW() WHERE stato = 'in_invio'
             AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_coda') . " q WHERE q.campagna_id = c.id AND q.stato IN ('attesa', 'riserva'))");
         if ($ok || $ko) $log[] = "inviate $ok, non partite $ko";
@@ -1124,3 +1145,5 @@ require_once __DIR__ . '/newsletter-design.php'; // 2.12.0: editor delle email a
 require_once __DIR__ . '/newsletter-ab.php'; // 2.13.0: il test A/B delle campagne
 require_once __DIR__ . '/newsletter-report.php'; // 2.14.0: report delle campagne, statistiche, orario migliore
 require_once __DIR__ . '/newsletter-automazioni.php'; // 2.15.0: automazioni (azioni, webhook, modelli, statistiche per passo, attività)
+require_once __DIR__ . '/newsletter-proprietari.php'; // 3.13.0: i proprietari dei contatti (gli spazi dei professionisti)
+nl_prop_schema();

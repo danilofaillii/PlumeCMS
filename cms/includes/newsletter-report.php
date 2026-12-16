@@ -273,7 +273,7 @@ function nl_rep_periodo(array $q): array {
         return [$da, $a, 'scelto', ''];
     }
     if ($k === 'tutto') {
-        $p = (string)db()->query('SELECT MIN(invio_at) FROM ' . tbl('newsletter_campagne') . " WHERE invio_at IS NOT NULL")->fetchColumn();
+        $p = (string)db()->query('SELECT MIN(invio_at) FROM ' . tbl('newsletter_campagne') . " WHERE invio_at IS NOT NULL AND proprietario_id = 0")->fetchColumn();
         $q2 = (string)db()->query('SELECT MIN(creato) FROM ' . tbl('newsletter_iscritti'))->fetchColumn();
         $da = min(array_filter([substr($p, 0, 10), substr($q2, 0, 10), $oggi]));
         return [$da, $oggi, 'tutto', ''];
@@ -308,7 +308,7 @@ function nl_rep_campagne_periodo(string $da, string $a, int $lista = 0): array {
     $par = [$da . ' 00:00:00', $a . ' 23:59:59'];
     $w = '';
     if ($lista > 0) { $w = ' AND FIND_IN_SET(?, liste)'; $par[] = (string)$lista; }
-    $st = db()->prepare('SELECT id, nome, oggetto, tipo, stato, invio_at FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata', 'annullata') AND invio_at BETWEEN ? AND ?$w ORDER BY invio_at DESC, id DESC LIMIT 300");
+    $st = db()->prepare('SELECT id, nome, oggetto, tipo, stato, invio_at FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata', 'annullata') AND proprietario_id = 0 AND invio_at BETWEEN ? AND ?$w ORDER BY invio_at DESC, id DESC LIMIT 300");
     $st->execute($par);
     $c = $st->fetchAll();
     $n = nl_rep_numeri_molte(array_column($c, 'id'));

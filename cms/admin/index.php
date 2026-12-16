@@ -33,7 +33,7 @@ foreach (array_keys($tipiExtra) as $k) $contExtra[$k] = contenuti_conteggi($k);
 $prossimi = db()->query('SELECT id, title, slug, publish_date, publish_time FROM ' . tbl('articles') . " WHERE cestino IS NULL AND status <> 'draft' AND TIMESTAMP(publish_date, publish_time) > NOW() ORDER BY publish_date, publish_time LIMIT 8")->fetchAll();
 $ultimi = db()->query('SELECT id, title, slug, updated_at FROM ' . tbl('articles') . ' WHERE cestino IS NULL ORDER BY updated_at DESC LIMIT 6')->fetchAll();
 $nl = newsletter_numeri();
-$ultimaCampagna = db()->query('SELECT * FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('inviata','in_invio') ORDER BY invio_at DESC, id DESC LIMIT 1")->fetch();
+$ultimaCampagna = db()->query('SELECT * FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('inviata','in_invio') AND proprietario_id = 0 ORDER BY invio_at DESC, id DESC LIMIT 1")->fetch();
 $eventi = $ultimaCampagna ? newsletter_conteggio_eventi((int)$ultimaCampagna['id']) : null;
 $inviiNuovi = $n('SELECT COUNT(*) FROM ' . tbl('moduli_invii') . ' WHERE letto = 0');
 $inviiSettimana = $n('SELECT COUNT(*) FROM ' . tbl('moduli_invii') . ' WHERE creato > DATE_SUB(NOW(), INTERVAL 7 DAY)');

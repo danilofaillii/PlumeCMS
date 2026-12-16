@@ -217,7 +217,7 @@ function newsletter_formula_valore(string $formula, int $id = 0): float {
     if ($a['funzione'] === 'SUM') {
         $attr = newsletter_attributi()[$a['fonte']] ?? null;
         if (!$attr) return 0;
-        return (float)db()->query('SELECT COALESCE(SUM(v.v_num), 0) FROM ' . tbl('newsletter_valori') . ' v JOIN ' . tbl('newsletter_iscritti') . ' i ON i.id = v.contatto_id WHERE v.attributo_id = ' . (int)$attr['id'] . ($id ? ' AND v.contatto_id = ' . $id : ''))->fetchColumn();
+        return (float)db()->query('SELECT COALESCE(SUM(v.v_num), 0) FROM ' . tbl('newsletter_valori') . ' v JOIN ' . tbl('newsletter_iscritti') . ' i ON i.id = v.contatto_id WHERE i.proprietario_id = ' . nl_prop() . ' AND v.attributo_id = ' . (int)$attr['id'] . ($id ? ' AND v.contatto_id = ' . $id : ''))->fetchColumn();
     }
     $fonte = NL_FORMULA_FONTI[$a['fonte']] ?? '';
     switch ($fonte) {
@@ -231,10 +231,10 @@ function newsletter_formula_valore(string $formula, int $id = 0): float {
         case 'form':
             try {
                 $w = $id ? ' AND i.id = ' . $id : '';
-                return (float)db()->query('SELECT COUNT(*) FROM ' . tbl('moduli_invii') . ' m JOIN ' . tbl('newsletter_iscritti') . " i ON i.email = m.email WHERE 1$w" . $quando('m.creato'))->fetchColumn();
+                return (float)db()->query('SELECT COUNT(*) FROM ' . tbl('moduli_invii') . ' m JOIN ' . tbl('newsletter_iscritti') . " i ON i.email = m.email AND i.proprietario_id = 0 WHERE 1$w" . $quando('m.creato'))->fetchColumn();
             } catch (PDOException $e) { return 0; }
         case 'contatti':
-            return (float)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " WHERE stato = 'attivo'" . $quando('creato'))->fetchColumn();
+            return (float)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " WHERE stato = 'attivo' AND proprietario_id = " . nl_prop() . $quando('creato'))->fetchColumn();
     }
     return 0;
 }
@@ -444,8 +444,8 @@ function newsletter_contatto_colonna(array $c, array $a, $v) {
             $v = mb_strtolower($v);
             if ($v === (string)$c['email']) return false;
             if (!filter_var($v, FILTER_VALIDATE_EMAIL) || strlen($v) > 190) return "L'email «" . mb_substr($v, 0, 60) . "» non è valida: controlla di averla scritta per intero (per esempio nome@esempio.it).";
-            $st = db()->prepare("SELECT id FROM $t WHERE email = ?");
-            $st->execute([$v]);
+            $st = db()->prepare("SELECT id FROM $t WHERE email = ? AND proprietario_id = ?"); // 3.13.0: una volta per proprietario
+            $st->execute([$v, (int)($c['proprietario_id'] ?? 0)]);
             if ($st->fetchColumn()) return "L'email $v è già di un altro contatto.";
             db()->prepare("UPDATE $t SET email = ? WHERE id = ?")->execute([$v, $id]);
             newsletter_storia_scrivi($id, 'email', 'Email cambiata da ' . $c['email'] . ' a ' . $v);
@@ -525,7 +525,7 @@ function newsletter_contatti_filtro(array $q): array {
     $stato = $vecchi[$stato] ?? $stato;
     if (!in_array($stato, ['iscritti', 'lista_nera', 'in_attesa', 'errori', 'solo_crm'], true) && !(str_starts_with($stato, 'motivo:') && isset(NL_MOTIVI[substr($stato, 7)]))) $stato = '';
     $lista = (int)($q['lista'] ?? 0);
-    $w = []; $par = [];
+    $w = ['i.proprietario_id = ' . nl_prop()]; $par = []; // 3.13.0: solo i contatti del proprietario della richiesta (il sito nel pannello)
     if ($cerca !== '') {
         $l = '%' . addcslashes($cerca, '%_\\') . '%';
         $w[] = "(i.email LIKE ? ESCAPE '\\\\' OR i.nome LIKE ? ESCAPE '\\\\' OR i.cognome LIKE ? ESCAPE '\\\\' OR i.ext_id LIKE ? ESCAPE '\\\\' OR CONCAT(i.nome, ' ', i.cognome) LIKE ? ESCAPE '\\\\')";

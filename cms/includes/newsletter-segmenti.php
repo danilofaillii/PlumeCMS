@@ -186,7 +186,7 @@ function newsletter_regole_definizione(int $segmentoEscluso = 0): array {
     $seg = [];
     foreach (newsletter_segmenti() as $s) if ((int)$s['id'] !== $segmentoEscluso) $seg[(int)$s['id']] = newsletter_4byte_fuori((string)$s['nome']);
     $camp = [];
-    foreach (db()->query('SELECT id, oggetto FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata') ORDER BY id DESC LIMIT 200") as $r) $camp[(int)$r['id']] = newsletter_4byte_fuori((string)$r['oggetto']) ?: '(senza oggetto)';
+    foreach (db()->query('SELECT id, oggetto FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata') AND proprietario_id = 0 ORDER BY id DESC LIMIT 200") as $r) $camp[(int)$r['id']] = newsletter_4byte_fuori((string)$r['oggetto']) ?: '(senza oggetto)';
     $form = [];
     try { foreach (db()->query('SELECT id, nome FROM ' . tbl('moduli') . ' ORDER BY nome') as $r) $form[(int)$r['id']] = newsletter_4byte_fuori((string)$r['nome']); } catch (PDOException $e) {}
     $link = db()->query('SELECT url FROM ' . tbl('newsletter_eventi') . " WHERE tipo = 'clic' AND url <> '' GROUP BY url ORDER BY MAX(id) DESC LIMIT 200")->fetchAll(PDO::FETCH_COLUMN);
@@ -408,7 +408,7 @@ function nl_seg_periodo(array $c, string $col, array &$par): string {
 /** L'ultima campagna partita (per "l'ultima campagna"), 0 se nessuna. */
 function nl_seg_ultima_campagna(): int {
     static $u = null;
-    return $u ??= (int)db()->query('SELECT id FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata') ORDER BY COALESCE(invio_at, aggiornato) DESC, id DESC LIMIT 1")->fetchColumn();
+    return $u ??= (int)db()->query('SELECT id FROM ' . tbl('newsletter_campagne') . " WHERE stato IN ('in_invio', 'sospesa', 'inviata') AND proprietario_id = 0 ORDER BY COALESCE(invio_at, aggiornato) DESC, id DESC LIMIT 1")->fetchColumn();
 }
 
 /** Il filtro sulla campagna di un evento o di una riga della coda: 0 qualsiasi campagna, -1 l'ultima, -2 qualsiasi email. */
