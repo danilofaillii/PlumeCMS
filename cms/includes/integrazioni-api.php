@@ -16,6 +16,13 @@
  *     "liste": [3, "Clienti"],                            id o nome; valgono solo per chi è iscritto
  *     "tag_aggiungi": ["cliente"], "tag_togli": ["prova"],
  *     "consenso": { "newsletter": true, "data": "2026-12-09 10:30", "fonte": "app delle prenotazioni" } }
+ *
+ * 3.13.0 (addon Spazi dei professionisti): con "proprietario" (la chiave dello spazio, nel corpo del POST o nell'indirizzo per GET
+ * e DELETE) si lavora sui contatti di quello spazio, con i suoi tag e la stessa email che può esserci anche nel sito e negli altri
+ * spazi (una riga per proprietario). Il campo "avviso": { "data": "AAAA-MM-GG", "fonte": "..." } registra l'avviso dato alla
+ * persona (prova nella cronologia): basta per ricevere le email di quello spazio anche senza consenso alla newsletter.
+ *   DELETE /api/contatti.php?email=...&proprietario=...   permesso contatti:scrivi   cancella il contatto di quello spazio con
+ *   tutta la sua storia (resta l'impronta, come Elimina definitivamente). Senza "proprietario" tutto è come prima.
  */
 
 require_once __DIR__ . '/moduli.php';
@@ -36,7 +43,21 @@ function integrazioni_api_no(array $k, int $codice, string $msg, string $motivo,
 function integrazioni_api_contatti(): never {
     $metodo = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
     if ($metodo === 'OPTIONS') { header('Allow: GET, POST'); http_response_code(204); exit; }
-    if (!in_array($metodo, ['GET', 'POST', 'HEAD'], true)) integrazioni_json(405, ['ok' => false, 'errore' => 'Questo indirizzo accetta solo GET (per leggere un contatto) e POST (per crearlo o aggiornarlo).'], ['Allow: GET, POST']);
+    if (!in_array($metodo, ['GET', 'POST', 'HEAD', 'DELETE'], true)) integrazioni_json(405, ['ok' => false, 'errore' => 'Questo indirizzo accetta solo GET (per leggere un contatto), POST (per crearlo o aggiornarlo) e DELETE (per cancellare il contatto di uno spazio).'], ['Allow: GET, POST, DELETE']);
+    if ($metodo === 'DELETE') {
+        $k = integrazioni_chiave_verifica('contatti:scrivi');
+        $email = is_string($_GET['email'] ?? null) ? mb_strtolower(trim($_GET['email'])) : '';
+        if (!array_key_exists('proprietario', $_GET)) integrazioni_api_no($k, 422, 'Per cancellare scrivi anche lo spazio: /api/contatti.php?email=nome@esempio.it&proprietario=<chiave dello spazio>. I contatti del sito si cancellano dal pannello.', 'cancellazione senza proprietario');
+        integrazioni_api_proprietario_imposta($k, $_GET['proprietario']);
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) integrazioni_api_no($k, 422, 'Scrivi l\'email del contatto da cancellare: /api/contatti.php?email=nome@esempio.it&proprietario=...', 'email mancante o non valida');
+        if (!function_exists('newsletter_contatti_elimina')) require_once __DIR__ . '/newsletter-contatti.php';
+        newsletter_schema();
+        $id = newsletter_id_da_email($email);
+        if (!$id) integrazioni_api_no($k, 404, 'Nessun contatto con questa email in questo spazio.', 'contatto non trovato', ['email' => integrazioni_api_email_vedi($email)]);
+        newsletter_contatti_elimina([$id]);
+        integrazioni_registro_aggiorna((int)$k['registro_id'], 'ok', 'contatto dello spazio cancellato', ['email' => integrazioni_api_email_vedi($email), 'contatto' => $id, 'codice' => 200]);
+        integrazioni_json(200, ['ok' => true, 'eliminato' => true]);
+    }
     if ($metodo === 'POST') {
         // Il corpo si guarda prima della chiave solo per la misura (non si legge niente oltre il limite).
         $lung = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
@@ -46,6 +67,7 @@ function integrazioni_api_contatti(): never {
         if (strlen($corpo) > INTEGRAZIONI_API_CORPO_MAX) integrazioni_api_no($k, 413, 'I dati sono troppo grandi: al massimo ' . (INTEGRAZIONI_API_CORPO_MAX / 1024) . ' KB per chiamata, un contatto alla volta.', 'corpo troppo grande');
         $d = json_decode($corpo, true, 8);
         if (!is_array($d) || array_is_list($d) && $d !== []) integrazioni_api_no($k, 400, 'I dati non sono un JSON valido: manda un oggetto, per esempio {"email": "nome@esempio.it", "nome": "Anna"}, con l\'intestazione Content-Type: application/json.', 'JSON non valido');
+        if (array_key_exists('proprietario', $d)) integrazioni_api_proprietario_imposta($k, $d['proprietario']);
         $r = integrazioni_api_contatto_scrivi($d);
         if (isset($r['errore'])) integrazioni_api_no($k, (int)$r['codice'], $r['errore'], $r['motivo'] ?? $r['errore'], ['email' => integrazioni_api_email_vedi((string)($d['email'] ?? ''))]);
         integrazioni_registro_aggiorna((int)$k['registro_id'], 'ok', ($r['creato'] ? 'contatto creato' : 'contatto aggiornato') . ($r['avvisi'] ? ' (' . count($r['avvisi']) . ' avvisi)' : ''),
@@ -53,12 +75,45 @@ function integrazioni_api_contatti(): never {
         integrazioni_json($r['creato'] ? 201 : 200, ['ok' => true] + $r);
     }
     $k = integrazioni_chiave_verifica('contatti:leggi');
+    if (array_key_exists('proprietario', $_GET)) integrazioni_api_proprietario_imposta($k, $_GET['proprietario']);
     $email = is_string($_GET['email'] ?? null) ? mb_strtolower(trim($_GET['email'])) : '';
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) integrazioni_api_no($k, 422, 'Scrivi l\'email del contatto da leggere: /api/contatti.php?email=nome@esempio.it', 'email mancante o non valida');
     $c = integrazioni_api_contatto_leggi($email);
     if (!$c) integrazioni_api_no($k, 404, 'Nessun contatto con questa email.', 'contatto non trovato', ['email' => integrazioni_api_email_vedi($email)]);
     integrazioni_registro_aggiorna((int)$k['registro_id'], 'ok', 'contatto letto', ['email' => integrazioni_api_email_vedi($email), 'contatto' => $c['id'], 'codice' => 200]);
     integrazioni_json(200, ['ok' => true, 'contatto' => $c]);
+}
+
+/**
+ * 3.13.0: lo spazio di "proprietario" (la sua chiave). Lo trova l'addon Spazi dei professionisti (filtro
+ * newsletter_proprietario_da_chiave: l'id, 0 se non c'è); con l'addon spento la risposta lo dice. Poi la richiesta lavora per lui.
+ */
+function integrazioni_api_proprietario_imposta(array $k, $valore): void {
+    $ch = is_string($valore) ? $valore : '';
+    if (!preg_match('/^[a-z0-9._-]{1,60}$/', $ch)) integrazioni_api_no($k, 422, 'Il campo "proprietario" è la chiave dello spazio: da 1 a 60 caratteri fra lettere minuscole, numeri, punto, trattino e trattino basso.', 'proprietario non valido');
+    $id = function_exists('cms_filtro') ? cms_filtro('newsletter_proprietario_da_chiave', null, $ch) : null;
+    if ($id === null) integrazioni_api_no($k, 409, 'Gli spazi dei professionisti sono spenti in questo sito: l\'amministratore li accende in Impostazioni > Addon (Spazi dei professionisti).', 'addon degli spazi spento');
+    if ((int)$id <= 0) integrazioni_api_no($k, 404, 'Lo spazio «' . $ch . '» non esiste: crealo prima con POST /api/spazi.php.', 'spazio sconosciuto');
+    if (!function_exists('nl_prop_imposta')) require_once __DIR__ . '/newsletter.php';
+    nl_prop_imposta((int)$id);
+}
+
+/** 3.13.0: l'avviso dato alla persona (contatti di uno spazio): [data AAAA-MM-GG, fonte] o un messaggio d'errore. */
+function integrazioni_api_avviso($a): array|string {
+    if (!is_array($a)) return 'Il campo "avviso" va scritto come oggetto: {"data": "2026-12-01", "fonte": "contratto firmato in studio"}.';
+    $data = is_string($a['data'] ?? null) ? trim($a['data']) : '';
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $data, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]) || (int)$m[1] < 2000) return 'La data dell\'avviso va scritta come AAAA-MM-GG, per esempio 2026-12-01.';
+    if ($data > date('Y-m-d', time() + 86400)) return 'La data dell\'avviso è nel futuro: scrivi quando la persona è stata avvisata.';
+    $fonte = integrazioni_api_testo($a['fonte'] ?? '', 190);
+    if ($fonte === '') return 'Con l\'avviso scrivi anche come è stata avvisata la persona (campo "avviso.fonte", per esempio "informativa firmata in studio"): serve per dimostrarlo.';
+    return [$data, $fonte];
+}
+
+/** 3.13.0: per un contatto di uno spazio, l'avviso e se riceve le sue email (con il perché). */
+function integrazioni_api_ricezione(array $c): array {
+    [$si, $perche] = nl_prop_puo_ricevere($c);
+    return ['avviso' => !empty($c['avviso_data']) ? ['data' => (string)$c['avviso_data'], 'fonte' => newsletter_4byte_fuori((string)$c['avviso_fonte'])] : null,
+        'riceve' => $si, 'perche' => $perche];
 }
 
 /** L'email nel registro, coperta a metà (n***@esempio.it): basta per ritrovare la chiamata, non è un elenco di indirizzi. */
@@ -127,31 +182,47 @@ function integrazioni_api_contatto_scrivi(array $d): array {
         if ($quando === '') return $no(422, 'La data del consenso non si legge: scrivila come "2026-12-09 10:30" o "2026-12-09T10:30:00+01:00".', 'data del consenso non valida');
         if (strtotime($quando) > time() + 300) return $no(422, 'La data del consenso è nel futuro: scrivi quando la persona ha dato il consenso.', 'data del consenso nel futuro');
     }
+    // 3.13.0: l'avviso (solo per i contatti di uno spazio).
+    $prop = nl_prop();
+    $avviso = null;
+    if (array_key_exists('avviso', $d) && $d['avviso'] !== null) {
+        if ($prop <= 0) return $no(422, 'Il campo "avviso" vale solo per i contatti di uno spazio: scrivi anche "proprietario".', 'avviso senza proprietario');
+        $avviso = integrazioni_api_avviso($d['avviso']);
+        if (is_string($avviso)) return $no(422, $avviso, 'avviso non valido');
+    }
     $avvisi = [];
     $creato = false;
     $id = newsletter_id_da_email($email);
     if (!$id) {
         if (newsletter_soppresso($email)) return $no(409, 'Questo indirizzo è stato cancellato su richiesta della persona (diritto all\'oblio): il sito non lo può registrare di nuovo da qui.', 'indirizzo cancellato su richiesta');
         $ora = date('Y-m-d H:i:s');
-        if (!limiti_lucchetto_prendi()) return $no(409, limiti_contatti_messaggio(), 'limite dei contatti');
+        // Il limite: quello del piano per il sito, quello dello spazio (addon) per gli spazi.
+        $lucchetto = $prop > 0 ? true : limiti_lucchetto_prendi();
+        if (!$lucchetto) return $no(409, limiti_contatti_messaggio(), 'limite dei contatti');
         try {
-            if (!limiti_contatti_ammessi(1)) return $no(409, limiti_contatti_messaggio(), 'limite dei contatti');
+            if ($prop <= 0 && !limiti_contatti_ammessi(1)) return $no(409, limiti_contatti_messaggio(), 'limite dei contatti');
+            if ($prop > 0 && is_string($pieno = cms_filtro('newsletter_proprietario_posti', true, $prop))) return $no(409, $pieno, 'limite dei contatti dello spazio');
             $nome = integrazioni_api_testo($d['nome'] ?? '', 100);
             $cognome = integrazioni_api_testo($d['cognome'] ?? '', 100);
             if ($vuole) {
-                db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, opt_in, consenso_at, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'attivo', 'api', 1, ?, 'api', ?, ?)")
-                    ->execute([$email, $nome, $cognome, $quando, $ora, $ora]);
+                db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, proprietario_id, nome, cognome, stato, fonte, opt_in, consenso_at, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, ?, 'attivo', 'api', 1, ?, 'api', ?, ?)")
+                    ->execute([$email, $prop, $nome, $cognome, $quando, $ora, $ora]);
             } else {
-                db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, 'solo_crm', 'api', '', ?, ?)")
-                    ->execute([$email, $nome, $cognome, $ora, $ora]);
+                db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, proprietario_id, nome, cognome, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, ?, ?, 'solo_crm', 'api', '', ?, ?)")
+                    ->execute([$email, $prop, $nome, $cognome, $ora, $ora]);
             }
             $id = (int)db()->lastInsertId();
             $creato = true;
         } catch (PDOException $e) {
-            // Due chiamate insieme con la stessa email: la seconda trova la riga della prima (UNIQUE sull'email).
+            // Due chiamate insieme con la stessa email: la seconda trova la riga della prima (UNIQUE sull'email e il proprietario).
             $id = newsletter_id_da_email($email);
             if (!$id) throw $e;
-        } finally { limiti_lucchetto_lascia(); }
+        } finally { if ($prop <= 0) limiti_lucchetto_lascia(); }
+        // 3.13.0: lista nera, rimbalzi e spam dell'indirizzo valgono anche per il contatto nuovo di uno spazio.
+        if ($creato && $prop > 0 && ($bg = nl_prop_blocco_globale($email))) {
+            db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . ' SET stato = ?, blocco_motivo = ?, blocco_at = NOW() WHERE id = ?')->execute([$bg[0], $bg[1], $id]);
+            $avvisi[] = 'Questo indirizzo non riceve email (lista nera, rimbalzo o segnalazione di spam): il contatto è registrato ma non gli arriverà niente.';
+        }
         if ($creato) {
             newsletter_storia_scrivi($id, 'creato', $vuole ? 'Creato da un altro programma (API) con il consenso alla newsletter' : 'Creato da un altro programma (API), senza consenso: solo nel CRM');
             if ($vuole) {
@@ -190,10 +261,18 @@ function integrazioni_api_contatto_scrivi(array $d): array {
         }
         $c = newsletter_contatto($id);
     } elseif ($vuole) $iscrittoOra = true;
+    // 3.13.0: l'avviso, con la prova nella cronologia.
+    if ($avviso && ((string)($c['avviso_data'] ?? '') !== $avviso[0] || (string)($c['avviso_fonte'] ?? '') !== $avviso[1])) {
+        db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . ' SET avviso_data = ?, avviso_fonte = ?, aggiornato = NOW() WHERE id = ?')->execute([$avviso[0], $avviso[1], $id]);
+        newsletter_storia_scrivi($id, 'avviso', mb_substr('Avviso registrato da un altro programma (API): avvisato il ' . date('d/m/Y', strtotime($avviso[0])) . '. Fonte: ' . $avviso[1], 0, 255));
+        $c = newsletter_contatto($id);
+    }
     // Liste: solo per chi è iscritto. Con il consenso e senza liste, la lista principale (come il modulo del sito).
     $liste = integrazioni_api_elenco($d['liste'] ?? [], 20);
     $messe = [];
-    if ($c['stato'] === 'attivo') {
+    if ($prop > 0) {
+        if ($liste) $avvisi[] = 'I contatti di uno spazio non hanno liste: si raggruppano con i tag.';
+    } elseif ($c['stato'] === 'attivo') {
         if (!$liste && $iscrittoOra) $liste = [newsletter_lista_principale()];
         foreach ($liste as $l) {
             $lid = integrazioni_api_lista_id($l);
@@ -244,7 +323,7 @@ function integrazioni_api_contatto_scrivi(array $d): array {
     return [
         'id' => $id, 'creato' => $creato, 'stato' => (string)$c['stato'], 'iscritto' => $c['stato'] === 'attivo',
         'liste' => $messe, 'tag_aggiunti' => $aggiunti, 'tag_tolti' => $tolti, 'attributi' => $cambiati, 'avvisi' => array_values(array_unique($avvisi)),
-    ];
+    ] + ($prop > 0 ? integrazioni_api_ricezione($c) : []);
 }
 
 /** Il nome di un tag come arriva (niente tag HTML né caratteri di controllo): lo normalizza newsletter_tag_crea. */
@@ -293,5 +372,5 @@ function integrazioni_api_contatto_leggi(string $email): ?array {
         'stato' => (string)$c['stato'], 'iscritto' => $c['stato'] === 'attivo', 'lista_nera' => in_array($c['stato'], NL_BLOCCATI, true),
         'consenso_il' => $c['consenso_at'] ?? null, 'creato' => (string)$c['creato'], 'aggiornato' => (string)$c['aggiornato'],
         'liste' => $liste, 'tag' => array_values(array_map('strval', newsletter_tag_di($id))), 'attributi' => $attr,
-    ];
+    ] + ((int)($c['proprietario_id'] ?? 0) > 0 ? integrazioni_api_ricezione($c) : []);
 }

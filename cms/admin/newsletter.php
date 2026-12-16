@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $azione = $_POST['azione'] ?? '';
     $cid = (int)($_POST['id'] ?? 0);
+    if ($cid && ($cx = newsletter_campagna($cid)) && (int)($cx['proprietario_id'] ?? 0) !== 0) $cid = 0; // 3.13.0: non le campagne degli spazi
     $torna = 'newsletter.php' . (isset($_POST['vista']) && isset(NL_CAMP_VISTE[$_POST['vista']]) ? '?vista=' . $_POST['vista'] : '');
     if ($azione === 'nuova') {
         // 2.11.0: Crea campagna > Normale (2.13.0: o Test A/B) > nome della campagna, poi il riepilogo.
@@ -195,6 +196,8 @@ require_once __DIR__ . '/includes/admin-header.php';
   $campagne = db()->query('SELECT * FROM ' . tbl('newsletter_campagne') . ' WHERE proprietario_id = 0 AND ' . NL_CAMP_VISTE[$vista][1] . ' ORDER BY id DESC LIMIT 200')->fetchAll();
   $dup = isset($_GET['duplica']) ? newsletter_campagna((int)$_GET['duplica']) : null;
   $rim = isset($_GET['rimanda']) ? newsletter_campagna((int)$_GET['rimanda']) : null;
+  if ($dup && (int)($dup['proprietario_id'] ?? 0) !== 0) $dup = null;
+  if ($rim && (int)($rim['proprietario_id'] ?? 0) !== 0) $rim = null;
   $nomeC = fn($c) => newsletter_4byte_fuori((string)($c['nome'] !== '' ? $c['nome'] : $c['oggetto'])) ?: '(senza nome)';
   $indirizzoManca = newsletter_indirizzo_azienda() === ''; ?>
 <?php if ($indirizzoManca): ?><p class="nl-avviso" role="status" id="nl-avviso-indirizzo">Manca l'indirizzo dell'azienda nel piede delle email: per legge le email promozionali devono dire chi le manda e dove. <a href="newsletter.php?scheda=impostazioni#nl-indirizzo">Aggiungilo in Impostazioni</a>.</p><?php endif; ?>

@@ -360,6 +360,14 @@ function newsletter_campagna_salva_sezione(int $id, string $sez, array $p): stri
             $set['non_coinvolti'] = empty($p['non_coinvolti']) ? 0 : 1;
             // 2.16.0: il gruppo di consenso, solo fra quelli che ci sono.
             if (array_key_exists('gruppo_id', $p) && function_exists('nl_gruppi')) $set['gruppo_id'] = isset(nl_gruppi()[(int)$p['gruppo_id']]) ? (int)$p['gruppo_id'] : 0;
+            // 3.13.0: la comunicazione di servizio (solo del sito, mai di uno spazio, mai nel test A/B): su un segmento, non su liste.
+            $set['servizio'] = 0;
+            if (!empty($p['servizio']) && (int)($c['proprietario_id'] ?? 0) === 0) {
+                if ($set['liste']) return 'Una comunicazione di servizio va a un segmento (per esempio chi ha il tag dei clienti con contratto), non a una lista: togli le liste e scegli un segmento.';
+                if (!$set['segmenti']) return 'Per una comunicazione di servizio scegli un segmento (per esempio chi ha un tag): va solo a chi ci sta dentro.';
+                if (($c['tipo'] ?? '') === 'ab') return 'Il test A/B non può essere una comunicazione di servizio.';
+                $set['servizio'] = 1;
+            }
             break;
         case 'oggetto':
             $set['oggetto'] = newsletter_4byte_dentro(mb_substr(trim(str_replace(["\r", "\n"], ' ', (string)($p['oggetto'] ?? ''))), 0, 200));

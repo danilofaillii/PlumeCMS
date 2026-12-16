@@ -19,6 +19,7 @@ if (function_exists('newsletter_segmenti_schema')) newsletter_segmenti_schema();
 $idGrezzo = $_GET['id'] ?? $_POST['id'] ?? '';
 $id = is_string($idGrezzo) && ctype_digit($idGrezzo) ? (int)$idGrezzo : 0; // un id storto (array, testo, negativo) non apre niente
 $c = $id > 0 ? newsletter_campagna($id) : null;
+if ($c && (int)($c['proprietario_id'] ?? 0) !== 0) $c = null; // 3.13.0: i report degli spazi stanno negli spazi
 if (!$c || !in_array($c['stato'], NL_REP_STATI, true)) {
     flash('error', $c ? 'Questa campagna non è ancora partita: il report c\'è dopo l\'invio.' : 'La campagna non esiste (forse è stata eliminata).');
     header('Location: ' . ($c ? 'newsletter-campagna.php?id=' . $id : 'newsletter.php'));

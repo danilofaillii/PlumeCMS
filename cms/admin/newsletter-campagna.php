@@ -22,6 +22,7 @@ $STRADE = ['blocchi' => 'Editor a blocchi', 'semplice' => 'Editor semplice', 'ht
 
 $id = (int)($_GET['id'] ?? 0);
 $c = newsletter_campagna($id);
+if ($c && (int)($c['proprietario_id'] ?? 0) !== 0) $c = null; // 3.13.0: le campagne degli spazi non si aprono dal pannello
 if (!$c) { header('Location: newsletter.php'); exit; }
 $modificabile = newsletter_campagna_modificabile($c);
 $SEZIONI = ['mittente' => 'Mittente', 'destinatari' => 'Destinatari', 'oggetto' => 'Oggetto', 'design' => 'Design', 'impostazioni' => 'Impostazioni aggiuntive'];
@@ -53,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($sez === 'ab' && ($_POST['cosa'] ?? '') === 'design') $vai = '&apri=ab#sez-ab';
             break;
         case 'usa_modello':
-            $m = nd_modello((int)($_POST['modello_id'] ?? 0));
+            $m = nd_modello_mio((int)($_POST['modello_id'] ?? 0));
             $e = $m && (int)$m['attivo'] && $m['tag'] !== 'optin' ? ($verB ? nl_ab_da_modello($id, $m) : nd_campagna_da_modello($id, $m)) : 'Scegli un modello attivo.';
             if ($e !== '') { flash('error', $e); $vai = $qv . '&apri=design#sez-design'; break; }
             flash('success', 'Design ' . ($verB ? 'della versione B ' : '') . 'preso dal modello «' . newsletter_4byte_fuori((string)$m['nome']) . '».');
@@ -173,7 +174,7 @@ $nomeC = newsletter_4byte_fuori((string)($c['nome'] !== '' ? $c['nome'] : $c['og
 $madre = (int)$c['rinvio_di'] ? newsletter_campagna((int)$c['rinvio_di']) : ((int)$c['padre_id'] ? newsletter_campagna((int)$c['padre_id']) : null);
 $dis = $modificabile ? '' : ' disabled';
 $modelliAttivi = array_values(array_filter(nd_modelli(true), fn($m) => $m['tag'] !== 'optin')); // l'email di conferma non è una campagna
-$modelloUsato = (int)($cd['modello_id'] ?? 0) ? nd_modello((int)$cd['modello_id']) : null;
+$modelloUsato = (int)($cd['modello_id'] ?? 0) ? nd_modello_mio((int)$cd['modello_id']) : null;
 $adminTitle = 'Campagna: ' . $nomeC;
 
 /** L'intestazione di una sezione: titolo, segno di fatto o da completare, riassunto. */
@@ -194,6 +195,7 @@ $dest = [];
 foreach ($sceltiL as $l) if (isset($nomeL[$l])) $dest[] = newsletter_4byte_fuori($nomeL[$l]);
 foreach ($sceltiS as $s) if (isset($nomeS[$s])) $dest[] = 'segmento ' . newsletter_4byte_fuori($nomeS[$s]);
 $riaDest = (int)$c['rinvio_di'] ? 'Chi non ha aperto la campagna di partenza' : ($dest ? implode(', ', $dest) : 'nessuna lista né segmento');
+if ((int)($c['servizio'] ?? 0)) $riaDest .= ' · comunicazione di servizio';
 $riaDest .= ' · ' . ($modificabile ? (int)$sez['destinatari']['n'] . ' contatti' : (int)$c['destinatari'] . ' destinatari');
 
 require_once __DIR__ . '/includes/admin-header.php';
@@ -246,6 +248,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   </form>
 </details>
 
+<?php if ((int)($c['servizio'] ?? 0)): /* 3.13.0 */ ?><p class="nlr-stato-box" role="note"><b>Comunicazione di servizio.</b> Usala solo per comunicazioni legate a un contratto (scadenze, regole, servizio), mai per promozioni. Arriva anche a chi è solo nel CRM e a chi si è disiscritto dalla newsletter; il link per uscire resta in fondo all'email.</p><?php endif; ?>
 <?php if ($madre): ?><p class="nlr-stato-box" role="status"><?= (int)$c['rinvio_di'] ? 'Rinvio ai non aperti di' : 'Copia per i nuovi contatti di' ?> «<a href="newsletter-campagna.php?id=<?= (int)$madre['id'] ?>"><?= h(newsletter_4byte_fuori((string)($madre['nome'] ?: $madre['oggetto']))) ?></a>»: <?= (int)$c['rinvio_di'] ? 'arriva solo a chi l\'ha ricevuta e non l\'ha aperta.' : 'arriva solo a chi non ha ricevuto quella campagna (né un\'altra sua copia per i nuovi contatti).' ?></p><?php endif; ?>
 <?php if ($c['stato'] !== 'bozza'): ?>
 <div class="nlr-stato-box" role="status">
@@ -326,6 +329,10 @@ require_once __DIR__ . '/includes/admin-header.php';
     <?php endif; ?>
     <label class="nl-casella" style="display:flex;gap:.45rem;align-items:center;min-height:36px;margin:.6rem 0"><input type="checkbox" name="non_coinvolti" value="1" <?= (int)$c['non_coinvolti'] ? 'checked' : '' ?>> Non mandare ai contatti non coinvolti</label>
     <p class="hint" style="margin-top:0">Non coinvolti: chi negli ultimi <?= newsletter_non_coinvolti_giorni() ?> giorni ha ricevuto almeno <?= NL_NON_COINVOLTI_EMAIL ?> campagne senza aprirne né cliccarne nessuna (si cambia in <a href="newsletter.php?scheda=impostazioni">Impostazioni</a>).</p>
+    <?php if (!(int)$c['rinvio_di'] && $c['tipo'] !== 'ab'): /* 3.13.0: la comunicazione di servizio */ ?>
+    <label class="nl-casella" style="display:flex;gap:.45rem;align-items:center;min-height:36px;margin:.6rem 0"><input type="checkbox" name="servizio" value="1" aria-describedby="nlr-servizio-aiuto" <?= (int)($c['servizio'] ?? 0) ? 'checked' : '' ?>> Comunicazione di servizio</label>
+    <p class="hint" style="margin-top:0" id="nlr-servizio-aiuto">Arriva anche a chi è solo nel CRM e a chi si è disiscritto dalla newsletter; mai a chi è in lista nera, è rimbalzato o ha segnalato spam. Va su un segmento, non su liste. <b>Usala solo per comunicazioni legate a un contratto (scadenze, regole, servizio), mai per promozioni.</b></p>
+    <?php endif; ?>
     <p class="hint nlr-conteggio" role="status">Con le scelte salvate la campagna arriva a <b data-nlr-destinatari><?= (int)$sez['destinatari']['n'] ?></b> contatti iscritti: chi sta in più liste o segmenti la riceve una volta sola. Il numero si aggiorna quando salvi.</p>
     <?php if ($modificabile): ?><button class="btn btn-primary" type="submit">Salva i destinatari</button><?php endif; ?>
     </fieldset>

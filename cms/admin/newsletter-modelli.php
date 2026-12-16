@@ -17,7 +17,7 @@ nd_schema();
 $scheda = ($_GET['scheda'] ?? '') === 'galleria' ? 'galleria' : 'miei';
 $campagna = (int)($_GET['campagna'] ?? $_POST['campagna'] ?? 0);
 $camp = $campagna ? newsletter_campagna($campagna) : null;
-if ($camp && !newsletter_campagna_modificabile($camp)) $camp = null;
+if ($camp && (!newsletter_campagna_modificabile($camp) || (int)($camp['proprietario_id'] ?? 0) !== 0)) $camp = null;
 // 2.13.0: la galleria per la versione B di un test A/B sul contenuto (?versione=b).
 $verB = $camp && ($_GET['versione'] ?? $_POST['versione'] ?? '') === 'b' && $camp['tipo'] === 'ab' && function_exists('nl_ab') && nl_ab($campagna)['cosa'] === 'design';
 $qvB = $verB ? '&versione=b' : '';
@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $azione = (string)($_POST['azione'] ?? '');
     $id = (int)($_POST['id'] ?? 0);
-    $m = $id ? nd_modello($id) : null;
+    $m = $id ? nd_modello_mio($id) : null;
     $vai = 'newsletter-modelli.php';
     $nomeM = $m ? newsletter_4byte_fuori((string)$m['nome']) : '';
     switch ($azione) {
@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $modelli = nd_modelli();
 $galleria = nd_galleria();
 // 2.18.0: la pagina del codice di un modello in codice HTML.
-$codice = isset($_GET['codice']) ? nd_modello((int)$_GET['codice']) : null;
+$codice = isset($_GET['codice']) ? nd_modello_mio((int)$_GET['codice']) : null;
 if ($codice && $codice['editor'] !== 'html') { header('Location: newsletter-design.php?modello=' . (int)$codice['id']); exit; }
 if (isset($_GET['codice']) && !$codice) { flash('error', 'Questo modello non c\'è più.'); header('Location: newsletter-modelli.php'); exit; }
 $optin = nd_modelli_optin();

@@ -28,6 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $id = (int)($_POST['id'] ?? 0);
     $azione = (string)($_POST['azione'] ?? '');
+    // 3.13.0: le automazioni degli spazi non si toccano dal pannello.
+    if ($id && ($fx = newsletter_flusso($id)) && (int)($fx['proprietario_id'] ?? 0) !== 0) { http_response_code(404); exit('Automazione non trovata.'); }
     try {
         if ($azione === 'elimina') { newsletter_flusso_elimina($id); flash('success', 'Automazione eliminata.'); header('Location: newsletter-flussi.php'); exit; }
         if ($azione === 'togli' || $azione === 'aggiungi') {
@@ -72,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $f = $id ? newsletter_flusso($id) : null;
+if ($f && (int)($f['proprietario_id'] ?? 0) !== 0) $f = null;
 if ($id && !$f) { http_response_code(404); exit('Automazione non trovata.'); }
 if ($postato) {
     // I dati appena mandati prendono il posto di quelli del database. Se il grafo non si legge, resta quello salvato o quello di partenza.

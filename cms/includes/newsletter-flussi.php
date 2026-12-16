@@ -367,7 +367,7 @@ function newsletter_flussi(): array {
     $out = [];
     $c = tbl('newsletter_corsi');
     foreach (db()->query("SELECT f.*, (SELECT COUNT(*) FROM $c c WHERE c.flusso_id = f.id AND c.stato = 'attivo') AS in_corso, (SELECT COUNT(*) FROM $c c WHERE c.flusso_id = f.id AND c.stato = 'finito') AS finiti,
-        (SELECT COUNT(*) FROM $c c WHERE c.flusso_id = f.id) AS entrati, (SELECT COUNT(*) FROM $c c WHERE c.flusso_id = f.id AND c.stato IN ('tolto', 'fermato')) AS usciti FROM " . tbl('newsletter_flussi') . " f ORDER BY f.stato = 'attiva' DESC, f.nome")->fetchAll() as $f) {
+        (SELECT COUNT(*) FROM $c c WHERE c.flusso_id = f.id) AS entrati, (SELECT COUNT(*) FROM $c c WHERE c.flusso_id = f.id AND c.stato IN ('tolto', 'fermato')) AS usciti FROM " . tbl('newsletter_flussi') . " f WHERE f.proprietario_id = " . nl_prop() . " ORDER BY f.stato = 'attiva' DESC, f.nome")->fetchAll() as $f) {
         $out[] = nl_flusso_riga($f);
     }
     return $out;
