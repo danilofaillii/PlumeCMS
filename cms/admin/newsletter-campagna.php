@@ -14,6 +14,7 @@ require_once __DIR__ . '/../includes/newsletter-campagne.php'; // 2.11.0
 require_once __DIR__ . '/../includes/newsletter-design.php'; // 2.12.0: editor a blocchi e modelli
 require_once __DIR__ . '/../includes/newsletter-ab.php'; // 2.13.0: il test A/B
 require_once __DIR__ . '/../includes/newsletter-report.php'; // 2.14.0: report e orario migliore
+require_once __DIR__ . '/../includes/newsletter-periodiche.php'; // 3.14.0: le campagne che si ripetono
 require_admin(); // sicurezza (ruoli): solo amministratore
 newsletter_schema();
 newsletter_campagne_schema();
@@ -96,10 +97,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
         case 'invia':
             if (!$modificabile) { flash('error', 'Questa campagna è già partita.'); break; }
+            $quandoScelto = is_string($_POST['quando'] ?? null) ? $_POST['quando'] : 'subito';
+            if ($quandoScelto === 'ripeti' || $c['stato'] === 'periodica') {
+                // 3.14.0: ripeti nel tempo. Con zero destinatari oggi va bene (il tag o il segmento si riempie col tempo).
+                $manca = newsletter_campagna_manca(['stato' => 'periodica'] + $c);
+                if ($manca) { flash('error', 'Prima di farla ripetere: ' . implode(' ', $manca)); $vai = '&apri=ripeti#nlr-invio'; break; }
+                $r = nl_per_regola_da_post($_POST);
+                if (is_string($r)) { flash('error', $r); $vai = '&apri=ripeti#nlr-invio'; break; }
+                $e = nl_per_imposta($id, $r);
+                if ($e !== '') { flash('error', $e); $vai = '&apri=ripeti#nlr-invio'; break; }
+                $c = newsletter_campagna($id);
+                flash('success', 'La campagna si ripete ' . nl_per_testo($r) . '. Primo giro: ' . date('d/m/Y \a\l\l\e H:i', strtotime((string)$c['ricorrenza_prossima'])) . ' (ora di ' . date_default_timezone_get() . '). Ogni giro va a chi in quel momento è fra i destinatari.');
+                $vai = '#nlr-invio';
+                break;
+            }
             $manca = newsletter_campagna_manca($c);
             if ($manca) { flash('error', 'Prima di inviare: ' . implode(' ', $manca)); $vai = '#nlr-invio'; break; }
             $n = newsletter_campagna_conta($c);
-            $quandoScelto = is_string($_POST['quando'] ?? null) ? $_POST['quando'] : 'subito';
             if ($quandoScelto === 'migliore' && $isAb) { flash('error', 'L\'invio all\'orario migliore non c\'è nel test A/B: scegli «Invia subito» o «Programma».'); $vai = '#nlr-invio'; break; }
             // 2.69.0: test A/B e orario migliore sono di «Pubblico più grande» (includes/limiti.php); una campagna già partita continua.
             if ($isAb && !limiti_ha('pubblico')) { flash('error', 'Il test A/B fa parte di «' . LIMITI_BLOCCHI['pubblico'] . '»: sbloccalo in Impostazioni, Licenze, oppure duplica la campagna come campagna normale.'); $vai = '#nlr-invio'; break; }
@@ -138,6 +152,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'annulla':
             newsletter_campagna_annulla($id) ? flash('success', 'Campagna annullata: le email non ancora partite non partono più.') : flash('error', 'Si annulla solo una campagna programmata, in invio o sospesa.');
             break;
+        case 'ripeti_pausa': case 'ripeti_riprendi': case 'ripeti_ferma': // 3.14.0
+            $e = nl_per_cambia($id, substr($azione, 7));
+            $e === '' ? flash('success', ['pausa' => 'Ripetizione in pausa: nessun giro parte finché non la riprendi.', 'riprendi' => 'Ripetizione ripresa: il prossimo giro è alla prossima data della regola.', 'ferma' => 'Ripetizione fermata per sempre. I giri già partiti restano con i loro numeri.'][substr($azione, 7)]) : flash('error', $e);
+            $vai = '#nlr-invio';
+            break;
         case 'sospendi':
             db()->prepare('UPDATE ' . tbl('newsletter_campagne') . " SET stato = 'sospesa' WHERE id = ? AND stato = 'in_invio'")->execute([$id]);
             flash('success', 'Invio sospeso. Le email già partite restano partite.');
@@ -153,6 +172,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $sez = newsletter_campagna_sezioni($c);
 $manca = $modificabile ? newsletter_campagna_manca($c) : [];
+$mancaRic = $modificabile ? newsletter_campagna_manca(['stato' => 'periodica'] + $c) : []; // 3.14.0: una ricorrente può partire con zero destinatari oggi
+$tagSito = function_exists('newsletter_tag_tutti') ? nl_prop_con(0, fn() => newsletter_tag_tutti()) : [];
+$sceltiT = nl_ids((string)($c['tag_dest'] ?? ''));
 $apri = (string)($_GET['apri'] ?? '');
 // L'anteprima con i dati di un contatto (scelto per email), altrimenti "Giulia".
 $antEmail = mb_strtolower(trim((string)($_GET['contatto'] ?? '')));
@@ -194,7 +216,9 @@ $nomeL = array_column($liste, 'nome', 'id'); $nomeS = array_column($segmenti, 'n
 $dest = [];
 foreach ($sceltiL as $l) if (isset($nomeL[$l])) $dest[] = newsletter_4byte_fuori($nomeL[$l]);
 foreach ($sceltiS as $s) if (isset($nomeS[$s])) $dest[] = 'segmento ' . newsletter_4byte_fuori($nomeS[$s]);
-$riaDest = (int)$c['rinvio_di'] ? 'Chi non ha aperto la campagna di partenza' : ($dest ? implode(', ', $dest) : 'nessuna lista né segmento');
+$nomeT = array_column($tagSito, 'nome', 'id');
+foreach ($sceltiT as $t) if (isset($nomeT[$t])) $dest[] = 'tag ' . newsletter_tag_vedi((string)$nomeT[$t]); // 3.14.0
+$riaDest = (int)$c['rinvio_di'] ? 'Chi non ha aperto la campagna di partenza' : ($dest ? implode(', ', $dest) : 'nessuna lista, segmento o tag');
 if ((int)($c['servizio'] ?? 0)) $riaDest .= ' · comunicazione di servizio';
 $riaDest .= ' · ' . ($modificabile ? (int)$sez['destinatari']['n'] . ' contatti' : (int)$c['destinatari'] . ' destinatari');
 
@@ -249,10 +273,12 @@ require_once __DIR__ . '/includes/admin-header.php';
 </details>
 
 <?php if ((int)($c['servizio'] ?? 0)): /* 3.13.0 */ ?><p class="nlr-stato-box" role="note"><b>Comunicazione di servizio.</b> Usala solo per comunicazioni legate a un contratto (scadenze, regole, servizio), mai per promozioni. Arriva anche a chi è solo nel CRM e a chi si è disiscritto dalla newsletter; il link per uscire resta in fondo all'email.</p><?php endif; ?>
+<?php if ((int)($c['ricorrenza_madre'] ?? 0) && ($cRic = newsletter_campagna((int)$c['ricorrenza_madre']))): /* 3.14.0: un giro di una ricorrente */ ?><p class="nlr-stato-box" role="status">Giro del <?= h(date('d/m/Y', strtotime((string)$c['ricorrenza_giro']))) ?> della campagna che si ripete «<a href="newsletter-campagna.php?id=<?= (int)$cRic['id'] ?>"><?= h(newsletter_4byte_fuori((string)($cRic['nome'] ?: $cRic['oggetto']))) ?></a>».</p><?php endif; ?>
 <?php if ($madre): ?><p class="nlr-stato-box" role="status"><?= (int)$c['rinvio_di'] ? 'Rinvio ai non aperti di' : 'Copia per i nuovi contatti di' ?> «<a href="newsletter-campagna.php?id=<?= (int)$madre['id'] ?>"><?= h(newsletter_4byte_fuori((string)($madre['nome'] ?: $madre['oggetto']))) ?></a>»: <?= (int)$c['rinvio_di'] ? 'arriva solo a chi l\'ha ricevuta e non l\'ha aperta.' : 'arriva solo a chi non ha ricevuto quella campagna (né un\'altra sua copia per i nuovi contatti).' ?></p><?php endif; ?>
 <?php if ($c['stato'] !== 'bozza'): ?>
 <div class="nlr-stato-box" role="status">
-  <?php if ($c['stato'] === 'programmata' && (int)$c['orario_migliore']): ?>Programmata per il <b><?= h(date('d/m/Y', strtotime((string)$c['invio_at']))) ?></b> all'orario migliore di ogni contatto (chi non ha un orario suo alle <?= sprintf('%02d:00', (int)$c['orario_ora']) ?>, ora di <?= h(date_default_timezone_get()) ?>). Puoi ancora modificarla.
+  <?php if ($c['stato'] === 'periodica'): /* 3.14.0 */ ?>Si ripete. <?= h(nl_per_riassunto($c)) ?> <?= $modificabile ? 'Puoi ancora modificarla: i giri che partono dopo prendono le modifiche.' : '' ?>
+  <?php elseif ($c['stato'] === 'programmata' && (int)$c['orario_migliore']): ?>Programmata per il <b><?= h(date('d/m/Y', strtotime((string)$c['invio_at']))) ?></b> all'orario migliore di ogni contatto (chi non ha un orario suo alle <?= sprintf('%02d:00', (int)$c['orario_ora']) ?>, ora di <?= h(date_default_timezone_get()) ?>). Puoi ancora modificarla.
   <?php elseif ($c['stato'] === 'programmata'): ?>Programmata per il <b><?= h(date('d/m/Y H:i', strtotime((string)$c['invio_at']))) ?></b> (ora di <?= h(date_default_timezone_get()) ?>). Puoi ancora modificarla.
   <?php elseif ($isAb && $ab['fase'] === 'prova' && in_array($c['stato'], ['in_invio', 'sospesa', 'inviata'], true)): $abScade = nl_ab_scade($ab); ?>Test A/B in corso<?= $c['stato'] === 'sospesa' ? ' (invio sospeso)' : '' ?>: <?= (int)$c['inviate'] ?> di <?= 2 * (int)$ab['gruppo'] ?> email di prova partite (<?= (int)$ab['gruppo'] ?> per versione). La versione vincente si sceglie dopo il <b><?= h(date('d/m/Y H:i', $abScade)) ?></b>, al primo giro del cron (entro 5 minuti)<?= (int)$ab['resto'] ? ', e parte agli altri ' . (int)$ab['resto'] . ' contatti' : '' ?>.
   <?php elseif ($c['stato'] === 'in_invio' || $c['stato'] === 'sospesa'): ?><?= $c['stato'] === 'sospesa' ? 'Invio sospeso' : 'In invio' ?><?= (int)$c['orario_migliore'] ? ' all\'orario migliore (ogni email parte all\'ora del suo contatto)' : '' ?>: <?= (int)$c['inviate'] ?> di <?= (int)$c['destinatari'] ?> partite<?= $c['errori'] ? ', ' . (int)$c['errori'] . ' non partite' : '' ?><?= (int)$c['lotti'] > 1 ? ', in ' . (int)$c['lotti'] . ' lotti ogni ' . (int)$c['lotti_intervallo'] . ' minuti' : '' ?>.
@@ -309,6 +335,10 @@ require_once __DIR__ . '/includes/admin-header.php';
       <fieldset class="nlk-scelte"><legend>e a questi segmenti</legend>
         <?php foreach ($segmenti as $s): ?><label><input type="checkbox" name="segmenti[]" value="<?= (int)$s['id'] ?>" <?= in_array((int)$s['id'], $sceltiS, true) ? 'checked' : '' ?>> <?= h(newsletter_4byte_fuori($s['nome'])) ?> <small style="color:var(--text-muted)">(<?= (int)$s['conteggio'] ?> <?= (int)$s['conteggio'] === 1 ? 'contatto' : 'contatti' ?>)</small></label><?php endforeach; ?>
         <?php if (!$segmenti): ?><p class="hint">Ancora nessun segmento: si creano in <a href="newsletter-segmenti.php">Contatti, Segmenti</a>.</p><?php endif; ?>
+      </fieldset>
+      <fieldset class="nlk-scelte" id="nlr-tag-dest"><legend>e a chi ha questi tag</legend><?php /* 3.14.0 */ ?>
+        <?php foreach ($tagSito as $tg): ?><label><input type="checkbox" name="tag_dest[]" value="<?= (int)$tg['id'] ?>" <?= in_array((int)$tg['id'], $sceltiT, true) ? 'checked' : '' ?>> <?= h(newsletter_tag_vedi((string)$tg['nome'])) ?></label><?php endforeach; ?>
+        <?php if (!$tagSito): ?><p class="hint">Ancora nessun tag: si creano in <a href="newsletter-tag.php">Contatti, Tag</a>.</p><?php endif; ?>
       </fieldset>
     </div>
     <details class="pn-aiuto"<?= $esclL || $esclS ? ' open' : '' ?>><summary>Escludi delle liste o dei segmenti</summary>
@@ -527,10 +557,31 @@ require_once __DIR__ . '/includes/admin-header.php';
 </details>
 
 <div class="form-card" id="nlr-invio" style="margin-top:1rem">
-  <h3><?= $modificabile ? 'Programma' : 'Invio' ?></h3>
+  <h3><?= $c['stato'] === 'periodica' ? 'Si ripete' : ($modificabile ? 'Programma' : 'Invio') ?></h3>
+  <?php if ($c['stato'] === 'periodica'): /* 3.14.0: la campagna che si ripete: regola, giri, pausa, riprendi, ferma */
+    $ricR = nl_per_regola_di($c); $giri = nl_per_giri($id, 60); $giriNum = $giri ? nl_rep_numeri_molte(array_column($giri, 'id')) : []; ?>
+  <p id="nlr-ric-stato" role="status"><b><?= h(NL_PER_STATI[$c['ricorrenza_stato']] ?? '') ?></b>. <?= $ricR ? h(ucfirst(nl_per_testo($ricR))) . '.' : '' ?>
+    <?php if ($c['ricorrenza_stato'] === 'attiva' && $c['ricorrenza_prossima']): ?> Prossimo giro: <b><?= h(date('d/m/Y \a\l\l\e H:i', strtotime((string)$c['ricorrenza_prossima']))) ?></b>, oggi andrebbe a <?= (int)$sez['destinatari']['n'] ?> contatti.<?php endif; ?></p>
+  <div class="nlr-azioni">
+    <?php if ($c['ricorrenza_stato'] === 'attiva'): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="ripeti_pausa"><button class="btn btn-secondary" type="submit">Metti in pausa</button></form><?php endif; ?>
+    <?php if ($c['ricorrenza_stato'] === 'pausa'): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="ripeti_riprendi"><button class="btn btn-primary" type="submit">Riprendi</button></form><?php endif; ?>
+    <?php if (in_array($c['ricorrenza_stato'], ['attiva', 'pausa'], true)): ?><form method="post" data-conferma="Fermare per sempre la ripetizione? I giri già partiti restano; per ricominciare dovrai duplicare la campagna." data-conferma-ok="Ferma la ripetizione" data-conferma-pericolo><?= csrf_field() ?><input type="hidden" name="azione" value="ripeti_ferma"><button class="btn btn-danger" type="submit">Ferma per sempre</button></form><?php endif; ?>
+  </div>
   <?php if ($modificabile): ?>
-  <form method="post"<?= $manca ? '' : ' data-conferma="' . ($isAb ? 'Partire con il test A/B? Le due versioni vanno a due gruppi di prova, poi la vincente agli altri: in tutto ' . (int)$sez['destinatari']['n'] . ' contatti. Dopo la partenza non si cambia più.' : 'Mandare la campagna a ' . (int)$sez['destinatari']['n'] . ' contatti? Dopo la partenza non si cambia più.') . '" data-conferma-ok="Sì, mandala"' ?>><?= csrf_field() ?><input type="hidden" name="azione" value="invia">
-    <fieldset class="nlk-scelte nlr-quando"<?= $manca ? ' disabled' : '' ?>><legend>Quando</legend>
+  <details class="pn-aiuto"<?= $apri === 'ripeti' ? ' open' : '' ?>><summary>Cambia quando si ripete</summary>
+    <form method="post" class="nlr-ripeti"><?= csrf_field() ?><input type="hidden" name="azione" value="invia"><input type="hidden" name="quando" value="ripeti">
+      <?= nl_per_campi($ricR, 'ric', ['fieldset' => 'nlk-scelte', 'spunta' => 'nlr-spunta', 'gruppo' => 'form-group', 'aiuto' => 'hint']) ?>
+      <div class="nlr-azioni"><button class="btn btn-primary" type="submit">Salva la ripetizione</button></div>
+    </form></details>
+  <?php endif; ?>
+  <h4 style="margin:1.2rem 0 .4rem">I giri</h4>
+  <?php if (!$giri): ?><p class="hint">Ancora nessun giro: il primo parte alla prossima data.</p>
+  <?php else: ?><div class="ad-tabella"><table class="admin-table" id="nlr-giri" style="width:100%"><thead><tr><th scope="col">Giro</th><th scope="col">Stato</th><th scope="col">Partite</th><th scope="col">Aperte</th><th scope="col">Clic</th></tr></thead><tbody>
+    <?php foreach ($giri as $gr): $gn = $giriNum[(int)$gr['id']] ?? null; ?><tr><td data-etichetta="Giro"><a href="newsletter-campagna.php?id=<?= (int)$gr['id'] ?>"><?= h(date('d/m/Y', strtotime((string)$gr['ricorrenza_giro']))) ?></a></td><td data-etichetta="Stato"><?= h(NL_CAMP_STATI[$gr['stato']] ?? $gr['stato']) ?></td><td data-etichetta="Partite"><?= (int)$gr['inviate'] ?></td><td data-etichetta="Aperte"><?= $gn ? (int)$gn['apertura'] : 0 ?></td><td data-etichetta="Clic"><?= $gn ? (int)$gn['clic'] : 0 ?></td></tr><?php endforeach; ?>
+  </tbody></table></div><?php endif; ?>
+  <?php elseif ($modificabile): ?>
+  <form method="post"<?= $manca && $mancaRic ? '' : ' data-conferma="' . ($isAb ? 'Partire con il test A/B? Le due versioni vanno a due gruppi di prova, poi la vincente agli altri: in tutto ' . (int)$sez['destinatari']['n'] . ' contatti. Dopo la partenza non si cambia più.' : 'Confermi? Con «Invia subito» o «Programma» la campagna va a ' . (int)$sez['destinatari']['n'] . ' contatti e dopo la partenza non si cambia più; con «Ripeti nel tempo» parte a ogni giro, ai destinatari di quel giorno.') . '" data-conferma-ok="Sì, conferma"' ?>><?= csrf_field() ?><input type="hidden" name="azione" value="invia">
+    <fieldset class="nlk-scelte nlr-quando"<?= $manca && $mancaRic ? ' disabled' : '' ?>><legend>Quando</legend>
       <?php $omSi = (int)($c['orario_migliore'] ?? 0) && !$isAb; ?>
       <label><input type="radio" name="quando" value="subito" <?= $c['stato'] !== 'programmata' && !$omSi ? 'checked' : '' ?>> Invia subito (parte entro 5 minuti)</label>
       <label><input type="radio" name="quando" value="programma" <?= $c['stato'] === 'programmata' && !$omSi ? 'checked' : '' ?>> Programma per giorno e ora</label>
@@ -552,9 +603,17 @@ require_once __DIR__ . '/includes/admin-header.php';
         <p>Nel giorno scelto la campagna parte a mezzanotte (oppure subito, se scegli oggi) e ogni email aspetta l'inizio dell'ora del suo contatto. Se scegli oggi, chi ha un orario già passato la riceve subito. Le ore sono quelle del sito (<?= h(date_default_timezone_get()) ?>). Il cron passa ogni 5 minuti e rispetta il limite di email all'ora: con tanti contatti alla stessa ora, qualcuno la riceve un po' dopo. L'invio a lotti non vale con l'orario migliore.</p>
       </details>
       <?php else: ?><p class="hint" style="margin-top:.6rem">L'invio all'orario migliore non c'è nel test A/B: i gruppi di prova partono insieme, così il confronto è giusto.</p><?php endif; ?>
+      <?php if (!$isAb && !(int)$c['rinvio_di'] && !(int)$c['padre_id'] && !(int)($c['ricorrenza_madre'] ?? 0)): /* 3.14.0: ripeti nel tempo */ ?>
+      <label style="margin-top:.6rem"><input type="radio" name="quando" value="ripeti"<?= $apri === 'ripeti' ? ' checked' : '' ?>> Ripeti nel tempo: ogni settimana, ogni mese o ogni tanti giorni</label>
+      <details class="pn-aiuto nlr-ripeti"<?= $apri === 'ripeti' ? ' open' : '' ?>><summary>Quando ripeterla</summary>
+        <?= nl_per_campi(null, 'ric', ['fieldset' => 'nlk-scelte', 'spunta' => 'nlr-spunta', 'gruppo' => 'form-group', 'aiuto' => 'hint']) ?>
+        <p class="hint">Ogni giro è una campagna a sé, con i suoi numeri, e va a chi in quel momento è fra i destinatari scelti (le liste, i segmenti o i tag di Destinatari). Se il sito resta fermo, al primo giro utile ne parte uno solo, non tutti quelli persi.</p>
+      </details>
+      <?php endif; ?>
     </fieldset>
     <?php if ($manca): ?><p class="hint" role="status">Il pulsante si accende quando tutte le sezioni sono a posto: guarda il riquadro giallo in cima.</p><?php endif; ?>
-    <div class="nlr-azioni"><button class="btn btn-primary" type="submit"<?= $manca ? ' disabled aria-disabled="true"' : '' ?>><?= $c['stato'] === 'programmata' ? 'Salva la programmazione' : 'Manda la campagna' ?></button></div>
+    <?php if ($manca && !$mancaRic): ?><p class="hint" role="status">Oggi la campagna non arriverebbe a nessuno: puoi solo farla ripetere nel tempo (scegli «Ripeti nel tempo»), così parte quando qualcuno entra fra i destinatari.</p><?php endif; ?>
+    <div class="nlr-azioni"><button class="btn btn-primary" type="submit"<?= $manca && $mancaRic ? ' disabled aria-disabled="true"' : '' ?>><?= $c['stato'] === 'programmata' ? 'Salva la programmazione' : 'Manda la campagna' ?></button></div>
   </form>
   <?php if ($c['stato'] === 'programmata'): ?>
   <div class="nlr-azioni">

@@ -303,7 +303,22 @@ function spazi_area_email_crea(string $nome, array $ids): int {
 }
 
 function spazi_area_stati_campagna(): array {
-    return ['bozza' => 'Bozza', 'programmata' => 'Programmata', 'in_invio' => 'In partenza', 'inviata' => 'Inviata', 'sospesa' => 'Sospesa', 'annullata' => 'Annullata'];
+    return ['bozza' => 'Bozza', 'programmata' => 'Programmata', 'periodica' => 'Si ripete', 'in_invio' => 'In partenza', 'inviata' => 'Inviata', 'sospesa' => 'Sospesa', 'annullata' => 'Annullata'];
+}
+
+/** 3.14.0: quello che lo spazio ha usato e quello che gli resta, in parole (riquadro in Inizio). */
+function spazi_area_uso_testo(int $p): string {
+    $u = spazi_uso($p);
+    $num = fn(int $n) => number_format($n, 0, ',', '.');
+    $righe = [];
+    [$c, $lc] = $u['contatti'];
+    $righe[] = 'Hai <b>' . $num($c) . '</b> ' . ($c === 1 ? 'contatto' : 'contatti') . ' su ' . $num($lc) . ($c >= $lc ? ': sei al limite, i contatti nuovi non entrano finché non ne cancelli qualcuno.' : ': ne puoi avere ancora ' . $num($lc - $c) . '.');
+    [$m, $lm] = $u['mese'];
+    if ($lm > 0) $righe[] = 'Questo mese sono partite <b>' . $num($m) . '</b> email su ' . $num($lm) . ($m >= $lm ? ': sei al limite, le altre partono il mese prossimo.' : ': ne puoi mandare ancora ' . $num($lm - $m) . '.');
+    else $righe[] = 'Questo mese sono partite <b>' . $num($m) . '</b> email: al mese non hai un limite.';
+    [$o, $lo] = $u['ora'];
+    $righe[] = 'Nell\'ultima ora ne sono partite ' . $num($o) . ' su ' . $num($lo) . ($o >= $lo ? ': le altre aspettano l\'ora dopo, non si perdono.' : '.');
+    return '<section class="sp-riquadro" id="sp-uso"><h2>Quanto ti resta</h2><ul class="sp-uso">' . implode('', array_map(fn($x) => '<li>' . $x . '</li>', $righe)) . '</ul></section>';
 }
 
 /** Cosa manca per mandare un'email dello spazio (vuoto = si può). */
@@ -314,7 +329,7 @@ function spazi_area_manca(array $c): array {
     if (!$ok) $m[] = $frase;
     $par = [];
     if (newsletter_campagna_where($c, $par) === '') $m[] = 'Scegli a chi mandarla.';
-    elseif (newsletter_campagna_conta($c) === 0) $m[] = 'Con questa scelta l\'email non arriva a nessuno: fra le persone scelte nessuna può ricevere le tue email (guarda il perché in Contatti).';
+    elseif (newsletter_campagna_conta($c) === 0 && ($c['stato'] ?? '') !== 'periodica') $m[] = 'Con questa scelta l\'email non arriva a nessuno: fra le persone scelte nessuna può ricevere le tue email (guarda il perché in Contatti).';
     if (posta_mittente()[0] === '') $m[] = 'Il sito non ha ancora un indirizzo da cui mandare le email: chiedi a chi gestisce il sito.';
     return $m;
 }
@@ -331,15 +346,15 @@ function spazi_area_inizio(array $s): never {
     $p = (int)$s['id'];
     $tot = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " WHERE proprietario_id = $p")->fetchColumn();
     $ric = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " i WHERE i.proprietario_id = $p AND " . nl_prop_sql_ricevibile('i'))->fetchColumn();
-    $prog = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_campagne') . " WHERE proprietario_id = $p AND stato = 'programmata'")->fetchColumn();
+    $prog = (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_campagne') . " WHERE proprietario_id = $p AND (stato = 'programmata' OR (stato = 'periodica' AND ricorrenza_stato IN ('attiva', 'pausa')))")->fetchColumn();
     $mese = (int)db()->query('SELECT COALESCE(SUM(inviate), 0) FROM ' . tbl('newsletter_campagne') . " WHERE proprietario_id = $p AND invio_at >= DATE_FORMAT(NOW(), '%Y-%m-01')")->fetchColumn();
     $o = '<h1>Ciao, ' . h(spazio_nome($s)) . '</h1><p class="sp-sotto">Da qui scrivi alle tue persone: le email partono a tuo nome, le risposte arrivano a te' . ((string)$s['email'] !== '' ? ' (' . h((string)$s['email']) . ')' : '') . '.</p>'
         . '<div class="sp-numeri">'
         . '<a class="sp-numero" href="' . h(spazi_url('contatti/')) . '"><b>' . $tot . '</b><span>' . ($tot === 1 ? 'contatto' : 'contatti') . '</span></a>'
         . '<a class="sp-numero" href="' . h(spazi_url('contatti/?riceve=si')) . '"><b>' . $ric . '</b><span>ricevono le tue email</span></a>'
-        . '<a class="sp-numero" href="' . h(spazi_url('periodiche/')) . '"><b>' . $prog . '</b><span>' . ($prog === 1 ? 'email programmata' : 'email programmate') . '</span></a>'
+        . '<a class="sp-numero" href="' . h(spazi_url('periodiche/')) . '"><b>' . $prog . '</b><span>' . ($prog === 1 ? 'email programmata o che si ripete' : 'email programmate o che si ripetono') . '</span></a>'
         . '<a class="sp-numero" href="' . h(spazi_url('statistiche/')) . '"><b>' . $mese . '</b><span>email partite questo mese</span></a>'
-        . '</div>'
+        . '</div>' . spazi_area_uso_testo($p)
         . '<section class="sp-riquadro"><h2>Scrivi un\'email</h2><p>Scegli a chi mandarla, scrivila con l\'editor (o parti da un modello) e mandala subito o programmala.</p>'
         . '<form method="post" action="' . h(spazi_url('email/nuova/')) . '" class="sp-riga">' . spazi_area_campo_gettone()
         . '<label for="sp-nuova-nome">Nome dell\'email (solo per te)</label><input id="sp-nuova-nome" name="nome" maxlength="150" placeholder="Per esempio: scadenze di dicembre">'
@@ -493,7 +508,7 @@ function spazi_area_email(array $s, int $id, bool $post): never {
     if ($post) {
         $az = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : '';
         $vuoto = fn($k, $max) => newsletter_4byte_dentro(mb_substr(trim(str_replace(["\r", "\n"], ' ', is_string($_POST[$k] ?? null) ? $_POST[$k] : '')), 0, $max));
-        if (in_array($az, ['testi', 'destinatari', 'modello', 'invia'], true) && !$mod) { spazi_area_flash('error', 'Questa email è già partita: non si cambia più. Per mandarne una simile usa «Duplica».'); spazi_area_vai($qui); }
+        if (in_array($az, ['testi', 'destinatari', 'modello', 'invia', 'ripeti'], true) && !$mod) { spazi_area_flash('error', 'Questa email è già partita: non si cambia più. Per mandarne una simile usa «Duplica».'); spazi_area_vai($qui); }
         switch ($az) {
             case 'testi':
                 $nome = $vuoto('nome', 150);
@@ -509,6 +524,7 @@ function spazi_area_email(array $s, int $id, bool $post): never {
                     if (newsletter_tag_nome_di($t) === '') { spazi_area_flash('error', 'Scegli uno dei tuoi tag.'); spazi_area_vai($qui . '#sp-dest'); }
                     $dest['tag'] = $t;
                 }
+                if ($tipo === 'persone' && $c['stato'] === 'periodica') { spazi_area_flash('error', 'Un\'email che si ripete va a tutti i tuoi contatti o a chi ha un tag: «Solo alcune persone» non si ripete.'); spazi_area_vai($qui . '#sp-dest'); }
                 if ($tipo === 'persone') {
                     $ids = spazi_area_ids_miei((array)($_POST['ids'] ?? []));
                     $scartate = [];
@@ -553,6 +569,19 @@ function spazi_area_email(array $s, int $id, bool $post): never {
                     spazi_area_flash('success', "Email in partenza verso $n " . ($n === 1 ? 'persona' : 'persone') . ': parte entro pochi minuti.');
                 }
                 spazi_area_vai($qui);
+            case 'ripeti': // 3.14.0: falla ripetere nel tempo, o cambia quando si ripete
+                $manca = spazi_area_manca(['stato' => 'periodica'] + $c);
+                if ($manca) { spazi_area_flash('error', 'Prima di farla ripetere: ' . implode(' ', $manca)); spazi_area_vai($qui . '#sp-invio'); }
+                $r = nl_per_regola_da_post($_POST);
+                $e = is_string($r) ? $r : nl_per_imposta($id, $r);
+                if ($e !== '') { spazi_area_flash('error', $e); spazi_area_vai($qui . '#sp-invio'); }
+                $c = newsletter_campagna($id);
+                spazi_area_flash('success', 'L\'email si ripete ' . nl_per_testo($r) . '. Primo giro: ' . spazi_area_data($c['ricorrenza_prossima']) . '. Ogni volta va a chi in quel momento è fra i destinatari.');
+                spazi_area_vai($qui . '#sp-invio');
+            case 'ripeti_pausa': case 'ripeti_riprendi': case 'ripeti_ferma':
+                $e = nl_per_cambia($id, substr($az, 7));
+                spazi_area_flash($e === '' ? 'success' : 'error', $e === '' ? ['pausa' => 'In pausa: nessun giro parte finché non la riprendi.', 'riprendi' => 'Ripresa: il prossimo giro è alla prossima data.', 'ferma' => 'Fermata per sempre. I giri già partiti restano.'][substr($az, 7)] : $e);
+                spazi_area_vai($qui . '#sp-invio');
             case 'togli_programma':
                 db()->prepare('UPDATE ' . tbl('newsletter_campagne') . " SET stato = 'bozza', invio_at = NULL WHERE id = ? AND stato = 'programmata'")->execute([$id]);
                 spazi_area_flash('success', 'L\'email è tornata in bozza: non parte più finché non la mandi di nuovo.');
@@ -576,7 +605,8 @@ function spazi_area_email(array $s, int $id, bool $post): never {
     $dis = $mod ? '' : ' disabled';
     $stato = spazi_area_stati_campagna()[$c['stato']] ?? $c['stato'];
     $o = '<p class="sp-briciole"><a href="' . h(spazi_url('email/')) . '">Email</a></p><h1>' . h(newsletter_4byte_fuori((string)($c['nome'] ?: 'Email senza nome'))) . '</h1>'
-        . '<p class="sp-sotto">Stato: <b>' . h($stato) . '</b>' . ($c['stato'] === 'programmata' ? ', parte il ' . h(spazi_area_data($c['invio_at'])) : '') . '.</p>';
+        . '<p class="sp-sotto">Stato: <b>' . h($stato) . '</b>' . ($c['stato'] === 'programmata' ? ', parte il ' . h(spazi_area_data($c['invio_at'])) : '') . ($c['stato'] === 'periodica' ? '. ' . h(nl_per_riassunto($c)) : '.') . '</p>'
+        . ((int)($c['ricorrenza_madre'] ?? 0) && ($cm = spazi_area_campagna_mia((int)$c['ricorrenza_madre'])) ? '<p class="sp-aiuto">Giro del ' . h(date('d/m/Y', strtotime((string)$c['ricorrenza_giro']))) . ' dell\'email che si ripete «<a href="' . h(spazi_url('email/' . (int)$cm['id'] . '/')) . '">' . h(newsletter_4byte_fuori((string)($cm['nome'] ?: $cm['oggetto']))) . '</a>».</p>' : '');
     // Oggetto
     $o .= '<section class="sp-riquadro" id="sp-testi"><h2>Nome e oggetto</h2><form method="post" class="sp-modulo">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="testi">'
         . '<label for="sp-e-nome">Nome (solo per te)</label><input id="sp-e-nome" name="nome" maxlength="150" value="' . h(newsletter_4byte_fuori((string)$c['nome'])) . '"' . $dis . '>'
@@ -617,15 +647,24 @@ function spazi_area_email(array $s, int $id, bool $post): never {
     }
     $o .= '</section>';
     // Invio
-    $o .= '<section class="sp-riquadro" id="sp-invio"><h2>Manda</h2>';
-    if ($mod) {
+    $o .= '<section class="sp-riquadro" id="sp-invio"><h2>' . ($c['stato'] === 'periodica' ? 'Si ripete' : 'Manda') . '</h2>';
+    $campiRic = fn(?array $r) => nl_per_campi($r, 'ric', ['spunta' => 'sp-spunta', 'aiuto' => 'sp-aiuto']);
+    if ($c['stato'] === 'periodica') {
+        // 3.14.0: l'email che si ripete: stato, giri, pausa, riprendi, ferma, cambia la regola.
+        $o .= spazi_area_ricorrente($c, $campiRic, $mod);
+    } elseif ($mod) {
         $manca = spazi_area_manca($c);
         if ($manca) $o .= '<div class="sp-msg sp-msg-error" role="note"><b>Prima di mandarla:</b><ul>' . implode('', array_map(fn($x) => '<li>' . h($x) . '</li>', $manca)) . '</ul></div>';
         $o .= '<form method="post" class="sp-modulo">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="invia"><fieldset><legend>Quando</legend>'
             . '<label class="sp-spunta"><input type="radio" name="quando" value="subito"' . ($c['stato'] !== 'programmata' ? ' checked' : '') . '> Manda adesso</label>'
             . '<label class="sp-spunta"><input type="radio" name="quando" value="programma"' . ($c['stato'] === 'programmata' ? ' checked' : '') . '> Programma per giorno e ora</label>'
             . '<label for="sp-quando">Giorno e ora</label><input type="datetime-local" id="sp-quando" name="invio_at" value="' . h($c['invio_at'] ? date('Y-m-d\TH:i', strtotime((string)$c['invio_at'])) : date('Y-m-d\TH:i', strtotime('+1 day 09:00'))) . '"></fieldset>'
-            . '<button type="submit" class="sp-btn"' . ($manca ? ' disabled aria-disabled="true"' : '') . '>' . ($c['stato'] === 'programmata' ? 'Salva la programmazione' : 'Manda l\'email') . '</button></form>'
+            . '<button type="submit" class="sp-btn"' . ($manca ? ' disabled aria-disabled="true"' : '') . '>' . ($c['stato'] === 'programmata' ? 'Salva la programmazione' : 'Manda l\'email') . '</button></form>';
+        if (nl_prop_dest($c)['tipo'] !== 'persone') $o .= '<details class="sp-ripeti" id="sp-ripeti"><summary>Oppure falla ripetere nel tempo</summary><form method="post" class="sp-modulo">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="ripeti">'
+            . $campiRic(null) . '<p class="sp-aiuto">Ogni giro va a chi in quel momento è fra i destinatari (tutti i tuoi contatti o chi ha il tag scelto). Se il sito resta fermo, al primo giro utile ne parte uno solo.</p>'
+            . '<button type="submit" class="sp-btn">Fai ripetere l\'email</button></form></details>';
+        else $o .= '<p class="sp-aiuto">Per farla ripetere nel tempo scegli in «A chi» tutti i tuoi contatti o un tag.</p>';
+        $o .= ''
             . '<form method="post" class="sp-riga">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="prova"><button type="submit" class="sp-btn sp-btn-2">Mandami una prova</button><span class="sp-aiuto">Arriva a ' . h((string)$s['email'] ?: 'nessuno: il tuo spazio non ha un\'email') . '.</span></form>';
         if ($c['stato'] === 'programmata') $o .= '<form method="post">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="togli_programma"><button type="submit" class="sp-btn sp-btn-2">Torna in bozza</button></form>';
     } else {
@@ -636,6 +675,27 @@ function spazi_area_email(array $s, int $id, bool $post): never {
     if ($c['stato'] === 'bozza') $o .= '<form method="post">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="elimina"><button type="submit" class="sp-btn sp-btn-2" data-conferma="Eliminare questa bozza? Non si torna indietro.">Elimina la bozza</button></form>';
     $o .= '</div></section>';
     spazi_area_html(newsletter_4byte_fuori((string)($c['nome'] ?: 'Email')), $o, 'email');
+}
+
+/** 3.14.0: il riquadro di un'email che si ripete: stato, prossimo giro, giri con i numeri, pausa, riprendi, ferma, regola. */
+function spazi_area_ricorrente(array $c, callable $campiRic, bool $mod): string {
+    $id = (int)$c['id'];
+    $o = '<p role="status" id="sp-ric-stato">' . h(nl_per_riassunto($c)) . '</p><div class="sp-riga">';
+    $btn = fn(string $az, string $t, string $conf = '') => '<form method="post">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="' . $az . '"><button type="submit" class="sp-btn' . ($az === 'ripeti_riprendi' ? '' : ' sp-btn-2') . '"' . ($conf !== '' ? ' data-conferma="' . h($conf) . '"' : '') . '>' . h($t) . '</button></form>';
+    if ($c['ricorrenza_stato'] === 'attiva') $o .= $btn('ripeti_pausa', 'Metti in pausa');
+    if ($c['ricorrenza_stato'] === 'pausa') $o .= $btn('ripeti_riprendi', 'Riprendi');
+    if (in_array($c['ricorrenza_stato'], ['attiva', 'pausa'], true)) $o .= $btn('ripeti_ferma', 'Ferma per sempre', 'Fermare per sempre? I giri già partiti restano; per ricominciare usa «Duplica».');
+    $o .= '</div>';
+    if ($mod) $o .= '<details class="sp-ripeti"><summary>Cambia quando si ripete</summary><form method="post" class="sp-modulo">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="ripeti">'
+        . $campiRic(nl_per_regola_di($c)) . '<button type="submit" class="sp-btn">Salva</button></form></details>';
+    $giri = nl_per_giri($id, 60);
+    if (!$giri) return $o . '<p class="sp-aiuto">Ancora nessun giro: il primo parte alla prossima data.</p>';
+    $o .= '<div class="sp-tabella-cornice"><table class="sp-tabella" id="sp-giri"><caption>I giri partiti</caption><thead><tr><th scope="col">Giro</th><th scope="col">Stato</th><th scope="col">Partite</th><th scope="col">Aperte</th><th scope="col">Clic</th></tr></thead><tbody>';
+    foreach ($giri as $g) {
+        $e = newsletter_conteggio_eventi((int)$g['id']);
+        $o .= '<tr><td data-etichetta="Giro"><a href="' . h(spazi_url('email/' . (int)$g['id'] . '/')) . '">' . h(date('d/m/Y', strtotime((string)$g['ricorrenza_giro']))) . '</a></td><td data-etichetta="Stato">' . h(spazi_area_stati_campagna()[$g['stato']] ?? $g['stato']) . '</td><td data-etichetta="Partite">' . (int)$g['inviate'] . '</td><td data-etichetta="Aperte">' . (int)$e['apertura'] . '</td><td data-etichetta="Clic">' . (int)$e['clic'] . '</td></tr>';
+    }
+    return $o . '</tbody></table></div>';
 }
 
 /** La pagina dell'editor nello spazio: i file del pannello serviti da /admin/assets/ (solo grafica e script, niente dati). */
@@ -751,7 +811,17 @@ function spazi_area_modello_editor(array $s, int $id, bool $post): never {
 function spazi_area_periodiche(array $s): never {
     $p = (int)$s['id'];
     $righe = db()->query('SELECT * FROM ' . tbl('newsletter_campagne') . " WHERE proprietario_id = $p AND stato IN ('programmata', 'in_invio') ORDER BY invio_at, id")->fetchAll();
-    $o = '<h1>Email programmate</h1><p class="sp-sotto">Le email che partono da sole al giorno e all\'ora scelti. Per un\'email che parte ogni volta dopo un fatto (un tag, un anniversario) usa le <a href="' . h(spazi_url('automazioni/')) . '">Automazioni</a>.</p>';
+    // 3.14.0: le email che si ripetono, in cima (l'app apre questa pagina con vai=periodiche).
+    $ric = db()->query('SELECT * FROM ' . tbl('newsletter_campagne') . " WHERE proprietario_id = $p AND stato = 'periodica' ORDER BY FIELD(ricorrenza_stato, 'attiva', 'pausa', 'finita', 'ferma'), ricorrenza_prossima, id")->fetchAll();
+    $o = '<h1>Email che si ripetono e programmate</h1><p class="sp-sotto">Le email che partono da sole: ogni settimana, ogni mese, ogni tanti giorni, oppure una volta al giorno e all\'ora scelti. Per un\'email che parte ogni volta dopo un fatto (un tag, una data) usa le <a href="' . h(spazi_url('automazioni/')) . '">Automazioni</a>.</p>';
+    $o .= '<section class="sp-riquadro" id="sp-ricorrenti"><h2>Si ripetono</h2>';
+    if (!$ric) $o .= '<p class="sp-vuoto">Nessuna email che si ripete. Scrivine una e, al momento di mandarla, scegli «Oppure falla ripetere nel tempo».</p>';
+    else {
+        $o .= '<div class="sp-tabella-cornice"><table class="sp-tabella"><caption>Le tue email che si ripetono</caption><thead><tr><th scope="col">Email</th><th scope="col">Come</th><th scope="col">Giri partiti</th></tr></thead><tbody>';
+        foreach ($ric as $c) $o .= '<tr><td data-etichetta="Email"><a href="' . h(spazi_url('email/' . (int)$c['id'] . '/')) . '">' . h(newsletter_4byte_fuori((string)($c['nome'] ?: $c['oggetto']))) . '</a></td><td data-etichetta="Come">' . h(nl_per_riassunto($c)) . '</td><td data-etichetta="Giri">' . count(nl_per_giri((int)$c['id'], 500)) . '</td></tr>';
+        $o .= '</tbody></table></div>';
+    }
+    $o .= '</section><h2 class="sp-titolo-2">Programmate una volta</h2>';
     if (!$righe) $o .= '<p class="sp-vuoto">Nessuna email programmata. Scrivine una e scegli «Programma per giorno e ora».</p>';
     else {
         $o .= '<div class="sp-tabella-cornice"><table class="sp-tabella"><caption>In attesa di partire</caption><thead><tr><th scope="col">Email</th><th scope="col">Parte</th><th scope="col">Persone adesso</th></tr></thead><tbody>';
