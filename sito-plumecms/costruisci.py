@@ -337,7 +337,7 @@ OTTO = [
 TESSERE = [
     ('pennello', 'Editor visuale', 'sezioni, colonne, stile e versioni', ''),
     ('tavolozza', '31 temi', 'per ogni tipo di attività', ''),
-    ('email', 'Newsletter', 'campagne, automazioni, segmenti', 'newsletter'),
+    ('email', 'Newsletter', 'campagne, automazioni, segmenti e uno spazio per ogni professionista', 'newsletter'),
     ('blocco-note', 'Form e popup', 'con la doppia conferma', ''),
     ('scudo-spunta', 'Sicurezza', 'due fattori e oltre 1900 attacchi respinti', 'sicurezza'),
     ('puzzle', 'Addon', 'prenotazioni, eventi, corsi, vetrina con la carta e la fattura alle aziende', ''),
@@ -1040,6 +1040,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.13.0', 'Uno spazio email per ogni professionista', ['Chi ospita una rete di professionisti dà a ognuno uno spazio suo per scrivere alle sue persone, con l\'editor delle email, i modelli e gli invii programmati.', 'Il professionista entra dal suo programma con un link che vale una volta: niente password in più.', 'Chi esce dalle email di un professionista continua a ricevere quelle degli altri.']),
     ('3.12.0', 'Si parte puliti, i siti pronti in bozza', ['Il sito appena installato è una home bianca con il nome del sito: niente pagine d\'esempio da togliere.', 'Dalla dashboard carichi un sito di partenza: pagine, articoli e menu arrivano in bozza e li pubblichi quando sono pronti.', 'Un pulsante riporta il sito a come era appena installato, dopo una conferma che dice cosa si toglie, e con una copia prima.']),
     ('3.11.0', 'Header fermo, moduli in Hubble, database', ['L\'header in alto non lampeggia più quando nella pagina qualcosa si muove.', 'La console Hubble mostra quali siti hanno moduli scritti apposta e quali per questo non si aggiornano da soli.', 'In Impostazioni si guardano i dati del sito con una query che legge soltanto, con i segreti nascosti.']),
     ('3.10.0', 'Sito da aggiornare in evidenza', ['Sui siti con moduli scritti apposta, la dashboard dice in grande quando c\'è una versione nuova da installare.', 'Una spunta permette di aggiornarli da soli di notte come gli altri.']),

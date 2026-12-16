@@ -64,8 +64,8 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 0. Il manuale d'uso, dalla 3.3.0 (richiesta di Danilo, 7 dicembre 2026) in **cinque volumi** con gli stessi numeri di capitolo
    (un capitolo non cambia mai numero; un capitolo nuovo va nel volume del suo argomento, con il numero dopo l'ultimo):
    `cms/docs/manuale-generale.md` (1-7, 12-17, 22, 23, 41, 45, 52-56, introduzione, Checklist finale, Problemi frequenti),
-   `manuale-widget.md` (8-11, 46-51, 57), `manuale-marketing.md` (18-21, 31-38, 40, gli addon), `manuale-crm.md` (44),
-   `manuale-sicurezza.md` (24-30, 39, 43, 58). Ogni volume comincia con il riquadro "I cinque volumi"; un rimando a un altro volume si
+   `manuale-widget.md` (8-11, 46-51, 57), `manuale-marketing.md` (18-21, 31-38, 40, 61, gli addon), `manuale-crm.md` (44),
+   `manuale-sicurezza.md` (24-30, 39, 43, 58-60). Ogni volume comincia con il riquadro "I cinque volumi"; un rimando a un altro volume si
    scrive "capitolo N (manuale nome)". Esempi, schermate con i passi numerati, checklist. Le schermate le fa
    `tools/manuale-uso-schermate.js` eseguendo gli esempi su un sito di prova (kit Attività, in `/home/studioprova/public_html`):
    **quando cambia il pannello si rifanno le schermate e si ricontrolla il capitolo**. Un PDF per volume; tetti (`MAX_KB` in
@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.12.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.13.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
