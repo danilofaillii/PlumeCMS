@@ -36,6 +36,8 @@
  *   limite-spazio <chiave> <contatti> <ora> <mese>  i limiti dello spazio ('' = quelli del sito): '' o il messaggio
  *   uso <chiave> | resto <chiave> | registro [AAAA-MM]
  *   avvisi-aggiungi <url> <eventi,separati>  un indirizzo da avvisare: stampa il segreto
+ *   avvisi-forza <url> <eventi>      scrive l'indirizzo senza controllarlo: stampa il segreto
+ *   conta <id>                       quanti contatti riceverebbero la campagna adesso
  *   esci <email> <prop> | rimbalza <email> <prop> | spam <email> <prop>
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
@@ -185,6 +187,15 @@ case 'registro': $spazi(); $esci(spazi_registro($arg[0] ?? date('Y-m')));
 case 'avvisi-aggiungi':
     require_once $dir . '/includes/integrazioni-avvisi.php';
     $esci(integrazioni_avvisi_aggiungi($arg[0] ?? '', array_filter(explode(',', $arg[1] ?? ''))));
+case 'avvisi-forza':
+    // come avvisi-aggiungi ma senza il controllo dell'indirizzo (per gli attacchi: l'indirizzo non deve rispondere)
+    require_once $dir . '/includes/integrazioni-avvisi.php';
+    $seg = integrazioni_avvisi_segreto_nuovo();
+    integrazioni_avvisi_salva([['id' => bin2hex(random_bytes(6)), 'url' => $arg[0] ?? 'https://ricevi.esempio.it/', 'segreto' => integrazioni_cifra($seg), 'eventi' => array_values(array_filter(explode(',', $arg[1] ?? ''))), 'creato' => date('Y-m-d H:i:s')]]);
+    $esci(['segreto' => $seg]);
+case 'conta':
+    $c = newsletter_campagna((int)($arg[0] ?? 0));
+    $esci($c ? newsletter_campagna_conta($c) : null);
 case 'esci': case 'rimbalza': case 'spam':
     $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = ?');
     $st->execute([mb_strtolower($arg[0] ?? ''), (int)($arg[1] ?? 0)]);

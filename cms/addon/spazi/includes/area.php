@@ -509,6 +509,8 @@ function spazi_area_email(array $s, int $id, bool $post): never {
         $az = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : '';
         $vuoto = fn($k, $max) => newsletter_4byte_dentro(mb_substr(trim(str_replace(["\r", "\n"], ' ', is_string($_POST[$k] ?? null) ? $_POST[$k] : '')), 0, $max));
         if (in_array($az, ['testi', 'destinatari', 'modello', 'invia', 'ripeti'], true) && !$mod) { spazi_area_flash('error', 'Questa email è già partita: non si cambia più. Per mandarne una simile usa «Duplica».'); spazi_area_vai($qui); }
+        // 3.14.0: un'email che si ripete non parte "una volta sola": si cambia quando si ripete, o si duplica.
+        if ($az === 'invia' && $c['stato'] === 'periodica') { spazi_area_flash('error', 'Questa email si ripete: per mandarla una volta sola usa «Duplica».'); spazi_area_vai($qui . '#sp-invio'); }
         switch ($az) {
             case 'testi':
                 $nome = $vuoto('nome', 150);
