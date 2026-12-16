@@ -14793,6 +14793,9 @@ sola" (:513): si duplica. Addon spazi 1.1.0.
   `prove/spazi-cli.php` (`campagna`, `ripeti`, `per-giro`, `prossime`, `flusso`, `valore`, `aut-date`, `limite-spazio`, `uso`, `resto`,
   `registro`, `avvisi-aggiungi`, `conta`, `esci|rimbalza|spam`).
 - `prove/attacchi-3140.js`, gruppo 115 degli attacchi (63), dentro `tools/sicurezza-prova.js`.
+- Prove vecchie adattate: `prova-370.js` (gli avvisi della newsletter ci sono sempre, quindi il modulo "Avvisa altri programmi" si vede
+  anche senza addon e per togliere tutti gli eventi si tolgono anche quelli della newsletter), `prova-campagna-riepilogo.js` (il messaggio
+  dei destinatari dice "una lista, un segmento o un tag"), `prova-3130.js` (la versione attesa da `VERSIONE`).
 
 ### 102.8 Scelte
 
