@@ -216,9 +216,10 @@ let finto = null;
   x = (await ricevuti())[0];
   esito('con il segreto nuovo sì', x && x.firma_ok === true, x);
   const riga2 = p.locator('#ig-avvisi tr[data-avviso]').filter({ hasText: 'poi-ok' }).first();
-  await riga2.locator('input[value="corso.completato"]').uncheck();
+  const prima2 = oc('avvisi').find(a => /poi-ok/.test(a.url)).eventi.length;
+  for (const c of await riga2.locator('input[name="eventi[]"]').all()) await c.uncheck(); // 3.14.0: anche quelli della newsletter
   await Promise.all([p.waitForNavigation(), riga2.locator('button', { hasText: 'Salva gli eventi' }).click()]);
-  esito('togliere l\'ultimo evento: rifiutato, l\'indirizzo resta com\'era', /almeno un evento/.test(await flash()) && oc('avvisi').find(a => /poi-ok/.test(a.url)).eventi.length === 1, await flash());
+  esito('togliere l\'ultimo evento: rifiutato, l\'indirizzo resta com\'era', /almeno un evento/.test(await flash()) && oc('avvisi').find(a => /poi-ok/.test(a.url)).eventi.length === prima2, await flash());
   await Promise.all([p.waitForNavigation(), p.locator('#ig-avvisi tr[data-avviso]').filter({ hasText: 'poi-ok' }).first().locator('button', { hasText: 'Togli' }).click()]);
   esito('Togli: l\'indirizzo non c\'è più', /tolto/.test(await flash()) && oc('avvisi').length === 1, await flash());
   oc('vetrina', 'no');
