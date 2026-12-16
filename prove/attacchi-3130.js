@@ -210,6 +210,8 @@ module.exports = async function gruppo({ browser, BASE, ADMIN, DIR, ok, admin })
   ok('114 addon spento, senza chiave: 401 (non dice niente degli spazi)', r.s === 401 && !/spazi/i.test(JSON.stringify(r.j || '')), r.s);
   r = await api('plk_sbagliata114' + 'x'.repeat(20), '/api/spazi.php?controllo=1');
   ok('114 addon spento, chiave sbagliata: 401', r.s === 401, r.s);
+  r = await api(K, '/api/contatti.php?email=anna114@esempio.it&proprietario=rossi-114', 'DELETE');
+  ok('114 addon spento: DELETE dei contatti è 405 come prima della 3.13.0', r.s === 405 && idDi('anna114@esempio.it', ROSSI) > 0, r.s);
   x = await p.request.get(B + '/spazio/', { maxRedirects: 0 });
   ok('114 addon spento: /spazio/ è 404 anche con la sessione', x.status() === 404, x.status());
   r = await api(K, '/api/contatti.php', 'POST', { proprietario: 'faro-114', email: 'nuovo114@esempio.it' });

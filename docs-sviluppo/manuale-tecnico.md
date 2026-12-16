@@ -14665,7 +14665,7 @@ Errori in parole (`{"ok": false, "errore": "..."}`): 401 senza chiave, 403 senza
 **API dei contatti con il proprietario** (`includes/integrazioni-api.php`): `"proprietario": "<chiave>"` nel corpo del POST o
 nell'indirizzo per GET; 404 "Lo spazio «...» non esiste" se non c'è, errore chiaro con l'addon spento; `"avviso": {"data": "AAAA-MM-GG",
 "fonte": "..."}` (solo con un proprietario, data mai nel futuro, fonte obbligatoria, scritto nella cronologia). La risposta di un contatto di
-uno spazio ha in più `avviso`, `riceve` e `perche`. `DELETE /api/contatti.php?email=...&proprietario=...` (permesso `contatti:scrivi`)
+uno spazio ha in più `avviso`, `riceve` e `perche`. `DELETE /api/contatti.php?email=...&proprietario=...` (permesso `contatti:scrivi`; con l'addon spento il metodo è 405 come prima)
 cancella il contatto di quello spazio con la sua storia e lascia l'impronta per quel proprietario; senza proprietario 422 (i contatti del sito
 si cancellano dal pannello).
 

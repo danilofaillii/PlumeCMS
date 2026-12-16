@@ -42,7 +42,10 @@ function integrazioni_api_no(array $k, int $codice, string $msg, string $motivo,
 /** L'arrivo di una chiamata. */
 function integrazioni_api_contatti(): never {
     $metodo = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
-    if ($metodo === 'OPTIONS') { header('Allow: GET, POST'); http_response_code(204); exit; }
+    // 3.13.0: DELETE solo con gli spazi dei professionisti accesi (cancella il contatto di uno spazio); senza, tutto come prima.
+    $spazi = function_exists('cms_modulo') && cms_modulo('spazi');
+    if ($metodo === 'OPTIONS') { header('Allow: GET, POST' . ($spazi ? ', DELETE' : '')); http_response_code(204); exit; }
+    if (!$spazi && !in_array($metodo, ['GET', 'POST', 'HEAD'], true)) integrazioni_json(405, ['ok' => false, 'errore' => 'Questo indirizzo accetta solo GET (per leggere un contatto) e POST (per crearlo o aggiornarlo).'], ['Allow: GET, POST']);
     if (!in_array($metodo, ['GET', 'POST', 'HEAD', 'DELETE'], true)) integrazioni_json(405, ['ok' => false, 'errore' => 'Questo indirizzo accetta solo GET (per leggere un contatto), POST (per crearlo o aggiornarlo) e DELETE (per cancellare il contatto di uno spazio).'], ['Allow: GET, POST, DELETE']);
     if ($metodo === 'DELETE') {
         $k = integrazioni_chiave_verifica('contatti:scrivi');
