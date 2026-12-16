@@ -274,7 +274,7 @@ function nl_rep_periodo(array $q): array {
     }
     if ($k === 'tutto') {
         $p = (string)db()->query('SELECT MIN(invio_at) FROM ' . tbl('newsletter_campagne') . " WHERE invio_at IS NOT NULL AND proprietario_id = 0")->fetchColumn();
-        $q2 = (string)db()->query('SELECT MIN(creato) FROM ' . tbl('newsletter_iscritti'))->fetchColumn();
+        $q2 = (string)db()->query('SELECT MIN(creato) FROM ' . tbl('newsletter_iscritti') . ' WHERE proprietario_id = 0')->fetchColumn();
         $da = min(array_filter([substr($p, 0, 10), substr($q2, 0, 10), $oggi]));
         return [$da, $oggi, 'tutto', ''];
     }
@@ -354,10 +354,10 @@ function nl_rep_lista(int $lista, string $da, string $a): array {
         $base = "FROM $il l JOIN $is i ON i.id = l.iscritto_id LEFT JOIN $lu u ON u.contatto_id = i.id AND u.lista_id = l.lista_id WHERE l.lista_id = " . (int)$lista;
         $quanti = 3;
     } else {
-        $nuovi = $conta("SELECT DATE_FORMAT(creato, '{fmt}') AS k, COUNT(*) AS n FROM $is WHERE creato BETWEEN ? AND ? GROUP BY k", $p);
-        $usciti = $conta("SELECT DATE_FORMAT(blocco_at, '{fmt}') AS k, COUNT(*) AS n FROM $is WHERE stato IN ($bl) AND blocco_at BETWEEN ? AND ? GROUP BY k", $p);
+        $nuovi = $conta("SELECT DATE_FORMAT(creato, '{fmt}') AS k, COUNT(*) AS n FROM $is WHERE proprietario_id = 0 AND creato BETWEEN ? AND ? GROUP BY k", $p);
+        $usciti = $conta("SELECT DATE_FORMAT(blocco_at, '{fmt}') AS k, COUNT(*) AS n FROM $is WHERE proprietario_id = 0 AND stato IN ($bl) AND blocco_at BETWEEN ? AND ? GROUP BY k", $p);
         $cond = "i.creato <= ? AND i.stato <> 'in_attesa' AND NOT (i.stato IN ($bl) AND COALESCE(i.blocco_at, '1970-01-01') <= ?)";
-        $base = "FROM $is i";
+        $base = "FROM $is i WHERE i.proprietario_id = 0";
         $quanti = 2;
     }
     $chiavi = nl_rep_chiavi($da, $a);
@@ -466,7 +466,7 @@ function nl_orario_riassunto(array $c): array {
     $par = [];
     $w = newsletter_campagna_where($c, $par);
     if ($w === '') return [0, 0, []];
-    $st = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . " i WHERE i.stato = 'attivo' AND $w");
+    $st = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . " i WHERE i.proprietario_id = 0 AND i.stato = 'attivo' AND $w");
     $st->execute($par);
     $ids = $st->fetchAll(PDO::FETCH_COLUMN);
     $ore = nl_orario_ore($ids);

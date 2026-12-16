@@ -865,7 +865,7 @@ function consegna_segnala(string $servizio, string $evento, string $email, strin
         if ($iscritto && $email !== '' && mb_strtolower((string)$iscritto['email']) !== $email) { $iscritto = null; $r = null; }
     }
     if (!$iscritto && $email !== '') {
-        $st = db()->prepare('SELECT * FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
+        $st = db()->prepare('SELECT * FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? ORDER BY proprietario_id LIMIT 1'); // 3.13.0: prima il contatto del sito
         $st->execute([$email]);
         $iscritto = $st->fetch() ?: null;
     }

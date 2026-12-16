@@ -195,3 +195,40 @@ function nl_prop_piede(int $p, string $uscita): string {
         . 'Ricevi questa email da ' . $nome . ', attraverso ' . h((string)cms_impostazione('sito_nome', CMS_NOME)) . '. '
         . '<a href="' . h($uscita) . '" style="color:#6b6b76">Non ricevere più email da ' . $nome . '</a>, basta un clic.</td></tr>';
 }
+
+/** Il proprietario di un contatto (id), o null se il contatto non c'è. */
+function nl_prop_di(int $contatto): ?int {
+    $st = db()->prepare('SELECT proprietario_id FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
+    $st->execute([$contatto]);
+    $p = $st->fetchColumn();
+    return $p === false ? null : (int)$p;
+}
+
+/**
+ * I destinatari della campagna di uno spazio (SQL sul contatto i, valori in $par): sempre e solo i contatti di quello spazio, e
+ * fra loro quelli di prop_dest (JSON): {"tipo":"tutti"}, {"tipo":"tag","tag":ID} (un tag dello spazio), {"tipo":"persone","ids":[...]}.
+ * Chi riceve davvero lo decide poi nl_prop_sql_ricevibile(). '' = nessuno.
+ */
+function nl_prop_dest(array $c): array {
+    $d = json_decode((string)($c['prop_dest'] ?? ''), true);
+    if (!is_array($d)) return ['tipo' => ''];
+    $tipo = in_array($d['tipo'] ?? '', ['tutti', 'tag', 'persone'], true) ? $d['tipo'] : '';
+    return ['tipo' => $tipo, 'tag' => max(0, (int)($d['tag'] ?? 0)),
+        'ids' => array_values(array_unique(array_filter(array_map('intval', is_array($d['ids'] ?? null) ? array_slice($d['ids'], 0, 2000) : []), fn($x) => $x > 0)))];
+}
+
+function nl_prop_dest_where(array $c, array &$par): string {
+    $p = (int)($c['proprietario_id'] ?? 0);
+    if ($p <= 0) return '';
+    $d = nl_prop_dest($c);
+    $w = 'i.proprietario_id = ' . $p;
+    if ($d['tipo'] === 'tutti') return $w;
+    if ($d['tipo'] === 'tag' && $d['tag'] > 0) {
+        $par[] = $d['tag']; $par[] = $p;
+        return $w . ' AND EXISTS (SELECT 1 FROM ' . tbl('newsletter_contatti_tag') . ' ct JOIN ' . tbl('newsletter_tag') . ' tg ON tg.id = ct.tag_id WHERE ct.contatto_id = i.id AND ct.tag_id = ? AND tg.proprietario_id = ?)';
+    }
+    if ($d['tipo'] === 'persone' && $d['ids']) return $w . ' AND i.id IN (' . implode(',', $d['ids']) . ')';
+    return '';
+}
+
+if (function_exists('newsletter_schema')) nl_prop_schema();

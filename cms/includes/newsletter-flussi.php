@@ -15,6 +15,8 @@
  * newsletter, dentro lo stesso limite; aperture e clic la spostano subito (newsletter_flusso_evento). Webhook, modelli,
  * anniversari, statistiche e attività stanno in includes/newsletter-automazioni.php.
  */
+// 3.13.0: i proprietari dei contatti (file nuovo: si carica qui anche se opcache desse per qualche secondo il newsletter.php di prima).
+if (!function_exists('nl_prop')) require_once __DIR__ . '/newsletter-proprietari.php';
 
 const NL_INNESCHI = ['iscrizione' => 'Si iscrive alla newsletter (conferma fatta)', 'lista' => 'Entra in una lista', 'lista_tolto' => 'Viene tolto da una lista', 'form' => 'Compila un form', 'apertura' => 'Apre una campagna', 'clic' => 'Fa clic in una campagna', 'inattivo' => 'Non apre e non clicca niente da tanti giorni', 'disiscritto' => 'Si disiscrive dalla newsletter', 'anniversario' => 'Anniversario di una data', 'mano' => 'Aggiunto a mano dal pannello', 'tag' => 'Riceve un tag']; // 2.23.0: tag
 /**
@@ -899,6 +901,12 @@ function nl_flussi_attivi(bool $ricarica = false): array {
     return $tutti;
 }
 
+/** 3.13.0: chi un'automazione può prendere dentro (alias i): i contatti del suo proprietario che ricevono le sue email. */
+function nl_flusso_chi(array $f): string {
+    $p = (int)($f['proprietario_id'] ?? 0);
+    return $p > 0 ? 'i.proprietario_id = ' . $p . ' AND ' . nl_prop_sql_ricevibile('i') : "i.proprietario_id = 0 AND i.stato = 'attivo'";
+}
+
 /**
  * Un innesco: fa partire le automazioni attive che lo aspettano (uno dei loro inneschi), per questo iscritto.
  * 2.22.0: $esiti sono i codici del risultato di un test (innesco 'test'): un innesco con il filtro sul risultato parte
@@ -911,14 +919,18 @@ function newsletter_flussi_innesco(string $innesco, int $innescoId, int $iscritt
     // e la chiave unica (flusso, iscritto) non lo faceva più ripartire. Chi aspetta la conferma: l'innesco "form" si
     // ricorda e parte alla conferma (newsletter_conferma_esito); gli altri inneschi arrivano già da soli dopo la conferma.
     // 2.15.0: "si disiscrive" parte proprio per chi non è più attivo.
-    $st = db()->prepare('SELECT stato FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
+    $st = db()->prepare('SELECT stato, blocco_motivo, avviso_data, avviso_fonte, proprietario_id FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
     $st->execute([$iscritto]);
-    if ($innesco !== 'disiscritto' && $st->fetchColumn() !== 'attivo') {
-        if ($innesco === 'form') newsletter_innesco_in_attesa($innesco, $innescoId, $iscritto);
+    $ci = $st->fetch() ?: [];
+    // 3.13.0: il contatto di uno spazio parte solo nelle automazioni del suo spazio, e riceve con le regole dello spazio (iscritto o avviso).
+    $prop = (int)($ci['proprietario_id'] ?? 0);
+    $riceve = $prop > 0 ? nl_prop_puo_ricevere($ci)[0] : ($ci['stato'] ?? '') === 'attivo';
+    if ($innesco !== 'disiscritto' && !$riceve) {
+        if ($innesco === 'form' && $prop === 0) newsletter_innesco_in_attesa($innesco, $innescoId, $iscritto);
         return;
     }
     foreach (nl_flussi_attivi() as $f) foreach ($f['inneschi'] as $x) {
-        if ($x['tipo'] !== $innesco) continue;
+        if ($x['tipo'] !== $innesco || (int)($f['proprietario_id'] ?? 0) !== $prop) continue;
         // 2.23.0: "Riceve un tag" guarda i tag scelti (nessuno = qualunque); gli altri inneschi come prima.
         $vale = $innesco === 'tag' ? (empty($x['tag']) || in_array($innescoId, $x['tag'], true))
             : (($x['id'] === 0 || $x['id'] === $innescoId) && (($x['esito'] ?? '') === '' || in_array($x['esito'], $esiti, true)));
@@ -933,7 +945,7 @@ function newsletter_flussi_inattivi(): void {
         $g = $x['id'];
         // Senza rientro: chi è già passato di qui non si guarda più (come prima). Con il rientro: chi non è dentro e ha finito da abbastanza.
         $gia = $f['rientro'] ? " AND (c.stato = 'attivo' OR c.aggiornato > DATE_SUB(NOW(), INTERVAL " . max(1, (int)$f['rientro_attesa']) . ' HOUR))' : '';
-        $q = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . " i WHERE i.stato = 'attivo' AND COALESCE(i.consenso_at, i.creato) <= DATE_SUB(NOW(), INTERVAL ? DAY)
+        $q = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . ' i WHERE ' . nl_flusso_chi($f) . " AND COALESCE(i.consenso_at, i.creato) <= DATE_SUB(NOW(), INTERVAL ? DAY)
             AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_eventi') . ' e WHERE e.iscritto_id = i.id AND e.creato > DATE_SUB(NOW(), INTERVAL ? DAY))
             AND NOT EXISTS (SELECT 1 FROM ' . tbl('newsletter_corsi') . " c WHERE c.flusso_id = ? AND c.iscritto_id = i.id$gia) LIMIT 200");
         $q->execute([$g, $g, (int)$f['id']]);
@@ -1073,7 +1085,7 @@ function nl_passi_senza_modello(): array {
 
 /** L'email di un passo, come campagna per newsletter_email(). Un'email di prima (editor semplice) esce identica al byte. */
 function nl_email_campagna(array $f, array $d): array {
-    $c = ['id' => 0, 'oggetto' => $d['oggetto'], 'anteprima' => $d['anteprima'], 'corpo' => $d['corpo'], 'pulsante_testo' => $d['pulsante_testo'], 'pulsante_link' => $d['pulsante_link'], 'mittente_id' => (int)(($d['mittente_id'] ?? 0) ?: ($f['mittente_id'] ?? 0))];
+    $c = ['id' => 0, 'oggetto' => $d['oggetto'], 'anteprima' => $d['anteprima'], 'corpo' => $d['corpo'], 'pulsante_testo' => $d['pulsante_testo'], 'pulsante_link' => $d['pulsante_link'], 'mittente_id' => (int)(($d['mittente_id'] ?? 0) ?: ($f['mittente_id'] ?? 0)), 'proprietario_id' => (int)($f['proprietario_id'] ?? 0)];
     if (($d['editor'] ?? '') === 'modello') {
         // 2.18.0: il modello com'è adesso (design a blocchi o codice HTML); oggetto e anteprima del passo vincono, vuoti valgono
         // quelli del modello. Senza modello usabile il giro non arriva qui (nl_corso_scorri() ferma la persona sul passo).
@@ -1125,9 +1137,11 @@ function newsletter_flussi_giro(int $posti): array {
     newsletter_flussi_inattivi();
     if (!function_exists('nl_aut_giro_prima')) @include_once __DIR__ . '/newsletter-automazioni.php';
     if (function_exists('nl_aut_giro_prima')) $log = nl_aut_giro_prima(); // anniversari e condizioni di uscita
-    $righe = db()->query('SELECT c.*, i.email, i.nome, i.cognome, i.stato AS stato_iscritto FROM ' . tbl('newsletter_corsi') . ' c JOIN ' . tbl('newsletter_iscritti') . " i ON i.id = c.iscritto_id WHERE c.stato = 'attivo' AND c.prossimo <= NOW() ORDER BY c.prossimo, c.id LIMIT " . (int)($posti * 3 + 50))->fetchAll();
+    $righe = db()->query('SELECT c.*, i.email, i.nome, i.cognome, i.stato AS stato_iscritto, i.blocco_motivo, i.avviso_data, i.avviso_fonte, i.proprietario_id AS prop_iscritto FROM ' . tbl('newsletter_corsi') . ' c JOIN ' . tbl('newsletter_iscritti') . " i ON i.id = c.iscritto_id WHERE c.stato = 'attivo' AND c.prossimo <= NOW() ORDER BY c.prossimo, c.id LIMIT " . (int)($posti * 3 + 50))->fetchAll();
     $flussi = [];
     $conto = ['inviate' => 0, 'posti' => $posti, 'webhook' => 0];
+    // 3.13.0: le automazioni degli spazi chiusi (o con l'addon spento, o oltre il loro limite) aspettano: niente email.
+    $fermi = cms_filtro('newsletter_proprietari_fermi', null);
     foreach ($righe as $r) {
         if ($conto['inviate'] >= $posti) break;
         $f = $flussi[$r['flusso_id']] ??= newsletter_flusso((int)$r['flusso_id']);
@@ -1135,8 +1149,11 @@ function newsletter_flussi_giro(int $posti): array {
         if (!$f) { db()->prepare('UPDATE ' . tbl('newsletter_corsi') . " SET stato = 'fermato', prossimo = NULL, ascolto = NULL, aggiornato = NOW() WHERE id = ?")->execute([$corso]); continue; }
         $fid = (int)$f['id'];
         if ($f['stato'] === 'inattiva') { nl_corso_chiudi($corso, 'tolto', 'automazione inattiva', $fid, $iscritto, (int)$r['passo']); continue; }
+        $fp = (int)($f['proprietario_id'] ?? 0);
+        if ($fp > 0 && ($fermi === null || in_array($fp, (array)$fermi, true) || (int)$r['prop_iscritto'] !== $fp)) continue;
         $soloAzioni = false;
-        if ($r['stato_iscritto'] !== 'attivo') {
+        $riceve = $fp > 0 ? nl_prop_puo_ricevere(['stato' => $r['stato_iscritto']] + $r)[0] : $r['stato_iscritto'] === 'attivo';
+        if (!$riceve) {
             // Chi non riceve più email: esce se l'automazione lo chiede; resta (senza email) se è entrato perché si è disiscritto; sennò si ferma, come prima.
             if ($f['uscita']['disiscritto']) { nl_corso_chiudi($corso, 'tolto', 'esce: non è più iscritto', $fid, $iscritto, (int)$r['passo']); continue; }
             if (!in_array('disiscritto', array_column($f['inneschi'], 'tipo'), true)) { nl_corso_chiudi($corso, 'fermato', 'non è più iscritto', $fid, $iscritto, (int)$r['passo']); continue; }

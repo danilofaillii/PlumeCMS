@@ -109,7 +109,7 @@ function limiti_conta_stato(string $stato): bool { return in_array($stato, LIMIT
 
 /** Quanti contatti contano adesso per il limite. */
 function limiti_contatti_contati(): int {
-    try { return (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " WHERE stato IN ('attivo', 'solo_crm')")->fetchColumn(); }
+    try { return (int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " WHERE proprietario_id = 0 AND stato IN ('attivo', 'solo_crm')")->fetchColumn(); } // 3.13.0: gli spazi hanno il loro limite
     catch (Throwable $e) { return 0; }
 }
 

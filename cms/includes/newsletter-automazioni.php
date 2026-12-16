@@ -161,7 +161,7 @@ function nl_aut_anniversari(): int {
             array_push($par, (int)$a['id'], $giorno);
         } else continue;
         $par[] = (int)$f['id'];
-        $st = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . " i WHERE i.stato = 'attivo' AND $w AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_corsi') . " c WHERE c.flusso_id = ? AND c.iscritto_id = i.id AND (c.stato = 'attivo' OR c.creato > DATE_SUB(NOW(), INTERVAL 300 DAY))) LIMIT 500");
+        $st = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . ' i WHERE ' . nl_flusso_chi($f) . " AND $w AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_corsi') . " c WHERE c.flusso_id = ? AND c.iscritto_id = i.id AND (c.stato = 'attivo' OR c.creato > DATE_SUB(NOW(), INTERVAL 300 DAY))) LIMIT 500");
         $st->execute($par);
         foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $i) $n += newsletter_flusso_parti($f, (int)$i, 'anniversario') ? 1 : 0;
     }

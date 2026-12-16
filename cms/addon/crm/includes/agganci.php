@@ -210,7 +210,7 @@ function crm_da_form(array $d): void {
     $email = mb_strtolower(trim((string)($ct['email'] ?? '')));
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) return;
     crm_tabelle_ok();
-    $ce = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
+    $ce = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = 0');
     $ce->execute([$email]);
     $id = (int)$ce->fetchColumn();
     if (!$id) {

@@ -17,6 +17,8 @@
  * sbagliato si ignora senza errore; le opzioni al massimo 200 caratteri; cancellare un attributo toglie i suoi valori a
  * tutti; la modifica in massa vale solo per data, sì/no e categoria.
  */
+// 3.13.0: i proprietari dei contatti (file nuovo: si carica qui anche se opcache desse per qualche secondo il newsletter.php di prima).
+if (!function_exists('nl_prop')) require_once __DIR__ . '/newsletter-proprietari.php';
 
 const NL_ATTR_TIPI = ['text' => 'Testo', 'float' => 'Numero', 'date' => 'Data', 'boolean' => 'Sì/No', 'category' => 'Categoria', 'multiple-choice' => 'Scelta multipla'];
 const NL_ATTR_MASSIMO = 200;
@@ -424,8 +426,8 @@ function newsletter_contatto_colonna(array $c, array $a, $v) {
             $v = mb_substr(newsletter_testo_pulito($v, 190), 0, 190);
             if ($v === (string)($c['ext_id'] ?? '')) return false;
             if ($v !== '') {
-                $st = db()->prepare("SELECT id FROM $t WHERE ext_id = ? AND id <> ?");
-                $st->execute([$v, $id]);
+                $st = db()->prepare("SELECT id FROM $t WHERE ext_id = ? AND id <> ? AND proprietario_id = ?");
+                $st->execute([$v, $id, (int)($c['proprietario_id'] ?? 0)]);
                 if ($st->fetchColumn()) return "L'identificativo esterno $v è già di un altro contatto: due contatti non possono averlo uguale.";
             }
             db()->prepare("UPDATE $t SET ext_id = ? WHERE id = ?")->execute([$v === '' ? null : $v, $id]);
@@ -473,8 +475,8 @@ function newsletter_contatto_crea(array $dati, array $liste = []): array {
     if ($gia = newsletter_id_da_email($email)) return ['esiste' => $gia];
     $ext = trim((string)($dati['EXT_ID'] ?? ''));
     if ($ext !== '') {
-        $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE ext_id = ?');
-        $st->execute([newsletter_testo_pulito($ext, 190)]);
+        $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE ext_id = ? AND proprietario_id = ?');
+        $st->execute([newsletter_testo_pulito($ext, 190), nl_prop()]);
         if ($g = (int)$st->fetchColumn()) return ['esiste' => $g];
     }
     $ora = date('Y-m-d H:i:s');
@@ -482,7 +484,7 @@ function newsletter_contatto_crea(array $dati, array $liste = []): array {
     if (!limiti_lucchetto_prendi()) return ['limite' => limiti_contatti_messaggio()];
     try {
         if (!limiti_contatti_ammessi(1)) return ['limite' => limiti_contatti_messaggio()];
-        db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, 'attivo', 'manuale', 'manuale', ?, ?)")->execute([$email, $ora, $ora]);
+        db()->prepare('INSERT INTO ' . tbl('newsletter_iscritti') . " (email, proprietario_id, stato, fonte, consenso_versione, creato, aggiornato) VALUES (?, ?, 'attivo', 'manuale', 'manuale', ?, ?)")->execute([$email, nl_prop(), $ora, $ora]);
         $id = (int)db()->lastInsertId();
     } finally { limiti_lucchetto_lascia(); }
     newsletter_storia_scrivi($id, 'creato', 'Creato a mano dal pannello');
@@ -625,7 +627,7 @@ function newsletter_contatti_elimina(array $ids): int {
     foreach (array_filter(array_map('intval', $ids)) as $id) {
         try {
             form_schema();
-            $st = db()->prepare('SELECT i.id FROM ' . tbl('moduli_invii') . ' i JOIN ' . tbl('newsletter_iscritti') . ' n ON n.email = i.email WHERE n.id = ?');
+            $st = db()->prepare('SELECT i.id FROM ' . tbl('moduli_invii') . ' i JOIN ' . tbl('newsletter_iscritti') . ' n ON n.email = i.email AND n.proprietario_id = 0 WHERE n.id = ?');
             $st->execute([$id]);
             form_allegati_cancella($st->fetchAll(PDO::FETCH_COLUMN));
         } catch (Throwable $e) { error_log('elimina contatto, file dei form: ' . $e->getMessage()); }

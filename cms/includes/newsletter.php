@@ -941,9 +941,14 @@ function newsletter_email(array $c, array $iscritto, ?array $traccia = null): ar
     $id = (int)($iscritto['id'] ?? 0);
     $uscita = $id ? newsletter_link_uscita($id, $traccia) : MODULI_URL . NEWSLETTER_ESCI;
     $x = function_exists('nl_camp_extra') ? nl_camp_extra($c, $iscritto) : ['web' => '', 'pref' => '', 'pref_sempre' => '', 'indirizzo' => ''];
-    // 3.13.0: l'email di uno spazio: sempre a blocchi, niente preferenze né indirizzo del sito, il piede del professionista.
+    // 3.13.0: l'email di uno spazio: a blocchi o semplice (mai il codice HTML), niente preferenze né indirizzo del sito, il piede
+    // del professionista con il link per uscire da lui.
     $prop = (int)($c['proprietario_id'] ?? 0);
-    if ($prop > 0) { $x = ['web' => '', 'pref' => '', 'pref_sempre' => '', 'indirizzo' => '']; $c['editor'] = 'blocchi'; $c['utm'] = 0; $c['rispondi_a'] = ''; }
+    if ($prop > 0) {
+        $x = ['web' => '', 'pref' => '', 'pref_sempre' => '', 'indirizzo' => ''];
+        if (($c['editor'] ?? 'semplice') !== 'blocchi') $c['editor'] = 'semplice';
+        $c['utm'] = 0; $c['rispondi_a'] = '';
+    }
     if (($c['editor'] ?? 'semplice') === 'blocchi' && function_exists('nd_email_campagna')) {
         $html = nd_email_campagna($c, $iscritto, $uscita, $x, $oggetto); // 2.12.0: l'editor a blocchi (includes/newsletter-design.php)
     } elseif (($c['editor'] ?? 'semplice') === 'html' && function_exists('nl_camp_html')) {
@@ -964,14 +969,16 @@ function newsletter_email(array $c, array $iscritto, ?array $traccia = null): ar
             . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">'
             . ($x['web'] !== '' ? '<p style="margin:0 0 10px;font-size:12px;color:#888;text-align:center"><a href="' . h($x['web']) . '" style="color:#888">Vedi questa email nel browser</a></p>' : '')
             . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:12px">'
-            . '<tr><td style="background:#060a17;color:#fff;padding:22px 30px;font-weight:700;letter-spacing:.06em">' . (string)cms_impostazione('newsletter_intestazione', mb_strtoupper(h((string)cms_impostazione('sito_nome', CMS_NOME)))) . '</td></tr>'
+            . '<tr><td style="background:#060a17;color:#fff;padding:22px 30px;font-weight:700;letter-spacing:.06em">' . ($prop > 0 && ($pinfo = nl_prop_info($prop)) ? mb_strtoupper(h(newsletter_4byte_fuori((string)$pinfo['nome']))) : (string)cms_impostazione('newsletter_intestazione', mb_strtoupper(h((string)cms_impostazione('sito_nome', CMS_NOME))))) . '</td></tr>'
             . '<tr><td style="padding:30px">' . $corpo . $btn . '</td></tr>'
+            . ($prop > 0 && function_exists('nl_prop_piede') ? nl_prop_piede($prop, $uscita) . '<!--nd-fine-->' : '')
             . '<tr><td style="padding:18px 30px 26px;border-top:1px solid #eee;font-size:12px;line-height:1.6;color:#888">'
             . 'Ricevi questa email perché ti sei iscritto alla ' . h(lcfirst(newsletter_nome())) . ' di ' . h((string)cms_impostazione('newsletter_firma', cms_impostazione('sito_nome', CMS_NOME))) . '. '
             . '<a href="' . h($uscita) . '" style="color:#888">Esci dalla newsletter</a>, basta un clic.'
             . ($x['pref'] !== '' ? ' <a href="' . h($x['pref']) . '" style="color:#888">Aggiorna le tue preferenze</a>.' : '')
             . ($x['indirizzo'] !== '' ? '<br>' . str_replace("\n", '<br>', h($x['indirizzo'])) : '') . '</td></tr>'
             . '</table></td></tr></table></body></html>';
+        if ($prop > 0) $html = preg_replace('~<!--nd-fine--><tr>.*?</tr>~s', '', $html, 1); // il piede del sito no: c'è quello del professionista
     }
     if (!empty($c['utm']) && function_exists('nl_camp_utm')) $html = nl_camp_utm($html, $c);
     // Pixel di apertura e link tracciati: solo per le email vere, non per le prove.

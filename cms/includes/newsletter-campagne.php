@@ -18,6 +18,8 @@
  *
  * Chi usa queste funzioni da un altro file fa require_once di questo file (opcache: un file nuovo non è mai vecchio).
  */
+// 3.13.0: i proprietari dei contatti (file nuovo: si carica qui anche se opcache desse per qualche secondo il newsletter.php di prima).
+if (!function_exists('nl_prop')) require_once __DIR__ . '/newsletter-proprietari.php';
 
 require_once __DIR__ . '/newsletter.php';
 require_once __DIR__ . '/newsletter-ab.php'; // 2.13.0: il test A/B
@@ -786,6 +788,28 @@ function nl_pag(string $titolo, string $testo, string $azione = ''): string {
  * La pagina /newsletter-esci/. $q: la query del link (i, t e la campagna firmata). $post: il POST (vuoto per un GET).
  * Prima il pulsante (un filtro antispam che apre i link non fa uscire nessuno), poi il questionario.
  */
+/**
+ * 3.13.0: l'uscita da uno spazio (il contatto di un professionista). Vale solo per lui: le email del sito e degli altri
+ * professionisti restano come sono. Con un POST (il pulsante o l'uscita in un clic dei programmi di posta) esce subito.
+ */
+function nl_pagina_esci_spazio(array $c, array $q, string $t, bool $isPost): string {
+    $id = (int)$c['id'];
+    $info = function_exists('nl_prop_info') ? nl_prop_info((int)$c['proprietario_id']) : null;
+    $chi = $info ? newsletter_4byte_fuori((string)$info['nome']) : 'questo professionista';
+    if ($isPost && !in_array($c['stato'], ['uscito', 'spam', 'rimbalzato', 'bloccato'], true)) {
+        newsletter_esci($id);
+        $c = newsletter_contatto($id) ?: $c;
+    }
+    if (in_array($c['stato'], ['uscito', 'spam', 'rimbalzato', 'bloccato'], true)) {
+        return nl_pag('Fatto: niente più email da ' . $chi . '.', '<p role="status">Non riceverai più email da ' . h($chi) . '. Continuerai a ricevere quelle degli altri, se ti scrivono.</p>');
+    }
+    $resto = '';
+    foreach (['c', 'f', 'p', 'k'] as $x) if (isset($q[$x]) && is_string($q[$x]) && preg_match('/^[a-f0-9]{1,24}$/', $q[$x])) $resto .= "&$x=" . $q[$x];
+    $azione = NEWSLETTER_ESCI . '?i=' . $id . '&t=' . $t . $resto;
+    return nl_pag('Non vuoi più email da ' . $chi . '?', '<p>Con un clic non riceverai più le email di ' . h($chi) . ' a questo indirizzo. Le email degli altri, se ti scrivono, continuano ad arrivare.</p>',
+        '<form method="post" action="' . h($azione) . '"><button class="btn btn-viola" type="submit">Sì, niente più email da ' . h($chi) . '</button></form>');
+}
+
 function newsletter_pagina_esci(array $q, array $post, bool $isPost): string {
     newsletter_campagne_schema();
     $i = is_string($q['i'] ?? null) ? $q['i'] : ''; $t = is_string($q['t'] ?? null) ? $q['t'] : '';
@@ -793,6 +817,7 @@ function newsletter_pagina_esci(array $q, array $post, bool $isPost): string {
     $tx = newsletter_pagine_testi();
     if (!$c) return nl_pag('Link non valido.', '<p>Per uscire dalla newsletter usa il link in fondo a una delle email che hai ricevuto.</p>');
     $id = (int)$c['id'];
+    if ((int)($c['proprietario_id'] ?? 0) > 0) return nl_pagina_esci_spazio($c, $q, $t, $isPost);
     [$camp, $flusso] = newsletter_uscita_traccia($id, $q);
     // 2.16.0: la pagina scelta nella campagna (Impostazioni aggiuntive); senza campagna firmata, la predefinita.
     if ($camp && function_exists('nl_pagina_uscita_testi')) $tx = nl_pagina_uscita_testi(nl_pagina_uscita_di_campagna($camp));
@@ -857,7 +882,7 @@ function newsletter_pagina_preferenze(array $q, array $post, bool $isPost): arra
     $i = is_string($q['i'] ?? null) ? $q['i'] : ''; $t = is_string($q['t'] ?? null) ? $q['t'] : '';
     $id = ctype_digit($i) ? (int)$i : 0;
     $tx = newsletter_pagine_testi();
-    if (!$id || !hash_equals(newsletter_token_preferenze($id), $t) || !($c = newsletter_contatto($id))) {
+    if (!$id || !hash_equals(newsletter_token_preferenze($id), $t) || !($c = newsletter_contatto($id)) || (int)($c['proprietario_id'] ?? 0) > 0) { // 3.13.0: i contatti degli spazi non hanno preferenze
         return [200, nl_pag($tx['pref_titolo'], '<p>Questo link non è valido. Per cambiare le tue preferenze usa il link «Aggiorna le tue preferenze» in fondo a una delle email che hai ricevuto.</p>'), ''];
     }
     $azione = NEWSLETTER_PREFERENZE . '?i=' . $id . '&t=' . $t;

@@ -600,7 +600,7 @@ function newsletter_regole_conta(array $regole, array $ctx = []): array {
     $par = [];
     $w = newsletter_regole_where($regole, $par, $ctx);
     $t = microtime(true);
-    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " i WHERE $w");
+    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " i WHERE i.proprietario_id = 0 AND $w");
     $st->execute($par);
     return ['n' => (int)$st->fetchColumn(), 'ms' => (int)round((microtime(true) - $t) * 1000)];
 }
@@ -757,7 +757,7 @@ function newsletter_segmento_salva(int $id, string $nome, $regole, int $cartella
 function newsletter_segmento_conta(int $id): int {
     $par = [];
     $w = newsletter_segmento_where($id, $par);
-    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " i WHERE $w");
+    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . " i WHERE i.proprietario_id = 0 AND $w");
     $st->execute($par);
     $n = (int)$st->fetchColumn();
     db()->prepare('UPDATE ' . tbl('newsletter_segmenti') . ' SET conteggio = ?, contato_at = NOW() WHERE id = ?')->execute([$n, $id]);
@@ -803,7 +803,7 @@ function newsletter_segmento_in_lista(int $id, string $nome, int $cartella): arr
     $par = [];
     $w = newsletter_segmento_where($id, $par);
     $il = tbl('newsletter_iscritti_liste');
-    $st = db()->prepare("INSERT IGNORE INTO $il (iscritto_id, lista_id, aggiunto) SELECT i.id, ?, NOW() FROM " . tbl('newsletter_iscritti') . " i WHERE $w");
+    $st = db()->prepare("INSERT IGNORE INTO $il (iscritto_id, lista_id, aggiunto) SELECT i.id, ?, NOW() FROM " . tbl('newsletter_iscritti') . " i WHERE i.proprietario_id = 0 AND $w");
     $st->execute(array_merge([$l], $par));
     $n = $st->rowCount();
     // La cronologia di ogni contatto, in un colpo solo.

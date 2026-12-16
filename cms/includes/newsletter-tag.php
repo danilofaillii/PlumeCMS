@@ -18,6 +18,8 @@
  *   colonna `tag` di moduli  i tag di un form (nomi separati da virgola), se la tabella dei form c'è.
  * È un file nuovo della 2.23.0: chi lo usa lo carica con require_once (opcache non può dare una sua versione vecchia).
  */
+// 3.13.0: i proprietari dei contatti (file nuovo: si carica qui anche se opcache desse per qualche secondo il newsletter.php di prima).
+if (!function_exists('nl_prop')) require_once __DIR__ . '/newsletter-proprietari.php';
 
 const NL_TAG_NOME_MAX = 60;           // caratteri del nome che si vede
 const NL_TAG_MASSIMO = 5000;          // tag in tutto
@@ -111,8 +113,8 @@ function newsletter_tag_trova(string $nome): int {
     newsletter_tag_schema();
     $n = newsletter_tag_nome($nome);
     if ($n === '') return 0;
-    $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_tag') . ' WHERE nome = ?');
-    $st->execute([$n]);
+    $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_tag') . ' WHERE nome = ? AND proprietario_id = ?'); // 3.13.0: i tag di chi lavora
+    $st->execute([$n, nl_prop()]);
     return (int)$st->fetchColumn();
 }
 
@@ -122,9 +124,9 @@ function newsletter_tag_crea(string $nome): int|string {
     $n = newsletter_tag_nome($nome);
     if ($n === '') return 'Scrivi il nome del tag: lettere, numeri e spazi, senza virgole (per esempio Cliente).';
     if ($gia = newsletter_tag_trova($n)) return $gia;
-    if ((int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_tag'))->fetchColumn() >= NL_TAG_MASSIMO) return 'Ci sono già ' . NL_TAG_MASSIMO . ' tag: è il massimo. Elimina quelli che non usi più nella pagina Tag.';
+    if ((int)db()->query('SELECT COUNT(*) FROM ' . tbl('newsletter_tag') . ' WHERE ' . nl_prop_sql())->fetchColumn() >= NL_TAG_MASSIMO) return 'Ci sono già ' . NL_TAG_MASSIMO . ' tag: è il massimo. Elimina quelli che non usi più nella pagina Tag.';
     try {
-        db()->prepare('INSERT INTO ' . tbl('newsletter_tag') . ' (nome, creato) VALUES (?, NOW())')->execute([$n]);
+        db()->prepare('INSERT INTO ' . tbl('newsletter_tag') . ' (nome, proprietario_id, creato) VALUES (?, ?, NOW())')->execute([$n, nl_prop()]);
         return (int)db()->lastInsertId();
     } catch (PDOException $e) {
         // Due richieste insieme con lo stesso nome: vince la prima, l'altra prende il suo id.
@@ -137,14 +139,14 @@ function newsletter_tag_crea(string $nome): int|string {
 function newsletter_tag_tutti(): array {
     newsletter_tag_schema();
     return array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => (string)$r['nome'], 'contatti' => (int)$r['contatti'], 'creato' => (string)$r['creato']],
-        db()->query('SELECT t.id, t.nome, t.creato, COUNT(ct.contatto_id) AS contatti FROM ' . tbl('newsletter_tag') . ' t LEFT JOIN ' . tbl('newsletter_contatti_tag') . ' ct ON ct.tag_id = t.id GROUP BY t.id, t.nome, t.creato ORDER BY t.nome')->fetchAll());
+        db()->query('SELECT t.id, t.nome, t.creato, COUNT(ct.contatto_id) AS contatti FROM ' . tbl('newsletter_tag') . ' t LEFT JOIN ' . tbl('newsletter_contatti_tag') . ' ct ON ct.tag_id = t.id WHERE t.' . nl_prop_sql() . ' GROUP BY t.id, t.nome, t.creato ORDER BY t.nome')->fetchAll());
 }
 
 /** I nomi dei tag per id (da mostrare), per tendine e caselle. [id => nome visibile] */
 function newsletter_tag_nomi(): array {
     newsletter_tag_schema();
     $out = [];
-    foreach (db()->query('SELECT id, nome FROM ' . tbl('newsletter_tag') . ' ORDER BY nome') as $r) $out[(int)$r['id']] = newsletter_tag_vedi((string)$r['nome']);
+    foreach (db()->query('SELECT id, nome FROM ' . tbl('newsletter_tag') . ' WHERE ' . nl_prop_sql() . ' ORDER BY nome') as $r) $out[(int)$r['id']] = newsletter_tag_vedi((string)$r['nome']);
     return $out;
 }
 
@@ -159,8 +161,8 @@ function newsletter_tag_conteggi(): array {
 /** Il nome di un tag (salvato, con le entità), '' se non c'è. */
 function newsletter_tag_nome_di(int $id): string {
     newsletter_tag_schema();
-    $st = db()->prepare('SELECT nome FROM ' . tbl('newsletter_tag') . ' WHERE id = ?');
-    $st->execute([$id]);
+    $st = db()->prepare('SELECT nome FROM ' . tbl('newsletter_tag') . ' WHERE id = ? AND proprietario_id = ?');
+    $st->execute([$id, nl_prop()]);
     return (string)$st->fetchColumn();
 }
 
@@ -238,9 +240,12 @@ function newsletter_tag_ids(array $tag, bool $crea = true): array {
 function newsletter_tag_aggiungi(int $contatto, array $tag, string $origine = '', bool $inneschi = true): int {
     if ($contatto <= 0 || !$tag) return 0;
     newsletter_tag_schema();
-    $c = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
+    $c = db()->prepare('SELECT proprietario_id FROM ' . tbl('newsletter_iscritti') . ' WHERE id = ?');
     $c->execute([$contatto]);
-    if (!(int)$c->fetchColumn()) return 0;
+    $prop = $c->fetchColumn();
+    if ($prop === false) return 0;
+    // 3.13.0: i tag di un contatto sono del suo proprietario (anche se lo tocca il giro delle automazioni, che lavora per il sito).
+    if ((int)$prop !== nl_prop()) return nl_prop_con((int)$prop, fn() => newsletter_tag_aggiungi($contatto, $tag, $origine, $inneschi));
     $ha = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_contatti_tag') . ' WHERE contatto_id = ?');
     $ha->execute([$contatto]);
     $posti = NL_TAG_PER_CONTATTO - (int)$ha->fetchColumn();
@@ -265,6 +270,8 @@ function newsletter_tag_aggiungi(int $contatto, array $tag, string $origine = ''
 function newsletter_tag_togli(int $contatto, array $tag, string $origine = ''): int {
     if ($contatto <= 0 || !$tag) return 0;
     newsletter_tag_schema();
+    $prop = nl_prop_di($contatto);
+    if ($prop !== null && $prop !== nl_prop()) return nl_prop_con($prop, fn() => newsletter_tag_togli($contatto, $tag, $origine));
     $del = db()->prepare('DELETE FROM ' . tbl('newsletter_contatti_tag') . ' WHERE contatto_id = ? AND tag_id = ?');
     $n = 0;
     foreach (newsletter_tag_ids($tag, false) as $id) {

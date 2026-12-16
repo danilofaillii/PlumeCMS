@@ -14,6 +14,8 @@
  * Il JSON si salva con i caratteri fuori dall'ASCII scritti \uXXXX (le emoji non rompono le colonne utf8 a 3 byte, e nei
  * campi di testo non entra mai un'entità scritta due volte).
  */
+// 3.13.0: i proprietari dei contatti (file nuovo: si carica qui anche se opcache desse per qualche secondo il newsletter.php di prima).
+if (!function_exists('nl_prop')) require_once __DIR__ . '/newsletter-proprietari.php';
 
 require_once __DIR__ . '/newsletter-campagne.php';
 require_once __DIR__ . '/sicurezza-html.php';
@@ -524,7 +526,22 @@ function nd_email_campagna(array $c, array $iscritto, string $uscita, array $x, 
 
 function nd_modelli(bool $soloAttivi = false): array {
     nd_schema();
-    return db()->query('SELECT * FROM ' . tbl('newsletter_modelli') . ($soloAttivi ? ' WHERE attivo = 1' : '') . ' ORDER BY aggiornato DESC, id DESC')->fetchAll();
+    return db()->query('SELECT * FROM ' . tbl('newsletter_modelli') . ' WHERE ' . nl_prop_sql() . ($soloAttivi ? ' AND attivo = 1' : '') . ' ORDER BY aggiornato DESC, id DESC')->fetchAll();
+}
+
+/** 3.13.0: il modello $id se è di chi lavora adesso (nl_prop()), altrimenti null. Con $condivisi anche quelli che il sito condivide. */
+function nd_modello_mio(int $id, bool $condivisi = false): ?array {
+    $m = nd_modello($id);
+    if (!$m) return null;
+    $p = (int)($m['proprietario_id'] ?? 0);
+    if ($p === nl_prop()) return $m;
+    return $condivisi && $p === 0 && !empty($m['condiviso']) && $m['tag'] !== 'optin' ? $m : null;
+}
+
+/** 3.13.0: i modelli che il sito condivide con gli spazi (fatti con l'editor a blocchi). */
+function nd_modelli_condivisi(): array {
+    nd_schema();
+    return db()->query('SELECT * FROM ' . tbl('newsletter_modelli') . " WHERE proprietario_id = 0 AND condiviso = 1 AND editor = 'blocchi' AND tag <> 'optin' ORDER BY nome, id")->fetchAll();
 }
 
 function nd_modello(int $id): ?array {
@@ -546,8 +563,8 @@ function nd_modello_crea(string $nome, ?array $design, array $altro = []) {
     $editor = ($altro['editor'] ?? 'blocchi') === 'html' ? 'html' : 'blocchi';
     $tag = preg_match('/^[a-z0-9_-]{0,50}$/', (string)($altro['tag'] ?? '')) ? (string)($altro['tag'] ?? '') : '';
     $ora = date('Y-m-d H:i:s');
-    db()->prepare('INSERT INTO ' . tbl('newsletter_modelli') . ' (nome, editor, design, html, oggetto, anteprima, attivo, tag, origine, creato, aggiornato) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$nome, $editor, nd_json($design ?? nd_design_vuoto()), $editor === 'html' ? newsletter_4byte_dentro(mb_substr((string)($altro['html'] ?? ''), 0, 1500000)) : null,
+    db()->prepare('INSERT INTO ' . tbl('newsletter_modelli') . ' (nome, proprietario_id, editor, design, html, oggetto, anteprima, attivo, tag, origine, creato, aggiornato) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$nome, nl_prop(), $editor, nd_json($design ?? nd_design_vuoto()), $editor === 'html' ? newsletter_4byte_dentro(mb_substr((string)($altro['html'] ?? ''), 0, 1500000)) : null,
             nd_nome($altro['oggetto'] ?? ''), nd_anteprima($altro['anteprima'] ?? ''), empty($altro['attivo']) ? 0 : 1, $tag, preg_replace('/[^a-z0-9-]/', '', (string)($altro['origine'] ?? '')), $ora, $ora]);
     return (int)db()->lastInsertId();
 }
@@ -564,7 +581,8 @@ function nd_modello_cambia(int $id, array $set): bool {
     foreach ($set as $k => $v) if (in_array($k, $ok, true)) { $sql[] = "`$k` = ?"; $val[] = $v; }
     if (!$sql) return false;
     $val[] = $id;
-    $st = db()->prepare('UPDATE ' . tbl('newsletter_modelli') . ' SET ' . implode(', ', $sql) . ', aggiornato = NOW() WHERE id = ?');
+    $val[] = nl_prop();
+    $st = db()->prepare('UPDATE ' . tbl('newsletter_modelli') . ' SET ' . implode(', ', $sql) . ', aggiornato = NOW() WHERE id = ? AND proprietario_id = ?');
     $st->execute($val);
     return $st->rowCount() > 0;
 }
@@ -578,8 +596,8 @@ function nd_modello_duplica(int $id): int {
 
 function nd_modello_elimina(int $id): bool {
     nd_schema();
-    $st = db()->prepare('DELETE FROM ' . tbl('newsletter_modelli') . ' WHERE id = ?');
-    $st->execute([$id]);
+    $st = db()->prepare('DELETE FROM ' . tbl('newsletter_modelli') . ' WHERE id = ? AND proprietario_id = ?');
+    $st->execute([$id, nl_prop()]);
     if ((int)get_setting('newsletter_doi_modello', '0') === $id) save_setting('newsletter_doi_modello', '0');
     return $st->rowCount() > 0;
 }
@@ -628,7 +646,7 @@ function nd_campagna_da_modello(int $campagna, ?array $m, ?array $design = null)
 function nd_sezioni(): array {
     nd_schema();
     $out = [];
-    foreach (db()->query('SELECT * FROM ' . tbl('newsletter_sezioni_salvate') . ' ORDER BY nome, id')->fetchAll() as $r) {
+    foreach (db()->query('SELECT * FROM ' . tbl('newsletter_sezioni_salvate') . ' WHERE ' . nl_prop_sql() . ' ORDER BY nome, id')->fetchAll() as $r) {
         $conta = 0;
         $s = nd_sezione(json_decode((string)$r['json'], true, 16), $conta);
         if ($s) $out[] = ['id' => (int)$r['id'], 'nome' => newsletter_4byte_fuori((string)$r['nome']), 'sincronizzata' => (bool)$r['sincronizzata'], 'sezione' => $s];
@@ -646,7 +664,7 @@ function nd_sezione_crea(string $nome, mixed $sez, bool $sync) {
     if (!$s) return 'La sezione non è valida.';
     $s['salvata'] = 0;
     $ora = date('Y-m-d H:i:s');
-    db()->prepare('INSERT INTO ' . tbl('newsletter_sezioni_salvate') . ' (nome, json, sincronizzata, creato, aggiornato) VALUES (?,?,?,?,?)')->execute([$nome, nd_json($s), $sync ? 1 : 0, $ora, $ora]);
+    db()->prepare('INSERT INTO ' . tbl('newsletter_sezioni_salvate') . ' (nome, proprietario_id, json, sincronizzata, creato, aggiornato) VALUES (?,?,?,?,?,?)')->execute([$nome, nl_prop(), nd_json($s), $sync ? 1 : 0, $ora, $ora]);
     return (int)db()->lastInsertId();
 }
 
@@ -657,8 +675,8 @@ function nd_sezione_crea(string $nome, mixed $sez, bool $sync) {
  */
 function nd_sezione_aggiorna(int $id, mixed $sez) {
     nd_schema();
-    $st = db()->prepare('SELECT * FROM ' . tbl('newsletter_sezioni_salvate') . ' WHERE id = ?');
-    $st->execute([$id]);
+    $st = db()->prepare('SELECT * FROM ' . tbl('newsletter_sezioni_salvate') . ' WHERE id = ? AND proprietario_id = ?');
+    $st->execute([$id, nl_prop()]);
     $r = $st->fetch();
     if (!$r) return 'Questa sezione salvata non c\'è più.';
     if (!(int)$r['sincronizzata']) return 'Questa sezione non è sincronizzata: le modifiche restano in questa email.';
@@ -670,7 +688,7 @@ function nd_sezione_aggiorna(int $id, mixed $sez) {
     $cerca = '%"salvata":' . $id . ',%';
     $n = [0, 0];
     foreach ([['newsletter_campagne', " AND editor = 'blocchi' AND stato = 'bozza'"], ['newsletter_modelli', " AND editor = 'blocchi'"]] as $k => [$tab, $dove]) {
-        $q = db()->prepare('SELECT id, design FROM ' . tbl($tab) . " WHERE design LIKE ?$dove");
+        $q = db()->prepare('SELECT id, design FROM ' . tbl($tab) . " WHERE design LIKE ? AND " . nl_prop_sql() . $dove);
         $q->execute([$cerca]);
         foreach ($q->fetchAll() as $riga) {
             $d = nd_design((string)$riga['design']);
@@ -687,8 +705,8 @@ function nd_sezione_aggiorna(int $id, mixed $sez) {
 
 function nd_sezione_elimina(int $id): bool {
     nd_schema();
-    $st = db()->prepare('DELETE FROM ' . tbl('newsletter_sezioni_salvate') . ' WHERE id = ?');
-    $st->execute([$id]);
+    $st = db()->prepare('DELETE FROM ' . tbl('newsletter_sezioni_salvate') . ' WHERE id = ? AND proprietario_id = ?');
+    $st->execute([$id, nl_prop()]);
     return $st->rowCount() > 0;
 }
 

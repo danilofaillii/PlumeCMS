@@ -345,7 +345,7 @@ function crm_email_ricevuta(string $raw): bool {
     }
     // 2. Il mittente: un contatto che è nel CRM (ha la sua riga del CRM o ha già ricevuto un'email 1:1).
     if (!$contatto) {
-        $st = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . ' i WHERE i.email = ? AND (EXISTS (SELECT 1 FROM ' . tbl('crm_persone') . ' p WHERE p.contatto_id = i.id) OR EXISTS (SELECT 1 FROM ' . tbl('crm_email') . ' e WHERE e.contatto_id = i.id)) LIMIT 1');
+        $st = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . ' i WHERE i.email = ? AND i.proprietario_id = 0 AND (EXISTS (SELECT 1 FROM ' . tbl('crm_persone') . ' p WHERE p.contatto_id = i.id) OR EXISTS (SELECT 1 FROM ' . tbl('crm_email') . ' e WHERE e.contatto_id = i.id)) LIMIT 1');
         $st->execute([$da]);
         if ($contatto = (int)$st->fetchColumn()) $origine = 'mittente';
     }

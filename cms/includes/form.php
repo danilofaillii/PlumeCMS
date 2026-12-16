@@ -801,7 +801,7 @@ function form_tag_dai(array $m, int $iscritto): void {
  */
 function form_iscrivi(string $email, string $nome, string $cognome, int $lista, bool $conferma, array $m = [], array $altre = []): string {
     newsletter_schema();
-    $st = db()->prepare('SELECT * FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
+    $st = db()->prepare('SELECT * FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = 0');
     $st->execute([$email]);
     $i = $st->fetch();
     $ora = moduli_adesso();

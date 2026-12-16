@@ -489,7 +489,7 @@ function crm_persona_crea(array $d): array {
     crm_tabelle_ok();
     $email = mb_strtolower(trim(is_string($d['email'] ?? null) ? $d['email'] : ''));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\x00-\x1F\x7F<>"]/', $email) || strlen($email) > 190) throw new InvalidArgumentException('scrivi un indirizzo email valido (per esempio: mario.rossi@esempio.it).');
-    $ce = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ?');
+    $ce = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = 0');
     $ce->execute([$email]);
     if ($gia = (int)$ce->fetchColumn()) return ['esiste' => crm_persona($gia) ? $gia : 0];
     $consenso = !empty($d['consenso']);
@@ -1015,13 +1015,13 @@ function crm_punteggio_ricalcola(array $soli = []): int {
     $ev = tbl('newsletter_eventi');
     if ($r['apertura'] || $r['clic']) $aggiungi("SELECT iscritto_id, SUM(IF(tipo = 'clic', " . (int)$r['clic'] . ', ' . (int)$r['apertura'] . ') * ' . $peso('creato') . ") FROM $ev WHERE tipo IN ('apertura', 'clic') AND creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'iscritto_id') . ' GROUP BY iscritto_id');
     if ($r['form']) {
-        try { $aggiungi('SELECT i.id, SUM(' . (int)$r['form'] . ' * ' . $peso('m.creato') . ') FROM ' . tbl('moduli_invii') . ' m JOIN ' . tbl('newsletter_iscritti') . " i ON i.email = m.email WHERE m.creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'i.id') . ' GROUP BY i.id'); } catch (Throwable $e) {}
+        try { $aggiungi('SELECT i.id, SUM(' . (int)$r['form'] . ' * ' . $peso('m.creato') . ') FROM ' . tbl('moduli_invii') . ' m JOIN ' . tbl('newsletter_iscritti') . " i ON i.email = m.email AND i.proprietario_id = 0 WHERE m.creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'i.id') . ' GROUP BY i.id'); } catch (Throwable $e) {}
     }
     if ($r['test']) $aggiungi('SELECT contatto_id, SUM(' . (int)$r['test'] . ' * ' . $peso('creato') . ') FROM ' . tbl('newsletter_storia') . " WHERE tipo = 'test' AND creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'contatto_id') . ' GROUP BY contatto_id');
     if ($r['sito']) {
         foreach (['pren_prenotazioni', 'evi_iscrizioni', 'vetrina_ordini'] as $t) {
             if (!crm_tabella_esiste($t)) continue;
-            try { $aggiungi('SELECT i.id, SUM(' . (int)$r['sito'] . ' * ' . $peso('x.creato') . ') FROM ' . tbl($t) . ' x JOIN ' . tbl('newsletter_iscritti') . " i ON i.email = x.email WHERE x.creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'i.id') . ' GROUP BY i.id'); } catch (Throwable $e) {}
+            try { $aggiungi('SELECT i.id, SUM(' . (int)$r['sito'] . ' * ' . $peso('x.creato') . ') FROM ' . tbl($t) . ' x JOIN ' . tbl('newsletter_iscritti') . " i ON i.email = x.email AND i.proprietario_id = 0 WHERE x.creato > DATE_SUB(NOW(), INTERVAL 365 DAY)" . sprintf($in, 'i.id') . ' GROUP BY i.id'); } catch (Throwable $e) {}
         }
     }
     // 2.52.0: le visite alle pagine importanti (una nota "visita" per contatto e pagina ogni 24 ore, sito.php).
