@@ -14703,3 +14703,100 @@ a chi si è disiscritto dalla newsletter; mai a lista nera, rimbalzi, spam. Il l
   rimbalzo per tutti, spazi che non si vedono, DELETE, spazio chiuso, pannello, addon spento. Usa `prove/spazi-cli.php` e
   `prove/smtp-finto.py` (porta 9425 di partenza).
 - `prove/attacchi-3130.js`, gruppo 114 degli attacchi (73), dentro `tools/sicurezza-prova.js`.
+
+## 102. Le email che si ripetono, i giorni dopo una data, gli avvisi e i limiti degli spazi (3.14.0)
+
+Richieste da un programma esterno che ospita una rete di professionisti (contratto in `docs-sviluppo/3.13.0/contratto-api.md`), valide per
+il sito e per gli spazi. Gli spazi **non** entrano nelle licenze: i limiti sono solo quelli scelti dall'amministratore e il piano gratuito non
+cambia.
+
+### 102.1 Le campagne che si ripetono (`includes/newsletter-periodiche.php`)
+
+- **Modello madre e figlie.** La campagna "madre" ha `stato = 'periodica'` (`NL_CAMP_STATI`, `newsletter-campagne.php:31`, vista
+  `ricorrenti` a :37), la regola in `ricorrenza` (JSON), `ricorrenza_stato` (`attiva`, `pausa`, `ferma`, `finita`) e `ricorrenza_prossima`.
+  Ogni giro è una campagna figlia copiata dalla madre con `INSERT ... SELECT` (`nl_per_colonne_copia()`:251) con `ricorrenza_madre` e
+  `ricorrenza_giro` (la data del giro); l'indice unico (`ricorrenza_madre`, `ricorrenza_giro`) fa sì che due richieste insieme non facciano due
+  giri. Colonne create da `nl_per_schema()`:29.
+- **La regola** (`nl_per_regola()`:70): `settimana` con i giorni, `mese` con il giorno del mese (31 = l'ultimo giorno del mese) o il giorno
+  della settimana con l'ordinale (1-4, 5 = l'ultimo), `giorni` ogni N giorni da `inizio`; ora 0-23; `fine` facoltativa (dopo la fine la madre
+  diventa `finita`). Errori in parole italiane; date fra il 2000 e il 2100. `nl_per_prossima()`:135 cerca la prossima data al massimo 800 giorni
+  avanti (`NL_PER_CERCA_GIORNI`) nel fuso del sito; `nl_per_testo()` la scrive per le persone ("ogni lunedì e giovedì alle 9:00").
+- **Il giro** (`nl_per_giro()`:265) è chiamato da `newsletter_invia_giro()` (`newsletter.php:1075`), quindi dal cron e dalle visite come gli
+  altri invii. Per ogni madre attiva con `ricorrenza_prossima` passata: aggiorna la madre con un UPDATE condizionato (solo chi la cambia
+  davvero crea il giro), poi la figlia. **Dopo un fermo** del server parte un giro solo, quello dell'ultima data passata: le date saltate non si
+  recuperano. Le madri di uno spazio chiuso o con l'addon spento aspettano (filtro `newsletter_proprietari_chiusi`). Orologio di prova
+  `CMS_INVII_ADESSO`.
+- **Pausa, riprendi, ferma**: `nl_per_cambia()`:216. Ferma è definitivo; riprendi ricalcola la prossima data da adesso.
+- **Pannello** (`admin/newsletter-campagna.php`): nel passo "Quando" la scelta "Ripeti" (`details.nlr-ripeti`, ~606), stato e giri della madre
+  (`#nlr-ric-stato`, `#nlr-giri`), azioni `ripeti_pausa|riprendi|ferma` (~155). Campi del modulo in `nl_per_campi()`:162 (`ric_tipo`,
+  `ric_giorno_s`, `ric_modo`, `ric_giorno_m`, `ric_ordinale`, `ric_giorno_sett`, `ric_ogni`, `ric_ora`, `ric_inizio`, `ric_fine`), letti da
+  `nl_per_regola_da_post()`.
+- **Destinatari per tag anche nelle campagne del sito**: colonna `tag_dest` (elenco di id separati da virgole, formato `nl_ids()`), fieldset
+  `#nlr-tag-dest` "e a chi ha questi tag"; nel WHERE dei destinatari (`newsletter-campagne.php:187-189`) sempre con `proprietario_id = 0`.
+
+### 102.2 L'innesco "N giorni dopo una data" (`includes/newsletter-automazioni.php`)
+
+- Innesco `data` in `NL_INNESCHI` (`newsletter-flussi.php:21`), validato in `nl_inneschi_validi()` (:397-427): attributo di tipo data, `id` =
+  giorni (da -3650 a 3650; 0 = il giorno stesso, negativo = prima), `ora` 0-23 (di partenza 9).
+- `nl_aut_date()`:222, chiamata da `nl_aut_giro_prima()`:143: per ogni flusso attivo con l'innesco cerca i contatti dello stesso proprietario
+  la cui data + N giorni è oggi (o fino a 2 giorni fa, `NL_AUT_DATE_RECUPERO`, se il giro non è passato) e l'ora è arrivata. La tabella
+  `newsletter_flussi_date` (flusso, iscritto, data; chiave primaria, `nl_aut_date_schema()`:201) fa entrare una persona **una volta per data**:
+  se la data cambia, rientra.
+- Testo leggibile: `nl_innesco_data_testo()`:173 ("Scadenza, 3 giorni dopo, alle 09:00"); `nl_flusso_parte_da()`:182 lo usa nel pannello e
+  nello spazio (prima lo spazio mostrava il testo grezzo dell'innesco: corretto). Tela dell'editor: `admin/assets/flussi.js:481`, 493, 516.
+- Negli spazi l'innesco guarda solo i contatti dello spazio ed è condivisibile (`SPAZI_INNESCHI`, `addon/spazi/includes/spazi.php:481`).
+
+### 102.3 I tag dall'API fanno partire "Riceve un tag"
+
+Un tag aggiunto da `api/contatti.php` (sito o spazio) passa per la stessa funzione del pannello, quindi fa entrare il contatto nelle automazioni
+con l'innesco "Riceve un tag" del suo proprietario (mai in quelle di altri). Provato in `prove/prova-3140.js`, sezione 4.
+
+### 102.4 Gli avvisi dei contatti e degli invii (`includes/newsletter-avvisi.php`)
+
+- Eventi `contatto.disiscritto`, `contatto.rimbalzato`, `contatto.spam`, `invio.completato` (`NL_AVVISI_EVENTI`:17), aggiunti all'elenco di
+  Integrazioni > Avvisa altri programmi (`integrazioni-avvisi.php:24-25`, esempio di prova a :133) e mandati sulla coda firmata
+  `webhook:avvisi` con `integrazioni_avviso_manda()`.
+- `proprietario` è la chiave dello spazio o `"sito"` (`nl_avviso_proprietario()`). Un evento di un contatto (`nl_avviso_contatto()`:38) ha solo
+  `contatto.email`, `motivo` e `data`: mai attributi, tag o dati di altri proprietari. Agganci: `newsletter_contatto_blocca()` (`newsletter.php:337`),
+  `newsletter_segnala_spam()` (:737), uscita (:761), rimbalzo (:769); il blocco propagato a tutti i proprietari (`newsletter_prop_propaga_blocco()`,
+  `newsletter-proprietari.php:137`) manda un avviso **per ogni riga** (ogni proprietario sa del suo contatto).
+- `invio.completato` (`nl_avviso_invio()`:74, id `nl-invio-<id>`) parte quando la campagna passa a `inviata` con un UPDATE condizionato
+  (`newsletter.php:1151`): una volta sola anche con due giri insieme. Corpo con `campagna`, `giro` (null se non ricorrente) e `numeri`.
+
+### 102.5 I limiti per spazio e il registro degli invii (`addon/spazi/includes/spazi.php`)
+
+- Limiti del sito `spazi_limiti()`:97 (contatti, all'ora, al giorno e ora anche **al mese**, `SPAZI_MESE_PARTENZA` = 0 = senza limite) e di
+  ogni spazio `spazi_limiti_di()`:125, salvati da `spazi_limiti_spazio_salva()`:135 (vuoto = quello del sito). Colonne da `spazi_schema_3140()`:72.
+- Conteggi `spazi_conteggi()`:240 (email messe in coda e partite nell'ora, nel giorno e nel mese, campagne più automazioni). `spazi_resto()`:273
+  è il filtro `newsletter_proprietario_resto` letto dal nucleo con `nl_prop_resto()` (`newsletter-proprietari.php:243`, memoria per richiesta,
+  `nl_prop_resto_usa()` a ogni email): un'email oltre il limite **resta in coda e aspetta**, non si perde (`newsletter.php:1109`, 1121;
+  automazioni `newsletter-flussi.php:1174-1179`). Con l'addon spento il resto è 0: lo spazio non manda.
+- Contatti: `spazi_posti()`:302 rifiuta il contatto nuovo con una frase chiara (409 dall'API, `integrazioni-api.php:204`), sotto un
+  `GET_LOCK` per spazio (`nl_prop_lucchetto()`) perché due richieste insieme non superino il limite (409 "Lo spazio sta registrando altri
+  contatti..." se il lucchetto non arriva, :224).
+- Nello spazio: `spazi_area_uso_testo()` (`area.php:310`, `#sp-uso`) dice in parole quanto ha usato e quanto resta. Nel pannello:
+  `#sp-al-limite` per gli spazi arrivati a un limite (`spazi_al_limite()`:322), `details.sp-limiti-spazio` per ogni riga, il **registro degli
+  invii** `#registro` (`spazi_registro()`:339: per mese, campagne, ricorrenti e automazioni per spazio, totale degli spazi, sito, tutto;
+  `?mese=AAAA-MM`).
+
+### 102.6 L'area dello spazio
+
+`addon/spazi/includes/area.php`: "Ripeti" nella scheda dell'email (`#sp-ripeti`, azioni `ripeti` e `ripeti_*`, :574), stato e giri
+(`spazi_area_ricorrente()`:683), pagina "Si ripetono" (`vai=periodiche`, `#sp-ricorrenti`, :819). Un'email che si ripete non si manda "una volta
+sola" (:513): si duplica. Addon spazi 1.1.0.
+
+### 102.7 Prove
+
+- `prove/prova-3140.js <base> <cartella CMS> <utente> <password> [porta smtp] [porta ricevitore]` (125): regole e prossime date, giri con
+  l'orologio di prova (uno per data anche con due richieste insieme, uno solo dopo un fermo, pausa, ferma, fine), pannello e spazio, innesco
+  data, tag dall'API, avvisi con il ricevitore finto `prove/integrazioni-finto.php`, limiti e registro. Usa i comandi nuovi di
+  `prove/spazi-cli.php` (`campagna`, `ripeti`, `per-giro`, `prossime`, `flusso`, `valore`, `aut-date`, `limite-spazio`, `uso`, `resto`,
+  `registro`, `avvisi-aggiungi`, `conta`, `esci|rimbalza|spam`).
+- `prove/attacchi-3140.js`, gruppo 115 degli attacchi (63), dentro `tools/sicurezza-prova.js`.
+
+### 102.8 Scelte
+
+- Madre e figlie invece di una campagna sola che si rimanda: ogni giro ha le sue statistiche e il suo avviso, e la madre resta modificabile.
+- Dopo un fermo un giro solo: dieci email uguali tutte insieme sarebbero peggio di una mancata.
+- Recupero dell'innesco data di 2 giorni: un cron fermo un giorno non perde le persone, una data vecchia di mesi non fa partire nessuno.
+- Il limite al mese di partenza è 0 (nessun limite) per non cambiare gli spazi già attivi.

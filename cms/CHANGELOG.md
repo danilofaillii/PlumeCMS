@@ -2,6 +2,37 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.14.0 (16 dicembre 2026) - Le email che si ripetono, i giorni dopo una data, gli avvisi e i limiti degli spazi
+
+Il seguito degli spazi dei professionisti, dalle richieste del programma esterno che li ospita. Le decisioni di Danilo: i limiti degli
+spazi li decide l'amministratore del sito ("Bastano i limiti dell'admin"), gli spazi non entrano nelle licenze.
+
+- **Le campagne che si ripetono**, nel pannello e negli spazi: ogni settimana (giorno e ora), ogni mese (un giorno del mese, oppure il
+  primo, il secondo, il terzo, il quarto o l'ultimo lunedì, martedì...), ogni tanti giorni, con una data di fine facoltativa. Il 31 nei
+  mesi più corti è l'ultimo giorno; con il cambio dell'ora un giro parte una volta sola. Ogni giro è una campagna a sé, con i suoi numeri,
+  e va a chi in quel momento è fra i destinatari. La campagna mostra i giri partiti e la prossima data; si mette in pausa, si riprende, si
+  ferma. Se il sito resta fermo, al primo giro utile ne parte uno solo, non tutti quelli persi. Anche con molte richieste insieme un giro
+  non parte due volte. Nel pannello le campagne si possono mandare anche a chi ha un tag (Destinatari, "e a chi ha questi tag"); la vista
+  "Si ripetono" le raccoglie. L'altro programma apre lo spazio sulle email che si ripetono con `vai: "periodiche"`.
+- **L'innesco "Tanti giorni prima o dopo una data"** nelle automazioni: un attributo di tipo data del contatto (per esempio la scadenza di
+  un contratto), quanti giorni prima o dopo (anche 0) e l'ora. Una volta per ogni data: se la data cambia, il contatto entra di nuovo. Se il
+  sito è stato fermo recupera gli ultimi due giorni. Negli spazi vale solo per le persone dello spazio, e si può condividere.
+- **Un tag dato con l'API** fa partire le automazioni "Riceve un tag" del proprietario del contatto (il sito o lo spazio), mai quelle degli
+  altri.
+- **Gli avvisi della newsletter verso gli altri programmi** (Impostazioni > Collegamenti > "Avvisa altri programmi"): una persona è uscita
+  (`contatto.disiscritto`), un indirizzo è stato rifiutato per sempre (`contatto.rimbalzato`), una segnalazione di spam (`contatto.spam`),
+  una campagna o un giro ha finito di partire, con i numeri (`invio.completato`). Ogni avviso dice di chi è il contatto o la campagna (la
+  chiave dello spazio, o "sito") e porta solo i dati di quel proprietario.
+- **I limiti di ogni spazio**: nella pagina "Spazi dei professionisti" ogni spazio ha i suoi (contatti, email all'ora, email al mese);
+  vuoti valgono quelli di tutti gli spazi, dove si aggiunge il limite al mese (di partenza nessuno). Oltre il limite dei contatti l'API
+  risponde 409 con la frase; oltre quello delle email gli invii aspettano il giro dopo e non si perdono. La pagina avvisa degli spazi
+  arrivati a un limite. Nello spazio il professionista legge quanto ha usato e quanto gli resta.
+- **Il registro degli invii**: nella stessa pagina, per ogni spazio e per il mese scelto, le email partite dalle campagne, dai giri delle
+  ricorrenti e dalle automazioni, con aperture e clic, e il totale del sito.
+- Corretto: nella pagina delle automazioni dello spazio si leggeva una condizione tecnica al posto di "da cosa parte"; ora è in parole.
+- Manuale tecnico 102, manuale marketing capitolo 61, `docs-sviluppo/3.13.0/contratto-api.md`, `prove/prova-3140.js`, gruppo 115 degli
+  attacchi.
+
 ## 3.13.0 (16 dicembre 2026) - Gli spazi email dei professionisti
 
 Richiesta di Danilo: un altro programma, già collegato con l'API dei contatti, deve poter dare a ogni professionista un suo spazio per
