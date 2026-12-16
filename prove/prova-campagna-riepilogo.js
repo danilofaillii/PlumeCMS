@@ -96,7 +96,7 @@ const href = (html, re) => { const m = html.match(new RegExp('href="([^"]*' + re
   ok('riepilogo: Mittente, Destinatari, Oggetto, Design, Impostazioni aggiuntive, Anteprima e prova', JSON.stringify(sezioni) === JSON.stringify(['Mittente', 'Destinatari', 'Oggetto', 'Design', 'Impostazioni aggiuntive', 'Anteprima e prova']), sezioni);
   ok('le sezioni partono chiuse', (await p.locator('details.nlr-sez[open]').count()) === 0);
   const manca = await p.locator('#nlr-manca').innerText();
-  ok('sezioni incomplete: dice cosa manca (destinatari, oggetto, testo)', /mancano 3 cose/.test(manca) && /lista o un segmento/.test(manca) && /oggetto/.test(manca) && /testo/.test(manca), manca);
+  ok('sezioni incomplete: dice cosa manca (destinatari, oggetto, testo)', /mancano 3 cose/.test(manca) && /lista, un segmento( o un tag)?/.test(manca) && /oggetto/.test(manca) && /testo/.test(manca), manca);
   ok('Mittente è a posto (il predefinito), le altre tre da completare', /A posto/.test(await p.locator('#sez-mittente > summary').innerText()) && (await p.locator('details.nlr-sez .nlr-manca').count()) === 3);
   ok('il pulsante dell\'invio è spento finché manca qualcosa', await p.locator('#nlr-invio button.btn-primary').isDisabled());
   const tk1 = await p.locator('#nlr-invio input[name=_csrf]').inputValue();

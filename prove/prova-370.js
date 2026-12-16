@@ -130,7 +130,8 @@ let finto = null;
 
   // 4. Avvisa altri programmi
   console.log('4. Avvisa altri programmi');
-  esito('senza addon che mandano avvisi la pagina lo dice', await p.locator('#ig-avvisi-niente').count() === 1);
+  // 3.14.0: gli avvisi della newsletter ci sono sempre, quindi il modulo c'è anche senza addon che mandano avvisi.
+  esito('senza addon: il modulo c\'è lo stesso, con gli avvisi della newsletter', await p.locator('#ig-avvisi-niente').count() === 0 && await p.locator('#ig-avviso-nuovo input[value="contatto.disiscritto"]').count() === 1);
   const corso = cli('corso', 'Ceramica per cominciare', 'giulia@prova370.it', 'Lampone-Verde-2026!', 'ceramica finita');
   esito('corso pubblicato con due lezioni e un membro', corso.corso > 0 && corso.lezioni.length === 2, corso);
   await vai('/admin/integrazioni.php');
@@ -139,7 +140,7 @@ let finto = null;
   await Promise.all([p.waitForNavigation(), p.click('#ig-avviso-nuovo button[type=submit]')]);
   esito('un indirizzo della rete interna è rifiutato in parole', /non va bene/.test(await flash()) && oc('avvisi').length === 0, await flash());
   await p.fill('#ig-avviso-url', `${F}/ok`);
-  await p.uncheck('#ig-avviso-nuovo input[value="corso.completato"]');
+  for (const c of await p.locator('#ig-avviso-nuovo input[name="eventi[]"]').all()) await c.uncheck(); // 3.14.0: anche quelli della newsletter
   await Promise.all([p.waitForNavigation(), p.click('#ig-avviso-nuovo button[type=submit]')]);
   esito('senza eventi scelti: rifiutato', /almeno un evento/.test(await flash()), await flash());
   await p.fill('#ig-avviso-url', `${F}/ok`);
