@@ -2177,3 +2177,23 @@ col kit appena installato, con lo stesso config della prova.
 - `attacchi-3110-s.js`: gruppo 112 (agganciato a `tools/sicurezza-prova.js`); da solo con
   `node prove/attacchi-3110-s.js <base> <cartella del CMS> <utente> <password>`. Crea la tabella sentinella `<prefisso>sql_sentinella`.
   Dopo, svuotare `<prefisso>sicurezza_tentativi`.
+
+## prova-3130.js, attacchi-3130.js e spazi-cli.php (3.13.0)
+
+Gli spazi email dei professionisti (addon Spazi dei professionisti).
+
+- `node prove/prova-3130.js <base> <cartella CMS> [utente] [password] [porta smtp]` (94): su un sito appena installato (radice o
+  cartella). Accende l'addon, scrive la posta verso `smtp-finto.py` (lo accende lei sulla porta, di partenza 9425: va lasciata libera),
+  crea una chiave con `spazi:scrivi` e `contatti:*`, poi: API degli spazi (controllo, crea, aggiorna, chiudi), contatti con proprietario,
+  avviso e cancellazione, link d'accesso monouso, area `/spazio/` nel browser (contatti, email con l'editor a blocchi, prova, manda,
+  programma, modelli e automazioni condivise, statistiche, telefono), email arrivate (mittente, Reply-To, piede, link per uscire),
+  uscita per proprietario, blocchi globali, campagna di servizio, sessione che scade, spazio chiuso, pannello che vede solo il sito.
+  Toglie gli spazi e i contatti degli spazi del giro prima; il sito resta con l'addon acceso.
+- `prove/attacchi-3130.js`: gruppo 114 (73) di `tools/sicurezza-prova.js`, firma `({ browser, BASE, ADMIN, DIR, ok, admin })`. Da solo
+  con uno script come `$S/v3130/g114.js`. Chiavi sbagliate e senza permesso, corpi grandi e storti, iniezioni nei nomi e nei tag, link
+  usati due volte o scaduti, uno spazio che legge o manda a contatti di un altro, CSRF e Origin nell'area, iframe, redattore. Contatti
+  `...114@esempio.it`, tolti all'inizio e alla fine; rimette l'addon com'era. Dopo, svuotare `<prefisso>sicurezza_tentativi`.
+- `php prove/spazi-cli.php <cartella CMS> <comando>`: gli aiuti delle due prove e di `docs-sviluppo/3.13.0/schermate-3130.js` (l'elenco
+  dei comandi è in testa al file). Mai nel prodotto.
+- `docs-sviluppo/3.13.0/schermate-3130.js <base> <cartella CMS>`: le schermate `3130-*.jpg` del capitolo 61 (manuale marketing), su un
+  sito col kit Attività appena fatto con `kit-cli.php`.
