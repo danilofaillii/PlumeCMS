@@ -4399,6 +4399,11 @@ echo json_encode($o);
     await require('../prove/attacchi-3120.js')({ browser, BASE, ADMIN, DIR, ok, red, admin, tokenDi, post });
   else console.log('--  3.12.0, sito di partenza: saltato (serve CMS_DIR e prove/attacchi-3120.js)');
 
+  // === 114. (3.13.0) Gli spazi email dei professionisti: prove/attacchi-3130.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3130.js')))
+    await require('../prove/attacchi-3130.js')({ browser, BASE, ADMIN, DIR, ok, admin });
+  else console.log('--  3.13.0, spazi dei professionisti: saltato (serve CMS_DIR e prove/attacchi-3130.js)');
+
 
   // === pulizia: elimina il redattore di prova
   {
