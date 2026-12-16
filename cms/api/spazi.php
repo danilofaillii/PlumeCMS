@@ -6,8 +6,9 @@
  *   POST /api/spazi.php?accesso=1       il link per entrare: {"proprietario": "chiave", "vai": "...", "destinatari": [...]}
  *   GET  /api/spazi.php?controllo=1     la chiave e l'addon funzionano: {"ok": true, "versione": "..."}
  */
+require_once dirname(__DIR__) . '/includes/moduli.php';
 require_once dirname(__DIR__) . '/includes/integrazioni.php';
-if (!in_array('spazi', cms_addon_attivi(), true) || !is_file(dirname(__DIR__) . '/addon/spazi/includes/api.php')) {
+if (!function_exists('cms_modulo') || !cms_modulo('spazi') || !is_file(dirname(__DIR__) . '/addon/spazi/includes/api.php')) {
     integrazioni_json(409, ['ok' => false, 'errore' => 'Gli spazi dei professionisti sono spenti in questo sito: l\'amministratore li accende in Impostazioni > Addon (Spazi dei professionisti).']);
 }
 require_once dirname(__DIR__) . '/addon/spazi/includes/spazi.php';

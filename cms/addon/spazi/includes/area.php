@@ -298,7 +298,7 @@ function spazi_area_email_crea(string $nome, array $ids): int {
     if (!is_int($r)) return 0;
     $dest = $ids ? ['tipo' => 'persone', 'ids' => $ids] : ['tipo' => 'tutti'];
     db()->prepare('UPDATE ' . tbl('newsletter_campagne') . " SET proprietario_id = ?, editor = 'blocchi', design = ?, link_web = 0, link_preferenze = 0, utm = 0, prop_dest = ? WHERE id = ?")
-        ->execute([nl_prop(), nd_json(nd_design_vuoto()), json_encode($dest), $r]);
+        ->execute([nl_prop(), nd_json(nd_senza_piede(nd_design_vuoto())), json_encode($dest), $r]);
     return $r;
 }
 
@@ -681,7 +681,7 @@ function spazi_area_email_editor(array $s, int $id, bool $post): never {
         'sottotitolo' => 'Il testo dell\'email',
         'indietro' => spazi_url('email/' . $id . '/'), 'torna' => 'Torna all\'email',
         'modificabile' => $mod, 'partita' => !$mod, 'come_modello' => $mod,
-        'dati' => nd_pagina_dati(nd_design((string)$c['design']) ?? nd_design_vuoto(), true, $mod, spazi_area_gettone()),
+        'dati' => nd_pagina_dati(nd_senza_piede(nd_design((string)$c['design']) ?? nd_senza_piede(nd_design_vuoto())), true, $mod, spazi_area_gettone()),
     ]);
 }
 
@@ -692,7 +692,7 @@ function spazi_area_modelli(array $s, bool $post): never {
         $az = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : '';
         $mid = (int)($_POST['id'] ?? 0);
         if ($az === 'nuovo') {
-            $r = nd_modello_crea(is_string($_POST['nome'] ?? null) && trim($_POST['nome']) !== '' ? $_POST['nome'] : 'Modello del ' . date('d/m/Y'), nd_design_vuoto(), ['attivo' => 1]);
+            $r = nd_modello_crea(is_string($_POST['nome'] ?? null) && trim($_POST['nome']) !== '' ? $_POST['nome'] : 'Modello del ' . date('d/m/Y'), nd_senza_piede(nd_design_vuoto()), ['attivo' => 1]);
             if (is_int($r)) spazi_area_vai('modelli/' . $r . '/editor/');
             spazi_area_flash('error', (string)$r);
         } elseif ($az === 'copia') {
@@ -742,7 +742,7 @@ function spazi_area_modello_editor(array $s, int $id, bool $post): never {
         'nome' => newsletter_4byte_fuori((string)$m['nome']), 'sottotitolo' => 'Modello di email',
         'indietro' => spazi_url('modelli/'), 'torna' => 'Torna ai modelli',
         'modificabile' => true, 'partita' => false, 'come_modello' => false,
-        'dati' => nd_pagina_dati(nd_design((string)$m['design']) ?? nd_design_vuoto(), false, true, spazi_area_gettone()),
+        'dati' => nd_pagina_dati(nd_senza_piede(nd_design((string)$m['design']) ?? nd_senza_piede(nd_design_vuoto())), false, true, spazi_area_gettone()),
     ]);
 }
 
@@ -911,7 +911,7 @@ function spazi_area_flusso_editor(array $s, int $fid, int $nid, bool $post): nev
         'nome' => newsletter_4byte_fuori((string)($nodo['dati']['oggetto'] ?? '')) ?: 'Email dell\'automazione', 'sottotitolo' => 'Automazione «' . h($f['nome']) . '»',
         'indietro' => spazi_url('automazioni/' . $fid . '/'), 'torna' => 'Torna all\'automazione',
         'modificabile' => true, 'partita' => false, 'come_modello' => false,
-        'dati' => nd_pagina_dati(nd_design((string)($nodo['dati']['design'] ?? '')) ?? nd_design_vuoto(), false, true, spazi_area_gettone()),
+        'dati' => nd_pagina_dati(nd_senza_piede(nd_design((string)($nodo['dati']['design'] ?? '')) ?? nd_senza_piede(nd_design_vuoto())), false, true, spazi_area_gettone()),
     ]);
 }
 

@@ -53,9 +53,12 @@ function nl_prop_schema(): void {
     static $fatto = false;
     if ($fatto) return;
     $fatto = true;
-    try { if (get_setting('newsletter_proprietari_schema', '') === '3') return; } catch (Throwable $e) { return; }
+    try { if (get_setting('newsletter_proprietari_schema', '') === '4') return; } catch (Throwable $e) { return; }
     try {
         newsletter_schema();
+        // Le tabelle dei tag, dei modelli e delle automazioni nascono al primo uso: si fanno qui, se no una tabella creata
+        // dopo questo passo resterebbe senza la colonna del proprietario.
+        foreach (['newsletter-campagne.php', 'newsletter-design.php', 'newsletter-tag.php', 'newsletter-flussi.php'] as $f) require_once __DIR__ . '/' . $f;
         if (function_exists('newsletter_campagne_schema')) newsletter_campagne_schema();
         if (function_exists('nd_schema')) nd_schema();
         if (function_exists('newsletter_tag_schema')) newsletter_tag_schema();
@@ -95,7 +98,7 @@ function nl_prop_schema(): void {
             db()->exec("ALTER TABLE $ts ADD COLUMN `proprietario_id` INT UNSIGNED NOT NULL DEFAULT 0");
             db()->exec("ALTER TABLE $ts DROP PRIMARY KEY, ADD PRIMARY KEY (`impronta`, `proprietario_id`)");
         }
-        save_setting('newsletter_proprietari_schema', '3');
+        save_setting('newsletter_proprietari_schema', '4');
     } catch (Throwable $e) {
         error_log('newsletter, proprietari: ' . $e->getMessage());
     }

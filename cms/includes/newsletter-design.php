@@ -343,6 +343,25 @@ function nd_design_vuoto(): array {
     ]]);
 }
 
+/**
+ * 3.13.0: il design senza i blocchi Piede (e senza le sezioni rimaste vuote). Nelle email di uno spazio il piede lo mette
+ * nl_prop_piede() con il nome del professionista: quello della newsletter del sito ("sei iscritto alla nostra newsletter",
+ * preferenze) lì non vale.
+ */
+function nd_senza_piede(array $d): array {
+    $sez = [];
+    foreach ($d['sezioni'] ?? [] as $s) {
+        $vuota = true;
+        foreach ($s['colonne'] as $i => $c) {
+            $s['colonne'][$i] = array_values(array_filter($c, fn($b) => ($b['t'] ?? '') !== 'piede'));
+            if ($s['colonne'][$i]) $vuota = false;
+        }
+        if (!$vuota) $sez[] = $s;
+    }
+    $d['sezioni'] = $sez;
+    return $d;
+}
+
 /** C'è qualcosa da leggere (un blocco visibile che non sia piede, spaziatore o divisore)? */
 function nd_ha_contenuto(?array $d): bool {
     foreach ($d['sezioni'] ?? [] as $s) {
@@ -510,6 +529,7 @@ function nd_piede_obbligatorio(string $html, string $uscita, string $indirizzo, 
 /** L'email di una campagna (o di un modello in anteprima) fatta con l'editor a blocchi. Chiamata da newsletter_email(). */
 function nd_email_campagna(array $c, array $iscritto, string $uscita, array $x, string $oggetto): string {
     $d = nd_design((string)($c['design'] ?? '')) ?? nd_design_vuoto();
+    if ((int)($c['proprietario_id'] ?? 0) > 0) $d = nd_senza_piede($d); // 3.13.0: il piede dello spazio lo mette nl_prop_piede()
     $ant = (string)($c['anteprima'] ?? '') !== '' ? newsletter_4byte_fuori(newsletter_personalizza((string)$c['anteprima'], $iscritto, false)) : '';
     $h = nd_html($d, ['oggetto' => $oggetto, 'anteprima' => $ant, 'web' => $x['web'] ?? '', 'indirizzo' => $x['indirizzo'] ?? '']);
     $h = str_replace('{{ doubleoptin }}', h(MODULI_URL . NEWSLETTER_PAGINA), $h);

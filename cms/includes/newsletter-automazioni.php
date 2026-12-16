@@ -176,7 +176,8 @@ function nl_aut_uscite(): int {
         $f = nl_flusso_riga($f);
         if ($f['stato'] === 'inattiva') { $n += nl_aut_togli_tutti((int)$f['id'], 'automazione inattiva'); continue; }
         $prove = [];
-        if ($f['uscita']['disiscritto']) $prove[] = ["i.stato <> 'attivo'", [], 'esce: non è più iscritto'];
+        // 3.13.0: per un'automazione di uno spazio "iscritto" vuol dire che può ricevere le sue email (anche con l'avviso).
+        if ($f['uscita']['disiscritto']) $prove[] = [(int)($f['proprietario_id'] ?? 0) > 0 && function_exists('nl_prop_sql_ricevibile') ? 'NOT ' . nl_prop_sql_ricevibile('i') : "i.stato <> 'attivo'", [], 'esce: non è più iscritto'];
         if ($f['uscita']['segmento'] && function_exists('newsletter_segmento_where')) {
             $par = [];
             $w = newsletter_segmento_where($f['uscita']['segmento'], $par);

@@ -285,7 +285,13 @@ function spazi_sessione(string &$motivo = ''): ?array {
     $st = db()->prepare('SELECT *, TIMESTAMPDIFF(SECOND, creato, NOW()) AS eta, TIMESTAMPDIFF(SECOND, ultimo, NOW()) AS ferma FROM ' . tbl('spazi_sessioni') . ' WHERE impronta = ?');
     $st->execute([spazi_impronta($codice)]);
     $r = $st->fetch();
-    if (!$r || $r['chiusa'] !== null) { $motivo = 'chiusa'; spazi_cookie('', 1); return null; }
+    if (!$r || $r['chiusa'] !== null) {
+        // Una sessione chiusa perché lo spazio è stato chiuso lo dice (non "entra di nuovo": non si può).
+        $sp = $r ? spazio((int)$r['spazio_id']) : null;
+        $motivo = $r && (!$sp || !(int)$sp['attivo']) ? 'spazio' : 'chiusa';
+        spazi_cookie('', 1);
+        return null;
+    }
     if ((int)$r['eta'] > SPAZI_SESSIONE_MAX) { $motivo = 'scaduta'; spazi_sessione_chiudi((int)$r['id']); return null; }
     if ((int)$r['ferma'] > SPAZI_SESSIONE_FERMA) { $motivo = 'ferma'; spazi_sessione_chiudi((int)$r['id']); return null; }
     $s = spazio((int)$r['spazio_id']);
@@ -363,7 +369,7 @@ function spazi_flusso_copia(int $id): int|string {
         if ($n['tipo'] === 'email' && ($n['dati']['editor'] ?? '') === 'modello') {
             $m = nl_prop_con(0, fn() => nd_modello_mio((int)($n['dati']['modello'] ?? 0)));
             $n['dati']['editor'] = 'blocchi';
-            $n['dati']['design'] = $m && $m['editor'] === 'blocchi' ? (string)$m['design'] : nd_json(nd_design_vuoto());
+            $n['dati']['design'] = $m && $m['editor'] === 'blocchi' ? (string)$m['design'] : nd_json(nd_senza_piede(nd_design_vuoto()));
             if (trim((string)($n['dati']['oggetto'] ?? '')) === '' && $m) $n['dati']['oggetto'] = (string)$m['oggetto'];
             unset($n['dati']['modello']);
         }
