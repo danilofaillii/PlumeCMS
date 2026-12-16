@@ -38,7 +38,7 @@ curl -s https://sito.esempio/api/spazi.php?controllo=1 \
   -H "Authorization: Bearer plk_prova..."
 ```
 
-Risposta: `{"ok": true, "versione": "3.13.0"}`. Con l'addon spento: 409.
+Risposta: `{"ok": true, "versione": "3.13.0"}`. Con l'addon spento: 409 per una chiave vera del sito, 401 senza chiave o con una sbagliata.
 
 ## 2. Creare o aggiornare uno spazio
 

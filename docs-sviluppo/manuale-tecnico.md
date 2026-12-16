@@ -14644,7 +14644,7 @@ fine; la copia nasce in pausa, i tag si rifanno per nome fra quelli dello spazio
 ### 101.3 L'API degli spazi (`api/spazi.php`, `addon/spazi/includes/api.php`)
 
 Le chiavi di Impostazioni > Collegamenti con il permesso **"Spazi: scrivi (crea gli spazi dei professionisti e apre il loro accesso)"**.
-Con l'addon spento: 409 "Gli spazi dei professionisti sono spenti in questo sito...". Corpo al massimo 32 KB.
+Con l'addon spento: 401 senza una chiave vera del sito, altrimenti 409 "Gli spazi dei professionisti sono spenti in questo sito...". Corpo al massimo 32 KB.
 
 ```
 GET  /api/spazi.php?controllo=1
