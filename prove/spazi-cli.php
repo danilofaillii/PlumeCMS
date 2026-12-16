@@ -14,6 +14,7 @@
  *   segmento-tag <nome> <tag>        un segmento del sito "ha il tag": stampa l'id
  *   modello-condiviso <nome>         un modello del sito fatto con l'editor a blocchi, condiviso: stampa l'id
  *   flusso-condiviso <nome>          un'automazione del sito (innesco a mano, una email), condivisa: stampa l'id
+ *   flusso-sito                      un'automazione del sito salvata attiva (piano gratuito): stampa lo stato, poi la toglie
  *   limite <nome> <valore>           un limite dell'addon (spazi, contatti, ora)
  *   accesso <chiave spazio> [vai]    il link per entrare, come l'API (senza chiave API): {url}
  *   blocca <email> [prop] [motivo]   lista nera (adminBlocked) o un altro motivo di NL_MOTIVI
@@ -85,6 +86,15 @@ case 'flusso-condiviso':
     $id = newsletter_flusso_salva(0, ['nome' => $arg[0] ?? 'Benvenuto', 'stato' => 'inattiva', 'inneschi' => [['tipo' => 'mano', 'id' => 0]], 'grafo' => $g]);
     db()->prepare('UPDATE ' . tbl('newsletter_flussi') . ' SET condiviso = 1 WHERE id = ?')->execute([$id]);
     $esci($id);
+case 'flusso-sito':
+    // un'automazione del sito che si salva attiva con il piano gratuito: lo stato salvato, poi la toglie
+    $g = ['nodi' => [['id' => 0, 'tipo' => 'innesco', 'x' => 40, 'y' => 40, 'dati' => []], ['id' => 1, 'tipo' => 'fine', 'x' => 40, 'y' => 160, 'dati' => []]],
+        'archi' => [['da' => 0, 'uscita' => 'poi', 'a' => 1]]];
+    db()->exec('UPDATE ' . tbl('newsletter_flussi') . " SET stato = 'in_pausa', attivo = 0 WHERE proprietario_id = 0 AND stato = 'attiva'");
+    $id = newsletter_flusso_salva(0, ['nome' => 'P3130 sito', 'stato' => 'attiva', 'inneschi' => [['tipo' => 'mano', 'id' => 0]], 'grafo' => $g]);
+    $st = db()->prepare('SELECT stato FROM ' . tbl('newsletter_flussi') . ' WHERE id = ?'); $st->execute([$id]); $stato = $st->fetchColumn();
+    db()->prepare('DELETE FROM ' . tbl('newsletter_flussi') . ' WHERE id = ?')->execute([$id]);
+    $esci($stato);
 case 'limite':
     save_setting('spazi_limite_' . preg_replace('/[^a-z]/', '', $arg[0] ?? ''), (string)(int)($arg[1] ?? 0));
     $esci(true);

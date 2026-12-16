@@ -25,6 +25,8 @@ scrivere alle sue persone con gli strumenti della newsletter, entrando con un li
   arrivano anche a chi non è iscritto alla newsletter. "Usala solo per comunicazioni legate a un contratto (scadenze, regole, servizio),
   mai per promozioni."
 - Un sito senza spazi resta come prima: il pannello vede solo i contatti, le campagne, i modelli e le automazioni del sito.
+- I limiti del piano gratuito (contatti e automazioni attive) contano solo il sito: i contatti e le automazioni degli spazi hanno i
+  limiti dell'addon.
 - Manuale tecnico 101, manuale marketing capitolo 61, `docs-sviluppo/3.13.0/contratto-api.md`, `prove/prova-3130.js`, gruppo 114 degli
   attacchi.
 

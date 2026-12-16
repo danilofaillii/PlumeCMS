@@ -234,6 +234,7 @@ let smtp = null;
   await vai(`/spazio/automazioni/${FL2}/`);
   await Promise.all([p.waitForNavigation(), p.click('main button:has-text("Accendi")')]);
   esito('con il testo si accende', /accesa/.test(await msg()), await msg());
+  esito('l\'automazione accesa dello spazio non toglie il posto a quella del sito (piano gratuito)', cli('flusso-sito') === 'attiva');
   await p.fill('#sp-fe', 'anna.neri@esempio.it');
   await Promise.all([p.waitForNavigation(), p.click('button:has-text("Fai entrare")')]);
   esito('Anna entra a mano', /Persona aggiunta/.test(await msg()), await msg());

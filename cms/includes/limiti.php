@@ -210,13 +210,20 @@ function limiti_contatti_avviso(): ?array {
 function limiti_automazioni_ammessa(int $esclusa = 0): bool {
     $max = limiti_max('automazioni');
     if ($max === null) return true;
+    // 3.13.0: le automazioni degli spazi dei professionisti non contano per il piano del sito, e il piano non le ferma.
+    if (function_exists('nl_prop') && nl_prop() > 0) return true;
     if ($esclusa > 0) {
         $g = db()->prepare('SELECT stato FROM ' . tbl('newsletter_flussi') . ' WHERE id = ?');
         $g->execute([$esclusa]);
         if ($g->fetchColumn() === 'attiva') return true;
     }
-    $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_flussi') . " WHERE stato = 'attiva' AND id <> ?");
-    $st->execute([$esclusa]);
+    try {
+        $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_flussi') . " WHERE stato = 'attiva' AND id <> ? AND proprietario_id = 0");
+        $st->execute([$esclusa]);
+    } catch (Throwable $e) { // un sito dove la colonna degli spazi non c'è ancora
+        $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl('newsletter_flussi') . " WHERE stato = 'attiva' AND id <> ?");
+        $st->execute([$esclusa]);
+    }
     return (int)$st->fetchColumn() < $max;
 }
 

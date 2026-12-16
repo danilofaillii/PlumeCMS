@@ -14607,6 +14607,7 @@ generale guarda solo il proprietario 0, oppure quello di `nl_prop()`:
 | `includes/form.php` | `form_iscrivi()` | solo il sito |
 | `includes/consegna.php` | `consegna_segnala()` | solo il sito |
 | `includes/limiti.php` | `limiti_contatti_contati()` | il limite del piano conta solo il sito; gli spazi hanno il loro |
+| `includes/limiti.php` | `limiti_automazioni_ammessa()` | le automazioni attive degli spazi non contano per il piano del sito e il piano non le ferma |
 | `includes/integrazioni-api.php` | lettura, scrittura e cancellazione | il proprietario della chiamata (0 senza "proprietario") |
 | `addon/crm/includes/agganci.php`, `crm.php`, `email.php` | `crm_da_form()`, `crm_persona_crea()`, `crm_punteggio_ricalcola()`, `crm_email_ricevuta()` | solo il sito |
 | `admin/index.php`, `admin/newsletter.php`, `admin/newsletter-flussi.php` | la dashboard, Newsletter, Automazioni | solo il sito |
