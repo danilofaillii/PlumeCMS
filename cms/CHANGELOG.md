@@ -2,6 +2,32 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.13.0 (16 dicembre 2026) - Gli spazi email dei professionisti
+
+Richiesta di Danilo: un altro programma, già collegato con l'API dei contatti, deve poter dare a ogni professionista un suo spazio per
+scrivere alle sue persone con gli strumenti della newsletter, entrando con un link e senza mai vedere il pannello.
+
+- **L'addon "Spazi dei professionisti"** (spento di partenza, Impostazioni > Addon). Ogni professionista ha uno spazio suo, creato dall'altro
+  programma con `POST /api/spazi.php` e una chiave con il permesso nuovo "Spazi: scrivi". Il programma chiede un link per entrare
+  (`POST /api/spazi.php?accesso=1`): vale una volta sola, per due minuti, e apre lo spazio in una scheda sua, all'indirizzo `/spazio/`.
+- **Nello spazio** il professionista vede solo le sue persone e le sue cose: contatti (con il perché chi non riceve), tag, email scritte con
+  lo stesso editor a blocchi del pannello, modelli (suoi e quelli che il sito condivide), invii a una persona, a più persone, a un tag o a
+  tutti, subito o a giorno e ora, le automazioni che il sito condivide (copiate fra le sue), le statistiche. Le email partono a suo nome
+  dall'indirizzo del sito, le risposte arrivano a lui.
+- **La stessa email in più posti, senza doppioni**: una riga per ogni proprietario (il sito e ogni spazio), con la sua storia. Chi esce da
+  un professionista non riceve più le sue email e continua a ricevere quelle degli altri ("Non riceverai più email da Studio Faro.
+  Continuerai a ricevere quelle degli altri, se ti scrivono."). Lista nera, rimbalzi e segnalazioni di spam valgono per tutti.
+- **L'API dei contatti** accetta lo spazio ("proprietario"), l'avviso dato alla persona (data e fonte: con l'avviso le email del
+  professionista arrivano anche senza iscrizione alla newsletter) e cancella un contatto di uno spazio (`DELETE`).
+- **La pagina "Spazi dei professionisti"** nel pannello: gli spazi, quanti contatti, le email del mese, Chiudi e Riapri, i limiti (200 spazi,
+  2000 contatti per spazio, 300 email l'ora per spazio) e quali modelli e automazioni del sito si condividono.
+- **Campagne di servizio** (pannello, solo amministratore): una casella nella campagna per le comunicazioni legate a un contratto, che
+  arrivano anche a chi non è iscritto alla newsletter. "Usala solo per comunicazioni legate a un contratto (scadenze, regole, servizio),
+  mai per promozioni."
+- Un sito senza spazi resta come prima: il pannello vede solo i contatti, le campagne, i modelli e le automazioni del sito.
+- Manuale tecnico 101, manuale marketing capitolo 61, `docs-sviluppo/3.13.0/contratto-api.md`, `prove/prova-3130.js`, gruppo 114 degli
+  attacchi.
+
 ## 3.12.0 (15 dicembre 2026) - Il sito parte vuoto, i siti di partenza in bozza, Elimina tutte le personalizzazioni
 
 Richiesta di Danilo: "L'installazione del cms deve partire vuota. Poi in dashboard c'è la possibilità di caricare il sito con le

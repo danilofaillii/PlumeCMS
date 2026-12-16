@@ -38,6 +38,7 @@ input,select,textarea{font:inherit;color:var(--sp-testo);background:#fff;border:
 textarea{width:100%}
 .sp-modulo{display:grid;gap:.5rem;max-width:40rem}
 .sp-modulo fieldset,.sp-azioni{border:1px solid var(--sp-linea);border-radius:10px;padding:.75rem 1rem;display:grid;gap:.5rem;min-width:0}
+.sp-azioni{display:flex;flex-wrap:wrap;align-items:center}.sp-azioni input{flex:1 1 14rem}
 legend{font-weight:700;padding:0 .3rem}
 .sp-riga{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0}
 .sp-riga form{margin:0}

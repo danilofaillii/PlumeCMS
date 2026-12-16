@@ -344,7 +344,7 @@
           if (window.pnLink) window.pnLink.quill(qu, { assoluto: true });
           qu.on('text-change', function () { su(qu.getLength() > 1 ? qu.root.innerHTML : ''); });
         }, 0);
-        box.appendChild(el('p', 'ed-aiuto', 'Il nome di chi legge: {{ contact.NOME }}. Nei link puoi scrivere {{ unsubscribe }} (uscire), {{ update_profile }} (preferenze), {{ mirror }} (versione web).'));
+        box.appendChild(el('p', 'ed-aiuto', D.spazio ? 'Il nome di chi legge: {{ contact.NOME }}. In fondo a ogni email il link per non ricevere più le tue email c\'è già.' : 'Il nome di chi legge: {{ contact.NOME }}. Nei link puoi scrivere {{ unsubscribe }} (uscire), {{ update_profile }} (preferenze), {{ mirror }} (versione web).'));
         return box;
       case 'c':
         x = el('input'); x.type = 'text'; x.id = id; x.value = valore; x.placeholder = spec[2] ? spec[2] : 'come lo stile'; x.maxLength = 7;

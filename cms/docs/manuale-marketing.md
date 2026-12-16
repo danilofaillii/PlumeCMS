@@ -7,12 +7,12 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 >
 > - **Manuale generale**: le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45 e 52-56, la checklist finale e i problemi frequenti.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
-> - **Manuale marketing** (questo): newsletter, form, social e gli addon; capitoli 18-21, 31-38 e 40.
+> - **Manuale marketing** (questo): newsletter, form, social e gli addon; capitoli 18-21, 31-38, 40 e 61.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
 > - **Manuale sicurezza**: utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi, i moduli personalizzati e il database in sola lettura; capitoli 24-30, 39, 43 e 58-60.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
-Questo volume racconta come raccogliere e tenere i contatti: form, popup, newsletter, social (capitoli 18-21), e gli addon, le funzioni in più che accendi solo se ti servono (capitoli 31-38 e 40). Il CRM ha un volume suo, il manuale CRM.
+Questo volume racconta come raccogliere e tenere i contatti: form, popup, newsletter, social (capitoli 18-21), e gli addon, le funzioni in più che accendi solo se ti servono (capitoli 31-38, 40 e 61). Il CRM ha un volume suo, il manuale CRM.
 
 ## 18. I form
 
@@ -3340,6 +3340,115 @@ non entra nei Contatti: il suo indirizzo serve solo a mandare l'email.
 | Il contatto non ha i tag del test | I tag arrivano solo a chi spunta la newsletter, e solo dopo che ha confermato dall'email |
 
 ---
+
+## 61. Spazi email dei professionisti
+
+**A cosa serve.** Il sito lavora con un altro programma (per esempio il gestionale di uno studio o di un'associazione) che segue tanti
+professionisti, e ognuno di loro vuole scrivere alle sue persone: le scadenze ai clienti, gli auguri, un'email di benvenuto. Con l'addon
+**Spazi dei professionisti** (dalla 3.13.0) ogni professionista ha uno **spazio** suo dentro il sito: ci entra con un link che gli apre
+l'altro programma, vede solo le sue persone e scrive con lo stesso editor delle newsletter, **senza mai entrare nel pannello**.
+
+Le email partono **a nome del professionista** dall'indirizzo del sito; chi risponde scrive a lui. Chi non vuole più le sue email esce con
+un clic e continua a ricevere quelle del sito e degli altri professionisti.
+
+**Esempio.** Lo Studio Faro, commercialisti, usa un programma che tiene i suoi clienti. Il programma crea lo spazio "Studio Faro", ci mette i
+clienti con l'avviso firmato in studio e, quando lo studio preme "Scrivi ai clienti", gli apre lo spazio: lo studio scrive "Le scadenze di
+dicembre" e la manda a chi ha il tag "clienti 2026". Anna Neri è cliente dello Studio Faro, della Bottega Rossi e iscritta alla newsletter del
+sito: esistono tre Anna, una per ciascuno, e ognuno vede solo la sua.
+
+### Accendere gli spazi (amministratore)
+
+1. **Impostazioni > Addon**: accendi **Spazi dei professionisti** (capitolo 31). Nel menu compare la voce **Spazi dei professionisti**.
+2. **Impostazioni > Collegamenti** (capitolo 58, manuale sicurezza): crea una chiave per l'altro programma e spunta **Spazi: scrivi** (crea
+   gli spazi e apre il loro accesso), di solito anche **Contatti: scrivi** e **Contatti: leggi**. Copia la chiave e dalla a chi gestisce
+   l'altro programma: si vede una volta sola.
+
+![Impostazioni > Collegamenti: il permesso Spazi: scrivi](immagini/manuale-uso/3130-chiave.jpg)
+
+3. Chi gestisce l'altro programma trova il contratto delle chiamate (indirizzi, campi, esempi) nella documentazione per sviluppatori di
+   plumeCMS. Gli spazi nascono quando il programma li crea: dal pannello non si creano a mano.
+
+### La pagina Spazi dei professionisti
+
+![La pagina Spazi dei professionisti](immagini/manuale-uso/3130-pannello.jpg)
+
+1. **Gli spazi**: per ognuno il nome, la chiave, il tipo e l'email, **Aperto** o **Chiuso**, quanti contatti ha (sul limite), le email
+   partite nel mese, l'ultimo accesso. **Chiudi** ferma lo spazio subito: chi è dentro esce, le sue email non partono, i contatti restano.
+   **Riapri** lo riapre. Lo chiude e lo riapre anche l'altro programma.
+2. **Limiti**: quanti spazi al massimo (200 di partenza), quanti contatti per spazio (2000) e quante email all'ora per spazio (300; oltre,
+   le email aspettano l'ora dopo). Vale anche il limite di tutto il sito (Consegna delle email).
+3. **Modelli condivisi con gli spazi**: **Condividi** un modello della newsletter fatto con l'editor a blocchi e i professionisti lo
+   trovano fra i "Modelli del sito", da usare o copiare fra i loro.
+4. **Automazioni condivise con gli spazi**: **Condividi** un'automazione e i professionisti la copiano fra le loro, in pausa, con le sue
+   email e i suoi tempi. Si condividono solo quelle che partono da un tag, a mano, dopo tanti giorni senza aprire o da un anniversario e che
+   non usano liste, segmenti, attributi o avvisi ad altri programmi; per le altre la pagina dice perché.
+
+Nel pannello le pagine della newsletter (Contatti, Campagne, Modelli, Automazioni, Statistiche) mostrano **solo le cose del sito**: i contatti
+e le email degli spazi non ci sono.
+
+### Chi riceve le email di un professionista
+
+Una persona dello spazio riceve le email del professionista se:
+
+- è **iscritta** alle sue email, oppure
+- il programma ha registrato un **avviso**: la data e come è stata avvisata (per esempio "informativa firmata in studio").
+
+Non le riceve mai se **è uscita** da quel professionista, se il suo indirizzo **rifiuta le email** (rimbalzo), se è **in lista nera** o ha
+**segnalato spam**. Lista nera, rimbalzi e spam valgono per l'indirizzo, in tutto il sito: se un indirizzo rimbalza in una newsletter del
+sito, si fermano anche le email dei professionisti a quell'indirizzo. L'uscita invece vale solo per chi la chiede: chi esce dallo Studio Faro
+riceve ancora la newsletter del sito e le email della Bottega Rossi.
+
+### Lo spazio, visto dal professionista
+
+Il professionista non ha una password: entra solo dal link che gli apre l'altro programma. Il link vale **una volta sola** e per **due
+minuti**; dentro, lo spazio resta aperto fino a 8 ore (2 ore se non fa niente). Con **Esci** chiude.
+
+![L'inizio dello spazio](immagini/manuale-uso/3130-inizio.jpg)
+
+1. **Inizio**: quanti contatti, quanti ricevono le sue email, le email programmate, quelle partite nel mese, e **Scrivi un'email**.
+2. **Contatti**: le sue persone, con il perché chi non riceve ("Né iscritto né con un avviso registrato", "Si è disiscritto"). Le spunta e
+   **Scrivi a queste persone**, oppure aggiunge o toglie un tag. I contatti li porta l'altro programma: nello spazio non si caricano file.
+
+   ![I contatti dello spazio](immagini/manuale-uso/3130-contatti.jpg)
+3. **Email**: nome e oggetto, **A chi** (tutti, chi ha un tag, solo alcune persone; si possono aggiungere scrivendo le email, ma valgono solo
+   quelle che sono già fra i suoi contatti), il testo con **Apri l'editor** o **Parti da un modello**, e **Manda**.
+
+   ![A chi mandarla](immagini/manuale-uso/3130-email.jpg)
+
+   ![L'editor a blocchi dentro lo spazio](immagini/manuale-uso/3130-editor.jpg)
+
+   ![Manda adesso o programma, la prova](immagini/manuale-uso/3130-manda.jpg)
+
+   **Mandami una prova** la manda all'email dello spazio. **Manda adesso** la fa partire entro pochi minuti; **Programma per giorno e ora**
+   la mette fra le **Programmate**, da dove torna in bozza con **Torna in bozza**. Partita, non si cambia più: **Duplica** ne fa una copia.
+4. **Modelli**: i suoi (anche salvati dall'editor con **Salva come modello**) e quelli del sito da copiare.
+5. **Automazioni**: le sue e quelle del sito da copiare. La copia nasce **in pausa**: si scrive l'oggetto e il testo di ogni email, poi
+   **Accendi**. Se parte "a mano", **Fai entrare** una persona scrivendo la sua email.
+
+   ![Le automazioni dello spazio](immagini/manuale-uso/3130-automazioni.jpg)
+6. **Statistiche**: contatti, email partite, aperte, con almeno un clic, persone uscite.
+
+In fondo a ogni email c'è "Ricevi questa email da Studio Faro, attraverso ..." e il link **Non ricevere più email da Studio Faro**. Chi lo
+preme vede "Non riceverai più email da Studio Faro. Continuerai a ricevere quelle degli altri, se ti scrivono."
+
+Lo spazio si usa anche dal telefono: le tabelle diventano schede.
+
+![Lo spazio al telefono](immagini/manuale-uso/3130-telefono.jpg)
+
+### Le comunicazioni di servizio (amministratore)
+
+Nella scheda di una campagna del sito c'è la casella **Comunicazione di servizio**: la campagna arriva anche a chi non è iscritto alla
+newsletter (chi è solo nel CRM, chi si è disiscritto dalla newsletter), mai a lista nera, rimbalzi e spam. **Usala solo per comunicazioni
+legate a un contratto (scadenze, regole, servizio), mai per promozioni.** Solo l'amministratore la vede; dagli spazi non si può.
+
+### Checklist
+
+- [ ] l'addon Spazi dei professionisti è acceso e la chiave dell'altro programma ha **Spazi: scrivi**;
+- [ ] gli spazi compaiono nella pagina Spazi dei professionisti dopo che il programma li ha creati;
+- [ ] i limiti sono quelli giusti per il sito;
+- [ ] i modelli e le automazioni che i professionisti devono usare sono **condivisi**;
+- [ ] una prova: il programma apre lo spazio, una email di prova arriva all'email del professionista con il suo nome;
+- [ ] uno spazio che non si usa più è **Chiuso**.
 
 ## Problemi frequenti degli addon
 

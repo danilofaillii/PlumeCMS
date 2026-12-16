@@ -14540,3 +14540,165 @@ in bozza". Il codice sta in `includes/sito-partenza.php`; le azioni in `admin/ti
 - `prove/attacchi-3120.js`, gruppo 113 degli attacchi: redattore 403, CSRF assente o inventato, password sbagliata o assente, senza
   spunta, nomi di kit inventati o con un percorso; non elimina mai.
 - Schermate del manuale generale, capitolo 2: `docs-sviluppo/3.12.0/schermate-3120.js <base>` su un sito appena installato.
+
+## 101. Gli spazi email dei professionisti (3.13.0)
+
+Richiesta di Danilo: un programma esterno, che usa già l'API dei contatti della 3.6.0, deve poter dare a ogni professionista un suo
+spazio per scrivere alle sue persone con gli strumenti di plumeCMS (editor a blocchi, modelli, sezioni salvate, invii programmati,
+automazioni, statistiche, uscita), con un link firmato e senza mai vedere il pannello. La 3.13.0 fa il proprietario dei contatti, lo
+spazio, l'ingresso dal programma, l'uscita per proprietario e le campagne di servizio. Restano per la 3.14.0: campagne che si ripetono,
+l'innesco "N giorni dopo una data", gli avvisi nuovi verso il programma, i limiti per piano.
+
+### 101.1 Il proprietario nel nucleo (`includes/newsletter-proprietari.php`)
+
+- **Un proprietario per ogni riga**: colonna `proprietario_id INT UNSIGNED NOT NULL DEFAULT 0` su `newsletter_iscritti`,
+  `newsletter_campagne`, `newsletter_modelli`, `newsletter_sezioni_salvate`, `newsletter_flussi`, `newsletter_tag`. `0` è il sito;
+  `> 0` è l'id della tabella `spazi` dell'addon. Niente doppioni: la stessa email c'è una volta per proprietario (indice unico
+  `email_proprietario` (`email`, `proprietario_id`) al posto di `email`), i tag hanno `nome_proprietario` al posto di `nome`.
+- Colonne nuove: `newsletter_iscritti.avviso_data` (DATE) e `avviso_fonte` (l'avviso dato alla persona, dall'API);
+  `newsletter_campagne.servizio` (campagna di servizio, solo del sito) e `prop_dest` (i destinatari di una campagna di uno spazio, JSON);
+  `newsletter_modelli.condiviso` e `newsletter_flussi.condiviso` (il sito li offre agli spazi); `newsletter_soppressi.proprietario_id`
+  nella chiave primaria (cancellare un contatto di uno spazio non tocca il sito).
+- `nl_prop_schema()`: una volta sola (impostazione `newsletter_proprietari_schema` = `4`), chiamata in fondo a `newsletter.php`. Carica
+  prima `newsletter-campagne.php`, `newsletter-design.php`, `newsletter-tag.php` e `newsletter-flussi.php` e crea le loro tabelle: una
+  tabella nata al primo uso dopo questo passo resterebbe senza la colonna (trovato dalla prova: la 3 non lo faceva).
+- **Il contesto**: `nl_prop()` (il proprietario della richiesta, 0 di partenza), `nl_prop_imposta($p)`, `nl_prop_con($p, $fn)` (lavora per
+  un proprietario e torna a quello di prima anche con un'eccezione), `nl_prop_sql($alias)`. Il pannello lavora sempre con `nl_prop()` = 0:
+  vede e cambia solo le cose del sito. Le pagine del pannello che ricevono un id (campagna, modello, automazione, contatto, tag) di un
+  proprietario > 0 rispondono come se non ci fosse.
+- **Chi riceve**: `nl_prop_puo_ricevere($c, $servizio)` → `[bool, perché]` e la stessa regola in SQL `nl_prop_sql_ricevibile($a,
+  $servizio)`. Un contatto di uno spazio riceve se è iscritto (`attivo`) o se ha un avviso registrato (data e fonte, stato `solo_crm` o
+  `in_attesa`); mai se si è disiscritto da lui (`uscito`), se è rimbalzato, in lista nera o ha segnalato spam. Una campagna di servizio del
+  sito arriva anche a `solo_crm` e `uscito`, mai ai blocchi.
+- **I blocchi che valgono per l'indirizzo**: `NL_BLOCCHI_GLOBALI` (`hardBounce`, `softBounce`, `contactFlaggedAsSpam`, `adminBlocked`,
+  `import`). `nl_prop_propaga_blocco($id, $motivo)` mette lo stesso blocco sulle altre righe della stessa email e salta la loro coda;
+  la chiamano `newsletter_contatto_blocca()`, il reclamo per spam e il rimbalzo (`newsletter.php`). `nl_prop_blocco_globale($email)`: un
+  contatto nuovo di uno spazio con un indirizzo già bloccato nasce bloccato (`integrazioni-api.php`).
+- **Le email di uno spazio**: `nl_prop_mittente($p)` (From = nome del professionista con l'indirizzo confermato del sito; Reply-To = la
+  sua email), `nl_prop_piede($p, $uscita)` (in fondo "Ricevi questa email da ..., attraverso ..." e "Non ricevere più email da ..."),
+  `nl_prop_dest($c)` e `nl_prop_dest_where()` (i destinatari: `{"tipo":"tutti"}`, `{"tipo":"tag","tag":ID}` con un tag dello spazio,
+  `{"tipo":"persone","ids":[...]}`; sempre e solo i contatti di quello spazio). `nd_senza_piede($d)` (`newsletter-design.php`) toglie dal
+  design i blocchi Piede: nelle email di uno spazio non vale il piede della newsletter del sito ("sei iscritto alla nostra newsletter",
+  preferenze); `nd_email_campagna()` lo applica quando `proprietario_id > 0`.
+- **L'invio**: `newsletter_invia_giro()` prende anche le campagne degli spazi (meno quelle degli spazi fermi, filtro
+  `newsletter_proprietari_fermi`: chiusi o oltre 300 email l'ora) e ricontrolla `nl_prop_puo_ricevere()` riga per riga. Le automazioni
+  degli spazi girano in `nl_prop_con()` (i loro tag, il loro mittente); `nl_aut_uscite()` per un'automazione di uno spazio usa la regola
+  di chi riceve, non `stato = 'attivo'` (trovato dalla prova: con l'avviso le persone uscivano subito).
+- **L'uscita**: `nl_pagina_esci_spazio()` (`newsletter-campagne.php`) per un contatto con `proprietario_id > 0`: "Non vuoi più email da
+  Studio Faro?" e, dopo il clic o il POST in un clic dei programmi di posta, "Non riceverai più email da Studio Faro. Continuerai a
+  ricevere quelle degli altri, se ti scrivono." Cambia solo quella riga.
+
+**Le ricerche per email trovano il sito (proprietario 0).** Ogni punto che cerca un contatto per email o lavora sui contatti in
+generale guarda solo il proprietario 0, oppure quello di `nl_prop()`:
+
+| File | Funzione | Cosa |
+|---|---|---|
+| `includes/newsletter.php` | `newsletter_id_da_email()`, `newsletter_soppresso()` | il contatto e l'impronta del proprietario della richiesta |
+| `includes/newsletter.php` | `newsletter_stato_email()`, `newsletter_pulizia()`, `newsletter_numeri()` | solo il sito |
+| `includes/newsletter.php` | `newsletter_invia_giro()` | campagne del sito e degli spazi non fermi |
+| `includes/newsletter-contatti.php` | `newsletter_contatto_crea()`, `newsletter_contatto_colonna()`, `newsletter_formula_valore()`, `newsletter_contatti_elimina()` | `nl_prop()` |
+| `includes/newsletter-campagne.php` | `newsletter_campagna_where()`, `newsletter_campagne_conteggi()` | i contatti e le campagne del proprietario |
+| `includes/newsletter-tag.php` | `newsletter_tag_trova()`, `newsletter_tag_nome_di()` | i tag del proprietario |
+| `includes/newsletter-segmenti.php` | `newsletter_regole_definizione()`, `nl_seg_ultima_campagna()`, `newsletter_regole_conta()`, `newsletter_segmento_conta()`, `newsletter_segmento_in_lista()` | solo il sito |
+| `includes/newsletter-report.php` | `nl_rep_periodo()`, `nl_rep_campagne_periodo()`, `nl_rep_lista()`, `nl_orario_riassunto()` | solo il sito |
+| `includes/newsletter-importa.php` | `newsletter_esporta_campagne()` | solo il sito |
+| `includes/newsletter-design.php` | `nd_modelli_condivisi()`, `nd_modello_cambia()`, `nd_modello_elimina()`, `nd_sezione_aggiorna()`, `nd_sezione_elimina()` | i modelli e le sezioni del proprietario |
+| `includes/newsletter-flussi.php` | `nl_flusso_chi()` | chi può entrare (sito: attivi; spazio: chi riceve le sue email) |
+| `includes/form.php` | `form_iscrivi()` | solo il sito |
+| `includes/consegna.php` | `consegna_segnala()` | solo il sito |
+| `includes/limiti.php` | `limiti_contatti_contati()` | il limite del piano conta solo il sito; gli spazi hanno il loro |
+| `includes/integrazioni-api.php` | lettura, scrittura e cancellazione | il proprietario della chiamata (0 senza "proprietario") |
+| `addon/crm/includes/agganci.php`, `crm.php`, `email.php` | `crm_da_form()`, `crm_persona_crea()`, `crm_punteggio_ricalcola()`, `crm_email_ricevuta()` | solo il sito |
+| `admin/index.php`, `admin/newsletter.php`, `admin/newsletter-flussi.php` | la dashboard, Newsletter, Automazioni | solo il sito |
+
+Un sito senza spazi esce identico al byte: tutte le righe hanno `proprietario_id = 0` e ogni ricerca le trova come prima.
+
+### 101.2 L'addon `spazi` (`addon/spazi/`)
+
+Spento di partenza. `modulo.php`: pagina del pannello `spazi` (`includes/admin-spazi.php`, solo amministratore, menu dopo Newsletter e
+form), evento `sito_percorso` per `/spazio/...` (`includes/area.php`), filtri `integrazioni_permessi` (aggiunge `spazi:scrivi`),
+`newsletter_proprietario` (nome, email, attivo di uno spazio), `newsletter_proprietari_fermi` (gli spazi chiusi o oltre il limite
+orario; `null` = addon spento, nessuno spazio lavora), `newsletter_proprietario_da_chiave` (la chiave dell'API diventa l'id, 0 se non c'è),
+`newsletter_proprietario_posti` (il limite dei contatti dello spazio).
+
+Tabelle (`spazi_schema()`, `includes/spazi.php`):
+
+- `spazi`: `id`, `chiave` (unica, `[a-z0-9._-]{1,60}`, quella dell'API), `tipo`, `nome`, `email`, `attivo`, `creato`, `aggiornato`,
+  `ultimo_accesso`.
+- `spazi_accessi`: i link per entrare. `impronta` (HMAC sha256 del codice con `CMS_SEGRETO`, mai il codice), `vai`, `destinatari`
+  (JSON degli id già controllati), `creato`, `scade` (2 minuti), `usato`.
+- `spazi_sessioni`: `impronta` del cookie, `gettone` (per i POST), `creato`, `ultimo`, `chiusa`, `flash` (il messaggio dopo un redirect).
+
+Limiti (`SPAZI_LIMITI`, cambiabili nella pagina del pannello): 200 spazi, 2000 contatti per spazio, 300 email l'ora per spazio.
+Un'automazione o una campagna di uno spazio oltre l'ora aspetta il giro dopo (`spazi_fermi()`).
+
+Funzioni: `spazio_salva($d)` (crea o aggiorna dalla chiave; chiudere chiude le sessioni), `spazio_da_chiave()`, `spazi_tutti()`,
+`spazi_accesso_crea($s, $vai, $destinatari)` → `['url', 'scartati']`, `spazi_accesso_usa($codice)` (UPDATE `usato` condizionato: una
+volta sola anche con due richieste insieme; rifiuta gli scaduti e gli spazi chiusi), `spazi_sessione_apri()`, `spazi_sessione(&$motivo)`
+(`chiusa`, `scaduta` oltre 8 ore, `ferma` oltre 2 ore senza richieste, `spazio` chiuso), `spazi_modello_copia($id)` (solo modelli del
+sito condivisi, a blocchi), `spazi_flusso_condivisibile($f)` e `spazi_flusso_copia($id)` (solo inneschi tag, a mano, inattivi,
+anniversario e passi email semplice o a blocchi o da modello, attesa, aspetta un fatto, bivio senza liste e segmenti, percentuale, tag,
+fine; la copia nasce in pausa, i tag si rifanno per nome fra quelli dello spazio, i passi "da modello" diventano a blocchi).
+
+### 101.3 L'API degli spazi (`api/spazi.php`, `addon/spazi/includes/api.php`)
+
+Le chiavi di Impostazioni > Collegamenti con il permesso **"Spazi: scrivi (crea gli spazi dei professionisti e apre il loro accesso)"**.
+Con l'addon spento: 409 "Gli spazi dei professionisti sono spenti in questo sito...". Corpo al massimo 32 KB.
+
+```
+GET  /api/spazi.php?controllo=1
+     → 200 {"ok": true, "versione": "3.13.0"}
+POST /api/spazi.php
+     {"proprietario": {"chiave": "studio-faro", "tipo": "commercialista", "nome": "Studio Faro", "email": "faro@esempio.it", "attivo": true}}
+     → 201 (nuovo) o 200 (aggiornato) {"ok": true, "spazio_id": "studio-faro", "creato": true, "attivo": true}
+     "attivo": false chiude lo spazio: le sessioni si chiudono, niente email parte, niente link.
+POST /api/spazi.php?accesso=1
+     {"proprietario": "studio-faro", "vai": "nuova-email", "destinatari": ["anna@esempio.it"]}
+     → 200 {"ok": true, "url": "https://sito/spazio/entra/<64 esadecimali>/", "scade_tra_secondi": 120, "scartati": [...]}
+     "vai": "", "nuova-email", "modelli", "periodiche", "statistiche". Con "nuova-email" l'email nasce già indirizzata ai destinatari che
+     sono contatti di quello spazio (al massimo 200); gli altri tornano in "scartati". 404 se lo spazio non c'è, 409 se è chiuso.
+```
+
+Errori in parole (`{"ok": false, "errore": "..."}`): 401 senza chiave, 403 senza permesso, 405 metodo, 413 corpo, 422 dati.
+
+**API dei contatti con il proprietario** (`includes/integrazioni-api.php`): `"proprietario": "<chiave>"` nel corpo del POST o
+nell'indirizzo per GET; 404 "Lo spazio «...» non esiste" se non c'è, errore chiaro con l'addon spento; `"avviso": {"data": "AAAA-MM-GG",
+"fonte": "..."}` (solo con un proprietario, data mai nel futuro, fonte obbligatoria, scritto nella cronologia). La risposta di un contatto di
+uno spazio ha in più `avviso`, `riceve` e `perche`. `DELETE /api/contatti.php?email=...&proprietario=...` (permesso `contatti:scrivi`)
+cancella il contatto di quello spazio con la sua storia e lascia l'impronta per quel proprietario; senza proprietario 422 (i contatti del sito
+si cancellano dal pannello).
+
+### 101.4 L'area `/spazio/` (`addon/spazi/includes/area.php`, `assets/area.css`, `area.js`)
+
+- **Si entra solo dal link** (`/spazio/entra/<codice>/`, GET: consumato subito, poi 303 verso la pagina chiesta). Nessun modulo di accesso.
+  Cookie `plume_spazio` (64 esadecimali casuali, HttpOnly, SameSite=Lax, Secure in https, percorso `/spazio/`); nel database solo
+  l'impronta. Il cookie del pannello non apre lo spazio e il cookie dello spazio non apre il pannello: sono due cose diverse.
+- Intestazioni: la CSP del pannello più `frame-ancestors 'none'` e `X-Frame-Options: DENY` (mai dentro un riquadro), `X-Robots-Tag:
+  noindex`, `Cache-Control: no-store`. Logo, nome e colore principale del sito (con il colore del testo sopra calcolato per il contrasto).
+- Ogni POST vuole il gettone della sessione (`_spazio` nei moduli, `_csrf` dall'editor) e l'origine del sito (`sicurezza_origine_ok()`);
+  i campi che `campi-protetti.js` manda in base64 tornano in chiaro con `spazi_area_decodifica()`.
+- Pagine: Inizio (numeri e "Scrivi un'email"), Contatti (solo i suoi, perché riceve o no, tag in gruppo, scheda con attributi e tag),
+  Email (elenco; scheda con nome e oggetto, destinatari tutti/tag/persone con le email aggiunte a mano e quelle non sue scartate e dette,
+  "Parti da un modello", prova alla sua email, Manda adesso o Programma, Torna in bozza, Duplica, Elimina la bozza; quando è partita solo i
+  numeri), Modelli (i suoi e quelli del sito da copiare), Programmate, Automazioni (sue e del sito da copiare; accendi, pausa, elimina,
+  oggetto e testo di ogni email, fai entrare una persona), Statistiche. Ogni id viene cercato con `proprietario_id = nl_prop()`: un numero
+  di un altro è 404.
+- **Un editor, due ingressi**: `includes/newsletter-design-pagina.php` (`nd_pagina_post()`, `nd_pagina_dati()`, `nd_pagina_vista()`) è la
+  pagina dell'editor a blocchi usata sia dal pannello (`admin/newsletter-design.php`) sia dallo spazio (`spazi_area_editor()`). Nello spazio
+  niente "Scegli dai Media" del sito (`D.spazio` in `newsletter-design.js`), le immagini si mettono con un indirizzo.
+- Nello spazio le email sono sempre a blocchi; niente versione web, preferenze, UTM e campagne di servizio (il campo `servizio` di un POST
+  dello spazio si ignora).
+
+### 101.5 Campagne di servizio (pannello)
+
+`admin/newsletter-campagna.php`: casella "Comunicazione di servizio" (solo amministratore, mai sugli A/B e sui rinvii) con l'avvertimento
+"Usala solo per comunicazioni legate a un contratto (scadenze, regole, servizio), mai per promozioni.". Arriva anche a chi è solo nel CRM e
+a chi si è disiscritto dalla newsletter; mai a lista nera, rimbalzi, spam. Il link per uscire resta.
+
+### 101.6 Prove
+
+- `prove/prova-3130.js <base> <cartella CMS>` (94): API degli spazi e dei contatti, la stessa email nel sito e in due spazi, link per
+  entrare, editor, prova, invio a una, a più persone, a un tag, programmato, automazione copiata e accesa, statistiche, uscita da uno spazio,
+  rimbalzo per tutti, spazi che non si vedono, DELETE, spazio chiuso, pannello, addon spento. Usa `prove/spazi-cli.php` e
+  `prove/smtp-finto.py` (porta 9425 di partenza).
+- `prove/attacchi-3130.js`, gruppo 114 degli attacchi (73), dentro `tools/sicurezza-prova.js`.
