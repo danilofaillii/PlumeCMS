@@ -20,11 +20,29 @@
  *   blocca <email> [prop] [motivo]   lista nera (adminBlocked) o un altro motivo di NL_MOTIVI
  *   tentativi                        svuota sicurezza_tentativi
  *   pulisci                          toglie spazi, contatti degli spazi e campagne degli spazi
+ * 3.14.0 (prova-3140.js, attacchi-3140.js). L'orologio degli invii si sposta con la variabile INVII_ADESSO ("AAAA-MM-GG HH:MM:SS"),
+ * che diventa CMS_INVII_ADESSO:
+ *   campagna <sito|chiave spazio> <nome> [tutti|tag:<nome>|tagid:<id>]  una campagna pronta (oggetto e testo): stampa l'id
+ *   ripeti <id> '<regola json>'      la fa ripetere (nl_per_imposta): '' o il messaggio
+ *   ripeti-cambia <id> <pausa|riprendi|ferma>
+ *   per-giro                         solo il giro delle ricorrenti (nl_per_giro)
+ *   prossime '<regola json>' <dopo> <n>  le prossime n date della regola dopo "AAAA-MM-GG HH:MM:SS"
+ *   attributo-data <NOME>            crea (se manca) un attributo di tipo data: stampa l'id
+ *   valore <email> <prop> <NOME> <AAAA-MM-GG>  scrive la data al contatto
+ *   flusso <sito|chiave spazio> <nome> '<inneschi json>'  un'automazione attiva con una email: stampa l'id
+ *   inneschi '<json>'                gli inneschi come li tiene il salvataggio (nl_inneschi_validi)
+ *   aut-date                         solo il giro delle date (nl_aut_date)
+ *   tag-id <nome> <sito|chiave spazio>  l'id del tag di quel proprietario
+ *   limite-spazio <chiave> <contatti> <ora> <mese>  i limiti dello spazio ('' = quelli del sito): '' o il messaggio
+ *   uso <chiave> | resto <chiave> | registro [AAAA-MM]
+ *   avvisi-aggiungi <url> <eventi,separati>  un indirizzo da avvisare: stampa il segreto
+ *   esci <email> <prop> | rimbalza <email> <prop> | spam <email> <prop>
  */
 [$dir, $cmd] = array_pad(array_slice($argv, 1, 2), 2, '');
 $arg = array_slice($argv, 3);
 if ($dir === '' || $cmd === '') { fwrite(STDERR, "uso: spazi-cli.php <cartella CMS> <comando>\n"); exit(2); }
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? '127.0.0.1'; $_SERVER['REQUEST_URI'] = '/';
+if (is_string(getenv('INVII_ADESSO')) && getenv('INVII_ADESSO') !== '') define('CMS_INVII_ADESSO', getenv('INVII_ADESSO'));
 require $dir . '/includes/config.php';
 require_once $dir . '/includes/db.php';
 require_once $dir . '/includes/addon.php';
@@ -109,6 +127,70 @@ case 'blocca':
 case 'tentativi':
     db()->exec('DELETE FROM ' . tbl('sicurezza_tentativi'));
     $esci(true);
+case 'campagna':
+    $spazi();
+    $p = ($arg[0] ?? 'sito') === 'sito' ? 0 : (int)(spazio_da_chiave($arg[0])['id'] ?? -1);
+    if ($p < 0) $esci(0);
+    $r = newsletter_campagna_crea($arg[1] ?? 'Prova');
+    $d = (string)($arg[2] ?? 'tutti');
+    $tag = 0;
+    if (str_starts_with($d, 'tag:')) $tag = (int)nl_prop_con($p, fn() => newsletter_tag_trova(substr($d, 4)));
+    if (str_starts_with($d, 'tagid:')) $tag = (int)substr($d, 6);
+    db()->prepare('UPDATE ' . tbl('newsletter_campagne') . " SET oggetto = ?, corpo = ?, editor = 'semplice', proprietario_id = ?, prop_dest = ?, tag_dest = ?, link_web = 0, link_preferenze = 0, utm = 0 WHERE id = ?")
+        ->execute(['Il promemoria di ' . ($arg[1] ?? 'prova'), "Ciao {nome},\n\nil promemoria del mese.", $p, $p ? json_encode($tag ? ['tipo' => 'tag', 'tag' => $tag] : ['tipo' => 'tutti']) : '', !$p && $tag ? (string)$tag : '', $r]);
+    $esci($r);
+case 'ripeti':
+    $regola = nl_per_regola(json_decode($arg[1] ?? '', true) ?: []);
+    $esci(is_array($regola) ? nl_per_imposta((int)$arg[0], $regola) : $regola);
+case 'ripeti-cambia': $esci(nl_per_cambia((int)$arg[0], (string)($arg[1] ?? '')));
+case 'per-giro': $spazi(); $esci(nl_per_giro());
+case 'prossime':
+    $regola = nl_per_regola(json_decode($arg[0] ?? '', true) ?: []);
+    if (!is_array($regola)) $esci($regola);
+    $t = strtotime($arg[1] ?? 'now'); $out = [];
+    for ($i = 0; $i < (int)($arg[2] ?? 5) && ($t = nl_per_prossima($regola, $t)) !== null; $i++) $out[] = date('Y-m-d H:i', $t);
+    $esci($out);
+case 'attributo-data':
+    $n = newsletter_attributo_nome($arg[0] ?? 'DATA_PROVA');
+    if (!isset(newsletter_attributi(true)[$n])) newsletter_attributo_crea(['nome' => $n, 'tipo' => 'date', 'etichetta' => 'Data di prova']);
+    $esci((int)(newsletter_attributi(true)[$n]['id'] ?? 0));
+case 'valore':
+    $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = ?');
+    $st->execute([mb_strtolower($arg[0] ?? ''), (int)($arg[1] ?? 0)]);
+    $esci(newsletter_valori_salva((int)$st->fetchColumn(), [($arg[2] ?? '') => ($arg[3] ?? '')], false));
+case 'flusso':
+    $spazi();
+    $p = ($arg[0] ?? 'sito') === 'sito' ? 0 : (int)(spazio_da_chiave($arg[0])['id'] ?? -1);
+    $g = ['nodi' => [['id' => 0, 'tipo' => 'innesco', 'x' => 40, 'y' => 40, 'dati' => []], ['id' => 1, 'tipo' => 'email', 'x' => 40, 'y' => 160, 'dati' => ['oggetto' => 'Dal flusso ' . ($arg[1] ?? ''), 'editor' => 'semplice', 'corpo' => 'Ciao {nome}, un saluto.']]],
+        'archi' => [['da' => 0, 'uscita' => 'poi', 'a' => 1]]];
+    $id = newsletter_flusso_salva(0, ['nome' => $arg[1] ?? 'Prova', 'stato' => 'inattiva', 'inneschi' => [['tipo' => 'mano', 'id' => 0]], 'grafo' => $g]);
+    db()->prepare('UPDATE ' . tbl('newsletter_flussi') . " SET proprietario_id = ?, stato = 'attiva', attivo = 1, inneschi = ?, innesco = ?, innesco_id = ? WHERE id = ?")
+        ->execute([$p, json_encode($inn = nl_inneschi_validi(json_decode($arg[2] ?? '[]', true) ?: [])), (string)($inn[0]['tipo'] ?? 'mano'), (int)($inn[0]['id'] ?? 0), $id]);
+    $esci($id);
+case 'inneschi': $esci(nl_inneschi_validi(json_decode($arg[0] ?? '[]', true) ?: []));
+case 'aut-date': $spazi(); $esci(nl_aut_date());
+case 'tag-id':
+    $spazi();
+    $p = ($arg[1] ?? 'sito') === 'sito' ? 0 : (int)(spazio_da_chiave($arg[1])['id'] ?? -1);
+    $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_tag') . ' WHERE nome = ? AND proprietario_id = ?');
+    $st->execute([$arg[0] ?? '', $p]);
+    $esci((int)$st->fetchColumn());
+case 'limite-spazio':
+    $spazi();
+    $s = spazio_da_chiave($arg[0] ?? '');
+    $esci($s ? spazi_limiti_spazio_salva((int)$s['id'], ['contatti' => $arg[1] ?? '', 'ora' => $arg[2] ?? '', 'mese' => $arg[3] ?? '']) : 'nessuno');
+case 'uso': $spazi(); $s = spazio_da_chiave($arg[0] ?? ''); $esci($s ? spazi_uso((int)$s['id']) : null);
+case 'resto': $spazi(); $s = spazio_da_chiave($arg[0] ?? ''); $esci($s ? spazi_resto((int)$s['id']) : null);
+case 'registro': $spazi(); $esci(spazi_registro($arg[0] ?? date('Y-m')));
+case 'avvisi-aggiungi':
+    require_once $dir . '/includes/integrazioni-avvisi.php';
+    $esci(integrazioni_avvisi_aggiungi($arg[0] ?? '', array_filter(explode(',', $arg[1] ?? ''))));
+case 'esci': case 'rimbalza': case 'spam':
+    $st = db()->prepare('SELECT id FROM ' . tbl('newsletter_iscritti') . ' WHERE email = ? AND proprietario_id = ?');
+    $st->execute([mb_strtolower($arg[0] ?? ''), (int)($arg[1] ?? 0)]);
+    $id = (int)$st->fetchColumn();
+    if ($cmd === 'esci') newsletter_esci($id); elseif ($cmd === 'rimbalza') newsletter_rimbalzato($id, '550 casella che non esiste'); else newsletter_segnala_spam($id);
+    $esci($id);
 case 'pulisci':
     $spazi();
     foreach (db()->query('SELECT id FROM ' . tbl('newsletter_campagne') . ' WHERE proprietario_id > 0')->fetchAll(PDO::FETCH_COLUMN) as $c) newsletter_campagna_elimina((int)$c);

@@ -61,7 +61,7 @@ let smtp = null;
 
   console.log('1. L\'API degli spazi');
   let r = await chiama(K, '/api/spazi.php?controllo=1');
-  esito('controllo: ok e versione', r.s === 200 && r.j.ok === true && r.j.versione === '3.13.0', r);
+  esito('controllo: ok e versione', r.s === 200 && r.j.ok === true && r.j.versione === fs.readFileSync(path.join(CMS, 'VERSIONE'), 'utf8').trim(), r);
   r = await chiama('', '/api/spazi.php?controllo=1');
   esito('senza chiave: 401', r.s === 401, r.s);
   r = await chiama(KC, '/api/spazi.php?controllo=1');
