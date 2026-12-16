@@ -334,6 +334,7 @@ function newsletter_contatto_blocca(int $id, string $motivo, string $dettaglio =
     db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
     try { db()->prepare('DELETE FROM ' . tbl('newsletter_oltre_limite') . ' WHERE iscritto_id = ?')->execute([$id]); } catch (PDOException $e) {} // 2.69.0: fuori dalla coda oltre il limite
     newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI[$motivo][0] . ($dettaglio !== '' ? ': ' . $dettaglio : ''));
+    if (function_exists('nl_avviso_contatto')) nl_avviso_contatto($id, $motivo); // 3.14.0: l'avviso verso gli altri programmi
     if (function_exists('nl_prop_propaga_blocco')) nl_prop_propaga_blocco($id, $motivo); // 3.13.0: vale per l'indirizzo, per ogni proprietario
     return true;
 }
@@ -733,6 +734,7 @@ function newsletter_segnala_spam(int $id): void {
     db()->prepare('DELETE FROM ' . tbl('newsletter_coda') . " WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
     newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI['contactFlaggedAsSpam'][0]);
     db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_soppressi') . ' (impronta, creato) VALUES (?, NOW())')->execute([newsletter_impronta($email)]);
+    if (function_exists('nl_avviso_contatto')) nl_avviso_contatto($id, 'contactFlaggedAsSpam'); // 3.14.0
     if (function_exists('nl_prop_propaga_blocco')) nl_prop_propaga_blocco($id, 'contactFlaggedAsSpam'); // 3.13.0: lo spam vale per tutti
 }
 
@@ -756,6 +758,7 @@ function newsletter_esci(int $id, string $motivo = 'unsubscribedViaEmail'): void
     try { db()->prepare('DELETE FROM ' . tbl('newsletter_oltre_limite') . ' WHERE iscritto_id = ?')->execute([$id]); } catch (PDOException $e) {} // 2.69.0: e non entra più dalla coda
     // 2.15.0: l'innesco "si disiscrive" delle automazioni.
     if ($st->rowCount()) newsletter_flussi_innesco('disiscritto', 0, $id);
+    if ($st->rowCount() && function_exists('nl_avviso_contatto')) nl_avviso_contatto($id, $motivo); // 3.14.0
 }
 
 /** Il server di posta ha rifiutato l'indirizzo per sempre (5xx): non riceve più niente, né campagne né flussi. */
@@ -763,6 +766,7 @@ function newsletter_rimbalzato(int $id, string $errore): void {
     $st = db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . " SET stato = 'rimbalzato', blocco_motivo = 'hardBounce', blocco_at = NOW(), rimbalzato_at = NOW(), ultimo_errore = ?, aggiornato = NOW() WHERE id = ? AND (stato = 'attivo' OR (proprietario_id > 0 AND stato IN ('solo_crm', 'in_attesa')))");
     $st->execute([mb_substr($errore, 0, 255), $id]);
     if ($st->rowCount()) newsletter_storia_scrivi($id, 'bloccato', NL_MOTIVI['hardBounce'][0] . ($errore !== '' ? ': ' . $errore : ''));
+    if ($st->rowCount() && function_exists('nl_avviso_contatto')) nl_avviso_contatto($id, 'hardBounce'); // 3.14.0
     if ($st->rowCount() && function_exists('nl_prop_propaga_blocco')) nl_prop_propaga_blocco($id, 'hardBounce'); // 3.13.0: vale per tutti
     db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$id]);
 }
@@ -1065,7 +1069,11 @@ function newsletter_invia_giro(?int $massimo = null): array {
         // 2.11.0: le colonne dei lotti nella coda (dopo: l'ora da cui un lotto può partire).
         $lotti = function_exists('newsletter_campagne_schema');
         if ($lotti) newsletter_campagne_schema();
-        $log = newsletter_avvia_programmate();
+        // 3.14.0: i giri delle campagne ricorrenti nascono qui, dentro il lucchetto dell'invio (includes/newsletter-periodiche.php).
+        if (!function_exists('nl_per_giro')) require_once __DIR__ . '/newsletter-periodiche.php';
+        $log = [];
+        try { $log = nl_per_giro(); } catch (Throwable $e) { error_log('ricorrenti: ' . $e->getMessage()); }
+        $log = array_merge($log, newsletter_avvia_programmate());
         // 2.69.0: chi aspettava un posto oltre il limite del piano gratuito entra quando i posti ci sono (includes/limiti.php).
         if (function_exists('limiti_coda_giro')) { try { $entrati = limiti_coda_giro(); if ($entrati) $log[] = 'entrati dalla coda oltre il limite: ' . $entrati; } catch (Throwable $e) { error_log('limiti, coda: ' . $e->getMessage()); } }
         // 2.13.0: i test A/B arrivati alla fine scelgono la versione vincente e liberano il resto (includes/newsletter-ab.php).
@@ -1097,6 +1105,8 @@ function newsletter_invia_giro(?int $massimo = null): array {
         $campagne = [];
         $ok = 0; $ko = 0; $rimbalzi = 0;
         foreach ($righe as $r) {
+            // 3.14.0: il limite di ogni spazio (all'ora e al mese): oltre, la riga resta in coda e parte a un giro dopo.
+            if ((int)$r['c_prop'] > 0 && function_exists('nl_prop_resto') && nl_prop_resto((int)$r['c_prop']) <= 0) continue;
             if ((int)$r['c_prop'] > 0 || (int)$r['c_servizio'] === 1) {
                 [$puo] = nl_prop_puo_ricevere(['stato' => $r['i_stato'], 'blocco_motivo' => $r['blocco_motivo'], 'avviso_data' => $r['avviso_data'], 'avviso_fonte' => $r['avviso_fonte']], (int)$r['c_servizio'] === 1 && (int)$r['c_prop'] === 0);
                 if (!$puo) { db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE id = ?")->execute([$r['id']]); continue; }
@@ -1108,6 +1118,7 @@ function newsletter_invia_giro(?int $massimo = null): array {
             if ($partita) {
                 db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'inviata', inviata_at = NOW() WHERE id = ?")->execute([$r['id']]);
                 db()->prepare('UPDATE ' . tbl('newsletter_campagne') . ' SET inviate = inviate + 1 WHERE id = ?')->execute([$r['campagna_id']]);
+                if ((int)$r['c_prop'] > 0 && function_exists('nl_prop_resto_usa')) nl_prop_resto_usa((int)$r['c_prop']);
                 $ok++;
             } elseif (posta_esito() === 'rimbalzo') {
                 // L'indirizzo non esiste: niente altri tentativi (il server di posta funziona, si va avanti).
@@ -1130,8 +1141,15 @@ function newsletter_invia_giro(?int $massimo = null): array {
         // Coda vuota: campagna inviata. Le righe di chi è uscito nel frattempo si chiudono. 2.13.0: il resto di un test A/B
         // (stato 'riserva') aspetta la versione vincente, e la campagna resta in invio.
         db()->exec('UPDATE ' . tbl('newsletter_coda') . ' q JOIN ' . tbl('newsletter_iscritti') . ' i ON i.id = q.iscritto_id JOIN ' . tbl('newsletter_campagne') . " c ON c.id = q.campagna_id SET q.stato = 'saltata' WHERE q.stato = 'attesa' AND i.stato <> 'attivo' AND c.proprietario_id = 0 AND c.servizio = 0");
-        db()->exec('UPDATE ' . tbl('newsletter_campagne') . " c SET stato = 'inviata', aggiornato = NOW() WHERE stato = 'in_invio'
+        // 3.14.0: una alla volta, per mandare l'avviso "invio.completato" una volta sola per campagna (includes/newsletter-avvisi.php).
+        $finite = db()->query('SELECT c.id FROM ' . tbl('newsletter_campagne') . " c WHERE c.stato = 'in_invio'
+            AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_coda') . " q WHERE q.campagna_id = c.id AND q.stato IN ('attesa', 'riserva'))")->fetchAll(PDO::FETCH_COLUMN);
+        $fatta = db()->prepare('UPDATE ' . tbl('newsletter_campagne') . " c SET stato = 'inviata', aggiornato = NOW() WHERE id = ? AND stato = 'in_invio'
             AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_coda') . " q WHERE q.campagna_id = c.id AND q.stato IN ('attesa', 'riserva'))");
+        foreach (array_map('intval', $finite) as $fid) {
+            $fatta->execute([$fid]);
+            if ($fatta->rowCount() === 1 && function_exists('nl_avviso_invio')) nl_avviso_invio($fid);
+        }
         if ($ok || $ko) $log[] = "inviate $ok, non partite $ko";
         if ($rimbalzi) $log[] = "indirizzi rifiutati dal server di posta (rimbalzati): $rimbalzi";
         // I flussi automatici, con i posti rimasti nel limite orario.
@@ -1153,4 +1171,6 @@ require_once __DIR__ . '/newsletter-ab.php'; // 2.13.0: il test A/B delle campag
 require_once __DIR__ . '/newsletter-report.php'; // 2.14.0: report delle campagne, statistiche, orario migliore
 require_once __DIR__ . '/newsletter-automazioni.php'; // 2.15.0: automazioni (azioni, webhook, modelli, statistiche per passo, attività)
 require_once __DIR__ . '/newsletter-proprietari.php'; // 3.13.0: i proprietari dei contatti (gli spazi dei professionisti)
+require_once __DIR__ . '/newsletter-periodiche.php'; // 3.14.0: le campagne che si ripetono
+require_once __DIR__ . '/newsletter-avvisi.php'; // 3.14.0: gli avvisi verso gli altri programmi (disiscritti, rimbalzi, spam, invii finiti)
 nl_prop_schema();

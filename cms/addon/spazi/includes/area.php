@@ -816,7 +816,7 @@ function spazi_area_automazioni(array $s, bool $post): never {
     if (!$cond) $o .= '<p>Il sito non condivide automazioni, per ora.</p>';
     else {
         $o .= '<ul class="sp-elenco">';
-        foreach ($cond as $f) $o .= '<li><b>' . h($f['nome']) . '</b> <span>' . h(nl_flusso_chi($f)) . '</span><form method="post">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="copia"><input type="hidden" name="id" value="' . (int)$f['id'] . '"><button type="submit" class="sp-btn sp-btn-2">Copia fra le mie</button></form></li>';
+        foreach ($cond as $f) $o .= '<li><b>' . h($f['nome']) . '</b> <span>' . h(nl_flusso_parte_da($f)) . '</span><form method="post">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="copia"><input type="hidden" name="id" value="' . (int)$f['id'] . '"><button type="submit" class="sp-btn sp-btn-2">Copia fra le mie</button></form></li>';
         $o .= '</ul>';
     }
     $o .= '</section>';
@@ -868,7 +868,7 @@ function spazi_area_automazione(array $s, int $fid, bool $post): never {
     }
     $stati = ['attiva' => 'Accesa', 'in_pausa' => 'In pausa', 'inattiva' => 'Spenta', 'bozza' => 'Bozza'];
     $o = '<p class="sp-briciole"><a href="' . h(spazi_url('automazioni/')) . '">Automazioni</a></p><h1>' . h($f['nome']) . '</h1>'
-        . '<p class="sp-sotto">Stato: <b>' . h($stati[$f['stato']] ?? $f['stato']) . '</b>. ' . h(nl_flusso_chi($f)) . '.</p>'
+        . '<p class="sp-sotto">Stato: <b>' . h($stati[$f['stato']] ?? $f['stato']) . '</b>. ' . h(nl_flusso_parte_da($f)) . '.</p>'
         . '<div class="sp-riga"><form method="post">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="' . ($f['stato'] === 'attiva' ? 'pausa' : 'accendi') . '"><button type="submit" class="sp-btn">' . ($f['stato'] === 'attiva' ? 'Metti in pausa' : 'Accendi') . '</button></form>'
         . '<form method="post">' . spazi_area_campo_gettone() . '<input type="hidden" name="azione" value="elimina"><button type="submit" class="sp-btn sp-btn-2" data-conferma="Eliminare l\'automazione? Chi è dentro esce.">Elimina</button></form></div>';
     $o .= '<section class="sp-riquadro"><h2>I passi</h2><ol class="sp-passi">';

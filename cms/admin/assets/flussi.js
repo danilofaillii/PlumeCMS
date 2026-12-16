@@ -478,10 +478,11 @@ var FL = (function () {
     var c = D.cosa[x.tipo] || {}, t = D.nomiInneschi[x.tipo] || x.tipo;
     if (x.tipo === 'inattivo') return t + ' (' + (x.id || '?') + ' giorni)';
     if (x.tipo === 'anniversario') return t + ': ' + (c[x.attr] || 'scegli la data') + (x.id ? ', ' + x.id + ' giorni prima' : '');
+    if (x.tipo === 'data') return t + ': ' + (c[x.attr] || 'scegli la data') + ', ' + (x.id === 0 ? 'il giorno stesso' : Math.abs(x.id) + (Math.abs(x.id) === 1 ? ' giorno ' : ' giorni ') + (x.id > 0 ? 'dopo' : 'prima')) + ', alle ' + ('0' + (x.ora === undefined ? 9 : x.ora)).slice(-2) + ':00';
     if (x.tipo === 'tag') return t + ': ' + (nomiTag(x.tag).length ? nomiTag(x.tag).join(', ') : 'qualunque tag');
     // 2.22.0: un innesco di un addon con il filtro sul risultato (Completa un test: quale test e con quale risultato).
     var es = D.esiti && D.esiti[x.tipo] && x.id ? (D.esiti[x.tipo][x.id] || {}) : null;
-    if (x.tipo in D.cosa && x.tipo !== 'anniversario') return t + ': ' + (x.id ? (c[x.id] || 'non c\'è più') : (x.tipo === 'apertura' || x.tipo === 'clic' ? 'qualsiasi campagna' : 'qualunque')) + (es && x.esito ? ', ' + (es[x.esito] || 'risultato che non c\'è più') : '');
+    if (x.tipo in D.cosa && x.tipo !== 'anniversario' && x.tipo !== 'data') return t + ': ' + (x.id ? (c[x.id] || 'non c\'è più') : (x.tipo === 'apertura' || x.tipo === 'clic' ? 'qualsiasi campagna' : 'qualunque')) + (es && x.esito ? ', ' + (es[x.esito] || 'risultato che non c\'è più') : '');
     return t;
   }
   function disegnaInneschi(fuoco) {
@@ -489,6 +490,13 @@ var FL = (function () {
       var c = D.cosa[x.tipo] || {}, s = '<fieldset class="fl-innesco" data-i="' + i + '"><legend>Innesco ' + (i + 1) + '</legend><label for="fi-t' + i + '">Quando</label><select id="fi-t' + i + '" data-k="tipo">' + opz(D.nomiInneschi, x.tipo) + '</select>';
       if (x.tipo === 'inattivo') s += '<label for="fi-v' + i + '">Da quanti giorni</label><input type="number" id="fi-v' + i + '" data-k="id" min="1" max="3650" value="' + (x.id || 30) + '">';
       else if (x.tipo === 'anniversario') s += (Object.keys(c).length ? '<label for="fi-a' + i + '">Quale data</label><select id="fi-a' + i + '" data-k="attr">' + opz(c, x.attr) + '</select>' : '<p class="hint">Serve un attributo di tipo Data: crealo in Contatti, Attributi.</p>') + '<label for="fi-v' + i + '">Quanti giorni prima (0 = il giorno stesso)</label><input type="number" id="fi-v' + i + '" data-k="id" min="0" max="365" value="' + (x.id || 0) + '">';
+      else if (x.tipo === 'data') {
+        var ore = {}; for (var h = 0; h < 24; h++) ore[h] = ('0' + h).slice(-2) + ':00';
+        s += (Object.keys(c).length ? '<label for="fi-a' + i + '">Quale data</label><select id="fi-a' + i + '" data-k="attr">' + opz(c, x.attr) + '</select>' : '<p class="hint">Serve un attributo di tipo Data: crealo in Contatti, Attributi.</p>')
+          + '<label for="fi-v' + i + '">Quanti giorni dopo la data (0 = il giorno stesso; con il meno davanti, prima: -7 = una settimana prima)</label><input type="number" id="fi-v' + i + '" data-k="id" min="-3650" max="3650" value="' + (x.id || 0) + '">'
+          + '<label for="fi-o' + i + '">A che ora</label><select id="fi-o' + i + '" data-k="ora">' + opz(ore, x.ora === undefined ? 9 : x.ora) + '</select>'
+          + '<p class="hint">Conta giorno, mese e anno della data (per esempio la scadenza di un abbonamento). Una volta per ogni data: se la data del contatto cambia, rientra per quella nuova.</p>';
+      }
       else if (x.tipo in D.cosa) s += '<label for="fi-v' + i + '">Quale</label><select id="fi-v' + i + '" data-k="id">' + opz(Object.assign({'0': x.tipo === 'apertura' || x.tipo === 'clic' ? 'Qualsiasi campagna' : 'Qualunque'}, c), x.id) + '</select>';
       if (D.esiti && D.esiti[x.tipo]) s += x.id ? '<label for="fi-e' + i + '">Con quale risultato</label><select id="fi-e' + i + '" data-k="esito">' + opz(Object.assign({'': 'Qualunque risultato'}, D.esiti[x.tipo][x.id] || {}), x.esito || '') + '</select>' : '<p class="hint">Scegli il test per filtrare anche sul risultato.</p>';
       if (x.tipo === 'tag') s += caselleTag('fi-g' + i + '-', x.tag, 'Quali tag (nessuno: qualunque tag)') + '<p class="hint">Parte quando il contatto riceve uno dei tag scelti: dalla scheda, da un\'azione di gruppo, da un form, da un\'importazione, da un\'altra automazione o da un test.</p>';
@@ -505,7 +513,7 @@ var FL = (function () {
     var el = e.target, i = el.closest('[data-i]'); if (!i) return;
     var x = inneschi[+i.dataset.i], k = el.dataset.k;
     if (el.hasAttribute('data-tag')) { x.tag = [].slice.call(i.querySelectorAll('[data-tag]:checked')).map(function (y) { return +y.getAttribute('data-tag'); }); disegna(); return; }
-    if (k === 'tipo') { inneschi[+i.dataset.i] = {tipo: el.value, id: el.value === 'inattivo' ? 30 : 0}; if (el.value === 'tag') inneschi[+i.dataset.i].tag = []; disegnaInneschi('#' + el.id); return; }
+    if (k === 'tipo') { inneschi[+i.dataset.i] = {tipo: el.value, id: el.value === 'inattivo' ? 30 : 0}; if (el.value === 'tag') inneschi[+i.dataset.i].tag = []; if (el.value === 'data') inneschi[+i.dataset.i].ora = 9; disegnaInneschi('#' + el.id); return; }
     x[k] = k === 'attr' || k === 'esito' ? el.value : +el.value || 0;
     if (k === 'id' && D.esiti && D.esiti[x.tipo]) { x.esito = ''; disegnaInneschi('#' + el.id); return; }
     disegna();

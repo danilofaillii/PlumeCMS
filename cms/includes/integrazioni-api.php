@@ -200,8 +200,9 @@ function integrazioni_api_contatto_scrivi(array $d): array {
         if (newsletter_soppresso($email)) return $no(409, 'Questo indirizzo è stato cancellato su richiesta della persona (diritto all\'oblio): il sito non lo può registrare di nuovo da qui.', 'indirizzo cancellato su richiesta');
         $ora = date('Y-m-d H:i:s');
         // Il limite: quello del piano per il sito, quello dello spazio (addon) per gli spazi.
-        $lucchetto = $prop > 0 ? true : limiti_lucchetto_prendi();
-        if (!$lucchetto) return $no(409, limiti_contatti_messaggio(), 'limite dei contatti');
+        // 3.14.0: anche lo spazio ha il suo lucchetto, così cento chiamate insieme non passano il suo limite dei contatti.
+        $lucchetto = $prop > 0 ? (function_exists('nl_prop_lucchetto') ? nl_prop_lucchetto($prop, true) : true) : limiti_lucchetto_prendi();
+        if (!$lucchetto) return $no(409, $prop > 0 ? 'Lo spazio sta registrando altri contatti in questo momento: riprova fra qualche secondo.' : limiti_contatti_messaggio(), 'limite dei contatti');
         try {
             if ($prop <= 0 && !limiti_contatti_ammessi(1)) return $no(409, limiti_contatti_messaggio(), 'limite dei contatti');
             if ($prop > 0 && is_string($pieno = cms_filtro('newsletter_proprietario_posti', true, $prop))) return $no(409, $pieno, 'limite dei contatti dello spazio');
@@ -220,7 +221,7 @@ function integrazioni_api_contatto_scrivi(array $d): array {
             // Due chiamate insieme con la stessa email: la seconda trova la riga della prima (UNIQUE sull'email e il proprietario).
             $id = newsletter_id_da_email($email);
             if (!$id) throw $e;
-        } finally { if ($prop <= 0) limiti_lucchetto_lascia(); }
+        } finally { if ($prop <= 0) limiti_lucchetto_lascia(); elseif (function_exists('nl_prop_lucchetto')) nl_prop_lucchetto($prop, false); }
         // 3.13.0: lista nera, rimbalzi e spam dell'indirizzo valgono anche per il contatto nuovo di uno spazio.
         if ($creato && $prop > 0 && ($bg = nl_prop_blocco_globale($email))) {
             db()->prepare('UPDATE ' . tbl('newsletter_iscritti') . ' SET stato = ?, blocco_motivo = ?, blocco_at = NOW() WHERE id = ?')->execute([$bg[0], $bg[1], $id]);

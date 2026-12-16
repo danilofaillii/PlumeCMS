@@ -140,6 +140,7 @@ function nl_aut_giro_prima(): array {
     $log = [];
     $n = nl_aut_anniversari();
     if ($n) $log[] = "automazioni: $n anniversari";
+    try { $n = nl_aut_date(); if ($n) $log[] = "automazioni: $n entrati per una data"; } catch (Throwable $e) { error_log('automazioni, date: ' . $e->getMessage()); } // 3.14.0
     $n = nl_aut_uscite();
     if ($n) $log[] = "automazioni: $n usciti per le condizioni di uscita";
     return $log;
@@ -164,6 +165,96 @@ function nl_aut_anniversari(): int {
         $st = db()->prepare('SELECT i.id FROM ' . tbl('newsletter_iscritti') . ' i WHERE ' . nl_flusso_chi($f) . " AND $w AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_corsi') . " c WHERE c.flusso_id = ? AND c.iscritto_id = i.id AND (c.stato = 'attivo' OR c.creato > DATE_SUB(NOW(), INTERVAL 300 DAY))) LIMIT 500");
         $st->execute($par);
         foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $i) $n += newsletter_flusso_parti($f, (int)$i, 'anniversario') ? 1 : 0;
+    }
+    return $n;
+}
+
+/** 3.14.0: l'innesco "data" in parole ("Scadenza, 7 giorni prima, alle 09:00"). */
+function nl_innesco_data_testo(array $x, string $nomeData): string {
+    $n = (int)($x['id'] ?? 0);
+    return $nomeData . ', ' . ($n === 0 ? 'il giorno stesso' : abs($n) . (abs($n) === 1 ? ' giorno ' : ' giorni ') . ($n > 0 ? 'dopo' : 'prima')) . ', alle ' . sprintf('%02d:00', (int)($x['ora'] ?? 9));
+}
+
+/**
+ * 3.14.0: da cosa parte un'automazione, in parole (per lo spazio, che non vede la tela). Prima della 3.14.0 la pagina dello
+ * spazio mostrava qui la condizione SQL di nl_flusso_chi().
+ */
+function nl_flusso_parte_da(array $f): string {
+    $out = [];
+    $attr = function_exists('newsletter_attributi') ? newsletter_attributi() : [];
+    $tag = function_exists('newsletter_tag_nomi') ? newsletter_tag_nomi() : [];
+    foreach ($f['inneschi'] ?? [] as $x) {
+        $t = nl_inneschi_nomi()[$x['tipo']] ?? $x['tipo'];
+        $nomeA = isset($attr[$x['attr'] ?? '']) ? (string)($attr[$x['attr']]['nome'] ?? $x['attr']) : (string)($x['attr'] ?? '');
+        if ($x['tipo'] === 'tag') $t .= ': ' . (($n = array_intersect_key($tag, array_flip($x['tag'] ?? []))) ? implode(', ', array_map(fn($v) => html_entity_decode((string)$v, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $n)) : 'qualunque tag');
+        elseif ($x['tipo'] === 'inattivo') $t .= ' (' . (int)$x['id'] . ' giorni)';
+        elseif ($x['tipo'] === 'anniversario') $t .= ': ' . $nomeA;
+        elseif ($x['tipo'] === 'data') $t .= ': ' . nl_innesco_data_testo($x, $nomeA);
+        $out[] = $t;
+    }
+    return $out ? 'Parte quando: ' . implode('; ', $out) : 'Nessun innesco';
+}
+
+/** 3.14.0: quanti giorni indietro si recupera un innesco "data" mancato (sito fermo, cron spento): oltre, la data si salta. */
+const NL_AUT_DATE_RECUPERO = 2;
+
+function nl_aut_date_schema(): void {
+    static $fatto = false;
+    if ($fatto) return;
+    $fatto = true;
+    if (get_setting('newsletter_flussi_date_schema', '') === '1') return;
+    db()->exec('CREATE TABLE IF NOT EXISTS ' . tbl('newsletter_flussi_date') . " (
+        `flusso_id` INT(11) NOT NULL,
+        `iscritto_id` INT(11) NOT NULL,
+        `data` DATE NOT NULL,
+        `creato` DATETIME NOT NULL,
+        PRIMARY KEY (`flusso_id`, `iscritto_id`, `data`), KEY `iscritto` (`iscritto_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+    save_setting('newsletter_flussi_date_schema', '1');
+}
+
+/**
+ * 3.14.0: l'innesco "tanti giorni prima o dopo una data": la data dell'attributo (giorno, mese e anno) più N giorni (N anche 0 o col
+ * segno meno) all'ora scelta. Entra quando quel momento è arrivato, al più NL_AUT_DATE_RECUPERO giorni dopo (se il sito era
+ * fermo); una volta per ogni data del contatto: la riga di newsletter_flussi_date (chiave unica automazione, contatto, data) lo
+ * garantisce anche con due giri insieme. Se la data del contatto cambia, rientra per la data nuova. Ritorna quanti sono entrati.
+ */
+function nl_aut_date(): int {
+    $n = 0;
+    $adesso = function_exists('nl_adesso') ? nl_adesso() : time();
+    $oggi = new DateTimeImmutable(date('Y-m-d', $adesso) . ' 00:00:00');
+    $ora = (int)date('G', $adesso);
+    foreach (nl_flussi_attivi() as $f) foreach ($f['inneschi'] as $x) {
+        if ($x['tipo'] !== 'data' || ($a = newsletter_attributi()[$x['attr']] ?? null) === null) continue;
+        nl_aut_date_schema();
+        $giorni = (int)$x['id'];
+        // Le date del contatto che danno un momento fra (oggi - recupero) e oggi; oggi solo se l'ora è arrivata.
+        $fino = ($ora >= (int)($x['ora'] ?? 9) ? $oggi : $oggi->modify('-1 day'))->modify(($giorni >= 0 ? '-' : '+') . abs($giorni) . ' days');
+        $da = $oggi->modify('-' . NL_AUT_DATE_RECUPERO . ' days')->modify(($giorni >= 0 ? '-' : '+') . abs($giorni) . ' days');
+        if ($fino < $da) continue;
+        $par = [];
+        if ((int)$a['sistema']) {
+            if ((NL_SEG_COLONNE[$a['colonna']] ?? '') !== 'date') continue;
+            $w = "DATE(i.`{$a['colonna']}`) BETWEEN ? AND ?";
+            $sel = "DATE(i.`{$a['colonna']}`)";
+            array_push($par, $da->format('Y-m-d'), $fino->format('Y-m-d'));
+        } elseif ($a['tipo'] === 'date') {
+            $sel = '(SELECT DATE(v.v_data) FROM ' . tbl('newsletter_valori') . ' v WHERE v.contatto_id = i.id AND v.attributo_id = ' . (int)$a['id'] . ' LIMIT 1)';
+            $w = 'EXISTS (SELECT 1 FROM ' . tbl('newsletter_valori') . ' v WHERE v.contatto_id = i.id AND v.attributo_id = ? AND DATE(v.v_data) BETWEEN ? AND ?)';
+            array_push($par, (int)$a['id'], $da->format('Y-m-d'), $fino->format('Y-m-d'));
+        } else continue;
+        $par[] = (int)$f['id'];
+        $st = db()->prepare("SELECT i.id, $sel AS d FROM " . tbl('newsletter_iscritti') . ' i WHERE ' . nl_flusso_chi($f) . " AND $w AND NOT EXISTS (SELECT 1 FROM " . tbl('newsletter_flussi_date') . " fd WHERE fd.flusso_id = ? AND fd.iscritto_id = i.id AND fd.data = $sel) LIMIT 500");
+        $st->execute($par);
+        $segna = db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_flussi_date') . ' (flusso_id, iscritto_id, data, creato) VALUES (?, ?, ?, NOW())');
+        foreach ($st->fetchAll() as $r) {
+            if (!is_string($r['d']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $r['d'])) continue;
+            $segna->execute([(int)$f['id'], (int)$r['id'], $r['d']]);
+            if ($segna->rowCount() !== 1) continue; // un altro giro l'ha già fatto entrare per questa data
+            $fp = (int)($f['proprietario_id'] ?? 0);
+            $parti = fn() => newsletter_flusso_parti($f, (int)$r['id'], 'data');
+            $n += ($fp > 0 && function_exists('nl_prop_con') ? nl_prop_con($fp, $parti) : $parti()) ? 1 : 0;
+        }
     }
     return $n;
 }

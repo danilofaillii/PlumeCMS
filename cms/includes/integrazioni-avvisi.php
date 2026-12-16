@@ -20,12 +20,15 @@ const INTEGRAZIONI_AVVISI_MAX = 5;
 
 /** Gli eventi che gli addon accesi sanno mandare: [nome => etichetta]. Nome: lettere minuscole, cifre, punto e trattino basso. */
 function integrazioni_avvisi_eventi(): array {
+    // 3.14.0: gli eventi della newsletter sono del nucleo (includes/newsletter-avvisi.php), sempre presenti.
+    if (!defined('NL_AVVISI_EVENTI')) require_once __DIR__ . '/newsletter-avvisi.php';
+    $base = NL_AVVISI_EVENTI;
     $x = [];
     if (function_exists('cms_filtro')) {
         try { $x = cms_filtro('integrazioni_eventi', []); } catch (Throwable $e) { error_log('integrazioni_eventi: ' . $e->getMessage()); $x = []; }
     }
     $out = [];
-    foreach (is_array($x) ? $x : [] as $k => $v) {
+    foreach (array_merge(is_array($x) ? $x : [], $base) as $k => $v) {
         if (is_string($k) && preg_match('/^[a-z][a-z0-9_]{0,30}\.[a-z][a-z0-9_]{0,30}$/', $k) && is_string($v)) $out[$k] = integrazioni_testo($v, 120);
     }
     return $out;
@@ -127,6 +130,7 @@ function integrazioni_avvisi_prova(string $id): string {
             try { $esempio = cms_filtro('integrazioni_evento_esempio', [], $evento); } catch (Throwable $e) { $esempio = []; }
         }
         if (!is_array($esempio)) $esempio = [];
+        if (!$esempio && function_exists('nl_avviso_esempio')) $esempio = nl_avviso_esempio($evento); // 3.14.0: gli eventi della newsletter
         $corpo = ['evento' => $evento . '.prova', 'prova' => true] + $esempio;
         $ok = integrazioni_webhook_accoda('webhook:avvisi', $w['url'], $s, $evento . '.prova', $corpo, 'prova-' . bin2hex(random_bytes(6)));
         return $ok ? '' : 'La prova non è partita: guarda il Registro delle integrazioni.';

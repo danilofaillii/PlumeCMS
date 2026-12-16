@@ -15,7 +15,7 @@ $motore = __DIR__ . '/includes/spazi.php';
 $pag = fn(string $p) => 'addon-pagina.php?a=spazi&p=' . $p;
 return [
     'etichetta' => 'Spazi dei professionisti',
-    'versione' => '1.0.0',
+    'versione' => '1.1.0',
     'descrizione' => 'Per le reti di professionisti collegate con un altro programma: ogni professionista ha uno spazio suo, dove scrive alle sue persone con gli strumenti della newsletter (editor a blocchi, modelli, invii programmati, automazioni, statistiche) senza entrare nel pannello. Entra da un link che il programma gli apre; le email partono a suo nome con l\'indirizzo confermato del sito e le risposte arrivano a lui. Ogni persona può uscire dalle email di un professionista senza perdere quelle degli altri. Dal pannello vedi gli spazi, li chiudi e li riapri, e condividi modelli e automazioni da copiare.',
     'installa' => function () use ($motore) { require_once $motore; return spazi_installa(); },
     'pannello' => [
@@ -49,6 +49,15 @@ return [
             require_once $motore;
             $s = spazio_da_chiave($chiave);
             return $s ? (int)$s['id'] : 0;
+        },
+        // 3.14.0: quante email può ancora mandare lo spazio adesso (limite all'ora e al mese), e gli spazi chiusi.
+        'newsletter_proprietario_resto' => function ($v, int $p = 0) use ($motore) {
+            if ($p <= 0) return $v;
+            try { require_once $motore; return spazi_resto($p); } catch (Throwable $e) { error_log('spazi: resto: ' . $e->getMessage()); return 0; }
+        },
+        'newsletter_proprietari_chiusi' => function ($v) use ($motore) {
+            try { require_once $motore; return array_values(array_unique(array_merge(is_array($v) ? $v : [], spazi_chiusi()))); }
+            catch (Throwable $e) { error_log('spazi: chiusi: ' . $e->getMessage()); return is_array($v) ? $v : []; }
         },
         'newsletter_proprietario_posti' => function ($v, int $p = 0) use ($motore) {
             if ($v !== true || $p <= 0) return $v;

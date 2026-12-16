@@ -89,7 +89,7 @@ $campagne = db()->query('SELECT id, oggetto FROM ' . tbl('newsletter_campagne') 
 $nomiListe = array_map(fn($x) => newsletter_4byte_fuori((string)$x), array_column($liste, 'nome', 'id'));
 $date = [];
 foreach (newsletter_attributi() as $n => $a) if ($a['tipo'] === 'date' || (NL_SEG_COLONNE[$a['colonna'] ?? ''] ?? '') === 'date') $date[$n] = newsletter_attributo_etichetta($a);
-$inneschiCosa = ['lista' => $nomiListe, 'lista_tolto' => $nomiListe, 'form' => array_column($forms, 'nome', 'id'), 'apertura' => array_column($campagne, 'oggetto', 'id'), 'clic' => array_column($campagne, 'oggetto', 'id'), 'anniversario' => $date];
+$inneschiCosa = ['lista' => $nomiListe, 'lista_tolto' => $nomiListe, 'form' => array_column($forms, 'nome', 'id'), 'apertura' => array_column($campagne, 'oggetto', 'id'), 'clic' => array_column($campagne, 'oggetto', 'id'), 'anniversario' => $date, 'data' => $date]; // 3.14.0: data
 // 2.22.0: le scelte degli inneschi degli addon (Test e questionari: i test, e in '_esiti' i risultati di ogni test per il filtro).
 try { $flCosa = cms_filtro('automazioni_inneschi_cosa', []); } catch (Throwable $e) { error_log('automazioni_inneschi_cosa: ' . $e->getMessage()); $flCosa = []; }
 $inneschiEsiti = is_array($flCosa['_esiti'] ?? null) ? $flCosa['_esiti'] : [];
@@ -108,7 +108,7 @@ $eventiNomi = ['entrato' => 'È entrato', 'email' => 'Email', 'attesa' => 'Attes
 $tipiNomi = ['innesco' => 'Inneschi', 'email' => 'Email', 'attesa' => 'Attesa', 'bivio' => 'Sì o No', 'fine' => 'Fine', 'evento' => 'Attendi un evento', 'dividi' => 'Divisione condizionale', 'percento' => 'Divisione in percentuale', 'lista_aggiungi' => 'Aggiungi a una lista', 'lista_togli' => 'Togli da una lista', 'attributo' => 'Aggiorna un attributo', 'webhook' => 'Webhook', 'tag_aggiungi' => 'Aggiungi tag', 'tag_togli' => 'Togli tag'];
 $nomiTag = newsletter_tag_nomi(); // 2.23.0: i tag dei contatti, per l'innesco "Riceve un tag" e le azioni
 $descriviInneschi = function (array $inn) use ($inneschiCosa): string {
-    return implode('; ', array_map(fn($x) => (nl_inneschi_nomi()[$x['tipo']] ?? $x['tipo']) . ($x['tipo'] === 'tag' ? ': ' . (array_intersect_key(newsletter_tag_nomi(), array_flip($x['tag'] ?? [])) ? implode(', ', array_intersect_key(newsletter_tag_nomi(), array_flip($x['tag']))) : 'qualunque tag') : '') . ($x['tipo'] === 'inattivo' ? ' (' . $x['id'] . ' giorni)' : ($x['tipo'] === 'anniversario' ? ': ' . ($inneschiCosa['anniversario'][$x['attr']] ?? $x['attr']) : ($x['id'] && isset($inneschiCosa[$x['tipo']][$x['id']]) ? ': ' . $inneschiCosa[$x['tipo']][$x['id']] : ''))), $inn));
+    return implode('; ', array_map(fn($x) => (nl_inneschi_nomi()[$x['tipo']] ?? $x['tipo']) . ($x['tipo'] === 'tag' ? ': ' . (array_intersect_key(newsletter_tag_nomi(), array_flip($x['tag'] ?? [])) ? implode(', ', array_intersect_key(newsletter_tag_nomi(), array_flip($x['tag']))) : 'qualunque tag') : '') . ($x['tipo'] === 'inattivo' ? ' (' . $x['id'] . ' giorni)' : ($x['tipo'] === 'anniversario' ? ': ' . ($inneschiCosa['anniversario'][$x['attr']] ?? $x['attr']) : ($x['tipo'] === 'data' ? ': ' . nl_innesco_data_testo($x, $inneschiCosa['data'][$x['attr']] ?? $x['attr']) : ($x['id'] && isset($inneschiCosa[$x['tipo']][$x['id']]) ? ': ' . $inneschiCosa[$x['tipo']][$x['id']] : '')))), $inn));
 };
 require_once __DIR__ . '/includes/admin-header.php';
 ?>

@@ -28,12 +28,13 @@ require_once __DIR__ . '/newsletter-consenso.php'; // 2.16.0: gruppi di consenso
 
 const NEWSLETTER_WEB = '/newsletter-web/';
 const NEWSLETTER_PREFERENZE = '/newsletter-preferenze/';
-const NL_CAMP_STATI = ['bozza' => 'Bozza', 'programmata' => 'Programmata', 'in_invio' => 'In invio', 'sospesa' => 'Sospesa', 'inviata' => 'Inviata', 'annullata' => 'Annullata'];
+const NL_CAMP_STATI = ['bozza' => 'Bozza', 'programmata' => 'Programmata', 'periodica' => 'Si ripete', 'in_invio' => 'In invio', 'sospesa' => 'Sospesa', 'inviata' => 'Inviata', 'annullata' => 'Annullata']; // 3.14.0: periodica
 /** Le viste dell'elenco: nome => [testo, condizione SQL fissa]. Elenco chiuso. */
 const NL_CAMP_VISTE = [
     'tutte' => ['Tutte', 'archiviata = 0'],
     'bozze' => ['Bozze', "archiviata = 0 AND stato = 'bozza'"],
     'programmate' => ['Programmate', "archiviata = 0 AND stato = 'programmata'"],
+    'ricorrenti' => ['Si ripetono', "archiviata = 0 AND stato = 'periodica'"], // 3.14.0
     'in_invio' => ['In invio', "archiviata = 0 AND stato = 'in_invio'"],
     'inviate' => ['Inviate', "archiviata = 0 AND stato = 'inviata'"],
     'sospese' => ['Sospese', "archiviata = 0 AND stato = 'sospesa'"],
@@ -43,7 +44,7 @@ const NL_CAMP_VISTE = [
 /** Le parti di una campagna che si possono copiare con Duplica, e le colonne di ognuna. */
 const NL_CAMP_PARTI = [
     'mittente' => ['Mittente', ['mittente_id']],
-    'destinatari' => ['Destinatari', ['liste', 'segmenti', 'escludi_liste', 'escludi_segmenti', 'non_coinvolti', 'gruppo_id']],
+    'destinatari' => ['Destinatari', ['liste', 'segmenti', 'tag_dest', 'escludi_liste', 'escludi_segmenti', 'non_coinvolti', 'gruppo_id']],
     'oggetto' => ['Oggetto e testo di anteprima', ['oggetto', 'anteprima']],
     'design' => ['Design (blocchi, testo, pulsante, codice HTML, testo semplice)', ['editor', 'corpo', 'html', 'pulsante_testo', 'pulsante_link', 'testo', 'testo_modificato', 'design', 'modello_id']],
     'impostazioni' => ['Impostazioni aggiuntive', ['rispondi_a', 'campo_a', 'tag', 'utm', 'utm_campagna', 'link_web', 'link_preferenze', 'lotti', 'lotti_intervallo', 'pagina_uscita_id']],
@@ -70,6 +71,7 @@ function newsletter_campagne_schema(): void {
     if (function_exists('nl_ab_schema')) nl_ab_schema(); // 2.13.0: il test A/B (includes/newsletter-ab.php)
     if (function_exists('nl_rep_schema')) nl_rep_schema(); // 2.14.0: orario migliore, eventi ripetuti (includes/newsletter-report.php)
     if (function_exists('nl_consenso_schema')) nl_consenso_schema(); // 2.16.0: gruppo e pagina di disiscrizione nelle campagne
+    if (function_exists('nl_per_schema')) nl_per_schema(); // 3.14.0: ricorrenti e destinatari per tag (includes/newsletter-periodiche.php)
     $colonne = [
         'nome' => "VARCHAR(150) NOT NULL DEFAULT ''",
         'tipo' => "VARCHAR(8) NOT NULL DEFAULT 'normale'",
@@ -182,6 +184,9 @@ function newsletter_campagna_where(array $c, array &$par): string {
     $segValidi = array_keys(nl_camp_segmenti());
     $segmenti = array_values(array_intersect(nl_ids((string)($c['segmenti'] ?? '')), $segValidi));
     $dentro = [];
+    // 3.14.0: chi ha uno dei tag scelti (solo tag del sito).
+    $tagDest = nl_ids((string)($c['tag_dest'] ?? ''));
+    if ($tagDest) $dentro[] = 'EXISTS (SELECT 1 FROM ' . tbl('newsletter_contatti_tag') . ' dt JOIN ' . tbl('newsletter_tag') . ' dtg ON dtg.id = dt.tag_id WHERE dt.contatto_id = i.id AND dtg.proprietario_id = 0 AND dt.tag_id IN (' . implode(',', $tagDest) . '))';
     if ($liste) $dentro[] = "EXISTS (SELECT 1 FROM $il l WHERE l.iscritto_id = i.id AND l.lista_id IN (" . implode(',', $liste) . ')' . newsletter_sql_uscite_lista() . ')';
     foreach ($segmenti as $s) $dentro[] = 'COALESCE((' . newsletter_segmento_where($s, $par) . '), 0)';
     if (!$dentro) return '';
@@ -288,6 +293,8 @@ function newsletter_campagna_avvia(array $c): string {
 
 /** Una campagna modificabile: bozza o programmata. */
 function newsletter_campagna_modificabile(array $c): bool {
+    // 3.14.0: una ricorrente attiva o in pausa si modifica: i giri dopo partono con le modifiche.
+    if (($c['stato'] ?? '') === 'periodica') return in_array($c['ricorrenza_stato'] ?? '', ['attiva', 'pausa'], true) && !(int)($c['archiviata'] ?? 0);
     return in_array($c['stato'], ['bozza', 'programmata'], true) && !(int)($c['archiviata'] ?? 0);
 }
 
@@ -303,7 +310,8 @@ function newsletter_campagna_sezioni(array $c): array {
     $par = [];
     $vuota = newsletter_campagna_where($c, $par) === '';
     $n = $vuota ? 0 : newsletter_campagna_conta($c);
-    $out['destinatari'] = ['ok' => !$vuota && $n > 0, 'n' => $n, 'manca' => $vuota ? 'Scegli almeno una lista o un segmento a cui mandarla.' : ($n === 0 ? 'Con queste scelte la campagna non arriva a nessun contatto iscritto: cambia liste, segmenti o esclusioni.' : '')];
+    // 3.14.0: una ricorrente può avere zero destinatari oggi (il tag si riempie col tempo): basta che li abbia scelti.
+    $out['destinatari'] = ['ok' => !$vuota && ($n > 0 || ($c['stato'] ?? '') === 'periodica'), 'n' => $n, 'manca' => $vuota ? 'Scegli almeno una lista, un segmento o un tag a cui mandarla.' : ($n === 0 ? 'Con queste scelte la campagna non arriva a nessun contatto iscritto: cambia liste, segmenti o esclusioni.' : '')];
     // 2.16.0: con i gruppi di consenso accesi la campagna ne sceglie uno (come Brevo).
     if (function_exists('nl_gruppi_attivi') && nl_gruppi_attivi() && !(int)($c['rinvio_di'] ?? 0) && !nl_gruppo((int)($c['gruppo_id'] ?? 0))) {
         $out['destinatari']['ok'] = false;
@@ -355,6 +363,8 @@ function newsletter_campagna_salva_sezione(int $id, string $sez, array $p): stri
             $seg = array_keys(nl_camp_segmenti());
             $set['liste'] = nl_ids_scelti($p['liste'] ?? [], $liste);
             $set['segmenti'] = nl_ids_scelti($p['segmenti'] ?? [], $seg);
+            // 3.14.0: i tag del sito (solo quelli che ci sono).
+            if (function_exists('newsletter_tag_tutti')) $set['tag_dest'] = nl_ids_scelti($p['tag_dest'] ?? [], array_map('intval', array_column(nl_prop_con(0, fn() => newsletter_tag_tutti()), 'id')));
             $set['escludi_liste'] = nl_ids_scelti($p['escludi_liste'] ?? [], $liste);
             $set['escludi_segmenti'] = nl_ids_scelti($p['escludi_segmenti'] ?? [], $seg);
             $set['non_coinvolti'] = empty($p['non_coinvolti']) ? 0 : 1;
@@ -363,7 +373,7 @@ function newsletter_campagna_salva_sezione(int $id, string $sez, array $p): stri
             // 3.13.0: la comunicazione di servizio (solo del sito, mai di uno spazio, mai nel test A/B): su un segmento, non su liste.
             $set['servizio'] = 0;
             if (!empty($p['servizio']) && (int)($c['proprietario_id'] ?? 0) === 0) {
-                if ($set['liste']) return 'Una comunicazione di servizio va a un segmento (per esempio chi ha il tag dei clienti con contratto), non a una lista: togli le liste e scegli un segmento.';
+                if ($set['liste'] || !empty($set['tag_dest'])) return 'Una comunicazione di servizio va a un segmento (per esempio chi ha il tag dei clienti con contratto), non a una lista: togli le liste e scegli un segmento.';
                 if (!$set['segmenti']) return 'Per una comunicazione di servizio scegli un segmento (per esempio chi ha un tag): va solo a chi ci sta dentro.';
                 if (($c['tipo'] ?? '') === 'ab') return 'Il test A/B non può essere una comunicazione di servizio.';
                 $set['servizio'] = 1;

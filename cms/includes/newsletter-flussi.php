@@ -18,7 +18,7 @@
 // 3.13.0: i proprietari dei contatti (file nuovo: si carica qui anche se opcache desse per qualche secondo il newsletter.php di prima).
 if (!function_exists('nl_prop')) require_once __DIR__ . '/newsletter-proprietari.php';
 
-const NL_INNESCHI = ['iscrizione' => 'Si iscrive alla newsletter (conferma fatta)', 'lista' => 'Entra in una lista', 'lista_tolto' => 'Viene tolto da una lista', 'form' => 'Compila un form', 'apertura' => 'Apre una campagna', 'clic' => 'Fa clic in una campagna', 'inattivo' => 'Non apre e non clicca niente da tanti giorni', 'disiscritto' => 'Si disiscrive dalla newsletter', 'anniversario' => 'Anniversario di una data', 'mano' => 'Aggiunto a mano dal pannello', 'tag' => 'Riceve un tag']; // 2.23.0: tag
+const NL_INNESCHI = ['iscrizione' => 'Si iscrive alla newsletter (conferma fatta)', 'lista' => 'Entra in una lista', 'lista_tolto' => 'Viene tolto da una lista', 'form' => 'Compila un form', 'apertura' => 'Apre una campagna', 'clic' => 'Fa clic in una campagna', 'inattivo' => 'Non apre e non clicca niente da tanti giorni', 'disiscritto' => 'Si disiscrive dalla newsletter', 'anniversario' => 'Anniversario di una data', 'mano' => 'Aggiunto a mano dal pannello', 'tag' => 'Riceve un tag', 'data' => 'Tanti giorni prima o dopo una data']; // 2.23.0: tag; 3.14.0: data
 /**
  * 2.22.0: i nomi degli inneschi, quelli del nucleo più quelli degli addon accesi (filtro automazioni_inneschi: l'addon
  * Test e questionari aggiunge 'test', "Completa un test"). Un innesco 'test' salvato resta anche con l'addon spento.
@@ -399,9 +399,15 @@ function nl_inneschi_validi($in): array {
     foreach (is_array($in) ? array_slice($in, 0, NL_AUT_MAX_INNESCHI * 3) : [] as $x) {
         if (!is_array($x) || !isset(nl_inneschi_nomi()[$t = (string)($x['tipo'] ?? '')])) continue;
         $id = max(-365, min(3650, (int)($x['id'] ?? 0)));
-        $attr = $t === 'anniversario' && preg_match('/^[A-Z0-9_]{1,50}$/', (string)($x['attr'] ?? '')) ? (string)$x['attr'] : '';
-        if (!in_array($t, ['lista', 'lista_tolto', 'form', 'apertura', 'clic', 'inattivo', 'anniversario', 'test'], true) && !in_array($t, nl_inneschi_con_id(), true)) $id = 0;
+        $attr = in_array($t, ['anniversario', 'data'], true) && preg_match('/^[A-Z0-9_]{1,50}$/', (string)($x['attr'] ?? '')) ? (string)$x['attr'] : '';
+        if (!in_array($t, ['lista', 'lista_tolto', 'form', 'apertura', 'clic', 'inattivo', 'anniversario', 'test', 'data'], true) && !in_array($t, nl_inneschi_con_id(), true)) $id = 0;
         if ($t === 'anniversario') $id = max(0, min(365, $id));
+        // 3.14.0: "N giorni dopo una data": N da -3650 (dieci anni prima) a 3650 (dieci anni dopo), all'ora scelta (0-23).
+        $ora = 9;
+        if ($t === 'data') {
+            $id = is_scalar($x['id'] ?? null) && preg_match('/^-?\d{1,4}$/', (string)$x['id']) ? max(-3650, min(3650, (int)$x['id'])) : 0;
+            $ora = is_scalar($x['ora'] ?? null) && preg_match('/^\d{1,2}$/', (string)$x['ora']) ? max(0, min(23, (int)$x['ora'])) : 9;
+        }
         // 3.6.0: gli inneschi degli addon con un id possono avere id grandi o col segno meno (la Vetrina: un prodotto, o il codice di
         // una variante col segno meno). Prima si fermavano fra -365 e 3650.
         if (in_array($t, nl_inneschi_con_id(), true)) $id = max(-999999999, min(999999999, (int)($x['id'] ?? 0)));
@@ -416,7 +422,7 @@ function nl_inneschi_validi($in): array {
         }
         if (isset($visti["$t|$id|$attr"]) || count($out) >= NL_AUT_MAX_INNESCHI) continue;
         $visti["$t|$id|$attr"] = true;
-        $out[] = ['tipo' => $t, 'id' => $id] + ($t === 'anniversario' ? ['attr' => $attr] : []) + ($t === 'test' ? ['esito' => $attr] : []) + ($t === 'tag' ? ['tag' => $tag] : []);
+        $out[] = ['tipo' => $t, 'id' => $id] + (in_array($t, ['anniversario', 'data'], true) ? ['attr' => $attr] : []) + ($t === 'data' ? ['ora' => $ora] : []) + ($t === 'test' ? ['esito' => $attr] : []) + ($t === 'tag' ? ['tag' => $tag] : []);
     }
     return $out;
 }
@@ -791,6 +797,7 @@ function newsletter_flusso_salva(int $id, array $d): int {
     foreach ($inn as $x) {
         if ($x['tipo'] === 'inattivo' && $x['id'] < 1) throw new RuntimeException("Per l'innesco \"non fa niente da tanti giorni\" serve il numero di giorni.");
         if ($x['tipo'] === 'anniversario' && $x['attr'] === '') throw new RuntimeException("Per l'innesco \"anniversario\" scegli l'attributo con la data.");
+        if ($x['tipo'] === 'data' && $x['attr'] === '') throw new RuntimeException("Per l'innesco \"tanti giorni prima o dopo una data\" scegli l'attributo con la data.");
     }
     $stato = is_scalar($d['stato'] ?? null) && isset(NL_AUT_STATI[(string)$d['stato']]) ? (string)$d['stato'] : (!empty($d['attivo']) ? 'attiva' : 'inattiva');
     $ore = max(0, min(8760, (int)($d['rientro_attesa'] ?? 0)));
@@ -879,6 +886,8 @@ function newsletter_flusso_parti(array $f, int $iscritto, string $perche = ''): 
     if ((int)$p['giro'] > 0) {
         if ((int)$p['dentro'] > 0) return 0;
         $anno = $perche === 'anniversario' && strtotime((string)$p['entrato']) < time() - 300 * 86400;
+        // 3.14.0: "N giorni dopo una data" rientra quando la data del contatto cambia (lo decide newsletter_flussi_date: una volta per data).
+        if ($perche === 'data') $anno = true;
         if (!$anno && (empty($f['rientro']) || strtotime((string)$p['ultimo']) > time() - max(1, (int)$f['rientro_attesa']) * 3600)) return 0;
     }
     $ins = db()->prepare('INSERT IGNORE INTO ' . tbl('newsletter_corsi') . " (flusso_id, iscritto_id, passo, prossimo, stato, ascolto, salti, giro, creato, aggiornato) VALUES (?, ?, ?, NOW(), 'attivo', NULL, 0, ?, NOW(), NOW())");
@@ -1160,7 +1169,16 @@ function newsletter_flussi_giro(int $posti): array {
             $soloAzioni = true;
         }
         // 3.13.0: l'automazione di uno spazio lavora per lui (i suoi tag, il suo mittente).
-        if ($fp > 0) nl_prop_con($fp, function () use ($f, $r, &$conto, &$log, $soloAzioni) { nl_corso_scorri($f, $r, $conto, $log, $soloAzioni); });
+        if ($fp > 0) {
+            // 3.14.0: il limite dello spazio (all'ora e al mese): oltre, il cammino aspetta dov'è e riparte a un giro dopo.
+            $resto = function_exists('nl_prop_resto') ? nl_prop_resto($fp) : PHP_INT_MAX;
+            if ($resto <= 0 && !$soloAzioni) continue;
+            $tutti = $conto['posti']; $prima = $conto['inviate'];
+            $conto['posti'] = (int)min($tutti, $prima + $resto);
+            nl_prop_con($fp, function () use ($f, $r, &$conto, &$log, $soloAzioni) { nl_corso_scorri($f, $r, $conto, $log, $soloAzioni); });
+            if (function_exists('nl_prop_resto_usa')) nl_prop_resto_usa($fp, $conto['inviate'] - $prima);
+            $conto['posti'] = $tutti;
+        }
         else nl_corso_scorri($f, $r, $conto, $log, $soloAzioni);
     }
     if ($conto['inviate']) $log[] = 'automazioni: ' . $conto['inviate'] . ' email mandate';

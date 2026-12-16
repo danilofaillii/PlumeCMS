@@ -134,6 +134,7 @@ function nl_prop_propaga_blocco(int $id, string $motivo): int {
             ->execute([$stato, $motivo, $stato, $a]);
         db()->prepare('UPDATE ' . tbl('newsletter_coda') . " SET stato = 'saltata' WHERE iscritto_id = ? AND stato = 'attesa'")->execute([$a]);
         newsletter_storia_scrivi($a, 'bloccato', NL_MOTIVI[$motivo][0] . ' (vale per l\'indirizzo, da un altro elenco)');
+        if (function_exists('nl_avviso_contatto')) nl_avviso_contatto($a, $motivo); // 3.14.0: un avviso per ogni proprietario, coi dati suoi
         $n++;
     }
     return $n;
@@ -232,6 +233,44 @@ function nl_prop_dest_where(array $c, array &$par): string {
     }
     if ($d['tipo'] === 'persone' && $d['ids']) return $w . ' AND i.id IN (' . implode(',', $d['ids']) . ')';
     return '';
+}
+
+/**
+ * 3.14.0: quante email può ancora mandare adesso il proprietario $p (limite all'ora e al mese dello spazio, filtro
+ * newsletter_proprietario_resto dell'addon). Una volta per richiesta, poi si scala con nl_prop_resto_usa(). Il sito (0) e un
+ * proprietario senza addon: senza limite qui (il limite del sito vale come sempre).
+ */
+function nl_prop_resto(int $p): int {
+    if ($p <= 0) return PHP_INT_MAX;
+    $r = &$GLOBALS['nl_prop_resti'];
+    $r ??= [];
+    if (!array_key_exists($p, $r)) {
+        $v = function_exists('cms_filtro') ? cms_filtro('newsletter_proprietario_resto', null, $p) : null;
+        $r[$p] = is_int($v) ? max(0, $v) : 0; // addon spento: lo spazio non manda
+    }
+    return $r[$p];
+}
+
+function nl_prop_resto_usa(int $p, int $n = 1): void {
+    if ($p <= 0) return;
+    nl_prop_resto($p);
+    $GLOBALS['nl_prop_resti'][$p] = max(0, $GLOBALS['nl_prop_resti'][$p] - $n);
+}
+
+/** Dimentica i resti calcolati (le prove che fanno più giri nella stessa richiesta). */
+function nl_prop_resto_azzera(): void { $GLOBALS['nl_prop_resti'] = []; }
+
+/**
+ * 3.14.0: il lucchetto per i contatti nuovi di uno spazio: due chiamate insieme non passano il limite dei contatti. Si prende
+ * con nl_prop_lucchetto($p, true) e si lascia con nl_prop_lucchetto($p, false).
+ */
+function nl_prop_lucchetto(int $p, bool $prendi): bool {
+    $nome = db()->quote('plume_spazio_' . md5(DB_NAME . '|' . DB_PREFIX) . '_' . $p);
+    try {
+        if ($prendi) return (int)db()->query("SELECT GET_LOCK($nome, 10)")->fetchColumn() === 1;
+        db()->query("SELECT RELEASE_LOCK($nome)");
+    } catch (Throwable $e) { error_log('spazi, lucchetto: ' . $e->getMessage()); }
+    return false;
 }
 
 if (function_exists('newsletter_schema')) nl_prop_schema();
