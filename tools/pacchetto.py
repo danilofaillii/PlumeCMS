@@ -249,7 +249,8 @@ def main():
     if (m.get('pagine') or m.get('editor') or m.get('impostazioni')) and 'sito-pagine-e-stile' not in m.get('azioni', []):
         errore('con "pagine" o "editor" serve anche l\'azione "sito-pagine-e-stile" (motore 1.2.3 o successivo)')
     for a in m.get('azioni', []):
-        if a not in ('importa-vecchio-test-burnout', 'attiva-sito-nuovo', 'converti-articoli-editor', 'sito-pagine-e-stile'):
+        if a not in ('importa-vecchio-test-burnout', 'attiva-sito-nuovo', 'converti-articoli-editor', 'sito-pagine-e-stile',
+                     'solo-sito-ufficiale'):  # 3.15.0: il pacchetto unico solo sul sito ufficiale (tools/consegna.py)
             errore(f'azione sconosciuta: {a}')
     for r in m.get('redirect', []):
         if not isinstance(r, dict) or 'da' not in r or 'a' not in r:

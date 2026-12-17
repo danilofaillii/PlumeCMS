@@ -23,7 +23,11 @@ require_once __DIR__ . '/sito.php';
 // 'attiva-sito-nuovo' era il pacchetto del passaggio: ormai il sito legge sempre da qui.
 // 'sito-pagine-e-stile' (1.2.3) non fa niente da sola: la mette il pacchetto di un sito (voci "pagine" ed "editor"),
 // così un motore più vecchio, che quelle voci non le conosce e le salterebbe in silenzio, rifiuta il pacchetto.
-const AGG_AZIONI = ['attiva-sito-nuovo' => 'agg_azione_nulla', 'sito-pagine-e-stile' => 'agg_azione_sito'];
+// 3.15.0: 'solo-sito-ufficiale' la mette tools/consegna.py nel pacchetto unico (il CMS più le pagine, lo stile e il menu del sito
+// di plumeCMS). Il motore lo accetta solo sul sito ufficiale (cms_sito_ufficiale_qui, controllo in agg_leggi_manifest); un motore
+// fino alla 3.14.0 non conosce l'azione e rifiuta il pacchetto ovunque ("Azione sconosciuta"). Regola di Danilo, 17 dicembre 2026.
+const AGG_AZIONI = ['attiva-sito-nuovo' => 'agg_azione_nulla', 'sito-pagine-e-stile' => 'agg_azione_sito', 'solo-sito-ufficiale' => 'agg_azione_solo_ufficiale'];
+const AGG_SOLO_UFFICIALE = 'solo-sito-ufficiale';
 
 /** Le azioni ammesse: quelle del nucleo più quelle dichiarate dai moduli (per esempio la conversione dei contenuti di un sito vecchio). */
 function agg_azioni(): array {
@@ -40,6 +44,22 @@ function agg_azione_nulla(): string {
 
 function agg_azione_sito(): string {
     return 'Motore pronto per le pagine e lo stile del pacchetto.';
+}
+
+/** 3.15.0: il pacchetto unico, applicato sul sito ufficiale (il controllo vero sta in agg_leggi_manifest). */
+function agg_azione_solo_ufficiale(): string {
+    return 'Pacchetto del sito ufficiale di plumeCMS: applicato sul sito ufficiale.';
+}
+
+/**
+ * 3.15.0: il messaggio per chi carica il pacchetto unico su un sito che non è il sito ufficiale. Dice cosa caricare al suo posto.
+ */
+function agg_solo_ufficiale_messaggio(string $nome): string {
+    $v = preg_match('/(\d+\.\d+\.\d+)/', $nome, $x) ? $x[1] : '';
+    return 'Questo è il pacchetto unico del sito ufficiale di plumeCMS: porta anche le pagine, il menu e lo stile di quel sito e '
+        . 'qui sostituirebbe i tuoi. Non si installa su questo sito. Per aggiornare plumeCMS qui carica '
+        . ($v !== '' ? "plumecms-$v-aggiornamento.zip" : 'lo zip di aggiornamento (plumecms-<versione>-aggiornamento.zip)')
+        . ' dalla pagina Download del sito ufficiale, oppure usa Installa ora nella dashboard.';
 }
 
 /** Gli ambiti dell'editor che un pacchetto può scrivere con la voce "editor" (quelli di Editor > Impostazioni, Importa). */
@@ -357,6 +377,11 @@ function agg_leggi_manifest(string $zipPath): array {
     foreach ((array)($m['azioni'] ?? []) as $a) {
         if (!isset(agg_azioni()[$a])) { $zip->close(); throw new RuntimeException("Azione sconosciuta: $a"); }
         $out['azioni'][] = (string)$a;
+    }
+    // 3.15.0: il pacchetto unico si installa solo sul sito ufficiale di plumeCMS (fermo qui: prima dello snapshot e di ogni file).
+    if (in_array(AGG_SOLO_UFFICIALE, $out['azioni'], true) && !(function_exists('cms_sito_ufficiale_qui') && cms_sito_ufficiale_qui())) {
+        $zip->close();
+        throw new RuntimeException(agg_solo_ufficiale_messaggio($out['nome']));
     }
     // Stile, header e footer, menu nel formato di Editor > Impostazioni, Esporta (1.2.3).
     if (!empty($m['editor'])) {

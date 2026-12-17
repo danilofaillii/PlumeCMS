@@ -18,10 +18,13 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
   // 1. Lo zip di consegna.
   const nomi = JSON.parse(py('import sys,json,zipfile;print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))', CONSEGNA)).filter(x => !x.endsWith('/'));
   const unico = `plumecms-${V}-pacchetto-unico.zip`;
+  // 3.15.0: quando la versione di prima è sotto la 3.15.0, prima del pacchetto unico c'è lo zip di aggiornamento (porta il motore
+  // che conosce "solo-sito-ufficiale"); il LEGGIMI lo mette per primo.
+  const ponte = `plumecms-${V}-aggiornamento.zip`;
   const MANUALI = ['manuale-generale', 'manuale-widget', 'manuale-marketing', 'manuale-crm', 'manuale-sicurezza', 'manuale-temi'];
   // 2.59.0: allineata alla consegna di oggi: dalla 2.47.0 anche i due zip della console Hubble (cartella hubble/).
   ok('consegna: il pacchetto unico, lo zip completo, i due zip della console, i sei manuali (3.3.0), il LEGGIMI (e nient\'altro)',
-    JSON.stringify(nomi.slice().sort()) === JSON.stringify([unico, `cms/plumecms-${V}.zip`, `hubble/hubble.plumecms-${V}.zip`, `hubble/hubble.plumecms-${V}-aggiornamento.zip`, ...MANUALI.map(n => `manuali/${n}.pdf`), 'LEGGIMI.txt'].sort()), nomi);
+    JSON.stringify(nomi.filter(x => x !== ponte).slice().sort()) === JSON.stringify([unico, `cms/plumecms-${V}.zip`, `hubble/hubble.plumecms-${V}.zip`, `hubble/hubble.plumecms-${V}-aggiornamento.zip`, ...MANUALI.map(n => `manuali/${n}.pdf`), 'LEGGIMI.txt'].sort()), nomi);
   const leggimi = py('import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read("LEGGIMI.txt").decode())', CONSEGNA);
   ok('LEGGIMI: un pacchetto solo, dove si carica, che versione deve comparire', leggimi.includes(unico) && /Impostazioni > Aggiornamenti/.test(leggimi) && leggimi.includes(`versione ${V}`) && !/parte-\d/.test(leggimi));
   ok('LEGGIMI: la cartella hubble solo per la console, mai il pacchetto unico lì', leggimi.includes(`hubble/hubble.plumecms-${V}-aggiornamento.zip`) && /solo per la console/.test(leggimi));
@@ -39,7 +42,13 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
     'file_dopo_motore', 'elimina_dopo_motore', 'impronte_voci', 'firma_plume', 'sempre_riscrivi'];
   // 2.36.0: "seo" la conosce il motore dalla 2.35.0 (consegna.py la mette nel pacchetto unico solo sopra quella versione).
   ok('manifest: solo voci che il motore installato conosce', Object.keys(m).every(k => note.includes(k)), Object.keys(m));
-  ok('manifest: azioni conosciute (sito-pagine-e-stile)', (m.azioni || []).every(a => ['attiva-sito-nuovo', 'sito-pagine-e-stile'].includes(a)), m.azioni);
+  ok('manifest: azioni conosciute (sito-pagine-e-stile)', (m.azioni || []).every(a => ['attiva-sito-nuovo', 'sito-pagine-e-stile', 'solo-sito-ufficiale'].includes(a)), m.azioni);
+  ok('3.15.0: manifest con il segno "solo sul sito ufficiale"', (m.azioni || []).includes('solo-sito-ufficiale'), m.azioni);
+  const conPonte = nomi.includes(ponte);
+  if (conPonte) {
+    py('import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);open(sys.argv[3],"wb").write(z.read(sys.argv[2]))', CONSEGNA, ponte, path.join(tmp, ponte));
+    ok('3.15.0: il LEGGIMI dice prima lo zip di aggiornamento, poi il pacchetto unico', leggimi.indexOf(ponte) > -1 && leggimi.indexOf(ponte) < leggimi.indexOf(unico));
+  }
   const dest = m.file.concat(m.file_dopo_motore || []).map(f => f.a);
   ok('manifest: nessuna destinazione doppia', new Set(dest).size === dest.length);
   ok('manifest: il codice del CMS (new/, con il motore e VERSIONE)', dest.includes('new/includes/aggiornamenti.php') && dest.includes('new/VERSIONE') && dest.includes('new/admin/assets/pannello.js'));
@@ -53,7 +62,7 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
   ok('manifest: pagine, stile e menu del sito', (m.pagine || []).length === ((m.pagine || []).some(x => /(^|\/)pagine\/home\.json$/.test(x)) ? 9 : 8) && !!m.editor); // 2.35.0: la pagina plumecms-wordpress in più; 2.44.0: console-hubble
 
   // 3. Caricato e applicato dal pannello, poi il sito visitato (prova-sito-plumecms.js).
-  const r = spawnSync('node', [path.join(__dirname, 'prova-sito-plumecms.js'), B, DIR, UTENTE, PASSWORD, path.join(tmp, unico), V], { encoding: 'utf8', timeout: 900000 });
+  const r = spawnSync('node', [path.join(__dirname, 'prova-sito-plumecms.js'), B, DIR, UTENTE, PASSWORD, (conPonte ? path.join(tmp, ponte) + ',' : '') + path.join(tmp, unico), V], { encoding: 'utf8', timeout: 900000 });
   const righe = (r.stdout || '').split('\n');
   righe.filter(x => /^KO/.test(x)).forEach(x => console.log('    ' + x));
   if (r.status !== 0) righe.filter(x => x.trim()).slice(-4).forEach(x => console.log('    ultima: ' + x.slice(0, 200)));

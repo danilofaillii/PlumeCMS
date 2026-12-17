@@ -58,7 +58,12 @@ VOCI_NOTE = {'nome', 'descrizione', 'creato', 'applica_dal', 'sql', 'file', 'red
              # 2.68.0: i file delle licenze da rimettere com'erano (tools/cms-pacchetto.py, LICENZE_FILE). Un motore fino alla
              # 2.67.0 la ignora senza danni (scrive quei file come gli altri, se cambiano): conta dal motore 2.68.0 in poi.
              'sempre_riscrivi'}
-AZIONI_NOTE = {'attiva-sito-nuovo', 'sito-pagine-e-stile'}
+AZIONI_NOTE = {'attiva-sito-nuovo', 'sito-pagine-e-stile',
+               # 3.15.0: il pacchetto unico si installa solo sul sito ufficiale (regola di Danilo, 17 dicembre 2026). Il motore
+               # dalla 3.15.0 la controlla; uno fino alla 3.14.0 non la conosce e rifiuta il pacchetto su ogni sito: per questo,
+               # quando la versione di prima è sotto la 3.15.0, la consegna mette prima lo zip di aggiornamento (PONTE qui sotto).
+               'solo-sito-ufficiale'}
+SOLO_UFFICIALE = 'solo-sito-ufficiale'
 
 
 def errore(msg):
@@ -141,6 +146,8 @@ def unisci(cms, sito, senza_pagine):
         for k in ('impostazioni', 'editor', 'editor_ambiti', 'pagine', 'azioni', 'seo'):
             if sito.get(k):
                 m[k] = sito[k]
+    # 3.15.0: il segno "solo sul sito ufficiale", sempre (anche --senza-pagine: porta comunque i file del Download).
+    m['azioni'] = [a for a in m.get('azioni', []) if a != SOLO_UFFICIALE] + [SOLO_UFFICIALE]
     # due voci con la stessa destinazione: vince l'ultima, ma è quasi sempre un errore di costruzione
     viste = {}
     for f in m['file'] + m.get('file_dopo_motore', []):
@@ -210,6 +217,7 @@ def main():
             if senza_pagine:
                 for k in ('impostazioni', 'editor', 'editor_ambiti', 'pagine', 'azioni', 'seo'):
                     m2.pop(k, None)
+            m2['azioni'] = [a for a in m2.get('azioni', []) if a != SOLO_UFFICIALE] + [SOLO_UFFICIALE]  # 3.15.0
             pacchetto(s, m2, p2)
             pacchetti = [p1, p2]
         else:
@@ -225,12 +233,26 @@ def main():
             p = os.path.join(uscita, f'plumecms-{V}-pacchetto-unico.zip')
             pacchetto(unito, m, p)
             pacchetti = [p]
+            # 3.15.0: il motore installato sul sito ufficiale non conosce ancora "solo-sito-ufficiale" e rifiuterebbe il
+            # pacchetto unico: prima lo zip di aggiornamento (porta il motore nuovo), poi il pacchetto unico.
+            if prima is None or versione(prima) < (3, 15, 0):
+                ponte = os.path.join(uscita, f'plumecms-{V}-aggiornamento.zip')
+                shutil.copy(agg, ponte)
+                pacchetti = [ponte, p]
     finally:
         shutil.rmtree(lavoro, ignore_errors=True)
 
     righe = [f'plumeCMS {V}: cosa c\'è qui dentro e cosa si fa', '',
              'Apri questo zip sul computer (doppio clic). Dentro ci sono altri zip: NON aprirli, si caricano così come sono.', '']
-    if len(pacchetti) == 1:
+    if len(pacchetti) == 2 and not due:
+        righe += [
+            '1. Sul sito ufficiale di plumeCMS (plumecms.it), due pacchetti, in quest\'ordine (solo questa volta: dalla 3.15.0 il',
+            '   pacchetto unico si installa soltanto sul sito ufficiale, e il controllo lo fa il motore nuovo, che arriva col primo):',
+            '   Pannello > Impostazioni > Aggiornamenti > Carica un pacchetto > Applica ora, per ognuno:',
+            f'   prima {os.path.basename(pacchetti[0])}, poi {os.path.basename(pacchetti[1])}.',
+            f'   Dopo il primo in Informazioni deve comparire la versione {V}.',
+        ]
+    elif len(pacchetti) == 1:
         righe += [
             '1. Sul sito ufficiale di plumeCMS (plumecms.it), un pacchetto solo:',
             '   Pannello > Impostazioni > Aggiornamenti > Carica un pacchetto:',
@@ -249,7 +271,8 @@ def main():
     righe += [
         '',
         ('   Porta i file della pagina Download del sito ufficiale: va solo lì, su nessun altro sito.' if senza_pagine else
-         '   ' + ('Il pacchetto cambia' if len(pacchetti) == 1 else 'I pacchetti cambiano') + ' le pagine del sito ufficiale (home, menu, stile): solo lì, su nessun altro sito.'),
+         '   ' + ('Il pacchetto cambia' if len(pacchetti) == 1 else 'Il pacchetto unico cambia' if not due else 'I pacchetti cambiano') + ' le pagine del sito ufficiale (home, menu, stile): solo lì, su nessun altro sito.'),
+        '   Dalla 3.15.0 su un altro sito il pannello lo rifiuta e dice quale file caricare al suo posto.',
         '   Per un altro sito con plumeCMS si usa l\'aggiornamento semplice: si scarica dalla pagina Download del sito',
         f'   ufficiale (Scarica l\'aggiornamento, plumecms-{V}-aggiornamento.zip) e si carica nello stesso modo.',
         '',

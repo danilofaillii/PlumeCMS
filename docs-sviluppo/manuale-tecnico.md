@@ -14803,3 +14803,27 @@ sola" (:513): si duplica. Addon spazi 1.1.0.
 - Dopo un fermo un giro solo: dieci email uguali tutte insieme sarebbero peggio di una mancata.
 - Recupero dell'innesco data di 2 giorni: un cron fermo un giorno non perde le persone, una data vecchia di mesi non fa partire nessuno.
 - Il limite al mese di partenza è 0 (nessun limite) per non cambiare gli spazi già attivi.
+
+## 103. Il pacchetto unico solo sul sito ufficiale (3.15.0)
+
+Regola di Danilo, 17 dicembre 2026: "l'aggiornamento pacchetto unico deve poter essere installato solo su plumeCMS e non sui siti che lo
+utilizzano". Il pacchetto unico (`tools/consegna.py`) porta il CMS più pagine, stile, header e footer, menu e Download del sito ufficiale.
+
+- **Il segno.** `tools/consegna.py` mette nell'elenco `azioni` del manifest l'azione `solo-sito-ufficiale` (`SOLO_UFFICIALE`), sempre, anche
+  con `--senza-pagine`, nel pacchetto unico e nel `-2-sito.zip` del modo a due pacchetti. Lo zip di aggiornamento del prodotto
+  (`cms-pacchetto.py`) non la porta e si carica dovunque. Le impronte e la firma di plumeCMS coprono il manifest: togliere il segno rompe la firma.
+- **Il controllo.** `AGG_AZIONI` (`includes/aggiornamenti.php`) registra `solo-sito-ufficiale` con `agg_azione_solo_ufficiale()` (scrive solo
+  una riga nel registro). In `agg_leggi_manifest()`, subito dopo il giro delle azioni, se l'azione c'è e `cms_sito_ufficiale_qui()`
+  (`includes/cms.php`, capitolo della 2.68.0: host della richiesta o di `sito_url` uguale a plumecms.it o www.plumecms.it;
+  `CMS_SITO_UFFICIALE_PROVA` per le prove) dice di no, eccezione con `agg_solo_ufficiale_messaggio()`: il nome del file da caricare al suo
+  posto (`plumecms-<versione>-aggiornamento.zip`, versione presa dal nome del manifest) e Installa ora. `agg_leggi_manifest()` la chiamano il
+  caricamento (`agg_registra_pacchetto()`), l'applicazione (`agg_applica()`), il giro automatico (`giro.php`) e Installa ora
+  (`versione-nuova.php`): il pacchetto si ferma prima di essere salvato, dello snapshot e di ogni file. La console Hubble non è il sito
+  ufficiale: lì è rifiutato.
+- **I motori vecchi.** Fino alla 3.14.0 `agg_azioni()` non conosce l'azione: "Azione sconosciuta: solo-sito-ufficiale" su ogni sito, anche
+  su quello ufficiale. Per questo `consegna.py`, quando la versione di prima è sotto la 3.15.0 (o non c'è), mette nella consegna anche lo zip
+  di aggiornamento (`plumecms-<V>-aggiornamento.zip`) e il LEGGIMI lo fa caricare per primo: porta il motore nuovo, poi il pacchetto unico.
+- **Prove.** `prove/prova-3150.js <base> <cartella> <utente> <password> <pacchetto-unico.zip> <rifiuto|sconosciuta|ufficiale> [aggiornamento.zip]`;
+  `prove/prova-consegna-unica.js` controlla il segno nel manifest e, con lo zip di aggiornamento nella consegna, applica prima quello; il sito
+  di prova vuole `define('CMS_SITO_UFFICIALE_PROVA', true);` nel config (prima della 3.15.0 bastava un sito qualunque).
+

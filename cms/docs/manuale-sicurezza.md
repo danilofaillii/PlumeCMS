@@ -507,6 +507,26 @@ Gli aggiornamenti automatici, **Installa ora** e le richieste di Hubble (qui sot
 valida. Se una versione arriva senza firma, si fermano e lo scrivono nel registro e nell'email ("non ha la firma di plumeCMS: non
 lo installo da solo"): la puoi installare tu con **Scarica e prepara** e poi **Applica ora**.
 
+### Il pacchetto unico: solo sul sito ufficiale
+
+Dalla 3.15.0 il **pacchetto unico** (`plumecms-<versione>-pacchetto-unico.zip`) si installa **solo sul sito ufficiale di
+plumeCMS**. Porta il CMS insieme alle pagine, al menu e allo stile di quel sito: su un altro sito li sostituirebbe.
+
+**Esempio.** Giulia gestisce il sito di Bottega Rossi e, per sbaglio, carica il pacchetto unico al posto dello zip di aggiornamento.
+
+1. In **Impostazioni > Aggiornamenti** sceglie il file e preme **Carica**.
+2. Il pannello lo rifiuta subito, con un messaggio rosso: "Questo è il pacchetto unico del sito ufficiale di plumeCMS... Non si
+   installa su questo sito". Il pacchetto non entra in elenco e il sito non viene toccato.
+3. Il messaggio dice cosa caricare al suo posto: **plumecms-<versione>-aggiornamento.zip**, dalla pagina Download di plumecms.it,
+   oppure **Installa ora** nella dashboard.
+
+Su un sito fino alla 3.14.0 il messaggio è più corto ("Azione sconosciuta: solo-sito-ufficiale"), ma il risultato è lo stesso: il
+pacchetto non si carica.
+
+**Checklist**
+- [ ] Per aggiornare un sito qualunque: sempre lo zip di aggiornamento o Installa ora.
+- [ ] Il pacchetto unico: solo sul sito ufficiale, mai sugli altri siti e mai sulla console Hubble.
+
 ### Collegare il sito a Hubble
 
 Hubble è la console ufficiale di plumeCMS, su **hubble.plumecms.it**, con cui il tuo tecnico (o la tua agenzia) segue i siti dei

@@ -2,6 +2,17 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.15.0 (17 dicembre 2026) - Il pacchetto unico solo sul sito ufficiale
+
+Regola di Danilo: il pacchetto unico si installa solo sul sito ufficiale di plumeCMS, non sui siti che usano plumeCMS.
+
+- **Il pacchetto unico porta un segno** che il pannello controlla al caricamento: su un sito che non è il sito ufficiale lo rifiuta
+  subito, con un messaggio che dice quale file caricare al suo posto (lo zip di aggiornamento, dalla pagina Download, oppure Installa
+  ora). Il pacchetto non entra in elenco e il sito non viene toccato. Vale anche per la console Hubble.
+- **Sui siti fino alla 3.14.0** il pannello rifiuta il pacchetto unico lo stesso ("Azione sconosciuta: solo-sito-ufficiale").
+- Lo zip di aggiornamento del prodotto non cambia: si carica su ogni sito come sempre.
+- Solo questa volta, sul sito ufficiale prima lo zip di aggiornamento e poi il pacchetto unico (il controllo lo fa il motore nuovo).
+
 ## 3.14.0 (16 dicembre 2026) - Le email che si ripetono, i giorni dopo una data, gli avvisi e i limiti degli spazi
 
 Il seguito degli spazi dei professionisti, dalle richieste del programma esterno che li ospita. Le decisioni di Danilo: i limiti degli
