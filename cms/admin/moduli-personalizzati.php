@@ -85,7 +85,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .mp-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:1rem}
 .mp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;display:flex;flex-direction:column;gap:.45rem}
 .mp-card.fermo{box-shadow:inset 4px 0 0 var(--warning,#b45309)}
-.mp-card.acceso{box-shadow:inset 4px 0 0 var(--accent,#2563eb)}
+.mp-card.acceso{box-shadow:inset 4px 0 0 var(--coral)}
 .mp-card h2{font-size:1.05rem;margin:0;display:flex;gap:.5rem;align-items:center;justify-content:space-between}
 .mp-card p{margin:0;font-size:.9rem}
 .mp-muto{color:var(--text-muted)}

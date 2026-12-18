@@ -900,3 +900,22 @@ details.nlx-riquadro > summary:focus-visible { outline: 2px solid var(--coral); 
   .admin-manuali-testo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .admin-manuali-menu { position: fixed; right: 1rem; left: 1rem; top: 4rem; width: auto; }
 }
+
+/* 3.15.1: il nome del gruppo del menu (.nav-testa) è un collegamento accanto alla freccia (summary.nav-apri), non più dentro.
+   Stesso aspetto di prima: la riga del gruppo ha il fondo quando il gruppo è aperto, la striscia quando una sua pagina è
+   attiva; la freccia è un pulsante di 44 px sul lato destro della riga. */
+.nav-blocco { position: relative; }
+.admin-nav .nav-testa { min-height: 2.75rem; padding-right: 2.9rem; font-size: .95rem; font-weight: 600; color: var(--sidebar-testo); letter-spacing: .005em; }
+.admin-nav .nav-testa .nav-icon { color: var(--logo-accento); opacity: 1; }
+.admin-nav .nav-testa .nav-icon svg { stroke-width: 2.1; }
+.nav-blocco:has(> .nav-gruppo[open]) > .nav-testa { background: var(--sidebar-hover); box-shadow: inset 3px 0 0 var(--logo-accento); }
+.admin-nav .nav-testa.nav-testa-attiva { color: var(--sidebar-testo); box-shadow: inset 3px 0 0 var(--sidebar-attivo); }
+.nav-gruppo > summary.nav-apri { position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem; padding: 0; gap: 0; justify-content: center; background: none; box-shadow: none; border-radius: 8px; }
+.nav-gruppo > summary.nav-apri:hover { background: var(--sidebar-hover); }
+.nav-gruppo > summary.nav-apri .nav-freccia { margin: 0; padding: 0; }
+
+/* 3.15.1: bersagli troppo piccoli trovati dal collaudo. La freccina delle voci del menu (6 px) diventa
+   un pulsante di 28 px senza alzare la riga; le righe che si aprono in Media, al telefono, alte 44 px. */
+.mn-barra button.mn-apri { min-width: 1.75rem; min-height: 1.75rem; margin: -.3rem -.4rem -.3rem 0; border-radius: 6px; }
+.mn-barra button.mn-apri:hover { background: var(--fondo-2, var(--bg)); color: var(--text); }
+@media (max-width: 640px) { details.md-foto > summary { padding: .7rem 0; } }

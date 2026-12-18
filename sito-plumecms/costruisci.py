@@ -1040,6 +1040,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.15.1', 'Pannello più facile da usare', ['Il menu del pannello e i campi si usano meglio con la tastiera e con un lettore di schermo; i pallini dei caroselli sono più facili da toccare.']),
     ('3.15.0', 'Ogni sito con il suo aggiornamento', ['Il pacchetto del sito ufficiale non si installa più sugli altri siti: il pannello lo rifiuta e dice quale file caricare al suo posto.']),
     ('3.14.0', 'Email che si ripetono da sole', ['La stessa email parte ogni settimana, ogni mese o ogni tanti giorni, a chi ha un tag quel giorno.', 'Le automazioni partono anche tanti giorni dopo una data della persona, per esempio una scadenza.', 'Ogni professionista ha i suoi limiti e vede quanto gli resta; gli altri programmi sanno chi esce e quando un invio è finito.']),
     ('3.13.0', 'Uno spazio email per ogni professionista', ['Chi ospita una rete di professionisti dà a ognuno uno spazio suo per scrivere alle sue persone, con l\'editor delle email, i modelli e gli invii programmati.', 'Il professionista entra dal suo programma con un link che vale una volta: niente password in più.', 'Chi esce dalle email di un professionista continua a ricevere quelle degli altri.']),

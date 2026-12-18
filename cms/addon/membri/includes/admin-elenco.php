@@ -77,7 +77,7 @@ $cfg = membri_cfg();
 $adminTitle = 'Membri';
 require CMS_ADMIN . '/includes/admin-header.php';
 ?>
-<style>.mb-filtri{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:0 0 1rem}.mb-filtri a{padding:.3rem .7rem;border:1px solid var(--border);border-radius:999px;text-decoration:none;font-size:.85rem}.mb-filtri a.attivo{background:var(--accent,#2563eb);color:#fff;border-color:transparent}.mb-griglia{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.25rem}@media(max-width:1000px){.mb-griglia{grid-template-columns:1fr}}.mb-azioni form{display:inline}.mb-azioni{white-space:nowrap}.mb-tab{overflow-x:auto}</style>
+<style>.mb-filtri{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:0 0 1rem}.mb-filtri a{padding:.3rem .7rem;border:1px solid var(--border);border-radius:999px;text-decoration:none;font-size:.85rem}.mb-filtri a.attivo{background:var(--coral);color:var(--su-accento);border-color:transparent}.mb-griglia{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.25rem}@media(max-width:1000px){.mb-griglia{grid-template-columns:1fr}}.mb-azioni form{display:inline}.mb-azioni{white-space:nowrap}.mb-tab{overflow-x:auto}</style>
 <p style="max-width:62rem">Le persone che hanno un account nell'area riservata del sito. Non sono utenti del pannello: entrano solo nelle pagine per i membri, da <code>/accedi/</code>.
 Iscrizione: <b><?= h(MEMBRI_MODI[$cfg['modo']]) ?></b> (si cambia in <a href="<?= h(membri_admin_url('impostazioni')) ?>">Impostazioni</a>).</p>
 <div class="mb-griglia">

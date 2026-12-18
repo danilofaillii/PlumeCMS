@@ -175,14 +175,20 @@ if (!$sonoAdminMenu) {
       <?php if (!$_mSotto): ?>
       <a href="<?= h($_mHref) ?>" class="<?= $_mAttivo ? 'active' : '' ?>"><span class="nav-icon"><?= $iconaMenu((string)$_mIcona) ?></span> <?= h($_mNome) ?></a>
       <?php else: ?>
-      <details class="nav-gruppo" <?= $_mAttivo ? 'open' : '' ?>>
-        <summary class="<?= $_mAttivo ? 'active' : '' ?>"><a href="<?= h($_mHref) ?>"><span class="nav-icon"><?= $iconaMenu((string)$_mIcona) ?></span> <?= h($_mNome) ?></a><span class="nav-freccia" title="Apri o chiudi il gruppo">&#9656;</span></summary>
-        <div class="nav-sotto">
-          <?php foreach ($_mSotto as [$_mSn, $_mSh, $_mSa]): ?>
-          <a href="<?= h($_mSh) ?>" class="<?= $_mSa ? 'active' : '' ?>"><?= h($_mSn) ?></a>
-          <?php endforeach; ?>
-        </div>
-      </details>
+      <?php /* 3.15.1: il nome del gruppo è un collegamento fuori dal summary e la freccia è il summary da sola. Prima il
+               collegamento stava dentro il summary: due comandi uno dentro l'altro (axe nested-interactive) e un bersaglio
+               alto 19 px. */ ?>
+      <div class="nav-blocco">
+        <a href="<?= h($_mHref) ?>" class="nav-testa<?= $_mAttivo ? ' nav-testa-attiva' : '' ?>"><span class="nav-icon"><?= $iconaMenu((string)$_mIcona) ?></span> <?= h($_mNome) ?></a>
+        <details class="nav-gruppo" <?= $_mAttivo ? 'open' : '' ?>>
+          <summary class="nav-apri" aria-label="Apri o chiudi il gruppo <?= h($_mNome) ?>" title="Apri o chiudi il gruppo"><span class="nav-freccia" aria-hidden="true">&#9656;</span></summary>
+          <div class="nav-sotto">
+            <?php foreach ($_mSotto as [$_mSn, $_mSh, $_mSa]): ?>
+            <a href="<?= h($_mSh) ?>" class="<?= $_mSa ? 'active' : '' ?>"><?= h($_mSn) ?></a>
+            <?php endforeach; ?>
+          </div>
+        </details>
+      </div>
       <?php endif; ?>
       <?php endforeach; unset($_mVoce, $_mNome, $_mHref, $_mIcona, $_mAttivo, $_mSotto, $_mSn, $_mSh, $_mSa); ?>
     </nav>

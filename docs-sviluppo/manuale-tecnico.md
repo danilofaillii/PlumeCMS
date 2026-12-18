@@ -14827,3 +14827,26 @@ utilizzano". Il pacchetto unico (`tools/consegna.py`) porta il CMS più pagine, 
   `prove/prova-consegna-unica.js` controlla il segno nel manifest e, con lo zip di aggiornamento nella consegna, applica prima quello; il sito
   di prova vuole `define('CMS_SITO_UFFICIALE_PROVA', true);` nel config (prima della 3.15.0 bastava un sito qualunque).
 
+## 104. Il collaudo del pannello e del sito (3.15.1)
+
+Collaudo con lo strumento di Atelier (`ui_audit.py`: 390, 768, 1280 e 1920 px, axe-core WCAG 2.2 AA, bersagli, testo tagliato, scorrimento
+di lato) sul sito col kit Attività e su 14 pagine del pannello, più `prove/prova-ux-pannello.js` e `prove/prova-pannello-telefono.js`.
+
+- **Menu del pannello** (`admin/includes/admin-header.php`): un gruppo è `div.nav-blocco` con il collegamento `a.nav-testa` (classe
+  `nav-testa-attiva` sulla pagina del gruppo) e, accanto, `details.nav-gruppo` con `summary.nav-apri` (solo la freccina, `aria-label`
+  "Apri o chiudi il gruppo ...") e `div.nav-sotto` con le sotto-voci. Prima `a` stava dentro `summary` (axe `nested-interactive`,
+  bersaglio di 19 px). Il summary è assoluto sopra l'angolo destro della riga (`admin.css`, blocco 3.15.1): la riga resta alta 44 px e
+  uguale a prima. `.nav-sotto a` e `nav.admin-nav a` non cambiano (le prove che li cercano valgono ancora).
+- **`--accent` non esiste nel pannello.** Era usata con o senza riserva in `admin/seo-ai.php` (periodo scelto, barre e legenda: testo a
+  1,07:1), `admin/addon.php`, `admin/coinvolgere.php`, `admin/moduli-personalizzati.php`, `addon/vetrina/includes/admin-comune.php`,
+  `addon/membri/includes/admin-elenco.php`, `addon/statistiche/includes/admin-visite.php`: ora `--coral` con il testo `--su-accento`. Nei
+  fogli del pannello solo le variabili degli aspetti (capitolo degli aspetti).
+- **Etichette.** `for`/`id` in `admin/utenti.php` (`ut-*`), `admin/menu.php` (`mn-nome`, `mn-posizione`); in `admin/aggiornamenti.php`
+  un'etichetta `sr-solo` per il file (`agg-pacchetto`).
+- **Bersagli.** `.ew-car-pallini button` (`sito/assets/widget.css`) è largo e alto `max(24px, --ew-pdim)`, il pallino è `::before` come
+  al telefono (`sito.css`, 44 px sotto 768 px); centri a 24 px invece di 16. `.mn-barra button.mn-apri` 28 px con margini negativi;
+  `details.md-foto > summary` con padding sotto 640 px.
+- **Accettati** (non sono difetti): il collegamento "Vai al contenuto" di 1 px finché non prende il fuoco, il campo esca dei form,
+  i collegamenti nel testo e nel menu del sito al computer (axe li passa per lo spazio intorno), e gli avvisi di `slop_lint.py` che
+  sono scelte di plumeCMS (occhielli maiuscoli spaziati, sfumatura ciano-viola, riquadri con la striscia d'accento).
+

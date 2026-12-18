@@ -53,12 +53,13 @@ require_once __DIR__ . '/includes/admin-header.php';
 .ai-nota{font-size:.85rem;color:var(--text-muted);line-height:1.5;margin:.5rem 0 0}
 .ai-periodo{display:flex;flex-wrap:wrap;gap:.4rem;margin:.2rem 0 1rem}
 .ai-periodo a{padding:.3rem .7rem;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:var(--text);font-size:.85rem}
-.ai-periodo a[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* 3.15.1: --accent non esiste nel pannello (periodo scelto, barre e legenda erano invisibili): ora --coral e --su-accento degli aspetti */
+.ai-periodo a[aria-current]{background:var(--coral);border-color:var(--coral);color:var(--su-accento)}
 .ai-grafico{display:flex;align-items:flex-end;gap:2px;height:110px;margin:.6rem 0 .2rem;border-bottom:1px solid var(--border)}
 .ai-grafico span{flex:1;min-width:2px;display:flex;flex-direction:column-reverse}
-.ai-grafico i{display:block;background:var(--accent)}.ai-grafico i.v{background:var(--successo-testo)}
+.ai-grafico i{display:block;background:var(--coral)}.ai-grafico i.v{background:var(--successo-testo)}
 .ai-legenda{display:flex;gap:1rem;font-size:.82rem;color:var(--text-muted)}
-.ai-legenda b{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;background:var(--accent);vertical-align:-1px;margin-right:.3rem}
+.ai-legenda b{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;background:var(--coral);vertical-align:-1px;margin-right:.3rem}
 .ai-legenda b.v{background:var(--successo-testo)}
 .ai-azioni{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:1rem}
 </style>

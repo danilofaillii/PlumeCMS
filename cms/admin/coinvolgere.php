@@ -88,7 +88,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .wca-stato .form-group{margin:0}
 .wca-stato textarea{min-height:40px}
 .wca-barra{height:10px;border-radius:999px;background:var(--border);overflow:hidden;min-width:120px}
-.wca-barra span{display:block;height:100%;background:var(--accent,var(--text))}
+.wca-barra span{display:block;height:100%;background:var(--coral)}
 .wca-sond{border:1px solid var(--border);border-radius:12px;padding:1rem;margin:0 0 1rem}
 .wca-sond h4{margin:0 0 .3rem}
 .wca-risp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,10rem) 6rem;gap:.4rem .8rem;align-items:center;margin:.6rem 0}

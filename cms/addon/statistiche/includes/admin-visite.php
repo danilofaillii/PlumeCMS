@@ -68,7 +68,7 @@ require CMS_ADMIN . '/includes/admin-header.php';
 <style>
 .st-schede{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:0 0 1rem}
 .st-schede a{padding:.35rem .8rem;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:var(--text);font-size:.88rem}
-.st-schede a[aria-current]{background:var(--accent,#2563eb);border-color:var(--accent,#2563eb);color:#fff}
+.st-schede a[aria-current]{background:var(--coral);border-color:var(--coral);color:var(--su-accento)}
 .st-schede form{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;font-size:.88rem}
 .st-schede input[type=date]{padding:.3rem .4rem;border:1px solid var(--border);border-radius:6px;background:var(--campo,transparent);color:var(--text)}
 .st-numeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-bottom:1rem}

@@ -2,6 +2,22 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.15.1 (18 dicembre 2026) - Il collaudo del pannello e del sito
+
+Collaudo con il browser di tutte le pagine principali del sito e del pannello, a 390, 768, 1280 e 1920 pixel, con il controllo
+dell'accessibilità. Le correzioni:
+
+- **Il menu del pannello.** Il nome di ogni gruppo (Pagine, Newsletter e form, SEO e AEO...) è un collegamento alto 44 px; la freccina
+  accanto è un pulsante a parte che apre e chiude il gruppo. Prima il collegamento stava dentro la riga che apre il gruppo: un lettore
+  di schermo lo trovava a fatica e il bersaglio era alto 19 px. L'aspetto resta quello di prima.
+- **Le AI e il tuo sito.** Il periodo scelto, le barre e la legenda erano invisibili (colore che nel pannello non esiste): ora hanno il
+  colore dell'aspetto. Lo stesso difetto, più piccolo, nelle schede scelte di Addon, Moduli personalizzati, Sondaggi e idee, Vetrina,
+  Membri e Statistiche.
+- **Campi con il loro nome.** Utenti (nome, email, ruolo, password), Aggiornamenti (il file del pacchetto) e Menu (nome e posizione):
+  ogni campo è legato alla sua etichetta, per chi usa un lettore di schermo.
+- **Bersagli più grandi.** I pallini dei caroselli e degli slider del sito sono bersagli di 24 px (il pallino disegnato resta uguale, un
+  po' più distanziato); la freccina delle voci in Menu è un pulsante di 28 px; in Media, al telefono, le righe che si aprono sono alte 44 px.
+
 ## 3.15.0 (17 dicembre 2026) - Il pacchetto unico solo sul sito ufficiale
 
 Regola di Danilo: il pacchetto unico si installa solo sul sito ufficiale di plumeCMS, non sui siti che usano plumeCMS.

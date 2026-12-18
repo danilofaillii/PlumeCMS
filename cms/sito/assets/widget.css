@@ -123,9 +123,12 @@ a.ew-ei-voce:hover{color:var(--ew-tc,var(--testo))}
 .ew-frecce-fuori .ew-car-prev{left:0}.ew-frecce-fuori .ew-car-next{right:0}
 .ew-car-prev:hover,.ew-car-next:hover{background:var(--ew-abg,rgba(var(--ciano-rgb),.85))}
 .ew-car-prev[disabled],.ew-car-next[disabled]{opacity:.3;cursor:default}
-.ew-car-pallini{display:flex;justify-content:center;gap:8px;margin-top:14px;min-height:var(--ew-pdim,8px)}
-.ew-car-pallini button{width:var(--ew-pdim,8px);height:var(--ew-pdim,8px);border-radius:50%;border:0;padding:0;background:var(--ew-pc,rgba(var(--inchiostro-rgb),.3));cursor:pointer;transition:background .2s,transform .2s}
-.ew-car-pallini button[aria-selected=true]{background:var(--ew-pca,var(--ciano));transform:scale(1.25)}
+/* 3.15.1: ogni pallino e' un bersaglio di 24 px (prima 8 px, sotto il minimo); il disegno resta il pallino di sempre, centrato */
+.ew-car-pallini{display:flex;justify-content:center;gap:0;margin-top:6px;min-height:max(24px,var(--ew-pdim,8px))}
+.ew-car-pallini button{position:relative;width:max(24px,var(--ew-pdim,8px));height:max(24px,var(--ew-pdim,8px));border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer}
+.ew-car-pallini button::before{content:"";position:absolute;left:50%;top:50%;width:var(--ew-pdim,8px);height:var(--ew-pdim,8px);margin:calc(var(--ew-pdim,8px) / -2) 0 0 calc(var(--ew-pdim,8px) / -2);border-radius:50%;background:var(--ew-pc,rgba(var(--inchiostro-rgb),.3));transition:background .2s,transform .2s}
+.ew-car-pallini button[aria-selected=true]::before{background:var(--ew-pca,var(--ciano));transform:scale(1.25)}
+.ew-car-pallini button:focus-visible{outline:2px solid var(--ew-pca,var(--ciano));outline-offset:0}
 
 /* ---- Lightbox */
 .ew-lightbox{position:fixed;inset:0;z-index:9999;background:rgba(3,6,15,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 16px 48px;animation:ew-fade .2s}

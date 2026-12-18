@@ -20,7 +20,7 @@ function vt_admin_stile(): string {
     return '<style>
 .vt-a-schede{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 1rem}
 .vt-a-schede a{padding:.35rem .8rem;border:1px solid var(--border);border-radius:999px;text-decoration:none;color:var(--text);font-size:.88rem}
-.vt-a-schede a[aria-current]{background:var(--accent,#2563eb);border-color:var(--accent,#2563eb);color:#fff}
+.vt-a-schede a[aria-current]{background:var(--coral);border-color:var(--coral);color:var(--su-accento)}
 .vt-a-foto{width:48px;height:48px;object-fit:cover;border-radius:6px;display:block;background:var(--border)}
 .vt-a-griglia{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.5rem;align-items:start}
 @media (max-width:1000px){.vt-a-griglia{grid-template-columns:minmax(0,1fr)}}

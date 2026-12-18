@@ -131,14 +131,14 @@ if (isset($ruoliUt['commerciale']) && function_exists('limiti_max')):
     <form method="post" class="sc-corpo" autocomplete="off">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= $modifica['id'] ?? 0 ?>">
-      <label>Nome utente</label><input type="text" name="username" value="<?= h($modifica['username'] ?? '') ?>" required autocomplete="off">
-      <label>Email</label><input type="text" name="email" value="<?= h($modifica['email'] ?? '') ?>" required>
-      <label>Nome mostrato</label><input type="text" name="display_name" maxlength="200" value="<?= h($modifica['display_name'] ?? '') ?>">
-      <label>Ruolo</label>
-      <select name="role"><?php foreach ($ruoliUt as $k => $n): ?><option value="<?= h($k) ?>" <?= ($modifica['role'] ?? 'editor') === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
+      <label for="ut-username">Nome utente</label><input type="text" id="ut-username" name="username" value="<?= h($modifica['username'] ?? '') ?>" required autocomplete="off">
+      <label for="ut-email">Email</label><input type="text" id="ut-email" name="email" value="<?= h($modifica['email'] ?? '') ?>" required>
+      <label for="ut-nome">Nome mostrato</label><input type="text" id="ut-nome" name="display_name" maxlength="200" value="<?= h($modifica['display_name'] ?? '') ?>">
+      <label for="ut-ruolo">Ruolo</label>
+      <select id="ut-ruolo" name="role"><?php foreach ($ruoliUt as $k => $n): ?><option value="<?= h($k) ?>" <?= ($modifica['role'] ?? 'editor') === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
       <div class="hint">Il redattore scrive e pubblica; non vede utenti, impostazioni, aggiornamenti e SQL.<?= $ruoliAiuto !== '' ? ' ' . h($ruoliAiuto) : '' ?></div>
-      <label><?= $modifica ? 'Nuova password (vuota = resta quella)' : 'Password (almeno 12 caratteri)' ?></label><input type="password" name="password" autocomplete="new-password" <?= $modifica ? '' : 'required' ?>>
-      <label>Ripeti la password</label><input type="password" name="password2" autocomplete="new-password">
+      <label for="ut-password"><?= $modifica ? 'Nuova password (vuota = resta quella)' : 'Password (almeno 12 caratteri)' ?></label><input type="password" id="ut-password" name="password" autocomplete="new-password" <?= $modifica ? '' : 'required' ?>>
+      <label for="ut-password2">Ripeti la password</label><input type="password" id="ut-password2" name="password2" autocomplete="new-password">
       <div style="display:flex;gap:.5rem;margin-top:.8rem"><button class="btn btn-primary btn-sm" <?= $sonoAdmin ? '' : 'disabled' ?>><?= $modifica ? 'Salva' : 'Aggiungi' ?></button><?php if ($modifica): ?><a class="btn btn-secondary btn-sm" href="utenti.php">Annulla</a><?php endif; ?></div>
     </form>
   </div>

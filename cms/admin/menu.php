@@ -124,9 +124,9 @@ require_once __DIR__ . '/includes/admin-header.php';
       <h3>Struttura del menu</h3>
       <div class="mn-corpo">
         <div class="sc-riga" style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:.9rem">
-          <div><label>Nome del menu</label><input type="text" name="nome" value="<?= h($m['nome']) ?>" required placeholder="Es. Principale"></div>
-          <div><label>Posizione (etichetta, facoltativa)</label>
-            <select name="posizione"><?php foreach (MENU_POSIZIONI as $k => $n): ?><option value="<?= h($k) ?>" <?= $m['posizione'] === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
+          <div><label for="mn-nome">Nome del menu</label><input type="text" id="mn-nome" name="nome" value="<?= h($m['nome']) ?>" required placeholder="Es. Principale"></div>
+          <div><label for="mn-posizione">Posizione (etichetta, facoltativa)</label>
+            <select id="mn-posizione" name="posizione"><?php foreach (MENU_POSIZIONI as $k => $n): ?><option value="<?= h($k) ?>" <?= $m['posizione'] === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
           </div>
         </div>
         <p class="hint" style="font-size:.82rem;color:var(--text-muted);margin:0 0 .6rem">Trascina le voci per ordinarle. Trascina una voce un po' più a destra, sotto un'altra, per farla diventare una sottovoce. Fai clic sulla freccia per cambiare testo e link.</p>

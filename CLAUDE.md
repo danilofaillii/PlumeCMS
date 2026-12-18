@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.15.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.15.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,18 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.15.1 (18 dicembre, 20:54-22:10): **il collaudo di Atelier** (Danilo: "atelier collauda plumeCMS"). `ui_audit.py` della skill
+(390, 768, 1280, 1920 px, axe-core) su 8 pagine del sito col kit Attività e 14 del pannello, più `prova-ux-pannello.js` e `prova-pannello-telefono.js`.
+Per farlo girare: Playwright di Python (`pip install --break-system-packages playwright==1.58.0`), contesto con `bypass_csp=True` (la CSP a nonce
+blocca axe) e `storage_state` del pannello (wrapper `$S/atelier/audit_accesso.py`, giri in `$S/atelier/giro.sh`, riassunto `sintesi.py`). Corretti:
+menu del pannello (`a.nav-testa` fuori dal `summary.nav-apri`: axe nested-interactive e bersaglio di 19 px), `--accent` che nel pannello non
+esiste (Le AI e il tuo sito con periodo, barre e legenda invisibili; schede di Addon, Moduli, Sondaggi, Vetrina, Membri, Statistiche), etichette di
+Utenti, Aggiornamenti e Menu, pallini dei caroselli a 24 px, freccina di Menu, righe di Media al telefono. Tecnico 104. Prove sugli zip (`$S/v3151/b.sh`):
+install 38/38 radice e cartella, rifiuto del pacchetto unico 7/7 e 6/6, aggiornamento 3.15.0 -> 3.15.1 13/13 (cambia solo la home, per la regola dei
+pallini), email identiche, pacchetto unico sul sito ufficiale di prova 199/199, consegna unica 18/18, attacchi 2503/2503, zero fatali; ux pannello sulle
+pagine toccate nei quattro aspetti, addon Vetrina, Membri e Statistiche accesi 195/195, telefono 81/81. Accettati: "Vai al contenuto" di 1 px, campo
+esca, link nel testo, avvisi di `slop_lint.py` che sono lo stile di plumeCMS. **Non provato**: `prova-ux-editor.js`, lettore di schermo vero, Safari e Firefox.
 
 Fatto: plumeCMS 3.15.0 (17 dicembre, 06:40-): **il pacchetto unico solo sul sito ufficiale** (Danilo: "Da oggi, l'aggiornamento pacchetto unico deve poter essere installato solo su plumeCMS e non sui siti che lo utilizzano"). `tools/consegna.py` mette l'azione `solo-sito-ufficiale` nel manifest del pacchetto unico (e del `-2-sito`); `agg_leggi_manifest()` la rifiuta se `cms_sito_ufficiale_qui()` dice no, con `agg_solo_ufficiale_messaggio()` (dice di caricare `plumecms-<V>-aggiornamento.zip` o Installa ora): fermo al caricamento, all'applicazione, nel giro automatico e in Installa ora; anche sulla console Hubble. I motori fino alla 3.14.0 rifiutano su ogni sito ("Azione sconosciuta"), per questo **quando la versione di prima è sotto la 3.15.0 la consegna mette prima lo zip di aggiornamento** e il LEGGIMI lo fa caricare per primo (solo per la 3.15.0). `tools/pacchetto.py` conosce l'azione. **Le prove che applicano il pacchetto unico vogliono `define('CMS_SITO_UFFICIALE_PROVA', true);` nel config del sito di prova.** Tecnico 103, manuale sicurezza 28 ("Il pacchetto unico: solo sul sito ufficiale"), `prove/prova-3150.js` (modi rifiuto, sconosciuta, ufficiale), `prova-consegna-unica.js` col ponte. Batteria `$S/v3150/b.sh`, `r2.sh`.
 
