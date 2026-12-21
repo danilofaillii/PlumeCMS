@@ -6,6 +6,7 @@
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
 require_once dirname(__DIR__) . '/includes/sicurezza-qr.php';
+if (is_file(dirname(__DIR__) . '/includes/passkey.php')) require_once dirname(__DIR__) . '/includes/passkey.php'; // 3.16.0
 require_login();
 
 $adminTitle = 'Il mio accesso';
@@ -16,6 +17,36 @@ $codiciNuovi = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $azione = (string)($_POST['azione'] ?? '');
+    // 3.16.0: le chiamate di assets/passkey.js (risposte in JSON): sfida per un dispositivo nuovo (con la password), registrazione,
+    // "no grazie" all'invito. Il dispositivo è sempre dell'utente collegato: l'id viene dalla sessione, mai dal modulo.
+    if (in_array($azione, ['passkey_opzioni', 'passkey_registra', 'passkey_invito_no'], true) && function_exists('passkey_json')) {
+        try {
+            if ($azione === 'passkey_invito_no') { save_setting('passkey_invito_no_' . (int)$io['id'], date('Y-m-d H:i:s')); passkey_json(['ok' => true]); }
+            if (($pkStato = passkey_stato()) !== '') passkey_json(['errore' => $pkStato], 400);
+            if ($azione === 'passkey_opzioni') {
+                $pkNome = passkey_nome_pulito($_POST['nome'] ?? '');
+                if ($pkNome === '') passkey_json(['errore' => 'Scrivi un nome per il dispositivo, per esempio "Telefono di Marco".'], 400);
+                if (!sicurezza_limite('passkey_pw:' . (int)$io['id'], 10, 900)) passkey_json(['errore' => 'Troppi tentativi: aspetta un quarto d\'ora e riprova.'], 429);
+                if (!sicurezza_password_verifica($io, is_string($_POST['password'] ?? null) ? $_POST['password'] : '')) {
+                    sicurezza_log('passkey_rifiutata', (string)$io['username'], (int)$io['id'], 'password sbagliata per aggiungere un dispositivo');
+                    passkey_json(['errore' => 'La password non è giusta: scrivi quella con cui entri nel pannello.'], 403);
+                }
+                passkey_json(['opzioni' => passkey_opzioni_nuova($io, 'pannello', $pkNome)]);
+            }
+            try { passkey_registra($io, $_POST, 'pannello'); }
+            catch (RuntimeException $e) {
+                sicurezza_log('passkey_rifiutata', (string)$io['username'], (int)$io['id'], 'registrazione: ' . mb_substr($e->getMessage(), 0, 200));
+                passkey_json(['errore' => $e->getMessage() === 'dispositivo già registrato' ? 'Questo dispositivo è già registrato per il tuo accesso.' : 'Il dispositivo non è stato registrato: la richiesta è scaduta o non torna. Ricarica la pagina e riprova.'], 400);
+            }
+            flash('success', 'Fatto: da adesso puoi entrare con l\'impronta, il volto o il PIN di questo dispositivo.');
+            passkey_json(['ok' => true, 'vai' => 'account.php#passkey']);
+        } catch (InvalidArgumentException $e) {
+            passkey_json(['errore' => 'Non fatto: ' . $e->getMessage()], 400);
+        } catch (Throwable $e) {
+            error_log('account passkey: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            passkey_json(['errore' => 'Errore temporaneo del pannello: riprova fra poco.'], 500);
+        }
+    }
     try {
         if ($azione === 'aspetto') {
             // 1.4.0: l'aspetto del pannello, solo per chi e collegato (l'id viene dalla sessione, mai dal modulo).
@@ -47,6 +78,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('UPDATE ' . tbl('users') . ' SET totp_recupero = ? WHERE id = ?')->execute([json_encode($hash), (int)$io['id']]);
             $_SESSION['recupero_mostra'] = $chiaro;
             flash('success', 'Codici di recupero nuovi: quelli vecchi non valgono più.');
+        } elseif ($azione === 'passkey_rinomina' && function_exists('passkey_rinomina')) {
+            try { $pkOk = passkey_rinomina((int)$io['id'], (int)($_POST['id'] ?? 0), $_POST['nome'] ?? ''); }
+            catch (InvalidArgumentException $e) { throw new RuntimeException('Nome non cambiato: ' . $e->getMessage()); }
+            if (!$pkOk) throw new RuntimeException('Dispositivo non trovato fra i tuoi.');
+            flash('success', 'Nome del dispositivo cambiato.');
+            header('Location: account.php#passkey'); exit;
+        } elseif ($azione === 'passkey_togli' && function_exists('passkey_togli')) {
+            $pkNome = passkey_togli((int)$io['id'], (int)($_POST['id'] ?? 0));
+            if ($pkNome === '') throw new RuntimeException('Dispositivo non trovato fra i tuoi.');
+            sicurezza_log('passkey_tolta', (string)$io['username'], (int)$io['id'], 'dispositivo "' . $pkNome . '"');
+            flash('success', 'Tolto "' . $pkNome . '": da quel dispositivo non si entra più con l\'impronta.');
+            header('Location: account.php#passkey'); exit;
         } elseif ($azione === 'esci_tutti') {
             $n = sicurezza_sessioni_chiudi((int)$io['id'], true);
             flash('success', "Chiuse $n altre sessioni. Questa resta aperta.");
@@ -62,6 +105,8 @@ $bozza = (string)($_SESSION['totp_bozza'] ?? '');
 $sessioni = sicurezza_sessioni_di((int)$io['id']);
 $mia = hash('sha256', session_id());
 $recuperoRimasti = count(json_decode((string)($io['totp_recupero'] ?? ''), true) ?: []);
+$pkStato = function_exists('passkey_stato') ? passkey_stato() : 'Questa funzione arriva con l\'aggiornamento: completalo.';
+$pkMie = function_exists('passkey_di') && ((int)get_setting('passkey_n', '0') > 0) ? passkey_di((int)$io['id']) : [];
 
 require_once __DIR__ . '/includes/admin-header.php';
 ?>
@@ -94,6 +139,24 @@ require_once __DIR__ . '/includes/admin-header.php';
 .asp-mini-scheda span { display:block; height:5px; border-radius:3px; background:var(--text); width:62% }
 .asp-mini-scheda span + span { background:var(--text-muted); width:85%; height:4px }
 .asp-mini-scheda em { display:block; margin-top:auto; width:42%; height:11px; border-radius:4px; background:var(--coral) }
+/* 3.16.0: entrare con l'impronta o il volto */
+.pk-elenco { list-style:none; margin:0; padding:0; border:1px solid var(--border); border-radius:8px }
+.pk-elenco li { padding:.75rem .85rem }
+.pk-elenco li + li { border-top:1px solid var(--border) }
+.pk-testa { display:flex; gap:.75rem; align-items:flex-start; justify-content:space-between; flex-wrap:wrap }
+.pk-testa form { margin:0 }
+.pk-nome { margin:0; min-width:0; flex:1 1 180px; overflow-wrap:anywhere }
+.pk-rinomina { margin-top:.5rem }
+.pk-rinomina summary { list-style:none; cursor:pointer; display:inline-flex }
+.pk-rinomina summary::-webkit-details-marker { display:none }
+.pk-rinomina[open] form { margin-top:.6rem; max-width:360px }
+.pk-muto { color:var(--text-muted) }
+.pk-vuoto { font-size:.88rem; color:var(--text-muted); border:1px dashed var(--border); border-radius:8px; padding:.7rem .85rem }
+.pk-aggiungi { margin-top:1rem; border-top:1px solid var(--border); padding-top:1rem }
+.pk-aggiungi h4 { font-size:.95rem; margin-bottom:.6rem }
+.pk-msg { font-size:.85rem; margin-top:.7rem; padding:.6rem .75rem; border-radius:8px }
+.pk-msg-errore { color:var(--errore-testo); background:var(--errore-chiaro); border:1px solid var(--errore-bordo) }
+.pk-msg-ok { color:var(--info-testo); background:var(--info-chiaro); border:1px solid var(--info-bordo) }
 </style>
 <?php if ($obbligatorio): ?>
 <div class="flash flash-error">Il secondo fattore è obbligatorio per gli amministratori di questo sito. Finché non lo attivi qui sotto, il resto del pannello resta chiuso.</div>
@@ -154,6 +217,42 @@ require_once __DIR__ . '/includes/admin-header.php';
       <p class="acc-no">Spento.</p>
       <p style="font-size:.88rem;color:var(--text-muted)">Con il secondo fattore, chi ruba la tua password non entra: serve anche il codice che cambia ogni 30 secondi sul tuo telefono. Ti servono: un telefono con un'app di autenticazione gratuita, due minuti, e un posto dove salvare otto codici di recupero.</p>
       <form method="post" style="margin-top:1rem"><?= csrf_field() ?><input type="hidden" name="azione" value="totp_inizia"><button class="btn btn-primary">Attiva il secondo fattore</button></form>
+    <?php endif; ?>
+  </div>
+  <div class="form-card" id="passkey">
+    <h3>Entra con l'impronta o il volto</h3>
+    <p style="font-size:.88rem;color:var(--text-muted)">Registra il telefono o il computer: la prossima volta entri con l'impronta, il volto o il PIN del dispositivo, senza scrivere nome utente e password. Il sistema si chiama <strong>passkey</strong>: con questo nome lo trovi nelle impostazioni del telefono. Vale anche come secondo fattore: il codice dell'app non serve.</p>
+    <?php if ($pkMie): ?>
+    <ul class="pk-elenco">
+      <?php foreach ($pkMie as $pk): ?>
+        <li>
+          <div class="pk-testa">
+            <p class="pk-nome"><strong><?= h($pk['nome']) ?></strong><?= $pk['contesto'] === 'crm' ? ' <small class="pk-muto">(dall\'area del CRM)</small>' : '' ?><br>
+              <small class="pk-muto">Aggiunto <?= h(passkey_quando($pk['creata'])) ?> &middot; ultimo accesso <?= h(passkey_quando($pk['ultimo_uso'])) ?></small></p>
+            <form method="post" action="account.php" data-conferma="Togliere &quot;<?= h($pk['nome']) ?>&quot;? Da quel dispositivo non entrerai più con l'impronta (con nome e password sì)." data-conferma-ok="Togli il dispositivo" data-conferma-pericolo><?= csrf_field() ?><input type="hidden" name="azione" value="passkey_togli"><input type="hidden" name="id" value="<?= (int)$pk['id'] ?>"><button class="btn btn-danger btn-sm">Togli</button></form>
+          </div>
+          <details class="pk-rinomina"><summary class="btn btn-secondary btn-sm">Rinomina</summary>
+            <form method="post" action="account.php"><?= csrf_field() ?><input type="hidden" name="azione" value="passkey_rinomina"><input type="hidden" name="id" value="<?= (int)$pk['id'] ?>">
+              <div class="form-group"><label for="pk-nome-<?= (int)$pk['id'] ?>">Nome nuovo</label><input type="text" id="pk-nome-<?= (int)$pk['id'] ?>" name="nome" value="<?= h($pk['nome']) ?>" maxlength="60" required></div>
+              <button class="btn btn-primary btn-sm">Salva il nome</button></form></details>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php else: ?>
+      <p class="pk-vuoto">Nessun dispositivo registrato. Aggiungi questo qui sotto: ti servono la tua password e il telefono o il computer con l'impronta, il volto o un PIN.</p>
+    <?php endif; ?>
+    <?php if ($pkStato !== ''): ?>
+      <div class="flash flash-info" role="status"><strong>Da qui non si può aggiungere un dispositivo.</strong> <?= h($pkStato) ?></div>
+    <?php else: ?>
+    <form method="post" action="account.php" data-passkey-aggiungi id="pk-aggiungi" class="pk-aggiungi"><?= csrf_field() ?>
+      <h4>Aggiungi questo dispositivo</h4>
+      <div class="form-group"><label for="pk-nome">Come lo chiami</label><input type="text" id="pk-nome" name="nome" maxlength="60" required placeholder="per esempio: Telefono di Marco" autocomplete="off"><div class="hint">Un nome per riconoscerlo nell'elenco.</div></div>
+      <div class="form-group"><label for="pk-password">La tua password (per conferma)</label><input type="password" id="pk-password" name="password" required autocomplete="current-password"></div>
+      <button type="submit" class="btn btn-primary">Aggiungi questo dispositivo</button>
+      <div class="pk-msg" data-passkey-msg hidden></div>
+      <noscript><p class="pk-msg pk-msg-errore">Per aggiungere un dispositivo serve JavaScript acceso nel browser.</p></noscript>
+    </form>
+    <script src="<?= pannello_file('assets/passkey.js') ?>" defer></script>
     <?php endif; ?>
   </div>
   <div class="form-card">

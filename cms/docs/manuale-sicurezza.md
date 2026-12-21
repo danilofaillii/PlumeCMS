@@ -9,10 +9,10 @@ Versione del manuale: plumeCMS 3.10.0, 11 dicembre 2026.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38, 40 e 61.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
-> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi, i moduli personalizzati e il database in sola lettura; capitoli 24-30, 39, 43 e 58-60.
+> - **Manuale sicurezza** (questo): utenti, email, sicurezza, aggiornamenti, copie, Hubble, i collegamenti con altri programmi, i moduli personalizzati, il database in sola lettura e l'accesso con l'impronta o il volto; capitoli 24-30, 39, 43, 58-60 e 63.
 > - Per chi costruisce un tema c'è a parte il **manuale dei temi**.
 
-Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server, Hubble, la console per chi segue più siti, i collegamenti con altri programmi (capitolo 58), i moduli personalizzati (capitolo 59) e la pagina per guardare il database in sola lettura (capitolo 60).
+Questo volume racconta quello che tiene il sito in piedi e al sicuro: gli utenti e i ruoli, le email del sito, il cron, la sicurezza, gli aggiornamenti, la copia del sito (anche altrove), Controlla il server, Hubble, la console per chi segue più siti, i collegamenti con altri programmi (capitolo 58), i moduli personalizzati (capitolo 59), la pagina per guardare il database in sola lettura (capitolo 60) e l'accesso con l'impronta o il volto (capitolo 63).
 
 ## 24. Utenti e ruoli
 
@@ -2578,3 +2578,119 @@ la password.
 - [ ] So che password, token e chiavi compaiono come `••••`, anche nel CSV.
 - [ ] Non condivido risultati o CSV con dati delle persone e cancello il CSV quando non serve più.
 - [ ] Quando ho finito premo **Chiudi adesso**.
+
+## 63. Entrare con l'impronta o il volto
+
+**A cosa serve.** Dalla 3.16.0 nel pannello (e nell'area dei commerciali del CRM) si può entrare **senza nome utente e senza password**:
+basta l'impronta, il volto o il PIN del telefono o del computer, gli stessi che usi per sbloccarlo. Il telefono custodisce una chiave che
+vale solo per il tuo sito: non si può indovinare, non si può rubare con una pagina falsa e non serve ricordarla. Sui telefoni e nei
+browser questo sistema si chiama **passkey**: con questo nome lo trovi nelle impostazioni del dispositivo.
+
+> **Vale anche come secondo fattore.** Se hai acceso il codice dell'app di autenticazione (capitolo 27), entrando con l'impronta il codice
+> non serve: l'impronta, il volto o il PIN sono già la seconda prova. Il nome utente e la password restano e funzionano come sempre: se
+> perdi il telefono entri con quelli.
+
+**Dove funziona.** Solo quando il sito si apre in **https** (o, per le prove, da `localhost`) e dallo **stesso indirizzo** scritto in
+Impostazioni > Indirizzo del sito. Da un indirizzo numerico (per esempio `http://192.168.1.10`) o in http il pulsante non compare e in Il
+mio accesso un riquadro dice perché. Sul server serve l'estensione OpenSSL di PHP, che hanno quasi tutti gli hosting: senza, la funzione
+non viene offerta. Il CMS installato in una cartella (`https://bottega-rossi.it/sito/`) va benissimo: la passkey vale per il dominio.
+
+### L'invito dopo l'accesso
+
+![L'invito che compare dopo l'accesso con la password](immagini/manuale-uso/3160-pass-invito.jpg)
+
+Quando entri con nome e password da un telefono o un computer che ha l'impronta, il volto o un PIN, in cima alla pagina compare
+**Vuoi entrare con l'impronta la prossima volta?**:
+
+1. **Sì, configurala** porta a Il mio accesso, al riquadro giusto;
+2. **No, grazie** non la propone più (il pannello se lo ricorda per te);
+3. la **×** la chiude solo per questa volta.
+
+L'invito non compare se hai già almeno un dispositivo, o dove le passkey non funzionano.
+
+### Aggiungere un dispositivo
+
+![Il riquadro "Entra con l'impronta o il volto" in Il mio accesso](immagini/manuale-uso/3160-pass-riquadro.jpg)
+
+Dal telefono o dal computer che vuoi usare:
+
+1. entra nel pannello con nome e password e apri **Il mio accesso** (in basso nel menu, o dall'invito);
+2. scendi al riquadro **Entra con l'impronta o il volto**;
+3. in **Come lo chiami** scrivi un nome che riconosci, per esempio "Telefono di Marco";
+4. in **La tua password (per conferma)** scrivi la password con cui sei entrato: senza, nessuno può aggiungere un dispositivo dal tuo
+   pannello lasciato aperto;
+5. premi **Aggiungi questo dispositivo**;
+6. il telefono o il computer chiede l'impronta, il volto o il PIN: dalla;
+7. la pagina si ricarica e il dispositivo compare nell'elenco.
+
+Puoi aggiungere più dispositivi (fino a 20): il telefono, il computer dell'ufficio, quello di casa. Se un messaggio rosso dice che il
+dispositivo è **già registrato**, è già nell'elenco con un altro nome. Se la password è sbagliata il messaggio lo dice e non succede
+niente; dopo 10 tentativi sbagliati la pagina chiede di aspettare un quarto d'ora.
+
+### L'elenco dei dispositivi
+
+![L'elenco con due dispositivi e Rinomina aperto](immagini/manuale-uso/3160-pass-elenco.jpg)
+
+Per ogni dispositivo vedi il nome, quando l'hai aggiunto e l'**ultimo accesso**. Un dispositivo aggiunto dall'area dei commerciali ha
+accanto "(dall'area del CRM)".
+
+- **Rinomina**: si apre un campo, scrivi il nome nuovo e premi **Salva il nome**;
+- **Togli**: chiede conferma; da quel dispositivo non entri più con l'impronta (con nome e password sì). Toglilo **subito** se perdi il
+  telefono o se lo vendi.
+
+### Entrare
+
+![La pagina di accesso con il pulsante "Entra con l'impronta o il volto"](immagini/manuale-uso/3160-pass-accesso.jpg)
+
+1. apri la pagina di accesso del pannello;
+2. sotto il modulo di sempre, dopo la riga **oppure**, premi **Entra con l'impronta o il volto**;
+3. il dispositivo chiede l'impronta, il volto o il PIN e, se ne hai più d'una per quel sito, quale passkey usare;
+4. sei dentro, senza scrivere niente.
+
+Il pulsante compare quando sul sito c'è almeno un dispositivo registrato e il browser sa usare le passkey. Valgono le stesse regole
+dell'accesso con la password: gli indirizzi consentiti di Sicurezza, il blocco dopo troppi tentativi sbagliati dallo stesso indirizzo,
+l'avviso per email degli accessi. Nel **registro** di Sicurezza l'accesso compare come "con impronta o volto" seguito dal nome del
+dispositivo.
+
+### L'area dei commerciali
+
+![La pagina di accesso dell'area dei commerciali, al telefono](immagini/manuale-uso/3160-pass-crm.jpg)
+
+Nell'area dei commerciali (`/crm/`, capitolo 44, manuale CRM) funziona allo stesso modo: in **Il mio accesso** dell'area c'è lo stesso
+riquadro per aggiungere il telefono, e nella pagina **Entra nel CRM** c'è il pulsante. Un commerciale che entra con l'impronta entra solo
+nell'area, come con la password; l'amministratore che entra nell'area con la sua passkey resta fuori dal pannello finché non entra anche
+lì. Una passkey aggiunta nell'area vale anche per il pannello e viceversa: è la stessa persona.
+
+### Per l'amministratore: Utenti
+
+![La colonna "Impronta o volto" in Utenti](immagini/manuale-uso/3160-pass-utenti.jpg)
+
+In **Utenti** la colonna **Impronta o volto** dice quanti dispositivi ha ogni persona. Se qualcuno perde il telefono e non riesce a
+entrare per toglierlo da solo:
+
+1. apri **Utenti**;
+2. nella riga della persona premi **togli** nella colonna **Impronta o volto**;
+3. conferma con **Togli i dispositivi**.
+
+Tutti i suoi dispositivi smettono di funzionare; il nome utente e la password restano. Quando elimini un utente, le sue passkey si tolgono
+con lui.
+
+### Quando l'accesso viene rifiutato
+
+Il messaggio dice di entrare con nome e password. Succede quando:
+
+- il dispositivo è stato tolto (da te o dall'amministratore), o l'utente non c'è più;
+- hai annullato la richiesta del telefono, o è passato troppo tempo (la richiesta vale 2 minuti): premi di nuovo il pulsante;
+- il telefono risulta **copiato**: ogni passkey conta le volte che è stata usata e il numero non può tornare indietro. Se succede, il
+  pannello rifiuta, lo scrive nel registro come **Impronta o volto: possibile copia del dispositivo** e manda l'avviso di sicurezza. In
+  quel caso togli il dispositivo e aggiungilo di nuovo;
+- troppi tentativi sbagliati dallo stesso indirizzo: aspetta 10 minuti.
+
+### Checklist
+
+- [ ] Il sito si apre in https dallo stesso indirizzo scritto in Impostazioni > Indirizzo del sito.
+- [ ] Ho aggiunto il telefono (e il computer, se lo uso) con un nome che riconosco.
+- [ ] So che nome utente e password restano e funzionano anche senza il telefono.
+- [ ] So che l'impronta vale anche come secondo fattore.
+- [ ] Se perdo un dispositivo lo tolgo subito da Il mio accesso, o lo fa l'amministratore da Utenti.
+- [ ] Nel registro di Sicurezza vedo gli accessi "con impronta o volto" e il nome del dispositivo.

@@ -7,6 +7,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/admin-functions.php';
 require_admin();
 require_once dirname(__DIR__) . '/includes/limiti.php'; // 2.69.0: i commerciali del piano gratuito
+if (is_file(dirname(__DIR__) . '/includes/passkey.php')) require_once dirname(__DIR__) . '/includes/passkey.php'; // 3.16.0: impronta o volto
 if (is_file(dirname(__DIR__) . '/includes/autori.php')) require_once dirname(__DIR__) . '/includes/autori.php'; // 2.64.0: profilo pubblico dell'autore
 $adminTitle = 'Utenti';
 $io = current_user();
@@ -33,6 +34,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('UPDATE ' . tbl('users') . ' SET totp_segreto = \'\', totp_attivo = 0, totp_recupero = NULL WHERE id = ?')->execute([$id]);
             sicurezza_log('2fa_disattivato', (string)$io['username'], (int)$io['id'], "azzerato dall'amministratore per l'utente $id");
             flash('success', 'Secondo fattore azzerato: al prossimo accesso basta la password (e, se obbligatorio, dovra riattivarlo).');
+        } elseif (($_POST['azione'] ?? '') === 'passkey_togli_tutte') {
+            // 3.16.0: un telefono perso. Toglie tutti i dispositivi dell'utente (le sue passkey); nome e password restano.
+            if (!function_exists('passkey_togli_tutte')) throw new RuntimeException('Questa funzione non c\'è ancora: completa l\'aggiornamento.');
+            $n = passkey_togli_tutte($id);
+            sicurezza_log('passkey_tolta', (string)$io['username'], (int)$io['id'], "tolti dall'amministratore $n dispositivi dell'utente $id");
+            flash('success', $n ? "Tolti $n dispositivi: da quei telefoni o computer non si entra più con l'impronta. Nome utente e password restano." : 'Questo utente non aveva dispositivi registrati.');
         } elseif (($_POST['azione'] ?? '') === 'profilo') {
             // 2.64.0: il profilo pubblico dell'autore (includes/autori.php): pagina /autore/<nome>/, "Scritto da" negli articoli.
             if (!function_exists('autori_salva')) throw new RuntimeException('Questa funzione non c\'è ancora: completa l\'aggiornamento.');
@@ -49,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($admin === 0) throw new RuntimeException('Deve restare almeno un amministratore.');
             db()->prepare('DELETE FROM ' . tbl('users') . ' WHERE id = ?')->execute([$id]);
             sicurezza_sessioni_chiudi($id);
+            if (function_exists('passkey_togli_tutte')) { try { passkey_togli_tutte($id); } catch (Throwable $e) { error_log('passkey utente eliminato: ' . $e->getMessage()); } } // 3.16.0
             try { db()->prepare('DELETE FROM ' . tbl('autori') . ' WHERE utente_id = ?')->execute([$id]); } catch (Throwable $e) {} // 2.64.0
             sicurezza_log('utente', (string)$io['username'], (int)$io['id'], "eliminato l'utente $id");
             flash('success', 'Utente eliminato.');
@@ -113,6 +121,7 @@ sicurezza_schema();
 $utenti = db()->query('SELECT id, username, email, display_name, role, last_login, created_at, totp_attivo FROM ' . tbl('users') . ' ORDER BY username')->fetchAll();
 $sessioniPer = [];
 foreach (db()->query('SELECT utente_id, COUNT(*) n FROM ' . tbl('sicurezza_sessioni') . ' GROUP BY utente_id')->fetchAll() as $r) $sessioniPer[(int)$r['utente_id']] = (int)$r['n'];
+$pkPer = function_exists('passkey_conta_utenti') ? passkey_conta_utenti() : []; // 3.16.0: quante passkey ha ciascuno
 $modifica = isset($_GET['modifica']) ? array_values(array_filter($utenti, fn($u) => (int)$u['id'] === (int)$_GET['modifica']))[0] ?? null : null;
 if ($modifica && !isset($ruoliUt[$modifica['role']])) $ruoliUt[$modifica['role']] = ucfirst((string)$modifica['role']) . ' (la sua funzione è spenta)';
 require_once __DIR__ . '/includes/admin-header.php';
@@ -169,7 +178,7 @@ if (isset($ruoliUt['commerciale']) && function_exists('limiti_max')):
   <?php endif; ?>
   <div class="admin-table-wrap ct-tabella">
     <table>
-      <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Ultimo accesso</th><th>2FA</th><th>Sessioni</th></tr></thead>
+      <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Ultimo accesso</th><th>2FA</th><th>Impronta o volto</th><th>Sessioni</th></tr></thead>
       <tbody>
       <?php foreach ($utenti as $u): ?>
         <tr class="ct-riga">
@@ -182,6 +191,8 @@ if (isset($ruoliUt['commerciale']) && function_exists('limiti_max')):
           <td class="ct-muto ct-quando"><?= $u['last_login'] ? h(utenti_quando((string)$u['last_login'])) : 'mai' ?></td>
           <td class="ct-muto"><?= !empty($u['totp_attivo']) ? '<span class="badge badge-published">attivo</span>' : 'no' ?>
             <?php if ($sonoAdmin && !empty($u['totp_attivo']) && (int)$u['id'] !== (int)$io['id']): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="azzera_2fa"><input type="hidden" name="id" value="<?= $u['id'] ?>"><button type="submit" class="ct-rosso" data-conferma="Azzerare il secondo fattore di questo utente? Serve se ha perso il telefono.">azzera</button></form><?php endif; ?></td>
+          <td class="ct-muto"><?php $pkN = (int)($pkPer[(int)$u['id']] ?? 0); echo $pkN ? '<span class="badge badge-published">' . $pkN . ($pkN === 1 ? ' dispositivo' : ' dispositivi') . '</span>' : 'no'; ?>
+            <?php if ($sonoAdmin && $pkN > 0): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="passkey_togli_tutte"><input type="hidden" name="id" value="<?= $u['id'] ?>"><button type="submit" class="ct-rosso" data-conferma="Togliere i dispositivi di <?= h($u['username']) ?>? Serve se ha perso il telefono: non entrerà più con l'impronta finché non ne aggiunge uno nuovo. Nome utente e password restano." data-conferma-ok="Togli i dispositivi" data-conferma-pericolo>togli</button></form><?php endif; ?></td>
           <td class="ct-muto"><?= (int)($sessioniPer[(int)$u['id']] ?? 0) ?>
             <?php if ($sonoAdmin): ?><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="azione" value="esci_tutti"><input type="hidden" name="id" value="<?= $u['id'] ?>"><button type="submit" class="ct-rosso" data-conferma="Chiudere tutte le sessioni di questo utente?">esci da tutti</button></form><?php endif; ?></td>
         </tr>

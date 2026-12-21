@@ -40,6 +40,13 @@ require_once __DIR__ . '/area-pagine.php';
 require_once __DIR__ . '/area-guida.php'; // 2.56.0: la Guida (/crm/guida/) e il "?" della testata
 if (!function_exists('sicurezza_login_completa')) require_once cms_radice() . '/includes/sicurezza.php';
 require_once cms_radice() . '/includes/accesso.php'; // login_esteso() e login_2fa(), gli stessi del pannello
+if (is_file(cms_radice() . '/includes/passkey.php')) require_once cms_radice() . '/includes/passkey.php'; // 3.16.0: impronta o volto
+
+/** 3.16.0: lo script delle passkey (lo stesso del pannello), con la data nell'indirizzo. */
+function crm_area_passkey_js(): string {
+    $f = cms_radice() . '/admin/assets/passkey.js';
+    return '<script src="' . h(cms_url_pannello() . 'assets/passkey.js' . (is_file($f) ? '?v=' . filemtime($f) : '')) . '" defer></script>';
+}
 
 const CRM_AREA_COOKIE = 'plume_crm';
 /**
@@ -289,7 +296,7 @@ function crm_area_html(string $titolo, string $corpo, int $codice = 200, string 
         . '<script src="' . h(crm_area_asset('area.js')) . '" defer></script></head>'
         . '<body class="ca' . ($u ? ' ca-dentro' : ' ca-fuori') . '"><a class="ca-salta" href="#ca-contenuto">Vai al contenuto</a>'
         . '<header class="ca-testa"><a class="ca-marchio" href="' . h($base) . '"><span class="ca-marchio-segno" aria-hidden="true">' . h($iniziale) . '</span><span class="ca-marchio-sito">' . h($sito) . '</span> <span class="ca-marchio-crm">CRM</span></a>' . $menu . $testa . '</header>'
-        . '<main id="ca-contenuto" class="ca-main" tabindex="-1">' . crm_area_flash_html() . $corpo . '</main>'
+        . '<main id="ca-contenuto" class="ca-main" tabindex="-1">' . crm_area_flash_html() . ($u && function_exists('crm_area_passkey_invito') ? crm_area_passkey_invito($u) : '') . $corpo . '</main>'
         . '</body></html>';
     exit;
 }
@@ -511,6 +518,33 @@ function crm_area_accedi(bool $post): never {
     }
     if (isset($_GET['annulla'])) { unset($_SESSION['sic_pre']); crm_area_vai('accedi/'); }
     $passo2 = !empty($_SESSION['sic_pre']) && time() - (int)$_SESSION['sic_pre']['quando'] <= 300;
+    // 3.16.0: entrare con l'impronta o il volto (includes/passkey.php), lo stesso motore del pannello con la sessione dell'area.
+    // Il gettone del modulo l'ha già controllato crm_area_pagina(). Una passkey vale anche come secondo fattore.
+    if ($post && isset($_POST['passkey']) && function_exists('passkey_json')) {
+        try {
+            if (($pkStato = passkey_stato()) !== '') passkey_json(['errore' => $pkStato], 400);
+            if ($_POST['passkey'] === 'opzioni') {
+                if (!sicurezza_limite('passkey_opz:' . sicurezza_ip(), 30, 300)) passkey_json(['errore' => 'Troppe richieste in poco tempo: aspetta qualche minuto e riprova.'], 429);
+                passkey_json(['opzioni' => passkey_opzioni_entra('crm')]);
+            }
+            if ($_POST['passkey'] === 'entra') {
+                $pkSec = 0; $pkMot = '';
+                $pkEsito = passkey_entra($_POST, 'crm', $pkSec, $pkMot);
+                if ($pkEsito !== 'ok') passkey_json(['errore' => passkey_messaggio_no($pkEsito, $pkSec)], $pkEsito === 'bloccato' ? 429 : 403);
+                $st = db()->prepare('SELECT * FROM ' . tbl('users') . ' WHERE id = ?');
+                $st->execute([(int)($_SESSION['admin_user_id'] ?? 0)]);
+                $r = $st->fetch();
+                if (!$r || !in_array($r['role'], ['admin', 'commerciale'], true)) { crm_area_chiudi('logout'); passkey_json(['errore' => 'Questo accesso non è fra quelli del CRM: qui entrano i commerciali e l\'amministratore. Il tuo lavoro sta nel pannello del sito.'], 403); }
+                if (sicurezza_2fa_da_configurare($r)) { crm_area_chiudi('logout'); passkey_json(['errore' => 'Gli amministratori di questo sito devono avere il secondo fattore: attivalo prima nel pannello (Il mio accesso), poi entra qui.'], 403); }
+                crm_area_segna();
+                passkey_json(['ok' => true, 'vai' => crm_area_dopo_accesso((int)$r['id'], is_string($_POST['torna'] ?? null) ? $_POST['torna'] : '')]);
+            }
+        } catch (Throwable $e) {
+            error_log('area CRM, passkey: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            passkey_json(['errore' => 'Errore temporaneo: riprova fra poco, oppure entra con nome utente e password.'], 500);
+        }
+        passkey_json(['errore' => 'Richiesta sconosciuta.'], 400);
+    }
     if ($post) {
         try {
             $esito = '';
@@ -539,6 +573,7 @@ function crm_area_accedi(bool $post): never {
                     $errore = 'Gli amministratori di questo sito devono avere il secondo fattore: attivalo prima nel pannello (Il mio accesso), poi entra qui.';
                 } else {
                     crm_area_segna();
+                    $_SESSION['pk_invito'] = 1; // 3.16.0: l'invito a usare l'impronta la prossima volta
                     crm_area_vai(crm_area_dopo_accesso((int)$r['id'], is_string($_POST['torna'] ?? null) ? $_POST['torna'] : ''));
                 }
             }
@@ -559,8 +594,15 @@ function crm_area_accedi(bool $post): never {
     } else {
         $c .= crm_area_campo('username', 'Nome utente o email', 'text', '', 'username', 'required autofocus maxlength="190" autocapitalize="none" spellcheck="false"' . ($errore ? ' aria-invalid="true" aria-describedby="ca-errore"' : ''))
             . crm_area_campo('password', 'Password', 'password', '', 'current-password', 'required maxlength="300"')
-            . '<button type="submit" class="ca-btn ca-btn-largo">Entra</button></form>'
-            . '<p class="ca-sotto"><a href="' . h(cms_url_pannello() . 'password-dimenticata.php') . '">Password dimenticata?</a></p>';
+            . '<button type="submit" class="ca-btn ca-btn-largo">Entra</button></form>';
+        if (function_exists('passkey_mostra_accesso') && passkey_mostra_accesso()) {
+            // 3.16.0: solo dove si può (https o localhost) e se qualcuno ha registrato un dispositivo.
+            $c .= '<div class="ca-pk" data-passkey-blocco hidden id="ca-pk"><p class="ca-pk-oppure">oppure</p>'
+                . '<button type="button" class="ca-btn ca-btn-secondario ca-btn-largo" data-passkey-entra data-url="' . h(crm_area_url('accedi/')) . '" data-campo="_crm" data-valore="' . h(crm_area_gettone()) . '" data-msg="#ca-pk-msg" hidden>Entra con l\'impronta o il volto</button>'
+                . '<p class="ca-aiuto">Con la passkey salvata sul telefono o sul computer: niente nome utente, niente password.</p>'
+                . '<p class="ca-msg pk-msg" id="ca-pk-msg" data-passkey-msg hidden></p></div>' . crm_area_passkey_js();
+        }
+        $c .= '<p class="ca-sotto"><a href="' . h(cms_url_pannello() . 'password-dimenticata.php') . '">Password dimenticata?</a></p>';
     }
     $c .= '</section>';
     crm_area_html($passo2 ? 'Codice' : 'Entra', $c, $errore !== '' ? 200 : 200);

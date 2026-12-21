@@ -230,3 +230,34 @@ if (!marchio_assistenza()): require_once __DIR__ . '/manuali.php'; ?>
     </header>
     <div class="admin-content" id="contenuto" tabindex="-1">
       <?= render_flash() ?>
+<?php
+// 3.16.0: dopo un accesso con la password, un invito discreto a usare l'impronta la prossima volta (includes/passkey.php). Solo se
+// si può da qui, se l'utente non ha dispositivi e non ha detto di no; assets/passkey.js lo mostra solo se il dispositivo ha
+// impronta, volto o PIN. Una volta sola per accesso.
+if (!empty($_SESSION['pk_invito'])) {
+    unset($_SESSION['pk_invito']);
+    if (basename((string)$_SERVER['SCRIPT_NAME']) !== 'account.php' && is_file(dirname(__DIR__, 2) . '/includes/passkey.php')) {
+        require_once dirname(__DIR__, 2) . '/includes/passkey.php';
+        $_pkUtente = current_user();
+        if ($_pkUtente && function_exists('passkey_invito_per') && passkey_invito_per($_pkUtente)): ?>
+      <style>
+        .pk-invito { display:flex; gap:.8rem; align-items:center; flex-wrap:wrap; background:var(--info-chiaro); color:var(--info-testo); border:1px solid var(--info-bordo); border-radius:10px; padding:.75rem .9rem; margin:0 0 1rem }
+        .pk-invito p { margin:0; flex:1 1 260px; font-size:.9rem }
+        .pk-invito-azioni { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap }
+        .pk-invito-chiudi { background:none; border:0; color:inherit; font-size:1.3rem; line-height:1; min-width:44px; min-height:44px; cursor:pointer; border-radius:8px }
+        .pk-invito-chiudi:focus-visible { outline:2px solid var(--coral) }
+      </style>
+      <div class="pk-invito" id="pk-invito" data-passkey-invito hidden role="region" aria-label="Entra con l'impronta">
+        <p><strong>Vuoi entrare con l'impronta la prossima volta?</strong> Con il volto, l'impronta o il PIN di questo dispositivo, senza scrivere la password.</p>
+        <div class="pk-invito-azioni">
+          <a class="btn btn-primary btn-sm" href="account.php#passkey">Sì, configurala</a>
+          <button type="button" class="btn btn-secondary btn-sm" data-passkey-no data-url="account.php" data-campo="_csrf" data-valore="<?= h(csrf_token()) ?>">No, grazie</button>
+          <button type="button" class="pk-invito-chiudi" data-passkey-chiudi aria-label="Chiudi l'invito">&times;</button>
+        </div>
+      </div>
+      <script src="<?= pannello_file('assets/passkey.js') ?>" defer></script>
+<?php   endif;
+        unset($_pkUtente);
+    }
+}
+?>
