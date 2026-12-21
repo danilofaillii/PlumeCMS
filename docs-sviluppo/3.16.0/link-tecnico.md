@@ -139,4 +139,4 @@ widget Menu (`includes/editor-widget-coinvolgere.php:273`, `:283`).
 ## 109.7 Prove
 
 `prove/prova-3160-link.js` (30 controlli nel browser, con `prove/link3160-cli.php`), `prove/attacchi-3160-link.js` gruppo 120
-(30), schermate `docs-sviluppo/3.16.0/schermate-link.js` (`3160-link-campo.jpg`, `3160-link-finestra.jpg`).
+(29), schermate `docs-sviluppo/3.16.0/schermate-link.js` (`3160-link-campo.jpg`, `3160-link-finestra.jpg`).

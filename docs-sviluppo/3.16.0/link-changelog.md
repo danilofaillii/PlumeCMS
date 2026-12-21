@@ -17,7 +17,7 @@ si inserisce un link").
   una scheda nuova. Nelle email niente spunta: i programmi di posta aprono già i link nel browser.
 - Manuale tecnico 109, manuale widget (capitolo 8, "Aprire un link in un'altra scheda", schermate `3160-link-campo`,
   `3160-link-finestra`), generale (menu), marketing (form, popup, test); `prove/prova-3160-link.js` 30, gruppo 120 degli
-  attacchi (30).
+  attacchi (29).
 
 ## Per NOVITA (una riga)
 
