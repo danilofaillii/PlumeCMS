@@ -140,12 +140,16 @@ require_once __DIR__ . '/includes/admin-header.php';
 .asp-mini-scheda span + span { background:var(--text-muted); width:85%; height:4px }
 .asp-mini-scheda em { display:block; margin-top:auto; width:42%; height:11px; border-radius:4px; background:var(--coral) }
 /* 3.16.0: entrare con l'impronta o il volto */
-.pk-elenco td { vertical-align:top }
-.pk-azioni { display:flex; gap:.4rem; flex-wrap:wrap; align-items:flex-start }
-.pk-azioni form { margin:0 }
-.pk-rinomina summary { list-style:none; cursor:pointer }
+.pk-elenco { list-style:none; margin:0; padding:0; border:1px solid var(--border); border-radius:8px }
+.pk-elenco li { padding:.75rem .85rem }
+.pk-elenco li + li { border-top:1px solid var(--border) }
+.pk-testa { display:flex; gap:.75rem; align-items:flex-start; justify-content:space-between; flex-wrap:wrap }
+.pk-testa form { margin:0 }
+.pk-nome { margin:0; min-width:0; flex:1 1 180px; overflow-wrap:anywhere }
+.pk-rinomina { margin-top:.5rem }
+.pk-rinomina summary { list-style:none; cursor:pointer; display:inline-flex }
 .pk-rinomina summary::-webkit-details-marker { display:none }
-.pk-rinomina[open] form { margin-top:.5rem; min-width:200px }
+.pk-rinomina[open] form { margin-top:.6rem; max-width:360px }
 .pk-muto { color:var(--text-muted) }
 .pk-vuoto { font-size:.88rem; color:var(--text-muted); border:1px dashed var(--border); border-radius:8px; padding:.7rem .85rem }
 .pk-aggiungi { margin-top:1rem; border-top:1px solid var(--border); padding-top:1rem }
@@ -219,24 +223,21 @@ require_once __DIR__ . '/includes/admin-header.php';
     <h3>Entra con l'impronta o il volto</h3>
     <p style="font-size:.88rem;color:var(--text-muted)">Registra il telefono o il computer: la prossima volta entri con l'impronta, il volto o il PIN del dispositivo, senza scrivere nome utente e password. Il sistema si chiama <strong>passkey</strong>: con questo nome lo trovi nelle impostazioni del telefono. Vale anche come secondo fattore: il codice dell'app non serve.</p>
     <?php if ($pkMie): ?>
-    <div class="admin-table-wrap"><table class="pk-elenco">
-      <thead><tr><th>Dispositivo</th><th>Aggiunto</th><th>Ultimo accesso</th><th><span class="sr-solo">Azioni</span></th></tr></thead>
-      <tbody>
+    <ul class="pk-elenco">
       <?php foreach ($pkMie as $pk): ?>
-        <tr>
-          <td><strong><?= h($pk['nome']) ?></strong><?= $pk['contesto'] === 'crm' ? ' <small class="pk-muto">(dall\'area del CRM)</small>' : '' ?></td>
-          <td><?= h(passkey_quando($pk['creata'])) ?></td>
-          <td><?= h(passkey_quando($pk['ultimo_uso'])) ?></td>
-          <td class="pk-azioni">
-            <details class="pk-rinomina"><summary class="btn btn-secondary btn-sm">Rinomina</summary>
-              <form method="post" action="account.php"><?= csrf_field() ?><input type="hidden" name="azione" value="passkey_rinomina"><input type="hidden" name="id" value="<?= (int)$pk['id'] ?>">
-                <div class="form-group"><label for="pk-nome-<?= (int)$pk['id'] ?>">Nome nuovo</label><input type="text" id="pk-nome-<?= (int)$pk['id'] ?>" name="nome" value="<?= h($pk['nome']) ?>" maxlength="60" required></div>
-                <button class="btn btn-primary btn-sm">Salva il nome</button></form></details>
+        <li>
+          <div class="pk-testa">
+            <p class="pk-nome"><strong><?= h($pk['nome']) ?></strong><?= $pk['contesto'] === 'crm' ? ' <small class="pk-muto">(dall\'area del CRM)</small>' : '' ?><br>
+              <small class="pk-muto">Aggiunto <?= h(passkey_quando($pk['creata'])) ?> &middot; ultimo accesso <?= h(passkey_quando($pk['ultimo_uso'])) ?></small></p>
             <form method="post" action="account.php" data-conferma="Togliere &quot;<?= h($pk['nome']) ?>&quot;? Da quel dispositivo non entrerai più con l'impronta (con nome e password sì)." data-conferma-ok="Togli il dispositivo" data-conferma-pericolo><?= csrf_field() ?><input type="hidden" name="azione" value="passkey_togli"><input type="hidden" name="id" value="<?= (int)$pk['id'] ?>"><button class="btn btn-danger btn-sm">Togli</button></form>
-          </td>
-        </tr>
+          </div>
+          <details class="pk-rinomina"><summary class="btn btn-secondary btn-sm">Rinomina</summary>
+            <form method="post" action="account.php"><?= csrf_field() ?><input type="hidden" name="azione" value="passkey_rinomina"><input type="hidden" name="id" value="<?= (int)$pk['id'] ?>">
+              <div class="form-group"><label for="pk-nome-<?= (int)$pk['id'] ?>">Nome nuovo</label><input type="text" id="pk-nome-<?= (int)$pk['id'] ?>" name="nome" value="<?= h($pk['nome']) ?>" maxlength="60" required></div>
+              <button class="btn btn-primary btn-sm">Salva il nome</button></form></details>
+        </li>
       <?php endforeach; ?>
-      </tbody></table></div>
+    </ul>
     <?php else: ?>
       <p class="pk-vuoto">Nessun dispositivo registrato. Aggiungi questo qui sotto: ti servono la tua password e il telefono o il computer con l'impronta, il volto o un PIN.</p>
     <?php endif; ?>

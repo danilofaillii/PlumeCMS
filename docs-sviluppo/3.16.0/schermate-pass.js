@@ -11,12 +11,17 @@ const B = B0.replace(/\/$/, ''), A = B + '/admin';
 const OUT = path.join(__dirname, '../../cms/docs/immagini/manuale-uso');
 const P = path.join(__dirname, '../../prove');
 const run = (f, ...a) => execFileSync('php', [path.join(P, f), CMS, ...a.map(String)], { encoding: 'utf8' });
-const sql = q => run('passkey3160-cli.php', 'sql', q);
+const sql = q => { const o = run('passkey3160-cli.php', 'sql', q); if (/Errore/.test(o)) console.error(o.trim()); return o; };
 
-async function foto(p, sel, nome, margine = 16, larghezza) {
-  const r = await p.locator(sel).first().evaluate(e => { const b = e.getBoundingClientRect(); return { x: b.left + scrollX, y: b.top + scrollY, w: b.width, h: b.height }; });
-  const vw = p.viewportSize().width;
-  await p.screenshot({ path: path.join(OUT, nome), type: 'jpeg', quality: 55, clip: { x: Math.max(0, r.x - margine), y: Math.max(0, r.y - margine), width: Math.min(larghezza || r.w + 2 * margine, vw), height: r.h + 2 * margine } });
+async function foto(p, sel, nome, margine = 16) {
+  // Ritaglio con un margine: l'elemento si porta in vista, poi le coordinate sono quelle della finestra.
+  const el = p.locator(sel).first();
+  await el.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(200);
+  const r = await el.boundingBox();
+  const vs = p.viewportSize();
+  const x = Math.max(0, r.x - margine), y = Math.max(0, r.y - margine);
+  await p.screenshot({ path: path.join(OUT, nome), type: 'jpeg', quality: 55, clip: { x, y, width: Math.min(r.width + 2 * margine, vs.width - x), height: Math.min(r.height + 2 * margine, vs.height - y) } });
   console.log('scritta ' + nome);
 }
 async function autenticatore(ctx, p) {
@@ -31,7 +36,7 @@ async function autenticatore(ctx, p) {
   const browser = await chromium.launch();
   let crm = false;
   try {
-    const ctx = await browser.newContext({ viewport: { width: 1240, height: 900 }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ viewport: { width: 1240, height: 1400 }, deviceScaleFactor: 1 });
     const p = await ctx.newPage();
     await autenticatore(ctx, p);
     // 1. l'invito dopo l'accesso con la password
@@ -49,12 +54,14 @@ async function autenticatore(ctx, p) {
     // un secondo dispositivo per l'elenco (registrato a mano nel database: stesso utente, altro nome)
     sql("INSERT INTO {p}passkey (utente_id, cred_hash, cred_id, handle, chiave, alg, contatore, nome, contesto, creata, ultimo_uso) SELECT utente_id, SHA2('foto-2',256), 'Zm90bw', handle, chiave, alg, 0, 'Computer dello studio', 'pannello', DATE_SUB(NOW(), INTERVAL 9 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY) FROM {p}passkey LIMIT 1");
     sql("UPDATE {p}settings SET setting_value = '2' WHERE setting_key = 'passkey_n'");
-    await p.goto(A + '/account.php#passkey', { waitUntil: 'networkidle' });
+    await p.goto(A + '/account.php?elenco=1#passkey', { waitUntil: 'networkidle' });
     await p.locator('.pk-rinomina summary').first().click();
     await foto(p, '#passkey', '3160-pass-elenco.jpg');
     // 3. Utenti
+    await p.setViewportSize({ width: 1720, height: 1000 });
     await p.goto(A + '/utenti.php', { waitUntil: 'networkidle' });
     await foto(p, 'table:has(th:text("Impronta o volto"))', '3160-pass-utenti.jpg');
+    await p.setViewportSize({ width: 1240, height: 1400 });
     // 4. la pagina di accesso con il pulsante
     await p.goto(A + '/logout.php');
     await p.goto(A + '/login.php', { waitUntil: 'networkidle' });

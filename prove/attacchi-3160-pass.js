@@ -34,7 +34,7 @@ module.exports = async function gruppo({ browser, BASE, ADMIN, DIR, ok, admin, r
   }
   const acc = (campi, o) => manda(admin.ctx, ADMIN + '/account.php', Object.assign({ _csrf: tA }, campi), o);
   const fs = require('fs');
-  const logErr = path.join(DIR, 'logs', 'php-errori.log');
+  const logErr = process.env.SIC_PHPLOG || path.join(DIR, 'logs', 'php-errori.log');
   const logPrima = fs.existsSync(logErr) ? fs.statSync(logErr).size : 0;
   const prova0 = await manda(await browser.newContext(), ADMIN + '/login.php', { passkey: 'opzioni' });
   const stato = { stato: prova0.s === 400 ? ((prova0.j && prova0.j.errore) || 'no') : '' };
@@ -193,7 +193,8 @@ module.exports = async function gruppo({ browser, BASE, ADMIN, DIR, ok, admin, r
   }
   await anon.close();
   const nuovi = fs.existsSync(logErr) ? fs.readFileSync(logErr, 'utf8').slice(logPrima) : '';
-  ok('passkey: nessun errore fatale nel registro degli errori durante il gruppo', !/Fatal|Uncaught/.test(nuovi), nuovi.slice(0, 300));
+  if (fs.existsSync(logErr)) ok('passkey: nessun errore fatale nel registro degli errori durante il gruppo', !/Fatal|Uncaught/.test(nuovi), nuovi.slice(0, 300));
+  else console.log('     (registro degli errori di PHP non trovato: SIC_PHPLOG per controllarlo)');
 
   // pulizia
   sql(`DELETE FROM {p}passkey WHERE id = ${idPk}`);
