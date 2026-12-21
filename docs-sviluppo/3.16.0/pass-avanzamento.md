@@ -9,5 +9,9 @@ Iniziato: 21 dicembre 2026, 21:06. Ultimo aggiornamento: 21/12/2026 21:27.
   aggiornamento 3.15.1 -> zip di prova 13/13 con 15 pagine pubbliche identiche al byte, gruppo 117 39/39, ux pannello 55/55,
   telefono 81/81.
 
-## In corso
-- Batteria completa degli attacchi sul sito col kit (licenza "tutto" come nelle batterie di prima).
+- Attacchi completi sul sito col kit e la licenza "tutto": 2557 su 2561, gruppo 117 40/40. I 4 KO non toccano le passkey: tre del
+  gruppo 76 vogliono un indirizzo del sito senza "localhost" (il sito di prova delle passkey deve usarlo), uno del gruppo 108 (eventi degli
+  avvisi, file non toccati).
+
+## Finito
+- 21/12/2026 22:24
