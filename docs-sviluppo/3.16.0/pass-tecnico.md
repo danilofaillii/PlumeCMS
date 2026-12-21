@@ -92,8 +92,8 @@ riquadro di Il mio accesso dell'area è `crm_area_passkey_riquadro()` (`area-pag
 
 ### 106.5 Il pannello
 
-- **Il mio accesso**: riquadro `#passkey` (`account.php:218`) prima di "Dispositivi collegati": spiegazione, tabella `.pk-elenco` con
-  Rinomina (`details.pk-rinomina`) e Togli (conferma del pannello), modulo `#pk-aggiungi` con `data-passkey-aggiungi`; dove non si può, il
+- **Il mio accesso**: riquadro `#passkey` (`account.php:218`) prima di "Dispositivi collegati": spiegazione, elenco a righe `ul.pk-elenco`
+  (nome, aggiunto, ultimo accesso; Togli con la conferma del pannello, Rinomina in `details.pk-rinomina` sotto il nome), modulo `#pk-aggiungi` con `data-passkey-aggiungi`; dove non si può, il
   motivo di `passkey_stato()` al posto del modulo.
 - **Utenti** (`utenti.php:124`, `194-195`): colonna "Impronta o volto" con quanti dispositivi (`passkey_conta_utenti()`), "togli" solo per
   l'amministratore (azione `passkey_togli_tutte`, `utenti.php:37`); eliminando un utente si tolgono le sue passkey (`utenti.php:59`).
