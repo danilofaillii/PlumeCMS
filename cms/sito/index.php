@@ -130,7 +130,7 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
 
 function sito_non_trovato(): never {
     seo_registra_404($GLOBALS['sito_percorso_404'] ?? '');
-    sito_html(404, ['titolo' => seo_titolo('Pagina non trovata', 'altro'), 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []], vista_404());
+    sito_html(404, ['titolo' => seo_titolo(function_exists('lt') ? lt('Pagina non trovata') : 'Pagina non trovata', 'altro'), 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []], vista_404());
 }
 
 /** Il redirect che vale per questo indirizzo, con le stesse regole di confronto di Rank Math. */
@@ -209,12 +209,18 @@ if (($cartella = cms_sito_base()) !== '' && ($percorso === $cartella || str_star
 $query = (string)(parse_url($uri, PHP_URL_QUERY) ?? '');
 parse_str($query, $q);
 $GLOBALS['sito_percorso_404'] = $percorso;
+// 3.16.0: la lingua della pagina dal prefisso dell'indirizzo (/en/...). Solo con il sito in più lingue (includes/lingue.php).
+if (function_exists('lingue_attive') && lingue_attive()) {
+    $GLOBALS['lingua_qui'] = lingue_da_percorso($percorso) ?? lingue_principale();
+    $GLOBALS['lingue_versioni'] = [];
+}
+$sitoHomeQui = function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/';
 
 try {
     // I moduli rispondono prima di tutto a una query loro (per esempio /?a_caso=1 per un contenuto a caso).
     if ($query !== '') cms_evento('sito_query', $q, $percorso);
     // 1. Query string sulla home
-    if ($percorso === '/' && $query !== '') {
+    if (($percorso === '/' || $percorso === $sitoHomeQui) && $query !== '') {
         // /?p=1658 e /?page_id=12: gli indirizzi corti di prima portano all'indirizzo vero con un 301.
         $id = $q['p'] ?? $q['page_id'] ?? null;
         if (is_string($id) && ctype_digit($id)) {
@@ -229,7 +235,7 @@ try {
         if (isset($q['s'])) {
             $pagCerca = is_string($q['pagina'] ?? null) && preg_match('/^[1-9][0-9]{0,4}$/', $q['pagina']) ? (int)$q['pagina'] : 1;
             [$corpoCerca, $testaCerca] = vista_cerca_pagina(is_string($q['s']) ? $q['s'] : '', $pagCerca);
-            sito_html(200, ['titolo' => seo_titolo('Cerca', 'altro'), 'descrizione' => '', 'robots' => seo_robots_tipo('cerca', 'noindex'), 'canonical' => '', 'og' => []], $corpoCerca, $testaCerca);
+            sito_html(200, ['titolo' => seo_titolo(function_exists('lt') ? lt('Cerca') : 'Cerca', 'altro'), 'descrizione' => '', 'robots' => seo_robots_tipo('cerca', 'noindex'), 'canonical' => '', 'og' => []], $corpoCerca, $testaCerca);
         }
     }
 
@@ -426,6 +432,7 @@ try {
         switch ($v['genere']) {
             case 'home':
                 $GLOBALS['sito_percorso'] = '/'; $GLOBALS['sito_genere'] = 'home';
+                if (function_exists('lingue_prepara_versioni')) lingue_prepara_versioni($v['c']); // 3.16.0: hreflang e selettore
                 $nodi = [sito_jsonld_pagina('/', $v['c']['titolo'], (string)cms_impostazione('home_descrizione', ''), sito_jsonld_about())];
                 // 2.35.0: anche la home porta i dati per Google in più della sua scheda (fino alla 2.34.0 li perdeva); senza, identica.
                 if (function_exists('seo_schema_applica')) $nodi = seo_schema_applica($nodi, $v['c']);
@@ -439,14 +446,18 @@ try {
                 sito_html(200, $meta, vista_home(), sito_jsonld_script($nodi));
             case 'contenuto':
                 $c = $v['c'];
+                if (function_exists('lingue_prepara_versioni')) lingue_prepara_versioni($c); // 3.16.0: hreflang e selettore
                 // 2.0.0: un addon può chiudere un contenuto prima che esca (per esempio l'Area riservata: "solo per i membri").
                 // Chi ascolta l'evento risponde con la sua pagina e chiude (exit), oppure non fa niente e la pagina esce come sempre.
                 cms_evento('sito_contenuto', $c, $meta);
                 $GLOBALS['sito_percorso'] = $c['percorso']; $GLOBALS['sito_genere'] = $c['tipo'] === 'post' ? 'post' : ($c['tipo'] === 'page' ? 'page' : 'altro');
                 if ($c['tipo'] === 'post') {
                     $cat = $c['categorie'][0] ?? null;
-                    $briciole = [['Home', '/'], ['Blog', SITO_PAGINA_BLOG]];
-                    if ($cat) $briciole[] = [sito_categorie()[$cat]['name'] ?? $cat, "/category/$cat/"];
+                    // 3.16.0: nel sito in più lingue le briciole stanno nella lingua dell'articolo (/en/, /en/blog/, /en/category/x/).
+                    $blogArt = function_exists('lingue_blog_qui') ? (lingue_blog_qui() ?: SITO_PAGINA_BLOG) : SITO_PAGINA_BLOG;
+                    $prefArt = function_exists('lingue_attive') && lingue_attive() ? lingue_prefisso() : '';
+                    $briciole = [[$prefArt !== '' ? lt('Home') : 'Home', $prefArt . '/'], [$prefArt !== '' ? lt('Blog') : 'Blog', $blogArt]];
+                    if ($cat) $briciole[] = [sito_categorie()[$cat]['name'] ?? $cat, "$prefArt/category/$cat/"];
                     $briciole[] = [$c['titolo'], $c['percorso']];
                     $testa = '';
                     if (!empty($c['editor'])) {
@@ -469,7 +480,7 @@ try {
                     if (function_exists('seo310_jsonld_articolo')) $nodi = seo310_jsonld_articolo($nodi, $c); // 3.1.0: autore con il nome, date con il fuso
                     if (function_exists('seo_schema_applica')) $nodi = seo_schema_applica($nodi, $c); // 2.29.0: Prodotto, How-to, Video scelti nella scheda
                     if (function_exists('media_dati_jsonld')) $nodi = media_dati_jsonld($nodi, $c); // 2.38.0
-                    sito_html(200, $meta, $corpo, sito_jsonld_script($nodi) . $testa, SITO_PAGINA_BLOG);
+                    sito_html(200, $meta, $corpo, sito_jsonld_script($nodi) . $testa, $blogArt);
                 }
                 if ($c['tipo'] === 'glossario') {
                     $nodi = [sito_jsonld_pagina($c['percorso'], $c['titolo'], $c['tldr']), sito_jsonld_termine($c),
@@ -500,6 +511,9 @@ try {
                 if ($c['faq']) $nodi[] = sito_jsonld_faq($c);
                 sito_html(200, $meta, vista_pagina_generica($c), sito_jsonld_script($nodi), $c['percorso']);
             case 'blog':
+                // 3.16.0: la pagina del blog nella lingua della pagina (/en/blog/); con una lingua sola è SITO_PAGINA_BLOG.
+                $blogQui = function_exists('lingue_blog_qui') ? (lingue_blog_qui() ?: SITO_PAGINA_BLOG) : SITO_PAGINA_BLOG;
+                if (function_exists('lingue_prepara_versioni') && (int)$v['pagina'] === 1) lingue_prepara_versioni($v['c']);
                 // 2.39.2: la pagina N del blog ha il suo indirizzo come url e @id (prima quello della prima pagina).
                 $nomeBlog = (string)cms_impostazione('blog_nome', 'Blog') . ($v['pagina'] > 1 ? ' - Pagina ' . (int)$v['pagina'] : '');
                 // 2.40.0: la pagina del blog fatta con l'editor esce con il suo disegno (fino alla 2.39.2 usciva la vista standard e
@@ -512,16 +526,16 @@ try {
                     unset($GLOBALS['sito_blog_elenco']);
                     if (!$v['per_widget']) $corpo .= function_exists('vista_blog_sotto') ? vista_blog_sotto($v, !str_contains($corpo, '<h1')) : vista_blog($v);
                     if (function_exists('seo310_h1_pagina')) $corpo = seo310_h1_pagina($corpo, (int)$v['pagina'], (int)$v['totale']); // 3.1.0: "Pagina N di M" nell'H1
-                    $nodi = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
+                    $nodi = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), $blogQui]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
                     $faq = array_merge($c['faq'], $c['editor_disegno'][2]);
                     if ($faq && $v['pagina'] === 1) $nodi[] = sito_jsonld_faq(['faq' => $faq] + $c);
-                    sito_html(200, $meta, $corpo, sito_jsonld_script($nodi) . $testa, SITO_PAGINA_BLOG);
+                    sito_html(200, $meta, $corpo, sito_jsonld_script($nodi) . $testa, $blogQui);
                 }
                 // 2.61.0: il blog è una CollectionPage con l'elenco degli articoli della pagina (ItemList) e le briciole.
-                $nodiBlog = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), SITO_PAGINA_BLOG]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
+                $nodiBlog = function_exists('sito_jsonld_elenco') ? sito_jsonld_elenco($percorso, $nomeBlog, '', $v['articoli'], [['Home', '/'], [(string)cms_impostazione('blog_nome', 'Blog'), $blogQui]]) : [sito_jsonld_pagina($percorso, $nomeBlog, '')];
                 $corpoBlog = vista_blog($v);
                 if (function_exists('seo310_h1_pagina')) $corpoBlog = seo310_h1_pagina($corpoBlog, (int)$v['pagina'], (int)$v['totale']); // 3.1.0: anche nelle viste dei temi
-                sito_html(200, $meta, $corpoBlog, sito_jsonld_script($nodiBlog), SITO_PAGINA_BLOG);
+                sito_html(200, $meta, $corpoBlog, sito_jsonld_script($nodiBlog), $blogQui);
             case 'glossario':
                 sito_html(200, $meta, vista_glossario($v['termini']),
                     sito_jsonld_script([sito_jsonld_pagina('/glossario/', (string)cms_impostazione('glossario_titolo', 'Glossario'), ''), sito_jsonld_glossario($v['termini'])]), '/glossario/');

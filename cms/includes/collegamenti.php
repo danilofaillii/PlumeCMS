@@ -1,4 +1,5 @@
 <?php
+if (!function_exists('lingue_schema_pronto') && is_file(__DIR__ . '/lingue.php')) require_once __DIR__ . '/lingue.php'; // 3.16.0
 /**
  * 2.2: "Scegli dal sito". Le pagine, gli articoli, le categorie, i tag e i contenuti degli addon che hanno una pagina
  * pubblica, cercati per titolo, per la finestra del pannello che scrive un link senza doverlo scrivere a mano
@@ -66,7 +67,8 @@ function collegamenti_cerca(string $q, string $tipo = '', bool $admin = true): a
         $tab = contenuti_tipo($chiave)['tabella'];
         $par = [];
         $quando = $chiave === 'pagine' ? 'publish_at' : 'publish_date, publish_time';
-        $st = db()->prepare('SELECT id, title, slug, status, cestino, ' . $quando . ' FROM ' . tbl($tab)
+        $conLingua = function_exists('lingue_schema_pronto') && lingue_schema_pronto(); // 3.16.0: le traduzioni con il loro prefisso
+        $st = db()->prepare('SELECT id, title, slug, status, cestino, ' . ($conLingua ? 'lingua, lingua_gruppo, ' : '') . $quando . ' FROM ' . tbl($tab)
             . ' WHERE cestino IS NULL AND ' . collegamenti_like(['title', 'slug'], $q, $par)
             . ' ORDER BY ' . ($q !== '' ? '(title = :esatto) DESC, (title LIKE :inizio ESCAPE \'\\\\\') DESC, ' : '') . 'title LIMIT ' . (COLLEGAMENTI_MAX + 1));
         // Prima il titolo uguale, poi quelli che cominciano con la ricerca: il taglio a 60 tiene i migliori.
@@ -75,7 +77,7 @@ function collegamenti_cerca(string $q, string $tipo = '', bool $admin = true): a
         foreach ($st->fetchAll() as $r) {
             $stato = contenuti_stato($chiave, $r);
             $voci[] = ['tipo' => $t, 'tipo_nome' => COLLEGAMENTI_TIPI[$t], 'titolo' => (string)$r['title'],
-                'percorso' => $chiave === 'pagine' && $r['slug'] === $home ? '/' : '/' . $r['slug'] . '/',
+                'percorso' => ($conLingua ? lingue_percorso_pannello($chiave, $r) : null) ?? ($chiave === 'pagine' && $r['slug'] === $home ? '/' : '/' . $r['slug'] . '/'),
                 'stato' => $stato === 'pubblicato' ? 'pubblicato' : ($stato === 'programmato' ? 'programmato' : 'bozza')];
         }
     }

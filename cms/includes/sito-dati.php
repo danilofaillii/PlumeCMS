@@ -10,6 +10,8 @@
  */
 
 require_once __DIR__ . '/sito.php';
+// 3.16.0: il sito in più lingue (includes/lingue.php). Spento di partenza: tutto resta com'era.
+if (is_file(__DIR__ . '/lingue.php')) require_once __DIR__ . '/lingue.php';
 
 // 2.5.0: copia di riserva per i pochi secondi dopo un aggiornamento in cui opcache può avere ancora il sito.php di prima
 // (senza questa funzione): altrimenti la home va in 500. Con il sito.php nuovo questa non si definisce.
@@ -93,9 +95,13 @@ function sito_contenuti(): array {
         WHERE cestino IS NULL AND (' . (sito_anteprima() ? '1' : "(status IN ('published','scheduled') AND TIMESTAMP(publish_date, publish_time) <= NOW()) OR wp_id IS NOT NULL") . ')')->fetchAll();
     foreach ($righe as $a) {
         $percorso = '/' . $a['slug'] . '/';
+        // 3.16.0: un articolo in un'altra lingua ha il prefisso (/en/slug/); con la sua lingua spenta non esce.
+        $lingueA = function_exists('lingue_attive') && lingue_attive();
+        if ($lingueA && ($percorso = lingue_percorso('articles', $a, $percorso)) === null) continue;
+        if (!$lingueA && (string)($a['lingua'] ?? '') !== '') continue; // tutte le lingue in più spente: le traduzioni non escono
         $rediretto = isset($daRedirect[$percorso]);
         if (!sito_uscito($a) && !$rediretto) continue;
-        $tutti[] = [
+        $tutti[] = ($lingueA ? ['lingua' => lingue_di_riga($a) ?: lingue_principale()] : []) + [
             'tipo' => 'post', 'fonte' => 'articles', 'riga' => $a,
             'id' => (int)($a['wp_id'] ?: 2000000 + $a['id']),
             'slug' => $a['slug'], 'percorso' => $percorso, 'titolo' => $a['title'],
@@ -128,8 +134,14 @@ function sito_contenuti(): array {
         . ' WHERE cestino IS NULL AND ' . (sito_anteprima() ? '1' : "status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())")
         . " AND ((html IS NOT NULL AND html <> '') OR (struttura IS NOT NULL AND struttura <> '')" . (sito_anteprima() ? " OR (struttura_bozza IS NOT NULL AND struttura_bozza <> '')" : '') . ")")->fetchAll() as $p) { // 2.28.0: in anteprima anche una bozza mai pubblicata (le pagine per zona nascono così)
         $percorso = $p['slug'] === $home ? '/' : '/' . $p['slug'] . '/';
+        // 3.16.0: una pagina in un'altra lingua: /en/slug/ (la traduzione della home: /en/); con la sua lingua spenta non esce.
+        $lingueP = function_exists('lingue_attive') && lingue_attive();
+        if ($lingueP) {
+            if (lingue_di_riga($p) !== '') $percorso = '/' . $p['slug'] . '/';
+            if (($percorso = lingue_percorso('pages', $p, $percorso)) === null) continue;
+        } elseif ((string)($p['lingua'] ?? '') !== '') continue; // tutte le lingue in più spente: le traduzioni non escono
         $servizio = json_decode((string)$p['servizio'], true);
-        $tutti[] = [
+        $tutti[] = ($lingueP ? ['lingua' => lingue_di_riga($p) ?: lingue_principale()] : []) + [
             'tipo' => 'page', 'fonte' => 'pages', 'riga' => $p,
             'id' => (int)($p['wp_id'] ?: 3000000 + $p['id']),
             'slug' => $p['slug'], 'percorso' => $percorso, 'titolo' => $p['title'],
@@ -173,7 +185,9 @@ function sito_contenuti(): array {
  * e li lascia nella ricerca a un membro collegato). Senza addon è sito_contenuti(), uguale.
  */
 function sito_contenuti_elenco(string $dove): array {
-    return array_values((array)cms_filtro('contenuti_elenco', sito_contenuti(), $dove));
+    $tutti = array_values((array)cms_filtro('contenuti_elenco', sito_contenuti(), $dove));
+    // 3.16.0: sul sito in più lingue gli elenchi (blog, archivi, widget, ricerca, feed) mostrano solo la lingua della pagina.
+    return function_exists('lingue_filtra_elenco') ? lingue_filtra_elenco($tutti, $dove) : $tutti;
 }
 
 /** HTML del contenuto, calcolato una volta sola. */

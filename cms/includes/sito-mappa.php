@@ -34,16 +34,23 @@ function sito_mappa(): array {
     $inElenco = array_flip(array_map(fn($c) => $c['fonte'] . ':' . $c['id'], sito_contenuti_elenco('elenco')));
     $articoli = array_values(array_filter($attivi, fn($c) => $c['tipo'] === 'post' && isset($inElenco[$c['fonte'] . ':' . $c['id']])));
 
+    // 3.16.0: sul sito in più lingue la pagina in /en/ vale da home inglese, e blog, categorie, tag e archivi della lingua della
+    // pagina hanno il suo prefisso (/en/blog/, /en/category/x/). Con una lingua sola $pref è vuoto e $blogQui è SITO_PAGINA_BLOG.
+    $pref = function_exists('lingue_attive') && lingue_attive() ? lingue_prefisso() : '';
+    $blogQui = $pref !== '' ? lingue_blog_qui() : SITO_PAGINA_BLOG;
     foreach ($attivi as $i => $c) {
         if ($c['percorso'] === '/') { $m['/'] = ['genere' => 'home', 'c' => $c]; continue; }
-        if ($c['percorso'] === SITO_PAGINA_BLOG) continue;
+        if ($pref !== '' && $c['percorso'] === $pref . '/') { $m[$c['percorso']] = ['genere' => 'home', 'c' => $c]; continue; }
+        if ($c['percorso'] === SITO_PAGINA_BLOG || ($blogQui !== '' && $c['percorso'] === $blogQui)) continue;
         $m[$c['percorso']] = ['genere' => 'contenuto', 'c' => $c];
     }
     // I moduli possono cambiare il genere di una voce o aggiungerne (per esempio le pagine con un questionario diventano "test").
     $m = cms_filtro('sito_mappa', $m, $attivi);
 
     // Blog: solo articoli indicizzati, 12 per pagina.
-    $blog = array_values(array_filter($attivi, fn($c) => $c['percorso'] === SITO_PAGINA_BLOG))[0] ?? null;
+    $blog = $blogQui === '' ? null : (array_values(array_filter($attivi, fn($c) => $c['percorso'] === $blogQui))[0] ?? null);
+    // 3.16.0: la pagina del blog della lingua principale, vista da una pagina in un'altra lingua, resta un contenuto qualunque.
+    if ($pref !== '' && ($bp = array_values(array_filter($attivi, fn($c) => $c['percorso'] === SITO_PAGINA_BLOG))[0] ?? null)) $m[SITO_PAGINA_BLOG] = ['genere' => 'contenuto', 'c' => $bp];
     if ($blog) {
         $nel = array_values(array_filter($articoli, fn($a) => $a['seo']['robots'] === 'index'));
         // 2.40.0: la pagina del blog fatta con l'editor. Se il disegno ha un widget che elenca tutti gli articoli (Ultimi articoli
@@ -52,7 +59,7 @@ function sito_mappa(): array {
         // c'è solo per i disegni veri: il blog classico e la pagina Blog di partenza (solo il titolo) hanno la voce di sempre.
         $perWidget = !empty($blog['editor']) ? sito_blog_per_widget($blog) : null;
         $gruppi = sito_pagine($nel, $perWidget ?: SITO_BLOG_PER_PAGINA);
-        foreach ($gruppi as $i => $g) $m[sito_paginato(SITO_PAGINA_BLOG, $i + 1)] = ['genere' => 'blog', 'pagina' => $i + 1, 'totale' => count($gruppi), 'articoli' => $g, 'c' => $blog]
+        foreach ($gruppi as $i => $g) $m[sito_paginato($blogQui, $i + 1)] = ['genere' => 'blog', 'pagina' => $i + 1, 'totale' => count($gruppi), 'articoli' => $g, 'c' => $blog]
             + ($perWidget !== null ? ['per_widget' => $perWidget] : []);
     }
 
@@ -60,7 +67,7 @@ function sito_mappa(): array {
     $redirectDa = array_flip(array_column(sito_redirect(), 'da'));
     foreach ([['category', sito_categorie(), 'categorie'], ['tag', sito_tag(), 'tag']] as [$tax, $elenco, $chiave]) {
         foreach ($elenco as $t) {
-            $base = "/$tax/{$t['slug']}/";
+            $base = "$pref/$tax/{$t['slug']}/";
             if (isset($redirectDa[$base])) continue;
             $suoi = array_values(array_filter($articoli, fn($a) => in_array($t['slug'], $a[$chiave], true)));
             $gruppi = sito_pagine($suoi, SITO_PER_PAGINA);
@@ -76,8 +83,8 @@ function sito_mappa(): array {
     foreach ($tutti as $a) {
         if ($a['tipo'] !== 'post' || !isset($inElenco[$a['fonte'] . ':' . $a['id']])) continue;
         [$anno, $mese, $giorno] = explode('-', substr($a['data'], 0, 10));
-        $nomeMese = SITO_MESI[(int)$mese - 1];
-        foreach ([["/$anno/", $anno], ["/$anno/$mese/", "$nomeMese $anno"], ["/$anno/$mese/$giorno/", (int)$giorno . " $nomeMese $anno"]] as [$k, $nome]) {
+        $nomeMese = $pref !== '' ? lingue_mesi()[(int)$mese - 1] : SITO_MESI[(int)$mese - 1];
+        foreach ([["$pref/$anno/", $anno], ["$pref/$anno/$mese/", "$nomeMese $anno"], ["$pref/$anno/$mese/$giorno/", (int)$giorno . " $nomeMese $anno"]] as [$k, $nome]) {
             $perData[$k]['nome'] = $nome;
             $perData[$k]['elenco'][] = $a;
         }
@@ -165,7 +172,7 @@ function sito_blog_per_widget(array $blog): ?int {
  */
 function sito_blog_widget_elenco(): ?array {
     try {
-        $voce = sito_mappa()[SITO_PAGINA_BLOG] ?? null;
+        $voce = sito_mappa()[function_exists('lingue_blog_qui') ? lingue_blog_qui() : SITO_PAGINA_BLOG] ?? null;
         if (!is_array($voce) || empty($voce['per_widget']) || empty($voce['c'])) return null;
         $blog = $voce['c'];
         $json = sito_campo($blog['fonte'], 'struttura', (int)$blog['riga']['id']);
@@ -193,12 +200,14 @@ function sito_blog_widget_elenco(): ?array {
 function sito_blog_elenco_prendi(string $tipo, array $v): ?array {
     $b = $GLOBALS['sito_blog_elenco'] ?? null;
     if (!is_array($b) || !empty($b['preso']) || !empty($GLOBALS['editor_ctx']['anteprima'])) return null;
-    if (($GLOBALS['editor_percorso'] ?? '') !== SITO_PAGINA_BLOG || sito_blog_widget_per($tipo, $v) <= 0) return null;
+    if (($GLOBALS['editor_percorso'] ?? '') !== (function_exists('lingue_blog_qui') ? lingue_blog_qui() : SITO_PAGINA_BLOG) || sito_blog_widget_per($tipo, $v) <= 0) return null;
     $GLOBALS['sito_blog_elenco']['preso'] = true;
     return $b;
 }
 
 function sito_data_estesa(string $iso): string {
+    // 3.16.0: nella lingua della pagina (mesi e forma della data) quando il sito è in più lingue.
+    if (function_exists('lingue_attive') && lingue_attive()) return lingue_data_estesa($iso);
     [$a, $mm, $g] = explode('-', substr($iso, 0, 10));
     return (int)$g . ' ' . SITO_MESI[(int)$mm - 1] . ' ' . $a;
 }

@@ -951,6 +951,8 @@ function seo_sitemap_voci(): array {
     // noindex ma restavano nella sitemap. Con "auto" (il predefinito) la sitemap è identica a prima.
     $rob = fn(array $c) => (defined('SITO_PAGINA_BLOG') && $c['percorso'] === SITO_PAGINA_BLOG) ? $c['seo']['robots'] : (function_exists('sito_robots_chiave') && function_exists('sito_tipo_seo') ? seo_robots_tipo(sito_robots_chiave(sito_tipo_seo($c)), $c['seo']['robots']) : $c['seo']['robots']);
     foreach ($attivi as $c) {
+        // 3.16.0: le versioni nelle altre lingue (xhtml:link nella sitemap), solo con il sito in più lingue.
+        if ($c['percorso'] === '/' && function_exists('lingue_attive') && lingue_attive() && ($lv = lingue_versioni($c))) $voci[0]['lingue'] = array_map(fn($x) => SITO_URL . $x['percorso'], $lv);
         if ($c['percorso'] === '/' && $c['tipo'] === 'page' && function_exists('palinsesto_lastmod')) $voci[0]['lastmod'] = max((string)$voci[0]['lastmod'], palinsesto_lastmod($c, '')); // 3.2.0
         if ($rob($c) !== 'index' || $c['percorso'] === '/') continue;
         if ($c['tipo'] === 'page' && empty($s['pagine'])) continue;
@@ -958,6 +960,7 @@ function seo_sitemap_voci(): array {
         if ($c['tipo'] === 'page' && function_exists('palinsesto_lastmod')) $c['modificato'] = palinsesto_lastmod($c, (string)$c['modificato']);
         $v = ['loc' => SITO_URL . $c['percorso'], 'lastmod' => $c['modificato'], 'tipo' => $c['tipo'] === 'post' ? 'articoli' : 'pagine',
             'immagine' => !empty($s['immagini']) && $c['immagine'] ? $c['immagine']['url'] : ''];
+        if (function_exists('lingue_attive') && lingue_attive() && ($lv = lingue_versioni($c))) $v['lingue'] = array_map(fn($x) => SITO_URL . $x['percorso'], $lv);
         // 2.65.0: i video dei widget Video (proposta 9); solo le pagine che ne hanno uno riconosciuto con la miniatura
         if (!empty($s['video'] ?? 1) && function_exists('seo_video_di_contenuto') && ($vid = seo_video_di_contenuto($c))) $v['video'] = $vid;
         $voci[] = $v;
@@ -983,9 +986,15 @@ function seo_sitemap_voci(): array {
 function seo_sitemap_xml(array $voci): string {
     $conImmagini = (bool)array_filter($voci, fn($v) => ($v['immagine'] ?? '') !== '');
     $conVideo = (bool)array_filter($voci, fn($v) => !empty($v['video']));
+    $conLingue = (bool)array_filter($voci, fn($v) => !empty($v['lingue'])); // 3.16.0
     $x8 = fn($t) => htmlspecialchars((string)$t, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $righe = array_map(function ($v) use ($x8) {
         $x = '<url><loc>' . $x8($v['loc']) . '</loc>' . ($v['lastmod'] ? '<lastmod>' . substr($v['lastmod'], 0, 10) . '</lastmod>' : '');
+        // 3.16.0: ogni versione della pagina (anche questa) più x-default verso la lingua principale.
+        if (!empty($v['lingue'])) {
+            foreach ($v['lingue'] as $l => $u) $x .= '<xhtml:link rel="alternate" hreflang="' . $x8(lingue_bcp47((string)$l)) . '" href="' . $x8($u) . '"/>';
+            $x .= '<xhtml:link rel="alternate" hreflang="x-default" href="' . $x8($v['lingue'][lingue_principale()] ?? reset($v['lingue'])) . '"/>';
+        }
         if (($v['immagine'] ?? '') !== '') $x .= '<image:image><image:loc>' . $x8($v['immagine']) . '</image:loc></image:image>';
         // 2.65.0: i video (sitemap video di Google: miniatura, titolo, descrizione e indirizzo del lettore sono obbligatori)
         foreach ((array)($v['video'] ?? []) as $vd) {
@@ -995,7 +1004,7 @@ function seo_sitemap_xml(array $voci): string {
         }
         return $x . '</url>';
     }, $voci);
-    return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' . ($conImmagini ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : '') . ($conVideo ? ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"' : '') . '>' . "\n" . implode("\n", $righe) . "\n</urlset>\n";
+    return '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' . ($conImmagini ? ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : '') . ($conVideo ? ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"' : '') . ($conLingue ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '') . '>' . "\n" . implode("\n", $righe) . "\n</urlset>\n";
 }
 
 /** /sitemap.xml: unica (come oggi) oppure indice delle sitemap per tipo. */
@@ -1146,7 +1155,7 @@ function seo_jsonld_fissi(): array {
     $id = ['persona' => seo_jsonld_id('persona'), 'servizio' => seo_jsonld_id('servizio'), 'sito' => seo_jsonld_id('sito')];
     $nodi = [];
     if (!empty($s['website'])) {
-        $sito = ['@type' => 'WebSite', '@id' => $id['sito'], 'url' => SITO_URL . '/', 'name' => $o['nome_sito'], 'inLanguage' => 'it-IT', 'publisher' => ['@id' => $id['servizio']]];
+        $sito = ['@type' => 'WebSite', '@id' => $id['sito'], 'url' => SITO_URL . '/', 'name' => $o['nome_sito'], 'inLanguage' => function_exists('lingue_bcp47') ? lingue_bcp47(lingue_principale()) : 'it-IT', 'publisher' => ['@id' => $id['servizio']]];
         if (!empty($s['searchaction'])) $sito['potentialAction'] = ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => SITO_URL . '/?s={search_term_string}'], 'query-input' => 'required name=search_term_string'];
         $nodi[] = $sito;
     }

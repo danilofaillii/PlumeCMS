@@ -17,6 +17,9 @@ $autore = (string)(current_user()['username'] ?? '');
 $filtri = ['stato' => (string)($_GET['stato'] ?? ''), 'q' => trim((string)($_GET['q'] ?? '')), 'categoria' => (string)($_GET['categoria'] ?? ''),
     'tipo_articolo' => (string)($_GET['tipo_articolo'] ?? ''), 'mese' => (string)($_GET['mese'] ?? ''), 'ordina' => (string)($_GET['ordina'] ?? 'data'),
     'dir' => (string)($_GET['dir'] ?? 'desc'), 'pagina' => (int)($_GET['pagina'] ?? 1)];
+// 3.16.0: con il sito in più lingue, il filtro per lingua e le sigle delle traduzioni di ogni riga.
+$ctLingue = function_exists('lingue_attive') && lingue_attive() ? lingue_tutte() : [];
+if ($ctLingue) $filtri['lingua'] = in_array((string)($_GET['lingua'] ?? ''), $ctLingue, true) ? (string)$_GET['lingua'] : '';
 $qs = fn(array $extra = []) => 'contenuti.php?' . http_build_query(array_filter(['tipo' => $tipo] + $extra + $filtri, fn($v) => $v !== '' && $v !== null && $v !== 0));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -71,6 +74,16 @@ $ordinaLink = function (string $col, string $nome) use ($filtri, $qs) {
 setlocale(LC_TIME, 'it_IT.UTF-8');
 $meseNome = fn(string $m) => SITO_MESI[(int)substr($m, 5, 2) - 1] . ' ' . substr($m, 0, 4);
 $colonne = 5 + ($T['tassonomie'] ? 2 : 0) + ($T['kw'] ? 1 : 0);
+// 3.16.0: le lingue di ogni gruppo di traduzioni delle righe in pagina, con una query sola.
+$ctGruppi = [];
+if ($ctLingue && $righe) {
+    $gr = array_values(array_unique(array_filter(array_map(fn($r) => (int)($r['lingua_gruppo'] ?? 0), $righe))));
+    if ($gr) {
+        $st = db()->prepare('SELECT id, lingua, lingua_gruppo, status FROM ' . tbl($T['tabella']) . ' WHERE cestino IS NULL AND lingua_gruppo IN (' . implode(',', array_fill(0, count($gr), '?')) . ')');
+        $st->execute($gr);
+        foreach ($st->fetchAll() as $x) $ctGruppi[(int)$x['lingua_gruppo']][lingue_di_riga($x) ?: lingue_principale()] = $x;
+    }
+}
 
 require_once __DIR__ . '/includes/admin-header.php';
 ?>
@@ -115,6 +128,12 @@ require_once __DIR__ . '/includes/admin-header.php';
         <option value="<?= h($qs(['mese' => '', 'pagina' => 1])) ?>">Tutte le date</option>
         <?php foreach ($mesi as $m): if (!$m) continue; ?><option value="<?= h($qs(['mese' => $m, 'pagina' => 1])) ?>" <?= $filtri['mese'] === $m ? 'selected' : '' ?>><?= h($meseNome($m)) ?></option><?php endforeach; ?>
       </select>
+      <?php if ($ctLingue): ?>
+      <select data-vai-al-valore aria-label="Lingua">
+        <option value="<?= h($qs(['lingua' => '', 'pagina' => 1])) ?>">Tutte le lingue</option>
+        <?php foreach ($ctLingue as $l): ?><option value="<?= h($qs(['lingua' => $l, 'pagina' => 1])) ?>" <?= $filtri['lingua'] === $l ? 'selected' : '' ?>><?= h(lingue_nome($l, false)) ?></option><?php endforeach; ?>
+      </select>
+      <?php endif; ?>
       <?php if ($T['tassonomie']): ?>
       <select data-vai-al-valore>
         <option value="<?= h($qs(['categoria' => '', 'pagina' => 1])) ?>">Tutte le categorie</option>
@@ -154,7 +173,7 @@ require_once __DIR__ . '/includes/admin-header.php';
       $stato = contenuti_stato($tipo, $r);
       $quando = contenuti_quando($tipo, $r);
       $percorso = contenuti_percorso($tipo, $r);
-      $eHome = $tipo === 'pagine' && $r['slug'] === $home;
+      $eHome = $tipo === 'pagine' && $r['slug'] === $home && (string)($r['lingua'] ?? '') === '';
       $modifica = 'contenuto.php?tipo=' . $tipo . '&id=' . $r['id'];
       $conEditor = trim((string)($r['struttura_aggiornata'] ?? '')) !== '';
       $cats = $T['tassonomie'] ? contenuti_categorie_di($r) : [];
@@ -172,6 +191,11 @@ require_once __DIR__ . '/includes/admin-header.php';
           <?php if ($T['attributi'] && $r['type'] === 'pillar'): ?> <span class="badge badge-pillar">Pillar</span><?php endif; ?>
           <?php if ($conEditor): ?> <span class="badge ct-badge-editor" title="Composto con l'editor visuale">Editor</span><?php endif; ?>
           <div class="ct-indirizzo"><?= h($percorso) ?></div>
+          <?php if ($ctLingue): $rl = lingue_di_riga($r) ?: lingue_principale(); $grR = (int)($r['lingua_gruppo'] ?? 0); $ver = $grR ? ($ctGruppi[$grR] ?? []) : [$rl => $r]; ?>
+          <div class="ct-lingue" aria-label="Lingue">
+            <?php foreach ($ctLingue as $l): $c = $ver[$l] ?? null; if ($l === $rl): ?><span class="ct-lingua ct-lingua-qui" title="<?= h(lingue_nome($l, false)) ?>: questa"><?= h(strtoupper($l)) ?></span><?php elseif ($c): ?><a class="ct-lingua ct-lingua-si" href="contenuto.php?tipo=<?= h($tipo) ?>&amp;id=<?= (int)$c['id'] ?>" title="<?= h(lingue_nome($l, false)) ?>: c'è<?= $c['status'] !== 'published' ? ', in bozza' : '' ?>"><?= h(strtoupper($l)) ?></a><?php else: ?><span class="ct-lingua ct-lingua-no" title="<?= h(lingue_nome($l, false)) ?>: manca la traduzione"><?= h(strtoupper($l)) ?><span class="ct-nascosto"> manca</span></span><?php endif; endforeach; ?>
+          </div>
+          <?php endif; ?>
           <div class="ct-azioni">
             <?php if ($stato === 'cestino'): ?>
               <button type="submit" name="azione" value="ripristina" data-uno="<?= $r['id'] ?>">Ripristina</button>

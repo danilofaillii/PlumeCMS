@@ -23,6 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $voci = json_decode((string)($_POST['voci'] ?? '[]'), true);
         $id = menu_salva($id, (string)($_POST['nome'] ?? ''), (string)($_POST['posizione'] ?? ''), is_array($voci) ? $voci : []);
+        // 3.16.0: la lingua del menu e il menu che traduce (solo con il sito in più lingue).
+        if (function_exists('lingue_attive') && lingue_attive() && isset($_POST['lingua'])) lingue_menu_imposta($id, (string)$_POST['lingua'], (int)($_POST['lingua_di'] ?? 0));
         flash('success', 'Menu salvato.');
         header('Location: menu.php?id=' . $id);
     } catch (RuntimeException $e) {
@@ -129,6 +131,15 @@ require_once __DIR__ . '/includes/admin-header.php';
             <select id="mn-posizione" name="posizione"><?php foreach (MENU_POSIZIONI as $k => $n): ?><option value="<?= h($k) ?>" <?= $m['posizione'] === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>
           </div>
         </div>
+        <?php if (function_exists('lingue_attive') && lingue_attive()): $mnL = (string)($m['lingua'] ?? ''); $mnDi = (int)($m['lingua_di'] ?? 0); ?>
+        <div class="sc-riga" style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:.9rem">
+          <div><label for="mn-lingua">Lingua del menu</label>
+            <select id="mn-lingua" name="lingua"><option value=""><?= h(lingue_nome(lingue_principale(), false)) ?> (principale)</option><?php foreach (lingue_extra() as $lx): ?><option value="<?= h($lx) ?>" <?= $mnL === $lx ? 'selected' : '' ?>><?= h(lingue_nome($lx, false)) ?></option><?php endforeach; ?></select></div>
+          <div><label for="mn-lingua-di">Traduce il menu</label>
+            <select id="mn-lingua-di" name="lingua_di"><option value="0">Nessuno</option><?php foreach ($tutti as $x): if ((int)$x['id'] === (int)$m['id'] || (string)($x['lingua'] ?? '') !== '') continue; ?><option value="<?= (int)$x['id'] ?>" <?= $mnDi === (int)$x['id'] ? 'selected' : '' ?>><?= h($x['nome']) ?></option><?php endforeach; ?></select></div>
+        </div>
+        <p class="hint" style="font-size:.82rem;color:var(--text-muted);margin:0 0 .6rem">Nelle pagine in quella lingua il sito mostra questo menu al posto di quello che traduce. Le voci verso pagine e articoli portano alla loro versione in quella lingua.</p>
+        <?php endif; ?>
         <p class="hint" style="font-size:.82rem;color:var(--text-muted);margin:0 0 .6rem">Trascina le voci per ordinarle. Trascina una voce un po' più a destra, sotto un'altra, per farla diventare una sottovoce. Fai clic sulla freccia per cambiare testo e link.</p>
         <ul class="mn-albero" id="mn-albero"></ul>
         <div class="mn-vuoto" id="mn-vuoto" hidden>Il menu è vuoto: aggiungi le voci dalla colonna a sinistra.</div>

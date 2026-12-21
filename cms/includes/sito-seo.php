@@ -59,7 +59,7 @@ function sito_meta(string $percorso, array $v): array {
             'og' => array_filter([
                 // 2.39.2: og:url uguale al canonical (prima era sempre l'indirizzo della pagina, anche con un canonical scelto nella scheda).
                 'og:type' => $c['tipo'] === 'post' ? 'article' : 'website', 'og:url' => $c['seo']['canonical'] ?: $url, 'og:title' => $titolo,
-                'og:locale' => 'it_IT', 'og:site_name' => SITO_NOME, 'og:description' => $c['seo']['descrizione'],
+                'og:locale' => function_exists('lingue_og_locale') ? lingue_og_locale() : 'it_IT', 'og:site_name' => SITO_NOME, 'og:description' => $c['seo']['descrizione'],
                 'og:image' => $immagine,
                 'article:published_time' => $c['tipo'] === 'post' ? $c['data'] : '',
                 'article:modified_time' => $c['tipo'] === 'post' ? $c['modificato'] : '',
@@ -109,7 +109,7 @@ function sito_meta(string $percorso, array $v): array {
 function sito_og_elenco(array $meta, string $immagine): array {
     return array_filter([
         'og:type' => 'website', 'og:url' => (string)$meta['canonical'], 'og:title' => (string)$meta['titolo'],
-        'og:locale' => 'it_IT', 'og:site_name' => SITO_NOME, 'og:description' => (string)$meta['descrizione'],
+        'og:locale' => function_exists('lingue_og_locale') ? lingue_og_locale() : 'it_IT', 'og:site_name' => SITO_NOME, 'og:description' => (string)$meta['descrizione'],
         'og:image' => $immagine !== '' ? $immagine : seo_og_immagine_predefinita(),
     ], fn($x) => $x !== '');
 }
@@ -140,7 +140,7 @@ function sito_meta_paginata(array $meta, int $n, int $totale, string $nome, stri
     if ($n < 2) return $meta;
     $t = seo_cfg()['titolo'];
     $sep = trim((string)$t['sep']);
-    $pagina = 'Pagina ' . $n;
+    $pagina = function_exists('lt') ? lt('Pagina {n}', ['n' => $n]) : 'Pagina ' . $n;
     if (!$titoloScritto) {
         $meta['titolo'] = seo_titolo($nome . ' ' . $sep . ' ' . $pagina, $tipo);
     } else {
@@ -150,7 +150,7 @@ function sito_meta_paginata(array $meta, int $n, int $totale, string $nome, stri
             : $meta['titolo'] . ' ' . $sep . ' ' . $pagina;
     }
     $d = rtrim((string)$meta['descrizione']);
-    if ($d !== '') $meta['descrizione'] = $d . (preg_match('/[.!?\x{2026}]$/u', $d) ? '' : '.') . ' ' . $pagina . ' di ' . max($n, $totale) . '.';
+    if ($d !== '') $meta['descrizione'] = $d . (preg_match('/[.!?\x{2026}]$/u', $d) ? '' : '.') . ' ' . (function_exists('lt') ? lt('Pagina {n} di {m}', ['n' => $n, 'm' => max($n, $totale)]) : $pagina . ' di ' . max($n, $totale)) . '.';
     foreach (['og:title' => $meta['titolo'], 'og:description' => $meta['descrizione'], 'og:url' => $meta['canonical']] as $k => $x) {
         if (isset($meta['og'][$k])) $meta['og'][$k] = $x;
     }
@@ -169,7 +169,7 @@ function sito_jsonld_fissi(): array {
 function sito_jsonld_pagina(string $percorso, string $titolo, string $descrizione, array $extra = []): array {
     $u = sito_assoluto($percorso);
     return array_filter(['@type' => 'WebPage', '@id' => "$u#pagina", 'url' => $u, 'name' => $titolo, 'description' => $descrizione ?: null,
-        'isPartOf' => ['@id' => SITO_URL . '/#sito'], 'inLanguage' => 'it-IT'] + $extra, fn($x) => $x !== null && $x !== '');
+        'isPartOf' => ['@id' => SITO_URL . '/#sito'], 'inLanguage' => function_exists('lingue_bcp47') ? lingue_bcp47() : 'it-IT'] + $extra, fn($x) => $x !== null && $x !== '');
 }
 
 function sito_jsonld_briciole(array $voci): array {
@@ -191,7 +191,7 @@ function sito_jsonld_articolo(array &$c): array {
             'datePublished' => $c['data'], 'dateModified' => $c['modificato'],
             'author' => ['@id' => seo_jsonld_id('persona')], 'publisher' => ['@id' => seo_jsonld_id('servizio')],
             'image' => $c['immagine']['url'] ?? null, 'keywords' => $c['seo']['keyword'] ?: null,
-            'articleSection' => $c['categorie'][0] ?? null, 'inLanguage' => 'it-IT',
+            'articleSection' => $c['categorie'][0] ?? null, 'inLanguage' => function_exists('lingue_bcp47') ? lingue_bcp47() : 'it-IT',
             'wordCount' => count(preg_split('/\s+/u', trim(strip_tags($html)), -1, PREG_SPLIT_NO_EMPTY)),
         ], fn($x) => $x !== null),
     ];
@@ -218,7 +218,7 @@ function sito_jsonld_servizio(array $c): array {
     if (($s['tipo'] ?? '') === 'percorso') {
         $modo = ['in presenza' => 'Onsite', 'entrambe' => 'Blended'][$s['modalita'] ?? ''] ?? 'Online';
         return array_filter(['@type' => 'Course', '@id' => "$u#corso", 'name' => $c['titolo'], 'description' => $c['tldr'] ?: $c['seo']['descrizione'], 'url' => $u,
-            'provider' => ['@id' => seo_jsonld_id('servizio')], 'instructor' => ['@id' => seo_jsonld_id('persona')], 'inLanguage' => 'it-IT', 'offers' => $offerta,
+            'provider' => ['@id' => seo_jsonld_id('servizio')], 'instructor' => ['@id' => seo_jsonld_id('persona')], 'inLanguage' => function_exists('lingue_bcp47') ? lingue_bcp47() : 'it-IT', 'offers' => $offerta,
             'hasCourseInstance' => array_filter(['@type' => 'CourseInstance', 'courseMode' => $modo, 'courseWorkload' => $s['durata'] ?? null, 'instructor' => ['@id' => seo_jsonld_id('persona')]])]);
     }
     // 2.27.0: con le sedi, l'area servita è l'unione delle loro zone (City e AdministrativeArea); senza, l'impostazione di sempre.

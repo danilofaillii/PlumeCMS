@@ -5,7 +5,7 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > **I cinque volumi del manuale d'uso.** I capitoli hanno lo stesso numero in tutti i volumi: quando un capitolo ne cita
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
 >
-> - **Manuale generale** (questo): le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45, 52-56 e 64, la checklist finale e i problemi frequenti.
+> - **Manuale generale** (questo): le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45, 52-56, 64 e 65, la checklist finale e i problemi frequenti.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38, 40 e 61.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
@@ -35,7 +35,7 @@ Una parola sui nomi. **Il pannello** è la parte riservata, dove lavori tu. **Il
 
 Dalla 3.3.0 il manuale d'uso è diviso in **cinque volumi**, uno per argomento, ognuno con il suo PDF (l'elenco è nel riquadro
 qui sopra). Questo è il **manuale generale**: il pannello, i contenuti, le immagini, lo stile, il menu, i file da scaricare, la SEO,
-le AI collegate, il marchio per le agenzie, le correzioni della 3.1.0 e il palinsesto della 3.2.0. I capitoli hanno conservato il
+le AI collegate, il marchio per le agenzie, le correzioni della 3.1.0, il palinsesto della 3.2.0 e il sito in più lingue della 3.16.0. I capitoli hanno conservato il
 loro numero: per questo qui mancano, per esempio, l'8 (l'editor, nel manuale widget) e il 20 (la newsletter, nel manuale marketing). I volumi in Markdown stanno nella cartella
 `docs/` dello zip, e il pannello li elenca in Informazioni, sotto Manuali.
 
@@ -2976,7 +2976,7 @@ titolo.
 - [ ] Ho guardato il sito com'è nel momento della versione con **Guarda il sito il giorno...**.
 - [ ] Nessun avviso giallo delle correzioni resta aperto.
 
-## Parte sesta: l'accessibilità della 3.16.0
+## Parte sesta: le novità della 3.16.0
 
 ## 64. L'accessibilità: il sito si controlla e prepara la dichiarazione (dalla 3.16.0)
 
@@ -3116,6 +3116,133 @@ finestra di stampa del browser. Anche il rapporto dice che il controllo è autom
 | Il contrasto di un testo sopra una foto non viene controllato | Il sito controlla i colori scritti nei widget sopra un fondo di colore pieno; sopra foto e sfumature va guardato a occhio |
 | La dichiarazione non si crea: "Serve un modo per segnalare un problema" | Scrivi un'email o scegli un form per le segnalazioni |
 | Il link Accessibilità non compare in fondo al sito | La dichiarazione è ancora in bozza: aprila nell'editor e premi **Pubblica** |
+
+## 65. Il sito in più lingue (dalla 3.16.0)
+
+**A cosa serve.** Lo Studio Prova riceve clienti che non parlano italiano e vuole le pagine principali anche in inglese e in
+tedesco. Con le **lingue** ogni pagina e ogni articolo può avere la sua versione in un'altra lingua, con il suo indirizzo, e chi
+visita passa da una lingua all'altra con un selettore. Google capisce da solo quale versione mostrare a chi.
+
+Cosa resta uguale: finché accendi solo l'italiano il sito è identico a prima, indirizzo per indirizzo. La lingua principale
+tiene gli indirizzi di sempre (`/chi-siamo/`); ogni lingua in più li ha con la sua sigla davanti (`/en/about-us/`, la home inglese
+è `/en/`, il blog `/en/blog/`). Le lingue le accende solo l'amministratore; pagine e articoli li traduce anche il redattore.
+
+Lo trovi in **Impostazioni > Lingue**.
+
+---
+
+### Accendere le lingue
+
+![Le lingue del sito](immagini/manuale-uso/3160-lingue-impostazioni.jpg)
+
+1. Apri **Impostazioni > Lingue**.
+2. In **Lingua principale** lascia **Italiano**: è la lingua in cui il sito è scritto oggi. Si sceglie una volta: quando ci sono
+   già contenuti in altre lingue non si cambia più.
+3. In **Lingue in più** spunta **English** e **Deutsch**. Ogni lingua è scritta nella sua lingua, con sotto il nome in italiano e
+   l'indirizzo che userà.
+4. Nella casella accanto scrivi l'**ordine** in cui il selettore le mostra: 1 per l'inglese, 2 per il tedesco.
+5. Se vuoi il selettore in cima a ogni pagina, spunta **Mostra il selettore delle lingue sopra la testata**. Se preferisci
+   metterlo tu dove vuoi, lascia la casella vuota e usa il widget **Lingue** (più avanti).
+6. Premi **Salva le lingue**. In alto compare "Lingue salvate. Il sito ora è in Italiano, Inglese, Tedesco."
+
+Al massimo otto lingue in più. **Spegnere una lingua non cancella niente**: togli la spunta e salva, le pagine tradotte restano
+nel pannello e non escono più sul sito finché non la riaccendi.
+
+![Contenuti per lingua](immagini/manuale-uso/3160-lingue-riepilogo.jpg)
+
+Sotto, il riquadro **Contenuti per lingua** conta pagine e articoli in ogni lingua e ricorda cosa resta in una lingua sola.
+
+### Tradurre una pagina
+
+![Lingua e traduzioni nella scheda](immagini/manuale-uso/3160-lingue-scheda.jpg)
+
+1. Apri **Pagine** e la pagina da tradurre, per esempio **Servizi**.
+2. Nella colonna a destra trovi il riquadro **Lingua e traduzioni**. Dice la lingua della pagina e, per ogni lingua accesa, se la
+   versione c'è già (con il link) o no.
+3. Premi **Crea la versione in inglese**. Si apre la scheda della copia: è **in bozza**, ha lo stesso disegno dell'editor
+   visuale e lo stesso indirizzo della pagina italiana.
+4. Scrivi il **titolo** in inglese ("Services") e, se vuoi, l'**indirizzo** ("services"). Anche lo stesso indirizzo
+   dell'italiano va bene: le due pagine stanno in lingue diverse (`/servizi/` e `/en/servizi/`).
+5. Premi **Apri nell'editor visuale** e traduci i testi di ogni widget. Le foto restano quelle.
+6. Quando hai finito premi **Pubblica** nella scheda. Da qui `/en/services/` è online, e la pagina italiana la indica a Google come sua
+   versione inglese.
+
+Finché la versione è in bozza, quella lingua non mostra la pagina: l'indirizzo inglese dà "Page not found", mai la pagina
+in italiano. Per gli articoli è lo stesso, dalla scheda dell'articolo.
+
+Nel riquadro puoi anche **cambiare la lingua** di un contenuto (per una pagina scritta in inglese prima di accendere le lingue) e,
+in fondo, **Togli dalle traduzioni**: il contenuto resta com'è, solo non è più collegato alle altre versioni.
+
+### Le lingue negli elenchi
+
+![Pagine con le lingue](immagini/manuale-uso/3160-lingue-elenco.jpg)
+
+In **Pagine** e **Articoli** sotto ogni titolo ci sono le sigle delle lingue: **chiara con il bordo** la lingua del contenuto,
+**piena** una versione che c'è (premi la sigla per aprirla), **grigia** una versione che manca. La tendina **Tutte le lingue** mostra solo i contenuti in
+una lingua.
+
+### Il menu in un'altra lingua
+
+![Il menu inglese](immagini/manuale-uso/3160-lingue-menu.jpg)
+
+1. Apri **Editor > Menu di navigazione** e nella tendina in alto scegli **+ Crea un nuovo menu**. Chiamalo "Main menu".
+2. In **Lingua del menu** scegli **Inglese**; in **Traduce il menu** scegli il menu che usi nell'header (**Principale**).
+3. Aggiungi le voci, per esempio Home, About us e Blog, e premi **Salva il menu**.
+
+Nelle pagine inglesi l'header mostra questo menu al posto del principale. Senza un menu inglese, l'header usa il principale e porta
+ogni voce alla sua versione inglese, quando c'è.
+
+### Il selettore delle lingue
+
+![Il selettore sul sito](immagini/manuale-uso/3160-lingue-sito.jpg)
+
+Con la casella **Mostra il selettore delle lingue sopra la testata** il sito ha una fascia sottile in cima con la lingua della
+pagina: si apre e porta alla stessa pagina nell'altra lingua o, se manca, alla home di quella lingua. Le lingue sono scritte nella
+loro lingua (English, Deutsch), non con le bandiere, e si usano anche con la tastiera.
+
+Per metterlo dove vuoi c'è il widget **Lingue** (gruppo Tema, quello del logo e del menu): trascinalo nell'header fatto con l'editor, nel piede o in una
+pagina. In **Contenuto** scegli **Elenco** o **Tendina** e se mostrare le sigle (EN, DE) al posto dei nomi.
+
+### Le parole fisse del sito
+
+![Le parole fisse](immagini/manuale-uso/3160-lingue-parole.jpg)
+
+Il sito scrive da solo alcune parole: "Vai al contenuto", "Precedenti", "Cerca", la pagina che non c'è, i mesi delle date. In
+inglese, tedesco, francese e spagnolo sono già tradotte. Per cambiarne una, o per scriverle in un'altra lingua:
+
+1. In **Impostazioni > Lingue**, riquadro **Le parole fisse del sito**, scegli la lingua (per esempio **Inglese**).
+2. La casella grigia mostra la parola di partenza. Scrivi la tua solo dove la vuoi diversa.
+3. Premi **Salva le parole in Inglese**. Una casella lasciata vuota torna alla parola di partenza.
+
+Le date seguono la lingua: "12 dicembre 2026" in italiano, "12 December 2026" in inglese, "12. Dezember 2026" in tedesco.
+
+### Cosa fa il sito per Google
+
+Senza che tu faccia niente: ogni pagina dice la sua lingua, indica a Google le sue versioni nelle altre lingue e quale mostrare a
+chi non ha una lingua fra quelle accese (la principale); la mappa del sito elenca le versioni insieme; blog, ricerca, categorie,
+feed e i widget Ultimi articoli e Griglia mostrano solo i contenuti nella lingua della pagina. Una versione in bozza non esce da
+nessuna parte.
+
+### Cosa resta in una lingua sola
+
+Newsletter e campagne, form avanzati, email automatiche, CRM e area dei commerciali, negozio (Vetrina), addon e pannello restano
+nella lingua principale. Un form messo in una pagina inglese funziona, ma i suoi messaggi li scrivi tu nel widget.
+
+### Checklist
+
+- [ ] In **Impostazioni > Lingue** le lingue in più sono spuntate e salvate, nell'ordine giusto.
+- [ ] Le pagine principali hanno la loro versione, tradotta e **pubblicata** (sigla piena negli elenchi).
+- [ ] La home e il blog hanno la loro versione in ogni lingua (altrimenti `/en/` e `/en/blog/` danno "Page not found").
+- [ ] C'è un menu per ogni lingua, oppure le voci del principale hanno tutte la loro traduzione.
+- [ ] Il selettore c'è: nella fascia in cima o con il widget **Lingue**.
+
+### Se qualcosa non va
+
+- **`/en/` dà "Page not found".** Manca la versione inglese della home, o è ancora in bozza: apri la home, **Crea la versione in
+  inglese** e pubblicala.
+- **Una pagina inglese ha il menu in italiano.** Fai il menu inglese (sopra) o traduci le pagine a cui portano le voci.
+- **La tendina della lingua principale è grigia.** Ci sono già contenuti in altre lingue: la lingua principale non si cambia più.
+- **Ho spento una lingua e le pagine sono sparite.** Sono nel pannello: riaccendi la lingua e tornano.
 
 ## Checklist finale: prima di dire a tutti che il sito è online
 

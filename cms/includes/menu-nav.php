@@ -14,6 +14,7 @@
  */
 
 require_once __DIR__ . '/sito.php';
+if (is_file(__DIR__ . '/lingue.php')) require_once __DIR__ . '/lingue.php'; // 3.16.0
 
 const MENU_VERSIONE_SCHEMA = '1';
 const MENU_TIPI_VOCE = ['link' => 'Link personalizzato', 'pagina' => 'Pagina', 'articolo' => 'Articolo', 'categoria' => 'Categoria'];
@@ -74,7 +75,8 @@ function menu_leggi(int $id): ?array {
 
 /** Il menu con una posizione (il primo che la porta). */
 function menu_per_posizione(string $posizione): ?array {
-    foreach (menu_tutti() as $m) if ($m['posizione'] === $posizione) return $m;
+    // 3.16.0: un menu in un'altra lingua non prende la posizione del menu principale (lo sceglie lingue_menu_per()).
+    foreach (menu_tutti() as $m) if ($m['posizione'] === $posizione && (string)($m['lingua'] ?? '') === '') return $m;
     return null;
 }
 
@@ -87,10 +89,16 @@ function menu_opzioni(): array {
 
 /** Le voci con l'indirizzo ricalcolato dalla mappa del sito (una pagina rinominata resta nel menu). */
 function menu_voci_risolte(array $menu): array {
-    $risolvi = function (array $voci) use (&$risolvi) {
+    // 3.16.0: nella pagina in un'altra lingua il menu tradotto; le voci verso pagine e articoli puntano alla loro lingua.
+    if (function_exists('lingue_attive') && function_exists('lingue_menu_per') && lingue_attive()) $menu = lingue_menu_per($menu);
+    $lingua = (string)($menu['lingua'] ?? '');
+    $stretto = false;
+    // Il menu della lingua principale in una pagina in un'altra lingua: le voci che hanno la traduzione portano a lei.
+    if ($lingua === '' && function_exists('lingue_attive') && lingue_attive() && !lingue_qui_principale()) { $lingua = lingue_qui(); $stretto = true; }
+    $risolvi = function (array $voci) use (&$risolvi, $lingua, $stretto) {
         $out = [];
         foreach ($voci as $x) {
-            $x['url'] = menu_url_voce($x);
+            $x['url'] = ($lingua !== '' && function_exists('lingue_url_voce') ? lingue_url_voce($x, $lingua, $stretto) : null) ?? menu_url_voce($x);
             $x['figli'] = $risolvi($x['figli']);
             $out[] = $x;
         }
@@ -210,8 +218,10 @@ function menu_html_piatto(array $voci, int $livello = 0): string {
 /** Pagine, articoli e categorie da cui scegliere nel pannello Menu. */
 function menu_scelte(): array {
     $home = (string)get_setting('pagina_home', '');
-    $pagine = db()->query('SELECT slug, title FROM ' . tbl('pages') . " WHERE cestino IS NULL AND status = 'published' ORDER BY title")->fetchAll();
-    $articoli = db()->query('SELECT slug, title FROM ' . tbl('articles') . " WHERE cestino IS NULL AND status = 'published' AND publish_date <= CURDATE() ORDER BY publish_date DESC, title LIMIT 400")->fetchAll();
+    // 3.16.0: solo la lingua principale; nelle pagine di un'altra lingua le voci portano da sole alla traduzione (lingue_url_voce).
+    $soloP = function_exists('lingue_schema_pronto') && lingue_schema_pronto() ? " AND lingua = ''" : '';
+    $pagine = db()->query('SELECT slug, title FROM ' . tbl('pages') . " WHERE cestino IS NULL AND status = 'published'" . $soloP . " ORDER BY title")->fetchAll();
+    $articoli = db()->query('SELECT slug, title FROM ' . tbl('articles') . " WHERE cestino IS NULL AND status = 'published'" . $soloP . " AND publish_date <= CURDATE() ORDER BY publish_date DESC, title LIMIT 400")->fetchAll();
     $categorie = db()->query('SELECT slug, name AS title FROM ' . tbl('categories') . ' ORDER BY name')->fetchAll();
     $spec = cms_filtro('menu_scelte_speciali', [['slug' => '', 'title' => 'Home', 'url' => '/']]);
     return [

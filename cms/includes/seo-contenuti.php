@@ -1,4 +1,5 @@
 <?php
+if (!function_exists('lingue_schema_pronto') && is_file(__DIR__ . '/lingue.php')) require_once __DIR__ . '/lingue.php'; // 3.16.0
 /**
  * 2.64.0, versione C del controllo SEO del 3 dicembre 2026: "contenuti che meritano di salire" (proposte 10, 12, 11).
  *
@@ -484,9 +485,9 @@ function seo_c_righe_pubblicate(): array {
         $uscita = $tipo === 'pagine' ? 'COALESCE(publish_at, created_at)' : 'TIMESTAMP(publish_date, publish_time)';
         $stato = $tipo === 'pagine' ? "status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())" : "status IN ('published','scheduled') AND TIMESTAMP(publish_date, publish_time) <= NOW()";
         try {
-            foreach (db()->query("SELECT id, title, slug, keyword_target, robots, modificato_il, aggiornato_il, parole, impronta_testo, $uscita AS uscita FROM " . tbl($tab) . " WHERE cestino IS NULL AND $stato")->fetchAll() as $r) {
+            foreach (db()->query("SELECT id, title, slug, " . (function_exists('lingue_schema_pronto') && lingue_schema_pronto() ? 'lingua, lingua_gruppo, ' : '') . "keyword_target, robots, modificato_il, aggiornato_il, parole, impronta_testo, $uscita AS uscita FROM " . tbl($tab) . " WHERE cestino IS NULL AND $stato")->fetchAll() as $r) {
                 $r['tipo'] = $tipo;
-                $r['percorso'] = ($tipo === 'pagine' && $r['slug'] === $home) ? '/' : '/' . $r['slug'] . '/';
+                $r['percorso'] = (function_exists('lingue_percorso_pannello') && isset($r['lingua']) ? lingue_percorso_pannello($tipo, $r) : null) ?? (($tipo === 'pagine' && $r['slug'] === $home) ? '/' : '/' . $r['slug'] . '/');
                 $out[] = $r;
             }
         } catch (Throwable $e) { error_log('seo_c_righe_pubblicate: ' . $e->getMessage()); }

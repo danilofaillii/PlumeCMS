@@ -116,3 +116,10 @@
 .sc-schema-n{display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--coral);color:var(--su-accento);font-size:.78rem;font-weight:700;margin-top:.3rem}
 .sc-schema-passo textarea{min-height:52px}
 .sc-schema input:focus-visible,.sc-schema textarea:focus-visible,.sc-schema select:focus-visible{outline:2px solid var(--coral);outline-offset:1px}
+/* 3.16.0: le sigle delle lingue di ogni riga (includes/lingue.php) */
+.ct-lingue{display:flex;flex-wrap:wrap;gap:4px;margin:.25rem 0 .1rem}
+.ct-lingua{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:24px;padding:0 .35em;border-radius:4px;font-size:.72rem;font-weight:700;letter-spacing:.03em;border:1px solid var(--border);text-decoration:none}
+.ct-lingua-qui{background:var(--coral-light);color:var(--accento-testo);border-color:var(--accento-testo)}
+a.ct-lingua-si{background:var(--coral);color:var(--su-accento);border-color:transparent}
+.ct-nascosto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ct-lingua-no{color:var(--text-muted);border-style:dashed}

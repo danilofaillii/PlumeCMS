@@ -37,20 +37,20 @@ function seo310_paginazione(string $base, int $pagina, int $totale, string $etic
         if ($totale <= SEO310_PAGINE_TUTTE || $n === 1 || $n === $totale || abs($n - $pagina) <= SEO310_PAGINE_VICINE || $n % 10 === 0) $mostra[] = $n;
     }
     $out = '';
-    if ($pagina > 1) $out .= '<a class="pag-prec" href="' . h($link($pagina - 1)) . '" rel="prev"><span class="pag-freccia" aria-hidden="true">&larr;</span> Precedenti</a>';
+    if ($pagina > 1) $out .= '<a class="pag-prec" href="' . h($link($pagina - 1)) . '" rel="prev"><span class="pag-freccia" aria-hidden="true">&larr;</span> ' . h(function_exists('lt') ? lt('Precedenti') : 'Precedenti') . '</a>';
     $prima = 0;
     foreach ($mostra as $n) {
         if ($prima && $n > $prima + 1) $out .= '<span class="pag-salto" aria-hidden="true">&hellip;</span>';
-        $out .= $n === $pagina ? '<span aria-current="page">' . $n . '</span>' : '<a href="' . h($link($n)) . '" aria-label="Pagina ' . $n . '">' . $n . '</a>';
+        $out .= $n === $pagina ? '<span aria-current="page">' . $n . '</span>' : '<a href="' . h($link($n)) . '" aria-label="' . h(function_exists('lt') ? lt('Pagina {n}', ['n' => $n]) : 'Pagina ' . $n) . '">' . $n . '</a>';
         $prima = $n;
     }
-    if ($pagina < $totale) $out .= '<a class="pag-succ" href="' . h($link($pagina + 1)) . '" rel="next">Successivi <span class="pag-freccia" aria-hidden="true">&rarr;</span></a>';
+    if ($pagina < $totale) $out .= '<a class="pag-succ" href="' . h($link($pagina + 1)) . '" rel="next">' . h(function_exists('lt') ? lt('Successivi') : 'Successivi') . ' <span class="pag-freccia" aria-hidden="true">&rarr;</span></a>';
     return '<nav class="paginazione" aria-label="' . h($etichetta) . '">' . $out . '</nav>';
 }
 
 /** Il pezzo che si aggiunge al titolo principale (H1) della pagina N >= 2 di un elenco: piccolo, su una riga sua, letto da tutti. */
 function seo310_pagina_n_html(int $n, int $totale): string {
-    return '<span class="pl-pagina-n"><span class="pl-nascosto-vista">, </span>Pagina ' . $n . ($totale >= $n ? ' di ' . $totale : '') . '</span>';
+    return '<span class="pl-pagina-n"><span class="pl-nascosto-vista">, </span>' . h(function_exists('lt') ? ($totale >= $n ? lt('Pagina {n} di {m}', ['n' => $n, 'm' => $totale]) : lt('Pagina {n}', ['n' => $n])) : 'Pagina ' . $n . ($totale >= $n ? ' di ' . $totale : '')) . '</span>';
 }
 
 /**
@@ -160,7 +160,7 @@ function seo310_meta(array $meta, array &$v, string $percorso): array {
         $d = trim($d);
         if ($d === '') return $meta;
         $n = (int)($v['pagina'] ?? 1);
-        if ($n > 1 && in_array($g, ['blog', 'archivio'], true)) $d .= (preg_match('/[.!?\x{2026}]$/u', $d) ? '' : '.') . ' Pagina ' . $n . ' di ' . max($n, (int)($v['totale'] ?? $n)) . '.';
+        if ($n > 1 && in_array($g, ['blog', 'archivio'], true)) $d .= (preg_match('/[.!?\x{2026}]$/u', $d) ? '' : '.') . ' ' . (function_exists('lt') ? lt('Pagina {n} di {m}', ['n' => $n, 'm' => max($n, (int)($v['totale'] ?? $n))]) : 'Pagina ' . $n . ' di ' . max($n, (int)($v['totale'] ?? $n))) . '.';
         $meta['descrizione'] = $d;
         if (!empty($meta['og']['og:title']) && empty($meta['og']['og:description'])) $meta['og']['og:description'] = $d;
     } catch (Throwable $e) {

@@ -6,6 +6,11 @@
 
 define('SITO_ASSET', cms_base() . '/sito/assets/');   // gli asset del sito, dalla cartella del CMS
 define('SITO_U', cms_uploads_url());                   // le immagini caricate
+// 3.16.0: le parole fisse passano da lt() (includes/lingue.php); senza quel file restano in italiano.
+if (!function_exists('lt') && is_file(dirname(__DIR__) . '/includes/lingue.php')) require_once dirname(__DIR__) . '/includes/lingue.php';
+if (!function_exists('lt')) {
+    function lt(string $s, array $sost = []): string { foreach ($sost as $k => $v) $s = str_replace('{' . $k . '}', (string)$v, $s); return $s; }
+}
 /** "newsletter Novità", oppure solo "newsletter": il nome con cui il sito chiama la sua newsletter. */
 function sito_newsletter_nome(): string {
     $n = trim((string)cms_impostazione('newsletter_nome', ''));
@@ -14,6 +19,10 @@ function sito_newsletter_nome(): string {
 
 /** Le voci della testata fissa (quando non c'è un modello di header): dal modulo del sito, altrimenti Home e blog. */
 function sito_menu_fisso(): array {
+    if (function_exists('lingue_attive') && lingue_attive() && !lingue_qui_principale()) { // 3.16.0: la testata fissa nella lingua della pagina
+        $bq = lingue_blog_qui();
+        return (array)cms_filtro('sito_menu', array_filter([[lt('Home'), lingue_home_qui()], $bq ? [lt('Blog'), $bq] : null]));
+    }
     return (array)cms_filtro('sito_menu', array_filter([['Home', '/'], SITO_PAGINA_BLOG !== '' ? ['Blog', SITO_PAGINA_BLOG] : null]));
 }
 /** Le categorie offerte come filtri in testa al blog: dal modulo del sito, altrimenti nessuna. */
@@ -59,6 +68,8 @@ function vista_pagina(array $meta, string $corpo, string $jsonld = '', string $a
     if ($meta['descrizione'] !== '') $righe[] = '<meta name="description" content="' . h($meta['descrizione']) . '">';
     $righe[] = '<meta name="robots" content="' . sito_robots_meta($meta['robots']) . '">';
     if ($meta['canonical'] !== '') $righe[] = '<link rel="canonical" href="' . h($meta['canonical']) . '">';
+    // 3.16.0: hreflang di ogni traduzione, x-default e og:locale:alternate (sito in più lingue); con una lingua sola niente.
+    if (function_exists('lingue_testa')) foreach (lingue_testa() as $rigaLingua) $righe[] = $rigaLingua;
     foreach ($meta['og'] as $k => $v) {
         // 2.0.0: Facebook, WhatsApp e LinkedIn vogliono l'indirizzo intero dell'immagine: uno relativo (/uploads/..., come
         // lo dà Scegli dai Media) prende l'origine del sito davanti.
@@ -90,6 +101,7 @@ function vista_pagina(array $meta, string $corpo, string $jsonld = '', string $a
     // modelli: header e footer dal Theme Builder (includes/modelli.php). Senza modelli, la testata e il piede scritti qui.
     $GLOBALS['sito_attivo'] = $attivo;
     [$testata, $piede, $cssModelli] = vista_header_footer($menu, $menuMobile);
+    if (function_exists('lingue_testata')) $testata = lingue_testata($testata); // 3.16.0: il selettore delle lingue sopra la testata, se acceso
     // 1.8.0: la firma sotto il piede ("Un nuovo sito plumeCMS"), che si cambia o si spegne in Impostazioni.
     require_once dirname(__DIR__) . '/includes/firma.php';
     // 3.1.0 (pacchetto B): la riga dei dati dell'attività (P. IVA, indirizzo, telefono, privacy e cookie) prima della firma.
@@ -107,7 +119,7 @@ function vista_pagina(array $meta, string $corpo, string $jsonld = '', string $a
 <link rel="stylesheet" href="' . sito_versione_asset('tema.css') . '">
 ' . (function_exists('temi_css_link') && ($tl = temi_css_link()) !== '' ? $tl . "\n" : '') . design_head() . $cssModelli . '
 ' . vista_favicon() . '
-<link rel="alternate" type="application/rss+xml" title="' . h(SITO_NOME) . '" href="' . SITO_URL . '/feed/">
+<link rel="alternate" type="application/rss+xml" title="' . h(SITO_NOME) . '" href="' . SITO_URL . (function_exists('lingue_attive') && lingue_attive() ? lingue_prefisso() : '') . '/feed/">
 ' . $jsonld;
     $popup = vista_popup();
     // 2.38.1: i fogli e gli script dei widget dei modelli (header, footer, "Aggiungi sempre alla fine") e dei popup.
@@ -121,12 +133,12 @@ function vista_pagina(array $meta, string $corpo, string $jsonld = '', string $a
 
     // 2.0.3: il prefisso di Open Graph sul tag html, come lo scrivono i siti che i social leggono senza problemi.
     return '<!DOCTYPE html>
-<html lang="it" prefix="og: https://ogp.me/ns#">
+<html lang="' . (function_exists('lingue_html_lang') ? h(lingue_html_lang()) : 'it') . '" prefix="og: https://ogp.me/ns#">
 <head>
 ' . $testa . '
 </head>
 <body>
-<a class="salta" href="#contenuto">Vai al contenuto</a>
+<a class="salta" href="#contenuto">' . h(function_exists('lt') ? lt('Vai al contenuto') : 'Vai al contenuto') . '</a>
 ' . $testata . '
 <main id="contenuto">' . $corpo . '</main>' . $popup . '
 ' . $piede . '
@@ -178,9 +190,9 @@ function vista_header_footer(string $menu, string $menuMobile): array {
         [$testata, $piede] = $fissi;
     } else {
         $nome = h((string)cms_impostazione('sito_nome', CMS_NOME)); $sotto = h((string)cms_impostazione('sito_sottotitolo', ''));
-        $testata = '<header class="top"><div class="wrap"><a class="marchio" href="/"><b>' . mb_strtoupper($nome) . '</b>' . ($sotto !== '' ? '<small>' . mb_strtoupper($sotto) . '</small>' : '') . '</a>'
-            . '<nav class="nav" aria-label="Principale">' . $menu . '</nav><details class="menu"><summary>Menu</summary><nav aria-label="Principale">' . $menuMobile . '</nav></details></div></header>';
-        $piede = '<footer class="piede"><div class="wrap"><div><a class="marchio" href="/"><b>' . mb_strtoupper($nome) . '</b></a><p>' . h((string)cms_impostazione('sito_frase', '')) . '</p></div></div></footer>';
+        $testata = '<header class="top"><div class="wrap"><a class="marchio" href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '"><b>' . mb_strtoupper($nome) . '</b>' . ($sotto !== '' ? '<small>' . mb_strtoupper($sotto) . '</small>' : '') . '</a>'
+            . '<nav class="nav" aria-label="' . h(lt('Principale')) . '">' . $menu . '</nav><details class="menu"><summary>' . h(lt('Menu')) . '</summary><nav aria-label="' . h(lt('Principale')) . '">' . $menuMobile . '</nav></details></div></header>';
+        $piede = '<footer class="piede"><div class="wrap"><div><a class="marchio" href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '"><b>' . mb_strtoupper($nome) . '</b></a><p>' . h((string)cms_impostazione('sito_frase', '')) . '</p></div></div></footer>';
     }
     $css = '';
     if (is_file(dirname(__DIR__) . '/includes/modelli.php')) {
@@ -200,7 +212,7 @@ function vista_header_footer(string $menu, string $menuMobile): array {
 function vista_scheda(array $a): string {
     // 3.5.1: la ricerca del sito trova anche le pagine (e i termini del glossario): la stessa scheda, senza categoria e senza data.
     if (($a['tipo'] ?? 'post') !== 'post') {
-        return '<a class="card" href="' . h($a['percorso']) . '"><span class="card-meta">' . ($a['tipo'] === 'glossario' ? 'Glossario' : 'Pagina')
+        return '<a class="card" href="' . h($a['percorso']) . '"><span class="card-meta">' . ($a['tipo'] === 'glossario' ? 'Glossario' : h(lt('Pagina')))
             . '</span><span class="card-titolo">' . h($a['titolo']) . '</span></a>';
     }
     $cat = $a['categorie'][0] ?? '';
@@ -211,7 +223,7 @@ function vista_scheda(array $a): string {
 }
 
 function vista_griglia(array $articoli): string {
-    if (!$articoli) return '<p class="vuoto">Qui non ci sono ancora articoli.</p>';
+    if (!$articoli) return '<p class="vuoto">' . h(lt('Qui non ci sono ancora articoli.')) . '</p>';
     return '<div class="griglia">' . implode('', array_map('vista_scheda', $articoli)) . '</div>';
 }
 
@@ -224,7 +236,7 @@ function vista_paginazione(string $base, int $pagina, int $totale): string {
     for ($n = 1; $n <= $totale; $n++) {
         $out .= $n === $pagina ? '<span aria-current="page">' . $n . '</span>' : '<a href="' . h(sito_paginato($base, $n)) . '">' . $n . '</a>';
     }
-    return '<nav class="paginazione" aria-label="Pagine">' . $out . '</nav>';
+    return '<nav class="paginazione" aria-label="' . h(lt('Pagine')) . '">' . $out . '</nav>';
 }
 
 function vista_testa_sezione(string $occhiello, string $titolo, string $intro = ''): string {
@@ -248,14 +260,14 @@ function vista_voci_sommario(string $html): array {
 }
 
 function vista_in_breve(string $testo): string {
-    return $testo === '' ? '' : '<aside class="in-breve" id="in-breve" aria-label="In breve"><b>In breve</b><p>' . h($testo) . '</p></aside>';
+    return $testo === '' ? '' : '<aside class="in-breve" id="in-breve" aria-label="' . h(lt('In breve')) . '"><b>' . h(lt('In breve')) . '</b><p>' . h($testo) . '</p></aside>';
 }
 
 /** La testata dell'articolo: occhiello con la categoria, titolo, autore, data, minuti di lettura. */
 function vista_articolo_testa(array $c, string $html): string {
     $cat = isset($c['categorie'][0]) ? (sito_categorie()[$c['categorie'][0]] ?? null) : null;
-    $occhiello = ($c['pillar'] ? 'Pillar' : 'Articolo')
-        . ($cat ? ' · <a href="/category/' . h($cat['slug']) . '/" style="text-decoration:none">' . h($cat['name']) . '</a>' : '');
+    $occhiello = ($c['pillar'] ? 'Pillar' : h(lt('Articolo')))
+        . ($cat ? ' · <a href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_prefisso() : '') . '/category/' . h($cat['slug']) . '/" style="text-decoration:none">' . h($cat['name']) . '</a>' : '');
     // 2.64.0: con un profilo pubblico dell'autore (includes/autori.php) "Scritto da" e "Rivisto da" al posto del nome predefinito;
     // con "Aggiornamento importante" (includes/seo-contenuti.php) la data "Aggiornato il". Senza, la testata è quella di sempre.
     $chi = function_exists('autori_meta_html') ? autori_meta_html($c['riga'] ?? []) : '';
@@ -264,8 +276,8 @@ function vista_articolo_testa(array $c, string $html): string {
         // 3.1.0 (pacchetto D): senza profilo, "Scritto da" con il campo Autore della scheda (seo310_autore_html); autore e data
         // nascosti alla vista ma presenti nella pagina con l'interruttore di SEO e AEO.
         . '<div class="art-meta' . (function_exists('seo310_autore_nascosto') && seo310_autore_nascosto() ? ' pl-nascosto-vista' : '') . '">' . ($chi !== '' ? $chi : (function_exists('seo310_autore_html') ? seo310_autore_html($c) : (cms_impostazione('autore_predefinito', '') !== '' ? '<span>' . h((string)cms_impostazione('autore_predefinito')) . '</span>' : ''))) . '<time datetime="' . h(function_exists('seo310_iso') ? seo310_iso((string)$c['data']) : $c['data']) . '">' . sito_data_estesa($c['data']) . '</time>'
-        . ($agg !== '' ? '<span class="art-aggiornato">Aggiornato il <time datetime="' . h($agg) . '">' . sito_data_estesa($agg) . '</time></span>' : '')
-        . ($html !== '' ? '<span>' . (($m = sito_minuti_lettura($html)) === 1 ? '1 minuto' : $m . ' minuti') . ' di lettura</span>' : '') . '</div></header></div>';
+        . ($agg !== '' ? '<span class="art-aggiornato">' . h(lt('Aggiornato il')) . ' <time datetime="' . h($agg) . '">' . sito_data_estesa($agg) . '</time></span>' : '')
+        . ($html !== '' ? '<span>' . h((($m = sito_minuti_lettura($html)) === 1 ? lt('1 minuto di lettura') : lt('{n} minuti di lettura', ['n' => $m]))) . '</span>' : '') . '</div></header></div>';
 }
 
 /**
@@ -286,11 +298,11 @@ function vista_articolo_editor(array &$c): array {
     $soloArticolo = $html !== '' && !preg_match('~<div class="ed-contenitore (?!ed-articolo)~', $html);
     if ($soloArticolo) {
         $voci = vista_voci_sommario($html);
-        $toc = count($voci) >= 3 ? '<nav class="toc" aria-label="Sommario"><b>Sommario</b><ol>'
+        $toc = count($voci) >= 3 ? '<nav class="toc" aria-label="' . h(lt('Sommario')) . '"><b>' . h(lt('Sommario')) . '</b><ol>'
             . implode('', array_map(fn($v) => '<li><a href="#' . h($v['id']) . '">' . h($v['titolo']) . '</a></li>', $voci)) . '</ol></nav>' : '';
         $faq = '';
         if ($c['faq'] && !preg_match('~<h2[^>]*>[^<]*domande frequenti~i', $html) && !str_contains($html, 'ed-w-faq')) {
-            $faq = '<section id="domande-frequenti" aria-label="Domande frequenti"><h2>Domande frequenti</h2>'
+            $faq = '<section id="domande-frequenti" aria-label="' . h(lt('Domande frequenti')) . '"><h2>' . h(lt('Domande frequenti')) . '</h2>'
                 . implode('', array_map(fn($f) => '<div><h3>' . h($f['domanda']) . '</h3><p>' . h($f['risposta']) . '</p></div>', $c['faq'])) . '</section>';
         }
         return [substr(vista_articolo_testa($c, $html), 0, -6)
@@ -312,13 +324,13 @@ function vista_articolo(array &$c): string {
     if (count($voci) >= 3) {
         // Il sommario dentro il testo diventa la colonna laterale: qui si toglie per non mostrarlo due volte.
         $html = preg_replace('~<h2[^>]*>\s*Sommario\s*</h2>\s*<(ul|ol)[\s\S]*?</\1>~i', '', $html, 1);
-        $toc = '<nav class="toc" aria-label="Sommario"><b>Sommario</b><ol>'
+        $toc = '<nav class="toc" aria-label="' . h(lt('Sommario')) . '"><b>' . h(lt('Sommario')) . '</b><ol>'
             . implode('', array_map(fn($v) => '<li><a href="#' . h($v['id']) . '">' . h($v['titolo']) . '</a></li>', $voci)) . '</ol></nav>';
     }
     // Le FAQ marcate nel JSON-LD devono essere visibili: se il testo non le contiene già, si mostrano qui.
     $faq = '';
     if ($c['faq'] && !preg_match('~<h2[^>]*>[^<]*domande frequenti~i', $html)) {
-        $faq = '<section id="domande-frequenti" aria-label="Domande frequenti"><h2>Domande frequenti</h2>'
+        $faq = '<section id="domande-frequenti" aria-label="' . h(lt('Domande frequenti')) . '"><h2>' . h(lt('Domande frequenti')) . '</h2>'
             . implode('', array_map(fn($f) => '<div><h3>' . h($f['domanda']) . '</h3><p>' . h($f['risposta']) . '</p></div>', $c['faq'])) . '</section>';
     }
     return substr(vista_articolo_testa($c, $html), 0, -6)
@@ -513,7 +525,7 @@ function vista_termine(array &$c): string {
     return '<div class="wrap"><article class="termine"><a href="/glossario/" class="occhiello" style="text-decoration:none">← ' . h((string)cms_impostazione('glossario_titolo', 'Glossario')) . '</a>'
         . '<h1>' . h($c['titolo']) . '</h1>' . ($c['tldr'] !== '' ? '<p class="definizione">' . h($c['tldr']) . '</p>' : '')
         . '<div class="corpo">' . $corpo . '</div>'
-        . ($collegato ? '<h2>Da leggere</h2><div class="collegati">' . vista_scheda($collegato) . '</div>' : '')
+        . ($collegato ? '<h2>' . h(lt('Da leggere')) . '</h2><div class="collegati">' . vista_scheda($collegato) . '</div>' : '')
         . '</article></div>';
 }
 
@@ -523,14 +535,14 @@ function vista_termine(array &$c): string {
 
 function vista_blog(array $v): string {
     if (($t = vista_tema('blog', ['v' => $v])) !== null) return $t;
-    $filtri = '<a href="' . SITO_PAGINA_BLOG . '">Tutti</a>';
+    $filtri = '<a href="' . (function_exists('lingue_blog_qui') ? (lingue_blog_qui() ?: SITO_PAGINA_BLOG) : SITO_PAGINA_BLOG) . '">' . h(lt('Tutti')) . '</a>';
     $cat = sito_categorie();
     // 3.1.0 (pacchetto D): senza filtri del modulo, le categorie con articoli; l'introduzione solo nella prima pagina.
-    foreach ((function_exists('seo310_filtri_blog') ? seo310_filtri_blog() : sito_filtri_blog()) as $s) if (isset($cat[$s])) $filtri .= '<a href="/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
+    foreach ((function_exists('seo310_filtri_blog') ? seo310_filtri_blog() : sito_filtri_blog()) as $s) if (isset($cat[$s])) $filtri .= '<a href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_prefisso() : '') . '/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
     return '<div class="wrap" style="padding-top:56px;padding-bottom:40px">'
         . vista_testa_sezione((string)cms_impostazione('blog_occhiello', 'Il blog'), (string)cms_impostazione('blog_titolo', 'Gli articoli'), (int)$v['pagina'] > 1 && function_exists('seo310_paginazione') ? '' : (string)cms_impostazione('blog_intro', ''))
-        . '<nav class="filtri" aria-label="Categorie">' . $filtri . '</nav>'
-        . vista_griglia($v['articoli']) . vista_paginazione(SITO_PAGINA_BLOG, $v['pagina'], $v['totale']) . '</div>';
+        . '<nav class="filtri" aria-label="' . h(lt('Categorie')) . '">' . $filtri . '</nav>'
+        . vista_griglia($v['articoli']) . vista_paginazione((function_exists('lingue_blog_qui') ? (lingue_blog_qui() ?: SITO_PAGINA_BLOG) : SITO_PAGINA_BLOG), $v['pagina'], $v['totale']) . '</div>';
 }
 
 /**
@@ -540,16 +552,16 @@ function vista_blog(array $v): string {
  */
 function vista_blog_sotto(array $v, bool $conTitolo): string {
     if ($conTitolo) return vista_blog($v);
-    $filtri = '<a href="' . SITO_PAGINA_BLOG . '">Tutti</a>';
+    $filtri = '<a href="' . (function_exists('lingue_blog_qui') ? (lingue_blog_qui() ?: SITO_PAGINA_BLOG) : SITO_PAGINA_BLOG) . '">' . h(lt('Tutti')) . '</a>';
     $cat = sito_categorie();
-    foreach ((function_exists('seo310_filtri_blog') ? seo310_filtri_blog() : sito_filtri_blog()) as $s) if (isset($cat[$s])) $filtri .= '<a href="/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
-    return '<div class="wrap" style="padding-top:24px;padding-bottom:40px"><nav class="filtri" aria-label="Categorie">' . $filtri . '</nav>'
-        . vista_griglia($v['articoli']) . vista_paginazione(SITO_PAGINA_BLOG, $v['pagina'], $v['totale']) . '</div>';
+    foreach ((function_exists('seo310_filtri_blog') ? seo310_filtri_blog() : sito_filtri_blog()) as $s) if (isset($cat[$s])) $filtri .= '<a href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_prefisso() : '') . '/category/' . $s . '/">' . h($cat[$s]['name']) . '</a>';
+    return '<div class="wrap" style="padding-top:24px;padding-bottom:40px"><nav class="filtri" aria-label="' . h(lt('Categorie')) . '">' . $filtri . '</nav>'
+        . vista_griglia($v['articoli']) . vista_paginazione((function_exists('lingue_blog_qui') ? (lingue_blog_qui() ?: SITO_PAGINA_BLOG) : SITO_PAGINA_BLOG), $v['pagina'], $v['totale']) . '</div>';
 }
 
 function vista_archivio(array $v): string {
     if (($t = vista_tema('archivio', ['v' => $v])) !== null) return $t;
-    $etichetta = ['category' => 'Categoria', 'tag' => 'Tag'][$v['tassonomia']] ?? 'Archivio';
+    $etichetta = h(lt(['category' => 'Categoria', 'tag' => 'Tag'][$v['tassonomia']] ?? 'Archivio'));
     return '<div class="wrap" style="padding-top:56px;padding-bottom:40px">'
         . vista_testa_sezione($etichetta, h($v['nome']), (int)$v['pagina'] > 1 && function_exists('seo310_paginazione') ? '' : h($v['descrizione'])) // 3.1.0: la descrizione solo nella prima pagina
         . vista_griglia($v['articoli']) . vista_paginazione($v['base'], $v['pagina'], $v['totale']) . '</div>';
@@ -610,12 +622,12 @@ function vista_cerca_pagina(string $q, int $pagina = 1): array {
     $pagina = max(1, min($totale, $pagina));
     $trovati = array_slice($tutti, ($pagina - 1) * SITO_CERCA_PER_PAGINA, SITO_CERCA_PER_PAGINA);
     if (($t = vista_tema('cerca', ['q' => $q, 'trovati' => $trovati, 'pagina' => $pagina, 'pagine' => $totale, 'quanti' => count($tutti)])) !== null) return [$t, ''];
-    $testa = '<div class="wrap" style="padding-top:56px;padding-bottom:40px"><span class="occhiello">Cerca</span><h1 class="sez-titolo">Cosa stai cercando?</h1>'
-        . '<form action="/" method="get" role="search"><input name="s" class="cerca" type="search" value="' . h($q) . '" placeholder="Scrivi una parola…" aria-label="Cerca nel sito"></form>';
+    $testa = '<div class="wrap" style="padding-top:56px;padding-bottom:40px"><span class="occhiello">' . h(lt('Cerca')) . '</span><h1 class="sez-titolo">' . h(lt('Cosa stai cercando?')) . '</h1>'
+        . '<form action="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '" method="get" role="search"><input name="s" class="cerca" type="search" value="' . h($q) . '" placeholder="' . h(lt('Scrivi una parola…')) . '" aria-label="' . h(lt('Cerca nel sito')) . '"></form>';
     if (!$trovati) return [$testa . '<div class="griglia" style="margin-top:24px">' . (mb_strlen($q) >= 2 ? vista_cerca_niente($q) : '') . '</div></div>', ''];
     $contenuti = array_column($trovati, 'c');
     $pag = vista_cerca_paginazione($q, $pagina, $totale);
-    $annuncio = '<p class="pl-nascosto-vista" role="status">' . (count($tutti) === 1 ? '1 risultato' : count($tutti) . ' risultati') . ($totale > 1 ? ', pagina ' . $pagina . ' di ' . $totale : '') . '</p>';
+    $annuncio = '<p class="pl-nascosto-vista" role="status">' . h(count($tutti) === 1 ? lt('1 risultato') : lt('{n} risultati', ['n' => count($tutti)])) . ($totale > 1 ? h(lt(', pagina {n} di {m}', ['n' => $pagina, 'm' => $totale])) : '') . '</p>';
     if (($ed = vista_cerca_editor($contenuti)) !== null) {
         return [str_replace('<div class="wrap" style="padding-top:56px;padding-bottom:40px">', '<div class="wrap" style="padding-top:56px;padding-bottom:24px">', $testa) . $annuncio . '</div>'
             . '<div class="ed-pagina">' . $ed[0] . '</div>' . ($pag !== '' ? '<div class="wrap" style="padding-bottom:40px">' . $pag . '</div>' : '<div style="padding-bottom:40px"></div>'), $ed[1]];
@@ -660,18 +672,19 @@ function vista_cerca_editor(array $contenuti): ?array {
 /** 3.5.1: la paginazione dei risultati, con lo stesso aspetto di quella del blog: /?s=parola&pagina=N (noindex, nofollow). */
 function vista_cerca_paginazione(string $q, int $pagina, int $totale): string {
     if ($totale < 2) return '';
-    $link = fn(int $n) => '/?s=' . rawurlencode($q) . ($n > 1 ? '&pagina=' . $n : '');
+    $homeQ = (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/');
+    $link = fn(int $n) => $homeQ . '?s=' . rawurlencode($q) . ($n > 1 ? '&pagina=' . $n : '');
     $out = '';
-    if ($pagina > 1) $out .= '<a class="pag-prec" href="' . h($link($pagina - 1)) . '" rel="prev nofollow"><span class="pag-freccia" aria-hidden="true">&larr;</span> Precedenti</a>';
+    if ($pagina > 1) $out .= '<a class="pag-prec" href="' . h($link($pagina - 1)) . '" rel="prev nofollow"><span class="pag-freccia" aria-hidden="true">&larr;</span> ' . h(lt('Precedenti')) . '</a>';
     $prima = 0;
     for ($n = 1; $n <= $totale; $n++) {
         if (!($totale <= 9 || $n === 1 || $n === $totale || abs($n - $pagina) <= 2)) continue;
         if ($prima && $n > $prima + 1) $out .= '<span class="pag-salto" aria-hidden="true">&hellip;</span>';
-        $out .= $n === $pagina ? '<span aria-current="page">' . $n . '</span>' : '<a href="' . h($link($n)) . '" rel="nofollow" aria-label="Pagina ' . $n . '">' . $n . '</a>';
+        $out .= $n === $pagina ? '<span aria-current="page">' . $n . '</span>' : '<a href="' . h($link($n)) . '" rel="nofollow" aria-label="' . h(lt('Pagina {n}', ['n' => $n])) . '">' . $n . '</a>';
         $prima = $n;
     }
-    if ($pagina < $totale) $out .= '<a class="pag-succ" href="' . h($link($pagina + 1)) . '" rel="next nofollow">Successivi <span class="pag-freccia" aria-hidden="true">&rarr;</span></a>';
-    return '<nav class="paginazione" aria-label="Pagine dei risultati">' . $out . '</nav>';
+    if ($pagina < $totale) $out .= '<a class="pag-succ" href="' . h($link($pagina + 1)) . '" rel="next nofollow">' . h(lt('Successivi')) . ' <span class="pag-freccia" aria-hidden="true">&rarr;</span></a>';
+    return '<nav class="paginazione" aria-label="' . h(lt('Pagine dei risultati')) . '">' . $out . '</nav>';
 }
 
 /**
@@ -691,20 +704,20 @@ function vista_cerca_niente(string $q): string {
     } catch (Throwable $e) {
         $voci = [];
     }
-    if (!$voci) $voci = [['Home', '/'], ['Blog', SITO_PAGINA_BLOG]];
+    if (!$voci) $voci = [[lt('Home'), (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/')], [lt('Blog'), (function_exists('lingue_blog_qui') ? (lingue_blog_qui() ?: SITO_PAGINA_BLOG) : SITO_PAGINA_BLOG)]];
     $corta = mb_strlen($q) > 4 ? mb_substr($q, 0, max(3, (int)floor(mb_strlen($q) * 0.6))) : '';
     $link = '';
     foreach ($voci as [$t, $u]) $link .= '<li><a href="' . h($u) . '">' . h($t) . '</a></li>';
-    return '<div class="cerca-niente"><p class="vuoto">Nessun risultato per «' . h($q) . '».</p>'
-        . '<p>Prova con una parola più corta o diversa' . ($corta !== '' ? ', per esempio <a href="/?s=' . h(rawurlencode($corta)) . '">' . h($corta) . '</a>' : '') . ', oppure riparti da una di queste pagine:</p>'
+    return '<div class="cerca-niente"><p class="vuoto">' . h(lt('Nessun risultato per «{q}».', ['q' => $q])) . '</p>'
+        . '<p>' . h(lt('Prova con una parola più corta o diversa')) . ($corta !== '' ? h(lt(', per esempio')) . ' <a href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '?s=' . h(rawurlencode($corta)) . '">' . h($corta) . '</a>' : '') . h(lt(', oppure riparti da una di queste pagine:')) . '</p>'
         . '<ul>' . $link . '</ul></div>';
 }
 
 function vista_404(): string {
     if (($t = vista_tema('404')) !== null) return $t;
-    return '<div class="wrap" style="padding:96px 0"><span class="occhiello">Errore 404</span><h1 class="sez-titolo">Questa pagina non c&#039;è.</h1>'
-        . '<p class="sez-intro">Può darsi che l&#039;indirizzo sia scritto male. Da qui riparti in un clic.</p>'
-        . '<p><a class="btn btn-viola" href="' . h(SITO_PAGINA_BLOG) . '">Vai al blog</a></p></div>';
+    return '<div class="wrap" style="padding:96px 0"><span class="occhiello">' . h(lt('Errore 404')) . '</span><h1 class="sez-titolo">' . htmlspecialchars(lt('Questa pagina non c\'è.'), ENT_QUOTES, 'UTF-8') . '</h1>'
+        . '<p class="sez-intro">' . htmlspecialchars(lt('Può darsi che l\'indirizzo sia scritto male. Da qui riparti in un clic.'), ENT_QUOTES, 'UTF-8') . '</p>'
+        . '<p><a class="btn btn-viola" href="' . h(function_exists('lingue_attive') && lingue_attive() ? (lingue_blog_qui() ?: lingue_home_qui()) : SITO_PAGINA_BLOG) . '">' . h(lt('Vai al blog')) . '</a></p></div>';
 }
 
 // ------------------------------------------------------------
@@ -720,7 +733,7 @@ function vista_home(): string {
     $ultimi = sito_ultimi(3);
     return '<section class="hero"><div class="wrap"><div><span class="occhiello">' . h((string)cms_impostazione('sito_sottotitolo', '')) . '</span><h1>' . h((string)cms_impostazione('sito_nome', CMS_NOME)) . '</h1>'
         . '<p class="lead">' . h((string)cms_impostazione('sito_descrizione', '')) . '</p></div></div></section>'
-        . ($ultimi ? '<section class="sez"><div class="wrap"><span class="occhiello">' . h((string)cms_impostazione('blog_nome', 'Blog')) . '</span><h2 class="sez-titolo">Gli ultimi articoli</h2><div class="griglia" style="margin-top:28px">' . implode('', array_map('vista_scheda', $ultimi)) . '</div></div></section>' : '');
+        . ($ultimi ? '<section class="sez"><div class="wrap"><span class="occhiello">' . h((string)cms_impostazione('blog_nome', 'Blog')) . '</span><h2 class="sez-titolo">' . h(lt('Gli ultimi articoli')) . '</h2><div class="griglia" style="margin-top:28px">' . implode('', array_map('vista_scheda', $ultimi)) . '</div></div></section>' : '');
 }
 
 /**
