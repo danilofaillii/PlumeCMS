@@ -29,7 +29,7 @@ per indirizzo.
   generale capitolo 65).
 
 Manuale generale capitolo 65 "Il sito in più lingue" (schermate `3160-lingue-*`, script `docs-sviluppo/3.16.0/schermate-lingue.js`),
-manuale tecnico capitolo 108, `prove/prova-3160-lingue.js` 61, gruppo degli attacchi 119 (`prove/attacchi-3160-lingue.js`, 27).
+manuale tecnico capitolo 108, `prove/prova-3160-lingue.js` 61, gruppo degli attacchi 119 (`prove/attacchi-3160-lingue.js`, 26).
 
 ## Riga per le novità del sito (NOVITA)
 

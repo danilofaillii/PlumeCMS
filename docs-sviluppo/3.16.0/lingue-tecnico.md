@@ -105,6 +105,6 @@ con PHP proprio, gli indirizzi delle bozze negli strumenti delle AI collegate.
 - `prove/prova-3160-lingue.js` (61): una lingua sola, accensione dal pannello, traduzione dalla scheda, indirizzi, hreflang, canonical,
   og, inLanguage, sitemap, menu inglese, selettore e tastiera, parole fisse e correzione con codice, 404 tradotta, date, blog, ricerca e
   feed filtrati, sigle e filtro negli elenchi, spegnimento. Con `prove/lingue-cli.php` (accendi, spegni, header, traduci, menu, stato).
-- Gruppo 119, `prove/attacchi-3160-lingue.js` (27), agganciato in `tools/sicurezza-prova.js` dopo il 115.
+- Gruppo 119, `prove/attacchi-3160-lingue.js` (26), agganciato in `tools/sicurezza-prova.js` dopo il 115.
 - `prove/prova-ux-pannello.js`: `lingue.php?parole=en` e, con `UX_CONTENUTO=<id>`, la scheda e l'elenco filtrato.
 - Schermate: `docs-sviluppo/3.16.0/schermate-lingue.js`.
