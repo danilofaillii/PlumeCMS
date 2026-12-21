@@ -138,10 +138,11 @@ function test_grafico_svg(array $barre, string $titolo): string {
     return $s . '</svg>';
 }
 
-/** Il pulsante finale di un risultato (testo e link), oppure niente. */
+/** Il pulsante finale di un risultato (testo e link), oppure niente. 3.16.0: con "Apri in una nuova scheda" (pulsante_nuova). */
 function test_pulsante_html(array $x): string {
     $l = editor_link_sicuro_test((string)($x['pulsante_link'] ?? ''));
-    return trim((string)($x['pulsante_testo'] ?? '')) !== '' && $l !== '' ? '<p class="tq-azione"><a class="btn btn-viola" href="' . h($l) . '">' . h($x['pulsante_testo']) . '</a></p>' : '';
+    return trim((string)($x['pulsante_testo'] ?? '')) !== '' && $l !== '' ? '<p class="tq-azione"><a class="btn btn-viola" href="' . h($l) . '"' . (!empty($x['pulsante_nuova']) ? ' target="_blank" rel="noopener"' : '') . '>' . h($x['pulsante_testo'])
+        . (!empty($x['pulsante_nuova']) ? '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>' : '') . '</a></p>' : '';
 }
 
 /** Il link di un pulsante, con le regole del widget Riquadro (editor_link_sicuro). */
@@ -270,7 +271,7 @@ function test_email_corpo(array $t, array $e, string $link): array {
         }
         $corpo .= '</table>';
     }
-    if ($p['pulsante'] !== '') $corpo .= str_replace(['class="tq-azione"', 'class="btn btn-viola"'], ['style="margin:22px 0"', 'style="display:inline-block;background:#7c3aed;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700"'], $p['pulsante']);
+    if ($p['pulsante'] !== '') $corpo .= str_replace(['class="tq-azione"', 'class="btn btn-viola"', '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>'], ['style="margin:22px 0"', 'style="display:inline-block;background:#7c3aed;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700"', ''], $p['pulsante']); // 3.16.0: nell'email niente testo nascosto
     if (trim($t['dati']['avvertenza']) !== '') $corpo .= '<p style="font-size:13px;color:#555;margin-top:20px">' . nl2br(h($t['dati']['avvertenza']), false) . '</p>';
     return ['Il tuo risultato: ' . $t['nome'], moduli_email_html($t['nome'] . ': ' . $p['titolo'], $corpo, 'Rivedi il risultato', $link)];
 }

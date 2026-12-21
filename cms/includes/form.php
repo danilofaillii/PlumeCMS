@@ -137,7 +137,7 @@ function form_nuove_colonne(array $m): array {
     $m['tipo'] = isset(FORM_TIPI[$m['tipo'] ?? '']) ? $m['tipo'] : ((int)($m['lista_id'] ?? 0) > 0 ? 'iscrizione' : 'generico');
     $m['conferma'] = isset(FORM_CONFERME[$m['conferma'] ?? '']) ? $m['conferma'] : (!empty($m['lista_conferma']) ? 'doppia' : 'nessuna');
     $m['liste'] = array_values(array_filter(array_map('intval', is_array($m['liste'] ?? null) ? $m['liste'] : explode(',', (string)($m['liste'] ?? '')))));
-    foreach (['doi_modello_id', 'aggiorna_esistenti', 'gdpr', 'popup_id'] as $k) $m[$k] = (int)($m[$k] ?? 0);
+    foreach (['doi_modello_id', 'aggiorna_esistenti', 'gdpr', 'popup_id', 'grazie_nuova'] as $k) $m[$k] = (int)($m[$k] ?? 0);
     foreach (['doi_url', 'dopo_url', 'messaggi'] as $k) $m[$k] = (string)($m[$k] ?? '');
     $m['gdpr_testo'] = newsletter_4byte_fuori((string)($m['gdpr_testo'] ?? ''));
     $m['dopo_invio'] = isset(FORM_DOPO[$m['dopo_invio'] ?? '']) ? $m['dopo_invio'] : 'pagina';
@@ -418,6 +418,7 @@ function form_salva(int $id, array $d): int {
         if ($u !== '' && ($pulito === '' || !preg_match('~^(https?://[a-z0-9.-]+|/(?![/\\\\]))~i', $pulito) || preg_match('/[\s"<>]/', $pulito))) throw new RuntimeException("«{$et}»: scrivi un indirizzo del sito che comincia con / (per esempio /grazie-davvero/) oppure un indirizzo intero con https://.");
         $v[$k] = mb_substr($pulito, 0, 500);
     }
+    if (array_key_exists('grazie_nuova', $d)) $v['grazie_nuova'] = is_scalar($d['grazie_nuova']) && (string)$d['grazie_nuova'] === '1' ? 1 : 0; // 3.16.0
     if (array_key_exists('aggiorna_esistenti', $d)) $v['aggiorna_esistenti'] = !empty($d['aggiorna_esistenti']) ? 1 : 0;
     if (array_key_exists('gdpr', $d)) $v['gdpr'] = !empty($d['gdpr']) ? 1 : 0;
     if (array_key_exists('gdpr_testo', $d)) $v['gdpr_testo'] = newsletter_4byte_dentro(mb_substr(trim(str_replace("\r", '', strip_tags(is_scalar($d['gdpr_testo']) ? (string)$d['gdpr_testo'] : ''))), 0, 2000)) ?: null;
@@ -862,7 +863,7 @@ function form_grazie_html(array $m, string $o = '', string $k = ''): string {
             $piu = '<p class="form-omaggio">Ecco «' . $titolo . '». Ti abbiamo mandato il link anche per email.</p><p><a class="btn btn-viola" href="' . h(rtrim(cms_url_sito(), '/') . '/scarica/' . $m['omaggio'] . '/?k=' . $k) . '">Scarica</a></p>';
         }
     }
-    return vista_cortesia('Ricevuto', h($m['grazie_titolo']), ($m['grazie_testo'] !== '' ? nl2br(h($m['grazie_testo'])) : 'Ti rispondo appena posso.') . $piu, ($l = sicurezza_url_pulito((string)$m['grazie_link'])) !== '' ? '<a class="btn btn-viola" href="' . h($l) . '">Continua</a>' : ''); // 2.2: niente javascript: e simili
+    return vista_cortesia('Ricevuto', h($m['grazie_titolo']), ($m['grazie_testo'] !== '' ? nl2br(h($m['grazie_testo'])) : 'Ti rispondo appena posso.') . $piu, ($l = sicurezza_url_pulito((string)$m['grazie_link'])) !== '' ? '<a class="btn btn-viola" href="' . h($l) . '"' . (!empty($m['grazie_nuova']) ? ' target="_blank" rel="noopener"' : '') . '>Continua' . (!empty($m['grazie_nuova']) ? '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>' : '') . '</a>' : ''); // 2.2: niente javascript: e simili
 }
 
 /** Come va il file del form nell'invio appena ricevuto (lo legge api/modulo.php per la pagina di ringraziamento). */

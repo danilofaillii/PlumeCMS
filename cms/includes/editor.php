@@ -508,6 +508,8 @@ function editor_disegna_elemento_widget(array $w, array &$css, bool $anteprima):
     if (!empty($v['wn_scheda']) && function_exists('nucleo_schede_disegna') && ($ns = nucleo_schede_disegna($w['tipo'], $v, $css, $anteprima)) !== null) $interno = $ns['html'];
     if ($interno === null) $interno = editor_disegna_registrato($w['tipo'], $v, $GLOBALS['editor_ctx'] + ['css' => &$css]);
     if ($interno === null) $interno = editor_disegna_widget($w['tipo'], $v);
+    // 3.16.0: i link con la spunta "Apri in una nuova scheda" (includes/link-nuova.php). Senza spunte il disegno resta com'è.
+    if (is_string($interno) && function_exists('link_nuova_widget')) $interno = link_nuova_widget($w['tipo'], $v, $interno);
     // 3.1.0 (accessibilità): i titoli con un livello scelto a mano nel widget, e quelli scritti nel testo, restano al loro
     // livello; gli altri prendono il livello automatico sul documento finito (includes/accessibile-html.php).
     if (!$anteprima && is_string($interno) && stripos($interno, '<h') !== false) {

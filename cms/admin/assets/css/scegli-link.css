@@ -48,3 +48,7 @@
 .pn-link-campo-area > textarea{flex:1 1 100%;min-width:0;width:100%;margin:0}
 .pn-link-scegli{flex:none;white-space:nowrap}
 label > .pn-link-campo{margin-top:.3rem}
+/* 3.16.0: la spunta Apri in una nuova scheda (solo per i link dei testi formattati) */
+.pn-link-nuova{display:flex;align-items:center;gap:.5rem;font-size:.9rem;min-height:44px}
+.pn-link-nuova[hidden]{display:none}
+.pn-link-nuova input{width:1.1rem;height:1.1rem;accent-color:var(--coral)}

@@ -227,7 +227,7 @@ function test_fasce_pulite(mixed $in): array {
         if (isset($visti[$k])) $k = test_chiave('', 'f');
         $visti[$k] = true;
         $out[] = ['k' => $k, 'nome' => test_testo($f['nome'] ?? '', 60) ?: 'Fascia', 'da' => max(0, min(100, (int)($f['da'] ?? 0))), 'a' => max(0, min(100, (int)($f['a'] ?? 100))),
-            'breve' => test_ricco($f['breve'] ?? ''), 'testo' => test_ricco($f['testo'] ?? ''), 'pulsante_testo' => test_testo($f['pulsante_testo'] ?? '', 80), 'pulsante_link' => test_link($f['pulsante_link'] ?? '')];
+            'breve' => test_ricco($f['breve'] ?? ''), 'testo' => test_ricco($f['testo'] ?? ''), 'pulsante_testo' => test_testo($f['pulsante_testo'] ?? '', 80), 'pulsante_link' => test_link($f['pulsante_link'] ?? ''), 'pulsante_nuova' => !empty($f['pulsante_nuova'])];
     }
     usort($out, fn($x, $y) => $x['da'] <=> $y['da'] ?: $x['a'] <=> $y['a']);
     return $out;
@@ -261,7 +261,7 @@ function test_normalizza(mixed $d, string $tipo): array {
             $visti[$k] = true;
             $x = ['k' => $k, 'nome' => test_testo($a['nome'] ?? '', 60) ?: ($chi === 'aree' ? 'Area' : 'Profilo')];
             if ($chi === 'aree') $x['fasce'] = test_fasce_pulite($a['fasce'] ?? []) ?: test_dati_vuoti('punteggio')['fasce'];
-            else $x += ['breve' => test_ricco($a['breve'] ?? ''), 'testo' => test_ricco($a['testo'] ?? ''), 'pulsante_testo' => test_testo($a['pulsante_testo'] ?? '', 80), 'pulsante_link' => test_link($a['pulsante_link'] ?? '')];
+            else $x += ['breve' => test_ricco($a['breve'] ?? ''), 'testo' => test_ricco($a['testo'] ?? ''), 'pulsante_testo' => test_testo($a['pulsante_testo'] ?? '', 80), 'pulsante_link' => test_link($a['pulsante_link'] ?? ''), 'pulsante_nuova' => !empty($a['pulsante_nuova'])];
             $lista[] = $x;
         }
         $out[$chi] = $lista;
@@ -345,7 +345,7 @@ function test_normalizza(mixed $d, string $tipo): array {
             }
             if (!$cond) continue;
             $regole[] = ['k' => test_chiave($r['k'] ?? '', 'r'), 'nome' => test_testo($r['nome'] ?? '', 80) ?: 'Regola ' . (count($regole) + 1), 'modo' => ($r['modo'] ?? 'e') === 'o' ? 'o' : 'e',
-                'condizioni' => $cond, 'breve' => test_ricco($r['breve'] ?? ''), 'testo' => test_ricco($r['testo'] ?? ''), 'pulsante_testo' => test_testo($r['pulsante_testo'] ?? '', 80), 'pulsante_link' => test_link($r['pulsante_link'] ?? '')];
+                'condizioni' => $cond, 'breve' => test_ricco($r['breve'] ?? ''), 'testo' => test_ricco($r['testo'] ?? ''), 'pulsante_testo' => test_testo($r['pulsante_testo'] ?? '', 80), 'pulsante_link' => test_link($r['pulsante_link'] ?? ''), 'pulsante_nuova' => !empty($r['pulsante_nuova'])];
         }
     }
     $out['regole'] = $regole;

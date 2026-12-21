@@ -9,6 +9,7 @@
  */
 
 require_once __DIR__ . '/editor-controlli.php';
+if (is_file(__DIR__ . '/link-nuova.php')) require_once __DIR__ . '/link-nuova.php'; // 3.16.0: Apri in una nuova scheda
 
 /**
  * Un controllo. $extra: opzioni, min, max, passo, unita, intervalli, responsive, stati, selettore, proprieta, valore_css, mappa,
@@ -531,6 +532,8 @@ function editor_definizioni(): array {
         // 2.21.0: ogni parte di testo con la sua Tipografia ha anche il suo Allineamento; i widget senza un allineamento
         // generale lo ricevono (tranne quelli che non hanno testo da allineare: spazi, ancore, pulsanti e barre fisse).
         $def['controlli'] = editor_allineamenti_parti($def['controlli']);
+        // 3.16.0: la spunta "Apri in una nuova scheda" accanto a ogni campo link scritto come testo (includes/link-nuova.php).
+        if (function_exists('link_nuova_campi')) $def['controlli'] = link_nuova_campi($tipo, $def['controlli']);
         // L'allineamento generale si chiama così, per distinguerlo da quelli delle parti.
         foreach ($def['controlli'] as &$c) {
             if ($c['nome'] !== 'allineamento' || !empty($c['parte'])) continue;

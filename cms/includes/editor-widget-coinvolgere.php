@@ -270,7 +270,7 @@ wc_registra('menu_grande', 'Menu grande', 'griglia', [
         if ($p && !$d && $ant) $avvisi .= '<p class="ed-vuoto">La voce «' . h($et) . '» non ha ancora un contenuto pubblicato: scegli un disegno (Popup costruito con l\'editor) e pubblicalo.</p>';
         $figli = $x['figli'] ?? [];
         $pid = 'wc-mm-' . $id . '-' . $i;
-        $link = '<a href="' . h($url) . '"' . ($qui ? ' aria-current="page"' : '') . ($x['nuova'] ? ' target="_blank" rel="noopener"' : '') . '>' . h($et) . '</a>';
+        $link = '<a href="' . h($url) . '"' . ($qui ? ' aria-current="page"' : '') . ($x['nuova'] ? ' target="_blank" rel="noopener"' : '') . '>' . h($et) . ($x['nuova'] ? '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>' : '') . '</a>';
         if ($d) {
             [$html, $css] = $d;
             if ($css !== '') $stili .= $css;
@@ -280,7 +280,7 @@ wc_registra('menu_grande', 'Menu grande', 'griglia', [
         } elseif ($figli) {
             $lista .= '<li class="wc-mm-voce wc-mm-con wc-mm-tendina' . ($qui ? ' wc-mm-qui' : '') . '">' . $link
                 . '<button type="button" class="wc-mm-apri" aria-expanded="false" aria-controls="' . $pid . '"><span class="wc-sr">Apri le voci di ' . h($et) . '</span>' . icona_svg('chevron-giu') . '</button>'
-                . '<div class="wc-mm-pannello wc-mm-sotto" id="' . $pid . '"><ul>' . implode('', array_map(fn($f) => '<li><a href="' . h($f['url'] !== '' ? $f['url'] : '#') . '"' . ($f['nuova'] ? ' target="_blank" rel="noopener"' : '') . '>' . h($f['etichetta']) . '</a></li>', $figli)) . '</ul></div></li>';
+                . '<div class="wc-mm-pannello wc-mm-sotto" id="' . $pid . '"><ul>' . implode('', array_map(fn($f) => '<li><a href="' . h($f['url'] !== '' ? $f['url'] : '#') . '"' . ($f['nuova'] ? ' target="_blank" rel="noopener"' : '') . '>' . h($f['etichetta']) . ($f['nuova'] ? '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>' : '') . '</a></li>', $figli)) . '</ul></div></li>';
         } else {
             $lista .= '<li class="wc-mm-voce' . ($qui ? ' wc-mm-qui' : '') . '">' . $link . '</li>';
         }

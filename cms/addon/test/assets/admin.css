@@ -271,3 +271,4 @@ fieldset.ts-griglia-2 legend{grid-column:1/-1;font-weight:600;font-size:.88rem;p
 /* La pagina e la carta che il telefono sta mostrando: non solo il colore del bordo, anche una parola. */
 .ts-col-qui .ts-col-n::after{content:" \00b7  nel telefono";font-weight:700;color:var(--accento-testo)}
 .ts-carta-sel .ts-bollini::after{content:"Nel telefono";display:inline-block;font-size:.7rem;font-weight:700;border-radius:6px;padding:.05rem .45rem;border:1px solid var(--coral);color:var(--accento-testo)}
+.ts-nuova{display:flex;align-items:center;gap:.5rem;min-height:44px;margin:.2rem 0 .4rem}

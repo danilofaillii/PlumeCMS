@@ -765,7 +765,8 @@
           + '<div class="form-group"><label for="' + p + '-b">Risposta breve (a schermo)</label><textarea id="' + p + '-b" data-k="breve" rows="3" class="ts-ricco-r">' + h(r.breve || '') + '</textarea></div>'
           + '<div class="form-group"><label for="' + p + '-t">Risposta completa (per email; a schermo se la breve è vuota)</label><textarea id="' + p + '-t" data-k="testo" rows="4" class="ts-ricco-r">' + h(r.testo) + '</textarea></div>'
           + '<div class="ts-griglia-2 ts-riga-pulsante"><div class="form-group"><label for="' + p + '-bt">Testo del pulsante (facoltativo)</label><input type="text" id="' + p + '-bt" data-k="pulsante_testo" maxlength="80" value="' + h(r.pulsante_testo) + '"></div>'
-          + '<div class="form-group"><label for="' + p + '-bl">Link del pulsante</label><input type="text" id="' + p + '-bl" data-k="pulsante_link" maxlength="500" value="' + h(r.pulsante_link) + '" placeholder="per esempio: /contatti/" data-link-sito></div></div>';
+          + '<div class="form-group"><label for="' + p + '-bl">Link del pulsante</label><input type="text" id="' + p + '-bl" data-k="pulsante_link" maxlength="500" value="' + h(r.pulsante_link) + '" placeholder="per esempio: /contatti/" data-link-sito></div></div>'
+          + '<label class="ts-nuova"><input type="checkbox" id="' + p + '-bn" data-k="pulsante_nuova"' + (r.pulsante_nuova ? ' checked' : '') + '> Apri in una nuova scheda</label>';
         $$('textarea.ts-ricco-r', corpoR).forEach(quill);
         $$('[data-sposta-r]', finR).forEach(function (b) { var d = +b.getAttribute('data-sposta-r'); b.disabled = d < 0 ? selR === 0 : selR === D.regole.length - 1; });
         if (fuoco) { var f = corpoR.querySelector(fuoco); if (f) f.focus(); }
@@ -773,6 +774,7 @@
       var apriRegola = function (i, fuoco) { selR = i; sel = { tipo: 'regola', i: i }; $$('.ts-carta-sel').forEach(function (x) { x.classList.remove('ts-carta-sel'); }); disegnaRegole(); schedaRegola(); disegnaTel4(); apri('ts-fin-regola', fuoco || '#tsr-n'); };
       corpoR.addEventListener('input', function (e) {
         var r = D.regole[selR], k = e.target.getAttribute('data-k'); if (!r || !k || k === 'modo') return;
+        if (k === 'pulsante_nuova') return;
         r[k] = e.target.value; disegnaTel4();
       });
       corpoR.addEventListener('change', function (e) {
@@ -780,6 +782,7 @@
         var k = e.target.getAttribute('data-k'), c = e.target.getAttribute('data-c');
         if (k === 'modo') r.modo = e.target.value;
         if (k === 'pulsante_link') r.pulsante_link = e.target.value;
+        if (k === 'pulsante_nuova') r.pulsante_nuova = e.target.checked; // 3.16.0
         if (c) {
           var cond = r.condizioni[+e.target.closest('[data-j]').getAttribute('data-j')];
           cond[c] = e.target.value;
