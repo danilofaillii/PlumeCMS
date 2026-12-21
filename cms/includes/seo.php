@@ -1146,7 +1146,7 @@ function seo_jsonld_fissi(): array {
     $id = ['persona' => seo_jsonld_id('persona'), 'servizio' => seo_jsonld_id('servizio'), 'sito' => seo_jsonld_id('sito')];
     $nodi = [];
     if (!empty($s['website'])) {
-        $sito = ['@type' => 'WebSite', '@id' => $id['sito'], 'url' => SITO_URL . '/', 'name' => $o['nome_sito'], 'inLanguage' => 'it-IT', 'publisher' => ['@id' => $id['servizio']]];
+        $sito = ['@type' => 'WebSite', '@id' => $id['sito'], 'url' => SITO_URL . '/', 'name' => $o['nome_sito'], 'inLanguage' => function_exists('lingue_bcp47') ? lingue_bcp47(lingue_principale()) : 'it-IT', 'publisher' => ['@id' => $id['servizio']]];
         if (!empty($s['searchaction'])) $sito['potentialAction'] = ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => SITO_URL . '/?s={search_term_string}'], 'query-input' => 'required name=search_term_string'];
         $nodi[] = $sito;
     }
