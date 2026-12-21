@@ -25,6 +25,7 @@ class CrmImap {
 
     /** Si collega e legge il saluto del server. $sicurezza: ssl (porta 993), starttls (porta 143), nessuna (solo in rete locale). */
     public function collega(): void {
+        if (function_exists('cms_demo') && cms_demo()) throw new CrmImapErrore('Nella demo il collegamento a una casella di posta è spento: nel tuo sito funziona.'); // 3.16.0
         if (!preg_match('/^[A-Za-z0-9.-]{1,190}$/', $this->host)) throw new CrmImapErrore('Il nome del server di posta non è valido (per esempio: mail.esempio.it).');
         if ($this->porta < 1 || $this->porta > 65535) throw new CrmImapErrore('La porta non è valida (di solito 993).');
         $ssl = $this->sicurezza === 'ssl';

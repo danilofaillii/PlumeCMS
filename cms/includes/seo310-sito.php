@@ -245,6 +245,7 @@ function seo310_jsonld_articolo(array $nodi, array $c): array {
  * I robot fermati in SEO e AEO restano con il loro Disallow: /. Spento con l'impostazione seo310_robots_ai = '0'.
  */
 function seo310_robots_ai(string $base, array $fermati): string {
+    if (function_exists('cms_demo') && cms_demo()) return ''; // 3.16.0: la demo non si indicizza, nemmeno per le AI
     if (get_setting('seo310_robots_ai', '1') === '0' || !defined('SEO_CRAWLER_AI')) return '';
     $bot = array_values(array_filter(array_keys(SEO_CRAWLER_AI), fn($b) => empty($fermati[$b])));
     if (!$bot) return '';

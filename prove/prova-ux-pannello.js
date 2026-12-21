@@ -148,7 +148,7 @@ function misura() {
   ok('login: testi almeno 4,5:1', login.testi.length === 0, login.testi);
   ok('login: bordi dei campi almeno 3:1', login.bordi.length === 0, login.bordi);
   await p.fill('#username', UTENTE); await p.fill('#password', PASSWORD);
-  await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
+  await Promise.all([p.waitForNavigation(), p.click('form:has(#username) button[type=submit]')]);
   await p.goto(B + '/admin/', { waitUntil: 'networkidle' });
   let pagine = [...new Set(await p.locator('.admin-sidebar a[href]').evaluateAll(l => l.map(a => a.getAttribute('href')).filter(h => h && !/^(https?:|#|mailto:|\.\.|\/)/.test(h) && !/logout|editor\.php|anteprima/.test(h))))];
   pagine = [...new Set(pagine.concat(PIU))].filter(u => !FILTRO || new RegExp(FILTRO).test(u));

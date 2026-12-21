@@ -221,6 +221,8 @@ function posta_con_allegati(array $tenute, array $testa, string $parti, array $a
  * Dopo la chiamata posta_esito() dice com'è andata e posta_errore() perché.
  */
 function posta_invia(string $a, string $oggetto, string $corpo, string $intestazioni = '', string $tipo = 'altro', array $allegati = []): bool {
+    // 3.16.0: nella demo nessuna email parte davvero: finisce solo nel registro della posta (esito 'demo').
+    if (function_exists('cms_demo') && cms_demo()) { posta_errore(''); posta_esito('ok'); posta_registra($tipo, 'demo', 'nella demo non parte: ' . mb_substr(preg_replace('/[\x00-\x1F\x7F]/', '', $oggetto), 0, 120)); return true; }
     posta_errore('');
     posta_esito('');
     // 2.40.1: un destinatario con a capo o caratteri di controllo non parte (iniezione di intestazioni o di comandi SMTP).

@@ -1315,6 +1315,7 @@ function vt_stripe_csp(): void {
 
 /** Una chiamata all'API di Stripe (POST con i campi in forma di modulo). Ritorna ['codice', 'dati' (JSON letto), 'errore']. */
 function vt_stripe_chiama(string $percorso, array $campi): array {
+    if (function_exists('cms_demo') && cms_demo()) return ['codice' => 0, 'dati' => null, 'errore' => 'Nella demo il pagamento con carta è spento: nel tuo sito funziona.']; // 3.16.0
     $chiave = vt_decifra((string)vt_impostazioni()['stripe_chiave']);
     if ($chiave === '') return ['codice' => 0, 'dati' => null, 'errore' => 'La chiave segreta di Stripe non si legge: scrivila di nuovo in Impostazioni del negozio.'];
     if (!function_exists('curl_init')) return ['codice' => 0, 'dati' => null, 'errore' => 'Sul server manca l\'estensione curl di PHP.'];

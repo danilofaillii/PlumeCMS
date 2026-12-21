@@ -142,6 +142,9 @@ IN_BREVE = {
     'plumecms-wordpress': 'plumeCMS e WordPress sono due CMS gratuiti in PHP e MySQL. plumeCMS ha già dentro editor visuale, newsletter '
                           'con automazioni, form, SEO e AEO e il collegamento con la tua AI, senza plugin. WordPress ha in più un '
                           'ecosistema enorme di temi e plugin, una comunità mondiale e tantissimi professionisti che lo conoscono.',
+    'prova-la-demo': 'La demo di plumeCMS è un sito vero, già installato, con il suo pannello: entri con un pulsante, senza password e '
+                     'senza installare niente, e provi editor, pagine, temi, newsletter e SEO. Ogni ora torna come nuovo. Restano spente '
+                     'solo le cose che toccano il server o partono verso fuori, come le email e gli aggiornamenti.',
     'console-hubble': 'Hubble è la console gratuita per chi segue più siti fatti con plumeCMS, anche su hosting diversi. In una pagina '
                       'vedi aggiornamenti, sicurezza, visite, motori di ricerca, sito online e certificato di ognuno, e ricevi un\'email '
                       'quando qualcosa non va. Il sito si collega con un codice e manda solo numeri tecnici, mai i dati dei visitatori.',
@@ -150,7 +153,8 @@ IN_BREVE = {
 IN_BREVE_SITO = 'plumeCMS è un CMS italiano gratuito in PHP e MySQL: editor visuale, temi, SEO, newsletter e AI collegata già dentro. Online in 5 minuti.'
 PAROLA_CHIAVE = {'home': 'CMS italiano', 'funzionalita': 'funzionalità CMS', 'temi': 'temi CMS', 'documentazione': 'manuale CMS',
                  'installazione': 'installare un CMS', 'scarica': 'CMS gratuito', 'domande-frequenti': 'plumeCMS',
-                 'plumecms-wordpress': 'alternativa a WordPress', 'console-hubble': 'console per più siti'}
+                 'plumecms-wordpress': 'alternativa a WordPress', 'console-hubble': 'console per più siti',
+                 'prova-la-demo': 'demo CMS'}
 
 
 def seo_pagina(slug, **campi):
@@ -574,7 +578,7 @@ def installazione():
              ('upload', 'Lo zip di plumeCMS, caricato', 'Estrai lo zip e carica il contenuto nella cartella del sito, di solito public_html. Compreso il file .htaccess.')]
     p.sezione([(40, [titolo('Prima di cominciare', 'Ti servono tre cose', livello='h2'),
                      *[w('riquadro_icona', icona=ic, titolo=t, testo=d, livello='h3', vista='impilata', allineamento={'d': 'left'}) for ic, t, d in prima],
-                     pulsanti(('Scarica plumeCMS', '/scarica/', 'viola'))]),
+                     pulsanti(('Scarica plumeCMS', '/scarica/', 'viola'), ('Prova la demo', '/prova-la-demo/', 'filo'))]),
                (60, [w('carosello', immagini=[{'immagine': f'{U}installa-{k}.webp', 'alt': f'Installatore di plumeCMS, passo {k}: {n}',
                                                'didascalia': f'{k}. {n}. {breve}', 'link': ''} for k, (n, breve, _) in enumerate(PASSI_INSTALLA, start=1)],
                        per_vista={'d': 1, 't': 1, 'm': 1}, autoplay=True, intervallo=4500, pausa_hover=True, ciclo=True,
@@ -623,7 +627,10 @@ def scarica(note):
                   pulsante_testo=f'Scarica plumeCMS {VU}', link={'url': f'/scarica/{SERIE}/', 'nuova': False})],
                [w('invito_libero', icona='freccia-ricarica', titolo='Hai già plumeCMS', livello='h2',
                   testo='Il pacchetto di aggiornamento: lo carichi da Impostazioni, Aggiornamenti e premi Applica. Prima di cambiare qualcosa il pannello fa una copia di sicurezza.',
-                  pulsante_testo='Scarica l\'aggiornamento', link={'url': f'/scarica/{SERIE_AGG}/', 'nuova': False})]], **spazi(24, 64))
+                  pulsante_testo='Scarica l\'aggiornamento', link={'url': f'/scarica/{SERIE_AGG}/', 'nuova': False})]], **spazi(24, 24))
+    # 3.16.0: prima di scaricare, la demo.
+    p.sezione([[titolo('Vuoi vederlo prima?', livello='h3', centro=True, sotto='La demo è un sito vero con il suo pannello: entri con un pulsante, senza installare niente.'),
+                pulsanti(('Prova la demo', '/prova-la-demo/', 'filo'), centro=True)]], larghezza='stretta', ancora='demo', **spazi(0, 64))
     # Tutti i file, con il widget Download (1.2.4): titoli e descrizioni scritti qui, peso e tipo dal download manager.
     p.sezione([[titolo('Tutti i file', 'Da scaricare', 'Il CMS, i manuali e il tema d\'esempio. Ogni file ha il suo indirizzo: puoi condividerlo.', centro=True),
                 w('download', origine='scelti', disposizione='elenco', mostra_versione=False, voci=[
@@ -651,6 +658,48 @@ def scarica(note):
     return dict(slug='scarica', titolo='Scarica', struttura=p.albero(), **seo_pagina('scarica'),
                 seo_titolo='Scarica plumeCMS: il CMS italiano gratuito',
                 seo_descrizione=f'Scarica plumeCMS {VU}: lo zip completo per un sito nuovo o il pacchetto di aggiornamento per chi lo usa già.')
+
+
+def prova_la_demo():
+    """3.16.0: "Prova la demo". La demo è un'installazione vera (DEMO_URL) con define('CMS_DEMO', true): si entra con il pulsante
+    "Entra nella demo" della pagina di accesso (DEMO_ENTRA porta lì con il pulsante pronto), si cambia tutto e ogni ora torna come nuova."""
+    p = Pagina('prova-la-demo')
+    p.sezione([[titolo('Provalo *senza installarlo.*', 'La demo',
+                       'Un sito vero con il suo pannello, già pronto. Entri con un pulsante, senza password, e cambi quello che vuoi: '
+                       'ogni ora torna come nuovo da solo.', livello='h1', centro=True),
+                pulsanti(('Entra nella demo', DEMO_ENTRA, 'viola'), ('Guarda il sito della demo', DEMO_URL, 'filo'), centro=True)]],
+              larghezza='stretta', **spazi(72, 48))
+    puoi = [('matita', 'Costruire le pagine', 'L\'editor visuale con i widget, le sezioni pronte, le aperture, le versioni di ogni modifica.'),
+            ('occhio', 'Cambiare il vestito', 'I temi in anteprima e attivi con un clic, lo stile del sito, header e footer, i menu.'),
+            ('spunta', 'Provare il resto', 'Articoli, media, form, newsletter e automazioni, SEO e AEO, gli addon. Le foto si caricano, fino a 2 MB l\'una.')]
+    p.sezione([[titolo('Cosa puoi fare', livello='h2', centro=True)]], **spazi(32, 0))
+    p.sezione([*[[w('riquadro_icona', icona=ic, titolo=t, testo=d, livello='h3', vista='impilata', allineamento={'d': 'left'})] for ic, t, d in puoi]],
+              **spazi(16, 48))
+    p.sezione([(50, [titolo('Cosa resta spento', livello='h2'),
+                     ricco('La demo la usano in tanti insieme. Per questo restano spente le cose che toccano il server o partono verso fuori: '
+                           'nel tuo sito funzionano tutte.'),
+                     w('elenco_icone', voci=[{'testo': t, 'icona': 'lucchetto', 'link': ''} for t in [
+                         'Le email: non parte niente, nemmeno le prove.',
+                         'Aggiornamenti, copie del sito, cambio del database e pulizia del server.',
+                         'Utenti, password e secondo fattore.',
+                         'Il caricamento di temi, file da scaricare e file che non sono immagini.',
+                         'I collegamenti con servizi esterni: motori di ricerca, AI, Hubble, chiavi API e avvisi verso altri programmi.']])]),
+               (50, [titolo('Ogni ora, come nuova', livello='h2'),
+                     ricco('In cima al pannello una barra ti dice a che ora la demo torna come nuova. A quell\'ora le modifiche di tutti '
+                           'spariscono e chi è dentro esce: per ricominciare basta il pulsante.',
+                           'Il sito della demo non compare sui motori di ricerca.'),
+                     w('elenco_icone', voci=[{'testo': t, 'icona': 'orologio', 'link': ''} for t in [
+                         'Si azzera da solo allo scoccare di ogni ora.',
+                         'Mentre torna come nuovo, il sito resta sempre in piedi.']])])], **tinta(), **spazi(64, 64))
+    p.sezione([[titolo('Ti è piaciuto?', livello='h2', centro=True,
+                       sotto='plumeCMS si scarica gratis e si installa in cinque minuti su un normale hosting.'),
+                pulsanti(('Scarica plumeCMS', '/scarica/', 'viola'), ('Come si installa', '/installazione/', 'filo'), centro=True)]],
+              larghezza='stretta', **spazi(64, 32))
+    p.sezione([leggi_anche(('Cosa sa fare', '/funzionalita/'), ('Domande frequenti', '/domande-frequenti/'))],
+              larghezza='stretta', **spazi(32, 80))
+    return dict(slug='prova-la-demo', titolo='Prova la demo', struttura=p.albero(), **seo_pagina('prova-la-demo'),
+                seo_titolo='Prova plumeCMS senza installarlo: la demo',
+                seo_descrizione='Entra nel pannello di plumeCMS con un pulsante, senza password, e prova editor, temi e newsletter. La demo torna come nuova ogni ora.')
 
 
 def faq():
@@ -762,6 +811,9 @@ def confronto():
 # tecnici che seguono più siti. L'indirizzo è /console-hubble/ e non /hubble/: /hubble/ è dove vivono le pagine della console (addon
 # hubble, su hubble.plumecms.it); con lo stesso indirizzo qui, chi accendesse l'addon su questo sito non vedrebbe più la pagina, e due
 # indirizzi uguali su due siti confondono. "console-hubble" dice anche a chi cerca cos'è. Prezzi oltre i 3 siti: non decisi, non se ne parla.
+# 3.16.0: la demo ("Provalo senza installarlo"): un'installazione di plumeCMS con define('CMS_DEMO', true), che torna come nuova ogni ora.
+DEMO_URL = 'https://demo.plumecms.it/'
+DEMO_ENTRA = DEMO_URL + 'admin/login.php?demo=1'
 HUBBLE_URL = 'https://hubble.plumecms.it/hubble/'
 HUBBLE_REGISTRATI = 'https://hubble.plumecms.it/hubble/registrati/'
 
@@ -1250,7 +1302,7 @@ def main():
 
     # --senza-home: la home non va nel pacchetto. Serve finché il sito che lo riceve è sotto la 2.18.0: lì il pacchetto lo applica il
     # motore vecchio, che non conosce tieni_apertura e rimpiazzerebbe anche la hero.
-    pagine = ([] if '--senza-home' in sys.argv else [home()]) + [funzionalita(), temi(), documentazione({k: pagine_pdf(v) for k, v in pdf.items()}), installazione(), scarica(note_versioni()), faq(), confronto(), hubble()]
+    pagine = ([] if '--senza-home' in sys.argv else [home()]) + [funzionalita(), temi(), documentazione({k: pagine_pdf(v) for k, v in pdf.items()}), installazione(), scarica(note_versioni()), faq(), confronto(), hubble(), prova_la_demo()]
     nomi = []
     for pg in pagine:
         nome = f'pagine/{pg["slug"]}.json'

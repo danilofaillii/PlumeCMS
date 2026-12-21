@@ -256,6 +256,7 @@ function seo_log_elenco(int $n = 100, string $servizio = ''): array {
  * codice 0 = la rete non ha risposto (DNS, timeout, rete chiusa): l'errore lo dice in italiano.
  */
 function seo_http(string $url, string $metodo = 'GET', ?string $corpo = null, array $intestazioni = [], int $timeout = 12, string $agente = '', array $hostExtra = []): array {
+    if (function_exists('cms_demo') && cms_demo()) return ['codice' => 0, 'corpo' => '', 'errore' => 'Nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.']; // 3.16.0
     // 2.27.0: $agente (lo User-Agent, per i servizi che lo chiedono: Nominatim) e $hostExtra (host ammessi oltre a quelli di base).
     $out = ['codice' => 0, 'corpo' => '', 'errore' => ''];
     // 2.66.0: solo per le prove (rete chiusa). CMS_SEO_FINTO nel config, solo verso 127.0.0.1, porta le chiamate a Google e Bing a
@@ -882,6 +883,7 @@ function seo_robots_txt_predefinito(): string {
 
 /** Il robots.txt che il sito serve: quello scritto nel pannello, altrimenti il predefinito. */
 function seo_robots_txt(): string {
+    if (function_exists('cms_demo') && cms_demo()) return "User-agent: *\nDisallow: /\n"; // 3.16.0: la demo non si indicizza, anche con un robots.txt scritto nel pannello
     $p = seo_cfg()['robots_txt']['personale'];
     return trim($p) !== '' ? str_replace("\r\n", "\n", rtrim($p)) . "\n" : seo_robots_txt_predefinito();
 }

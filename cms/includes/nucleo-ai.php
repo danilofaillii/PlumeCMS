@@ -147,6 +147,7 @@ function nucleo_ai_scrivi(string $modo, string $testo, string $chiedi, string $c
 
 /** POST JSON con cURL (o stream di riserva), 30 secondi: [codice, corpo]. Codice 0 se non risponde. Non registra niente. */
 function nucleo_ai_http(string $url, string $corpo, array $intestazioni): array {
+    if (function_exists('cms_demo') && cms_demo()) throw new NucleoErrore('Nella demo il collegamento a un servizio di AI è spento: nel tuo sito funziona.', 403); // 3.16.0
     $int = array_merge(['Content-Type: application/json', 'Accept: application/json', 'User-Agent: plumeCMS'], $intestazioni);
     if (function_exists('curl_init')) {
         $ch = curl_init($url);

@@ -45,6 +45,7 @@ function aic_foto_archivi_attivi(): array {
  * indirizzi privati; ogni altro indirizzo passa da seo_http (host in elenco, mai privati). Ritorna ['codice', 'corpo', 'errore', 'tipo'].
  */
 function aic_foto_http(string $url, array $host, array $intest = [], int $max = 1000000): array {
+    if (function_exists('cms_demo') && cms_demo()) return ['codice' => 0, 'corpo' => '', 'errore' => 'Nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.', 'tipo' => '']; // 3.16.0
     $p = aic_foto_prova();
     $u = parse_url($url);
     if (!$u || empty($u['host']) || !in_array(strtolower((string)($u['scheme'] ?? '')), ['http', 'https'], true) || isset($u['user']) || isset($u['pass'])) return ['codice' => 0, 'corpo' => '', 'errore' => 'Indirizzo non valido.', 'tipo' => ''];

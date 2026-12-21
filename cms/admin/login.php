@@ -39,13 +39,16 @@ if (isset($_GET['annulla'])) { unset($_SESSION['sic_pre']); header('Location: lo
 $passo2 = !empty($_SESSION['sic_pre']) && time() - (int)$_SESSION['sic_pre']['quando'] <= 300;
 $motivi = ['scaduta' => 'La sessione è scaduta: entra di nuovo.', 'inattiva' => 'Sei rimasto fermo troppo a lungo: entra di nuovo.', 'revocata' => 'Questa sessione è stata chiusa (cambio password o "Esci da tutti i dispositivi"): entra di nuovo.',
     'ip' => 'Il tuo indirizzo IP non è fra quelli consentiti per il pannello.', 'reimpostata' => 'Password reimpostata: entra con quella nuova.',
+    'demo' => 'La demo è tornata come nuova: entra di nuovo con il pulsante.', // 3.16.0: dopo l'azzeramento orario della demo
     // 2.25.1: dopo un ripristino da una copia con altri utenti si rientra con quelli, e si torna in Copia del sito con il registro.
     'ripristino' => 'Il sito è stato ripristinato da una copia che ha altri utenti: entra con il nome e la password di quella copia. Dopo, il registro del ripristino ti aspetta in Copia del sito.'];
 if (isset($_GET['motivo']) && isset($motivi[$_GET['motivo']])) $avviso = $motivi[$_GET['motivo']];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
-        if (!sicurezza_origine_ok()) {
+        if (isset($_POST['demo_entra']) && function_exists('demo_entra_post')) {
+            $error = demo_entra_post($dopoLogin); // 3.16.0: "Entra nella demo" (solo con CMS_DEMO; se entra non torna)
+        } elseif (!sicurezza_origine_ok()) {
             $error = 'Richiesta rifiutata: apri il pannello dal suo indirizzo e riprova.';
         } elseif ($passo2 && isset($_POST['codice'])) {
             // sicurezza: secondo passo, il codice dell'app di autenticazione (o un codice di recupero).
@@ -110,7 +113,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .pk-msg-ok { color: var(--info-testo); background: var(--info-chiaro); border: 1px solid var(--info-bordo); }
     [hidden] { display: none !important; }
   </style>
-</head>
+<?php if (function_exists('demo_login_riquadro')): /* 3.16.0: la demo */ ?>  <link rel="stylesheet" href="<?= pannello_file('assets/css/demo.css') ?>">
+<?php endif; ?></head>
 <body>
 <?php if (marchio_attivo()): $_mcLogo = marchio_logo_url(); /* 2.70.0: il logo o il nome del prodotto dell'agenzia */ ?>
 <div class="marchio" id="marchio-accesso"><?= ($_mcLogo !== '' ? '<img src="' . htmlspecialchars($_mcLogo) . '" alt="">' : '') . '<span class="marchio-nome">' . htmlspecialchars(marchio_nome()) . '</span>' /* 2.71.1: il nome sempre, anche con il logo */ ?></div>
@@ -131,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <button type="submit" class="btn">Conferma</button>
   </form>
   <div class="sotto"><a href="login.php?annulla=1">Torna a nome e password</a></div>
-  <?php else: ?>
+  <?php else: if (function_exists('demo_login_riquadro')) echo demo_login_riquadro(); /* 3.16.0: la demo */ ?>
   <form method="post">
     <div class="form-group">
       <label for="username">Username o Email</label>

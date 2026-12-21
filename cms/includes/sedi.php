@@ -513,6 +513,7 @@ function sedi_per_widget($scelta): ?array {
  * nel config (le prove, con prove/nominatim-finto.php) passa. $url e $prova servono alle prove da riga di comando.
  */
 function sedi_geocodifica(string $indirizzo, ?string $url = null, ?bool $prova = null): array {
+    if (function_exists('cms_demo') && cms_demo()) return ['ok' => false, 'lat' => '', 'lng' => '', 'nome' => '', 'errore' => 'Nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.']; // 3.16.0
     $no = fn(string $e) => ['ok' => false, 'lat' => '', 'lng' => '', 'nome' => '', 'errore' => $e];
     $indirizzo = sedi_testo($indirizzo, 300);
     if (mb_strlen($indirizzo) < 4) return $no('Scrivi prima l\'indirizzo: via, numero e città.');

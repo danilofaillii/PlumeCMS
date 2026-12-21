@@ -391,6 +391,7 @@ function licenze_url_prova(string $blocco = ''): string {
  * certificato verificato; risposta al massimo 64 KB). Ritorna il JSON decodificato; RuntimeException se va male.
  */
 function licenze_post(string $url, array $corpo, int $timeout = 8): array {
+    if (function_exists('cms_demo') && cms_demo()) throw new RuntimeException('nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.'); // 3.16.0
     require_once __DIR__ . '/versione-nuova.php';
     if (!versione_url_ok($url)) throw new RuntimeException('indirizzo non ammesso (serve https)');
     $json = json_encode($corpo, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

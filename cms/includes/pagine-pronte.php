@@ -232,6 +232,7 @@ function pp_file(array $s, string $origine, string $percorso, string $variante):
  * Dopo averla mandata conta la visita per le Statistiche e fa partire il giro quotidiano, come una pagina costruita.
  */
 function pp_servi(): void {
+    if (function_exists('cms_demo') && cms_demo()) return; // 3.16.0: nella demo niente pagine pronte (si azzera ogni ora)
     try {
         // La generazione all'inizio della richiesta, prima di leggere il database: una pagina costruita mentre il pannello salvava
         // non si salva (pp_prova e pp_scrivi la confrontano con quella di quel momento).
@@ -352,6 +353,7 @@ function pp_pagina_della_mappa(): void {
  */
 function pp_prova(int $codice, string $html): array {
     $GLOBALS['pp_voce'] = null;
+    if (function_exists('cms_demo') && cms_demo()) return []; // 3.16.0: nella demo niente pagine pronte
     try {
         if (empty($GLOBALS['pp_mappa']) || $codice !== 200 || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET' || PHP_SAPI === 'cli') return [];
         if (!empty($GLOBALS['pp_no']) || (defined('SITO_ANTEPRIMA') && SITO_ANTEPRIMA) || session_status() === PHP_SESSION_ACTIVE) return [];

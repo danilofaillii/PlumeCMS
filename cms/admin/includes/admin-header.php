@@ -90,7 +90,7 @@ $menu = [
         ['Zone', 'zone.php', $qui === 'zone.php'], // 2.28.0: le pagine per zona (admin/zone.php)
     ]))],
     // Il gruppo Impostazioni è dell'amministratore: per il redattore il filtro dei ruoli qui sotto lo toglie tutto (anche Log cron, cron-log.php è solo admin).
-    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'attivita.php', 'accessibilita.php', 'accessibilita-rapporto.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php', 'integrazioni.php', 'integrazioni-registro.php', 'moduli-personalizzati.php', 'sql-lettura.php', 'lingue.php'], true), array_values(array_filter([
+    ['Impostazioni', $sonoAdminMenu ? 'impostazioni.php' : 'cron-log.php', 'impostazioni', in_array($qui, ['impostazioni.php', 'attivita.php', 'accessibilita.php', 'accessibilita-rapporto.php', 'marchio.php', 'consegna.php', 'addon.php', 'aggiornamenti.php', 'copia-sito.php', 'cambia-db.php', 'pulizia.php', 'velocita.php', 'cron-log.php', 'sicurezza.php', 'controlla-server.php', 'hubble.php', 'licenze.php', 'integrazioni.php', 'integrazioni-registro.php', 'moduli-personalizzati.php', 'sql-lettura.php', 'lingue.php', 'demo.php'], true), array_values(array_filter([
         $sonoAdminMenu ? ['Configurazione email', 'impostazioni.php', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') !== 'sito'] : null,
         $sonoAdminMenu ? ['Sito', 'impostazioni.php?scheda=sito', $qui === 'impostazioni.php' && ($_GET['scheda'] ?? '') === 'sito'] : null, // UX 2026-11: indirizzo e frase in fondo al sito
         $sonoAdminMenu ? ['Lingue', 'lingue.php', $qui === 'lingue.php'] : null, // 3.16.0: il sito in più lingue (includes/lingue.php)
@@ -113,6 +113,7 @@ $menu = [
         $sonoAdminMenu ? ['Database (sola lettura)', 'sql-lettura.php', $qui === 'sql-lettura.php'] : null, // 3.11.0: guardare il database con una query che legge (includes/sql-lettura.php)
         ['Log cron', 'cron-log.php', $qui === 'cron-log.php'],
         $sonoAdminMenu ? ['Controlla il server', 'controlla-server.php', $qui === 'controlla-server.php'] : null, // 1.4.0: prove vere dal server
+        (function_exists('demo_admin_vero') && demo_admin_vero()) ? ['Demo', 'demo.php', $qui === 'demo.php'] : null, // 3.16.0: solo nella demo, solo con la password vera
     ]))],
 ];
 $menu = array_values(array_filter($menu));
@@ -202,6 +203,7 @@ if (!$sonoAdminMenu) {
     </div>
   </aside>
   <main class="admin-main">
+<?php if (function_exists('demo_barra_pannello')) echo '    ' . demo_barra_pannello($qui) . "\n"; /* 3.16.0: la barra della demo */ ?>
     <header class="admin-topbar">
       <div style="display:flex;align-items:center;gap:0.75rem">
         <button type="button" class="admin-menu-toggle" data-menu-mobile aria-label="Menu del pannello" aria-expanded="false">&#9776;</button><?php /* UX 2026-11: il pulsante dice cosa fa a chi non lo vede */ ?>

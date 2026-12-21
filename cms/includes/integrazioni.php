@@ -535,6 +535,7 @@ function integrazioni_invia(int $id, bool $aMano = false): array {
  * I rimandi non si seguono, tempo massimo INTEGRAZIONI_TEMPO secondi, nessun proxy, della risposta si tiene solo l'inizio.
  */
 function integrazioni_manda(string $url, string $segreto, string $evento, string $corpo, string $idMessaggio): array {
+    if (function_exists('cms_demo') && cms_demo()) return [false, 'non inviato: nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.', 0]; // 3.16.0
     $c = integrazioni_url_controlla($url, true);
     if ($c['errore'] !== '') return [false, 'non inviato: ' . $c['errore'], 0];
     if ($c['ip'] === '') return [false, 'non inviato: il nome ' . $c['host'] . ' non si trova.', 0];

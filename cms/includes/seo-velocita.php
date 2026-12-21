@@ -251,6 +251,7 @@ function vel_chiave_salva(string $k): string {
  * ['lcp' => [ms, categoria], 'inp' => [...], 'cls' => [...]], 'laboratorio' => [...]]. Salva in velocita_google.
  */
 function vel_google(): array {
+    if (function_exists('cms_demo') && cms_demo()) return ['ok' => false, 'errore' => 'Nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.', 'quando' => time(), 'url' => '', 'punteggio' => null, 'campo' => [], 'laboratorio' => [], 'origine_campo' => false]; // 3.16.0
     $out = ['ok' => false, 'errore' => '', 'quando' => time(), 'url' => rtrim(cms_url_sito(), '/') . '/', 'punteggio' => null, 'campo' => [], 'laboratorio' => [], 'origine_campo' => false];
     $k = vel_chiave();
     if ($k === '') { $out['errore'] = 'Manca la chiave di PageSpeed Insights: incollala qui sopra e salvala.'; return $out; }
