@@ -9,6 +9,30 @@ $dopoLogin = (($_GET['dopo'] ?? '') === 'copia-sito') ? 'copia-sito.php?ultimo=1
 if (($_GET['dopo'] ?? '') === 'ai-collegate' && preg_match('/^[a-f0-9]{32}$/', (string)($_GET['r'] ?? ''))) $dopoLogin = 'addon-pagina.php?a=ai-collegate&p=consenso&r=' . $_GET['r'];
 if (is_logged_in()) { header('Location: ' . $dopoLogin); exit; }
 
+// 3.16.0: entrare con l'impronta, il volto o il PIN del dispositivo (includes/passkey.php). Le due chiamate di assets/passkey.js:
+// passkey=opzioni (la sfida, legata a questa sessione) e passkey=entra (la firma). Risposte in JSON, stesse regole dell'accesso.
+if (is_file(dirname(__DIR__) . '/includes/passkey.php')) require_once dirname(__DIR__) . '/includes/passkey.php';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['passkey']) && function_exists('passkey_json')) {
+    try {
+        if (!sicurezza_origine_ok()) passkey_json(['errore' => 'Richiesta rifiutata: apri il pannello dal suo indirizzo e riprova.'], 403);
+        if (($pkStato = passkey_stato()) !== '') passkey_json(['errore' => $pkStato], 400);
+        if ($_POST['passkey'] === 'opzioni') {
+            if (!sicurezza_limite('passkey_opz:' . sicurezza_ip(), 30, 300)) passkey_json(['errore' => 'Troppe richieste in poco tempo: aspetta qualche minuto e riprova.'], 429);
+            passkey_json(['opzioni' => passkey_opzioni_entra('pannello')]);
+        }
+        if ($_POST['passkey'] === 'entra') {
+            $pkSec = 0; $pkMot = '';
+            $pkEsito = passkey_entra($_POST, 'pannello', $pkSec, $pkMot);
+            if ($pkEsito === 'ok') passkey_json(['ok' => true, 'vai' => $dopoLogin]);
+            passkey_json(['errore' => passkey_messaggio_no($pkEsito, $pkSec)], $pkEsito === 'bloccato' ? 429 : 403);
+        }
+    } catch (Throwable $e) {
+        error_log('login passkey: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+        passkey_json(['errore' => 'Errore temporaneo del pannello: riprova fra poco, oppure entra con nome e password.'], 500);
+    }
+    passkey_json(['errore' => 'Richiesta sconosciuta.'], 400);
+}
+
 $error = '';
 $avviso = '';
 if (isset($_GET['annulla'])) { unset($_SESSION['sic_pre']); header('Location: login.php'); exit; }
@@ -25,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Richiesta rifiutata: apri il pannello dal suo indirizzo e riprova.';
         } elseif ($passo2 && isset($_POST['codice'])) {
             // sicurezza: secondo passo, il codice dell'app di autenticazione (o un codice di recupero).
-            if (login_2fa((string)$_POST['codice'])) { header('Location: ' . $dopoLogin); exit; }
+            if (login_2fa((string)$_POST['codice'])) { $_SESSION['pk_invito'] = 1; header('Location: ' . $dopoLogin); exit; }
             $passo2 = !empty($_SESSION['sic_pre']);
             $error = $passo2 ? 'Codice non valido. Riprova, oppure usa un codice di recupero.' : 'Tempo scaduto: ricomincia con nome e password.';
         } else {
@@ -34,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pass = $_POST['password'] ?? '';
             $secondi = 0;
             $esito = login_esteso($user, $pass, $secondi);
-            if ($esito === 'ok') { header('Location: ' . $dopoLogin); exit; }
+            if ($esito === 'ok') { $_SESSION['pk_invito'] = 1; /* 3.16.0: l'invito a usare l'impronta la prossima volta */ header('Location: ' . $dopoLogin); exit; }
             if ($esito === '2fa') { $passo2 = true; }
             elseif ($esito === 'bloccato') $error = 'Troppi tentativi: riprova fra ' . max(1, (int)ceil($secondi / 60)) . ' minuti. Se hai dimenticato la password, usa il link qui sotto.';
             else $error = 'Nome utente o password non corretti. Controlla le maiuscole e riprova.';
@@ -72,6 +96,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .info { color: var(--info-testo); font-size: 0.85rem; margin-bottom: 1rem; padding: 0.75rem; background: var(--info-chiaro); border: 1px solid var(--info-bordo); border-radius: 8px; }
     .sotto { margin-top: 1.2rem; font-size: 0.85rem; text-align: center; }
     .sotto a { color: var(--link); }
+    /* 3.16.0: entrare con l'impronta o il volto */
+    .pk-oppure { display: flex; align-items: center; gap: .7rem; margin: 1.2rem 0 1rem; font-size: .82rem; color: var(--text-muted); }
+    .pk-oppure::before, .pk-oppure::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+    .btn-pk { display: flex; align-items: center; justify-content: center; gap: .55rem; width: 100%; min-height: 44px; padding: .7rem; background: var(--surface); color: var(--text); border: 1px solid var(--bordo-campo, var(--bordo-forte)); border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .btn-pk:hover { border-color: var(--coral); }
+    .btn-pk:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+    .btn-pk:disabled { opacity: .45; cursor: progress; }
+    .btn-pk svg { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round }
+    .pk-aiuto { font-size: .8rem; color: var(--text-muted); margin-top: .45rem; text-align: center; }
+    .pk-msg { font-size: .85rem; margin-top: .7rem; padding: .6rem .75rem; border-radius: 8px; }
+    .pk-msg-errore { color: var(--errore-testo); background: var(--errore-chiaro); border: 1px solid var(--errore-bordo); }
+    .pk-msg-ok { color: var(--info-testo); background: var(--info-chiaro); border: 1px solid var(--info-bordo); }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -106,6 +143,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
     <button type="submit" class="btn">Accedi</button>
   </form>
+  <?php if (function_exists('passkey_mostra_accesso') && passkey_mostra_accesso()): /* 3.16.0: solo dove si può e se qualcuno ha una passkey */ ?>
+  <div data-passkey-blocco hidden id="pk-accesso">
+    <div class="pk-oppure">oppure</div>
+    <button type="button" class="btn-pk" data-passkey-entra data-url="login.php<?= isset($_GET['dopo']) ? '?' . htmlspecialchars(http_build_query(array_intersect_key($_GET, ['dopo' => 1, 'r' => 1])), ENT_QUOTES, 'UTF-8') : '' ?>" data-msg="#pk-msg" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 11v3m-4.5-5.5a6 6 0 0 1 10.4 2.3M7 13c0 3 1 5.5 2.5 7.5M17 12.5c0 2.5-.6 5-1.7 7M12 7.5a3.5 3.5 0 0 0-3.5 3.5c0 3 .7 5.8 2 8.2M15.5 11c0 2.8-.4 5.4-1.3 7.7M5 9.5A8 8 0 0 1 19.6 8"/></svg>Entra con l'impronta o il volto</button>
+    <p class="pk-aiuto">Con la passkey salvata sul telefono o sul computer: niente nome utente, niente password.</p>
+    <div class="pk-msg" id="pk-msg" data-passkey-msg hidden></div>
+  </div>
+  <script src="<?= pannello_file('assets/passkey.js') ?>" defer></script>
+  <?php endif; ?>
   <div class="sotto"><a href="password-dimenticata.php">Password dimenticata?</a></div>
   <?php endif; ?>
 </div>

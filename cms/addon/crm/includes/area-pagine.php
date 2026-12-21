@@ -869,6 +869,31 @@ function crm_area_accesso(array $u, bool $post): never {
         $azione = is_string($_POST['azione'] ?? null) ? $_POST['azione'] : '';
         $pw = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
         $ancora = '';
+        // 3.16.0: le chiamate di passkey.js (risposte in JSON): sfida per un dispositivo nuovo con la password, registrazione, "no grazie".
+        if (in_array($azione, ['passkey_opzioni', 'passkey_registra', 'passkey_invito_no'], true) && function_exists('passkey_json')) {
+            try {
+                if ($azione === 'passkey_invito_no') { save_setting('passkey_invito_no_' . (int)$u['id'], date('Y-m-d H:i:s')); passkey_json(['ok' => true]); }
+                if (($pkStato = passkey_stato()) !== '') passkey_json(['errore' => $pkStato], 400);
+                if ($azione === 'passkey_opzioni') {
+                    $pkNome = passkey_nome_pulito($_POST['nome'] ?? '');
+                    if ($pkNome === '') passkey_json(['errore' => 'Scrivi un nome per il dispositivo, per esempio "Telefono di Marco".'], 400);
+                    if (!sicurezza_limite('passkey_pw:' . (int)$u['id'], 10, 900)) passkey_json(['errore' => 'Troppi tentativi: aspetta un quarto d\'ora e riprova.'], 429);
+                    if (!sicurezza_password_verifica($u, $pw)) {
+                        sicurezza_log('passkey_rifiutata', (string)$u['username'], (int)$u['id'], 'password sbagliata per aggiungere un dispositivo (area CRM)');
+                        passkey_json(['errore' => 'La password non è giusta: scrivi quella con cui entri nel CRM.'], 403);
+                    }
+                    passkey_json(['opzioni' => passkey_opzioni_nuova($u, 'crm', $pkNome)]);
+                }
+                try { passkey_registra($u, $_POST, 'crm'); }
+                catch (RuntimeException $e) {
+                    sicurezza_log('passkey_rifiutata', (string)$u['username'], (int)$u['id'], 'registrazione (area CRM): ' . mb_substr($e->getMessage(), 0, 200));
+                    passkey_json(['errore' => $e->getMessage() === 'dispositivo già registrato' ? 'Questo dispositivo è già registrato per il tuo accesso.' : 'Il dispositivo non è stato registrato: la richiesta è scaduta o non torna. Ricarica la pagina e riprova.'], 400);
+                }
+                crm_area_flash('success', 'Fatto: da adesso puoi entrare con l\'impronta, il volto o il PIN di questo dispositivo.');
+                passkey_json(['ok' => true, 'vai' => $qui . '#ca-pk']);
+            } catch (InvalidArgumentException $e) { passkey_json(['errore' => 'Non fatto: ' . $e->getMessage()], 400); }
+            catch (Throwable $e) { error_log('area CRM, passkey: ' . $e->getMessage()); passkey_json(['errore' => 'Errore temporaneo: riprova fra poco.'], 500); }
+        }
         try {
             switch ($azione) {
                 case 'aspetto': // 2.55.0: l'aspetto dell'area, per sé (impostazione crm_area_aspetto_<id>)
@@ -905,6 +930,18 @@ function crm_area_accesso(array $u, bool $post): never {
                     sicurezza_log('2fa_disattivato', (string)$u['username'], (int)$u['id'], 'area CRM');
                     crm_area_flash('success', 'Secondo fattore spento.');
                     break;
+                case 'passkey_rinomina': // 3.16.0
+                    $ancora = '#ca-pk';
+                    if (!function_exists('passkey_rinomina') || !passkey_rinomina((int)$u['id'], (int)($_POST['id'] ?? 0), $_POST['nome'] ?? '')) throw new InvalidArgumentException('dispositivo non trovato fra i tuoi.');
+                    crm_area_flash('success', 'Nome del dispositivo cambiato.');
+                    break;
+                case 'passkey_togli': // 3.16.0
+                    $ancora = '#ca-pk';
+                    $pkNome = function_exists('passkey_togli') ? passkey_togli((int)$u['id'], (int)($_POST['id'] ?? 0)) : '';
+                    if ($pkNome === '') throw new InvalidArgumentException('dispositivo non trovato fra i tuoi.');
+                    sicurezza_log('passkey_tolta', (string)$u['username'], (int)$u['id'], 'dispositivo "' . $pkNome . '", area CRM');
+                    crm_area_flash('success', 'Tolto "' . $pkNome . '": da quel dispositivo non si entra più con l\'impronta.');
+                    break;
                 case 'esci_tutti':
                     $n = sicurezza_sessioni_chiudi((int)$u['id'], true);
                     crm_area_flash('success', 'Chiuse ' . $n . ' altre sessioni. Questa resta aperta.');
@@ -940,11 +977,51 @@ function crm_area_accesso(array $u, bool $post): never {
     } else {
         $c .= '<p>Spento. Con il secondo fattore, per entrare serve anche il codice dell\'app del telefono: chi scopre la tua password non entra lo stesso.</p>' . crm_area_pulsante('totp_inizia', 'Attiva il secondo fattore', [], 'ca-btn', $qui);
     }
-    $c .= '</section><section class="ca-riquadro"><h2>Gli altri dispositivi</h2><p>Hai perso il telefono, o sei entrato da un computer non tuo? Chiudi tutte le altre sessioni (questa resta aperta).</p>'
+    $c .= '</section>' . crm_area_passkey_riquadro($u, $qui);
+    $c .= '<section class="ca-riquadro"><h2>Gli altri dispositivi</h2><p>Hai perso il telefono, o sei entrato da un computer non tuo? Chiudi tutte le altre sessioni (questa resta aperta).</p>'
         . crm_area_pulsante('esci_tutti', 'Esci da tutti gli altri dispositivi', [], 'ca-btn ca-btn-secondario', $qui, 'data-ca-conferma="Chiudere tutte le altre sessioni?"') . '</section>'
         . '<section class="ca-riquadro" id="ca-guida-link"><h2>La guida</h2><p>Una scheda per ogni cosa da fare nel CRM, con i passi e le schermate. In ogni pagina la apri anche con il pulsante <b>?</b> in alto.</p><p><a class="ca-btn ca-btn-secondario" href="' . h(crm_area_url('guida/')) . '">Apri la guida</a></p></section>'
         . '<p class="ca-sotto"><a href="' . h(crm_area_url('benvenuto/')) . '">Come metterla sul telefono</a></p>';
     crm_area_html('Il mio accesso', $c, 200, 'accesso', $u);
+}
+
+/**
+ * 3.16.0: "Entra con l'impronta o il volto" in Il mio accesso dell'area: elenco dei dispositivi (Rinomina, Togli) e "Aggiungi questo
+ * dispositivo" (nome e password, poi passkey.js). Dove non si può, il motivo in parole semplici.
+ */
+function crm_area_passkey_riquadro(array $u, string $qui): string {
+    if (!function_exists('passkey_stato')) return '';
+    $stato = passkey_stato();
+    $mie = (int)get_setting('passkey_n', '0') > 0 ? passkey_di((int)$u['id']) : [];
+    $h = '<section class="ca-riquadro" id="ca-pk"><h2>Entra con l\'impronta o il volto</h2><p>Registra il telefono o il computer: la prossima volta entri con l\'impronta, il volto o il PIN del dispositivo, senza nome utente e password. Il sistema si chiama <b>passkey</b>: con questo nome lo trovi nelle impostazioni del telefono. Vale anche come secondo fattore.</p>';
+    if ($mie) {
+        $h .= '<ul class="ca-pk-elenco">';
+        foreach ($mie as $pk) {
+            $h .= '<li><p><b>' . h((string)$pk['nome']) . '</b><br><span class="ca-muto">Aggiunto ' . h(passkey_quando($pk['creata'])) . ' &middot; ultimo accesso ' . h(passkey_quando($pk['ultimo_uso'])) . '</span></p>'
+                . '<details class="ca-pk-rinomina"><summary class="ca-btn ca-btn-secondario">Rinomina</summary><form method="post" action="' . h($qui) . '" class="ca-modulo">' . crm_area_campo_gettone() . '<input type="hidden" name="azione" value="passkey_rinomina"><input type="hidden" name="id" value="' . (int)$pk['id'] . '">'
+                . crm_area_campo('nome', 'Nome nuovo', 'text', (string)$pk['nome'], 'off', 'required maxlength="60"', '', 'ca-pk-nome-' . (int)$pk['id']) . '<button type="submit" class="ca-btn">Salva il nome</button></form></details>'
+                . crm_area_pulsante('passkey_togli', 'Togli', ['id' => (int)$pk['id']], 'ca-btn ca-btn-pericolo', $qui, 'data-ca-conferma="Togliere questo dispositivo? Da lì non entrerai più con l\'impronta (con nome e password sì)."') . '</li>';
+        }
+        $h .= '</ul>';
+    } else {
+        $h .= '<p class="ca-vuoto">Nessun dispositivo registrato. Aggiungi questo qui sotto: ti servono la tua password e il telefono o il computer con l\'impronta, il volto o un PIN.</p>';
+    }
+    if ($stato !== '') return $h . '<p class="ca-msg ca-msg-info" role="status"><b>Da qui non si può aggiungere un dispositivo.</b> ' . h($stato) . '</p></section>';
+    return $h . '<form method="post" action="' . h($qui) . '" class="ca-modulo" data-passkey-aggiungi id="ca-pk-aggiungi"><h3>Aggiungi questo dispositivo</h3>' . crm_area_campo_gettone()
+        . crm_area_campo('nome', 'Come lo chiami', 'text', '', 'off', 'required maxlength="60" placeholder="per esempio: Telefono di Marco"', 'Un nome per riconoscerlo nell\'elenco.', 'ca-pk-nome')
+        . crm_area_campo('password', 'La tua password (per conferma)', 'password', '', 'current-password', 'required maxlength="300"', '', 'ca-pk-pw')
+        . '<button type="submit" class="ca-btn">Aggiungi questo dispositivo</button><p class="ca-msg pk-msg" data-passkey-msg hidden></p></form>' . crm_area_passkey_js() . '</section>';
+}
+
+/** 3.16.0: dopo un accesso con la password, l'invito a usare l'impronta (una volta; passkey.js lo mostra solo se il dispositivo può). */
+function crm_area_passkey_invito(array $u): string {
+    if (empty($_SESSION['pk_invito'])) return '';
+    unset($_SESSION['pk_invito']);
+    if (!function_exists('passkey_invito_per') || !passkey_invito_per($u)) return '';
+    return '<section class="ca-msg ca-msg-info ca-pk-invito" data-passkey-invito hidden aria-label="Entra con l\'impronta"><p><b>Vuoi entrare con l\'impronta la prossima volta?</b> Con il volto, l\'impronta o il PIN di questo dispositivo, senza scrivere la password.</p>'
+        . '<p class="ca-pk-invito-azioni"><a class="ca-btn" href="' . h(crm_area_url('accesso/') . '#ca-pk') . '">Sì, configurala</a> '
+        . '<button type="button" class="ca-btn ca-btn-secondario" data-passkey-no data-url="' . h(crm_area_url('accesso/')) . '" data-campo="_crm" data-valore="' . h(crm_area_gettone()) . '">No, grazie</button> '
+        . '<button type="button" class="ca-link" data-passkey-chiudi>Chiudi</button></p></section>' . crm_area_passkey_js();
 }
 
 // ------------------------------------------------------------ L'aspetto (2.55.0)

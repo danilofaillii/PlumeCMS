@@ -213,6 +213,9 @@ const SICUREZZA_EVENTI = [
     'utente' => 'Utente modificato', 'upload_rifiutato' => 'Caricamento rifiutato', 'nuovo_ip' => 'Accesso admin da un IP nuovo',
     'pulizia' => 'Pulizia del sito',
     'sql_lettura' => 'Database in sola lettura', // 3.11.0: admin/sql-lettura.php
+    // 3.16.0: entrare con l'impronta o il volto (includes/passkey.php)
+    'passkey_aggiunta' => 'Impronta o volto: dispositivo aggiunto', 'passkey_tolta' => 'Impronta o volto: dispositivo tolto',
+    'passkey_rifiutata' => 'Impronta o volto: accesso rifiutato', 'passkey_contatore' => 'Impronta o volto: possibile copia del dispositivo',
 ];
 
 // ------------------------------------------------------------
@@ -453,7 +456,7 @@ function sicurezza_sessione_avvia(): void {
 }
 
 /** Dopo la verifica della password (e del secondo fattore): id nuovo, dati in sessione, riga nel registro delle sessioni. */
-function sicurezza_login_completa(array $user): void {
+function sicurezza_login_completa(array $user, string $metodo = ''): void {
     sicurezza_schema();
     $pre = $_SESSION['sic_pre'] ?? null;
     session_regenerate_id(true);
@@ -476,7 +479,8 @@ function sicurezza_login_completa(array $user): void {
             }
         } catch (Throwable $e) { error_log('nuovo_ip: ' . $e->getMessage()); }
     }
-    sicurezza_log('login', (string)$user['username'], (int)$user['id'], $pre ? 'con secondo fattore' : '');
+    // 3.16.0: il metodo nel registro ("con impronta o volto" per le passkey, includes/passkey.php).
+    sicurezza_log('login', (string)$user['username'], (int)$user['id'], $metodo !== '' ? $metodo : ($pre ? 'con secondo fattore' : ''));
 }
 
 /**

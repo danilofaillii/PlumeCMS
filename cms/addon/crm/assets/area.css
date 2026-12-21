@@ -315,6 +315,20 @@ html[data-crm-aspetto="notte"] .ca input, html[data-crm-aspetto="notte"] .ca sel
 .ca-msg-success { background: var(--sage-light); color: var(--successo-testo); border-color: var(--successo-bordo); }
 .ca-msg-error { background: var(--errore-chiaro); color: var(--errore-testo); border-color: var(--errore-bordo); }
 .ca-msg-info { background: var(--info-chiaro); color: var(--info-testo); border-color: var(--info-bordo); }
+/* 3.16.0: entrare con l'impronta o il volto (admin/assets/passkey.js scrive pk-msg-errore o pk-msg-ok) */
+.pk-msg { margin: 12px 0 0; }
+.pk-msg-errore { background: var(--errore-chiaro); color: var(--errore-testo); border-color: var(--errore-bordo); }
+.pk-msg-ok { background: var(--info-chiaro); color: var(--info-testo); border-color: var(--info-bordo); }
+.ca-pk-oppure { display: flex; align-items: center; gap: .7rem; margin: 16px 0 12px; color: var(--text-muted); font-size: .85rem; }
+.ca-pk-oppure::before, .ca-pk-oppure::after { content: ""; flex: 1; border-top: 1px solid var(--bordo-carta); }
+.ca-pk-elenco { list-style: none; margin: 0 0 12px; padding: 0; }
+.ca-pk-elenco li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; padding: .7rem 0; border-bottom: 1px solid var(--bordo-carta); }
+.ca-pk-elenco li > p { flex: 1 1 200px; margin: 0; }
+.ca-pk-rinomina summary { list-style: none; }
+.ca-pk-rinomina summary::-webkit-details-marker { display: none; }
+.ca-pk-rinomina[open] { flex-basis: 100%; }
+.ca-pk-invito p { margin: 0 0 .5rem; }
+.ca-pk-invito-azioni { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .ca-vuoto { margin: .4rem 0; padding: .8rem; border-radius: var(--raggio-piccolo); background: var(--fondo-2); border: 1px dashed var(--bordo-forte); color: var(--text-muted); }
 .ca-stato { font-weight: 600; }
 .ca-etichetta { display: inline-block; font-size: .78rem; font-weight: 700; padding: .12rem .5rem; border-radius: 999px; background: var(--coral-light); color: var(--accento-testo); vertical-align: middle; white-space: nowrap; text-transform: none; letter-spacing: 0; }
