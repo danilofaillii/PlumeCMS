@@ -188,6 +188,11 @@ $_sa = null;
 if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/seo-audit.php')) {
     try { require_once dirname(__DIR__) . '/includes/seo-audit.php'; $_sa = seo_audit_ultimo(); } catch (Throwable $e) { $_sa = null; }
 }
+// 3.16.0: l'accessibilità (includes/accessibilita.php), solo se un controllo è già finito (le tabelle nascono al primo controllo).
+$_acc = null; $_accPrima = null;
+if ($dbAdmin && is_file(dirname(__DIR__) . '/includes/accessibilita.php') && (string)get_setting('accessibilita_impronta', '') !== '') {
+    try { require_once dirname(__DIR__) . '/includes/accessibilita.php'; $_acc = acc_ultimo(); $_accPrima = $_acc ? acc_ultimo(1) : null; } catch (Throwable $e) { $_acc = null; }
+}
 // Primi passi: per ogni amministratore, anche nei siti aggiornati; accesi di partenza solo dove si vedevano (primi_passi = mostra).
 $dbPassiPartenza = false;
 if ($dbAdmin) { try { require_once dirname(__DIR__) . '/includes/primi-passi.php'; $dbPassiPartenza = primi_passi_attivi(); } catch (Throwable $e) {} }
@@ -213,6 +218,7 @@ $dbR('primi-passi', 'Primi passi', 'Le cose da fare perché il sito sia pronto: 
 foreach ($dbAddon as $_dba) $dbR($_dba['id'], $_dba['nome'], 'Un riquadro di un addon acceso.', true, 'addon', true);
 unset($_dba);
 $dbR('settimana', 'Il tuo sito questa settimana', 'Le tre cose da fare del controllo settimanale.', true, 'griglia', (bool)$_sa);
+$dbR('accessibilita', 'Accessibilità', 'Il punteggio dell\'ultimo controllo di accessibilità, e un avviso se è peggiorato.', true, 'griglia', (bool)$_acc);
 $dbR('contenuti', 'Contenuti', 'Quanti articoli e pagine ci sono, e le prossime uscite.', true, 'griglia', true);
 $dbR('newsletter', 'Newsletter', 'Iscritti attivi, da confermare, usciti e l\'ultima campagna.', true, 'griglia', $dbAdmin);
 $dbR('richieste', 'Richieste e form', 'Quante compilazioni dei form negli ultimi 7 giorni.', true, 'griglia', $dbAdmin);
@@ -691,6 +697,20 @@ if ($_sa && $dbOn('settimana')): $_saf = seo_audit_da_fare($_sa); ?>
     <?= $dbX('settimana') ?>
   </div>
 <?php endif; unset($_sa, $_saf, $_v); ?>
+<?php // 3.16.0: l'accessibilità (admin/accessibilita.php): il punteggio e, se è peggiorato dal controllo prima, l'avviso.
+if ($_acc && $dbOn('accessibilita')): $_accP = function_exists('acc_peggiorato') ? acc_peggiorato($_acc, $_accPrima) : ''; ?>
+  <div class="db-scatola db-rq" id="db-accessibilita">
+    <h3>Accessibilità <a href="accessibilita.php">tutto</a></h3>
+    <?php if ($_accP !== ''): ?><p class="sa-no" id="db-acc-peggio" style="font-size:.88rem"><b>È peggiorata.</b> <?= h($_accP) ?> <a href="accessibilita.php#acc-problemi">Guarda cosa sistemare</a></p><?php endif; ?>
+    <div class="db-numeri">
+      <div><b><?= (int)$_acc['punteggio'] ?></b><span>su 100</span></div>
+      <div><b><?= (int)$_acc['seri'] ?></b><span>problemi seri</span></div>
+      <div><b><?= (int)$_acc['medi'] ?></b><span>da sistemare</span></div>
+    </div>
+    <p class="hint" style="margin-top:.4rem">Controllo del <?= h(date('d/m/Y', strtotime((string)$_acc['quando']))) ?>.</p>
+    <?= $dbX('accessibilita') ?>
+  </div>
+<?php endif; unset($_acc, $_accPrima, $_accP); ?>
 <?php if ($dbOn('contenuti')): ?>
   <div class="db-scatola db-rq" id="rq-contenuti">
     <h3>Contenuti <a href="contenuti.php?tipo=articoli">tutti</a></h3>

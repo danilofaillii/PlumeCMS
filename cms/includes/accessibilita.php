@@ -22,7 +22,8 @@
  * dichiarazione. Niente qui promette la conformità alla legge.
  */
 
-const ACC_SECONDI = 8.0;              // durata di un pezzo del giro
+const ACC_SECONDI = 8.0;              // durata di un pezzo del giro dal pannello
+const ACC_SECONDI_GIRO = 40.0;        // durata di un pezzo dal giro quotidiano (che non fa aspettare nessuno)
 const ACC_OGNI = 7 * 86400;           // il controllo da solo, una volta a settimana
 const ACC_STORICO = 52;               // controlli tenuti
 const ACC_PAGINE_TENUTE = 3;          // controlli finiti con il dettaglio per pagina
@@ -490,7 +491,9 @@ function acc_sfondo_elemento(string $tipo, array $v, ?array $sotto): array|false
     $colore = null;
     if ($tipo === 'sezione') {
         if (($v['sfondo'] ?? '') === 'immagine' && ($v['immagine_sfondo'] ?? '') !== '') return false;
+        if (($v['sfondo'] ?? '') === 'gradiente') return false;
         if (($v['sfondo'] ?? '') === 'colore') $colore = acc_colore($v['colore_sfondo'] ?? '');
+        if (($v['sfondo'] ?? '') === 'avanzato') { $g = acc_normale($v['sfondo_g'] ?? null); if (is_array($g)) $v['sfondo_av'] = $g; }
     }
     $av = acc_normale($v['sfondo_av'] ?? null);
     if (is_array($av)) {
@@ -521,7 +524,7 @@ function acc_contrasto_albero(?array $albero): array {
             $v = function_exists('editor_valori') ? editor_valori($tipo, (array)($n['impostazioni'] ?? [])) : (array)($n['impostazioni'] ?? []);
             $mio = acc_sfondo_elemento($tipo, $v, is_array($sotto) ? $sotto : null);
             $fondo = $mio === null ? $sotto : $mio;
-            if (!in_array($tipo, ['sezione', 'colonna'], true) && is_array($fondo)) {
+            if (is_array($fondo)) {
                 // Uno sfondo scelto dentro il widget per una sua parte vale per i testi della stessa parte.
                 $fondiParte = [];
                 foreach ($def[$tipo]['controlli'] ?? [] as $ctl) {
@@ -691,12 +694,12 @@ function acc_giro_chiudi(int $id): void {
  */
 function acc_giro_quotidiano(bool $completo): string {
     acc_installa();
-    if (acc_giro_stato()) { $r = acc_giro_passo(); return $r ? 'accessibilità, ' . $r['fatte'] . ' di ' . $r['totale'] . ($r['finito'] ? ': controllo finito' : '') : ''; }
+    if (acc_giro_stato()) { $r = acc_giro_passo(ACC_SECONDI_GIRO); return $r ? 'accessibilità, ' . $r['fatte'] . ' di ' . $r['totale'] . ($r['finito'] ? ': controllo finito' : '') : ''; }
     if (!$completo || !acc_auto()) return '';
     $u = acc_ultimo();
     if ($u && strtotime((string)$u['quando']) > time() - ACC_OGNI + 3600) return '';
     acc_giro_avvia('settimana');
-    $r = acc_giro_passo();
+    $r = acc_giro_passo(ACC_SECONDI_GIRO);
     return $r ? 'accessibilità, controllo della settimana: ' . $r['fatte'] . ' di ' . $r['totale'] . ($r['finito'] ? ', finito' : '') : '';
 }
 

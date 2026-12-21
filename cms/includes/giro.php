@@ -153,6 +153,14 @@ function giro_esegui(string $da, bool $conAggiornamento): ?array {
                 if (function_exists('seo310_link_giro') && ($completo || (int)$_l310['offset'] > 0)) $righe[] = 'SEO: ' . seo310_link_giro($completo && (int)$_l310['offset'] <= 0);
             } catch (Throwable $e) { $righe[] = 'SEO, link interni: errore, ' . $e->getMessage(); }
         }
+        // 3.16.0: l'accessibilità (includes/accessibilita.php): una volta a settimana un controllo nuovo, negli altri giri il
+        // pezzo successivo di un controllo lasciato a metà. Senza controlli accesi e senza giro a metà non fa niente.
+        if (is_file(__DIR__ . '/accessibilita.php')) {
+            try {
+                require_once __DIR__ . '/accessibilita.php';
+                if (function_exists('acc_giro_quotidiano')) { $_acc = acc_giro_quotidiano($completo); if ($_acc !== '') $righe[] = 'Accessibilità: ' . $_acc; }
+            } catch (Throwable $e) { $righe[] = 'Accessibilità: errore, ' . $e->getMessage(); }
+        }
         // 2.68.0: la licenza (includes/licenze.php): il rinnovo e lo stato dal sito ufficiale, solo se il sito ne ha una o la sta comprando.
         if ($completo && is_file(__DIR__ . '/licenze.php')) {
             try {

@@ -154,6 +154,8 @@ $dati = [
     'sezioniPronte' => $modello ? [] : sezioni_pronte_per_editor(), 'categorieSezioni' => sezioni_pronte_categorie(),
     // 3.0.0 (nucleo): dati del sito, sezioni globali, prova A/B, Scrivi con l'AI (includes/nucleo.php). null se il nucleo manca.
     'nucleo' => function_exists('nucleo_editor_dati') ? nucleo_editor_dati($tipo, $pagina, $modello) : null,
+    // 3.16.0: &widget=<id> (dai problemi di Impostazioni > Accessibilità): la tela si apre con quel widget scelto.
+    'widget' => is_string($_GET['widget'] ?? null) && preg_match('/^[a-z0-9]{1,20}$/', $_GET['widget']) ? $_GET['widget'] : '',
 ];
 // 3.0.0 (nucleo): le sezioni globali in cima al pannello Sezioni (un clic mette il riferimento nella pagina).
 if (function_exists('nucleo_globali_per_editor') && ($_wn_g = nucleo_globali_per_editor((bool)$modello))) {

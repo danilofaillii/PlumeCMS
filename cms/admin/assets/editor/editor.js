@@ -12,6 +12,9 @@
     return a;
   }
   var selezionato = null;
+  // 3.16.0: aperto con &widget=<id> (Impostazioni > Accessibilità): quel widget scelto e i suoi controlli aperti.
+  var daAprire = D.widget && trova(D.widget) ? D.widget : '';
+  if (daAprire) selezionato = daAprire;
   var storia = [JSON.stringify(albero)], indiceStoria = 0;
   var sporco = false, salvando = false, ultimoSalvato = storia[0], pubblicata = D.pubblicata, bozzaInSospeso = D.bozza;
   var iframe = document.getElementById('ed-iframe');
@@ -129,7 +132,7 @@
     if (e.origin !== location.origin || !e.data || e.data.ed !== 'tela') return;
     var m = e.data;
     switch (m.tipo) {
-      case 'pronta': telaPronta = true; disegnaOra(); break;
+      case 'pronta': telaPronta = true; disegnaOra(); if (daAprire) { daAprire = ''; apriPannello('modifica'); mostraControlli(); disegnaNavigatore(); } break;
       case 'seleziona': selezionato = m.id; mostraControlli(); disegnaNavigatore(); break;
       case 'modifica': selezionato = m.id; apriPannello('modifica'); mostraControlli(); disegnaNavigatore(); break;
       case 'azione': azione(m.azione, m.id); break;

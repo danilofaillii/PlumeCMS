@@ -61,17 +61,38 @@ function attivita_piede_gia(array $q, string $piede): array {
  */
 function attivita_piede_html(string $piede = ''): string {
     try {
+        $acc = attivita_piede_accessibilita($piede);
         $q = attivita_quadro();
-        if (!$q['piede'] || ($q['ragione'] === '' && $q['piva'] === '' && $q['indirizzo'] === '')) return '';
+        if (!$q['piede'] || ($q['ragione'] === '' && $q['piva'] === '' && $q['indirizzo'] === '')) return $acc !== '' ? attivita_piede_riga('', $acc) : '';
         $gia = attivita_piede_gia($q, $piede);
         $voci = array_filter(attivita_piede_voci($q), fn($v) => !in_array($v[0], $gia, true));
-        if (!$voci) return '';
+        if (!$voci && $acc === '') return '';
         $legali = ['ragione', 'piva', 'cf', 'rea'];
         $a = ''; $b = '';
         foreach ($voci as [$k, $html]) { if (in_array($k, $legali, true)) $a .= $html; else $b .= $html; }
-        return '<div class="attivita-piede" id="attivita-piede"><address class="ap-dentro" aria-label="Dati dell\'attività">'
-            . ($a !== '' ? '<ul class="ap-riga ap-legale">' . $a . '</ul>' : '')
-            . ($b !== '' ? '<ul class="ap-riga ap-contatti">' . $b . '</ul>' : '')
-            . '</address></div>';
+        return attivita_piede_riga($a, $b . $acc);
     } catch (Throwable $e) { error_log('dati dell\'attività, piede: ' . $e->getMessage()); return ''; }
+}
+
+/** La riga con le due liste (legale e contatti). */
+function attivita_piede_riga(string $a, string $b): string {
+    return '<div class="attivita-piede" id="attivita-piede"><address class="ap-dentro" aria-label="Dati dell\'attività">'
+        . ($a !== '' ? '<ul class="ap-riga ap-legale">' . $a . '</ul>' : '')
+        . ($b !== '' ? '<ul class="ap-riga ap-contatti">' . $b . '</ul>' : '')
+        . '</address></div>';
+}
+
+/**
+ * 3.16.0: la voce "Accessibilità" verso la dichiarazione (includes/accessibilita.php), solo se la pagina è pubblicata e il footer
+ * non la mostra già. Esce anche con la riga spenta o senza dati di legge: la dichiarazione si raggiunge da ogni pagina.
+ */
+function attivita_piede_accessibilita(string $piede): string {
+    if (!function_exists('acc_dichiarazione_link') && is_file(__DIR__ . '/accessibilita.php')) require_once __DIR__ . '/accessibilita.php';
+    if (!function_exists('acc_dichiarazione_link')) return '';
+    $l = acc_dichiarazione_link();
+    if (!$l) return '';
+    [$percorso, $testo] = $l;
+    if ($piede !== '' && preg_match('~\shref=(["\'])[^"\']*' . preg_quote(rtrim($percorso, '/'), '~') . '/?\1~i', $piede)) return '';
+    // Come Privacy e Cookie: il percorso dalla radice, la cartella la mette cms_con_cartella() sulla pagina intera.
+    return '<li class="ap-accessibilita"><a href="' . htmlspecialchars($percorso, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($testo, ENT_QUOTES, 'UTF-8') . '</a></li>';
 }
