@@ -9,11 +9,14 @@
  *   test <slug>                 un test pubblicato (tipo punteggio) con il pulsante nelle fasce; stampa {id, url}
  *   test-dati <id>              i dati salvati del test (JSON)
  *   test-vista <id> <fascia>    l'HTML del risultato e dell'email per la fascia (basso, medio, alto)
- *   menu <json voci>            sostituisce le voci del menu principale (stampa l'id del menu)
+ *   menu <json voci>            sostituisce le voci del menu principale (stampa l'id del menu); le voci passano da menu_salva
  *   menu-voci                   le voci del menu principale (JSON)
  *   popup <json>                crea un popup a campi acceso su tutte le pagine con i campi dati; stampa l'id
  *   popup-leggi <id>            la riga del popup (JSON)
  *   form-leggi <slug>           la riga del form (JSON)
+ *   form-leggi-id <id>          la riga del form (JSON)
+ *   popup-cancella <id>         elimina il popup
+ *   cestina <slug>              mette la pagina nel cestino
  *   form-primo                  l'id del primo form
  *   form-grazie <id>            l'HTML della pagina di ringraziamento del form
  *   svuota                      svuota le pagine pronte
@@ -110,8 +113,8 @@ switch ($azione) {
         if (!$m) { fwrite(STDERR, "niente menu principale\n"); exit(1); }
         $voci = json_decode($a3, true);
         $pulite = [];
-        foreach ((array)$voci as $v) $pulite[] = ['id' => menu_id_voce(), 'etichetta' => (string)$v['etichetta'], 'tipo' => 'link', 'rif' => '', 'url' => (string)$v['url'], 'nuova' => !empty($v['nuova']), 'classi' => '', 'figli' => []];
-        menu_salva((int)$m['id'], (string)$m['nome'], 'principale', $pulite);
+        foreach ((array)$voci as $v) $pulite[] = (array)$v + ['tipo' => 'link', 'rif' => '', 'classi' => '', 'figli' => []];
+        menu_salva((int)$m['id'], (string)$m['nome'], 'principale', $pulite); // menu_salva pulisce le voci come il pannello
         l16_svuota();
         echo (int)$m['id'], "\n";
         break;
@@ -133,6 +136,21 @@ switch ($azione) {
         $st = db()->prepare('SELECT id FROM ' . tbl('moduli') . ' WHERE slug = ?');
         $st->execute([$a3]);
         echo json_encode(form_leggi((int)$st->fetchColumn()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
+        break;
+    case 'popup-cancella':
+        require_once $dir . '/includes/popup.php';
+        popup_elimina((int)$a3);
+        l16_svuota();
+        echo "ok\n";
+        break;
+    case 'form-leggi-id':
+        require_once $dir . '/includes/form.php';
+        echo json_encode(form_leggi((int)$a3), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
+        break;
+    case 'cestina':
+        db()->prepare('UPDATE ' . tbl('pages') . ' SET cestino = NOW() WHERE slug = ?')->execute([$a3]);
+        l16_svuota();
+        echo "ok\n";
         break;
     case 'form-primo':
         require_once $dir . '/includes/form.php';
