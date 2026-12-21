@@ -135,7 +135,41 @@ finestra:
 - se hai selezionato una o più parole, quelle parole diventano il link;
 - se non hai selezionato niente, nel testo entra il titolo della pagina scelta, già come link.
 Per cambiare o togliere un link che c'è già, fai clic sul link nel testo: compare il fumetto di sempre con **Modifica** e
-**Rimuovi**. I link dei testi si aprono in una scheda nuova del browser.
+**Rimuovi**. Dalla 3.16.0 i link nuovi dei testi si aprono nella stessa scheda, a meno che tu non spunti **Apri in una nuova
+scheda** nella finestra (sotto). I link scritti prima si aprivano tutti in una scheda nuova, e restano così.
+
+### Aprire un link in un'altra scheda
+
+Accanto a ogni link c'è la spunta **Apri in una nuova scheda**: nei widget (anche dentro ogni voce di Pulsanti, Schede con
+link, Elenco e degli altri widget con voci), nella finestra del link dei testi, nelle voci del menu, nel pulsante di un
+popup, nel pulsante «Continua» dei form e nel pulsante dei risultati dei test. Con la spunta, chi fa clic resta sul tuo sito
+e il link si apre in una scheda nuova del browser. Senza spunta il link si apre nella stessa scheda, come sempre.
+
+Esempio: nella pagina Contatti un pulsante "Il nostro listino" porta al listino su un altro sito, e vuoi che chi lo apre
+non perda la pagina dei contatti.
+
+![La spunta Apri in una nuova scheda](immagini/manuale-uso/3160-link-campo.jpg)
+
+1. Fai doppio clic sul pulsante nella pagina: si apre il pannello **Modifica**.
+2. Nella casella **Link** scrivi l'indirizzo (o premi **Scegli dal sito**).
+3. Spunta **Apri in una nuova scheda**.
+4. Premi **Pubblica** e prova il pulsante sul sito: la pagina dei contatti resta aperta nella sua scheda.
+
+Nei testi la spunta sta nella finestra del link, sotto l'elenco delle pagine:
+
+![La finestra del link con la spunta](immagini/manuale-uso/3160-link-finestra.jpg)
+
+1. Seleziona le parole che diventano il link e premi il pulsante con la catena.
+2. Scegli la pagina, oppure apri **Oppure scrivi un indirizzo**.
+3. Spunta **Apri in una nuova scheda** prima di scegliere (o prima di **Usa**).
+
+Chi usa un lettore per non vedenti sente, dopo il testo del link, "si apre in una nuova scheda": il sito lo scrive da solo
+in un testo nascosto, che a vista non si vede. Per questo la spunta si usa solo quando serve davvero (un altro sito, un
+documento da tenere aperto): un sito che apre schede di continuo confonde chi lo visita. I link verso altri siti **non** si
+aprono da soli in una scheda nuova: lo decidi tu, link per link.
+
+Nelle email (newsletter, automazioni, risposte dei form) la spunta non c'è: i programmi di posta aprono già i link in una
+finestra del browser.
 
 **Se la pagina cambia indirizzo.** Se dopo cambi l'indirizzo di una pagina già pubblicata (nella sua scheda, campo
 Indirizzo), il CMS crea da solo un rimando dal vecchio indirizzo al nuovo: i pulsanti che avevi già fatto continuano a
@@ -149,6 +183,7 @@ rifai la scelta nei pulsanti che li aprono. Le voci del menu scelte dal sito, in
 - [ ] So aprire il pannello Modifica (doppio clic) e trovare le schede Contenuto, Stile, Avanzate.
 - [ ] So che **Salva bozza** non cambia il sito e **Pubblica** sì.
 - [ ] Per i link a pagine del mio sito uso **Scegli dal sito**, non scrivo l'indirizzo a mano.
+- [ ] Ho spuntato **Apri in una nuova scheda** solo per i link che devono lasciare aperta la pagina (altri siti, documenti).
 - [ ] Se ho scelto una pagina con il segno **bozza**, l'ho pubblicata prima di pubblicare il pulsante.
 - [ ] Dopo aver pubblicato, ho fatto clic sul pulsante sul sito e si è aperta la pagina giusta.
 - [ ] Se ho cambiato l'indirizzo di una pagina in bozza, di un evento o di un prodotto, ho rifatto la scelta nei pulsanti

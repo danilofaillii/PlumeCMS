@@ -1115,7 +1115,9 @@ Menu di navigazione**.
 ![La struttura del menu](immagini/manuale-uso/16-struttura.jpg)
 
 Trascina le voci per cambiarne l'ordine; trascinane una un po' a destra, sotto un'altra, e diventa una **sottovoce**.
-La freccetta **▾** di ogni voce apre testo, indirizzo e "Apri in una nuova scheda".
+La freccetta **▾** di ogni voce apre testo, indirizzo e "Apri in una nuova scheda". Con la spunta la voce si apre in una
+scheda nuova del browser (utile per una voce verso un altro sito, per esempio la pagina Facebook), e chi usa un lettore per
+non vedenti sente "si apre in una nuova scheda", sia nel menu del computer sia in quello del telefono.
 
 3. Premi **Salva il menu**.
 
