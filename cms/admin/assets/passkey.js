@@ -12,6 +12,12 @@
  */
 (function () {
   'use strict';
+  // Va all'indirizzo; se cambia solo l'ancora (account.php -> account.php#passkey) il browser non ricarica: lo fa lui.
+  function vai(u) {
+    var a = document.createElement('a'); a.href = u;
+    if (a.href.split('#')[0] === location.href.split('#')[0]) { if (a.hash) location.hash = a.hash; location.reload(); return; }
+    location.href = a.href;
+  }
   var puo = !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
 
   function b64u(buf) {
@@ -71,7 +77,7 @@
         var r = c.response;
         return manda(url, gettone(btn, { passkey: 'entra', id: b64u(c.rawId), clientDataJSON: b64u(r.clientDataJSON), authenticatorData: b64u(r.authenticatorData), signature: b64u(r.signature), userHandle: r.userHandle ? b64u(r.userHandle) : '' }));
       }).then(function (r) {
-        if (r && r.vai) { scrivi(msg, 'Fatto: entro...', false); location.href = r.vai; return; }
+        if (r && r.vai) { scrivi(msg, 'Fatto: entro...', false); vai(r.vai); return; }
         throw { messaggio: (r && r.errore) || 'Non è andata. Entra con nome e password.' };
       }).catch(function (e) {
         btn.disabled = false;
@@ -111,7 +117,7 @@
         d.attestationObject = b64u(r.attestationObject);
         return manda(f.action, d);
       }).then(function (r) {
-        if (r && r.ok) { location.href = r.vai || location.href; return; }
+        if (r && r.ok) { vai(r.vai || location.href); return; }
         throw { messaggio: (r && r.errore) || 'Non è andata. Riprova.' };
       }).catch(function (e) {
         if (invia) invia.disabled = false;
