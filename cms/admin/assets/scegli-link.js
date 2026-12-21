@@ -47,6 +47,9 @@
     var corpo = el('div', 'pn-link-corpo');
     var lista = el('ul', 'pn-link-lista'); lista.setAttribute('aria-label', 'Pagine e contenuti del sito');
     corpo.appendChild(lista);
+    // 3.16.0: la spunta "Apri in una nuova scheda", per i link dei testi formattati (opzione nuova: true).
+    var ln = el('label', 'pn-link-nuova'); var lnc = document.createElement('input'); lnc.type = 'checkbox';
+    ln.appendChild(lnc); ln.appendChild(document.createTextNode(' Apri in una nuova scheda')); ln.hidden = true;
     var azioni = el('div', 'pn-link-azioni');
     var det = el('details', 'pn-link-mano'); det.appendChild(el('summary', '', 'Oppure scrivi un indirizzo'));
     var riga = el('div'); var lm = el('label'); lm.appendChild(el('span', 'pn-link-sr', 'Indirizzo'));
@@ -56,7 +59,7 @@
     det.appendChild(riga);
     var esci = el('button', 'pn-link-b pn-link-esci', 'Chiudi'); esci.type = 'button';
     azioni.appendChild(det); azioni.appendChild(esci);
-    [testa, filtri, st, corpo, azioni].forEach(function (n) { dentro.appendChild(n); });
+    [testa, filtri, st, corpo, ln, azioni].forEach(function (n) { dentro.appendChild(n); });
     d.appendChild(dentro);
     document.body.appendChild(d);
     L.dlg = d;
@@ -173,9 +176,9 @@
   }
 
   function scegli(u, v) {
-    var o = L.opz;
+    var o = L.opz, nuova = !!(o.nuova && q('.pn-link-nuova input').checked);
     L.dlg.close();
-    if (o.scegli) o.scegli(u, v);
+    if (o.scegli) o.scegli(u, v, nuova);
   }
 
   function apri(opz) {
@@ -185,6 +188,7 @@
     q('h3').textContent = L.opz.titolo || 'Scegli dal sito';
     var det = q('.pn-link-mano'); det.hidden = L.opz.manuale === false; det.open = false;
     q('.pn-link-mano input').value = '';
+    q('.pn-link-nuova').hidden = !L.opz.nuova; q('.pn-link-nuova input').checked = false;
     q('input[type=search]').value = '';
     var sel = q('select'); while (sel.options.length > 1) sel.remove(1); sel.value = ''; L.tipiFatti = false;
     q('.pn-link-lista').textContent = '';
@@ -239,18 +243,22 @@
     opz = opz || {};
     var tb = qu.getModule && qu.getModule('toolbar');
     if (!tb) return;
+    // 3.16.0: con opz.nuova la finestra ha la spunta "Apri in una nuova scheda" (serve registraLink prima di new Quill).
+    var conNuova = !!opz.nuova && !!L.linkFatto;
     tb.addHandler('link', function (valore) {
       var r = qu.getSelection(true);
       if (!valore) { qu.format('link', false, 'user'); return; }
       apri({
         assoluto: !!opz.assoluto,
         titolo: 'Inserisci un link',
-        scegli: function (u, v) {
+        nuova: conNuova,
+        scegli: function (u, v, nuova) {
           qu.focus();
-          if (r && r.length > 0) qu.formatText(r.index, r.length, 'link', u, 'user');
+          var val = conNuova ? (nuova ? { url: u, nuova: true } : u) : u;
+          if (r && r.length > 0) qu.formatText(r.index, r.length, 'link', val, 'user');
           else {
             var i = r ? r.index : qu.getLength() - 1, t = v ? v.titolo : u;
-            qu.insertText(i, t, 'link', u, 'user');
+            qu.insertText(i, t, 'link', val, 'user');
             qu.setSelection(i + t.length, 0, 'user');
           }
         }
@@ -258,7 +266,31 @@
     });
   }
 
-  window.pnLink = { apri: apri, campo: campo, prepara: prepara, quill: quill };
+  // 3.16.0: il link dei testi formattati del sito. Quill di serie mette target="_blank" a ogni link: qui il link si apre
+  // nella stessa scheda, e in una nuova solo con la spunta (valore {url, nuova: true}). Un link che ha già target="_blank"
+  // (i testi scritti prima) lo tiene: si legge come {url, nuova: true}. Si chiama una volta, prima di new Quill. Le email non
+  // la chiamano: nei programmi di posta i link si aprono comunque in una finestra nuova.
+  function registraLink() {
+    if (L.linkFatto || !window.Quill || !window.Quill.import) return;
+    var Base = window.Quill.import('formats/link');
+    if (!Base) return;
+    var LinkPl = class extends Base {
+      static create(val) {
+        var nuova = !!(val && typeof val === 'object' && val.nuova);
+        var n = super.create(val && typeof val === 'object' ? val.url : val);
+        if (!nuova) { n.removeAttribute('target'); n.removeAttribute('rel'); }
+        return n;
+      }
+      static formats(n) {
+        var h = n.getAttribute('href');
+        return n.getAttribute('target') === '_blank' ? { url: h, nuova: true } : h;
+      }
+    };
+    window.Quill.register('formats/link', LinkPl, true);
+    L.linkFatto = true;
+  }
+
+  window.pnLink = { apri: apri, campo: campo, prepara: prepara, quill: quill, registraLink: registraLink };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { prepara(); }); else prepara();
   // I campi che arrivano dopo (le voci del menu, i blocchi aggiunti da uno script) si preparano da soli.
   if ('MutationObserver' in window) {

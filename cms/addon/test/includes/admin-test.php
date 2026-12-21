@@ -130,10 +130,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     foreach ($d['aree'] as $i => $a) if (isset($j['aree'][$a['k']])) {
                         // I testi delle fasce si scrivono nel passo 4: una fascia che c'era già li tiene.
                         $vec = array_column($a['fasce'], null, 'k');
-                        $d['aree'][$i]['fasce'] = array_map(fn($f) => is_array($f) && isset($vec[$f['k'] ?? '']) ? $f + array_intersect_key($vec[$f['k']], ['breve' => 1, 'testo' => 1, 'pulsante_testo' => 1, 'pulsante_link' => 1]) : $f, (array)$j['aree'][$a['k']]);
+                        $d['aree'][$i]['fasce'] = array_map(fn($f) => is_array($f) && isset($vec[$f['k'] ?? '']) ? $f + array_intersect_key($vec[$f['k']], ['breve' => 1, 'testo' => 1, 'pulsante_testo' => 1, 'pulsante_link' => 1, 'pulsante_nuova' => 1]) : $f, (array)$j['aree'][$a['k']]);
                     }
                     $vec = array_column($t['dati']['fasce'], null, 'k');
-                    $d['fasce'] = array_map(fn($f) => is_array($f) && isset($vec[$f['k'] ?? '']) ? $f + array_intersect_key($vec[$f['k']], ['breve' => 1, 'testo' => 1, 'pulsante_testo' => 1, 'pulsante_link' => 1]) : $f, (array)$d['fasce']);
+                    $d['fasce'] = array_map(fn($f) => is_array($f) && isset($vec[$f['k'] ?? '']) ? $f + array_intersect_key($vec[$f['k']], ['breve' => 1, 'testo' => 1, 'pulsante_testo' => 1, 'pulsante_link' => 1, 'pulsante_nuova' => 1]) : $f, (array)$d['fasce']);
                     break;
                 case 4:
                     $testi = is_array($_POST['testi'] ?? null) ? $_POST['testi'] : [];
@@ -141,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $v = $testi[$chiave] ?? null;
                         if (!is_array($v)) return $x;
                         foreach (['breve', 'testo', 'pulsante_testo', 'pulsante_link'] as $c) if (array_key_exists($c, $v)) $x[$c] = $v[$c];
+                        if (array_key_exists('pulsante_link', $v)) $x['pulsante_nuova'] = !empty($v['pulsante_nuova']); // 3.16.0
                         return $x;
                     };
                     foreach ($d['fasce'] as $i => $f) $d['fasce'][$i] = $prendi($f, 'totale|' . $f['k']);
@@ -449,6 +450,7 @@ else:
       <div class="form-group"><label for="<?= $id ?>">Risposta completa (per email; a schermo se la breve è vuota)</label><textarea id="<?= $id ?>" name="testi[<?= h($chiave) ?>][testo]" rows="4" class="ts-ricco"><?= h($x['testo']) ?></textarea></div>
       <div class="ts-griglia-2 ts-riga-pulsante"><div class="form-group"><label for="<?= $id ?>-bt">Testo del pulsante (facoltativo)</label><input type="text" id="<?= $id ?>-bt" name="testi[<?= h($chiave) ?>][pulsante_testo]" value="<?= h($x['pulsante_testo']) ?>" maxlength="80" placeholder="per esempio: Prenota una chiamata"></div>
         <div class="form-group"><label for="<?= $id ?>-bl">Link del pulsante</label><input type="text" id="<?= $id ?>-bl" name="testi[<?= h($chiave) ?>][pulsante_link]" value="<?= h($x['pulsante_link']) ?>" maxlength="500" placeholder="per esempio: /contatti/" data-link-sito></div></div>
+      <label class="ts-nuova"><input type="checkbox" name="testi[<?= h($chiave) ?>][pulsante_nuova]" value="1"<?= !empty($x['pulsante_nuova']) ? ' checked' : '' ?>> Apri in una nuova scheda</label>
     </fieldset>
   <?= test_admin_finestra_fine() ?>
   <?php endforeach; ?>

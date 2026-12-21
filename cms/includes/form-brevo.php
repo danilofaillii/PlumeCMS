@@ -67,6 +67,7 @@ function fb_schema(): void {
         'dopo_invio' => "VARCHAR(10) NOT NULL DEFAULT 'pagina'",
         'dopo_url' => "VARCHAR(500) NOT NULL DEFAULT ''",
         'popup_id' => 'INT(11) NOT NULL DEFAULT 0',
+        'grazie_nuova' => 'TINYINT(1) NOT NULL DEFAULT 0', // 3.16.0: il pulsante «Continua» in una nuova scheda
     ];
     $impronta = md5(serialize($colonne) . DB_NAME);
     if (get_setting('form_brevo_impronta', '') === $impronta) return;

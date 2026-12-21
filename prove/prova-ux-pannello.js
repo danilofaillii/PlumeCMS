@@ -17,6 +17,7 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   'seo.php?scheda=redirect', 'seo.php?scheda=registro', 'newsletter.php?scheda=liste', 'newsletter.php?scheda=impostazioni', 'account.php', 'password.php', 'newsletter-campagna.php',
   'tipo-sito.php', 'fine-articolo.php', 'sicurezza.php?scheda=impostazioni', 'sicurezza.php?scheda=registro', 'consegna.php?scheda=dominio',
   'form.php?id=1', // 2.7.0: la scheda di un form, con il riquadro Email di conferma
+  'form.php?id=1&passo=3', // 3.16.0: Dopo l'invio, con la spunta "Apri «Continua» in una nuova scheda"
   'popup.php?nuovo=1', 'popup.php?id=1', 'popup.php?id=2', // 2.39.0: la scheda del popup con le carte (il popup 2 costruito con l'editor, se c'è)
   'media.php?scheda=dati', 'media.php?scheda=dati&filtro=tutte', 'media.php?scheda=dati&filtro=descrizione', // 2.38.0: Dati delle immagini (la scheda di una foto: UX_SCHEDA=<indirizzo>)
   'palinsesto.php', 'palinsesto.php?vista=settimana', 'palinsesto.php?vista=giorno', 'palinsesto.php?nuova=1',

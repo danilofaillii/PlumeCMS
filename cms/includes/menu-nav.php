@@ -190,6 +190,7 @@ function menu_html_voci(array $voci, string $attivo = '', int $livello = 0): str
         $figli = $x['figli'] ?? [];
         $out .= '<li class="mn-voce' . ($qui ? ' mn-attiva' : '') . ($figli ? ' mn-con-figli' : '') . ($x['classi'] !== '' ? ' ' . h($x['classi']) : '') . '">'
             . '<a href="' . h($url) . '"' . ($qui ? ' aria-current="page"' : '') . ($x['nuova'] ? ' target="_blank" rel="noopener"' : '') . '>' . h($x['etichetta'])
+            . ($x['nuova'] ? '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>' : '') // 3.16.0: per i lettori di schermo
             . ($figli ? '<span class="mn-freccia" aria-hidden="true"></span>' : '') . '</a>'
             . menu_html_voci($figli, $attivo, $livello + 1) . '</li>';
     }
@@ -201,7 +202,7 @@ function menu_html_piatto(array $voci, int $livello = 0): string {
     $out = '';
     foreach ($voci as $x) {
         $url = $x['url'] !== '' ? $x['url'] : '#';
-        $out .= '<a href="' . h($url) . '"' . ($livello ? ' class="mn-h-sotto"' : '') . ($x['nuova'] ? ' target="_blank" rel="noopener"' : '') . '>' . h($x['etichetta']) . '</a>' . menu_html_piatto($x['figli'] ?? [], $livello + 1);
+        $out .= '<a href="' . h($url) . '"' . ($livello ? ' class="mn-h-sotto"' : '') . ($x['nuova'] ? ' target="_blank" rel="noopener"' : '') . '>' . h($x['etichetta']) . ($x['nuova'] ? '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>' : '') . '</a>' . menu_html_piatto($x['figli'] ?? [], $livello + 1);
     }
     return $out;
 }

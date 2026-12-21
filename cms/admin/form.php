@@ -24,7 +24,7 @@ $tipoNuovo = is_string($_GET['tipo'] ?? null) && isset(FORM_TIPI[$_GET['tipo']])
 /** I dati di un form salvato nella forma che vuole form_salva() (per salvare un passo senza toccare gli altri). */
 function fm_dati(array $f): array {
     $d = [];
-    foreach (['nome', 'slug', 'titolo', 'intro', 'pulsante', 'consenso', 'lista_id', 'lista_conferma', 'avviso', 'avviso_a', 'omaggio', 'grazie_titolo', 'grazie_testo', 'grazie_link', 'attivo',
+    foreach (['nome', 'slug', 'titolo', 'intro', 'pulsante', 'consenso', 'lista_id', 'lista_conferma', 'avviso', 'avviso_a', 'omaggio', 'grazie_titolo', 'grazie_testo', 'grazie_link', 'grazie_nuova', 'attivo',
         'tipo', 'conferma', 'liste', 'doi_modello_id', 'doi_url', 'aggiorna_esistenti', 'gdpr', 'gdpr_testo', 'dopo_invio', 'dopo_url'] as $k) $d[$k] = $f[$k] ?? '';
     $d['campi'] = $f['campi'];
     $d['messaggi'] = fb_messaggi($f);
@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (is_array($c)) $d['campi'] = $c;
                 break;
             case 3:
-                foreach (['dopo_invio', 'dopo_url', 'grazie_titolo', 'grazie_testo', 'grazie_link', 'avviso_a'] as $k) if (array_key_exists($k, $p)) $d[$k] = $fmS($p[$k]);
+                foreach (['dopo_invio', 'dopo_url', 'grazie_titolo', 'grazie_testo', 'grazie_link', 'grazie_nuova', 'avviso_a'] as $k) if (array_key_exists($k, $p)) $d[$k] = $fmS($p[$k]);
                 $d['avviso'] = !empty($p['avviso']);
                 $d['messaggi'] = array_merge($d['messaggi'], array_intersect_key(is_array($p['messaggi'] ?? null) ? $p['messaggi'] : [], array_flip(['riuscita', 'errore', 'obbligatorio', 'email'])));
                 break;
@@ -267,6 +267,7 @@ require_once __DIR__ . '/includes/admin-header.php';
         <label for="fm-grazie-titolo">Titolo della pagina di ringraziamento</label><input type="text" id="fm-grazie-titolo" name="grazie_titolo" value="<?= h($v['grazie_titolo']) ?>" maxlength="255">
         <label for="fm-grazie-testo">Testo della pagina di ringraziamento</label><textarea id="fm-grazie-testo" name="grazie_testo" rows="3"><?= h($v['grazie_testo']) ?></textarea>
         <label for="fm-grazie-link">Link del pulsante «Continua» (facoltativo)</label><input type="text" name="grazie_link" id="fm-grazie-link" value="<?= h($v['grazie_link']) ?>" placeholder="per esempio /blog/" data-link-sito>
+        <input type="hidden" name="grazie_nuova" value="0"><label class="nl-casella fo-casella"><input type="checkbox" name="grazie_nuova" id="fm-grazie-nuova" value="1"<?= !empty($v['grazie_nuova']) ? ' checked' : '' ?>> Apri «Continua» in una nuova scheda</label>
         <label for="fm-dopo-url">Un altro indirizzo: dove va chi ha compilato</label><input type="text" name="dopo_url" id="fm-dopo-url" value="<?= h($v['dopo_url']) ?>" placeholder="per esempio /grazie-davvero/" data-link-sito aria-describedby="fm-dopo-url-aiuto">
         <div class="hint" id="fm-dopo-url-aiuto">Solo con «Un altro indirizzo». Una pagina del sito (comincia con /) oppure un indirizzo intero con https://.</div>
       </div></div>

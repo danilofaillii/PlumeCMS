@@ -46,6 +46,7 @@ function popup_schema(): void {
         `larghezza` VARCHAR(10) NOT NULL DEFAULT 'media',
         `posizione` VARCHAR(20) NOT NULL DEFAULT 'centro',
         `sfondo_finestra` TINYINT(1) NOT NULL DEFAULT 1,
+        `pulsante_nuova` TINYINT(1) NOT NULL DEFAULT 0,
         `creato` DATETIME NOT NULL,
         `aggiornato` DATETIME NOT NULL,
         PRIMARY KEY (`id`), KEY `attivo` (`attivo`)
@@ -65,6 +66,7 @@ const POPUP_COLONNE_NUOVE = [
     'contenuto' => "VARCHAR(10) NOT NULL DEFAULT 'campi'", 'modello_id' => 'INT(11) NOT NULL DEFAULT 0',
     'larghezza' => "VARCHAR(10) NOT NULL DEFAULT 'media'", 'posizione' => "VARCHAR(20) NOT NULL DEFAULT 'centro'",
     'sfondo_finestra' => 'TINYINT(1) NOT NULL DEFAULT 1',
+    'pulsante_nuova' => 'TINYINT(1) NOT NULL DEFAULT 0', // 3.16.0: il pulsante si apre in una nuova scheda
 ];
 
 /** I testi scritti da chi usa il pannello: con le emoji (4 byte) la tabella a 3 byte rifiutava tutto il popup (errore 3988). */
@@ -81,6 +83,7 @@ function popup_riga(array $p): array {
     $p['posizione'] = isset(POPUP_POSIZIONI[$p['posizione'] ?? '']) ? $p['posizione'] : 'centro';
     $p['modello_id'] = (int)($p['modello_id'] ?? 0);
     $p['sfondo_finestra'] = (int)($p['sfondo_finestra'] ?? 1) ? 1 : 0;
+    $p['pulsante_nuova'] = (int)($p['pulsante_nuova'] ?? 0) ? 1 : 0;
     return $p;
 }
 
@@ -119,6 +122,8 @@ function popup_salva(int $id, array $d): int {
     }
     // La scheda manda sempre sfondo_finestra (un campo nascosto a 0 prima della casella): senza la voce resta com'era.
     if (array_key_exists('sfondo_finestra', $d)) $v['sfondo_finestra'] = is_scalar($d['sfondo_finestra']) && (string)$d['sfondo_finestra'] === '1' ? 1 : 0;
+    // 3.16.0: "Apri in una nuova scheda" del pulsante, con la stessa regola (campo nascosto a 0 prima della casella).
+    if (array_key_exists('pulsante_nuova', $d)) $v['pulsante_nuova'] = is_scalar($d['pulsante_nuova']) && (string)$d['pulsante_nuova'] === '1' ? 1 : 0;
     $contenuto = $v['contenuto'] ?? ($prima['contenuto'] ?? 'campi');
     // Il modello si collega solo da qui (popup_modello_crea): un modello_id mandato a mano non conta.
     if ($contenuto === 'campi' && $v['titolo'] === '' && $v['testo'] === '' && $v['modulo'] === '') throw new RuntimeException('Un popup vuoto: metti almeno un titolo, un testo o un modulo.');
@@ -226,7 +231,7 @@ function popup_modello_crea(int $id): int {
         editor_widget('titolo', ['occhiello' => $p['occhiello'], 'testo' => $p['titolo'] !== '' ? $p['titolo'] : 'Un momento, prima di andare', 'livello' => 'h2']),
         editor_widget('testo', ['contenuto' => $p['testo'] !== '' ? editor_ricco_pulito($p['testo'])
             : '<p>Scrivi qui il messaggio del popup. Puoi aggiungere foto, pulsanti, un form e tutti i widget, come in una pagina.</p>']),
-        editor_widget('pulsanti', ['voci' => [$link !== '' ? ['testo' => $p['pulsante_testo'], 'link' => $link, 'stile' => 'viola', 'nuova' => false] : ['testo' => 'Ho capito', 'link' => '#chiudi', 'stile' => 'viola', 'nuova' => false]]]),
+        editor_widget('pulsanti', ['voci' => [$link !== '' ? ['testo' => $p['pulsante_testo'], 'link' => $link, 'stile' => 'viola', 'nuova' => !empty($p['pulsante_nuova'])] : ['testo' => 'Ho capito', 'link' => '#chiudi', 'stile' => 'viola', 'nuova' => false]]]),
     ];
     $albero = editor_valida(['elementi' => [editor_sezione($w, ['larghezza' => 'contenuta', 'spazio_sopra' => ['d' => 40, 'm' => 32], 'spazio_sotto' => ['d' => 40, 'm' => 32]])]]);
     $mid = modelli_crea('popup', 'Popup: ' . $p['nome'], $albero);
@@ -302,9 +307,10 @@ function popup_html(array $popup, string $percorso): string {
             . ($p['immagine'] !== '' ? '<img class="popup-immagine" src="' . h($p['immagine']) . '" alt="" loading="lazy">' : '')
             . ($p['occhiello'] !== '' ? '<span class="occhiello">' . h($p['occhiello']) . '</span>' : '')
             . ($p['titolo'] !== '' ? '<h2 id="popup-titolo-' . $pid . '">' . h($p['titolo']) . '</h2>' : '')
-            . ($p['testo'] !== '' ? '<div class="popup-testo">' . editor_ricco_pulito((string)$p['testo']) . '</div>' : '')
+            . ($p['testo'] !== '' ? '<div class="popup-testo">' . (function_exists('link_nuova_ricco') ? link_nuova_ricco(editor_ricco_pulito((string)$p['testo'])) : editor_ricco_pulito((string)$p['testo'])) . '</div>' : '')
             // 2.2: il link passa da editor_link_sicuro() come quelli dei widget (javascript: e simili restano fuori, "contatti" diventa /contatti/).
-            . ($p['pulsante_testo'] !== '' && editor_link_sicuro($p['pulsante_link']) !== '' ? '<p class="azioni"><a class="btn btn-viola" href="' . h(editor_link_sicuro($p['pulsante_link'])) . '">' . h($p['pulsante_testo']) . '</a></p>' : '')
+            . ($p['pulsante_testo'] !== '' && editor_link_sicuro($p['pulsante_link']) !== '' ? '<p class="azioni"><a class="btn btn-viola" href="' . h(editor_link_sicuro($p['pulsante_link'])) . '"' . (!empty($p['pulsante_nuova']) ? ' target="_blank" rel="noopener"' : '') . '>' . h($p['pulsante_testo'])
+                . (!empty($p['pulsante_nuova']) ? '<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>' : '') . '</a></p>' : '')
             . $modulo . '</div></div>';
     }
     if ($h === '') return '';

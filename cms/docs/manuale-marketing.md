@@ -68,7 +68,8 @@ Premi **Avanti: messaggi**.
    tu).
 2. **Messaggio di riuscita**: il testo che prende il posto del form, se scegli "Un messaggio al posto del form".
 3. Titolo e testo della pagina di ringraziamento, e il **Link del pulsante "Continua"**: con **Scegli dal sito** scegli la
-   pagina in cui va chi ha compilato il form (per esempio i Servizi).
+   pagina in cui va chi ha compilato il form (per esempio i Servizi). Con la spunta **Apri «Continua» in una nuova scheda** la
+   pagina si apre in una scheda nuova e il ringraziamento resta aperto.
 
 Più sotto, **Messaggi d'errore**: puoi riscrivere quello di un campo obbligatorio rimasto vuoto (`{campo}` diventa il nome
 del campo), quello di un'email scritta male e quello di quando qualcosa non va. Vuoti, restano i messaggi di sempre.
@@ -333,6 +334,7 @@ Excel o Numbers.
    con il suo link; oppure un form dentro il popup (tendina **Modulo dentro il popup**). Per l'immagine premi **Scegli dai
    Media** accanto alla casella **Immagine** e scegli la foto (capitolo 7, manuale generale).
    Il link del pulsante si sceglie con **Scegli dal sito**. Con il link **#chiudi** il pulsante chiude il popup, come la X.
+   Sotto il link, **Apri in una nuova scheda**: il pulsante apre la pagina in una scheda nuova e il sito resta dov'era.
 2. **Su quali pagine**: tutte, solo la home, solo gli articoli, solo le pagine, oppure gli indirizzi che scrivi tu. Nella
    casella degli indirizzi **Scegli dal sito** aggiunge una pagina per riga: premilo una volta per ogni pagina.
 
@@ -3197,7 +3199,8 @@ a cui ha risposto** (le condizionali che non le sono comparse non contano).
    come nel widget Testo: grassetto, corsivo, elenchi, link. Se la breve resta vuota, a schermo esce la completa (i test
    fatti prima della 2.23.0 hanno un testo solo, che è la completa: restano come erano).
 2. **Testo del pulsante** e **Link del pulsante**, facoltativi: "Prenota una chiamata", e il link con **Scegli dal sito**
-   (cerca `contatti`).
+   (cerca `contatti`). Con **Apri in una nuova scheda** il pulsante apre la pagina in una scheda nuova e il risultato resta
+   aperto (nell'email non conta: i programmi di posta aprono già i link nel browser).
 3. Il telefono mostra il risultato della carta toccata, come lo vede chi fa il test; sopra il telefono **A schermo** e
    **Email**: con **Email** vedi l'email del risultato completo.
 4. In un test ad aree ci sono le carte di ogni area (i loro testi escono sotto il grafico) e le **Regole sul risultato**:

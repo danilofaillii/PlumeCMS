@@ -1070,9 +1070,10 @@
         var ed = document.createElement('div'); c.appendChild(ed);
         ed.innerHTML = v || '';
         setTimeout(function () {
+          if (window.pnLink && window.pnLink.registraLink) window.pnLink.registraLink(); // 3.16.0: link nella stessa scheda, nuova solo con la spunta
           var q = new Quill(ed, { theme: 'snow', modules: { toolbar: [[{ header: [2, 3, 4, false] }], ['bold', 'italic', 'underline', 'link'], [{ list: 'ordered' }, { list: 'bullet' }], [{ align: [] }], ['blockquote', 'clean']] } });
           q.on('text-change', function (d, o, fonte) { if (fonte === 'user') salva(q.getSemanticHTML ? q.getSemanticHTML() : q.root.innerHTML); });
-          if (window.pnLink) window.pnLink.quill(q); // 2.2: il pulsante link sceglie una pagina del sito (o un indirizzo scritto a mano)
+          if (window.pnLink) window.pnLink.quill(q, { nuova: true }); // 2.2: il pulsante link sceglie una pagina del sito (o un indirizzo scritto a mano)
           quillVivi.push(q);
         }, 0);
         return c;

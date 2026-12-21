@@ -114,6 +114,7 @@ require_once __DIR__ . '/includes/admin-header.php';
           <label for="pp-testo">Testo (HTML semplice: paragrafi, grassetto, link)</label><textarea name="testo" id="pp-testo" rows="5"><?= h($v['testo']) ?></textarea>
           <label for="pp-immagine">Immagine</label><input type="text" name="immagine" id="pp-immagine" value="<?= h($v['immagine']) ?>" placeholder="<?= h(cms_uploads_url()) ?>/…" data-immagine>
           <div class="sc-riga"><div><label for="pp-pulsante">Testo del pulsante</label><input type="text" name="pulsante_testo" id="pp-pulsante" value="<?= h($v['pulsante_testo']) ?>"></div><div><label for="pp-link">Link del pulsante</label><input type="text" name="pulsante_link" id="pp-link" value="<?= h($v['pulsante_link']) ?>" placeholder="per esempio /contatti/" data-link-sito></div></div>
+          <input type="hidden" name="pulsante_nuova" value="0"><label class="pp-casella"><input type="checkbox" name="pulsante_nuova" id="pp-link-nuova" value="1"<?= !empty($v['pulsante_nuova']) ? ' checked' : '' ?>> Apri in una nuova scheda</label>
           <p class="hint">Con il link <b>#chiudi</b> il pulsante chiude il popup, come la X.</p>
           <label for="pp-modulo">Modulo dentro il popup</label>
           <select name="modulo" id="pp-modulo"><option value="">Nessuno</option><?php foreach ($moduli as $k => $n): ?><option value="<?= h($k) ?>" <?= $v['modulo'] === $k ? 'selected' : '' ?>><?= h($n) ?></option><?php endforeach; ?></select>

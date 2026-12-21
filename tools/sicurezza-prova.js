@@ -4417,6 +4417,10 @@ echo json_encode($o);
   if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3160-acc.js')))
     await require('../prove/attacchi-3160-acc.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
   else console.log('--  3.16.0, accessibilità: saltato (serve CMS_DIR e prove/attacchi-3160-acc.js)');
+  // === 120. (3.16.0) Apri in una nuova scheda dovunque si mette un link: prove/attacchi-3160-link.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3160-link.js')))
+    await require('../prove/attacchi-3160-link.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
+  else console.log('--  3.16.0, apri in una nuova scheda: saltato (serve CMS_DIR e prove/attacchi-3160-link.js)');
 
 
   // === pulizia: elimina il redattore di prova
