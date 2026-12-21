@@ -5,17 +5,17 @@
 //                              etichetta, H4 dopo H2, "clicca qui", testo grigio chiaro su bianco); stampa JSON {id, widget:{problema: id}}
 //   molte <n>                  n pagine pubblicate /acc-molte-<i>/ con un'immagine senza alt l'una (per il giro a pezzi); stampa quante
 //   togli-molte                cancella le pagine /acc-molte-*/
-//   giro [secondi]             un controllo intero, a pezzi di [secondi] (di partenza 8); stampa JSON con id e pezzi
+//   giro [secondi] [voci]      un controllo intero, a pezzi di [secondi] (di partenza 8) o di [voci] pagine; stampa JSON con id e pezzi
 //   avvia                      comincia un controllo senza fare pezzi; stampa l'id
 //   passo [secondi]            un pezzo del controllo in corso; stampa JSON
 //   ultimo                     l'ultimo controllo finito, JSON (con le voci e i problemi)
-//   peggiora                   mette in un controllo finto vecchio meno problemi seri di oggi (per l'avviso della dashboard)
+//   peggiora                   il controllo prima dell'ultimo diventa perfetto (per l'avviso del peggioramento)
 //   quotidiano                 chiama acc_giro_quotidiano(true) come il giro del giorno; stampa la riga
 //   indietro <giorni>          sposta indietro la data dell'ultimo controllo finito
 //   dich-stato                 l'impostazione della dichiarazione e lo stato della pagina, JSON
 //   pubblica-dich              pubblica la pagina della dichiarazione (come Pubblica nell'editor)
 //   impostazione <nome>        stampa un'impostazione
-//   togli                      cancella tutto quello che la 3.16.0 scrive (tabelle e impostazioni)
+//   togli                      cancella tutto quello che la 3.16.0 scrive (tabelle, impostazioni, pagina della dichiarazione)
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? '127.0.0.1'; $_SERVER['REQUEST_URI'] = '/';
 $dir = rtrim((string)($argv[1] ?? ''), '/');
 chdir($dir);
@@ -80,9 +80,10 @@ switch ($cmd) {
         break;
     case 'giro':
         $s = (float)($argv[3] ?? ACC_SECONDI);
+        $max = (int)($argv[4] ?? 0);
         $id = acc_giro_avvia('prova');
         $pezzi = 0;
-        do { $r = acc_giro_passo($s); $pezzi++; } while ($r && !$r['finito'] && $pezzi < 2000);
+        do { $r = acc_giro_passo($s, $max); $pezzi++; } while ($r && !$r['finito'] && $pezzi < 2000);
         echo json_encode(['id' => $id, 'pezzi' => $pezzi, 'finito' => (bool)($r['finito'] ?? false)]), "\n";
         break;
     case 'avvia':
@@ -97,20 +98,10 @@ switch ($cmd) {
         echo json_encode($u, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
         break;
     case 'peggiora':
-        $u = acc_ultimo();
-        if (!$u) { echo "niente\n"; break; }
-        $t = date('Y-m-d H:i:s', strtotime((string)$u['quando']) - 7 * 86400);
-        db()->prepare('INSERT INTO ' . tbl('accessibilita_controlli') . " (quando, fine, da, stato, voci, punteggio, seri, medi, lievi, riassunto, sito) VALUES (?, ?, 'prova', 'finito', ?, 100, 0, 0, 0, '{}', '[]')")
-            ->execute([$t, $t, (int)$u['voci']]);
-        $nuovo = (int)db()->lastInsertId();
-        // L'id più alto è il più recente: si scambiano gli id perché il finto risulti il precedente.
-        $pdo = db(); $tmp = 999999;
-        $pdo->prepare('UPDATE ' . tbl('accessibilita_controlli') . ' SET id = ? WHERE id = ?')->execute([$tmp, $nuovo]);
-        $pdo->prepare('UPDATE ' . tbl('accessibilita_pagine') . ' SET controllo_id = ? WHERE controllo_id = ?')->execute([$tmp + 1, (int)$u['id']]);
-        $pdo->prepare('UPDATE ' . tbl('accessibilita_controlli') . ' SET id = ? WHERE id = ?')->execute([$tmp + 1, (int)$u['id']]);
-        $pdo->prepare('UPDATE ' . tbl('accessibilita_controlli') . ' SET id = ? WHERE id = ?')->execute([(int)$u['id'], $tmp]);
-        $pdo->prepare('UPDATE ' . tbl('accessibilita_controlli') . ' SET id = ? WHERE id = ?')->execute([$nuovo, $tmp + 1]);
-        $pdo->prepare('UPDATE ' . tbl('accessibilita_pagine') . ' SET controllo_id = ? WHERE controllo_id = ?')->execute([$nuovo, $tmp + 1]);
+        // Il controllo prima dell'ultimo diventa "perfetto": l'ultimo risulta peggiorato.
+        $pr = acc_ultimo(1);
+        if (!$pr) { echo "niente\n"; break; }
+        db()->prepare('UPDATE ' . tbl('accessibilita_controlli') . ' SET punteggio = 100, seri = 0, medi = 0, lievi = 0 WHERE id = ?')->execute([(int)$pr['id']]);
         echo "ok\n";
         break;
     case 'quotidiano':
@@ -141,6 +132,7 @@ switch ($cmd) {
     case 'togli':
         foreach (['accessibilita_controlli', 'accessibilita_pagine'] as $t) db()->exec('DROP TABLE IF EXISTS ' . tbl($t));
         db()->exec('DELETE FROM ' . tbl('settings') . " WHERE setting_key LIKE 'accessibilita\\_%'");
+        db()->exec('DELETE FROM ' . tbl('pages') . " WHERE slug REGEXP '^accessibilita(-[0-9]+)?$'");
         a16_svuota();
         echo "ok\n";
         break;
