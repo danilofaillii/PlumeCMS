@@ -2,6 +2,127 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.16.0 (21 dicembre 2026) - La demo, l'impronta, l'accessibilità, le lingue e i link in una nuova scheda
+
+Cinque richieste di Danilo: provare plumeCMS senza installarlo, entrare con l'impronta o il volto, l'accessibilità controllata e
+dichiarata dal sito, il sito in più lingue e, ovunque si mette un link, la scelta di aprirlo in un'altra scheda. Ogni funzione nuova è
+spenta di partenza o non cambia niente finché non si usa: chi aggiorna ritrova il sito identico.
+
+### La demo: provalo senza installarlo
+
+- Una riga nel `config.local.php`, `define('CMS_DEMO', true);`, fa di un'installazione la demo pubblica di plumeCMS. Senza la riga il
+  sito resta identico al byte.
+- Nella pagina di accesso del pannello c'è il pulsante "Entra nella demo": si entra come utente `demo`, amministratore, senza password
+  da mostrare, con il gettone del modulo, il controllo dell'origine e al massimo 20 entrate ogni 10 minuti per indirizzo.
+  `login.php?demo=1` mostra il pulsante pronto (mai un ingresso con un semplice indirizzo).
+- In cima al pannello una barra dice "Sei nella demo di plumeCMS: puoi cambiare tutto, si azzera da sola alle HH:MM", con il conto
+  alla rovescia e "Scarica plumeCMS". Sul sito pubblico una barra sottile dice che è il sito di prova; ogni risposta ha
+  `X-Robots-Tag: noindex, nofollow`, ogni pagina il meta robots noindex, `robots.txt` è chiuso a tutti.
+- Per chi entra con il pulsante sono spente, sul server: aggiornamenti e Installa ora, cambio del database, SQL in sola lettura, copia
+  del sito e ripristino, Elimina tutte le personalizzazioni, utenti e password, secondo fattore, caricamento e cancellazione dei temi,
+  moduli personalizzati, Hubble, chiavi API e avvisi verso altri programmi, licenze, sicurezza, Controlla il server, consegna delle
+  email, posta, indirizzo del sito, collegamenti con Google, Bing e IndexNow, servizio di AI, Download, Pulizia, gli addon AI collegate
+  e Copia altrove. Il messaggio: "Nella demo questa funzione è spenta: nel tuo sito funziona". Si caricano solo immagini fino a 2 MB.
+- Nella demo nessuna email parte e nessuna chiamata verso servizi esterni parte, per nessuno: le email finiscono solo nel registro
+  della posta. Gli aggiornamenti automatici e le pagine pronte sono spenti.
+- Ogni ora la demo torna come nuova: database e immagini tornano come nello stato fissato (Impostazioni > Demo, "Fissa lo stato", solo
+  per chi entra con la password vera), con il ripristino sicuro delle copie (tabelle di appoggio e uno scambio solo: il sito risponde
+  sempre). Parte dal cron della newsletter, dalle visite e dal pannello; dopo, chi era dentro rientra con il pulsante.
+- Sito di plumeCMS: la pagina "Prova la demo" e il pulsante "Prova la demo" in Scarica e in Installazione.
+- Manuale generale capitolo 62, manuale tecnico capitolo 105, `prove/prova-3160-demo.js` (95), gruppo 116 degli attacchi (45).
+
+### Entrare con l'impronta o il volto
+
+Nel pannello e nell'area dei commerciali del CRM si entra anche senza nome utente e password: con l'impronta, il volto o il PIN del
+telefono o del computer (il sistema che sui telefoni si chiama passkey).
+
+- **Il mio accesso** ha il riquadro "Entra con l'impronta o il volto": Aggiungi questo dispositivo (con un nome, per esempio "Telefono di
+  Marco", e la password per conferma), l'elenco con la data e l'ultimo accesso, Rinomina e Togli. Lo stesso riquadro c'è in Il mio accesso
+  dell'area dei commerciali.
+- **La pagina di accesso** ha il pulsante "Entra con l'impronta o il volto" sotto il modulo di sempre, che resta. Compare solo quando nel
+  sito c'è almeno un dispositivo registrato e il sito si apre in https dal suo indirizzo: chi aggiorna e non la usa vede le pagine di prima.
+- **Vale come secondo fattore**: con l'impronta il codice dell'app non serve. Le regole sono quelle della password: indirizzi consentiti,
+  blocco dopo troppi tentativi, avvisi, registro (l'accesso compare "con impronta o volto" e il nome del dispositivo).
+- **Dopo l'accesso con la password** un invito discreto: "Vuoi entrare con l'impronta la prossima volta?", solo dai dispositivi che
+  hanno impronta, volto o PIN; "No, grazie" non lo ripropone.
+- **Utenti**: la colonna "Impronta o volto" con quanti dispositivi ha ognuno e "togli" per chi ha perso il telefono.
+- **Sicurezza**: ogni richiesta vale una volta e per 2 minuti, solo dall'indirizzo del sito e solo per quel dominio; il telefono deve
+  chiedere davvero impronta, volto o PIN; un dispositivo copiato (il contatore delle firme che torna indietro) è rifiutato e segnalato.
+  Tutto scritto in casa, senza librerie esterne.
+- Manuale sicurezza, capitolo 63 "Entrare con l'impronta o il volto"; manuale tecnico 106; prove `prove/prova-3160-pass.js` e gruppo 117
+  degli attacchi.
+
+### Accessibilità controllata e dichiarata dal sito
+
+- **Impostazioni > Accessibilità** (solo amministratore): il sito controlla pagine e articoli pubblicati, header, footer, popup e form
+  come li vede chi visita: immagini senza testo alternativo o con il nome del file, campi senza etichetta, titolo principale che manca o
+  è doppio, livelli dei titoli saltati, link e pulsanti senza testo, link "clicca qui", stesso testo per link diversi, testo poco
+  leggibile sul suo fondo, lingua della pagina, colori del sito sotto il contrasto minimo, video senza sottotitoli, riquadri incorporati
+  senza titolo, tabelle senza intestazioni. Per ogni problema: dove (pagina e widget), cosa vuol dire, come si sistema e il pulsante
+  "Apri nell'editor sul widget", che apre l'editor con quel widget già scelto.
+- Punteggio per pagina e totale, con lo storico. Il controllo va a pezzi (anche su siti con centinaia di pagine) e riprende dal punto dove
+  si era fermato.
+- Una volta a settimana il sito si controlla da solo dal giro quotidiano (spegnibile); se l'accessibilità peggiora lo dice il riquadro
+  "Accessibilità" della bacheca.
+- **Dichiarazione di accessibilità**: una scheda guidata (chi firma, stato di conformità suggerito dai controlli ma scelto da te, contenuti
+  non accessibili e alternative, email, telefono o form per le segnalazioni, giorni per rispondere) crea la pagina `/accessibilita/` in
+  bozza, sul modello europeo, da rileggere nell'editor e pubblicare. "Aggiorna la dichiarazione" la rifà con un pulsante; la versione di
+  prima resta fra le versioni dell'editor. Dice che i controlli automatici non coprono tutti i criteri delle WCAG 2.1 AA e non promette il
+  rispetto della legge.
+- Con la dichiarazione pubblicata, in fondo a ogni pagina compare il link "Accessibilità". Senza, il sito resta identico.
+- **Rapporto per il cliente**, da stampare o salvare in PDF: nome e logo del sito, punteggio, andamento nel tempo, problemi per tipo,
+  sistemati dall'ultimo controllo e ancora da sistemare.
+- Manuale generale, capitolo 64. Manuale tecnico, capitolo 107. Prove: `prove/prova-3160-acc.js`, gruppo 118 degli attacchi.
+
+### Il sito in più lingue
+
+In Impostazioni > Lingue. Spento di partenza: con una lingua sola il sito resta identico a prima, indirizzo
+per indirizzo.
+
+- **Le lingue del sito.** La lingua principale (l'italiano) tiene gli indirizzi di sempre; si accendono fino a otto lingue in più fra
+  diciotto (inglese, tedesco, francese, spagnolo, portoghese, olandese e altre), ognuna scritta nella sua lingua e con il suo ordine.
+  Spegnere una lingua non cancella niente: i contenuti restano nel pannello e tornano quando la riaccendi.
+- **Tradurre una pagina o un articolo.** Nella scheda, riquadro "Lingua e traduzioni": "Crea la versione in inglese" fa una copia in
+  bozza con lo stesso disegno dell'editor, collegata all'originale; si traducono titolo, indirizzo e testi e si pubblica. Lo stesso
+  indirizzo va bene in lingue diverse. Negli elenchi di Pagine e Articoli le sigle delle versioni che ci sono e di quelle che mancano, e
+  il filtro per lingua.
+- **Gli indirizzi.** `/en/about-us/`, la home inglese `/en/`, il blog `/en/blog/`, categorie e archivi con la sigla, anche con il CMS in
+  una cartella. Una pagina non tradotta non esce in quella lingua: mai la pagina nella lingua sbagliata.
+- **Per Google.** La lingua di ogni pagina, le versioni nelle altre lingue con la lingua di partenza per chi non ne ha una fra quelle
+  accese, og:locale, inLanguage, la mappa del sito con le versioni collegate. Le bozze non escono mai.
+- **Un menu per lingua.** In Menu di navigazione la lingua del menu e il menu che traduce: nelle pagine inglesi l'header mostra il menu
+  inglese. Senza, le voci del menu principale portano alla loro versione inglese quando c'è.
+- **Il selettore.** Il widget nuovo **Lingue** (elenco o tendina, i nomi delle lingue scritti nella loro lingua, anche con la tastiera)
+  e, a scelta, una fascia sopra la testata di ogni pagina. 162 widget.
+- **Le parole fisse del sito** ("Vai al contenuto", "Precedenti", la pagina che non c'è, i mesi) già tradotte in inglese, tedesco,
+  francese e spagnolo, correggibili in Impostazioni > Lingue; le date nel formato di ogni lingua.
+- **Blog, ricerca, feed, categorie, Ultimi articoli e Griglia** mostrano solo i contenuti nella lingua della pagina.
+- **AI collegate.** `create_draft` accetta la lingua e il contenuto che traduce; lo strumento nuovo `translate_content` crea la
+  traduzione di una pagina o di un articolo e la lascia in bozza, collegata.
+- **Restano in una lingua sola** newsletter, form avanzati, email automatiche, CRM, negozio, gli altri addon e il pannello (manuale
+  generale capitolo 65).
+
+Manuale generale capitolo 65 "Il sito in più lingue" (schermate `3160-lingue-*`, script `docs-sviluppo/3.16.0/schermate-lingue.js`),
+manuale tecnico capitolo 108, `prove/prova-3160-lingue.js` 61, gruppo degli attacchi 119 (`prove/attacchi-3160-lingue.js`, 26).
+
+### Apri in una nuova scheda, dovunque si mette un link
+
+si inserisce un link").
+- Nell'editor ogni campo link ha la spunta **Apri in una nuova scheda**, anche dentro le voci (Pulsanti, Apertura, Schede con
+  link, Leggi anche...): 42 widget e 49 campi, nucleo e addon, da una sola regola (`includes/link-nuova.php`). Le spunte che
+  c'erano già (Pulsanti, Elenco, i campi link) restano con i valori salvati.
+- Nei testi formattati la finestra del link ha la spunta. I link nuovi dei testi si aprono nella stessa scheda, salvo spunta
+  (prima si aprivano tutti in una scheda nuova); quelli già scritti restano come sono.
+- Popup (pulsante), form (pulsante «Continua» della pagina di ringraziamento) e addon Test (pulsante del risultato, nelle fasce,
+  nelle aree e nelle regole) hanno la loro spunta; il menu l'aveva già.
+- Con la spunta il link esce con `target="_blank"`, `noopener` aggiunto al rel che c'è (mai al posto) e il testo nascosto
+  "(si apre in una nuova scheda)" per chi usa un lettore di schermo, anche nel menu del sito e del telefono.
+- Senza spunta niente cambia: le pagine dei siti aggiornati restano identiche. I link verso altri siti non si aprono da soli in
+  una scheda nuova. Nelle email niente spunta: i programmi di posta aprono già i link nel browser.
+- Manuale tecnico 109, manuale widget (capitolo 8, "Aprire un link in un'altra scheda", schermate `3160-link-campo`,
+  `3160-link-finestra`), generale (menu), marketing (form, popup, test); `prove/prova-3160-link.js` 30, gruppo 120 degli
+  attacchi (29).
+
 ## 3.15.1 (18 dicembre 2026) - Il collaudo del pannello e del sito
 
 Collaudo con il browser di tutte le pagine principali del sito e del pannello, a 390, 768, 1280 e 1920 pixel, con il controllo

@@ -14850,3 +14850,719 @@ di lato) sul sito col kit Attività e su 14 pagine del pannello, più `prove/pro
   i collegamenti nel testo e nel menu del sito al computer (axe li passa per lo spazio intorno), e gli avvisi di `slop_lint.py` che
   sono scelte di plumeCMS (occhielli maiuscoli spaziati, sfumatura ciano-viola, riquadri con la striscia d'accento).
 
+## 105. La demo di plumeCMS (3.16.0)
+
+Richiesta di Danilo del 21 dicembre 2026: "Provalo senza installarlo". Un'installazione normale di plumeCMS diventa la demo pubblica
+(pensata per `https://demo.plumecms.it`) con una riga nel suo `includes/config.local.php`:
+
+```php
+define('CMS_DEMO', true);
+```
+
+Senza quella riga `includes/demo.php` non si carica e nessuna funzione `demo_*` esiste: ogni aggancio del nucleo è scritto come
+`function_exists('demo_...')` o `function_exists('cms_demo') && cms_demo()`, quindi un sito normale esce identico al byte (provato:
+aggiornamento 3.15.1 -> 3.16.0 con le pagine confrontate al byte, 105.9).
+
+### 105.1 Dove si accende
+
+- `includes/cms.php:61` `cms_demo()`: vero solo con `CMS_DEMO === true`.
+- `includes/config.php:64-70`: con la demo carica `db.php` e `demo.php` e manda `X-Robots-Tag: noindex, nofollow` a ogni risposta
+  (pagine, file calcolati, pannello, API), tranne dalla riga di comando.
+- Costanti per le prove: `CMS_DEMO_ADESSO` (un numero o una data: l'ora della demo) e `CMS_DEMO_PROVA` (l'ora si legge da
+  `aggiornamenti/demo/adesso.txt`, si cambia senza toccare il config) in `demo_adesso()` (`includes/demo.php:50`). Mai sul sito vero.
+
+### 105.2 Lo stato e i file
+
+Tutto in `aggiornamenti/demo/` (vietata al web come tutta `aggiornamenti/`, `demo_dir()` `includes/demo.php:40`):
+
+| File | Cosa |
+|---|---|
+| `stato.json` | ora in cui è fissato, versione, prefisso, tabelle (senza prefisso), righe, file, peso, cartelle dei temi, contenuto di `moduli/addon-attivi.json` |
+| `stato.sql.gz` | il dump delle tabelle del prefisso (`copia_dump_db()` di `includes/copia-sito.php`), permessi 0600 |
+| `file/uploads/` | la copia di `uploads/` (con data di modifica tenuta, per sapere cosa è cambiato) |
+| `giro.json` | `ultimo` (ultimo azzeramento o fissaggio), `n` (numero del giro), `riprova`, `errore`, `pausa_fino` |
+| `registro.log` | una riga per fissaggio e azzeramento (ultime 200) |
+| `adesso.txt` | solo con `CMS_DEMO_PROVA` |
+
+### 105.3 Fissare lo stato
+
+`demo_fissa()` (`includes/demo.php:440`): crea l'utente `demo` se manca (`demo_utente()`, `:138`: amministratore, email
+`demo@demo.invalid`, password casuale di 48 caratteri esadecimali che nessuno conosce), scrive il dump in un file temporaneo e poi lo
+rinomina, copia `uploads/` in una cartella nuova e la scambia con la vecchia con due rename, scrive `stato.json` e rimette `giro.ultimo`
+ad adesso. Il numero del giro non cambia: chi è dentro resta dentro.
+
+Da dove si fissa: Impostazioni > Demo (`admin/demo.php`, solo `require_admin()` e solo per chi è entrato con la password vera, la voce del
+menu c'è solo per loro, `admin/includes/admin-header.php:114`), oppure dalla riga di comando con `php tools/demo-stato.php <cartella>
+fissa` (`tools/` non sta nello zip: per Danilo vale il pulsante). La stessa pagina ha "Azzera adesso", "Rimanda di 2 ore"
+(`demo_rimanda()`, `:576`, `DEMO_RIMANDA_ORE`) e il registro.
+
+### 105.4 L'azzeramento orario
+
+- `demo_prossimo()` (`:96`): l'ora piena dopo il massimo fra `giro.ultimo` e `stato.fissato`; più tardi se c'è `riprova` (5 minuti
+  dopo un azzeramento fallito) o `pausa_fino`. `demo_dovuto()` (`:106`): adesso è almeno il prossimo.
+- Chi lo fa partire: il cron della newsletter ogni 5 minuti (`includes/cron.php:173`, riga "Demo: ..." nel log del cron), ogni pagina del
+  pannello (`demo_pannello()` dentro `require_login()`, `admin/includes/auth.php:160`), ogni pagina HTML del sito dopo averla mandata
+  (`demo_dopo_pagina()`, `sito/index.php:67`, con `giro_manda_pagina()`), e l'ingresso con il pulsante.
+- Una sola richiesta alla volta: `demo_se_dovuto()` (`:561`) prende un blocco su file non bloccante (`aggiornamenti/demo/.azzera.lock`)
+  e ricontrolla `demo_dovuto()` dopo averlo preso.
+- `demo_ripristina()` (`:519`): `copia_blocco_prendi()`, poi `copia_ripristina_db()` con le tabelle dello stato e l'indirizzo attuale del
+  sito: il motore del ripristino sicuro delle copie (tabelle di appoggio `rip<hex>_` e una sola `RENAME TABLE`), il sito non è mai a
+  metà; le tabelle nate dopo (`solo_sito`, per esempio quelle di un addon acceso da un visitatore o `posta_registro` nata con la prima
+  email) si tolgono con `DROP TABLE`; poi `demo_file_rimetti()` (`:482`): i file di `uploads/` cambiati o mancanti tornano, quelli nuovi
+  si cancellano, le cartelle dei temi che allora non c'erano si tolgono, `moduli/addon-attivi.json` torna com'era; pagine pronte svuotate,
+  `giro.n` sale di uno. Se il database non torna: `giro.riprova` = adesso + 300 s e la riga nel registro.
+- Dopo: la sessione di ogni visitatore porta `demo_giro`; alla prossima pagina del pannello è diverso da `giro.n`, `demo_pannello()`
+  chiude la sessione e porta a `login.php?motivo=demo&demo=1` ("La demo è tornata come nuova: entra di nuovo con il pulsante.").
+  L'amministratore vero rientra con la sua password (anche la sua sessione torna quella dello stato).
+
+Con PHP-FPM la pagina del sito arriva prima e l'azzeramento parte dopo; con altri server il visitatore che capita allo scoccare dell'ora
+aspetta il ripristino (nelle prove sul sito col kit: da 2 a 26 secondi con 120 visite in parallelo, sempre 200).
+
+### 105.5 Entrare con il pulsante
+
+- `admin/login.php:25`: il POST con `demo_entra` va a `demo_entra_post()` (`includes/demo.php:157`) prima del controllo di nome e
+  password; il riquadro con il pulsante viene prima del modulo (`demo_login_riquadro()`, `:183`); il suo foglio `assets/css/demo.css`
+  si carica solo con la demo (`admin/login.php:79`). Con `?demo=1` il pulsante ha `autofocus`: nessun ingresso con un GET.
+- Controlli: `sicurezza_origine_ok()`, gettone CSRF della sessione (`hash_equals`), `sicurezza_limite('demo-entra:<ip>', 20, 600)`
+  (`DEMO_ENTRATE_MAX`, l'IP da `sicurezza_ip()`: X-Forwarded-For solo con `CMS_PROXY_FIDATO`).
+- La sessione: `session_regenerate_id`, `admin_user_id` dell'utente `demo`, `admin_role` admin, `demo_ospite` 1, `demo_giro`, gettone
+  nuovo, il blocco `sic` come `sicurezza_login_completa()`, la riga in `sicurezza_sessioni`, `sicurezza_log('login', ...)`.
+- Il secondo fattore non si chiede al visitatore (`admin/includes/auth.php:173`) e non si può accendere (sotto).
+
+### 105.6 Cosa si spegne per i visitatori
+
+Per chi è entrato con il pulsante (`demo_ospite()`, `:128`). Controllo centrale in `demo_pannello()` (`:331`), prima di qualsiasi
+codice della pagina: regole in `demo_regole()` (`:207`), `demo_regole_addon()` (`:243`), `demo_post_spento()` (`:248`). Una pagina con
+una stringa ha spento ogni POST; con un array solo i POST con quel valore del campo (`*` = tutti gli altri valori, `*prefisso` = i valori
+che cominciano così).
+
+| Pagina | Spento |
+|---|---|
+| `aggiornamenti.php` | ogni POST: caricare e applicare pacchetti, Installa ora (dalla dashboard va qui), automatici, snapshot |
+| `cambia-db.php` | ogni POST |
+| `sql-lettura.php` | ogni POST |
+| `copia-sito.php` | ogni POST (copia e ripristino) |
+| `utenti.php`, `password.php` | ogni POST (utenti e password) |
+| `account.php` | ogni `azione` tranne `aspetto` (secondo fattore, codici di recupero, "esci da tutti i dispositivi") |
+| `hubble.php` | ogni POST |
+| `moduli-personalizzati.php` | ogni POST |
+| `integrazioni.php`, `integrazioni-registro.php` | ogni POST (chiavi API, avvisi verso altri programmi) |
+| `licenze.php` | ogni POST |
+| `sicurezza.php` | ogni POST |
+| `controlla-server.php` | ogni POST |
+| `consegna.php` | ogni POST |
+| `seo-velocita.php` | ogni POST |
+| `nucleo-ai.php` | ogni POST |
+| `scaricabili.php` | ogni POST (Download) |
+| `pulizia.php` | ogni POST |
+| `demo.php` | anche in GET |
+| `tipo-sito.php` | `azione=azzera` (Elimina tutte le personalizzazioni); il carica dei siti di partenza resta |
+| `temi.php` | `azione=carica`, `elimina` |
+| `editor-temi.php` | `azione=importa`, `elimina`, `rinomina` |
+| `impostazioni.php` | `action=save_posta`, `prova_posta`, `save_indirizzo` |
+| `seo.php` | `azione` che comincia con `google_`, `bing_`, `indexnow_`, `ispeziona`, e `prestazioni_aggiorna`, `gsc_storico`, `salva_google`, `salva_indexnow` |
+| `seo-api.php` | `azione=sedi_cerca` |
+| `velocita.php` | `azione=caratteri_scarica` |
+| `addon.php` | `addon=ai-collegate`, `copia-altrove`, `hubble` (accendere e spegnere) |
+| `addon-pagina.php?a=` | ogni POST delle pagine di `ai-collegate`, `copia-altrove`, `hubble` |
+
+Risposta (`demo_rispondi_spento()`, `:306`): le API (`*-api.php` o `Accept: application/json`) un JSON 403
+`{"ok":false,"demo":true,"errore":...,"messaggio":...}`; le pagine un avviso rosso nel pannello e un 303 alla stessa pagina (a
+`index.php` per un GET, mai un giro di rimandi). Messaggio: "<cosa>: nella demo questa funzione è spenta: nel tuo sito funziona.";
+riga `demo_spento` nel registro della sicurezza.
+
+Caricamenti (`demo_caricamento_spento()`, `:288`), su ogni POST del pannello con file: solo `jpg`, `jpeg`, `png`, `webp`, `gif` che
+`getimagesize()` legge (niente SVG, video, PDF, zip), al massimo 2 MB l'uno (`DEMO_FOTO_MAX`); in `newsletter-importa.php` anche `csv`,
+`txt`, `xlsx`; tetto di 150 MB per tutta `uploads/` (`DEMO_UPLOADS_MAX`).
+
+### 105.7 Cosa si spegne per tutti (anche per l'amministratore vero)
+
+Nella demo nessuna chiamata verso fuori parte, nel motore, qualunque strada la chiami:
+
+| Funzione | File |
+|---|---|
+| `posta_invia()`: torna vero e scrive solo `posta_registro` con esito `demo` | `includes/posta.php:224` |
+| `consegna_http()` (servizi di invio) | `includes/consegna.php:172` |
+| `seo_http()` (Google, Bing, IndexNow, Nominatim...) | `includes/seo.php:259` |
+| `integrazioni_manda()` (avvisi firmati) | `includes/integrazioni.php:538` |
+| `nl_aut_webhook()` (webhook delle automazioni) | `includes/newsletter-automazioni.php:96` |
+| `nucleo_ai_http()` | `includes/nucleo-ai.php:150` |
+| `hubble_post()` | `includes/hubble.php:232` |
+| `sedi_geocodifica()` | `includes/sedi.php:516` |
+| `caratteri_http()` | `includes/caratteri.php:58` |
+| `vel_google()` | `includes/seo-velocita.php:254` |
+| `licenze_post()` | `includes/licenze.php:394` |
+| `sl_esterni_controlla()` (link esterni rotti) | `includes/seo-link-salute.php:169` |
+| `vt_stripe_chiama()` | `addon/vetrina/includes/vetrina.php:1318` |
+| `aic_foto_http()` | `addon/ai-collegate/includes/foto.php:48` |
+| il client IMAP del CRM | `addon/crm/includes/imap.php:28` |
+
+Restano: il controllo della versione nuova verso plumecms.it (`includes/versione-nuova.php`, solo lettura, conta l'installazione) e le
+richieste del sito a sé stesso (controlli di velocità e motori). Gli aggiornamenti automatici sono spenti (`agg_auto_puo_qui()`,
+`includes/giro.php:239`): la demo si aggiorna a mano dall'amministratore vero, che poi fissa di nuovo lo stato.
+
+### 105.8 Le barre e i motori di ricerca
+
+- Pannello: `demo_barra_pannello()` (`:354`) subito dopo `<main class="admin-main">` (`admin/includes/admin-header.php:204`), con
+  `assets/css/demo.css` (solo variabili degli aspetti: `--info-chiaro`, `--info-testo`, `--info-bordo`) e `assets/demo.js` (il conto alla
+  rovescia ogni 30 s da `data-demo-fine`). Al visitatore: "Sei nella demo di plumeCMS: puoi cambiare tutto, si azzera da sola alle HH:MM
+  (fra N minuti)." con "Scarica plumeCMS" verso `https://plumecms.it/scarica/` (`DEMO_SCARICA`), e "In questa pagina i pulsanti sono
+  spenti: nel tuo sito funzionano." nelle pagine chiuse per intero. All'amministratore vero: "Modalità demo", quando è fissato lo stato,
+  quando torna, e "Gestisci la demo".
+- Sito: `demo_html_sito()` (`:386`) chiamata da `sito_rispondi()` (`sito/index.php:46`) per ogni risposta HTML: meta robots
+  `noindex, nofollow` (sostituisce quella della pagina) e una barra sottile dopo `<body>` ("Questo è il sito di prova della demo di
+  plumeCMS: ogni ora torna come nuovo. Entra nel pannello"). Colori fissi (fondo #111827, testo bianco, 17:1) perché deve leggersi con
+  ogni tema.
+- `robots.txt`: `User-agent: *` / `Disallow: /` in `seo_robots_txt()` (`includes/seo.php:886`, vince anche su un robots.txt scritto nel
+  pannello), in `extra_robots()` (`sito/extra.php:130`) e senza il blocco dei robot delle AI (`includes/seo310-sito.php:248`).
+- Niente pagine pronte (`pp_servi()` e `pp_prova()`, `includes/pagine-pronte.php:235` e `:356`): ogni pagina si calcola, così dopo
+  l'azzeramento nessuno vede pagine vecchie.
+
+### 105.9 Prove
+
+- `prove/prova-3160-demo.js <base> <cartella> <utente> <password> [foto]` (sito con `CMS_DEMO` e `CMS_DEMO_PROVA`): 95 controlli. Sito
+  pubblico, pagina di accesso, admin vero che fissa lo stato e accende AI collegate, visitatore che entra, cambia la frase in fondo al
+  sito, carica una foto, accende Recensioni, 34 blocchi con un POST vero, l'API JSON, i caricamenti (PDF, PHP chiamato .png, oltre 2 MB),
+  le email, poi l'orologio oltre l'ora: azzeramento dalla visita con 120 visite in parallelo tutte 200, modifiche sparite, addon come
+  prima, visitatore fuori e di nuovo dentro, una volta per ora, azzeramento dal cron.
+- Gruppo 116 degli attacchi (`prove/attacchi-3160-demo.js`, dentro `tools/sicurezza-prova.js`): accende la demo per un momento nel
+  config del sito di prova e la rispegne; 45 controlli (sezione "Gruppo 116" nel resoconto).
+- `prove/prova-sito-plumecms.js`: la pagina Prova la demo e i pulsanti (con `DEMO=1` anche su un pacchetto con un numero di versione
+  di prima).
+
+## 106. Entrare con l'impronta o il volto: le passkey (3.16.0)
+
+Richiesta di Danilo (dicembre 2026): accesso al pannello e all'area dei commerciali senza password, con l'impronta, il volto o il PIN del
+dispositivo. Lo standard sotto è quello delle passkey (WebAuthn livello 2), scritto in PHP senza librerie: lettore CBOR minimo, chiavi
+COSE trasformate in PEM, firma controllata con `openssl_verify`. Nel pannello la parola tecnica dello standard non compare mai: si dice
+"impronta, volto o PIN del dispositivo" e, una volta, "passkey" (il nome che la gente trova sul telefono).
+
+### 106.1 Il motore: `includes/passkey.php`
+
+Tutto il file sta dentro `if (!function_exists('passkey_stato'))` (`includes/passkey.php:20`): lo includono `admin/login.php:14`,
+`admin/account.php:9`, `admin/utenti.php:10`, `admin/includes/admin-header.php:238` e `addon/crm/includes/area.php:43`, sempre con
+`is_file()` (un pacchetto applicato a metà non rompe le pagine). Le costanti sono `define()` perché `const` non vale dentro un `if`:
+`PASSKEY_SFIDA_SECONDI` 120, `PASSKEY_MAX_PER_UTENTE` 20 (`passkey.php:21-22`).
+
+- **Tabella** `<prefisso>passkey` (`passkey_installa()`, `passkey.php:25`, nata al primo uso, segno `passkey_schema`): `id`, `utente_id`,
+  `cred_hash` (sha256 esadecimale dell'id della credenziale, UNIQUE: la ricerca all'accesso), `cred_id` (base64url, fino a 1400
+  caratteri), `handle` (l'identificativo dell'utente dato al dispositivo, esadecimale), `chiave` (la chiave pubblica in PEM: mai una
+  chiave privata), `alg` (-7 o -257), `contatore` (BIGINT UNSIGNED), `nome` (100), `contesto` (`pannello` o `crm`, solo per dire dove è
+  stata aggiunta), `creata`, `ultimo_uso`, `ultimo_ip`. utf8mb4, InnoDB, indice su `utente_id`.
+- **Dove vale** (`passkey_stato()`, `passkey.php:69`): stringa vuota se si può, altrimenti il motivo in italiano. Serve `openssl_verify`
+  (estensione fuori dai requisiti: senza, la funzione non viene offerta); `sito_url` scritto; host con un nome (mai un indirizzo numerico:
+  lo standard non lo ammette come dominio della passkey); https, oppure `localhost` e i suoi sottodomini (contesto sicuro dei browser);
+  l'origine della richiesta (`cms_origine()`) uguale a quella del sito (`passkey_origine()`, `passkey.php:42`: schema, host, porta se non
+  quella di serie). Il dominio della passkey (`passkey_rp_id()`, `passkey.php:57`) è l'host di `sito_url`, anche col CMS in una cartella.
+- **Il pulsante nella pagina di accesso** (`passkey_mostra_accesso()`, `passkey.php:86`): solo se `passkey_stato()` è vuoto e
+  l'impostazione `passkey_n` (quante passkey ci sono nel sito, rifatta da `passkey_n_aggiorna()` a ogni aggiunta e tolta) è sopra zero. Con
+  la funzione mai usata (come arriva a chi aggiorna) la pagina di accesso e il sito pubblico escono identici al byte.
+- **CBOR** (`passkey_cbor()`, `passkey.php:116`): tipi 0-5 e 7 (falso, vero, nullo), al massimo 8 livelli, elenchi e mappe fino a 64
+  voci, lunghezze controllate contro i byte che restano prima di leggerli (un CBOR con lunghezze enormi o a matrioska si ferma con
+  un'eccezione, mai con la memoria finita). Niente numeri a virgola, niente tag.
+- **Chiavi** (`passkey_cose_pem()`, `passkey.php:184`): ES256 (kty 2, crv 1, x e y di 32 byte: SPKI con il prefisso fisso di P-256) e RS256
+  (kty 3, n da 2048 a 8192 bit, e fino a 8 byte: SPKI costruita con `passkey_der*`). Ogni altro algoritmo (EdDSA -8, curve diverse, RSA
+  sotto 2048) rifiutato. La PEM si prova subito con `openssl_pkey_get_public()`: un punto fuori dalla curva non passa.
+- **Dati del dispositivo** (`passkey_auth_data()`, `passkey.php:208`): 32 byte di impronta del dominio, segni, contatore, e alla
+  registrazione AAGUID, lunghezza e id della credenziale (16-1023 byte) e la chiave COSE; niente byte in più.
+- **L'utente per il dispositivo** (`passkey_handle()`, `passkey.php:227`): HMAC-SHA256 di `utente|<id>` con il segreto
+  `passkey_segreto` (impostazione nata alla prima volta con `random_bytes`): non dice l'id vero e non si indovina.
+- **La sfida** (`passkey_sfida_crea()` e `passkey_sfida_prendi()`, `passkey.php:234` e `241`): 32 byte casuali in `$_SESSION['pk_sfida']`
+  con lo scopo (`nuova` o `entra`), il contesto, l'utente, il nome scelto e l'ora. `passkey_sfida_prendi()` la toglie **sempre** dalla
+  sessione prima di controllarla: un tentativo sbagliato la consuma, una firma ripetuta non trova più la sfida. Vale 120 secondi, il
+  confronto è `hash_equals`.
+- **clientDataJSON** (`passkey_client_data()`, `passkey.php:251`): fino a 4096 byte, JSON con `type` (`webauthn.create` o
+  `webauthn.get`), `challenge` uguale alla sfida, `origin` uguale a quella del sito, `crossOrigin` mai vero.
+
+### 106.2 Registrare un dispositivo
+
+`passkey_opzioni_nuova()` (`passkey.php:266`): al massimo 20 per utente, `excludeCredentials` con quelle che ha già, `residentKey`
+`required` (si entra senza nome utente), `userVerification` `required`, `attestation` `none`, algoritmi -7 e -257, 120 secondi.
+`passkey_registra()` (`passkey.php:297`): la sfida dev'essere dello stesso utente e contesto, poi clientDataJSON, attestationObject (CBOR
+con `fmt`, `attStmt`, `authData`; l'attestazione non si controlla, come chiede `none`), impronta del dominio, presenza (segno 0x01),
+verifica dell'utente (0x04), dati della credenziale (0x40), chiave accettata; la stessa credenziale due volte è rifiutata
+("dispositivo già registrato"). Registro `passkey_aggiunta`.
+
+Nel pannello le chiamate stanno in `admin/account.php:20-48` dopo `verify_csrf()`: `passkey_opzioni` vuole il nome (`passkey_nome_pulito()`,
+`passkey.php:286`: niente a capo e caratteri di controllo, 60 caratteri) e la **password attuale** (`sicurezza_password_verifica()`;
+10 prove ogni 15 minuti per utente con `sicurezza_limite('passkey_pw:<id>')`, una password sbagliata va nel registro come
+`passkey_rifiutata` senza la password); `passkey_registra` risponde con un messaggio semplice (il motivo tecnico va solo nel registro);
+`passkey_invito_no` scrive `passkey_invito_no_<id>`. Rinomina e Togli sono moduli normali (`account.php:81-92`) e valgono solo sulle passkey
+dell'utente stesso (`passkey_rinomina()` e `passkey_togli()`, `passkey.php:429` e `440`, con `utente_id` nella WHERE).
+
+### 106.3 Entrare
+
+`passkey_opzioni_entra()` (`passkey.php:327`): `allowCredentials` vuoto (il dispositivo propone le sue), `userVerification` `required`.
+`passkey_verifica_dati()` (`passkey.php:335`): la credenziale si cerca per `cred_hash`; `userHandle`, se c'è, uguale a quello salvato; l'utente
+deve esistere ancora e il suo `handle` di oggi uguale a quello salvato (la tabella utenti non ha un campo "attivo": un utente tolto non c'è
+più); impronta del dominio, presenza, verifica dell'utente; firma `openssl_verify(authenticatorData || sha256(clientDataJSON))` con SHA-256
+(per ES256 la firma è già in DER). **Contatore**: se il vecchio o il nuovo è sopra zero, il nuovo deve essere più grande; altrimenti
+rifiuto, riga `passkey_contatore` nel registro e `sicurezza_avvisa()` (un dispositivo copiato). L'aggiornamento è un UPDATE condizionato
+sul contatore di prima: due accessi in parallelo con la stessa firma non passano tutti e due.
+
+`passkey_entra()` (`passkey.php:380`) mette le regole dell'accesso con la password: `sicurezza_ip_consentito()`, i blocchi
+(`sicurezza_login_blocchi()`) sull'indirizzo e sul nome finto `(passkey)` (mai sul nome vero: chi non ha la passkey non può far bloccare un
+utente), ogni rifiuto in `sicurezza_login_fallito('(passkey)')` e nel registro `passkey_rifiutata` con il motivo; poi
+`sicurezza_login_completa($utente, 'con impronta o volto: "<nome>"')` (`includes/sicurezza.php:459`, parametro nuovo `$metodo` che finisce
+nei dettagli della riga `login`; vuoto per gli altri accessi, come prima). La verifica dell'utente vale come secondo fattore: niente codice
+TOTP. Resta l'obbligo del secondo fattore per gli amministratori (`sicurezza_2fa_da_configurare()`): chi non l'ha ancora configurato,
+dopo la passkey, finisce in Il mio accesso come dopo la password.
+
+Nel pannello: `admin/login.php:12-34` (`passkey=opzioni` con `sicurezza_origine_ok()` e 30 sfide ogni 5 minuti per indirizzo;
+`passkey=entra` che risponde `vai` = la pagina dopo l'accesso). Messaggi di rifiuto da `passkey_messaggio_no()` (`passkey.php:490`): sempre
+"entra con nome e password", mai il motivo tecnico. Risposte JSON con `passkey_json()` (`passkey.php:480`, `no-store`).
+
+### 106.4 L'area dei commerciali
+
+Lo stesso motore con `contesto` `crm` (`addon/crm/includes/area.php:521-545`): il gettone dell'area l'ha già controllato `crm_area_pagina()`;
+dopo `passkey_entra()` il ruolo dev'essere admin o commerciale e il secondo fattore degli amministratori configurato, altrimenti
+`crm_area_chiudi('logout')` e rifiuto; poi `crm_area_segna()` e `crm_area_dopo_accesso()`. La sessione resta quella dell'area (cookie
+`plume_crm`): il pannello la rifiuta come per la password. Una sfida chiesta nel pannello non vale nell'area (contesto diverso). Il
+riquadro di Il mio accesso dell'area è `crm_area_passkey_riquadro()` (`area-pagine.php:992`), le chiamate JSON in
+`area-pagine.php:873-900`, rinomina e togli ai casi `passkey_rinomina` e `passkey_togli` (`area-pagine.php:933-942`), l'invito
+`crm_area_passkey_invito()` (`area-pagine.php:1017`). CSS in `addon/crm/assets/area.css` (classi `ca-pk-*` e `pk-msg*`).
+
+### 106.5 Il pannello
+
+- **Il mio accesso**: riquadro `#passkey` (`account.php:218`) prima di "Dispositivi collegati": spiegazione, elenco a righe `ul.pk-elenco`
+  (nome, aggiunto, ultimo accesso; Togli con la conferma del pannello, Rinomina in `details.pk-rinomina` sotto il nome), modulo `#pk-aggiungi` con `data-passkey-aggiungi`; dove non si può, il
+  motivo di `passkey_stato()` al posto del modulo.
+- **Utenti** (`utenti.php:124`, `194-195`): colonna "Impronta o volto" con quanti dispositivi (`passkey_conta_utenti()`), "togli" solo per
+  l'amministratore (azione `passkey_togli_tutte`, `utenti.php:37`); eliminando un utente si tolgono le sue passkey (`utenti.php:59`).
+- **Invito** (`admin-header.php:233-260`): `$_SESSION['pk_invito']` lo mette `login.php` dopo la password (e dopo il codice del secondo
+  fattore); si mostra una volta, non in Il mio accesso, solo se `passkey_invito_per()` (`passkey.php:469`: si può da qui, nessun dispositivo,
+  nessun "no"); `passkey.js` lo scopre solo se `isUserVerifyingPlatformAuthenticatorAvailable()` dice sì.
+- **`admin/assets/passkey.js`**: niente gestori in linea (CSP a nonce), solo attributi: `[data-passkey-entra]`, `[data-passkey-blocco]`,
+  `form[data-passkey-aggiungi]`, `[data-passkey-msg]`, `[data-passkey-invito]`, `[data-passkey-no]`, `[data-passkey-chiudi]`. Base64url
+  avanti e indietro, messaggi per i nomi degli errori del browser (annullato, già registrato, non sicuro), `vai()` ricarica la pagina quando
+  cambia solo l'ancora (`account.php` -> `account.php#passkey`). Lo stesso file serve l'area del CRM (`crm_area_passkey_js()`).
+- **Registro** (`SICUREZZA_EVENTI`, `sicurezza.php:217-218`): `passkey_aggiunta`, `passkey_tolta`, `passkey_rifiutata`, `passkey_contatore`.
+
+### 106.6 Prove
+
+- `prove/prova-3160-pass.js <base con localhost> <cartella del CMS> [utente] [password]`: autenticatore virtuale di Chromium (CDP
+  `WebAuthn.addVirtualAuthenticator`, ctap2, credenziale individuabile, verifica dell'utente), più le richieste fatte a mano con
+  `prove/passkey-finto.js` (CBOR, chiavi EC e RSA, registrazione e firma come un dispositivo, chiave privata presa da Chromium). Invito,
+  aggiunta, password sbagliata, doppione, rinomina, Utenti, accesso senza nome utente, secondo fattore saltato, firma manomessa, sfida
+  riusata (anche in un'altra sessione), origine, dominio, verifica dell'utente e tipo sbagliati, sfida inventata, blocco dopo troppi
+  tentativi, contatore indietro o uguale (anche dal browser con il contatore azzerato), area del CRM (licenza di prova, commerciale),
+  sessioni separate, sfida del pannello usata nell'area, togli dall'amministratore e da sé, utente che non c'è più, indirizzo numerico.
+  Vuole un sito installato con `localhost` (le passkey non valgono su `127.0.0.1`).
+- `prove/passkey3160-cli.php`: `sql`, `stato` (passkey_stato() in una situazione finta), `licenza squadra|gratis`.
+- Gruppo 117 degli attacchi: `prove/attacchi-3160-pass.js`, agganciato in `tools/sicurezza-prova.js` dopo il 115. Su un sito con un
+  indirizzo numerico controlla solo che tutto sia rifiutato con 400.
+- Schermate del capitolo 63 (manuale sicurezza): `docs-sviluppo/3.16.0/schermate-pass.js <base con localhost> <cartella>`.
+
+## 107. L'accessibilità controllata e dichiarata dal sito (3.16.0)
+
+Impostazioni > Accessibilità (solo amministratore). Il sito controlla da sé le pagine pubblicate, gli articoli pubblicati, header, footer,
+popup e form come li vede chi visita, dà un punteggio per pagina e in totale, tiene lo storico, prepara la dichiarazione di accessibilità
+(pagina vera dell'editor, in bozza) e un rapporto stampabile per il cliente. Niente librerie: PHP con `DOMDocument` e `DOMXPath`.
+
+### 107.1 File
+
+| File | Cosa fa |
+|---|---|
+| `cms/includes/accessibilita.php` | motore: tabelle, giro a pezzi, analisi, contrasto, punteggio, confronto, dichiarazione |
+| `cms/admin/accessibilita.php` | la pagina del pannello (azioni `controlla`, `auto`, `dich_salva`, `dich_genera`, passo del giro in JSON) |
+| `cms/admin/accessibilita-rapporto.php` | il rapporto stampabile per il cliente |
+| `cms/includes/giro.php:156` | il controllo della settimana dal giro quotidiano |
+| `cms/includes/attivita-piede.php:64`, `:89` | la voce "Accessibilità" nella riga in fondo alle pagine |
+| `cms/admin/editor.php:158`, `cms/admin/assets/editor/editor.js:16`, `:135` | `editor.php?id=N&widget=<id>` apre l'editor con quel widget scelto e il pannello dei suoi controlli |
+| `cms/admin/index.php:191`, `:221`, `:700` | riquadro `accessibilita` della bacheca (`#db-accessibilita`, avviso `#db-acc-peggio`) |
+| `cms/admin/includes/admin-header.php:97` | voce di menu dopo Dati dell'attività |
+| `cms/admin/assets/css/admin.css` (blocco "3.16.0") | `.acc .acc-*`, solo variabili degli aspetti |
+
+### 107.2 Tabelle e impostazioni
+
+`acc_tabelle()` (`accessibilita.php:62`), create da `acc_installa()` (`:94`) al primo controllo (impronta in `accessibilita_impronta`):
+
+- `accessibilita_controlli`: un controllo (stato `in_corso`/`finito`, `da_solo`, punteggio, `seri`, `medi`, `lievi`, `voci`, date). Tenuti
+  `ACC_STORICO` (52).
+- `accessibilita_pagine`: una riga per voce controllata (chiave tipo:id, titolo, indirizzo, punteggio, problemi in JSON, al massimo
+  `ACC_PROBLEMI_PAGINA` 60). Il dettaglio resta per gli ultimi `ACC_PAGINE_TENUTE` (3) controlli finiti.
+
+Impostazioni: `accessibilita_giro` (stato del giro a pezzi), `accessibilita_auto` ('1' di partenza: controllo della settimana acceso),
+`accessibilita_volte` (limite: 6 controlli a mano ogni 10 minuti, `acc_permesso()` `:170`), `accessibilita_dichiarazione` (i campi della
+scheda guidata, JSON), `accessibilita_impronta`.
+
+Senza un controllo fatto nessuna tabella esiste, nessuna query parte dalla bacheca (la lettura parte solo se l'impronta c'è) e il sito
+pubblico non cambia: la voce nel piede esce solo con la dichiarazione pubblicata.
+
+### 107.3 Come si controlla una voce
+
+`acc_elenco()` (`:188`) fa l'elenco: pagine e articoli pubblicati, i modelli pubblicati di header e footer, i popup attivi, la riga
+`sito` (controlli di tutto il sito). `acc_voce()` (`:227`) disegna la voce **dentro la richiesta**, con le viste del sito (`vista_*_editor`,
+`modelli_disegna`, `popup_html`), senza chiamate HTTP: nessun loopback, funziona anche su hosting che lo bloccano. `acc_html_finito()`
+(`:276`) passa l'HTML in `sito_html()` dove c'è, così le correzioni automatiche della 3.1.0 (`accessibile-html.php`, alt dei Media) contano.
+
+`acc_analizza_html()` (`:348`) guarda il DOM e attribuisce ogni problema al widget: l'antenato con la classe `ed-<id>` (`acc_widget_di()`
+`:329`). Gli elementi nascosti (`hidden`, `aria-hidden`, `display:none` in linea) si saltano (`acc_nascosto()` `:320`). I codici sono in
+`ACC_CODICI` (`:36`) con titolo, gravità (`s` serio, `m` da sistemare, `l` da guardare), cosa vuol dire e come si sistema:
+
+| Codice | Regola |
+|---|---|
+| `alt_manca`, `alt_vuoto`, `alt_file` | `<img>` senza alt; alt vuoto nei widget di foto (Immagine, Galleria, Riquadro con immagine, Carosello di immagini); alt uguale al nome del file |
+| `campo_etichetta`, `campo_segnaposto` | campo senza `<label>`, `aria-label` o `aria-labelledby`; campo con solo il segnaposto |
+| `h1_manca`, `h1_doppio`, `titoli_salto` | nessun H1, più di un H1, salto di livello (anche con `aria-level` del livello Automatico) |
+| `link_vuoto`, `pulsante_vuoto` | link o pulsante senza nome calcolato (`acc_nome()` `:301`: testo, alt delle immagini, aria-label, title) |
+| `link_ambiguo`, `link_ripetuto` | "clicca qui", "leggi di più", "qui"...; stesso testo verso indirizzi diversi |
+| `video_sottotitoli`, `video_esterno`, `iframe_titolo` | `<video>` senza `<track kind=captions|subtitles>`; iframe di un servizio di video (da controllare a mano); iframe senza `title` |
+| `tabella_intestazioni` | `<table>` con più di una riga e nessun `<th>` |
+| `contrasto` | dall'albero dell'editor, non dal CSS: vedi 107.4 |
+| `lingua`, `colori_tema` | dalla riga `sito`: `lang` di `<html>` del tema attivo; colori del sito sotto 4,5:1 sul fondo (`acc_controlli_sito()` `:559`) |
+
+H1 e titoli si controllano solo su pagine e articoli (non su header, footer, popup).
+
+### 107.4 Il contrasto
+
+Il CSS completo del sito non si calcola in PHP. `acc_contrasto_albero()` (`:515`) cammina l'albero dell'editor: per ogni widget di testo con
+un colore scritto (`colore`, `colore_titolo`, `colore_testo`...) cerca il fondo pieno più vicino risalendo colonna e sezione
+(`acc_sfondo_elemento()` `:490`: `sfondo` colore o, con lo sfondo `avanzato`, `sfondo_g`). Gradienti, immagini e video come fondo si
+saltano (niente falso allarme); senza fondo scritto vale il fondo del sito da `design_valori()`, con i colori già corretti da
+`accessibile_colori_corretti()` della 3.1.0 (`acc_colori_globali()` `:459`). Soglie `ACC_CONTRASTO` 4,5 e `ACC_CONTRASTO_GRANDE` 3 (titoli
+da 24 px, o 19 px grassetto). I colori `var(--...)` del tema si risolvono con i valori globali; quelli che non si risolvono si saltano.
+
+### 107.5 Il giro a pezzi
+
+`acc_giro_avvia()` (`:604`) crea il controllo `in_corso` e scrive l'elenco in `accessibilita_giro`. `acc_giro_passo($secondi, $max)`
+(`:622`) controlla voci finché non passano `$secondi` (8 dal pannello, `ACC_SECONDI`; 40 dal giro quotidiano, `ACC_SECONDI_GIRO`) sotto il
+blocco `GET_LOCK('plume_acc_' . md5(DB_NAME . '|' . DB_PREFIX))`, così due schede o pannello e cron non controllano insieme. Ritorna
+`{fatte, totale, testo, finito}`. `acc_giro_chiudi()` (`:667`) somma, calcola il punteggio, toglie i controlli oltre lo storico e il
+dettaglio oltre i tre ultimi.
+
+Il pannello riusa il motore dei giri di `admin/assets/contatti.js` (`[data-nl-giro]`, la barra e "Riprendi"): POST con `Accept:
+application/json` a `accessibilita.php` (azione `passo`, CSRF), ricarica la pagina alla fine. Senza JavaScript ogni invio del modulo fa un
+passo e torna alla pagina.
+
+Un giro lasciato a metà riprende dal punto dov'era (dal pannello o dal giro quotidiano). Prova con 300 pagine: `prova-3160-acc.js` con
+`max` 40 voci per pezzo, otto pezzi, nessun pezzo oltre il tempo.
+
+### 107.6 Il punteggio
+
+`acc_punteggio()` (`:587`): per ogni voce 100 meno i pesi `ACC_PESI` (serio 12, da sistemare 5, da guardare 1) per ogni tipo di problema,
+contato al massimo tre volte (dieci immagini senza alt in una pagina pesano come tre), mai sotto 0. Il totale (`acc_giro_chiudi()`) è la
+media delle voci, meno 10 per ogni problema serio di tutto il sito (lingua, colori del tema). È una misura dei problemi trovati, non un
+certificato: lo dicono il pannello e il rapporto.
+
+### 107.7 Il controllo della settimana e la bacheca
+
+`acc_giro_quotidiano($completo)` (`:695`), chiamato da `giro.php:156` dentro un `try`: con `accessibilita_auto` a '1', se un giro è a metà
+lo continua, altrimenti se l'ultimo controllo ha più di `ACC_OGNI` (7 giorni) ne avvia uno `da_solo`. Il registro del giro ha la riga
+"Accessibilità: ...". Siti aggiornati: il controllo della settimana parte acceso, le tabelle nascono al primo giro.
+
+`acc_confronto()` (`:710`) dice sistemati e nuovi fra due controlli (chiave: voce, codice, widget, dettaglio). `acc_peggiorato()` (`:726`)
+dice se i seri sono aumentati o il punteggio è sceso di almeno 3: la bacheca mostra `#db-acc-peggio`.
+
+### 107.8 La dichiarazione di accessibilità
+
+`acc_dich_dati()` (`:748`) legge la scheda (chi firma dalla ragione sociale dei Dati dell'attività, `attivita_dati()`; email dei Dati
+dell'attività o della posta). `acc_dich_salva()` (`:770`) valida: email valida o vuota, giorni 1-90, form solo fra quelli esistenti, testi
+puliti e tagliati. `acc_dich_albero()` (`:804`) fa l'albero dell'editor (titoli e Testo) sul modello europeo: stato di conformità, contenuti
+non accessibili (quelli trovati dall'ultimo controllo, raggruppati per tipo, più quelli scritti a mano), alternative, metodo
+(autovalutazione con i controlli automatici del sito, che non coprono tutti i criteri WCAG 2.1 AA), data di preparazione e di revisione,
+come segnalare (form scelto, email, telefono) e i giorni per rispondere. Niente promesse di rispetto della legge.
+
+`acc_dich_genera()` (`:858`) crea la pagina `/accessibilita/` **in bozza** la prima volta; se esiste già la aggiorna con una versione
+salvata dell'editor (`editor_salva()` salva la versione in `editor_versioni`), così la versione di prima si rimette da Versioni; se è pubblicata la pubblicazione resta (scelta:
+"Aggiorna la dichiarazione" è un pulsante solo). Lo stato di conformità suggerito (`acc_stato_suggerito()` `:734`) è solo il valore di
+partenza della scelta: decide l'amministratore.
+
+`acc_dichiarazione_link()` (`:883`) dà il percorso solo se la pagina è pubblicata. `attivita_piede_accessibilita()`
+(`attivita-piede.php:89`) aggiunge `<li class="ap-accessibilita">` alla riga in fondo alle pagine, anche con la riga legale spenta o senza
+dati legali, e non la aggiunge se il footer ha già un link alla stessa pagina. Senza dichiarazione pubblicata il sito esce identico al byte.
+
+### 107.9 Il rapporto per il cliente
+
+`accessibilita-rapporto.php`: documento a sé, con una tavolozza chiara sua (è un foglio da dare al cliente, non una pagina del pannello),
+nome, indirizzo e logo del sito (`design_valori()['sito']['logo']`), punteggio, grafico dello storico in SVG con `<title>` e `<desc>` e i
+numeri scritti sopra i punti, barre per tipo di problema con i numeri accanto, sistemati e da sistemare (le prime 40 voci), la nota che il
+controllo non attesta il rispetto della legge, "Stampa o salva in PDF" (`data-al-clic="print()"` di `pannello.js`), `@media print`. Al
+telefono non scorre di lato (provato a 390 px).
+
+### 107.10 Sicurezza
+
+Pagine solo amministratore (`require_login()` e controllo del ruolo); ogni POST con CSRF; il passo in JSON ammette solo POST; il controllo a
+mano ha il limite di 6 ogni 10 minuti; i titoli e i testi dei problemi escono sempre con `h()`; il dettaglio di un problema è tagliato a 140
+caratteri e non porta mai HTML; `&widget=` accetta solo `[a-z0-9]{1,20}`; la scheda della dichiarazione accetta solo un form esistente e
+un'email valida. Gruppo 118 degli attacchi (`prove/attacchi-3160-acc.js`, 25): redattore e anonimo fuori, CSRF, metodo, limite, titolo con
+`<img onerror>` nei problemi e nel rapporto, email e form finti, giorni fuori scala, `widget` con caratteri vietati, nessuna dichiarazione
+pubblicata da sola, versione salvata all'aggiornamento.
+
+### 107.11 Cosa trova axe-core e il CMS no (e viceversa)
+
+Confronto fatto da `prova-3160-acc.js` (axe-core 4.10.2 nel browser, `bypass` della CSP) sulle pagine del kit Attività e sulla pagina
+seminata con i problemi:
+
+- **axe sì, il CMS no**: `region` (contenuti fuori dai punti di riferimento `main`, `nav`, `header`, `footer`; moderato), sulle pagine
+  del kit. Il CMS non lo controlla: dipende dal tema e dal modello di header e footer, non dal widget, e non ha una correzione nel pannello.
+  Restano fuori anche tutte le regole che vogliono il CSS calcolato dal browser (contrasto su fondi di temi con gradienti o foto, elementi
+  nascosti dai fogli), il fuoco della tastiera, l'ordine di lettura, ARIA usata male dentro un widget HTML scritto a mano.
+- **Tutti e due**: `image-alt` (`alt_manca`), `label` (`campo_etichetta`), `color-contrast` (`contrasto`, solo dove il colore è scritto nel
+  widget), `heading-order` (`titoli_salto`).
+- **Il CMS sì, axe no**: `link_ambiguo` ("clicca qui"), `alt_file`, `alt_vuoto` su foto che non sono decorazione, `link_ripetuto`,
+  `video_esterno` (da controllare a mano), `campo_segnaposto`, `h1_doppio` nelle pagine fatte con l'editor, e il controllo dei colori del
+  tema su tutto il sito.
+
+### 107.12 Prove
+
+- `prove/prova-3160-acc.js <base> <cartella del CMS> [axe.min.js]` (57): sito col kit Attività, problemi seminati con
+  `prove/acc3160-cli.php semina` (immagine senza alt, campo senza etichetta, due H1, H4 dopo H2, "clicca qui", testo #c8c8c8 su bianco),
+  ogni problema sul widget giusto, "Apri nell'editor sul widget" apre l'editor con quel widget scelto, dichiarazione in bozza con i campi,
+  link nel piede solo dopo la pubblicazione, rapporto senza scorrimento di lato a 390 px, giro a pezzi su 300 pagine, controllo della
+  settimana acceso e spento, avviso della bacheca, confronto con axe.
+- `prove/acc3160-cli.php`: `semina`, `molte N`, `togli-molte`, `giro`, `avvia`, `passo`, `ultimo`, `peggiora`, `quotidiano`, `indietro`,
+  `dich-stato`, `pubblica-dich`, `titolo`, `impostazione`, `togli` (toglie tabelle, impostazioni e pagine della dichiarazione).
+- `prove/attacchi-3160-acc.js`, gruppo 118 in `tools/sicurezza-prova.js`.
+
+## 108. Il sito in più lingue (3.16.0)
+
+### 108.1 Il modello
+
+- Spento di partenza. Finché in Impostazioni > Lingue non c'è una lingua in più, nessuna colonna nuova e nessun cambiamento:
+  il sito esce identico al byte (provato su un sito aggiornato dalla 3.15.1, 18 indirizzi uguali). L'unica lettura in più è
+  l'impostazione `lingue`, una volta per richiesta (`lingue_cfg()`, `cms/includes/lingue.php:52`).
+- Impostazione `lingue` (JSON): `principale` (di partenza `it`), `extra` (le lingue in più, nell'ordine del selettore, al massimo
+  `LINGUE_MAX_EXTRA` = 8, `lingue.php:43`), `header` (selettore sopra la testata), `schema` (`LINGUE_SCHEMA_VERSIONE`, `lingue.php:45`).
+  Le lingue in più contano solo con `schema` = '1' (`lingue.php:69-70`): un'impostazione scritta a mano senza colonne non accende niente.
+- `LINGUE_ELENCO` (`lingue.php:22`): 18 lingue, codice => [nome nella sua lingua, nome in italiano, og:locale, codice BCP 47].
+- Colonne create da `lingue_installa()` (`lingue.php:142`) alla prima lingua accesa, idempotente, ALTER TABLE semplici (MySQL 8,
+  MariaDB 10.6, MySQL 5.7): `pages.lingua` e `articles.lingua` VARCHAR(10) ('' = la principale), `lingua_gruppo` INT (0 = nessuna
+  traduzione, altrimenti l'id del contenuto da cui sono partite le traduzioni), l'indice unico `slug` diventa (`slug`, `lingua`),
+  indice `lingua_gruppo`; `menu.lingua` e `menu.lingua_di` (il menu che traduce). Alla fine rilegge lo schema
+  (`lingue_schema_pronto(true)`, `lingue.php:132`): senza, il primo salvataggio dal pannello scriveva `schema` vuoto (trovato dalle prove).
+- Spegnere una lingua non cancella niente: i suoi contenuti restano nel pannello e il sito li salta (`sito-dati.php:99-104`, `138-144`).
+
+### 108.2 Indirizzi e router
+
+- `cms/sito/index.php:212-217`: con il sito in più lingue `$GLOBALS['lingua_qui']` = `lingue_da_percorso()` (`lingue.php:108`, solo
+  le lingue accese, minuscole, `/xx/` o `/xx`) o la principale; `$sitoHomeQui` = `/en/` per la home della lingua.
+- Percorsi: `lingue_percorso()` (`lingue.php:197`) dà `/en/<slug>/`, `/en/` per la traduzione della home (gruppo della home,
+  `lingue_gruppi_speciali()`, `lingue.php:175`), null per una lingua spenta. Lo usano `sito_contenuti()` (`sito-dati.php:97-144`):
+  la mappa contiene solo gli indirizzi veri, quindi `/en/servizi/` senza traduzione è 404 (mai la pagina italiana).
+- Blog della lingua: la traduzione della pagina Blog (`lingue_blog_qui()`, `lingue.php:229`); categorie, tag e archivi con il prefisso
+  (`sito-mappa.php:37-40`, mesi da `lingue_mesi()`, `sito-mappa.php:86`). Il CMS in una cartella funziona come prima (`cms_sito_base()`
+  tolto prima, prefisso dopo).
+- Elenchi pubblici (blog, archivi, ricerca, feed, widget Ultimi articoli e Griglia) passano da `sito_contenuti_elenco()` e
+  `lingue_filtra_elenco()` (`lingue.php:222`): solo la lingua della pagina.
+- Feed: `extra_feed()` (`sito/extra.php:33-42`) toglie il prefisso e chiama `extra_feed_lingua()`; `<language>` da `lingue_bcp47()`.
+
+### 108.3 Testa e Google
+
+- `<html lang>` (`sito/viste.php:136`), `lingue_testa()` (`lingue.php:269`): `<link rel="alternate" hreflang>` per ogni versione
+  pubblicata, `x-default` verso la principale (o la prima che c'è), `og:locale:alternate`. Le versioni le prepara
+  `lingue_prepara_versioni()` (`lingue.php:264`) dalla pagina in uscita; con una versione sola niente righe.
+- canonical verso sé stessa (invariato), `og:locale` (`sito-seo.php:62`, `112`), `inLanguage` di WebPage, Article e Course
+  (`sito-seo.php:172`, `194`, `221`); WebSite resta nella lingua principale (scelta: il sito è uno).
+- Sitemap (`includes/seo.php:954-1007`): `xmlns:xhtml` e `<xhtml:link rel="alternate" hreflang>` con `x-default` per ogni indirizzo
+  che ha versioni; una bozza non esce mai.
+- llms.txt: non diviso per lingua (lasciato fuori).
+
+### 108.4 Le parole fisse
+
+- `lt($s, $sost)` (`lingue.php:310`): nella lingua principale italiana restituisce il testo com'è (identico al byte); altrimenti la
+  correzione dell'amministratore (`lingue_parole`), poi il dizionario `includes/lingue/<codice>.php` (en, de, fr, es: frase italiana =>
+  traduzione, più `mese:<nome>` e `data:forma`), poi l'italiano. Restituisce testo semplice: chi lo stampa fa `h()`. I due testi della
+  404 con l'apostrofo usano `htmlspecialchars(..., ENT_QUOTES)` per restare `&#039;` come prima (`viste.php:718-719`).
+- Senza `lingue.php` `viste.php:9-13` definisce un `lt()` che fa solo le sostituzioni (trappola opcache).
+- Date: `lingue_data_estesa()` (`lingue.php:340`), chiamata da `sito_data_estesa()` (`sito-mappa.php:209-210`) solo in più lingue.
+- Pannello: `admin/lingue.php` azione `parole`: indici dalle chiavi di `en.php` (`lingue_parole_chiavi()`, `lingue.php:324`), testo
+  senza caratteri di controllo e a 4 byte, 200 caratteri (`lingue_pannello_parola()`), solo per lingue accese.
+
+### 108.5 Pannello
+
+- `admin/lingue.php`: `require_admin()`, CSRF, azioni `salva` (principale non cambiabile con traduzioni presenti, lingue in più
+  con l'ordine, `lingue_installa()`, `sicurezza_log`, `pp_svuota`) e `parole`; riquadri `#lingue-sito`, `#riepilogo`, `#parole`.
+  Voce in Impostazioni (`admin/includes/admin-header.php:93`, `96`), solo amministratore.
+- Scheda (`admin/contenuto.php:37-60`, riquadro `#sc-lingua` intorno alla riga 335): `traduci:<codice>` chiama
+  `lingue_crea_traduzione()` (`lingue.php:484`: transazione, copia in bozza con la struttura dell'editor nella bozza, stesso slug se
+  libero nella lingua, altrimenti `-en`, gruppo impostato anche sull'originale, colonne generate saltate); `lingua` chiama
+  `lingue_cambia_lingua()` (`lingue.php:561`), `scollega` `lingue_scollega()` (`lingue.php:580`). Il redattore traduce (è un contenuto).
+- Elenchi (`admin/contenuti.php:20-22`, `77-84`, `133-134`): filtro per lingua e sigle delle versioni con una query sola per pagina;
+  `contenuti_elenco()` filtra (`includes/contenuti.php:165-168`); `contenuti_percorso()` con il prefisso (`contenuti.php:117-118`);
+  `contenuti_slug_libero()` unico per lingua (`contenuti.php:265`).
+- Home: la traduzione della home non è la home (`editor_e_home()`, `contenuto.php:31`, `contenuti.php:176`).
+- Menu (`admin/menu.php:26-27`, `134-141`): lingua e "Traduce il menu", salvati da `lingue_menu_imposta()` (`lingue.php:608`: solo lingue
+  in più, solo verso un menu della principale, mai sé stesso). Sul sito `menu_voci_risolte()` (`menu-nav.php:93-101`) usa
+  `lingue_menu_per()` (`lingue.php:356`) e `lingue_url_voce()` (`lingue.php:376`): nelle pagine in un'altra lingua le voci verso
+  pagine e articoli portano alla traduzione; con il menu della principale le voci senza traduzione restano italiane.
+  Le scelte del pannello Menu (`menu_scelte()`) mostrano solo la lingua principale.
+- Link del sito: Scegli dal sito (`includes/collegamenti.php`), anteprime di Stile del sito (`admin/design.php:73-77`), riquadro in
+  fondo agli articoli (`modelli_fine_dove_vederlo()`, `includes/modelli.php`) e Tabella SEO (`includes/seo-contenuti.php`) con il prefisso
+  o solo la lingua principale (trovato dal gruppo degli attacchi 1.6.0 con una traduzione come ultimo articolo).
+
+### 108.6 Widget e selettore
+
+- Widget `lingue` (`includes/editor-widget-tema.php:420-434`, gruppo Tema): aspetto elenco o tendina, solo sigle, etichetta per i
+  lettori di schermo, colore e caratteri; senza lingue un segnaposto solo nell'editor. 162 widget.
+- `lingue_selettore_html()` (`lingue.php:421`): `<nav>` con `<ul>` o `<details>`, ogni link con `lang`, `hreflang` e il nome nella sua
+  lingua, `aria-current` sulla lingua della pagina; verso la traduzione o la home della lingua. `lingue_testata()` (`lingue.php:454`)
+  mette la fascia sopra la testata con l'impostazione `header`.
+- Logo e nome del sito (`editor-widget-tema.php:117`, `129`) portano alla home della lingua.
+
+### 108.7 AI collegate
+
+- `create_draft` accetta `lingua` e `traduzione_di` (`addon/ai-collegate/includes/strumenti.php:288`, `308`, `aic_lingua()` a `758`):
+  errore con una lingua sola o una lingua spenta; `traduzione_di` controllato prima di salvare e collegato con `lingue_collega()`.
+- Strumento nuovo `translate_content` (scope bozze, `strumenti.php:88-90`, `948`): `lingue_crea_traduzione()` con titolo e slug, poi
+  `update_draft` per gli altri campi; resta in bozza. `site_info` ha `lingue`, `list_content` `lingua` e `gruppo_traduzioni`.
+
+### 108.8 Cosa resta in una lingua sola (limiti)
+
+Newsletter, campagne ed email automatiche, form avanzati (messaggi e email), CRM e area dei commerciali, Vetrina, Prenotazioni,
+Eventi, Corsi, Area riservata e gli altri addon, il pannello, le pagine per zona e le sedi, il palinsesto (le versioni programmate
+di una traduzione funzionano ma il pannello Palinsesto mostra l'indirizzo senza prefisso), llms.txt, i nomi di categorie e tag
+(una categoria è una sola per tutte le lingue: `/en/category/x/` mostra gli articoli inglesi di quella categoria), i testi dei temi
+con PHP proprio, gli indirizzi delle bozze negli strumenti delle AI collegate.
+
+### 108.9 Prove
+
+- `prove/prova-3160-lingue.js` (61): una lingua sola, accensione dal pannello, traduzione dalla scheda, indirizzi, hreflang, canonical,
+  og, inLanguage, sitemap, menu inglese, selettore e tastiera, parole fisse e correzione con codice, 404 tradotta, date, blog, ricerca e
+  feed filtrati, sigle e filtro negli elenchi, spegnimento. Con `prove/lingue-cli.php` (accendi, spegni, header, traduci, menu, stato).
+- Gruppo 119, `prove/attacchi-3160-lingue.js` (26), agganciato in `tools/sicurezza-prova.js` dopo il 115.
+- `prove/prova-ux-pannello.js`: `lingue.php?parole=en` e, con `UX_CONTENUTO=<id>`, la scheda e l'elenco filtrato.
+- Schermate: `docs-sviluppo/3.16.0/schermate-lingue.js`.
+
+## 109. Apri in una nuova scheda (3.16.0)
+
+Richiesta di Danilo: "Aggiungi la possibilità di far aprire un link in un'altra pagina, ovunque si inserisce un link."
+Dovunque il pannello chiede un link c'è la spunta **Apri in una nuova scheda**. Con la spunta il link esce con
+`target="_blank"`, `rel` con `noopener` (aggiunto a quello che il link ha già: `me`, `nofollow`, `sponsored`, mai al
+posto) e un testo nascosto `<span class="pl-nascosto-vista"> (si apre in una nuova scheda)</span>` prima di `</a>`, che i
+lettori di schermo leggono e a vista non occupa spazio (`sito/assets/sito.css:961`; i fogli leggeri la portano nella pagina
+perché la classe è nell'HTML). Senza spunta niente cambia: le pagine dei siti aggiornati restano identiche al byte.
+I link verso altri siti **non** diventano da soli link in una scheda nuova.
+
+### 109.1 Il motore: `includes/link-nuova.php`
+
+Caricato da `includes/editor-widget.php:12` (con `is_file`: un motore vecchio senza il file va avanti).
+
+- `LINK_NUOVA_AVVISO` (`:20`): il testo nascosto.
+- `LINK_NUOVA_FUORI` (`:23`): campi col nome da link che non sono un link cliccabile, quindi niente spunta: `wn_varianti` (le
+  varianti seguono la spunta del link di sempre), `video.url`, `video_capitoli.url`, `condividi.url` (l'indirizzo da
+  condividere), `paga_paypal.ritorno_link` e `annulla_link` (pagine dove torna il pagamento), `social.voci.link` e
+  `biglietto_visita.social.url` (i profili si aprono già sempre in una scheda nuova, come prima).
+- `LINK_NUOVA_IN_PIU` (`:31`): campi link con un nome diverso dal solito: `chi_ha_scritto.link_pagina` e
+  `profili.indirizzo`, `contenuto_esterno.link_privacy`, `biglietto_visita.sito`.
+- `link_nuova_attr()` (`:38`), `link_nuova_avviso()` (`:46`): target, rel e testo nascosto per chi disegna a mano.
+- `link_nuova_nome()` (`:51`): il nome della spunta di un campo: `link` -> `nuova` (il nome che Pulsanti e altri widget
+  avevano già), ogni altro campo `<nome>_nuova`.
+- `link_nuova_e_link()` (`:56`): un campo `testo` (o `url`) il cui nome finisce in `link`, `url` o `href`, fuori da
+  `LINK_NUOVA_FUORI`, più `LINK_NUOVA_IN_PIU`.
+- `link_nuova_campi()` (`:70`): chiamata da `editor_definizioni()` (`includes/editor-widget.php:536`) per ogni widget, nucleo
+  e addon: dopo ogni campo link mette un `interruttore` "Apri in una nuova scheda" con la stessa scheda, sezione,
+  condizione (`condizione`, `se`) e `'nuova_di' => <campo>`; entra anche nei ripetitori (la spunta sta nella voce). Uno
+  `interruttore` `nuova` già presente accanto a `link` (Pulsanti, Elenco...) non si raddoppia: prende solo `nuova_di`, e i
+  valori salvati restano validi. I campi di tipo `link` (`{url, nuova, nofollow}`) avevano già la spunta in `editor.js:1059`.
+  Il valore passa da `editor_valida()` come ogni interruttore: solo sì o no.
+- `link_nuova_coppie()` (`:90`): le coppie [indirizzo, spunta] di un widget, in ordine, voci comprese.
+- `link_nuova_widget()` (`:142`): chiamata da `editor_disegna_elemento_widget()` (`includes/editor.php:512`) sull'HTML di
+  ogni widget. Strada veloce: nessuna spunta accesa e nessun testo formattato con `_blank` -> l'HTML torna identico. Altrimenti
+  per ogni `<a href>` cerca l'indirizzo fra le coppie (`link_nuova_chiavi()`, `:129`: entità decodificate e cartella del sito
+  tolta), e con la spunta `link_nuova_a()` (`:109`) aggiunge `target="_blank"` (se manca), `noopener` al rel (o `rel="noopener"`)
+  e il testo nascosto, se il link non lo ha già. Lo stesso indirizzo con spunte diverse in due voci: si seguono in ordine.
+- `link_nuova_ricco()` (`:123`): nei testi formattati (`ricco`) ogni `<a target="_blank">` prende il testo nascosto.
+
+### 109.2 I widget
+
+Su un sito con tutti gli addon accesi (Hubble e spazi esclusi) 42 widget hanno 49 campi link con la spunta (elenco scritto da `editor_definizioni()`, "campo link" = il tipo `link` che aveva già la spunta):
+
+| Widget | Campi |
+|---|---|
+| `immagine` Immagine | `link (campo link)` |
+| `pulsanti` Pulsanti | `voci[].link` |
+| `schede` Schede con link | `voci[].link` |
+| `hero` Apertura (hero) | `pulsanti[].link` |
+| `cta` Invito | `pulsante_link` |
+| `riquadro_test` Riquadro in evidenza | `pulsante_link` |
+| `leggi_anche` Leggi anche | `voci[].link` |
+| `menu_nav` Menu di navigazione | `extra_link` |
+| `icona` Icona | `link (campo link)` |
+| `riquadro_icona` Riquadro con icona | `link (campo link)` |
+| `riquadro_immagine` Riquadro con immagine | `link (campo link)` |
+| `pulsante` Pulsante | `link (campo link)` |
+| `elenco_icone` Elenco con icone | `voci[].link` |
+| `invito_libero` Invito all'azione | `link (campo link)` |
+| `flip_box` Flip box | `link (campo link)` |
+| `titolo_animato` Titolo animato | `link (campo link)` |
+| `listino` Listino | `voci[].link` |
+| `tabella_prezzi` Tabella prezzi | `link (campo link)` |
+| `pulsante_fisso` Pulsante fisso (torna su) | `link (campo link)` |
+| `recensioni` Recensioni | `pulsante_link (campo link)` |
+| `slider` Slider | `voci[].link` |
+| `eventi` Eventi | `voci[].link` |
+| `scorrevole` Loghi e testo scorrevoli | `loghi[].link` |
+| `contenuto_esterno` Contenuto esterno (con consenso) | `link_privacy` |
+| `scorri_lato` Scorri di lato | `pagine[].pulsante_link`, `pagine[].pulsante2_link` |
+| `prezzi_periodo` Prezzi mensili e annuali | `piani[].pulsante_link` |
+| `calcolatore` Calcolatore | `pulsante_link` |
+| `trova_servizio` Trova il servizio giusto | `risultati[].pulsante_link` |
+| `barra_alto` Barra in alto | `messaggi[].link`, `pulsante_link (campo link)` |
+| `storie` Storie | `storie[].link` |
+| `video_capitoli` Video con capitoli | `pulsanti[].link` |
+| `raccolta_link` Raccolta link | `link[].url`, `social[].url` |
+| `orario_corsi` Orario settimanale dei corsi | `lezioni[].link`, `prenota_link (campo link)` |
+| `calendario_eventi` Calendario degli eventi | `eventi[].link` |
+| `arriviamo` Arriviamo da te? | `passo_si (campo link)`, `passo_no (campo link)` |
+| `posti_rimasti` Posti rimasti | `link_finiti (campo link)` |
+| `biglietto_visita` Biglietto da visita digitale | `sito` |
+| `chi_ha_scritto` Chi ha scritto | `link_pagina`, `profili[].indirizzo` |
+| `risposte_sito` Risposte dal sito | `domande[].link`, `contatti_link` |
+| `immagine_punti` Immagine con punti | `punti[].link` |
+| `livelli_profondita` Livelli in profondità | `pulsante_link` |
+| `mappa_cliccabile` Mappa cliccabile | `aree[].link` |
+
+Restano fuori (aperti sempre in una scheda nuova come prima, o non sono link): i profili social (Social, Biglietto da visita,
+Squadra), il pulsante delle Recensioni scritte a mano, le varianti per chi arriva, i link dei video e dei pagamenti.
+
+### 109.3 I testi formattati (Quill)
+
+`admin/assets/scegli-link.js`: la finestra "Inserisci un link" ha la spunta `.pn-link-nuova` (`:51`), visibile solo con
+`opz.nuova` (`:191`); `scegli()` (`:179`) la passa a chi ha aperto la finestra. `registraLink()` (`:273`) registra un formato
+link che di partenza **toglie** `target` e `rel` (Quill di serie li mette a ogni link) e li tiene solo con il valore
+`{url, nuova: true}`; un link già salvato con `target="_blank"` si legge come `{url, nuova: true}` e resta com'era.
+`quill(q, {nuova: true})` (`:242`) usa la spunta solo se `registraLink` è già stato chiamato. Lo chiama l'editor
+(`admin/assets/editor/editor.js:1070`, `:1073`). Sul sito il sanificatore `sicurezza_html_pulito()` (`includes/sicurezza-html.php:80`)
+tiene `target="_blank"` con `rel="noopener noreferrer"` come prima, e `link_nuova_widget()` aggiunge il testo nascosto.
+**Cambio voluto**: prima ogni link nuovo di un testo si apriva in una scheda nuova (Quill); dalla 3.16.0 solo con la spunta.
+I testi già salvati non cambiano nei link (hanno già `target`), ma prendono il testo nascosto.
+Stile: `admin/assets/css/scegli-link.css:52` (44 px, `--coral` degli aspetti).
+
+### 109.4 Menu
+
+`nuova` della voce c'era già (`admin/menu.php:151`, `menu_pulisci_voci()` la rende sì o no). Nuovo: il testo nascosto nel menu
+del sito (`includes/menu-nav.php:193`, `menu_html_voci()`) e del telefono (`:205`, `menu_html_piatto()`), e nel mega menu del
+widget Menu (`includes/editor-widget-coinvolgere.php:273`, `:283`).
+
+### 109.5 Popup, form, test
+
+- Popup: colonna `pulsante_nuova TINYINT(1)` (`includes/popup.php:49`, e `POPUP_COLONNE_NUOVE` `:69` per le tabelle che ci sono
+  già), letta in `popup_riga()` (`:86`), salvata da `popup_salva()` solo se arriva e solo `'1'` vale sì (`:126`), sul sito
+  `:312-313`; passa al disegno quando il popup diventa "Costruito con l'editor" (`:234`). Il testo del popup passa da
+  `link_nuova_ricco()` (`:310`). Pannello: `admin/popup.php:117` (campo nascosto `0` più la casella).
+- Form: colonna `grazie_nuova` (`includes/form-brevo.php:70`, la lista delle colonne con la sua impronta), letta in
+  `form_nuove_colonne()` (`includes/form.php:140`), salvata solo `'1'` (`:421`), sul «Continua» della pagina di ringraziamento
+  (`:866`). Pannello: `admin/form.php:270` (passo 3), `:27` e `:96` per tenerla fra i passi.
+- Addon Test: `pulsante_nuova` (sì o no) nelle fasce, nelle aree e nelle regole (`addon/test/includes/test.php:230`, `:264`,
+  `:348`), nel passo 4 (`addon/test/includes/admin-test.php:133-144`, `:453`; regole in `addon/test/assets/admin-test.js:769-785`),
+  sul sito `test_pulsante_html()` (`addon/test/includes/vista.php:142`); nell'email il testo nascosto si toglie (`:274`).
+  I testi formattati del Test non hanno la spunta (Quill di serie, come prima: i loro link si aprono in una scheda nuova).
+
+### 109.6 Cosa non ha la spunta, e perché
+
+- **Email** (newsletter, automazioni, conferme, risposte): i programmi di posta aprono i link nel browser; i Quill delle email
+  non chiamano `registraLink()` e restano come prima.
+- Header, footer, "Aggiungi sempre alla fine", popup costruiti con l'editor: sono disegni dell'editor, hanno la spunta dei widget.
+- Riga legale e firma in fondo al sito (`includes/attivita-piede.php`, `includes/firma.php`): la mappa e plumecms.it si aprono già
+  in una scheda nuova con il testo nascosto o fisso; privacy e cookie restano nella stessa scheda. Non si scelgono.
+- Link della privacy nel consenso dei form, delle iscrizioni agli eventi e delle prenotazioni: già in una scheda nuova (chi sta
+  compilando non perde il form), come prima.
+- Banner dei cookie, Dati dell'attività e social: i link vanno all'informativa (stessa scheda) o ai profili (già nuova scheda).
+- Gli addon non hanno campi link propri fuori dai widget, tranne il pulsante dei risultati del Test (sopra). I widget degli
+  addon passano da `editor_definizioni()` e prendono la spunta come quelli del nucleo.
+
+### 109.7 Prove
+
+`prove/prova-3160-link.js` (30 controlli nel browser, con `prove/link3160-cli.php`), `prove/attacchi-3160-link.js` gruppo 120
+(29), schermate `docs-sviluppo/3.16.0/schermate-link.js` (`3160-link-campo.jpg`, `3160-link-finestra.jpg`).

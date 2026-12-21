@@ -123,7 +123,7 @@ IN_BREVE = {
             'normale hosting in cinque minuti, dal browser.',
     'funzionalita': 'plumeCMS ha già dentro otto cose che gli altri CMS non hanno: la tua AI collegata che lavora in bozza, pagine '
                     'che cambiano da sole per data e ora, una console per tutti i tuoi siti, il CRM, aggiornamenti che '
-                    'tornano indietro se sbagliano, correzioni automatiche, una SEO pensata anche per le AI e 161 widget. Niente plugin.',
+                    'tornano indietro se sbagliano, correzioni automatiche, una SEO pensata anche per le AI e 162 widget. Niente plugin.',
     'temi': 'plumeCMS ha trentuno temi pronti, dalle quattro stagioni ai dieci per chi insegna e ai dieci per le arti marziali. Un tema cambia colori, '
             'caratteri, pulsanti, header e footer; pagine, articoli, menu e immagini restano dove sono. Prima lo guardi in '
             'anteprima, poi lo attivi con un clic. Il manuale dei temi spiega come costruirne uno tuo.',
@@ -208,12 +208,12 @@ def home():
                     {'titolo': 'Scrivi e pubblica', 'testo': 'Trascini sezioni, colonne e widget, guardi l\'anteprima, premi Pubblica. Se sbagli, torni indietro: ogni modifica resta nelle versioni.'}]),
                 pulsanti(('Guarda l\'installatore, passo per passo', '/installazione/#passi', 'filo'), centro=True)]],
               **spazi(48, 72))
-    p.sezione([[w('numeri', colonne={'d': 4, 't': 2, 'm': 2}, voci=[{'valore': '5', 'etichetta': 'passi per installarlo'}, {'valore': '161', 'etichetta': 'widget nell\'editor'},
+    p.sezione([[w('numeri', colonne={'d': 4, 't': 2, 'm': 2}, voci=[{'valore': '5', 'etichetta': 'passi per installarlo'}, {'valore': '162', 'etichetta': 'widget nell\'editor'},
                                   {'valore': '31', 'etichetta': 'temi pronti da indossare'}, {'valore': '0', 'etichetta': 'plugin da tenere aggiornati'}])]],
               **tinta(), **spazi(56, 56))
     # Le armi del viaggio: cosa c'è dentro.
     funzioni = [
-        ('pennello', 'Editor visuale', 'Sezioni, colonne e 161 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
+        ('pennello', 'Editor visuale', 'Sezioni, colonne e 162 widget, con le schede Contenuto, Stile e Avanzate per ogni elemento. Vedi quello che fai mentre lo fai.', '/funzionalita/#editor'),
         ('tavolozza', 'Temi', 'Trentuno temi pronti e un manuale per disegnarti il tuo. Il tema cambia l\'aspetto, mai i contenuti.', '/temi/'),
         ('storia', 'Versioni', 'Ogni salvataggio lascia una versione: la confronti, la guardi in anteprima, ci torni con un clic.', '/funzionalita/#editor'),
         ('grafico-su', 'SEO e AEO', 'Sitemap, robots, dati strutturati, llms.txt, IndexNow e Search Console. Per Google e per le intelligenze artificiali.', '/funzionalita/#seo'),
@@ -310,7 +310,7 @@ OTTO = [
      'aggiornamenti-auto.webp', 'plumeCMS: gli aggiornamenti automatici di notte, con la copia prima, il controllo dopo e il ritorno indietro',
      'Si aggiorna e si ripara', 'torna indietro da solo se qualcosa va storto'),
     ('si-corregge', '06 · Il sito si corregge', 'Gli errori che non vedi, *li sistema lui.*',
-     'Un colore che non si legge viene corretto da solo. La Partita IVA e l\'informativa sui cookie escono in ogni pagina. Le foto da 5 MB '
+     'Un colore che non si legge viene corretto da solo. Una volta a settimana controlla l\'accessibilità di ogni pagina e prepara la dichiarazione da pubblicare. La Partita IVA e l\'informativa sui cookie escono in ogni pagina. Le foto da 5 MB '
      'diventano leggere al caricamento. Le pagine per zona non si pubblicano finché non le hai scritte davvero.',
      ['<strong>Contrasto corretto</strong> con l\'avviso in Stile del sito.',
       '<strong>Dati di legge</strong> in fondo a ogni pagina.',
@@ -327,7 +327,7 @@ OTTO = [
      'un plugin per la SEO, uno per i dati strutturati, e nessuno per le AI.',
      'seo-motori.webp', 'plumeCMS: il controllo che dice se i motori di ricerca e le AI riescono a leggere il sito',
      'Scritto anche per le AI', 'non solo per Google'),
-    ('editor', '08 · Editor e widget', '161 widget, *nessuno da comprare.*',
+    ('editor', '08 · Editor e widget', '162 widget, *nessuno da comprare.*',
      'Infografiche disegnate, menu del ristorante, prenotazioni, pulsante di pagamento, test e questionari, prima e dopo, orari con '
      '"aperto ora", la ricerca negli articoli mentre scrivi e i pulsanti delle categorie. Tutti nell\'editor visuale, tutti fatti in casa e d\'accordo fra loro.',
      ['<strong>26 aperture diverse</strong> per la prima schermata.',
@@ -335,7 +335,7 @@ OTTO = [
       '<strong>Quando si vede</strong>: un pulsante solo negli orari di apertura.'],
      'un pacchetto di widget a pagamento, che smette di funzionare al primo aggiornamento.',
      'editor-widget.webp', 'plumeCMS: l\'editor visuale con l\'elenco dei widget da trascinare nella pagina',
-     '161 widget fatti in casa', 'infografiche disegnate e test'),
+     '162 widget fatti in casa', 'infografiche disegnate e test'),
 ]
 # Le cose di sempre: (icona, titolo, sottotitolo, ancora). #newsletter e #sicurezza restano perché la home ci rimanda.
 TESSERE = [
@@ -394,7 +394,7 @@ def funzionalita():
               larghezza='stretta', **tinta(), **spazi(72, 80))
     return dict(slug='funzionalita', titolo='Funzionalità', struttura=p.albero(),
                 seo_titolo='Funzionalità di plumeCMS: quello che gli altri CMS non hanno',
-                seo_descrizione='AI collegata, pagine che cambiano da sole, CRM, aggiornamenti che tornano indietro e 161 widget: '
+                seo_descrizione='AI collegata, pagine che cambiano da sole, CRM, aggiornamenti che tornano indietro e 162 widget: '
                                 'le funzionalità che plumeCMS ha già dentro, senza plugin.',
                 **seo_pagina('funzionalita'))
 
@@ -764,7 +764,7 @@ def confronto():
     p.sezione([[ricco(f'<p><strong>In breve.</strong> {IN_BREVE["plumecms-wordpress"]}</p>')]], larghezza='stretta', **spazi(16, 32))
     righe = [{'celle': 'Cosa | plumeCMS | WordPress'},
              {'celle': 'Licenza e prezzo | gratuito, blocchi in più con una licenza | GNU GPL 2 o successiva, gratuito'},
-             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 161 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
+             {'celle': 'Editor visuale | Già dentro: sezioni, colonne e 162 widget a trascinamento | Già dentro l\'editor a blocchi; i costruttori a trascinamento sono plugin'},
              {'celle': 'Newsletter e automazioni | Già dentro, con i contatti nel tuo database | Con un plugin o un servizio esterno'},
              {'celle': 'Form e consenso | Già dentro | Con un plugin'},
              {'celle': 'SEO e AEO | Già dentro: sitemap, dati strutturati, llms.txt, avvisi ai motori | Sitemap di base già dentro; il resto con un plugin'},
@@ -1092,6 +1092,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.16.0', 'La demo, l\'impronta, le lingue e l\'accessibilità', ['Prova plumeCMS senza installarlo: la demo con il pannello vero, che torna come nuova ogni ora.', 'Entri con l\'impronta o il volto, nel pannello e nell\'area dei commerciali.', 'Il sito in più lingue: traduzioni collegate, indirizzi per lingua, menu e selettore.', 'Il sito controlla la sua accessibilità e prepara la dichiarazione.', 'Una spunta accanto a ogni link per aprirlo in una nuova scheda.']),
     ('3.15.1', 'Pannello più facile da usare', ['Il menu del pannello e i campi si usano meglio con la tastiera e con un lettore di schermo; i pallini dei caroselli sono più facili da toccare.']),
     ('3.15.0', 'Ogni sito con il suo aggiornamento', ['Il pacchetto del sito ufficiale non si installa più sugli altri siti: il pannello lo rifiuta e dice quale file caricare al suo posto.']),
     ('3.14.0', 'Email che si ripetono da sole', ['La stessa email parte ogni settimana, ogni mese o ogni tanti giorni, a chi ha un tag quel giorno.', 'Le automazioni partono anche tanti giorni dopo una data della persona, per esempio una scadenza.', 'Ogni professionista ha i suoi limiti e vede quanto gli resta; gli altri programmi sanno chi esce e quando un invio è finito.']),

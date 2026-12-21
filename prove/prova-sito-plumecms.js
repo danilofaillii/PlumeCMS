@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const [B, DIR, UTENTE, PASSWORD, ZIP, V] = process.argv.slice(2);
 // i widget dell'editor scritti nelle pagine: 161 dalla 3.5.0, 159 dalla 3.0.0, 113 dalla 2.65.0 (widget Risposta), 112 prima
-const NWIDGET = (([a, b]) => a > 3 || (a === 3 && b >= 5))(String(V || '0.0').split('.').map(Number)) ? 161 : (([a]) => a >= 3)(String(V || '0.0').split('.').map(Number)) ? 159 : (((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112);
+const NWIDGET = (([a, b]) => a > 3 || (a === 3 && b >= 16))(String(V || '0.0').split('.').map(Number)) ? 162 : (([a, b]) => a > 3 || (a === 3 && b >= 5))(String(V || '0.0').split('.').map(Number)) ? 161 : (([a]) => a >= 3)(String(V || '0.0').split('.').map(Number)) ? 159 : (((([a, b]) => a > 2 || (a === 2 && b >= 65))(String(V || '0.0').split('.').map(Number))) ? 113 : 112);
 // 3.3.0: il manuale d'uso in cinque volumi; con una versione prima i controlli dei volumi non valgono (un sito di partenza con il pacchetto vecchio).
 const V33 = (([a, b]) => a > 3 || (a === 3 && b >= 3))(String(V || '0.0').split('.').map(Number));
 // 3.6.0: la Documentazione con i frontespizi dei manuali. FRONTESPIZI=1 accende i controlli anche con una versione prima (prove del costruttore).
@@ -275,11 +275,12 @@ async function contrastoParole(pg) {
     const terzi = (r ? r.voci.join(' ') : '').match(/brevo|google|wordpress|linkedin|facebook|instagram|whatsapp|telegram|mailgun|amazon|dropbox|indexnow|search console|gnu|claude|chatgpt|openai|anthropic|openverse|pexels|unsplash/gi) || [];
     ok('Scarica: nelle novità nessun nome di aziende terze', r && terzi.length === 0, terzi);
     if ((([a, b]) => a > 3 || (a === 3 && b >= 15))(V.split('.').map(Number))) ok('Scarica (3.15.0): fra le novità ogni sito con il suo aggiornamento', r && r.voci.some(x => /^3\.15\.0: Ogni sito con il suo aggiornamento/.test(x)), r && r.voci);
+    if ((([a, b]) => a > 3 || (a === 3 && b >= 16))(V.split('.').map(Number))) ok('Scarica (3.16.0): fra le novità la demo, l\'impronta, le lingue e l\'accessibilità', r && r.voci.some(x => /^3\.16\.0: La demo, l.impronta, le lingue e l.accessibilità/.test(x)), r && r.voci);
     if ((([a, b, c]) => a > 3 || (a === 3 && (b > 15 || (b === 15 && c >= 1))))(V.split('.').map(Number))) ok('Scarica (3.15.1): fra le novità il pannello più facile da usare', r && r.voci.some(x => /^3\.15\.1: Pannello più facile da usare/.test(x)), r && r.voci);
     if ((([a, b]) => a > 3 || (a === 3 && b >= 14))(V.split('.').map(Number))) ok('Scarica (3.14.0): fra le novità le email che si ripetono da sole', r && r.voci.some(x => /^3\.14\.0: Email che si ripetono da sole/.test(x)), r && r.voci);
     if ((([a, b]) => a > 3 || (a === 3 && b >= 13))(V.split('.').map(Number))) ok('Scarica (3.13.0): fra le novità uno spazio email per ogni professionista', r && r.voci.some(x => /^3\.13\.0: Uno spazio email per ogni professionista/.test(x)), r && r.voci);
     if ((([a, b]) => a === 3 && b >= 12 && b < 14)(V.split('.').map(Number))) ok('Scarica (3.12.0): fra le novità il sito che parte pulito e i siti pronti in bozza', r && r.voci.some(x => /^3\.12\.0: Si parte puliti, i siti pronti in bozza/.test(x)), r && r.voci);
-    if ((([a, b]) => a > 3 || (a === 3 && b >= 11))(V.split('.').map(Number))) ok('Scarica (3.11.0): fra le novità header fermo, moduli in Hubble e database', r && r.voci.some(x => /^3\.11\.0: Header fermo, moduli in Hubble, database/.test(x)), r && r.voci);
+    if ((([a, b]) => a === 3 && b >= 11 && b < 16)(V.split('.').map(Number))) ok('Scarica (3.11.0): fra le novità header fermo, moduli in Hubble e database', r && r.voci.some(x => /^3\.11\.0: Header fermo, moduli in Hubble, database/.test(x)), r && r.voci);
     if ((([a, b, c]) => a === 3 && b >= 10 && (b < 15 || (b === 15 && c < 1)))(V.split('.').map(Number))) ok('Scarica (3.10.0): fra le novità il sito da aggiornare in evidenza', r && r.voci.some(x => /^3\.10\.0: Sito da aggiornare in evidenza/.test(x)), r && r.voci);
     if ((([a, b]) => a === 3 && b >= 9 && b < 15)(V.split('.').map(Number))) ok('Scarica (3.9.0): fra le novità i moduli del sito e gli aggiornamenti di notte', r && r.voci.some(x => /^3\.9\.0: Moduli del sito e aggiornamenti di notte/.test(x)), r && r.voci);
     if ((([a, b]) => a === 3 && b >= 8 && b < 14)(V.split('.').map(Number))) ok('Scarica (3.8.0): fra le novità il menu del telefono e i siti online, senza nomi di terzi', r && r.voci.some(x => /^3\.8\.0: Menu del telefono e siti online/.test(x)), r && r.voci);
