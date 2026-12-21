@@ -5,7 +5,7 @@ Versione del manuale: plumeCMS 3.5.0, 8 dicembre 2026.
 > **I cinque volumi del manuale d'uso.** I capitoli hanno lo stesso numero in tutti i volumi: quando un capitolo ne cita
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
 >
-> - **Manuale generale**: le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45 e 52-56, la checklist finale e i problemi frequenti.
+> - **Manuale generale**: le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45, 52-56 e 62, la checklist finale e i problemi frequenti.
 > - **Manuale widget** (questo): l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38, 40 e 61.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.

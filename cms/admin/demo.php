@@ -54,17 +54,16 @@ require_once __DIR__ . '/includes/admin-header.php';
 ?>
 <style>
 .dm-griglia{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-bottom:1rem}
-.dm-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem;min-width:0}
-.dm-card h2{font-size:1rem;margin:0 0 .5rem}
-.dm-card p,.dm-card li{font-size:.88rem;line-height:1.5}
-.dm-card ul,.dm-card ol{margin:.3rem 0 .6rem 1.2rem}
+.dm-griglia>.form-card{min-width:0;margin:0}
+.dm-testo p,.dm-testo li{font-size:.88rem;line-height:1.5}
+.dm-testo ul{margin:.3rem 0 .6rem 1.2rem}
 .dm-registro{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem;font:.8rem/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:0}
 .dm-azioni{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.6rem}
 </style>
 
 <div class="dm-griglia">
-  <section class="dm-card" id="demo-stato" aria-labelledby="dm-stato-t">
-    <h2 id="dm-stato-t">Lo stato della demo</h2>
+  <section class="form-card dm-testo" id="demo-stato" aria-labelledby="dm-stato-t">
+    <h3 id="dm-stato-t">Lo stato della demo</h3>
 <?php if ($stato): ?>
     <p>Fissato il <b><?= h($quando((int)$stato['fissato'])) ?></b> con <?= h(CMS_NOME) ?> <?= h((string)($stato['versione'] ?? '')) ?>:
       <?= count((array)$stato['tabelle']) ?> tabelle, <?= (int)($stato['righe'] ?? 0) ?> righe, <?= (int)($stato['file'] ?? 0) ?> file in uploads.</p>
@@ -76,18 +75,18 @@ require_once __DIR__ . '/includes/admin-header.php';
 <?php endif; ?>
     <div class="dm-azioni">
       <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="fissa">
-        <button type="submit" class="btn btn-primary" data-conferma="Fissare lo stato di adesso? Da qui in poi, ogni ora, la demo torna esattamente com'è adesso (pagine, impostazioni, immagini, utenti).">Fissa lo stato</button></form>
+        <button type="submit" class="btn btn-primary" data-conferma-ok="Fissa lo stato" data-conferma="Fissare lo stato di adesso? Da qui in poi, ogni ora, la demo torna esattamente com'è adesso (pagine, impostazioni, immagini, utenti).">Fissa lo stato</button></form>
 <?php if ($stato): ?>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="azzera">
-        <button type="submit" class="btn btn-secondary" data-conferma="Azzerare la demo adesso? Tutto quello che è cambiato dopo lo stato fissato si perde, e chi è dentro con il pulsante deve rientrare.">Azzera adesso</button></form>
+        <button type="submit" class="btn btn-secondary" data-conferma-pericolo data-conferma-ok="Azzera adesso" data-conferma="Azzerare la demo adesso? Tutto quello che è cambiato dopo lo stato fissato si perde, e chi è dentro con il pulsante deve rientrare.">Azzera adesso</button></form>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="azione" value="rimanda">
         <button type="submit" class="btn btn-secondary">Rimanda di <?= DEMO_RIMANDA_ORE ?> ore</button></form>
 <?php endif; ?>
     </div>
   </section>
 
-  <section class="dm-card" aria-labelledby="dm-come-t">
-    <h2 id="dm-come-t">Come funziona</h2>
+  <section class="form-card dm-testo" aria-labelledby="dm-come-t">
+    <h3 id="dm-come-t">Come funziona</h3>
     <ul>
       <li>Chi apre il pannello trova il pulsante <b>Entra nella demo</b>: entra senza password, come amministratore con alcune funzioni spente.</li>
       <li>Spente per i visitatori: email vere, aggiornamenti, utenti e password, copia e ripristino, cambio del database, temi e file da caricare, collegamenti verso servizi esterni. Si caricano solo immagini fino a 2 MB.</li>
@@ -98,12 +97,12 @@ require_once __DIR__ . '/includes/admin-header.php';
   </section>
 </div>
 
-<section class="dm-card" aria-labelledby="dm-reg-t">
-  <h2 id="dm-reg-t">Registro</h2>
+<section class="form-card dm-testo" aria-labelledby="dm-reg-t" style="margin-top:1rem">
+  <h3 id="dm-reg-t">Registro</h3>
 <?php if ($registro): ?>
   <pre class="dm-registro"><?php foreach ($registro as $r) echo h($r) . "\n"; ?></pre>
 <?php else: ?>
-  <p>Ancora niente.</p>
+  <p class="empty-state">Ancora niente: qui compaiono i fissaggi dello stato e gli azzeramenti.</p>
 <?php endif; ?>
 </section>
 <?php require_once __DIR__ . '/includes/admin-footer.php'; ?>

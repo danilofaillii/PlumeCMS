@@ -5,7 +5,7 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > **I cinque volumi del manuale d'uso.** I capitoli hanno lo stesso numero in tutti i volumi: quando un capitolo ne cita
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
 >
-> - **Manuale generale** (questo): le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45 e 52-56, la checklist finale e i problemi frequenti.
+> - **Manuale generale** (questo): le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45, 52-56 e 62, la checklist finale e i problemi frequenti.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38, 40 e 61.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
@@ -2973,6 +2973,77 @@ titolo.
 - [ ] Lo stato è **Programmata**.
 - [ ] Ho guardato il sito com'è nel momento della versione con **Guarda il sito il giorno...**.
 - [ ] Nessun avviso giallo delle correzioni resta aperto.
+
+## Parte sesta: la demo della 3.16.0
+
+## 62. La demo di plumeCMS: provalo senza installarlo (dalla 3.16.0)
+
+**A cosa serve.** La demo è un sito plumeCMS vero, già installato, che chiunque può provare senza installare niente: entra nel
+pannello con un pulsante, senza password, e cambia quello che vuole. Ogni ora la demo torna come nuova da sola. È il sito che trovi
+dalla pagina **Prova la demo** del sito di plumeCMS.
+
+Un sito normale non è una demo e in questo capitolo non c'è niente da fare: il pulsante, la barra e la voce **Demo** compaiono solo
+su un sito che ha la riga `define('CMS_DEMO', true);` nel file `includes/config.local.php`.
+
+### Entrare nella demo
+
+1. apri la pagina di accesso del pannello della demo (dal sito: la barra in cima, **Entra nel pannello**);
+2. premi **Entra nella demo**: sei dentro, come amministratore;
+3. in cima a ogni pagina del pannello la barra ti dice a che ora la demo torna come nuova e quanti minuti mancano, con il pulsante
+   **Scarica plumeCMS**.
+
+![La pagina di accesso della demo: il pulsante Entra nella demo, sopra nome e password](immagini/manuale-uso/3160-demo-accesso.jpg)
+
+Chi ha la password vera del sito (chi gestisce la demo) entra con nome e password, qui sotto, come sempre.
+
+### Cosa resta spento
+
+La demo la usano in tanti insieme. Per questo, a chi entra con il pulsante, restano spente le cose che toccano il server, gli utenti o
+partono verso fuori: aggiornamenti e Installa ora, cambio del database, il database in sola lettura, copie del sito e ripristino,
+**Elimina tutte le personalizzazioni**, utenti e password, il secondo fattore, il caricamento e la cancellazione dei temi, i moduli
+personalizzati, Hubble, le chiavi API e gli avvisi verso altri programmi, le licenze, Sicurezza, Controlla il server, la consegna e la
+configurazione della posta, l'indirizzo del sito, i collegamenti con Google, Bing e IndexNow, il servizio di AI, i file da scaricare
+(Download), la Pulizia, gli addon **AI collegate** e **Copia altrove**.
+
+Se premi uno di quei pulsanti, il pannello risponde **"Nella demo questa funzione è spenta: nel tuo sito funziona"**. Nelle pagine
+spente per intero lo dice anche la barra in cima.
+
+![La barra della demo e l'avviso di una funzione spenta](immagini/manuale-uso/3160-demo-spento.jpg)
+
+Inoltre:
+
+- nei Media si caricano solo immagini (JPG, PNG, WebP, GIF) fino a 2 MB l'una;
+- nella demo **nessuna email parte**, per nessuno: finisce solo nel registro della posta;
+- il sito della demo non compare sui motori di ricerca, e in cima a ogni pagina una barra sottile dice che è un sito di prova.
+
+### Ogni ora, come nuova
+
+Allo scoccare di ogni ora pagine, articoli, impostazioni, immagini e addon tornano com'erano quando la demo è stata preparata. Mentre
+torna come nuova il sito resta sempre in piedi. Chi era dentro, alla pagina dopo, trova di nuovo la pagina di accesso con il messaggio
+"La demo è tornata come nuova": basta premere ancora **Entra nella demo**.
+
+### Per chi gestisce la demo: fissare lo stato
+
+Quello a cui la demo torna ogni ora si sceglie una volta: è lo **stato**.
+
+1. entra con nome e password veri (non con il pulsante);
+2. prepara il sito come vuoi che lo trovino tutti (pagine, foto, tema);
+3. apri **Impostazioni > Demo**;
+4. premi **Fissa lo stato** e conferma: da adesso, ogni ora, la demo torna così.
+
+![Impostazioni > Demo: Fissa lo stato, l'ora del prossimo azzeramento e il registro](immagini/manuale-uso/3160-demo-gestisci.jpg)
+
+Nella stessa pagina **Azzera adesso** fa tornare la demo come nuova subito, **Rimanda di 2 ore** ti lascia lavorare senza che
+l'azzeramento ti tolga le modifiche (alla fine fissa di nuovo lo stato), e il registro dice quando la demo è tornata come nuova.
+Dopo un aggiornamento di plumeCMS fissa di nuovo lo stato.
+
+### Checklist
+
+- [ ] Nel `config.local.php` della demo c'è la riga `define('CMS_DEMO', true);`.
+- [ ] Lo stato è fissato: in **Impostazioni > Demo** c'è la data.
+- [ ] Il cron della newsletter gira ogni 5 minuti (la demo torna come nuova anche senza visite).
+- [ ] Dalla pagina di accesso, **Entra nella demo** fa entrare e la barra dice l'ora giusta.
+- [ ] Un'email di prova non arriva: nella demo non parte niente.
 
 ## Checklist finale: prima di dire a tutti che il sito è online
 
