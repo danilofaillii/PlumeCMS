@@ -4409,6 +4409,11 @@ echo json_encode($o);
     await require('../prove/attacchi-3140.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
   else console.log('--  3.14.0, ricorrenti e limiti degli spazi: saltato (serve CMS_DIR e prove/attacchi-3140.js)');
 
+  // === 118. (3.16.0) L'accessibilità controllata e dichiarata: prove/attacchi-3160-acc.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3160-acc.js')))
+    await require('../prove/attacchi-3160-acc.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
+  else console.log('--  3.16.0, accessibilità: saltato (serve CMS_DIR e prove/attacchi-3160-acc.js)');
+
 
   // === pulizia: elimina il redattore di prova
   {

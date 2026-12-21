@@ -14,6 +14,8 @@
 //   indietro <giorni>          sposta indietro la data dell'ultimo controllo finito
 //   dich-stato                 l'impostazione della dichiarazione e lo stato della pagina, JSON
 //   pubblica-dich              pubblica la pagina della dichiarazione (come Pubblica nell'editor)
+//   sql <query>                una query ({p} = prefisso), JSON
+//   titolo <id> <testo>        cambia il titolo di una pagina
 //   impostazione <nome>        stampa un'impostazione
 //   togli                      cancella tutto quello che la 3.16.0 scrive (tabelle, impostazioni, pagina della dichiarazione)
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? '127.0.0.1'; $_SERVER['REQUEST_URI'] = '/';
@@ -123,6 +125,17 @@ switch ($cmd) {
         $b = editor_decodifica((string)$st->fetchColumn());
         if ($b) editor_salva($d['pagina_id'], $b, true, 'prova', 'pubblicata dalla prova');
         db()->prepare('UPDATE ' . tbl('pages') . " SET status = 'published' WHERE id = ?")->execute([$d['pagina_id']]);
+        a16_svuota();
+        echo "ok\n";
+        break;
+    case 'sql':
+        // solo per le prove: {p} diventa il prefisso delle tabelle
+        $st = db()->query(str_replace('{p}', DB_PREFIX, (string)$argv[3]));
+        echo json_encode($st->columnCount() ? $st->fetchAll(PDO::FETCH_ASSOC) : [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
+        break;
+    case 'titolo':
+        // il titolo di una pagina (per gli attacchi: un titolo con HTML)
+        db()->prepare('UPDATE ' . tbl('pages') . ' SET title = ? WHERE id = ?')->execute([(string)$argv[4], (int)$argv[3]]);
         a16_svuota();
         echo "ok\n";
         break;
