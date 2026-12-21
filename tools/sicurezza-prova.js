@@ -4409,6 +4409,11 @@ echo json_encode($o);
     await require('../prove/attacchi-3140.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
   else console.log('--  3.14.0, ricorrenti e limiti degli spazi: saltato (serve CMS_DIR e prove/attacchi-3140.js)');
 
+  // === 117. (3.16.0) Entrare con l'impronta o il volto (passkey): prove/attacchi-3160-pass.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3160-pass.js')))
+    await require('../prove/attacchi-3160-pass.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
+  else console.log('--  3.16.0, passkey: saltato (serve CMS_DIR e prove/attacchi-3160-pass.js)');
+
 
   // === pulizia: elimina il redattore di prova
   {

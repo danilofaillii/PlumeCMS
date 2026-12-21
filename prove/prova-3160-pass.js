@@ -126,8 +126,8 @@ const evento = (e, dove = '') => +uno(`SELECT COUNT(*) n FROM {p}sicurezza_log W
   // Utenti: il conteggio per l'amministratore
   await p.goto(A + '/utenti.php', { waitUntil: 'networkidle' });
   const tabU = p.locator('table', { has: p.locator('th', { hasText: 'Impronta o volto' }) });
-  const rigaU = await tabU.locator('tbody tr').filter({ has: p.locator('td:first-child', { hasText: new RegExp('^\\s*' + UT + '\\b') }) }).first().innerText().catch(e => 'ERR ' + e.message);
-  ok('Utenti: la colonna "Impronta o volto" con "1 dispositivo"', await tabU.count() === 1 && /1 dispositivo/.test(rigaU), (await tabU.count()) + ' ' + rigaU);
+  const rigaU = await tabU.locator('tbody tr').filter({ has: p.locator('td:first-child', { hasText: '(' + UT + ')' }) }).first().innerText().catch(e => 'ERR ' + e.message);
+  ok('Utenti: la colonna "Impronta o volto" con "1 dispositivo"', await tabU.count() === 1 && /1 dispositivo/i.test(rigaU), (await tabU.count()) + ' ' + rigaU);
 
   // ---------------------------------------------------------------- Entrare con l'impronta, senza nome utente
   await esci(p);

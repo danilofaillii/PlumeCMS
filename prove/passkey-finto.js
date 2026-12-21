@@ -57,7 +57,7 @@ function registrazione(o) {
   const id = o.id || crypto.randomBytes(32);
   const cd = Buffer.from(JSON.stringify({ type: o.tipo || 'webauthn.create', challenge: o.challenge, origin: o.origin, crossOrigin: false }));
   const lung = Buffer.alloc(2); lung.writeUInt16BE(id.length);
-  const cred = Buffer.concat([Buffer.alloc(16), lung, id, o.cose !== undefined ? o.cose : cbor(k.cose)]);
+  const cred = Buffer.concat([Buffer.alloc(16), lung, id, o.cose !== undefined ? (Buffer.isBuffer(o.cose) ? o.cose : cbor(o.cose)) : cbor(k.cose)]);
   const ad = datiDispositivo(o.rpId, o.segni !== undefined ? o.segni : 0x45, o.contatore || 0, cred);
   const att = cbor(new Map([['fmt', o.fmt || 'none'], ['attStmt', new Map()], ['authData', ad]]));
   return { campi: { clientDataJSON: b64u(cd), attestationObject: b64u(att) }, k, id };
