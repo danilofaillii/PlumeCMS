@@ -127,6 +127,7 @@ function extra_llms(): string {
 /** Le stesse regole di oggi, più la sitemap nuova. 2.33.0: una sola riga Sitemap, all'indirizzo del sito (SITO_URL ha già la
  * cartella; la seconda riga con cms_base() era doppia nella radice e sbagliata in cartella, /test/test/sitemap.xml). */
 function extra_robots(): string {
+    if (function_exists('cms_demo') && cms_demo()) return "User-agent: *\nDisallow: /\n"; // 3.16.0: la demo non si indicizza
     return "User-agent: *
 Allow: /
 

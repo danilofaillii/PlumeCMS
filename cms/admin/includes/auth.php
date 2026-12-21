@@ -155,6 +155,9 @@ function auth_puo(string $pagina, string $tipo = '', array $q = []): bool {
 const AUTH_PAGINE_LIBERE = ['account.php', 'logout.php', 'login.php'];
 
 function require_login(): void {
+    // 3.16.0: la demo (includes/demo.php, caricato da config.php solo con CMS_DEMO): l'azzeramento se è l'ora, poi per chi è
+    // entrato con "Entra nella demo" i limiti sulle azioni. Senza la demo la funzione non esiste e qui non succede niente.
+    if (function_exists('demo_pannello')) demo_pannello();
     if (!is_logged_in()) {
         auth_rifiuta('login.php');
     }
@@ -167,7 +170,7 @@ function require_login(): void {
         auth_rifiuta('login.php?motivo=' . $motivo);
     }
     // 2FA obbligatorio per gli amministratori: prima si configura, poi si lavora.
-    if (sicurezza_2fa_da_configurare($user) && !in_array(basename((string)$_SERVER['SCRIPT_NAME']), AUTH_PAGINE_LIBERE, true)) {
+    if (sicurezza_2fa_da_configurare($user) && !(function_exists('demo_ospite') && demo_ospite()) && !in_array(basename((string)$_SERVER['SCRIPT_NAME']), AUTH_PAGINE_LIBERE, true)) {
         auth_rifiuta('account.php?2fa=obbligatorio');
     }
     // 2.54.0: un ruolo che lavora fuori dal pannello (il Commerciale, con l'area del CRM accesa: filtro 'pannello_fuori', che dà

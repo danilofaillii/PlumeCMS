@@ -60,3 +60,11 @@ if (PUBLISHER_ERRORI === 'log' && is_file(dirname(__DIR__) . '/aggiornamenti/cam
     require_once __DIR__ . '/cambia-db.php';
     if (function_exists('cambiadb_manutenzione_sito')) cambiadb_manutenzione_sito();
 }
+
+// 3.16.0: la demo di plumeCMS (define('CMS_DEMO', true) nel config.local.php; includes/demo.php, manuale tecnico 105): noindex su
+// ogni risposta, i limiti per chi entra con il pulsante, l'azzeramento ogni ora. Senza la costante niente di questo.
+if (function_exists('cms_demo') && cms_demo() && is_file(__DIR__ . '/demo.php')) {
+    require_once __DIR__ . '/db.php';
+    require_once __DIR__ . '/demo.php';
+    if (PHP_SAPI !== 'cli' && !headers_sent()) header('X-Robots-Tag: noindex, nofollow');
+}

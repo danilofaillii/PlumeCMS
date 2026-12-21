@@ -169,6 +169,7 @@ function consegna_url_api(string $url): string {
 
 /** Una chiamata HTTP: [codice, corpo]. Con curl se c'è, altrimenti con gli stream di PHP. */
 function consegna_http(string $metodo, string $url, array $testa, string $corpo, int $attesa = 25): array {
+    if (function_exists('cms_demo') && cms_demo()) throw new RuntimeException('Nella demo le chiamate ai servizi di invio sono spente: nel tuo sito funzionano.'); // 3.16.0
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $metodo, CURLOPT_HTTPHEADER => $testa, CURLOPT_RETURNTRANSFER => true,

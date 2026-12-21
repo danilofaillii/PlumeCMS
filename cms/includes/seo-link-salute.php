@@ -166,6 +166,7 @@ function sl_correggi_redirect(): int {
  * Salva l'esito nell'impostazione seo_link_esterni: url => [codice, errore, quando, pagine].
  */
 function sl_esterni_controlla(): array {
+    if (function_exists('cms_demo') && cms_demo()) return sl_esterni_ultimo(); // 3.16.0: nella demo niente chiamate verso siti esterni
     $an = sl_analisi();
     $prima = sl_esterni_ultimo();
     $voci = $prima['voci'] ?? [];

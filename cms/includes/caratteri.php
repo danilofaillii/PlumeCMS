@@ -55,6 +55,7 @@ function caratteri_css(array $c): string {
 
 /** Una chiamata verso Google (o il server finto delle prove). ['codice', 'corpo', 'errore']. */
 function caratteri_http(string $url): array {
+    if (function_exists('cms_demo') && cms_demo()) return ['codice' => 0, 'corpo' => '', 'errore' => 'Nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.']; // 3.16.0
     if (defined('CMS_CARATTERI_URL') && is_string(CMS_CARATTERI_URL) && CMS_CARATTERI_URL !== '') {
         $finto = rtrim(CMS_CARATTERI_URL, '/');
         $url = str_replace(['https://fonts.googleapis.com', 'https://fonts.gstatic.com'], [$finto . '/css', $finto . '/file'], $url);

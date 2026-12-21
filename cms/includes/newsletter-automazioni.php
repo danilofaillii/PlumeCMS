@@ -93,6 +93,7 @@ function nl_aut_webhook_controlla(string $url, bool $risolvi = true): array {
 
 /** Chiama il webhook di un passo per il contatto del cammino $r. Ritorna la frase per il registro (esito, mai più di 200 caratteri della risposta). */
 function nl_aut_webhook(array $f, array $nodo, array $r): string {
+    if (function_exists('cms_demo') && cms_demo()) return 'webhook non chiamato: nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.'; // 3.16.0
     $url = (string)$nodo['dati']['url'];
     $c = nl_aut_webhook_controlla($url, true);
     if ($c['errore'] !== '') return 'webhook non chiamato: ' . $c['errore'];

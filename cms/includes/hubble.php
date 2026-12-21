@@ -229,6 +229,7 @@ function hubble_indirizzo_controlla(string $url, bool $risolvi = true): array {
 
 /** POST verso la console. ['codice' => int, 'corpo' => string, 'errore' => '' o il motivo per una persona]. Non lancia eccezioni. */
 function hubble_post(string $url, string $corpo, array $intestazioni): array {
+    if (function_exists('cms_demo') && cms_demo()) return ['codice' => 0, 'corpo' => '', 'errore' => 'nella demo le chiamate verso servizi esterni sono spente: nel tuo sito funziona.']; // 3.16.0
     // 2.47.0: niente parte verso una console che non è quella ufficiale (l'indirizzo senza il percorso dell'api).
     $base = (string)preg_replace('~/api/hubble\.php(\?.*)?$~', '', $url);
     if (!hubble_ufficiale($base)) return ['codice' => 0, 'corpo' => '', 'errore' => 'il sito chiama solo la console ufficiale di plumeCMS (' . hubble_ufficiale_nome() . ').'];

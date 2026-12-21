@@ -170,6 +170,10 @@ function cron_newsletter(string $da = 'cron'): array {
     $inizio = microtime(true);
     require_once __DIR__ . '/newsletter.php';
     $righe = [];
+    // 3.16.0: la demo torna come nuova allo scoccare dell'ora (includes/demo.php, solo con CMS_DEMO).
+    if (function_exists('demo_se_dovuto')) {
+        try { $dz = demo_se_dovuto($da); if ($dz) $righe[] = 'Demo: ' . ($dz['ok'] ? $dz['riga'] : 'azzeramento non fatto: ' . $dz['motivo']); } catch (Throwable $e) { $righe[] = 'ERRORE demo: ' . $e->getMessage(); }
+    }
     // 3.2.0: le versioni a date del Palinsesto cominciate o finite dall'ultimo giro vanno nella coda di IndexNow (includes/palinsesto.php).
     try {
         if (!function_exists('palinsesto_giro') && is_file(__DIR__ . '/palinsesto.php')) require_once __DIR__ . '/palinsesto.php';

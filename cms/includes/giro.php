@@ -236,6 +236,7 @@ function agg_auto_con_moduli(): bool {
 
 /** 3.10.0: l'aggiornamento automatico può installare su questo sito? (senza moduli suoi, o con la spunta accesa) */
 function agg_auto_puo_qui(): bool {
+    if (function_exists('cms_demo') && cms_demo()) return false; // 3.16.0: la demo non si aggiorna da sola
     require_once __DIR__ . '/versione-nuova.php';
     return versione_installabile_qui() || agg_auto_con_moduli();
 }

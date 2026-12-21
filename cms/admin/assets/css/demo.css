@@ -1,0 +1,12 @@
+/* 3.16.0: la demo di plumeCMS (includes/demo.php). Solo variabili dei quattro aspetti. */
+.demo-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: 0; padding: 0.7rem 1.25rem;
+  background: var(--info-chiaro); color: var(--info-testo); border-bottom: 1px solid var(--info-bordo); font-size: 0.9rem; line-height: 1.45; }
+.demo-barra-testo { margin: 0; flex: 1 1 22rem; min-width: 0; }
+.demo-barra-testo b { color: var(--info-testo); }
+.demo-barra-nota { display: block; font-weight: 600; margin-top: 0.15rem; }
+.demo-barra .btn { flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; }
+.demo-entra { margin-bottom: 1.4rem; padding: 1rem; border: 1px solid var(--info-bordo); background: var(--info-chiaro); border-radius: 12px; }
+.demo-entra .demo-entra-testo { color: var(--info-testo); font-size: 0.9rem; margin-bottom: 0.8rem; }
+.demo-entra .demo-entra-sotto { color: var(--info-testo); font-size: 0.8rem; margin: 0.7rem 0 0; }
+.demo-entra-btn { font-size: 1.05rem; padding: 0.9rem; }
+@media (max-width: 640px) { .demo-barra { padding: 0.6rem 1rem; } .demo-barra .btn { width: 100%; justify-content: center; } }

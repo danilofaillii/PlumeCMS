@@ -42,6 +42,8 @@ function sito_rispondi(int $codice, string $tipo, string $corpo, array $intestaz
     // sicurezza: sulle pagine HTML anche la Content-Security-Policy (a nonce, modalita scelta nella pagina Sicurezza del pannello).
     if ($tipo === 'text/html') sicurezza_intestazioni('sito'); else sicurezza_intestazioni_base();
     foreach ($intestazioni as $h) header($h);
+    // 3.16.0: la demo (solo con CMS_DEMO): noindex nella pagina e la barra sottile in cima (includes/demo.php).
+    if ($tipo === 'text/html' && function_exists('demo_html_sito')) $corpo = demo_html_sito($corpo);
     // 2.63.0: la pagina preparata da pp_prova() (sito_html) si salva qui, con le intestazioni già impostate.
     if ($tipo === 'text/html' && !empty($GLOBALS['pp_voce']) && function_exists('pp_scrivi')) pp_scrivi($corpo);
     // 2.0.0: evento "una pagina HTML del sito è stata servita" (codice HTTP e percorso dalla radice del sito, senza la
@@ -61,6 +63,8 @@ function sito_rispondi(int $codice, string $tipo, string $corpo, array $intestaz
     if ($tipo === 'text/html' && is_file(dirname(__DIR__) . '/includes/giro.php')) {
         try { require_once dirname(__DIR__) . '/includes/giro.php'; if (function_exists('giro_da_visite')) giro_da_visite(); } catch (Throwable $e) { error_log('giro dalle visite: ' . $e->getMessage()); }
     }
+    // 3.16.0: la demo torna come nuova allo scoccare dell'ora, dopo aver mandato la pagina (includes/demo.php).
+    if ($tipo === 'text/html' && function_exists('demo_dopo_pagina')) demo_dopo_pagina();
     exit;
 }
 

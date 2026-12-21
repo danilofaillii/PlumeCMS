@@ -57,6 +57,11 @@ function cms_installato(): bool {
     return is_file(__DIR__ . '/config.local.php');
 }
 
+/** 3.16.0: questa installazione è la demo di plumeCMS? (define('CMS_DEMO', true) nel config.local.php; includes/demo.php) */
+function cms_demo(): bool {
+    return defined('CMS_DEMO') && CMS_DEMO === true;
+}
+
 /**
  * Il percorso della cartella del CMS nell'indirizzo: '' se sta nella radice del dominio, '/cms' se sta in /cms/.
  * Da CMS_BASE se il config lo dice; altrimenti dalla posizione della cartella rispetto a DOCUMENT_ROOT; in ultimo
