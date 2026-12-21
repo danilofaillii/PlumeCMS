@@ -33,13 +33,32 @@ $home = $tipo === 'pagine' && $r && $r['slug'] === (string)get_setting('pagina_h
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     try {
-        switch ($_POST['azione'] ?? 'salva') {
+        $azioneSc = (string)($_POST['azione'] ?? 'salva');
+        // 3.16.0: "Crea la versione in inglese" (azione traduci:en): una copia in bozza, collegata, da tradurre.
+        if (preg_match('/^traduci:([a-z]{2})$/', $azioneSc, $mt)) {
+            if (!function_exists('lingue_attive') || !lingue_attive() || !in_array($tipo, ['pagine', 'articoli'], true)) throw new RuntimeException('Il sito ha una lingua sola.');
+            $nuovaT = lingue_crea_traduzione($tipo, $id, $mt[1], $autore);
+            flash('success', 'Versione in ' . mb_strtolower(lingue_nome($mt[1], false)) . ' creata in bozza: traduci il titolo, l\'indirizzo e i testi, poi pubblicala.');
+            header('Location: contenuto.php?tipo=' . $tipo . '&id=' . $nuovaT);
+            exit;
+        }
+        switch ($azioneSc) {
             case 'cestina':
                 if ($home) throw new RuntimeException('La home non va nel cestino.');
                 contenuti_cestina($tipo, [$id]);
                 flash('success', $T['Uno'] . ' spostat' . contenuti_desinenza($T) . ' nel cestino.');
                 header('Location: contenuti.php?tipo=' . $tipo);
                 exit;
+            case 'lingua': // 3.16.0: la lingua di questo contenuto (includes/lingue.php)
+                if (!function_exists('lingue_attive') || !lingue_attive() || !in_array($tipo, ['pagine', 'articoli'], true)) throw new RuntimeException('Il sito ha una lingua sola.');
+                lingue_cambia_lingua($tipo, $id, (string)($_POST['lingua_contenuto'] ?? ''));
+                flash('success', 'Lingua cambiata.');
+                break;
+            case 'scollega':
+                if (!function_exists('lingue_attive') || !lingue_attive() || !in_array($tipo, ['pagine', 'articoli'], true)) throw new RuntimeException('Il sito ha una lingua sola.');
+                lingue_scollega($tipo, $id);
+                flash('success', 'Tolto dalle traduzioni: il contenuto resta com\'è, solo non è più collegato alle altre lingue.');
+                break;
             case 'ripristina':
                 contenuti_ripristina_revisione($tipo, $id, (int)$_POST['revisione'], $autore);
                 flash('success', 'Revisione ripristinata.');
@@ -305,6 +324,31 @@ require_once __DIR__ . '/includes/admin-header.php';
           <?php endif; ?>
         </div>
       </div>
+
+      <?php // 3.16.0: la lingua e le traduzioni (includes/lingue.php), solo con il sito in più lingue
+      if (!$nuovo && in_array($tipo, ['pagine', 'articoli'], true) && function_exists('lingue_attive') && lingue_attive()):
+        $scLingua = lingue_di_riga($r) ?: lingue_principale();
+        $scVersioni = lingue_traduzioni_di($tipo, $r); ?>
+      <div class="sc-scatola" id="sc-lingua">
+        <h3>Lingua e traduzioni</h3>
+        <div class="sc-corpo">
+          <label for="sc-lingua-scelta">Lingua di questo<?= contenuti_desinenza($T) === 'a' ? 'a' : '' ?> <?= h($T['uno']) ?></label>
+          <div class="sc-riga"><select id="sc-lingua-scelta" name="lingua_contenuto"><?php foreach (lingue_tutte() as $l): ?><option value="<?= h($l) ?>"<?= $l === $scLingua ? ' selected' : '' ?>><?= h(lingue_nome($l, false)) ?></option><?php endforeach; ?></select>
+            <button type="submit" class="btn btn-secondary btn-sm" name="azione" value="lingua">Cambia</button></div>
+          <ul class="sc-traduzioni" style="list-style:none;padding:0;margin:.7rem 0 0">
+            <?php foreach (lingue_tutte() as $l): if ($l === $scLingua) continue; $v = $scVersioni[$l] ?? null; ?>
+            <li style="display:flex;justify-content:space-between;gap:.5rem;align-items:center;min-height:40px;border-top:1px solid var(--border)">
+              <span><b><?= h(strtoupper($l)) ?></b> <?= h(lingue_nome($l, false)) ?></span>
+              <?php if ($v): ?><a href="contenuto.php?tipo=<?= h($tipo) ?>&amp;id=<?= (int)$v['id'] ?>"><?= h(mb_strimwidth((string)$v['title'], 0, 28, '...')) ?><?= ($v['status'] ?? '') !== 'published' ? ' (bozza)' : '' ?></a>
+              <?php else: ?><button type="submit" class="btn btn-secondary btn-sm" name="azione" value="traduci:<?= h($l) ?>">Crea la versione in <?= h(mb_strtolower(lingue_nome($l, false))) ?></button><?php endif; ?>
+            </li>
+            <?php endforeach; ?>
+          </ul>
+          <div class="hint">La versione nuova nasce in bozza, con lo stesso disegno: traduci titolo, indirizzo e testi, poi pubblicala. Finché non è pubblicata, quella lingua non mostra questa pagina.</div>
+          <?php if (count($scVersioni) > 1): ?><div style="margin-top:.5rem;text-align:right"><button type="submit" class="sc-cestina" name="azione" value="scollega" data-conferma="Togliere questo contenuto dalle traduzioni? Resta com'è, solo non è più collegato alle altre lingue.">Togli dalle traduzioni</button></div><?php endif; ?>
+        </div>
+      </div>
+      <?php endif; ?>
 
       <?php // modelli: header e footer di questo contenuto (Theme Builder, includes/modelli.php)
       if (!$nuovo && is_file(dirname(__DIR__) . '/includes/modelli.php')): require_once dirname(__DIR__) . '/includes/modelli.php'; ?>

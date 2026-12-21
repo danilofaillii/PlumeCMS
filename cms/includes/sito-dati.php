@@ -98,6 +98,7 @@ function sito_contenuti(): array {
         // 3.16.0: un articolo in un'altra lingua ha il prefisso (/en/slug/); con la sua lingua spenta non esce.
         $lingueA = function_exists('lingue_attive') && lingue_attive();
         if ($lingueA && ($percorso = lingue_percorso('articles', $a, $percorso)) === null) continue;
+        if (!$lingueA && (string)($a['lingua'] ?? '') !== '') continue; // tutte le lingue in più spente: le traduzioni non escono
         $rediretto = isset($daRedirect[$percorso]);
         if (!sito_uscito($a) && !$rediretto) continue;
         $tutti[] = ($lingueA ? ['lingua' => lingue_di_riga($a) ?: lingue_principale()] : []) + [
@@ -138,7 +139,7 @@ function sito_contenuti(): array {
         if ($lingueP) {
             if (lingue_di_riga($p) !== '') $percorso = '/' . $p['slug'] . '/';
             if (($percorso = lingue_percorso('pages', $p, $percorso)) === null) continue;
-        }
+        } elseif ((string)($p['lingua'] ?? '') !== '') continue; // tutte le lingue in più spente: le traduzioni non escono
         $servizio = json_decode((string)$p['servizio'], true);
         $tutti[] = ($lingueP ? ['lingua' => lingue_di_riga($p) ?: lingue_principale()] : []) + [
             'tipo' => 'page', 'fonte' => 'pages', 'riga' => $p,

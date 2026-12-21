@@ -189,9 +189,9 @@ function vista_header_footer(string $menu, string $menuMobile): array {
         [$testata, $piede] = $fissi;
     } else {
         $nome = h((string)cms_impostazione('sito_nome', CMS_NOME)); $sotto = h((string)cms_impostazione('sito_sottotitolo', ''));
-        $testata = '<header class="top"><div class="wrap"><a class="marchio" href="/"><b>' . mb_strtoupper($nome) . '</b>' . ($sotto !== '' ? '<small>' . mb_strtoupper($sotto) . '</small>' : '') . '</a>'
+        $testata = '<header class="top"><div class="wrap"><a class="marchio" href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '"><b>' . mb_strtoupper($nome) . '</b>' . ($sotto !== '' ? '<small>' . mb_strtoupper($sotto) . '</small>' : '') . '</a>'
             . '<nav class="nav" aria-label="' . h(lt('Principale')) . '">' . $menu . '</nav><details class="menu"><summary>' . h(lt('Menu')) . '</summary><nav aria-label="' . h(lt('Principale')) . '">' . $menuMobile . '</nav></details></div></header>';
-        $piede = '<footer class="piede"><div class="wrap"><div><a class="marchio" href="/"><b>' . mb_strtoupper($nome) . '</b></a><p>' . h((string)cms_impostazione('sito_frase', '')) . '</p></div></div></footer>';
+        $piede = '<footer class="piede"><div class="wrap"><div><a class="marchio" href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '"><b>' . mb_strtoupper($nome) . '</b></a><p>' . h((string)cms_impostazione('sito_frase', '')) . '</p></div></div></footer>';
     }
     $css = '';
     if (is_file(dirname(__DIR__) . '/includes/modelli.php')) {

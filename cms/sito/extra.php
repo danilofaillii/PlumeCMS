@@ -30,13 +30,19 @@ function extra_rss(string $titolo, string $link, array $voci): string {
     return '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
         . '<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
         . '<title>' . extra_xml($titolo) . '</title><atom:link href="' . extra_xml($link) . '" rel="self" type="application/rss+xml"/>'
-        . '<link>' . SITO_URL . '/</link><description>' . h((string)cms_impostazione('sito_sottotitolo', cms_impostazione('sito_descrizione', ''))) . '</description><language>it-IT</language>'
+        . '<link>' . SITO_URL . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '</link><description>' . h((string)cms_impostazione('sito_sottotitolo', cms_impostazione('sito_descrizione', ''))) . '</description><language>' . (function_exists('lingue_bcp47') ? h(lingue_bcp47()) : 'it-IT') . '</language>'
         . ($voci ? '<lastBuildDate>' . extra_rfc822($voci[0]['modificato']) . '</lastBuildDate>' : '') . $items . "</channel></rss>\n";
 }
 
 /** Il feed di un indirizzo, oppure null se quell'indirizzo non ha feed. Stessi feed di prima. */
 function extra_feed(string $p): ?string {
     $nome = SITO_NOME;
+    // 3.16.0: /en/feed/ e /en/category/x/feed/ sono i feed della lingua (il router ha già messo la lingua della pagina).
+    $pIntero = $p;
+    if (function_exists('lingue_attive') && lingue_attive() && ($lf = lingue_da_percorso($p)) !== null) {
+        $p = substr($p, 3);
+        return ($r = extra_feed_lingua($p, $pIntero, $nome)) !== null ? $r : null;
+    }
     if ($p === '/feed/') {
         return extra_rss($nome, SITO_URL . '/feed/', array_slice(array_values(array_filter(extra_articoli(), fn($a) => $a['seo']['robots'] === 'index')), 0, 10));
     }
@@ -51,6 +57,21 @@ function extra_feed(string $p): ?string {
     if (preg_match('~^(/[^/]+/)feed/$~', $p, $m)) {
         // Il feed del singolo articolo era quello dei commenti: canale vuoto.
         foreach (extra_articoli() as $a) if ($a['percorso'] === $m[1]) return extra_rss('Commenti su: ' . $a['titolo'], SITO_URL . $p, []);
+    }
+    return null;
+}
+
+/** 3.16.0: i feed di una lingua in più: solo il feed principale e quelli delle categorie e dei tag, con gli articoli di quella lingua. */
+function extra_feed_lingua(string $p, string $pIntero, string $nome): ?string {
+    if ($p === '/feed/') {
+        return extra_rss($nome, SITO_URL . $pIntero, array_slice(array_values(array_filter(extra_articoli(), fn($a) => $a['seo']['robots'] === 'index')), 0, 10));
+    }
+    if (preg_match('~^/(category|tag)/([^/]+)/feed/$~', $p, $m)) {
+        $elenco = $m[1] === 'category' ? sito_categorie() : sito_tag();
+        if (!isset($elenco[$m[2]])) return null;
+        $chiave = $m[1] === 'category' ? 'categorie' : 'tag';
+        $voci = array_slice(array_values(array_filter(extra_articoli(), fn($a) => in_array($m[2], $a[$chiave], true))), 0, 10);
+        return extra_rss($elenco[$m[2]]['name'] . " - $nome", SITO_URL . $pIntero, $voci);
     }
     return null;
 }

@@ -14,6 +14,7 @@
  */
 
 require_once __DIR__ . '/sito.php';
+if (is_file(__DIR__ . '/lingue.php')) require_once __DIR__ . '/lingue.php'; // 3.16.0
 
 const MENU_VERSIONE_SCHEMA = '1';
 const MENU_TIPI_VOCE = ['link' => 'Link personalizzato', 'pagina' => 'Pagina', 'articolo' => 'Articolo', 'categoria' => 'Categoria'];
@@ -74,7 +75,8 @@ function menu_leggi(int $id): ?array {
 
 /** Il menu con una posizione (il primo che la porta). */
 function menu_per_posizione(string $posizione): ?array {
-    foreach (menu_tutti() as $m) if ($m['posizione'] === $posizione) return $m;
+    // 3.16.0: un menu in un'altra lingua non prende la posizione del menu principale (lo sceglie lingue_menu_per()).
+    foreach (menu_tutti() as $m) if ($m['posizione'] === $posizione && (string)($m['lingua'] ?? '') === '') return $m;
     return null;
 }
 
@@ -87,10 +89,16 @@ function menu_opzioni(): array {
 
 /** Le voci con l'indirizzo ricalcolato dalla mappa del sito (una pagina rinominata resta nel menu). */
 function menu_voci_risolte(array $menu): array {
-    $risolvi = function (array $voci) use (&$risolvi) {
+    // 3.16.0: nella pagina in un'altra lingua il menu tradotto; le voci verso pagine e articoli puntano alla loro lingua.
+    if (function_exists('lingue_attive') && function_exists('lingue_menu_per') && lingue_attive()) $menu = lingue_menu_per($menu);
+    $lingua = (string)($menu['lingua'] ?? '');
+    $stretto = false;
+    // Il menu della lingua principale in una pagina in un'altra lingua: le voci che hanno la traduzione portano a lei.
+    if ($lingua === '' && function_exists('lingue_attive') && lingue_attive() && !lingue_qui_principale()) { $lingua = lingue_qui(); $stretto = true; }
+    $risolvi = function (array $voci) use (&$risolvi, $lingua, $stretto) {
         $out = [];
         foreach ($voci as $x) {
-            $x['url'] = menu_url_voce($x);
+            $x['url'] = ($lingua !== '' && function_exists('lingue_url_voce') ? lingue_url_voce($x, $lingua, $stretto) : null) ?? menu_url_voce($x);
             $x['figli'] = $risolvi($x['figli']);
             $out[] = $x;
         }

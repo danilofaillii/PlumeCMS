@@ -114,7 +114,7 @@ editor_registra_widget('logo_sito', ['etichetta' => 'Logo del sito', 'icona' => 
         $dentro .= $v['modo'] === 'testo' ? $testo : '<span class="marchio-testo">' . $testo . '</span>';
     }
     $classe = 'marchio' . ($v['modo'] !== 'testo' ? ' marchio-img' : '') . ($v['modo'] === 'entrambi' ? ' marchio-entrambi' : '');
-    return $v['link'] ? '<a class="' . $classe . '" href="/" aria-label="' . h($nome) . ', home">' . $dentro . '</a>' : '<span class="' . $classe . '">' . $dentro . '</span>';
+    return $v['link'] ? '<a class="' . $classe . '" href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '" aria-label="' . h($nome) . ', ' . h(function_exists('lt') ? lt('home') : 'home') . '">' . $dentro . '</a>' : '<span class="' . $classe . '">' . $dentro . '</span>';
 });
 
 editor_registra_widget('nome_sito', ['etichetta' => 'Nome del sito', 'icona' => 'N', 'gruppo' => 'Tema', 'controlli' => [
@@ -126,7 +126,7 @@ editor_registra_widget('nome_sito', ['etichetta' => 'Nome del sito', 'icona' => 
 ]], function (array $v, array $ctx): string {
     $t = in_array($v['tag'], ['p', 'span', 'div', 'h1', 'h2', 'h3'], true) ? $v['tag'] : 'p';
     $nome = trim((string)$v['testo']) !== '' ? $v['testo'] : tema_sito()['nome'];
-    $dentro = $v['link'] ? '<a href="/">' . h($nome) . '</a>' : h($nome);
+    $dentro = $v['link'] ? '<a href="' . (function_exists('lingue_attive') && lingue_attive() ? lingue_home_qui() : '/') . '">' . h($nome) . '</a>' : h($nome);
     return "<$t class=\"ed-nome-sito\">$dentro</$t>";
 });
 

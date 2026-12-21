@@ -367,19 +367,44 @@ function lingue_menu_per(array $menu): array {
     return $menu;
 }
 
-/** L'indirizzo di una voce di menu che punta a una pagina o a un articolo, nella lingua del menu. */
-function lingue_url_voce(array $x, string $lingua): ?string {
+/**
+ * L'indirizzo di una voce di menu che punta a una pagina, a un articolo o a una categoria, nella lingua data. La voce si cerca per
+ * slug in quella lingua, poi come traduzione (stesso gruppo) del contenuto con quello slug nella lingua principale.
+ * $stretto (il menu della lingua principale mostrato in una pagina in un'altra lingua): null se la traduzione non c'è, e la voce
+ * resta quella di sempre. Senza $stretto (un menu scritto in quella lingua): '/en/slug/' anche se manca.
+ */
+function lingue_url_voce(array $x, string $lingua, bool $stretto = false): ?string {
     if ($lingua === '' || $lingua === lingue_principale() || !lingue_schema_pronto()) return null;
     $pref = '/' . $lingua;
     if ($x['tipo'] === 'categoria' && $x['rif'] !== '') return $pref . '/category/' . $x['rif'] . '/';
     if (in_array($x['tipo'], ['pagina', 'articolo'], true) && $x['rif'] !== '') {
-        try {
-            $tab = $x['tipo'] === 'pagina' ? 'pages' : 'articles';
-            $st = db()->prepare('SELECT slug, lingua, lingua_gruppo FROM ' . tbl($tab) . ' WHERE slug = ? AND lingua = ?');
-            $st->execute([$x['rif'], $lingua]);
-            if ($r = $st->fetch()) return lingue_percorso($tab, $r, '/' . $r['slug'] . '/') ?? '#';
-        } catch (Throwable $e) {}
-        return $pref . '/' . $x['rif'] . '/';
+        $tab = $x['tipo'] === 'pagina' ? 'pages' : 'articles';
+        $fonte = $tab;
+        foreach (sito_contenuti() as $c) {
+            if ($c['fonte'] === $fonte && $c['slug'] === $x['rif'] && ($c['lingua'] ?? '') === $lingua) return $c['percorso'];
+        }
+        $g = 0;
+        foreach (sito_contenuti() as $c) {
+            if ($c['fonte'] === $fonte && $c['slug'] === $x['rif'] && lingue_di_riga($c['riga']) === '') { $g = (int)($c['riga']['lingua_gruppo'] ?? 0); break; }
+        }
+        if ($g > 0) foreach (sito_contenuti() as $c) {
+            if ($c['fonte'] === $fonte && ($c['lingua'] ?? '') === $lingua && (int)($c['riga']['lingua_gruppo'] ?? 0) === $g && empty($c['rediretto'])) return $c['percorso'];
+        }
+        return $stretto ? null : $pref . '/' . $x['rif'] . '/';
+    }
+    // Un link scritto a mano verso la home ("/") porta alla home della lingua; verso una pagina del sito, alla sua traduzione.
+    if ($stretto && $x['tipo'] === 'link') {
+        $u = (string)($x['url'] ?? '');
+        if ($u === '/') return $pref . '/';
+        if (preg_match('~^/[a-z0-9/_-]+/$~i', $u)) {
+            $g = 0; $fonte = '';
+            foreach (sito_contenuti() as $c) {
+                if ($c['percorso'] === $u && in_array($c['fonte'], ['pages', 'articles'], true) && lingue_di_riga($c['riga']) === '') { $g = (int)($c['riga']['lingua_gruppo'] ?? 0); $fonte = $c['fonte']; break; }
+            }
+            if ($g > 0) foreach (sito_contenuti() as $c) {
+                if ($c['fonte'] === $fonte && ($c['lingua'] ?? '') === $lingua && (int)($c['riga']['lingua_gruppo'] ?? 0) === $g && empty($c['rediretto'])) return $c['percorso'];
+            }
+        }
     }
     return null;
 }
@@ -573,4 +598,22 @@ function lingue_collega(string $tipo, int $id, int $conId): void {
     $g = (int)$righe[$conId]['lingua_gruppo'];
     if ($g <= 0) { $g = $conId; db()->prepare('UPDATE ' . tbl($tab) . ' SET lingua_gruppo = ? WHERE id = ?')->execute([$g, $conId]); }
     db()->prepare('UPDATE ' . tbl($tab) . ' SET lingua_gruppo = ? WHERE id = ?')->execute([$g, $id]);
+}
+
+// ------------------------------------------------------------
+// Menu nel pannello
+// ------------------------------------------------------------
+
+/** La lingua di un menu e il menu che traduce (0 = nessuno). Solo lingue accese; un menu non traduce se stesso né un menu in un'altra lingua. */
+function lingue_menu_imposta(int $id, string $lingua, int $di): void {
+    if (!lingue_schema_pronto() || $id <= 0) return;
+    $lingua = in_array($lingua, lingue_extra(), true) ? $lingua : '';
+    if ($lingua === '' || $di === $id) $di = 0;
+    if ($di > 0) {
+        $st = db()->prepare('SELECT lingua FROM ' . tbl('menu') . ' WHERE id = ?');
+        $st->execute([$di]);
+        $l = $st->fetchColumn();
+        if ($l === false || (string)$l !== '') $di = 0;
+    }
+    db()->prepare('UPDATE ' . tbl('menu') . ' SET lingua = ?, lingua_di = ? WHERE id = ?')->execute([$lingua, $di, $id]);
 }

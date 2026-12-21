@@ -114,6 +114,8 @@ function contenuti_stato(string $tipo, array $r): string {
 const CONTENUTI_STATI = ['bozza' => 'Bozza', 'programmato' => 'Programmato', 'pubblicato' => 'Pubblicato', 'cestino' => 'Cestino'];
 
 function contenuti_percorso(string $tipo, array $r): string {
+    // 3.16.0: un contenuto in un'altra lingua ha il prefisso della sua lingua (/en/slug/).
+    if (function_exists('lingue_percorso_pannello') && ($pl = lingue_percorso_pannello($tipo, $r)) !== null) return $pl;
     if ($tipo === 'pagine' && $r['slug'] === (string)get_setting('pagina_home', '')) return '/';
     return '/' . $r['slug'] . '/';
 }
@@ -159,6 +161,11 @@ function contenuti_elenco(string $tipo, array $f): array {
     if ($t['tassonomie'] && in_array($f['tipo_articolo'] ?? '', ['pillar', 'cluster'], true)) {
         $where[] = 'type = :tp';
         $p[':tp'] = $f['tipo_articolo'];
+    }
+    // 3.16.0: il filtro per lingua ('' la principale), solo con il sito in più lingue.
+    if (($f['lingua'] ?? '') !== '' && function_exists('lingue_schema_pronto') && lingue_schema_pronto()) {
+        $lf = (string)$f['lingua'] === lingue_principale() ? '' : (string)$f['lingua'];
+        if ($lf === '' || in_array($lf, array_keys(LINGUE_ELENCO), true)) { $where[] = 'lingua = :lingua'; $p[':lingua'] = $lf; }
     }
     if (preg_match('/^\d{4}-\d{2}$/', (string)($f['mese'] ?? ''))) {
         $where[] = ($tipo === 'pagine' ? "DATE_FORMAT(publish_at, '%Y-%m')" : "DATE_FORMAT(publish_date, '%Y-%m')") . ' = :mese';
@@ -255,7 +262,20 @@ function contenuti_tag_tutti(): array {
 // ------------------------------------------------------------
 
 /** Slug libero? Diverso da ogni altro contenuto dello stesso tipo. */
-function contenuti_slug_libero(string $tipo, string $slug, int $id): bool {
+function contenuti_slug_libero(string $tipo, string $slug, int $id, ?string $lingua = null): bool {
+    // 3.16.0: con il sito in più lingue lo slug è unico per lingua (la lingua del contenuto, se non è data). Senza lingue, come prima.
+    if (function_exists('lingue_schema_pronto') && lingue_schema_pronto()) {
+        $tab = tbl(contenuti_tipo($tipo)['tabella']);
+        if ($lingua === null) {
+            $lingua = '';
+            if ($id > 0) { $q = db()->prepare("SELECT lingua FROM $tab WHERE id = ?"); $q->execute([$id]); $lingua = (string)($q->fetchColumn() ?: ''); }
+        }
+        if ($lingua === lingue_principale()) $lingua = '';
+        if (lingue_slug_riservato($slug, $lingua)) return false;
+        $st = db()->prepare("SELECT COUNT(*) FROM $tab WHERE slug = ? AND lingua = ? AND id <> ?");
+        $st->execute([$slug, $lingua, $id]);
+        return !$st->fetchColumn();
+    }
     $st = db()->prepare('SELECT COUNT(*) FROM ' . tbl(contenuti_tipo($tipo)['tabella']) . ' WHERE slug = ? AND id <> ?');
     $st->execute([$slug, $id]);
     return !$st->fetchColumn();
@@ -587,11 +607,12 @@ function contenuti_duplica(string $tipo, int $id): int {
     $r = contenuti_leggi($tipo, $id);
     if (!$r) throw new RuntimeException('Contenuto non trovato.');
     unset($r['id'], $r['created_at'], $r['updated_at'], $r['wp_post_id'], $r['wp_hash'], $r['wp_id'], $r['cestino'], $r['struttura_bozza']);
+    if (array_key_exists('lingua_gruppo', $r)) $r['lingua_gruppo'] = 0; // 3.16.0: la copia non è una traduzione
     $r['status'] = 'draft';
     $r['title'] = $r['title'] . ' (copia)';
     $base = $r['slug'] . '-copia';
     $n = 1;
-    do { $slug = $base . ($n > 1 ? "-$n" : ''); $n++; } while (!contenuti_slug_libero($tipo, $slug, 0));
+    do { $slug = $base . ($n > 1 ? "-$n" : ''); $n++; } while (!contenuti_slug_libero($tipo, $slug, 0, isset($r['lingua']) ? (string)$r['lingua'] : null));
     $r['slug'] = $slug;
     $cols = implode(', ', array_map(fn($k) => "`$k`", array_keys($r)));
     $segna = implode(', ', array_fill(0, count($r), '?'));
