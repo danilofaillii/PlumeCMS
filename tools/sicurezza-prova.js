@@ -4409,6 +4409,11 @@ echo json_encode($o);
     await require('../prove/attacchi-3140.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
   else console.log('--  3.14.0, ricorrenti e limiti degli spazi: saltato (serve CMS_DIR e prove/attacchi-3140.js)');
 
+  // === 116. (3.16.0) La demo di plumeCMS: prove/attacchi-3160-demo.js (accende la demo per un momento e la rispegne).
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3160-demo.js')))
+    await require('../prove/attacchi-3160-demo.js')({ browser, BASE, ADMIN, DIR, ok });
+  else console.log('--  3.16.0, la demo: saltato (serve CMS_DIR e prove/attacchi-3160-demo.js)');
+
 
   // === pulizia: elimina il redattore di prova
   {
