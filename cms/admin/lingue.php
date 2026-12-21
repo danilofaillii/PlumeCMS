@@ -142,7 +142,7 @@ require_once __DIR__ . '/includes/admin-header.php';
   <div class="form-group" style="margin-top:1rem">
     <label for="lg-principale">Lingua principale</label>
     <select id="lg-principale" name="principale" aria-describedby="lg-principale-aiuto"<?= $traduzioni > 0 ? ' disabled' : '' ?>>
-      <?php foreach (LINGUE_ELENCO as $code => $l): ?><option value="<?= h($code) ?>"<?= $cfg['principale'] === $code ? ' selected' : '' ?>><?= h($l[1]) ?> (<?= h($l[0]) ?>)</option><?php endforeach; ?>
+      <?php foreach (LINGUE_ELENCO as $code => $l): ?><option value="<?= h($code) ?>"<?= $cfg['principale'] === $code ? ' selected' : '' ?>><?= h($l[1]) ?><?= $l[0] !== $l[1] ? ' (' . h($l[0]) . ')' : '' ?></option><?php endforeach; ?>
     </select>
     <?php if ($traduzioni > 0): ?><input type="hidden" name="principale" value="<?= h($cfg['principale']) ?>"><?php endif; ?>
     <p class="hint" id="lg-principale-aiuto"><?= $traduzioni > 0 ? 'Non si cambia: ci sono già contenuti in altre lingue.' : 'La lingua in cui è scritto il sito di oggi.' ?></p>

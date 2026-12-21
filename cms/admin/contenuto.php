@@ -332,7 +332,7 @@ require_once __DIR__ . '/includes/admin-header.php';
       <div class="sc-scatola" id="sc-lingua">
         <h3>Lingua e traduzioni</h3>
         <div class="sc-corpo">
-          <label for="sc-lingua-scelta">Lingua di questo<?= contenuti_desinenza($T) === 'a' ? 'a' : '' ?> <?= h($T['uno']) ?></label>
+          <label for="sc-lingua-scelta">Lingua di quest<?= contenuti_desinenza($T) === 'a' ? 'a' : 'o' ?> <?= h($T['uno']) ?></label>
           <div class="sc-riga"><select id="sc-lingua-scelta" name="lingua_contenuto"><?php foreach (lingue_tutte() as $l): ?><option value="<?= h($l) ?>"<?= $l === $scLingua ? ' selected' : '' ?>><?= h(lingue_nome($l, false)) ?></option><?php endforeach; ?></select>
             <button type="submit" class="btn btn-secondary btn-sm" name="azione" value="lingua">Cambia</button></div>
           <ul class="sc-traduzioni" style="list-style:none;padding:0;margin:.7rem 0 0">

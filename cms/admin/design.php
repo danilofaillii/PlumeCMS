@@ -70,9 +70,10 @@ $schedaAperta = preg_replace('/[^a-z]/', '', (string)($_GET['scheda'] ?? '')) ?:
 // Le pagine dell'anteprima: home, l'ultimo articolo uscito, le prime pagine pubblicate, il blog.
 $anteprime = [['/', 'Home']];
 try {
-    $a = db()->query('SELECT slug, title FROM ' . tbl('articles') . " WHERE status = 'published' AND publish_date <= CURDATE() ORDER BY publish_date DESC, id DESC LIMIT 1")->fetch();
+    if (!function_exists('lingue_schema_pronto') && is_file(__DIR__ . '/../includes/lingue.php')) require_once __DIR__ . '/../includes/lingue.php'; // 3.16.0
+    $a = db()->query('SELECT slug, title FROM ' . tbl('articles') . " WHERE status = 'published'" . (function_exists('lingue_schema_pronto') && lingue_schema_pronto() ? " AND lingua = ''" : '') . " AND publish_date <= CURDATE() ORDER BY publish_date DESC, id DESC LIMIT 1")->fetch();
     if ($a) $anteprime[] = ['/' . $a['slug'] . '/', 'Articolo: ' . mb_substr($a['title'], 0, 40)];
-    foreach (db()->query('SELECT slug, title FROM ' . tbl('pages') . " WHERE status = 'published' AND slug <> " . db()->quote((string)get_setting('pagina_home', '')) . ' ORDER BY id LIMIT 3') as $p) {
+    foreach (db()->query('SELECT slug, title FROM ' . tbl('pages') . " WHERE status = 'published'" . (function_exists('lingue_schema_pronto') && lingue_schema_pronto() ? " AND lingua = ''" : '') . " AND slug <> " . db()->quote((string)get_setting('pagina_home', '')) . ' ORDER BY id LIMIT 3') as $p) {
         $anteprime[] = ['/' . $p['slug'] . '/', 'Pagina: ' . mb_substr($p['title'], 0, 40)];
     }
 } catch (Throwable $e) {

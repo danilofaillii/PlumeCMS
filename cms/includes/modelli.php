@@ -508,7 +508,10 @@ function modelli_fine_acceso(?array $m = null): bool {
 /** Dove vederlo sul sito: il percorso dell'ultimo articolo pubblicato ('/slug/'), o '' se non ce n'è uno. */
 function modelli_fine_dove_vederlo(): string {
     try {
-        $slug = db()->query('SELECT slug FROM ' . tbl('articles') . " WHERE status = 'published' AND cestino IS NULL AND TIMESTAMP(publish_date, publish_time) <= NOW() ORDER BY publish_date DESC, publish_time DESC, id DESC LIMIT 1")->fetchColumn();
+        // 3.16.0: con il sito in più lingue l'ultimo articolo nella lingua principale (le traduzioni hanno un altro indirizzo).
+        if (!function_exists('lingue_schema_pronto') && is_file(__DIR__ . '/lingue.php')) require_once __DIR__ . '/lingue.php';
+        $soloPrincipale = function_exists('lingue_schema_pronto') && lingue_schema_pronto() ? " AND lingua = ''" : '';
+        $slug = db()->query('SELECT slug FROM ' . tbl('articles') . " WHERE status = 'published' AND cestino IS NULL" . $soloPrincipale . " AND TIMESTAMP(publish_date, publish_time) <= NOW() ORDER BY publish_date DESC, publish_time DESC, id DESC LIMIT 1")->fetchColumn();
         return $slug !== false && $slug !== '' ? '/' . $slug . '/' : '';
     } catch (Throwable $e) {
         return '';

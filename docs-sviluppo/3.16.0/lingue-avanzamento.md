@@ -1,6 +1,6 @@
 # 3.16.0 - siti in più lingue: avanzamento
 
-Aggiornato: 21/12/2026 21:36 (ora italiana)
+Aggiornato: 21/12/2026 22:10 (ora italiana)
 
 Fatto (commit sul ramo v3160-lingue):
 - includes/lingue.php: impostazioni, prefissi, schema (colonne aggiunte solo alla prima lingua accesa), percorsi, hreflang, lt(), date, menu per lingua, selettore, crea traduzione in bozza.
@@ -11,6 +11,9 @@ Fatto (commit sul ramo v3160-lingue):
 - prove/prova-3160-lingue.js (61), prove/lingue-cli.php, gruppo 119 (prove/attacchi-3160-lingue.js, 27).
 - Corretti dalle prove: lo schema non si vedeva nella stessa richiesta che lo crea (lingue_schema_pronto con rileggi), l'apostrofo della 404 (&#039; come prima), il titolo della 404 e della ricerca tradotti.
 
-In corso (21:20): aggiornamento 3.15.1 -> 3.16.0 con le pagine al byte.
+Fatto dopo (21:40-22:10): aggiornamento 3.15.1 -> 3.16.0 13/13 con 18 indirizzi identici al byte; prova 61/61 radice, cartella e
+sito aggiornato; gruppo 119 27/27; ux pannello 155/155; manuale generale capitolo 65 con 7 schermate; lingue-changelog.md e
+lingue-tecnico.md (capitolo 108). Corretti dagli attacchi: l'anteprima del riquadro in fondo agli articoli e di Stile del sito
+prendevano una traduzione come ultimo articolo; Scegli dal sito, Menu e Tabella SEO con le traduzioni.
 
-Da fare: prova in cartella e sul sito aggiornato, giro intero degli attacchi, ux pannello, documenti (changelog, tecnico 108), manuale 65 con schermate.
+In corso (22:05): il giro intero degli attacchi su un sito nuovo col kit (il primo giro si era fermato al gruppo IMAP 2.50.0).

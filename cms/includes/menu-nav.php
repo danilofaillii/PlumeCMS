@@ -217,8 +217,10 @@ function menu_html_piatto(array $voci, int $livello = 0): string {
 /** Pagine, articoli e categorie da cui scegliere nel pannello Menu. */
 function menu_scelte(): array {
     $home = (string)get_setting('pagina_home', '');
-    $pagine = db()->query('SELECT slug, title FROM ' . tbl('pages') . " WHERE cestino IS NULL AND status = 'published' ORDER BY title")->fetchAll();
-    $articoli = db()->query('SELECT slug, title FROM ' . tbl('articles') . " WHERE cestino IS NULL AND status = 'published' AND publish_date <= CURDATE() ORDER BY publish_date DESC, title LIMIT 400")->fetchAll();
+    // 3.16.0: solo la lingua principale; nelle pagine di un'altra lingua le voci portano da sole alla traduzione (lingue_url_voce).
+    $soloP = function_exists('lingue_schema_pronto') && lingue_schema_pronto() ? " AND lingua = ''" : '';
+    $pagine = db()->query('SELECT slug, title FROM ' . tbl('pages') . " WHERE cestino IS NULL AND status = 'published'" . $soloP . " ORDER BY title")->fetchAll();
+    $articoli = db()->query('SELECT slug, title FROM ' . tbl('articles') . " WHERE cestino IS NULL AND status = 'published'" . $soloP . " AND publish_date <= CURDATE() ORDER BY publish_date DESC, title LIMIT 400")->fetchAll();
     $categorie = db()->query('SELECT slug, name AS title FROM ' . tbl('categories') . ' ORDER BY name')->fetchAll();
     $spec = cms_filtro('menu_scelte_speciali', [['slug' => '', 'title' => 'Home', 'url' => '/']]);
     return [

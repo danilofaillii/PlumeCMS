@@ -25,6 +25,8 @@ const PIU = ['seo.php?scheda=motori', 'seo.php?scheda=copertura', 'seo.php?sched
   ...(process.env.UX_VERSIONE ? ['versioni.php?confronta=' + process.env.UX_VERSIONE + '&con=precedente'] : []),
   ...(process.env.UX_SCHEDA ? ['media.php?immagine=' + encodeURIComponent(process.env.UX_SCHEDA)] : []),
   // 3.9.0: la scheda di un modulo personalizzato (UX_MODULO=<nome della cartella>, la voce del menu c'è solo con un modulo)
+  // 3.16.0: le lingue (accese) con le parole fisse e la scheda di una pagina con il riquadro Lingua e traduzioni (UX_CONTENUTO=<id>)
+  'lingue.php?parole=en', ...(process.env.UX_CONTENUTO ? ['contenuto.php?tipo=pagine&id=' + process.env.UX_CONTENUTO, 'contenuti.php?tipo=pagine&lingua=en'] : []),
   ...(process.env.UX_MODULO ? ['moduli-personalizzati.php', 'moduli-personalizzati.php?m=' + encodeURIComponent(process.env.UX_MODULO)] : []),
   'addon-pagina.php?a=ai-collegate&p=idee&vista=piano', 'addon-pagina.php?a=ai-collegate&p=idee&vista=tutte', // 2.34.0: Idee per articoli (con l'addon acceso)
   // 2.8.0: Contatti, scheda del contatto, Attributi dei contatti (le voci del menu ci sono già)
