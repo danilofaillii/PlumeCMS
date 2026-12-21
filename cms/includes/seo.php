@@ -883,6 +883,7 @@ function seo_robots_txt_predefinito(): string {
 
 /** Il robots.txt che il sito serve: quello scritto nel pannello, altrimenti il predefinito. */
 function seo_robots_txt(): string {
+    if (function_exists('cms_demo') && cms_demo()) return "User-agent: *\nDisallow: /\n"; // 3.16.0: la demo non si indicizza, anche con un robots.txt scritto nel pannello
     $p = seo_cfg()['robots_txt']['personale'];
     return trim($p) !== '' ? str_replace("\r\n", "\n", rtrim($p)) . "\n" : seo_robots_txt_predefinito();
 }

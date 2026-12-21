@@ -225,6 +225,7 @@ function demo_regole(): array {
         'seo-velocita.php' => 'La misura della velocità con Google',
         'nucleo-ai.php' => 'Il collegamento a un servizio di AI',
         'scaricabili.php' => 'Il caricamento dei file da scaricare (Download)',
+        'pulizia.php' => 'La pulizia dei file e del database del server',
         'demo.php' => 'La gestione della demo',
         'account.php' => ['azione' => ['*' => 'Il secondo fattore e i dispositivi del tuo accesso', 'aspetto' => '']],
         'tipo-sito.php' => ['azione' => ['azzera' => 'Elimina tutte le personalizzazioni']],
@@ -317,6 +318,7 @@ function demo_rispondi_spento(string $cosa, string $testo = ''): never {
     $_SESSION['flash'][] = ['type' => 'error', 'msg' => $msg];
     $torna = (string)($_SERVER['REQUEST_URI'] ?? '');
     if ($torna === '' || $torna[0] !== '/' || str_starts_with($torna, '//')) $torna = 'index.php';
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') $torna = 'index.php'; // una pagina chiusa anche in GET: mai rimandare a sé stessa
     http_response_code(303);
     header('Location: ' . $torna);
     exit;
@@ -387,7 +389,7 @@ function demo_html_sito(string $html): string {
     elseif (($p = stripos($html, '</head>')) !== false) $html = substr($html, 0, $p) . $meta . "\n" . substr($html, $p);
     $barra = '<div class="demo-sito-barra" id="demo-sito-barra" role="note" style="background:#111827;color:#ffffff;font:14px/1.4 system-ui,sans-serif;padding:6px 12px;text-align:center">'
         . 'Questo è il sito di prova della demo di ' . htmlspecialchars(CMS_NOME) . ': ogni ora torna come nuovo. '
-        . '<a href="' . htmlspecialchars(cms_url_pannello()) . '/login.php?demo=1" style="color:#ffffff;text-decoration:underline">Entra nel pannello</a></div>';
+        . '<a href="' . htmlspecialchars(rtrim(cms_url_pannello(), '/')) . '/login.php?demo=1" style="color:#ffffff;text-decoration:underline">Entra nel pannello</a></div>';
     if (preg_match('~<body[^>]*>~i', $html, $m, PREG_OFFSET_CAPTURE)) {
         $fine = $m[0][1] + strlen($m[0][0]);
         $html = substr($html, 0, $fine) . "\n" . $barra . substr($html, $fine);
@@ -463,7 +465,9 @@ function demo_fissa(string $chi = ''): array {
     $adesso = demo_adesso();
     $s = ['fissato' => $adesso, 'versione' => cms_versione(), 'prefisso' => DB_PREFIX,
         'tabelle' => array_map(fn($t) => substr($t, strlen(DB_PREFIX)), $tabelle), 'righe' => $db['righe'],
-        'file' => $quanti, 'peso_file' => $peso, 'temi' => $temi];
+        'file' => $quanti, 'peso_file' => $peso, 'temi' => $temi,
+        // gli addon accesi stanno in un file (moduli/addon-attivi.json), non nel database: tornano anche loro
+        'addon' => is_file(cms_radice() . '/moduli/addon-attivi.json') ? (string)@file_get_contents(cms_radice() . '/moduli/addon-attivi.json') : null];
     if (!demo_json_scrivi('stato.json', $s)) throw new RuntimeException('Non riesco a scrivere aggiornamenti/demo/stato.json.');
     // Il giro riparte da adesso (il prossimo azzeramento allo scoccare dell'ora dopo); il numero non cambia: chi è dentro resta.
     $g = demo_giro();
@@ -474,7 +478,7 @@ function demo_fissa(string $chi = ''): array {
     return $s;
 }
 
-/** Rimette uploads/ come nello stato fissato e toglie i temi che allora non c'erano. Ritorna [rimessi, tolti, errori]. */
+/** Rimette uploads/ e gli addon accesi come nello stato fissato e toglie i temi che allora non c'erano. Ritorna [rimessi, tolti, errori]. */
 function demo_file_rimetti(array $stato): array {
     $rimessi = 0; $tolti = 0; $errori = [];
     $salvi = demo_file_di(demo_dir() . '/file/uploads');
@@ -491,6 +495,18 @@ function demo_file_rimetti(array $stato): array {
     if ($temi) foreach ((array)@scandir(cms_radice() . '/temi') as $t) {
         if (!is_string($t) || $t === '' || $t[0] === '.' || in_array($t, $temi, true) || !is_dir(cms_radice() . '/temi/' . $t)) continue;
         if (cms_cancella_cartella(cms_radice() . '/temi/' . $t)) $tolti++; else $errori[] = 'temi/' . $t;
+    }
+    if (array_key_exists('addon', $stato)) {
+        $fa = cms_radice() . '/moduli/addon-attivi.json';
+        $ora = is_file($fa) ? (string)@file_get_contents($fa) : null;
+        if ($ora !== $stato['addon']) {
+            if ($stato['addon'] === null) { if (@unlink($fa)) $tolti++; else $errori[] = 'moduli/addon-attivi.json'; }
+            else {
+                $tmp = $fa . '.' . bin2hex(random_bytes(4));
+                if (@file_put_contents($tmp, (string)$stato['addon'], LOCK_EX) !== false && @rename($tmp, $fa)) $rimessi++;
+                else { @unlink($tmp); $errori[] = 'moduli/addon-attivi.json'; }
+            }
+        }
     }
     return [$rimessi, $tolti, $errori];
 }
