@@ -30,6 +30,9 @@ const nuova = (a) => a && /target="_blank"/.test(a.attr) && /rel="[^"]*\bnoopene
 const normale = (a) => a && !/target=/.test(a.attr) && !a.dentro.includes(SR);
 
 (async () => {
+  let pid = 0;
+  cli('pulisci');
+  const menuPrima = cli('menu-voci');
   // Pagina con un Pulsante, Pulsanti a due voci e un testo: tutto senza spunta.
   const W = [
     ['pulsante', { testo: 'Scrivici ora', link: { url: '/l3160-uno/', nuova: false, nofollow: false } }],
@@ -115,7 +118,7 @@ const normale = (a) => a && !/target=/.test(a.attr) && !a.dentro.includes(SR);
   ok('senza spunta: l\'altra pagina è identica a prima', nonCambiata.replace(/x=\d+/g, '') === prima.replace(/x=\d+/g, '') || nonCambiata.split('<main')[1] === prima.split('<main')[1]);
 
   // 4. Menu: la voce ha la spunta, sul sito il testo nascosto.
-  const mid = cli('menu', JSON.stringify([{ etichetta: 'Casa', url: '/' }, { etichetta: 'Fuori sede', url: '/l3160-menu/' }, { etichetta: 'Resta qui', url: '/l3160-menu-due/' }]));
+  const mid = cli('menu', JSON.stringify((JSON.parse(menuPrima) || []).concat([{ etichetta: 'Fuori sede', url: '/l3160-menu/' }, { etichetta: 'Resta qui', url: '/l3160-menu-due/' }])));
   await p.goto(`${B}/admin/menu.php?id=${mid}`, { waitUntil: 'networkidle' });
   const voceM = p.locator('.mn-voce-ed', { hasText: 'Fuori sede' }).first();
   await voceM.locator('.mn-apri').click();
@@ -129,7 +132,7 @@ const normale = (a) => a && !/target=/.test(a.attr) && !a.dentro.includes(SR);
   ok('menu: la voce senza spunta resta com\'era', am2.length >= 1 && am2.every(normale), am2);
 
   // 5. Popup: la spunta accanto al link del pulsante.
-  const pid = cli('popup', JSON.stringify({ pulsante_testo: 'Vai al listino', pulsante_link: '/l3160-popup/' }));
+  pid = cli('popup', JSON.stringify({ pulsante_testo: 'Vai al listino', pulsante_link: '/l3160-popup/' }));
   await p.goto(`${B}/admin/popup.php?id=${pid}`, { waitUntil: 'networkidle' });
   ok('popup: c\'è la spunta "Apri in una nuova scheda" accanto al link del pulsante', await p.locator('#pp-link-nuova').count() === 1);
   await p.check('#pp-link-nuova');
@@ -177,6 +180,8 @@ const normale = (a) => a && !/target=/.test(a.attr) && !a.dentro.includes(SR);
   cli('addon', 'test', 'off');
 
   ok('nessun errore JavaScript nelle pagine', errori.length === 0, errori);
+  // via quello che la prova ha messo: il menu torna com'era, popup e pagine via
+  cli('menu', menuPrima); cli('popup-cancella', pid); cli('cestina', 'l3160'); cli('cestina', 'l3160-senza');
   if (process.env.L3160_FOTO) fs.copyFileSync(path.join(tmp, 'editor.jpg'), process.env.L3160_FOTO);
   await br.close();
   console.log(`\n${fatti}/${fatti + ko} prove superate`);

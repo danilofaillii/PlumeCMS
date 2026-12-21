@@ -17,8 +17,9 @@
  *   form-leggi-id <id>          la riga del form (JSON)
  *   popup-cancella <id>         elimina il popup
  *   cestina <slug>              mette la pagina nel cestino
- *   form-primo                  l'id del primo form
+ *   form-primo                  l'id del primo form (se non ce n'è nessuno lo crea)
  *   form-grazie <id>            l'HTML della pagina di ringraziamento del form
+ *   pulisci                     toglie i popup e le voci di menu lasciati da un giro prima
  *   svuota                      svuota le pagine pronte
  */
 [$dir, $azione] = array_pad(array_slice($argv, 1, 2), 2, '');
@@ -154,12 +155,27 @@ switch ($azione) {
         break;
     case 'form-primo':
         require_once $dir . '/includes/form.php';
-        echo (int)db()->query('SELECT id FROM ' . tbl('moduli') . ' ORDER BY id LIMIT 1')->fetchColumn(), "\n";
+        form_schema();
+        $fid = (int)db()->query('SELECT id FROM ' . tbl('moduli') . ' ORDER BY id LIMIT 1')->fetchColumn();
+        if (!$fid) $fid = form_salva(0, ['nome' => 'Scrivici', 'titolo' => 'Scrivici', 'tipo' => 'generico', 'campi' => [['nome' => 'email', 'etichetta' => 'Email', 'tipo' => 'email', 'obbligatorio' => true]]]); // sito senza form: ne crea uno
+        echo $fid, "\n";
         break;
     case 'form-grazie':
         require_once $dir . '/includes/form.php';
         if (is_file($dir . '/sito/viste.php')) require_once $dir . '/sito/viste.php';
         echo form_grazie_html(form_leggi((int)$a3) ?? []), "\n";
+        break;
+    case 'pulisci':
+        // quello che la prova lascia: i popup "Prova link" e le voci del menu verso /l3160 o /g120
+        require_once $dir . '/includes/popup.php';
+        popup_schema();
+        foreach (db()->query("SELECT id FROM " . tbl('popup') . " WHERE nome IN ('Prova link', 'Gruppo 120')")->fetchAll() as $r) popup_elimina((int)$r['id']);
+        foreach (menu_tutti() as $m) {
+            $voci = array_values(array_filter($m['voci'], fn($x) => !preg_match('~^/(l3160|g120)~', (string)$x['url'])));
+            if (count($voci) !== count($m['voci'])) menu_salva((int)$m['id'], (string)$m['nome'], (string)$m['posizione'], $voci);
+        }
+        l16_svuota();
+        echo "ok\n";
         break;
     case 'svuota':
         l16_svuota();
