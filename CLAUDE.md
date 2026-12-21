@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.15.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.16.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,22 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.16.0 (21 dicembre, 21:00-23:30): **demo, accesso con l'impronta o il volto, accessibilità, lingue, link in una nuova scheda** (Danilo:
+"Partiamo con "Provalo senza installarlo", accesso con l'impronta o il volto, Accessibilità e multilingua", poi "Aggiungi la possibilità di far aprire
+un link in un'altra pagina, ovunque si inserisce un link"). Cinque agenti in worktree sparse da e43381a (regole in `$S/v3160/COMUNE.md`), uniti da me in
+`/home/user/wt-v3160`, ramo `v3160`. Demo (`includes/demo.php`, `CMS_DEMO` nel config, "Entra nella demo", azzeramento ogni ora col ripristino sicuro,
+Impostazioni > Demo, `tools/demo-stato.php`, passi per Danilo in `docs-sviluppo/3.16.0/demo-installare.md`, pagina `/prova-la-demo/` del sito; tecnico 105,
+generale 62, gruppo 116). Passkey (`includes/passkey.php`, `admin/assets/passkey.js`, anche nell'area del CRM; tecnico 106, sicurezza 63, gruppo 117; la
+prova vuole un sito su `localhost`). Accessibilità (`includes/accessibilita.php`, controllo settimanale, rapporto, dichiarazione; tecnico 107, generale 64,
+gruppo 118). Lingue (`includes/lingue.php`, `includes/lingue/*.php`, Impostazioni > Lingue, widget `lingue`: 162 widget, strumento AI `translate_content`;
+tecnico 108, generale 65, gruppo 119). Link in una nuova scheda (`includes/link-nuova.php`, `scegli-link.js`, colonne `popup.pulsante_nuova`,
+`moduli.grazie_nuova`; tecnico 109, gruppo 120). Prove `prove/prova-3160-{demo,pass,acc,lingue,link}.js`. **`prova-install.js` crea `pagina-di-prova`:
+prima di `kit-cli.php` si cancella, se no kit-cli esce con 3 e le prove di lingue e attacchi falliscono.** Prove mie sugli zip (`$S/v3160/m/b.sh`, `r.sh`,
+`pu.sh`, `at.sh`): install 38/38 radice e cartella, demo 95/95, passkey 64/64, lingue 61/61, link 30/30, accessibilità 55/55 (senza axe) radice e cartella,
+aggiornamento 3.15.1 -> 3.16.0 13/13 con 15 pagine ed email identiche al byte (con e senza kit), lingue, link e accessibilità sul sito aggiornato, rifiuto
+del pacchetto unico 7/7, pacchetto unico su 3.15.1 ufficiale 203/203, consegna unica 18/18 (la prova ora conta 10 pagine), attacchi 2629/2629, zero fatali. **Non provato**:
+telefoni e computer veri con impronta o volto, Safari e Firefox, Apache, lettore di schermo vero, demo.plumecms.it vera, `translate_content` con un client vero.
 
 Fatto: plumeCMS 3.15.1 (18 dicembre, 20:54-22:10): **il collaudo di Atelier** (Danilo: "atelier collauda plumeCMS"). `ui_audit.py` della skill
 (390, 768, 1280, 1920 px, axe-core) su 8 pagine del sito col kit Attività e 14 del pannello, più `prova-ux-pannello.js` e `prova-pannello-telefono.js`.
@@ -1522,6 +1538,7 @@ Errori veri, già pagati. Non ripeterli.
 | Una parola uguale a una classe di `sito.css` (`fonte`, `paginazione`, `fatta`) scritta in uno script del sito | i fogli leggeri leggono le parole di tutti gli script del sito e rimettono quelle regole in ogni pagina: le pagine della 3.4.0 cambiavano di 6 righe (3.5.0, il parametro è diventato `dove`). Negli script del sito, nei nomi e nei commenti, niente parole che sono classi di `sito.css`; si confrontano al byte le pagine di prima e dopo |
 | Le prove lanciate dopo mezzanotte | i seminatori (`cerca350-cli.php`, `seo310-cli.php`, `accessibile310-cli.php`) mettono articoli "oggi alle 07:00": dopo mezzanotte sono programmati e le prove della ricerca, dell'accessibilità, degli esclusi e dei link rotti danno KO falsi (3.6.0). Di notte si scrive `define('CMS_FUSO', 'Pacific/Auckland');` nel config del sito di prova, o si prova di giorno |
 | `backdrop-filter` su un elemento fisso (l'header) | in Chrome sul Mac, con un'animazione nella pagina (una foto che gira), l'header a volte non viene disegnato per un fotogramma e lampeggia (segnalazione di Danilo con un video, 3.11.0). Dalla 3.11.0 `.top` e `.ed-testata` hanno il fondo pieno e niente sfocatura, anche nei temi; `prove/prova-3110-header.js` lo controlla. Il lampeggio non si riproduce nel Chromium delle prove (niente scheda grafica) |
+| Il server finto del gruppo 82 degli attacchi (`SEO266_FINTO`, di partenza 9783) | se la porta è presa da un'altra prova il gruppo dà 4 KO: nelle batterie si dà `SEO266_FINTO` libero |
 | Fidarsi del resoconto di un agente | è successo che un agente dichiarasse lavoro mai scritto su disco. Si controllano i file veri e si rifanno le prove |
 
 ## Tono con l'utente

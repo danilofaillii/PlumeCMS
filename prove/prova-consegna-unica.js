@@ -59,7 +59,7 @@ const py = (codice, ...arg) => execFileSync('python3', ['-I', '-c', codice, ...a
   ok('manifest: firmato da plumeCMS (impronte e firma)', !!m.firma_plume && Object.keys(m.impronte_voci || {}).length > 100);
   ok('manifest: la console Hubble non c\'è (dalla 2.47.0)', !dest.some(x => x.startsWith('new/addon/hubble/')));
   // 2.18.0: costruisci.py --senza-home lascia fuori la home (la hero del sito resta): 6 pagine; con la home 7.
-  ok('manifest: pagine, stile e menu del sito', (m.pagine || []).length === ((m.pagine || []).some(x => /(^|\/)pagine\/home\.json$/.test(x)) ? 9 : 8) && !!m.editor); // 2.35.0: la pagina plumecms-wordpress in più; 2.44.0: console-hubble
+  ok('manifest: pagine, stile e menu del sito', (m.pagine || []).length === ((m.pagine || []).some(x => /(^|\/)pagine\/home\.json$/.test(x)) ? 10 : 9) && !!m.editor); // 3.16.0: prova-la-demo; 2.35.0: la pagina plumecms-wordpress in più; 2.44.0: console-hubble
 
   // 3. Caricato e applicato dal pannello, poi il sito visitato (prova-sito-plumecms.js).
   const r = spawnSync('node', [path.join(__dirname, 'prova-sito-plumecms.js'), B, DIR, UTENTE, PASSWORD, (conPonte ? path.join(tmp, ponte) + ',' : '') + path.join(tmp, unico), V], { encoding: 'utf8', timeout: 900000 });
