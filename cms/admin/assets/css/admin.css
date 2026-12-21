@@ -943,3 +943,5 @@ details.nlx-riquadro > summary:focus-visible { outline: 2px solid var(--coral); 
 .acc .acc-due{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:0 1rem}
 .acc .acc-spunta{display:flex;gap:.5rem;align-items:flex-start}
 .acc .acc-form textarea{width:100%}
+.acc .acc-form .form-group textarea { min-height: 6rem; font-family: inherit; font-size: 0.95rem; }
+.acc #acc-dich-stato { margin: .5rem 0 1rem; }

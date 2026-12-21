@@ -5,7 +5,7 @@ Versione del manuale: plumeCMS 3.3.0, 7 dicembre 2026.
 > **I cinque volumi del manuale d'uso.** I capitoli hanno lo stesso numero in tutti i volumi: quando un capitolo ne cita
 > uno che sta in un altro volume, lo dice fra parentesi, per esempio "capitolo 25 (manuale sicurezza)".
 >
-> - **Manuale generale** (questo): le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45 e 52-56, la checklist finale e i problemi frequenti.
+> - **Manuale generale** (questo): le funzionalità generali; capitoli 1-7, 12-17, 22, 23, 41, 45, 52-56 e 64, la checklist finale e i problemi frequenti.
 > - **Manuale widget**: l'editor visuale e i widget; capitoli 8-11, 46-51 e 57.
 > - **Manuale marketing**: newsletter, form, social e gli addon; capitoli 18-21, 31-38, 40 e 61.
 > - **Manuale CRM**: contatti, trattative, attività e l'area dei commerciali; capitolo 44.
@@ -2974,6 +2974,147 @@ titolo.
 - [ ] Ho guardato il sito com'è nel momento della versione con **Guarda il sito il giorno...**.
 - [ ] Nessun avviso giallo delle correzioni resta aperto.
 
+## Parte sesta: l'accessibilità della 3.16.0
+
+## 64. L'accessibilità: il sito si controlla e prepara la dichiarazione (dalla 3.16.0)
+
+**A cosa serve.** Un sito accessibile si usa anche da chi vede poco, da chi non vede e ascolta le pagine con un lettore di schermo, da
+chi non sente l'audio dei video e da chi usa solo la tastiera. Il sito si controlla da solo, ti dice cosa sistemare e dove, ti porta sul
+widget giusto nell'editor e prepara la **dichiarazione di accessibilità**, la pagina che racconta a chi visita come è fatto il sito e come
+segnalare un problema.
+
+Lo trovi in **Impostazioni > Accessibilità**. Lo vede solo l'amministratore.
+
+Prima una cosa da sapere: **i controlli automatici non coprono tutti i criteri delle linee guida WCAG 2.1 livello AA.** La macchina vede
+se una foto ha il testo alternativo, non se il testo descrive davvero la foto; vede un colore troppo chiaro, non se il sito si usa bene
+con un lettore di schermo. Il punteggio è una misura dei problemi trovati, non un certificato.
+
+Nell'esempio di questo capitolo lo **Studio Prova** ha una pagina "Offerte di dicembre" con cinque problemi: una foto senza testo
+alternativo, un campo senza etichetta, un link "clicca qui", un titolo H4 subito dopo un H2 e un testo grigio chiaro su fondo bianco.
+
+---
+
+### Controllare il sito
+
+![Il sito oggi](immagini/manuale-uso/3160-acc-oggi.jpg)
+
+1. Apri **Impostazioni > Accessibilità** e premi **Controlla adesso** (segno 3). Il sito guarda le pagine e gli articoli pubblicati,
+   header, footer, popup e form, come li vede chi visita. Su un sito con tante pagine compare la barra **Controllo in corso**: la pagina
+   va avanti da sola. Se la chiudi, il sito finisce il controllo per conto suo nei giri successivi.
+2. Alla fine guarda il **punteggio** (segno 1): 100 vuol dire che i controlli non hanno trovato niente. Verde da 90, giallo da 70, rosso
+   sotto.
+3. Accanto ci sono i conti (segno 2): **problemi seri** (da sistemare subito: chi usa un lettore di schermo resta bloccato), **da
+   sistemare**, **da guardare** (cose che la macchina non può decidere da sola), e quante pagine e parti ha controllato.
+4. **Rapporto per il cliente** (segno 4) apre il rapporto da stampare: lo trovi più sotto.
+
+Puoi premere Controlla adesso al massimo sei volte ogni dieci minuti.
+
+### Cosa sistemare: dal problema al widget
+
+![Una pagina con i suoi problemi](immagini/manuale-uso/3160-acc-problemi.jpg)
+
+Sotto **Cosa sistemare** c'è una riga per ogni pagina con qualche problema, con il suo punteggio (segno 1). Le pagine sotto 70 sono già
+aperte; le altre si aprono con un clic sul titolo.
+
+Per ogni problema leggi:
+
+- quanto è grave e cosa è (segno 2), per esempio "Serio: Immagine senza testo alternativo (bottega-vetrina.jpg)", e in quale widget sta;
+- **cosa vuol dire** per chi visita;
+- **come si sistema**.
+
+5. Premi **Apri nell'editor sul widget** (segno 3).
+
+![L'editor aperto sul widget del problema](immagini/manuale-uso/3160-acc-editor.jpg)
+
+Si apre l'editor della pagina con quel widget già scelto e i suoi campi a sinistra, pronti da cambiare.
+
+6. Sistema il widget come dice il riquadro. Nell'esempio: scrivi il testo alternativo della foto ("La vetrina della bottega con le
+   offerte di dicembre"), dai un'etichetta al campo, cambia "clicca qui" in "Leggi le condizioni di vendita", porta il titolo a H3 o
+   lascialo su Automatico, scegli un colore del testo più scuro.
+7. Premi **Pubblica**.
+8. Torna in **Impostazioni > Accessibilità** e premi di nuovo **Controlla adesso**: i problemi sistemati spariscono e il punteggio sale.
+
+Alcuni problemi valgono per **tutto il sito** e non hanno un widget: la lingua della pagina non dichiarata (dipende dal tema) o un colore
+del testo del sito troppo chiaro (si sistema in **Editor > Stile del sito > Colori**, capitolo 53).
+
+### Il controllo della settimana e la bacheca
+
+Una volta a settimana il sito si controlla da solo. Se l'accessibilità peggiora (più problemi seri, o il punteggio scende), lo dice il
+riquadro **Accessibilità** della bacheca:
+
+![La bacheca quando l'accessibilità peggiora](immagini/manuale-uso/3160-acc-bacheca.jpg)
+
+Il messaggio in rosso (segno 1) dice cosa è cambiato; **Guarda cosa sistemare** porta alla pagina dell'accessibilità.
+
+Per spegnere il controllo della settimana togli la spunta in **Controllo della settimana** e premi **Salva**. Lo **Storico** in fondo alla
+pagina tiene i controlli fatti, con data e punteggio.
+
+### La dichiarazione di accessibilità
+
+![La scheda della dichiarazione](immagini/manuale-uso/3160-acc-dich.jpg)
+
+La dichiarazione è una pagina vera del sito, sul modello europeo: dice quanto il sito è accessibile, quali contenuti non lo sono e perché,
+come è stata preparata, come segnalare un problema e in quanti giorni rispondi. Il sito la scrive con i dati della scheda e con quelli
+dell'ultimo controllo. **La dichiarazione racconta cosa hai fatto: non è un parere legale e non garantisce da sola il rispetto della
+legge.** Se la tua attività ha obblighi precisi, fattela rileggere da chi ti segue per questi temi.
+
+1. In **Chi firma** (segno 1) c'è il nome dell'attività o la ragione sociale, preso da **Impostazioni > Dati dell'attività** (capitolo
+   52). Cambialo se serve.
+2. In **Stato di conformità** (segno 2) il sito suggerisce uno stato in base all'ultimo controllo. Decidi tu, dopo una verifica a mano:
+   scegli **Conforme** solo se hai controllato anche quello che la macchina non vede (il sito con la sola tastiera, i testi alternativi
+   letti uno per uno).
+3. In **Contenuti non accessibili e perché** (segno 3) scrivi quello che i controlli non trovano, per esempio dei PDF vecchi. Quelli
+   trovati dal controllo li mette il sito da solo. In **Alternative accessibili** scrivi come chi visita può avere lo stesso contenuto in
+   un altro modo.
+4. Scrivi l'**email per le segnalazioni** (segno 4); se vuoi, anche un telefono e un **form** del sito dove scriverti.
+5. In **Rispondi entro (giorni)** (segno 5) scrivi in quanti giorni rispondi a una segnalazione.
+6. Premi **Crea la dichiarazione in bozza** (segno 6).
+
+![La dichiarazione in bozza nell'editor](immagini/manuale-uso/3160-acc-bozza.jpg)
+
+7. Premi **Apri nell'editor** sotto la scheda: la pagina `/accessibilita/` è in bozza. Rileggila tutta e cambia quello che vuoi, come
+   ogni pagina.
+8. Premi **Pubblica**.
+
+![Il link Accessibilità in fondo al sito](immagini/manuale-uso/3160-acc-piede.jpg)
+
+Quando la dichiarazione è pubblicata, in fondo a ogni pagina del sito compare il link **Accessibilità** (segno 1). Finché non c'è, il sito
+non cambia.
+
+**Aggiornarla.** Dopo aver sistemato dei problemi, o almeno una volta l'anno, rifai il controllo e premi **Aggiorna la dichiarazione**:
+il sito la riscrive con i dati di oggi e la data nuova. Se era pubblicata resta pubblicata; la versione di prima resta in **Revisioni**
+dell'editor e si può rimettere (capitolo 12). Se nell'editor avevi cambiato dei testi a mano, l'aggiornamento li riscrive: rileggila dopo
+ogni aggiornamento.
+
+### Il rapporto per il cliente
+
+![Il rapporto da stampare](immagini/manuale-uso/3160-acc-rapporto.jpg)
+
+**Rapporto per il cliente** apre un foglio pulito con il nome e il logo del sito, il punteggio, come è andato nel tempo, i problemi per tipo,
+quelli sistemati dall'ultimo controllo e quelli ancora da sistemare. Premi **Stampa o salva in PDF** e scegli "Salva come PDF" nella
+finestra di stampa del browser. Anche il rapporto dice che il controllo è automatico e non attesta il rispetto della legge.
+
+### Checklist
+
+- [ ] Ho fatto un controllo e non ci sono problemi seri.
+- [ ] Ho aperto ogni problema da sistemare con **Apri nell'editor sul widget** e l'ho sistemato, poi ho rifatto il controllo.
+- [ ] Ho provato il sito con la sola tastiera (Tab per andare avanti, Invio per aprire) e ho letto i testi alternativi delle foto
+      importanti.
+- [ ] La dichiarazione ha chi firma, uno stato di conformità scelto da me, un'email per le segnalazioni e i giorni per rispondere.
+- [ ] L'ho riletta nell'editor e pubblicata; in fondo al sito c'è il link **Accessibilità**.
+- [ ] Il controllo della settimana è acceso.
+
+### Se qualcosa non va
+
+| Problema | Cosa fare |
+|---|---|
+| "Controlla adesso" è grigio | C'è già un controllo in corso: aspetta che la barra arrivi in fondo, o premi **Riprendi** se si è fermata |
+| "Hai già fatto sei controlli negli ultimi dieci minuti" | Aspetta qualche minuto e riprova |
+| Un problema resta anche dopo averlo sistemato | Hai premuto **Pubblica**? Il controllo guarda le pagine pubblicate, non le bozze. Poi rifai il controllo |
+| Il contrasto di un testo sopra una foto non viene controllato | Il sito controlla i colori scritti nei widget sopra un fondo di colore pieno; sopra foto e sfumature va guardato a occhio |
+| La dichiarazione non si crea: "Serve un modo per segnalare un problema" | Scrivi un'email o scegli un form per le segnalazioni |
+| Il link Accessibilità non compare in fondo al sito | La dichiarazione è ancora in bozza: aprila nell'editor e premi **Pubblica** |
+
 ## Checklist finale: prima di dire a tutti che il sito è online
 
 - [ ] Il tipo di sito è **Definitivo** e i **Primi passi** sono tutti verdi.
@@ -2986,6 +3127,7 @@ titolo.
 - [ ] Il secondo fattore è attivo e i codici di recupero sono al sicuro.
 - [ ] Le pagine principali hanno titolo e descrizione per Google.
 - [ ] La pagina della privacy c'è ed è collegata nel footer e nei form.
+- [ ] Ho fatto il controllo di accessibilità e pubblicato la dichiarazione (capitolo 64).
 - [ ] Ho fatto una copia del sito e l'ho scaricata sul mio computer.
 - [ ] Ho aperto il sito dal telefono, come farebbe un cliente, e ho provato a fare quello che deve fare lui.
 - [ ] Gli addon accesi (capitolo 31, manuale marketing) sono solo quelli che uso, e ognuno ha la sua checklist fatta.

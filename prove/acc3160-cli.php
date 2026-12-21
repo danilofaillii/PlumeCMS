@@ -50,7 +50,7 @@ switch ($cmd) {
     case 'semina':
         editor_carica_widget_esterni();
         $w = [
-            'h1' => editor_widget('titolo', ['testo' => 'Bottega Rossi, la pagina delle prove', 'livello' => 'h1']),
+            'h1' => editor_widget('titolo', ['testo' => 'Le offerte di dicembre', 'livello' => 'h1']),
             'alt' => editor_widget('html', ['codice' => '<p><img src="/uploads/bottega-vetrina.jpg" width="320" height="200"></p>']),
             'campo' => editor_widget('html', ['codice' => '<form action="#" method="post"><input type="text" name="cognome"><button type="submit">Invia la richiesta</button></form>']),
             'h2' => editor_widget('titolo', ['testo' => 'I nostri servizi', 'livello' => 'h2']),
