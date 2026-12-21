@@ -80,8 +80,10 @@ async function contrastoParole(pg) {
   }
   ok('resoconto: nome del sito, stile, header e footer, menu', /Impostazioni del sito/.test(log) && /Stile del sito aggiornato/.test(log) && /Header e footer: 2/.test(log) && /Menu di navigazione: 3/.test(log), log.slice(0, 300));
   // 2.35.0: otto pagine (la nuova plumeCMS e WordPress a confronto)
-  // 2.44.0: nove pagine (la nuova Hubble, la console dei siti)
-  ok('resoconto: ' + (conHome ? 'nove pagine' : 'otto pagine, la home resta quella del sito'), (log.match(/^Pagina \//gm) || []).length === (conHome ? 9 : 8) && (conHome || !/^Pagina \/home\//m.test(log)));
+  // 2.44.0: nove pagine (la nuova Hubble, la console dei siti); 3.16.0: dieci, con Prova la demo
+  const conDemo = (([a, b]) => a > 3 || (a === 3 && b >= 16))(String(V || '0.0').split('.').map(Number)) || process.env.DEMO === '1';
+  const nPag = (conHome ? 9 : 8) + (conDemo ? 1 : 0);
+  ok('resoconto: ' + nPag + ' pagine' + (conHome ? '' : ', la home resta quella del sito'), (log.match(/^Pagina \//gm) || []).length === nPag && (conHome || !/^Pagina \/home\//m.test(log)));
   if (cmsNelPacchetto) {
     // 2.1.0, il pacchetto unico: nello stesso giro anche il codice del CMS.
     ok(`pacchetto unico: il CMS è passato alla ${V} (VERSIONE e pannello Informazioni)`, fs.readFileSync(path.join(DIR, 'VERSIONE'), 'utf8').trim() === V
@@ -226,6 +228,21 @@ async function contrastoParole(pg) {
       const testo253 = await v.locator('body').textContent();
       ok('2.53.0: la pagina di Hubble parla del riepilogo con i grafici e di "Aggiorna i selezionati"', ((([a, b]) => a > 3 || (a === 3 && b >= 4))(V.split('.').map(Number)) ? /Insieme ti dice/.test(testo253) : /un riepilogo con i numeri e i grafici/.test(testo253)) && /Aggiorna i selezionati/.test(testo253) && /Nella sezione Siti premi Aggiungi un sito/.test(testo253));
     }
+  }
+  // 3.16.0: "Prova la demo" (la pagina e i pulsanti in Scarica e Installazione). DEMO=1 accende i controlli con una versione prima.
+  if ((([a, b]) => a > 3 || (a === 3 && b >= 16))(String(V || '0.0').split('.').map(Number)) || process.env.DEMO === '1') {
+    let rd = await v.goto(B + '/prova-la-demo/', { waitUntil: 'networkidle' });
+    ok('3.16.0: la pagina Prova la demo si apre', rd.status() === 200 && /Provalo senza installarlo/i.test(await v.locator('h1').first().innerText()), rd.status());
+    ok('3.16.0: i pulsanti portano alla demo (accesso con il pulsante pronto e sito)', await v.locator('a[href="https://demo.plumecms.it/admin/login.php?demo=1"]').count() >= 1 && await v.locator('a[href="https://demo.plumecms.it/"]').count() >= 1);
+    ok('3.16.0: la pagina dice cosa resta spento e che torna come nuova ogni ora', /Cosa resta spento/.test(await v.locator('body').innerText()) && /ogni ora/i.test(await v.locator('body').innerText()));
+    for (const u of ['/scarica/', '/installazione/']) {
+      await v.goto(B + u, { waitUntil: 'networkidle' });
+      ok('3.16.0: ' + u + ' ha il pulsante "Prova la demo"', await v.locator('a[href$="/prova-la-demo/"]', { hasText: 'Prova la demo' }).count() >= 1);
+    }
+    const tel = await br.newPage({ viewport: { width: 390, height: 844 } });
+    await tel.goto(B + '/prova-la-demo/', { waitUntil: 'networkidle' });
+    ok('3.16.0: Prova la demo al telefono non scorre di lato', await tel.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    await tel.close();
   }
   // 1.6.4: il manuale tecnico non c'è più, nemmeno su un sito che lo aveva (la parte 1 lo toglie).
   const rTec = await v.request.get(B + '/scarica/manuale-tecnico/');
