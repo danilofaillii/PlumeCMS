@@ -715,8 +715,8 @@ function vista_cerca_niente(string $q): string {
 
 function vista_404(): string {
     if (($t = vista_tema('404')) !== null) return $t;
-    return '<div class="wrap" style="padding:96px 0"><span class="occhiello">' . h(lt('Errore 404')) . '</span><h1 class="sez-titolo">' . h(lt('Questa pagina non c\'è.')) . '</h1>'
-        . '<p class="sez-intro">' . h(lt('Può darsi che l\'indirizzo sia scritto male. Da qui riparti in un clic.')) . '</p>'
+    return '<div class="wrap" style="padding:96px 0"><span class="occhiello">' . h(lt('Errore 404')) . '</span><h1 class="sez-titolo">' . htmlspecialchars(lt('Questa pagina non c\'è.'), ENT_QUOTES, 'UTF-8') . '</h1>'
+        . '<p class="sez-intro">' . htmlspecialchars(lt('Può darsi che l\'indirizzo sia scritto male. Da qui riparti in un clic.'), ENT_QUOTES, 'UTF-8') . '</p>'
         . '<p><a class="btn btn-viola" href="' . h(function_exists('lingue_attive') && lingue_attive() ? (lingue_blog_qui() ?: lingue_home_qui()) : SITO_PAGINA_BLOG) . '">' . h(lt('Vai al blog')) . '</a></p></div>';
 }
 

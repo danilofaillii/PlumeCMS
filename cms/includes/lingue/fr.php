@@ -44,6 +44,7 @@ return [
     'Prova con una parola più corta o diversa' => 'Essayez un mot plus court ou différent',
     ', per esempio' => ', par exemple',
     ', oppure riparti da una di queste pagine:' => ', ou repartez de l\'une de ces pages :',
+    'Pagina non trovata' => 'Page introuvable',
     'Errore 404' => 'Erreur 404',
     'Questa pagina non c\'è.' => 'Cette page n\'existe pas.',
     'Può darsi che l\'indirizzo sia scritto male. Da qui riparti in un clic.' => 'L\'adresse est peut-être mal saisie. Repartez d\'ici en un clic.',

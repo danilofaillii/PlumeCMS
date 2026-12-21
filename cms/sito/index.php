@@ -130,7 +130,7 @@ function sito_html(int $codice, array $meta, string $corpo, string $jsonld = '',
 
 function sito_non_trovato(): never {
     seo_registra_404($GLOBALS['sito_percorso_404'] ?? '');
-    sito_html(404, ['titolo' => seo_titolo('Pagina non trovata', 'altro'), 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []], vista_404());
+    sito_html(404, ['titolo' => seo_titolo(function_exists('lt') ? lt('Pagina non trovata') : 'Pagina non trovata', 'altro'), 'descrizione' => '', 'robots' => 'noindex', 'canonical' => '', 'og' => []], vista_404());
 }
 
 /** Il redirect che vale per questo indirizzo, con le stesse regole di confronto di Rank Math. */
@@ -235,7 +235,7 @@ try {
         if (isset($q['s'])) {
             $pagCerca = is_string($q['pagina'] ?? null) && preg_match('/^[1-9][0-9]{0,4}$/', $q['pagina']) ? (int)$q['pagina'] : 1;
             [$corpoCerca, $testaCerca] = vista_cerca_pagina(is_string($q['s']) ? $q['s'] : '', $pagCerca);
-            sito_html(200, ['titolo' => seo_titolo('Cerca', 'altro'), 'descrizione' => '', 'robots' => seo_robots_tipo('cerca', 'noindex'), 'canonical' => '', 'og' => []], $corpoCerca, $testaCerca);
+            sito_html(200, ['titolo' => seo_titolo(function_exists('lt') ? lt('Cerca') : 'Cerca', 'altro'), 'descrizione' => '', 'robots' => seo_robots_tipo('cerca', 'noindex'), 'canonical' => '', 'og' => []], $corpoCerca, $testaCerca);
         }
     }
 

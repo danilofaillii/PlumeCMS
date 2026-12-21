@@ -129,9 +129,9 @@ function lingue_colonna(string $tab, string $col): bool {
 }
 
 /** Le colonne ci sono? (una volta per richiesta) */
-function lingue_schema_pronto(): bool {
+function lingue_schema_pronto(bool $rileggi = false): bool {
     static $p = null;
-    if ($p === null) $p = lingue_colonna('pages', 'lingua') && lingue_colonna('articles', 'lingua');
+    if ($p === null || $rileggi) $p = lingue_colonna('pages', 'lingua') && lingue_colonna('articles', 'lingua');
     return $p;
 }
 
@@ -158,7 +158,7 @@ function lingue_installa(): void {
         menu_installa();
         if (!lingue_colonna('menu', 'lingua')) db()->exec('ALTER TABLE ' . tbl('menu') . " ADD COLUMN `lingua` VARCHAR(10) NOT NULL DEFAULT ''");
         if (!lingue_colonna('menu', 'lingua_di')) db()->exec('ALTER TABLE ' . tbl('menu') . ' ADD COLUMN `lingua_di` INT(11) NOT NULL DEFAULT 0');
-    }
+    }    lingue_schema_pronto(true);
 }
 
 // ------------------------------------------------------------

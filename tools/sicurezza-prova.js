@@ -4409,6 +4409,11 @@ echo json_encode($o);
     await require('../prove/attacchi-3140.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
   else console.log('--  3.14.0, ricorrenti e limiti degli spazi: saltato (serve CMS_DIR e prove/attacchi-3140.js)');
 
+  // === 119. (3.16.0) Il sito in più lingue: prove/attacchi-3160-lingue.js.
+  if (DIR && fs.existsSync(path.join(__dirname, '..', 'prove', 'attacchi-3160-lingue.js')))
+    await require('../prove/attacchi-3160-lingue.js')({ browser, BASE, ADMIN, DIR, ok, admin, red, tokenDi, post });
+  else console.log('--  3.16.0, sito in più lingue: saltato (serve CMS_DIR e prove/attacchi-3160-lingue.js)');
+
 
   // === pulizia: elimina il redattore di prova
   {
