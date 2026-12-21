@@ -10,4 +10,4 @@ Ramo `v3160-demo`, worktree `/home/user/wt-v3160demo`, da e43381a (3.15.1). Ore 
 - 21:36 fatto: `demo-tecnico.md` (capitolo 105) e `demo-changelog.md`.
 - 21:41 fatto: capitolo 62 del manuale generale con tre schermate (`schermate-demo.js`), Impostazioni > Demo con i riquadri del pannello.
 - 21:46 fatto: batteria finale sullo zip: install 38/38 radice e cartella, demo 95/95 radice e cartella; `demo-installare.md` per Danilo.
-- 21:47 in corso: `tools/sicurezza-prova.js` completo sul sito in radice.
+- 22:37 fatto: `tools/sicurezza-prova.js` completo su un sito col kit Attività dallo zip: 2548/2548 (gruppo 116 dentro), zero fatali; sito di plumeCMS con `DEMO=1` 201/201. Siti e database di prova tolti.
