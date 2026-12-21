@@ -304,7 +304,10 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
     if ($titolo === '') throw new RuntimeException('Il titolo è obbligatorio.');
     $slug = contenuti_slug((string)($d['slug'] ?? '')) ?: contenuti_slug($titolo);
     if ($slug === '') throw new RuntimeException("L'indirizzo non può restare vuoto.");
-    if (!contenuti_slug_libero($tipo, $slug, $id)) throw new RuntimeException("C'è già " . ($tipo === 'pagine' ? 'una pagina' : 'un articolo') . " con l'indirizzo /$slug/.");
+    // 3.16.0: un contenuto nuovo può nascere in una lingua in più ($d['lingua'], dalle AI collegate); lo slug si controlla in quella lingua.
+    $linguaNuova = null;
+    if (!$prima && isset($d['lingua']) && function_exists('lingue_schema_pronto') && lingue_schema_pronto() && in_array((string)$d['lingua'], lingue_extra(), true)) $linguaNuova = (string)$d['lingua'];
+    if (!contenuti_slug_libero($tipo, $slug, $id, $linguaNuova)) throw new RuntimeException("C'è già " . ($tipo === 'pagine' ? 'una pagina' : 'un articolo') . " con l'indirizzo /$slug/.");
 
     $stato = ($d['stato'] ?? 'bozza') === 'pubblicato' ? 'published' : 'draft';
     // 2.28.0: una pagina per zona con i riquadri [DA SCRIVERE] non passa a pubblicata (includes/zone.php): RuntimeException con il messaggio.
@@ -339,6 +342,7 @@ function contenuti_salva(string $tipo, int $id, array $d, string $autore = ''): 
         'faq' => (string)($d['faq'] ?? ''),
         'immagine_url' => mb_substr(trim((string)($d['immagine'] ?? '')), 0, 500),
     ];
+    if ($linguaNuova !== null) $v['lingua'] = $linguaNuova;
     // modelli: le tendine Header e Footer. Se il modulo non le manda, il valore salvato resta.
     foreach (['header_id', 'footer_id'] as $k) {
         if (array_key_exists($k, $d)) {

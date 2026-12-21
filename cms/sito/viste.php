@@ -101,6 +101,7 @@ function vista_pagina(array $meta, string $corpo, string $jsonld = '', string $a
     // modelli: header e footer dal Theme Builder (includes/modelli.php). Senza modelli, la testata e il piede scritti qui.
     $GLOBALS['sito_attivo'] = $attivo;
     [$testata, $piede, $cssModelli] = vista_header_footer($menu, $menuMobile);
+    if (function_exists('lingue_testata')) $testata = lingue_testata($testata); // 3.16.0: il selettore delle lingue sopra la testata, se acceso
     // 1.8.0: la firma sotto il piede ("Un nuovo sito plumeCMS"), che si cambia o si spegne in Impostazioni.
     require_once dirname(__DIR__) . '/includes/firma.php';
     // 3.1.0 (pacchetto B): la riga dei dati dell'attività (P. IVA, indirizzo, telefono, privacy e cookie) prima della firma.

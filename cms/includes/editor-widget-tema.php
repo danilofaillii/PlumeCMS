@@ -412,3 +412,24 @@ editor_registra_widget('copyright', ['etichetta' => 'Copyright', 'icona' => 'C',
 });
 
 // Il CSS (sito/assets/tema.css) lo carica sempre vista_pagina: serve all'header e al footer di ogni pagina.
+
+// ------------------------------------------------------------
+// 3.16.0: il selettore delle lingue (includes/lingue.php)
+// ------------------------------------------------------------
+
+editor_registra_widget('lingue', ['etichetta' => 'Lingue', 'icona' => 'L', 'gruppo' => 'Tema', 'controlli' => [
+    ec('aspetto', 'scelta', 'Aspetto', 'elenco', 'contenuto', ['sezione' => 'Lingue', 'opzioni' => ['elenco' => 'Le lingue in fila', 'tendina' => 'A tendina (si apre con un clic o con Invio)']]),
+    ec('sigle', 'interruttore', 'Solo le sigle (EN, DE)', false, 'contenuto', ['sezione' => 'Lingue', 'aiuto' => 'Spento: ogni lingua con il suo nome, scritto nella sua lingua (English, Deutsch).']),
+    ec('etichetta_aria', 'testo', 'Nome per i lettori di schermo', '', 'contenuto', ['sezione' => 'Lingue', 'aiuto' => 'Vuoto: "Lingua", nella lingua della pagina.']),
+    ec('colore', 'colore', 'Colore', '', 'stile', ['sezione' => 'Testo', 'selettore' => ' .lg-sel a, .lg-sel summary', 'proprieta' => 'color']),
+    ec('tipografia', 'tipografia', 'Tipografia', [], 'stile', ['sezione' => 'Testo', 'selettore' => ' .lg-sel a, .lg-sel summary']),
+    tema_allineamento('', 'Disposizione'),
+]], function (array $v, array $ctx): string {
+    if (!function_exists('lingue_attive') || !lingue_attive()) {
+        return $ctx['anteprima'] ? '<div class="ed-vuoto">Il sito ha una lingua sola: accendi le altre in Impostazioni &gt; Lingue</div>' : '';
+    }
+    static $css = false;
+    $stile = $css ? '' : '<style>' . lingue_selettore_css() . '</style>';
+    $css = true;
+    return $stile . lingue_selettore_html($v['aspetto'] === 'tendina' ? 'tendina' : 'elenco', (bool)$v['sigle'], trim((string)$v['etichetta_aria']));
+});

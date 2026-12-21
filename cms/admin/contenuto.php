@@ -28,7 +28,7 @@ if ($id && !$r) { http_response_code(404); exit($T['Uno'] . ' non trovat' . cont
 $nuovo = !$r;
 $adminTitle = $nuovo ? 'Aggiungi ' . $T['uno'] : 'Modifica ' . $T['uno'];
 $autore = (string)(current_user()['username'] ?? '');
-$home = $tipo === 'pagine' && $r && $r['slug'] === (string)get_setting('pagina_home', '');
+$home = $tipo === 'pagine' && $r && $r['slug'] === (string)get_setting('pagina_home', '') && (string)($r['lingua'] ?? '') === ''; // 3.16.0: la traduzione della home non è la home
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();

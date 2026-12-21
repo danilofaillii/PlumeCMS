@@ -173,7 +173,7 @@ require_once __DIR__ . '/includes/admin-header.php';
       $stato = contenuti_stato($tipo, $r);
       $quando = contenuti_quando($tipo, $r);
       $percorso = contenuti_percorso($tipo, $r);
-      $eHome = $tipo === 'pagine' && $r['slug'] === $home;
+      $eHome = $tipo === 'pagine' && $r['slug'] === $home && (string)($r['lingua'] ?? '') === '';
       $modifica = 'contenuto.php?tipo=' . $tipo . '&id=' . $r['id'];
       $conEditor = trim((string)($r['struttura_aggiornata'] ?? '')) !== '';
       $cats = $T['tassonomie'] ? contenuti_categorie_di($r) : [];

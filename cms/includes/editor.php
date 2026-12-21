@@ -786,10 +786,12 @@ function editor_albero_home(): array {
 
 /** La pagina è la home? (impostazione pagina_home) */
 function editor_e_home(array $pagina): bool {
-    return ($pagina['_tipo'] ?? 'pagine') === 'pagine' && $pagina['slug'] === (string)get_setting('pagina_home', '');
+    // 3.16.0: la traduzione della home ha lo stesso slug in un'altra lingua: non è la home del sito.
+    return ($pagina['_tipo'] ?? 'pagine') === 'pagine' && $pagina['slug'] === (string)get_setting('pagina_home', '') && (string)($pagina['lingua'] ?? '') === '';
 }
 
 function editor_percorso_pagina(array $pagina): string {
     if (editor_contenitore((string)($pagina['_tipo'] ?? 'pagine'))) return (string)($pagina['percorso'] ?? '/'); // 2.1
+    if (function_exists('lingue_percorso_pannello') && in_array($pagina['_tipo'] ?? 'pagine', ['pagine', 'articoli'], true) && ($pl = lingue_percorso_pannello((string)($pagina['_tipo'] ?? 'pagine'), $pagina)) !== null) return $pl; // 3.16.0
     return editor_e_home($pagina) ? '/' : '/' . $pagina['slug'] . '/';
 }

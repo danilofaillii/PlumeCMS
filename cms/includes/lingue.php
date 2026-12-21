@@ -439,7 +439,7 @@ function lingue_selettore_html(string $aspetto = 'elenco', bool $sigle = false, 
 
 /** Il foglio del selettore, in linea (piccolo): usa i colori del tema attraverso currentColor. */
 function lingue_selettore_css(): string {
-    return '.lg-sel ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}'
+    return '.lg-sel ul{list-style:none;margin:0;padding:0;display:inline-flex;flex-wrap:wrap;gap:4px 14px;align-items:center}'
         . '.lg-sel a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}'
         . '.lg-sel a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:4px}'
         . '.lg-sel a:focus-visible,.lg-tendina summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
