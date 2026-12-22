@@ -19,7 +19,9 @@ module.exports = async function gruppo({ browser, BASE, ADMIN, DIR, ok }) {
   ADMIN = ADMIN || B + '/admin';
   const origine = new URL(B).origin;
   const CONF = path.join(DIR, 'includes', 'config.local.php');
-  const SEGNO = "\n// gruppo 116 (prova): demo accesa per un momento\ndefine('CMS_DEMO', true);\n";
+  // 3.16.2: con i limiti per indirizzo della guardia alti (il gruppo manda più di 40 POST al minuto: senza, risponderebbe 429 prima
+  // delle regole che il gruppo misura; i limiti li prova prove/prova-3162-demo.js).
+  const SEGNO = "\n// gruppo 116 (prova): demo accesa per un momento\ndefine('CMS_DEMO', true);\ndefine('DEMO_IP_POST_MINUTO', 5000);\ndefine('DEMO_IP_MINUTO', 5000);\n";
   const php = codice => cp.execFileSync('php', ['-r', `chdir(${JSON.stringify(DIR)}); require 'includes/config.php'; require_once 'includes/db.php'; require_once 'includes/functions.php'; ${codice}`], { encoding: 'utf8' }).trim();
   const SPENTO = /nella demo questa funzione è spenta: nel tuo sito funziona/i;
   console.log('--  116. (3.16.0) La demo di plumeCMS');

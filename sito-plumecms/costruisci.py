@@ -1092,6 +1092,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.16.2', 'La demo che non si ferma', ['La demo si difende da sola: limiti per chi insiste, caricamenti piccoli e controllati, mai più di qualche pagina al lavoro insieme.', 'Ogni ora torna come nuova, e anche prima se qualcuno prova a romperla.', 'Chi la gestisce ha un registro dettagliato di tutto quello che succede.']),
     ('3.16.1', 'La versione nuova anche con il controllo spento', ['Controlla adesso trova la versione nuova anche con il controllo di ogni giorno spento.', 'Il grafico delle installazioni nella dashboard non va più a capo.']),
     ('3.16.0', 'La demo, l\'impronta, le lingue e l\'accessibilità', ['Prova plumeCMS senza installarlo: la demo con il pannello vero, che torna come nuova ogni ora.', 'Entri con l\'impronta o il volto, nel pannello e nell\'area dei commerciali.', 'Il sito in più lingue: traduzioni collegate, indirizzi per lingua, menu e selettore.', 'Il sito controlla la sua accessibilità e prepara la dichiarazione.', 'Una spunta accanto a ogni link per aprirlo in una nuova scheda.']),
     ('3.15.1', 'Pannello più facile da usare', ['Il menu del pannello e i campi si usano meglio con la tastiera e con un lettore di schermo; i pallini dei caroselli sono più facili da toccare.']),

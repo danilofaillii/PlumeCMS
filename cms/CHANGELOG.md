@@ -2,6 +2,35 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.16.2 (22 dicembre 2026) - La demo che non si ferma
+
+Richiesta di Danilo: nella demo nessuno deve riuscire a creare problemi, né a fermarla, né a far rallentare gli altri siti che stanno
+sullo stesso hosting. Tutto vale solo sul sito con `define('CMS_DEMO', true);`: gli altri siti escono identici.
+
+- Una guardia nuova (`includes/demo-guardia.php`) parte su ogni richiesta della demo prima di sessione, database e pagina.
+- **I posti**: al massimo 8 richieste della demo lavorano insieme. Le altre aspettano un secondo e mezzo, poi leggono "La demo è piena in
+  questo momento: riprova fra qualche secondo" (503). Così la demo non prende mai tutti i processi dell'hosting.
+- **Limiti per indirizzo**: 180 richieste al minuto, 40 invii al minuto, 20 invii al sito pubblico (form, iscrizioni) ogni 10 minuti,
+  40 file all'ora; l'editor ha un conto suo, perché ridisegna la tela mentre si scrive. Anche le entrate con il pulsante hanno un tetto
+  per tutti insieme (300 ogni 10 minuti).
+- **I caricamenti, ovunque** (pannello, form del sito, aree riservate): al massimo 5 file per volta, 2 MB l'uno, solo immagini vere
+  lette dal contenuto (il nome deve corrispondere al tipo), fino a 25 milioni di pixel; nei form del sito anche i PDF veri. Ogni
+  immagine si ridisegna da capo: un file con del codice nascosto lo perde. Il tetto di 150 MB della cartella delle immagini si conta in
+  fila: anche cento caricamenti nello stesso istante non lo superano.
+- **I limiti di PHP**: la demo scrive da sola nel file `.user.ini` della sua cartella i caricamenti piccoli (2 MB per file, 3 MB per
+  richiesta), così il server scarta i file grandi prima di leggerli. Le righe che c'erano già restano.
+- **L'importazione dei contatti**: nella demo solo CSV o Copia e incolla, al massimo 2 contatti per volta; niente file Excel.
+- **Il database**: se cresce più di 50 MB dall'ultimo azzeramento, la demo torna come nuova subito invece di aspettare l'ora piena.
+- **La salute**: ogni 5 minuti la demo controlla che le sue tabelle ci siano e si leggano; se manca qualcosa torna come nuova subito.
+  L'azzeramento parte anche con la tabella delle impostazioni rotta.
+- **Il registro dettagliato**: entrate, caricamenti accettati e rifiutati, importazioni, funzioni spente, limiti superati, demo piena,
+  azzeramenti con la durata, errori gravi con file e riga, richieste lente, ognuno con ora e indirizzo. Si legge e si filtra in
+  **Impostazioni > Demo**, un giorno si scarica, si tengono 14 giorni (5 MB al giorno al massimo).
+- **Impostazioni > Demo**: il riquadro "Adesso" (immagini e database rispetto ai tetti, richieste al lavoro, il riepilogo di oggi) e i
+  passi per aggiornare la demo. **Rimanda** apre i caricamenti grandi solo in Aggiornamenti (lo zip), **Fissa lo stato** chiude la pausa.
+- Per i visitatori della demo: nell'elenco degli **Utenti** non compare il primo utente (chi ha installato la demo), e non si aprono
+  nemmeno in lettura Sicurezza, Controlla il server, Cambia database, Copia del sito, il registro del cron e quello dei collegamenti.
+
 ## 3.16.1 (22 dicembre 2026) - La versione nuova anche con il controllo spento, il grafico delle installazioni
 
 Due segnalazioni di Danilo.

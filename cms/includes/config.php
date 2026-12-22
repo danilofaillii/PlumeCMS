@@ -67,4 +67,9 @@ if (function_exists('cms_demo') && cms_demo() && is_file(__DIR__ . '/demo.php'))
     require_once __DIR__ . '/db.php';
     require_once __DIR__ . '/demo.php';
     if (PHP_SAPI !== 'cli' && !headers_sent()) header('X-Robots-Tag: noindex, nofollow');
+    // 3.16.2: la guardia (includes/demo-guardia.php, manuale tecnico 111): limiti per indirizzo, posti, file caricati, registro.
+    if (is_file(__DIR__ . '/demo-guardia.php')) {
+        require_once __DIR__ . '/demo-guardia.php';
+        demo_guardia();
+    }
 }

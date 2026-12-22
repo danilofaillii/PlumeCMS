@@ -67,8 +67,15 @@ Usa un database nuovo, solo per la demo: mai quello di plumecms.it.
 3. Da adesso, allo scoccare di ogni ora, la demo torna esattamente così.
 
 Ogni volta che vuoi cambiare il sito di partenza della demo: entra con la tua password, premi **Rimanda di 2 ore**, cambia quello
-che vuoi, poi premi di nuovo **Fissa lo stato**. Dopo ogni aggiornamento di plumeCMS (lo fai tu, con la tua password, da
-Impostazioni > Aggiornamenti: nella demo l'aggiornamento automatico è spento) premi di nuovo **Fissa lo stato**.
+che vuoi, poi premi di nuovo **Fissa lo stato**. Le foto che metti nella demo stanno sotto i 2 MB l'una (dalla 3.16.2 le difese
+della demo valgono anche per te).
+
+Per aggiornare la demo (nella demo l'aggiornamento automatico è spento, dalla 3.16.2):
+
+1. entra con la tua password, apri **Impostazioni > Demo** e premi **Rimanda di 2 ore**;
+2. aspetta **5 minuti**: il server legge i limiti nuovi e accetta lo zip di aggiornamento;
+3. in **Impostazioni > Aggiornamenti** carica `plumecms-<versione>-aggiornamento.zip` e applicalo;
+4. torna in **Impostazioni > Demo** e premi **Fissa lo stato**: la pausa si chiude e i caricamenti tornano piccoli.
 
 ## 8. Il cron ogni 5 minuti
 
@@ -96,11 +103,20 @@ Impostazioni > Aggiornamenti: nella demo l'aggiornamento automatico è spento) p
    la pagina che avevi cambiato è tornata com'era.
 6. In **Impostazioni > Demo** (con la tua password) il **Registro** dice "demo azzerata".
 
+## Il registro dettagliato (dalla 3.16.2)
+
+In **Impostazioni > Demo**, in fondo, il **Registro dettagliato** segna con ora e indirizzo ogni entrata, caricamento, limite superato,
+volta che la demo era piena, azzeramento ed errore. Se la demo si blocca, scarica il giorno (premi la data sotto la tabella) e
+mandamelo.
+
 ## Se qualcosa non va
 
 - **Niente pulsante "Entra nella demo"**: la riga del punto 6 non c'è o è scritta male (deve finire con `;`). Ricontrolla il file.
 - **La demo non torna come nuova**: in **Impostazioni > Demo** lo stato deve avere una data. Se il Registro dice "azzeramento NON
   fatto", riprova fra 5 minuti da solo; se resta così, mandami la riga del Registro.
 - **Un visitatore dice che è bloccato**: al massimo 20 entrate ogni 10 minuti dallo stesso indirizzo; dopo 10 minuti riprova.
+- **"La demo è piena in questo momento"**: ci sono già 8 pagine al lavoro insieme; è voluto, per non rallentare gli altri siti
+  dell'hosting. Se succede spesso, nel registro filtra **Demo piena** e guarda gli indirizzi.
+- **Lo zip di aggiornamento non si carica** ("fino a 2 MB"): premi **Rimanda di 2 ore** e aspetta 5 minuti prima di caricarlo.
 - **Non mettere mai** il pacchetto unico o il pacchetto del sito di plumeCMS sulla demo: è un sito normale, si aggiorna con lo zip di
   aggiornamento.

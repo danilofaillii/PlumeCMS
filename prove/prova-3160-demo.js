@@ -1,6 +1,8 @@
 // 3.16.0: la demo di plumeCMS ("Provalo senza installarlo"). Su un sito con nel config:
 //     define('CMS_DEMO', true); define('CMS_DEMO_PROVA', true);
 // (CMS_DEMO_PROVA fa leggere l'ora della demo da aggiornamenti/demo/adesso.txt, così la prova sposta l'orologio senza aspettare un'ora.)
+// Dalla 3.16.2 servono anche define('DEMO_IP_POST_MINUTO', 5000); define('DEMO_IP_MINUTO', 5000); (la prova manda più di 40 POST al
+// minuto dallo stesso indirizzo e la guardia della demo la fermerebbe).
 // Cosa prova: il sito pubblico (noindex, robots.txt chiuso, barra), la pagina di accesso con "Entra nella demo" (GET ?demo=1 non fa
 // entrare), l'amministratore vero che fissa lo stato da Impostazioni > Demo, il visitatore che entra col pulsante, cambia qualcosa e
 // carica una foto, ogni blocco con un POST vero e il messaggio, i caricamenti (solo immagini fino a 2 MB), le email che non partono,

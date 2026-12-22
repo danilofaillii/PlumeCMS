@@ -3014,9 +3014,27 @@ spente per intero lo dice anche la barra in cima.
 
 Inoltre:
 
-- nei Media si caricano solo immagini (JPG, PNG, WebP, GIF) fino a 2 MB l'una;
+- nei Media si caricano solo immagini (JPG, PNG, WebP, GIF) fino a 2 MB l'una e fino a 25 milioni di pixel, al massimo 5 per volta;
+  nei form del sito si allegano solo immagini e PDF, sempre fino a 2 MB (dalla 3.16.2);
+- in **Newsletter > Importa contatti** si importano solo file CSV o Copia e incolla, **al massimo 2 contatti per volta** (dalla 3.16.2);
+- nell'elenco degli **Utenti** non compare chi ha installato la demo, e Sicurezza, Controlla il server, Cambia database, Copia del sito
+  e il registro del cron non si aprono nemmeno (dalla 3.16.2);
 - nella demo **nessuna email parte**, per nessuno: finisce solo nel registro della posta;
 - il sito della demo non compare sui motori di ricerca, e in cima a ogni pagina una barra sottile dice che è un sito di prova.
+
+### La demo non si ferma (dalla 3.16.2)
+
+La demo è aperta a tutti, anche a chi vuole fare danni. Per questo si difende da sola:
+
+- **al massimo 8 richieste insieme**: se in quel momento ci sono già 8 pagine al lavoro, chi arriva aspetta un attimo; se ancora non
+  c'è posto legge "La demo è piena in questo momento: riprova fra qualche secondo". Così la demo non rallenta gli altri siti che stanno
+  sullo stesso hosting;
+- **limiti per indirizzo**: chi manda troppe richieste di fila (più di 180 al minuto, più di 40 invii al minuto, più di 20 invii ai form
+  del sito ogni 10 minuti, più di 40 file all'ora) legge "Troppe richieste da questo indirizzo" e aspetta un minuto;
+- **le immagini caricate**, tutte insieme, non superano 150 MB fino al prossimo azzeramento, anche se cento persone caricano nello stesso
+  istante. Ogni immagine si ridisegna da capo, quindi un file con del codice nascosto lo perde;
+- **il database**: se qualcuno lo fa crescere troppo, la demo torna come nuova subito, senza aspettare l'ora piena;
+- **la salute**: ogni 5 minuti la demo controlla di essere a posto; se qualcosa si è rotto, torna come nuova da sola.
 
 ### Ogni ora, come nuova
 
@@ -3037,7 +3055,37 @@ Quello a cui la demo torna ogni ora si sceglie una volta: è lo **stato**.
 
 Nella stessa pagina **Azzera adesso** fa tornare la demo come nuova subito, **Rimanda di 2 ore** ti lascia lavorare senza che
 l'azzeramento ti tolga le modifiche (alla fine fissa di nuovo lo stato), e il registro dice quando la demo è tornata come nuova.
-Dopo un aggiornamento di plumeCMS fissa di nuovo lo stato.
+**Fissa lo stato** chiude anche la pausa.
+
+Le difese della demo valgono anche per te: le foto che metti nella demo stanno sotto i 2 MB l'una.
+
+### Per chi gestisce la demo: aggiornarla (dalla 3.16.2)
+
+Nella demo i caricamenti sono piccoli, e lo zip di aggiornamento è grande. Per questo si apre una finestra:
+
+1. entra con nome e password veri e apri **Impostazioni > Demo**;
+2. premi **Rimanda di 2 ore**: compare il riquadro "Pausa fino alle ...: Aggiornamenti accetta lo zip di aggiornamento";
+3. aspetta **5 minuti** (il server ci mette qualche minuto a leggere i limiti nuovi);
+4. apri **Impostazioni > Aggiornamenti**, carica `plumecms-<versione>-aggiornamento.zip` e applicalo (mai il pacchetto unico);
+5. torna in **Impostazioni > Demo** e premi **Fissa lo stato**: la pausa si chiude e i caricamenti tornano piccoli.
+
+Se salti il passo 5, ogni ora la demo rimette il database di prima sopra i file nuovi.
+
+### Per chi gestisce la demo: il registro dettagliato (dalla 3.16.2)
+
+In **Impostazioni > Demo**, in fondo, il **Registro dettagliato** segna ogni entrata, ogni caricamento (accettato o rifiutato, con il
+motivo), le importazioni, le funzioni spente premute, i limiti superati, le volte che la demo era piena, gli azzeramenti con la durata,
+gli errori gravi con il file e la riga, le pagine lente. Ogni riga ha l'ora e l'indirizzo di chi l'ha fatta.
+
+![Impostazioni > Demo: il registro dettagliato, con il menu Mostra e una riga per ogni cosa successa](immagini/manuale-uso/3162-demo-registro.jpg)
+
+1. per guardare solo una cosa, scegli nel menu **Mostra** (per esempio **Errori**): la tabella si aggiorna da sola;
+2. per tenere un giorno intero, premi la sua data sotto la tabella: si scarica un file di testo;
+3. il riquadro **Adesso** dice quanto pesano immagini e database rispetto ai tetti, quante richieste sono al lavoro in questo istante e
+   il riepilogo di oggi.
+
+Si tengono gli ultimi 14 giorni. Se un giorno la demo si blocca, il registro di quel giorno è il primo posto dove guardare: mandalo a
+chi ti assiste.
 
 ### Checklist
 
@@ -3046,6 +3094,8 @@ Dopo un aggiornamento di plumeCMS fissa di nuovo lo stato.
 - [ ] Il cron della newsletter gira ogni 5 minuti (la demo torna come nuova anche senza visite).
 - [ ] Dalla pagina di accesso, **Entra nella demo** fa entrare e la barra dice l'ora giusta.
 - [ ] Un'email di prova non arriva: nella demo non parte niente.
+- [ ] In **Impostazioni > Demo** il riquadro **Adesso** mostra immagini e database sotto i tetti e **0 errori** oggi.
+- [ ] Dopo ogni aggiornamento della demo: **Fissa lo stato** premuto, nessuna pausa rimasta aperta.
 
 ---
 

@@ -15,7 +15,8 @@ let n = 0, ko = 0; const ok = (t, c, extra = '') => { n++; if (!c) ko++; console
   const err = []; p.on('pageerror', e => err.push(e.message.slice(0, 200)));
   pnConferme.on(p, d => d.accept());
   await p.goto(B + '/admin/login.php'); await p.fill('#username', UTENTE); await p.fill('#password', PASSWORD);
-  await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
+  // 3.16.2: il pulsante del modulo di nome e password (nella demo il primo pulsante della pagina è "Entra nella demo").
+  await Promise.all([p.waitForNavigation(), p.click('form:has(#username) button[type=submit]')]);
   ok('login', !p.url().includes('login.php'), p.url());
   const prima = fs.readFileSync(path.join(DIR, 'VERSIONE'), 'utf8').trim();
   // Il riquadro del tipo di sito e i primi passi prima dell'aggiornamento: dopo devono essere come prima.

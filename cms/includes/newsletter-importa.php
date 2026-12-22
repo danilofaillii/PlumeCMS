@@ -321,6 +321,9 @@ function newsletter_importa_prepara(string $percorso, string $nomeFile, string $
         return ['errore' => $est === 'xls' ? 'I file .xls (Excel vecchio) non si leggono: aprilo in Excel o LibreOffice e salvalo come .xlsx o .csv.' : 'Questo tipo di file non si legge: carica un file .csv, .txt o .xlsx.'];
     }
     if (!is_file($percorso) || filesize($percorso) === 0) return ['errore' => $origine === 'incolla' ? 'Incolla i contatti nella casella: la prima riga con i nomi delle colonne (per esempio EMAIL, NOME).' : 'Il file è vuoto: scegline un altro.'];
+    // 3.16.2: nella demo solo CSV o testo, al massimo DEMO_IMPORT_RIGHE contatti (includes/demo-guardia.php).
+    $demo = function_exists('cms_demo') && cms_demo() && defined('DEMO_IMPORT_RIGHE');
+    if ($demo && $est === 'xlsx') return ['errore' => 'Nella demo si importano solo file CSV (fino a ' . DEMO_IMPORT_RIGHE . ' contatti): nel tuo sito anche i file Excel.'];
     if ($est === 'xlsx') {
         $testa = (string)file_get_contents($percorso, false, null, 0, 4);
         if ($testa !== "PK\x03\x04") return ['errore' => 'Il file ha il nome di un file Excel ma non lo è: salvalo di nuovo da Excel o LibreOffice come .xlsx, oppure come CSV.'];
@@ -351,16 +354,19 @@ function newsletter_importa_prepara(string $percorso, string $nomeFile, string $
             fwrite($o, json_encode($r, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) . "\n");
             if (count($anteprima) < 5) $anteprima[] = $r;
             $righe++;
+            if ($demo && $righe > DEMO_IMPORT_RIGHE) throw new RuntimeException('Nella demo si importano al massimo ' . DEMO_IMPORT_RIGHE . ' contatti alla volta: nel tuo sito non c\'è limite.');
         }
         if ($testa === null || $righe === 0) throw new RuntimeException('Nel file non ci sono contatti: serve una riga con i nomi delle colonne (per esempio EMAIL) e almeno una riga sotto.');
     } catch (Throwable $e) {
         if ($o) fclose($o);
         @unlink($dest);
+        if ($demo && function_exists('demo_eventi')) demo_eventi('importazione', 'rifiutata: ' . $e->getMessage());
         db()->prepare('DELETE FROM ' . tbl('newsletter_importazioni') . ' WHERE id = ?')->execute([$id]);
         if (!$e instanceof RuntimeException) error_log('newsletter importa: ' . $e->getMessage());
         return ['errore' => $e instanceof RuntimeException ? $e->getMessage() : 'Il file non si legge: controlla che sia un CSV, un TXT o un XLSX e riprova.'];
     }
     fclose($o);
+    if ($demo && function_exists('demo_eventi')) demo_eventi('importazione', 'importazione preparata: ' . $righe . ' contatti (' . $origine . ')');
     db()->prepare('UPDATE ' . tbl('newsletter_importazioni') . ' SET file = ?, intestazione = ?, anteprima = ?, righe = ?, mappatura = ? WHERE id = ?')
         ->execute([$nome, json_encode($testa, JSON_UNESCAPED_UNICODE), newsletter_4byte_dentro(json_encode($anteprima, JSON_UNESCAPED_UNICODE)), $righe, json_encode(newsletter_importa_abbina($testa, $anteprima)), $id]);
     return ['id' => $id];

@@ -119,6 +119,8 @@ function utenti_quando(string $d): string {
 
 sicurezza_schema();
 $utenti = db()->query('SELECT id, username, email, display_name, role, last_login, created_at, totp_attivo FROM ' . tbl('users') . ' ORDER BY username')->fetchAll();
+// 3.16.2: nella demo i visitatori non vedono il primo utente (chi ha installato la demo): né nell'elenco né in Modifica.
+if (function_exists('demo_utenti_nascosti') && ($_nasc = demo_utenti_nascosti())) $utenti = array_values(array_filter($utenti, fn($u) => !in_array((int)$u['id'], $_nasc, true)));
 $sessioniPer = [];
 foreach (db()->query('SELECT utente_id, COUNT(*) n FROM ' . tbl('sicurezza_sessioni') . ' GROUP BY utente_id')->fetchAll() as $r) $sessioniPer[(int)$r['utente_id']] = (int)$r['n'];
 $pkPer = function_exists('passkey_conta_utenti') ? passkey_conta_utenti() : []; // 3.16.0: quante passkey ha ciascuno

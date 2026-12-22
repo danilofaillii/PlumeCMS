@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.16.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.16.2; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,26 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.16.2 (22 dicembre, 09:06-10:10): **la demo che non si ferma** (Danilo, dopo aver messo online demo.plumecms.it nello
+stesso account dell'hosting di altri 11 domini, che non può spostare: limitare e controllare i caricamenti, allegati dei form verificati,
+CSV al massimo 2 righe, "non devono esserci MAI stop della demo", registro dettagliato, nessun malintenzionato deve far cadere il server;
+più il primo utente nascosto agli ospiti). `includes/demo-guardia.php` (caricato da `config.php` solo con `CMS_DEMO`): `.user.ini` con i
+limiti stretti (larghi solo durante la pausa, per lo zip di aggiornamento), 413 oltre 3 MB, limiti per indirizzo su file
+(`aggiornamenti/demo/limiti/`), 8 posti con `flock` (503 "la demo è piena"), file solo immagini vere fino a 25 MP (PDF nei form, CSV
+nell'importazione), tetto di 150 MB contato in fila (`peso.json`), database oltre 50 MB di crescita = azzeramento subito, salute ogni 5
+minuti, registro in `aggiornamenti/demo/eventi/` letto da Impostazioni > Demo. Tecnico 111, generale 62 (schermata `3162-demo-registro`,
+script `docs-sviluppo/3.16.2/schermate-3162.js`; rifatte le tre `3160-demo-*`), `prove/prova-3162-demo.js` 55, `prove/carico-3162-demo.js`.
+**La prova `prova-3160-demo.js` dalla 3.16.2 vuole `DEMO_IP_POST_MINUTO` e `DEMO_IP_MINUTO` alti nel config** (manda più di 40 POST al
+minuto); `prova-aggiornamento.js` ora preme il pulsante del modulo di nome e password (nella demo il primo è "Entra nella demo").
+Aggiornare la demo: Rimanda, 5 minuti, zip di aggiornamento, Fissa lo stato. Batteria `$S/v3162/b.sh`, `v.sh`, `pu.sh`, `pu2.sh`, `g116.js`.
+Prove sugli zip: install 38/38 radice e cartella (sito normale senza `.user.ini` né `aggiornamenti/demo`), demo 3160 95/95 e 3162 55/55
+radice e cartella, carico 1000 pagine e 300 caricamenti insieme 9/9 (solo 200 o 503, tetto mai superato), aggiornamento 3.16.1 -> 3.16.2
+13/13 con 15 pagine ed email identiche al byte, demo 3.16.1 aggiornata 13/13 e poi 55/55, rifiuto del pacchetto unico 7/7, pacchetto
+unico su 3.16.1 ufficiale 204/204 e consegna unica 18/18 (prima 204/205 e 17/18: novità 3.13.0 uscita dall'elenco, prova corretta),
+attacchi 2617/2629 con i 12 KO tutti nel gruppo 116 (la guardia rispondeva 429 prima delle regole che il gruppo misura: il gruppo ora
+alza i limiti nel config che accende) poi 116 da solo 45/45, zero fatali. **Non provato**: LiteSpeed e Apache veri con `.user.ini`,
+un attacco di traffico vero da molti indirizzi.
 
 Fatto: plumeCMS 3.16.1 (22 dicembre, 07:16-07:55): **la versione nuova anche con il controllo spento e il grafico delle installazioni**
 (Danilo, con due schermate: la console Hubble diceva "Hai già l'ultima versione" anche dopo "Controlla adesso", con la 3.16.0 già nel
@@ -1549,6 +1569,7 @@ Errori veri, già pagati. Non ripeterli.
 | Le prove lanciate dopo mezzanotte | i seminatori (`cerca350-cli.php`, `seo310-cli.php`, `accessibile310-cli.php`) mettono articoli "oggi alle 07:00": dopo mezzanotte sono programmati e le prove della ricerca, dell'accessibilità, degli esclusi e dei link rotti danno KO falsi (3.6.0). Di notte si scrive `define('CMS_FUSO', 'Pacific/Auckland');` nel config del sito di prova, o si prova di giorno |
 | `backdrop-filter` su un elemento fisso (l'header) | in Chrome sul Mac, con un'animazione nella pagina (una foto che gira), l'header a volte non viene disegnato per un fotogramma e lampeggia (segnalazione di Danilo con un video, 3.11.0). Dalla 3.11.0 `.top` e `.ed-testata` hanno il fondo pieno e niente sfocatura, anche nei temi; `prove/prova-3110-header.js` lo controlla. Il lampeggio non si riproduce nel Chromium delle prove (niente scheda grafica) |
 | Il server finto del gruppo 82 degli attacchi (`SEO266_FINTO`, di partenza 9783) | se la porta è presa da un'altra prova il gruppo dà 4 KO: nelle batterie si dà `SEO266_FINTO` libero |
+| La pagina di accesso della demo | il primo pulsante `submit` è "Entra nella demo": una prova che fa `click('button[type=submit]')` entra come visitatore e trova tutto spento (Aggiornamenti compreso). Si preme `form:has(#username) button[type=submit]` |
 | Fidarsi del resoconto di un agente | è successo che un agente dichiarasse lavoro mai scritto su disco. Si controllano i file veri e si rifanno le prove |
 
 ## Tono con l'utente

@@ -15581,3 +15581,97 @@ widget Menu (`includes/editor-widget-coinvolgere.php:273`, `:283`).
   `installazioni` (`admin/includes/dashboard-nuovi.php`) mostra gli ultimi 8 giorni (`array_slice(..., -8)`, era 14).
 - Prova: `prove/prova-3161.js <base> <database> [prefisso]` (12 giorni di storico a 1280 e 390 px, memoria del controllo con 99.0.0 e
   la spunta spenta).
+
+## 111. La guardia della demo (3.16.2)
+
+Richiesta di Danilo del 22 dicembre 2026: nessuno deve poter fermare la demo, che sta nello stesso account dell'hosting di altri siti.
+Tutto vale solo con `CMS_DEMO`: `includes/config.php` carica `includes/demo-guardia.php` dopo `includes/demo.php` e chiama
+`demo_guardia()`, che non fa niente da riga di comando.
+
+### 111.1 L'ordine dei controlli (`demo_guardia()`)
+
+1. `register_shutdown_function('demo_guardia_chiusura')`: errori fatali (con file relativo, riga e memoria) e richieste oltre
+   `DEMO_LENTA` secondi vanno nel registro. Le eccezioni non gestite arrivano da `errori_eccezione()` (`includes/errori.php`) con
+   `demo_eventi_eccezione()`.
+2. `set_time_limit(DEMO_TEMPO_MAX)` (30 s). L'azzeramento e il fissaggio rimettono 0 da soli.
+3. `demo_ini_controlla()`: il blocco della demo in `<cartella del CMS>/.user.ini` (fra `DEMO_INI_INIZIO` e `DEMO_INI_FINE`, il resto del
+   file non si tocca), stretto (`upload_max_filesize 2M`, `post_max_size 3M`, `max_file_uploads 5`, `max_execution_time 30`,
+   `max_input_time 20`) o largo durante la pausa (64M, 80M, 20, 300, 300). Il file `aggiornamenti/demo/limiti-php.txt` dice quale c'è:
+   si riscrive solo quando cambia. PHP lo rilegge entro `user_ini.cache_ttl` (300 s). Il `.htaccess` chiude i `.ini` al web
+   (`FilesMatch`). Il server interno di PHP (`php -S`) non legge `.user.ini`: lì contano solo i controlli che seguono.
+4. `CONTENT_LENGTH` oltre `DEMO_RICHIESTA_MAX` (3 MB): 413. Durante la pausa solo `admin/aggiornamenti.php` accetta fino a
+   `DEMO_RICHIESTA_MAX_PAUSA` (80 MB). Un multipart con `$_POST` e `$_FILES` vuoti (scartato da PHP oltre `post_max_size`): 413 con il
+   messaggio.
+5. `demo_conta()`: un file per indirizzo in `aggiornamenti/demo/limiti/` (sha256 dell'IP, JSON `{finestra: [inizio, conteggio]}`, con
+   `flock`), finestre `tutte` (60 s, `DEMO_IP_MINUTO` 180), `post` (60 s, `DEMO_IP_POST_MINUTO` 40), `editor` (60 s,
+   `DEMO_IP_EDITOR_MINUTO` 600, solo `admin/editor-api.php`, che non conta in `tutte` e `post`: `disegna` parte a ogni pausa di 120 ms),
+   `pubblico` (600 s, `DEMO_IP_PUBBLICO_10MIN` 20, i POST fuori da `admin/`), `file` (3600 s, `DEMO_IP_FILE_ORA` 40, conta i file).
+   Oltre: 429 con `Retry-After: 60`. L'indirizzo è `REMOTE_ADDR` (`demo_ip()`).
+6. `demo_posto_prendi()`: `DEMO_POSTI` (8) file in `aggiornamenti/demo/posti/`, `flock(LOCK_EX|LOCK_NB)` da un punto a caso, tentativi
+   ogni 150 ms per `DEMO_POSTI_ATTESA` (1,5 s); l'handle resta in `$GLOBALS['demo_posto']` e il blocco si scioglie a fine richiesta.
+   Senza posto: 503 con `Retry-After: 5`. È il tetto ai processi che la demo prende all'account.
+7. `demo_file_controlla()` sui file di `$_FILES`, in ogni pagina: al massimo `DEMO_FILE_PER_RICHIESTA` (5), `DEMO_FOTO_MAX` (2 MB),
+   `is_uploaded_file`, immagini con `getimagesize` il cui tipo corrisponde all'estensione (jpg/jpeg, png, gif, webp) e con al massimo
+   `DEMO_PIXEL_MAX` pixel (25 milioni: contro le immagini piccole su disco che chiedono gigabyte a GD); PDF (che cominciano con
+   `%PDF-`) solo in `api/modulo.php`; CSV e TXT di testo solo in `admin/newsletter-importa.php`. Poi `demo_peso_prenota()`: il peso
+   della cartella uploads/ sta in `aggiornamenti/demo/peso.json`, letto e scritto sotto `flock`, e si prenota il triplo del file
+   (`DEMO_UPLOADS_FATTORE`: WebP e misure per gli schermi). Oltre `DEMO_UPLOADS_MAX`: rifiuto. Il peso si rifà vero
+   (`demo_peso_ricalcola()`) a ogni fissaggio e azzeramento. Se tutto va bene `$GLOBALS['demo_file_controllati']` dice a
+   `demo_caricamento_spento()` (`includes/demo.php`) di non ricontare. La ricodifica delle immagini è quella di sempre di
+   `media_carica()` (`foto_alleggerisci()` o `sicurezza_immagine_ricodifica()`): un PNG con del PHP in coda esce senza.
+8. Solo sui POST, `demo_db_controlla()`: `demo_peso_db()` (somma di `data_length + index_length` delle tabelle del prefisso da
+   `information_schema`, in memoria per 60 s in `aggiornamenti/demo/db.json`) contro `giro.json.db_base` (scritto da `demo_fissa()` e
+   `demo_ripristina()`) più `DEMO_DB_CRESCITA` (50 MB). Oltre: `giro.riprova = adesso` (l'azzeramento parte alla prossima richiesta,
+   `demo_prossimo()` lo legge già) e 503 "La demo si sta rimettendo come nuova".
+
+I limiti scritti con `defined(...) || define(...)` si possono alzare nel `config.local.php` di un sito di prova (per esempio
+`DEMO_IP_POST_MINUTO` e `DEMO_IP_MINUTO` per `prove/prova-3160-demo.js`, che manda più di 40 POST al minuto).
+
+Le risposte di rifiuto (`demo_guardia_rifiuta()`) non usano sessione né database: JSON per le chiamate API (Accept, `-api.php`,
+`/api/`, `X-Requested-With`), altrimenti una pagina semplice con il messaggio in `<main>` e "Torna indietro".
+
+### 111.2 Il registro dettagliato
+
+`demo_eventi($tipo, $dettaglio)`: una riga in `aggiornamenti/demo/eventi/AAAA-MM-GG.log`, separata da tabulazioni (ora del server,
+tipo, IP, metodo e percorso senza query, dettaglio fino a 600 caratteri), con `FILE_APPEND | LOCK_EX`. Oltre `DEMO_EVENTI_MAX` (5 MB) il
+file diventa `AAAA-MM-GG.1.log` e si ricomincia. `demo_eventi_pulizia()` (a ogni azzeramento) toglie i giorni oltre
+`DEMO_EVENTI_GIORNI` (14), i limiti per indirizzo oltre 2 ore e i segni oltre un giorno. `demo_una_volta($chiave, $secondi)` (un file
+in `segni/` con la data di modifica) tiene una riga sola per minuto quando qualcuno insiste (limiti, richieste grandi, demo piena ogni
+10 s). Tipi: `entrata`, `caricamento`, `rifiutato`, `limite`, `piena`, `importazione`, `spento` (da `demo_rispondi_spento()`),
+`azzeramento` (ogni riga di `demo_registro()`), `salute`, `database`, `errore`, `lenta`, `limiti_php`.
+
+`admin/demo.php`: il riquadro "Adesso" (immagini, database contro `db_base`, `demo_posti_occupati()`, azzeramenti falliti di fila
+`giro.fallite`, conti di oggi), la tabella del registro con il filtro `?tipo=` (`data-invia-al-cambio`), lo scaricamento di un giorno
+`?scarica=AAAA-MM-GG(.1).log` (solo nomi con quella forma), il riquadro della pausa.
+
+### 111.3 Cosa cambia in `includes/demo.php`
+
+- `demo_fissa()`: nello stato anche `sito_url`; toglie `pausa_fino` (fissare chiude la pausa), scrive `db_base` e ricalcola il peso.
+- `demo_ripristina()`: `get_setting('sito_url')` in un `try`, con l'indirizzo dello stato come riserva (l'azzeramento parte anche con le
+  impostazioni rotte); dopo, `db_base`, `fallite = 0`, il peso e la pulizia del registro; quando non riesce, `fallite` sale.
+- `demo_salute()`, da `demo_se_dovuto()` al massimo ogni 5 minuti: `SHOW TABLES` contro le tabelle dello stato, `SELECT COUNT(*)` su
+  `users` e `settings`; se qualcosa manca, `giro.riprova = adesso` e l'azzeramento parte subito (dal cron, dal pannello o dalla visita).
+- `demo_entra_post()`: oltre al limite per indirizzo, `sicurezza_limite('demo-entra-tutti', DEMO_ENTRATE_TUTTE, 600)`; l'entrata va nel
+  registro con il programma del visitatore.
+- `demo_regole_lettura()`: per i visitatori `sicurezza.php`, `integrazioni-registro.php`, `sql-lettura.php`, `controlla-server.php`,
+  `cambia-db.php`, `cron-log.php`, `copia-sito.php` non si aprono nemmeno in GET (mostrano IP, registri, percorsi o dati del database).
+- `demo_utenti_nascosti()`: per i visitatori l'utente con l'id più basso che non è `demo`; `admin/utenti.php` lo toglie dall'elenco (e
+  quindi da `?modifica=`).
+
+### 111.4 L'importazione dei contatti
+
+`newsletter_importa_prepara()` (`includes/newsletter-importa.php`), solo con `cms_demo()`: un `.xlsx` è rifiutato e oltre
+`DEMO_IMPORT_RIGHE` (2) righe di dati il file si ferma con "Nella demo si importano al massimo 2 contatti alla volta" (vale anche per
+Copia e incolla); l'esito va nel registro.
+
+### 111.5 Prove
+
+- `prove/prova-3162-demo.js <base> <cartella> <utente> <password>` (55): `.user.ini`, caricamenti (3 MB, 2 MB, sei file, falso, nome
+  sbagliato, 30 milioni di pixel, PNG con codice in coda ripulito, tetto pieno), importazione (3 e 2 contatti, Copia e incolla, Excel),
+  utenti, pagine chiuse in lettura, posti pieni (un processo PHP tiene gli 8 blocchi), limiti `pubblico` e `tutte`, database cresciuto
+  (finto `db.json`), salute (una tabella tolta, il cron la rimette), errore con file e riga, pausa e fissaggio, la pagina della demo.
+- `prove/carico-3162-demo.js <base> <cartella> <utente> <password> [richieste] [caricamenti]`: richieste e caricamenti tutti insieme
+  (con i limiti per indirizzo alzati nel config, perché vengono tutti da 127.0.0.1): solo 200 o 503, il tetto mai superato, il sito che
+  risponde subito dopo, nessun errore nel registro. Provata con 1000 pagine e 300 caricamenti (server di prova con 16 processi).
+- **Non provato**: LiteSpeed e Apache veri con `.user.ini` (sul server di prova non vale), un attacco di traffico vero da molti
+  indirizzi. Contro migliaia di richieste al secondo il codice non basta: le richieste occupano i processi prima di arrivare al CMS.

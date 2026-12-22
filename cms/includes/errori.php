@@ -52,6 +52,7 @@ function errori_senza_percorsi(string $testo): string {
 function errori_eccezione(Throwable $e): void {
     try {
         error_log('Eccezione non gestita (' . ($GLOBALS['errori_contesto'] ?? 'sito') . '): ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString());
+        if (function_exists('demo_eventi_eccezione')) demo_eventi_eccezione($e); // 3.16.2: nella demo anche nel registro dettagliato
         // Il codice: per una PDOException lo SQLSTATE (una stringa, "42S02"), per le altre il numero (quasi sempre 0, che non si mostra).
         errori_rispondi(get_class($e), (string)$e->getCode(), $e->getMessage(), errori_relativo($e->getFile()) . ':' . $e->getLine(), $e instanceof PDOException);
     } catch (Throwable $e2) {

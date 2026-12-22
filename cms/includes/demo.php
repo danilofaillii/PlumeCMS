@@ -109,6 +109,7 @@ function demo_dovuto(): bool {
 }
 
 function demo_registro(string $riga): void {
+    if (function_exists('demo_eventi')) demo_eventi('azzeramento', $riga); // 3.16.2: anche nel registro dettagliato
     $f = demo_dir() . '/registro.log';
     $righe = is_file($f) ? array_slice(file($f, FILE_IGNORE_NEW_LINES) ?: [], -199) : [];
     $righe[] = date('Y-m-d H:i:s', demo_adesso()) . ' ' . str_replace(["\r", "\n"], ' ', $riga);
@@ -161,7 +162,13 @@ function demo_entra_post(string $dopo): string {
     }
     if (!sicurezza_limite('demo-entra:' . sicurezza_ip(), DEMO_ENTRATE_MAX, 600)) {
         sicurezza_log('login_bloccato', DEMO_UTENTE, 0, 'troppe entrate nella demo dallo stesso IP');
+        if (function_exists('demo_eventi')) demo_eventi('limite', 'troppe entrate nella demo dallo stesso indirizzo');
         return 'Troppe entrate nella demo da questo indirizzo: riprova fra qualche minuto.';
+    }
+    // 3.16.2: anche un tetto per tutti insieme (tanti indirizzi diversi non riempiono le sessioni).
+    if (defined('DEMO_ENTRATE_TUTTE') && !sicurezza_limite('demo-entra-tutti', DEMO_ENTRATE_TUTTE, 600)) {
+        if (function_exists('demo_eventi') && demo_una_volta('entrate-tutte', 60)) demo_eventi('limite', 'troppe entrate nella demo da tutti gli indirizzi insieme');
+        return 'In questo momento la demo è molto usata: riprova fra qualche minuto.';
     }
     try { demo_se_dovuto('accesso'); } catch (Throwable $e) { error_log('demo: ' . $e->getMessage()); }
     $u = demo_utente();
@@ -174,6 +181,7 @@ function demo_entra_post(string $dopo): string {
             ->execute([hash('sha256', session_id()), (int)$u['id'], sicurezza_ip(), sicurezza_user_agent()]);
     } catch (Throwable $e) { error_log('demo: sessione: ' . $e->getMessage()); }
     sicurezza_log('login', DEMO_UTENTE, (int)$u['id'], 'entrato nella demo con il pulsante');
+    if (function_exists('demo_eventi')) demo_eventi('entrata', 'entrato con il pulsante, giro ' . demo_giro_n() . ', ' . mb_substr(sicurezza_user_agent(), 0, 120));
     header('Cache-Control: no-store');
     header('Location: ' . $dopo, true, 303);
     exit;
@@ -286,6 +294,7 @@ function demo_file_caricati(array $files): array {
 
 /** I file caricati vanno bene nella demo? '' se sì, altrimenti il perché. */
 function demo_caricamento_spento(string $pagina, array $files): string {
+    if (!empty($GLOBALS['demo_file_controllati'])) return ''; // 3.16.2: li ha già controllati (e contati) la guardia
     $caricati = demo_file_caricati($files);
     if (!$caricati) return '';
     $csv = $pagina === 'newsletter-importa.php';
@@ -302,10 +311,36 @@ function demo_caricamento_spento(string $pagina, array $files): string {
     return '';
 }
 
+/**
+ * 3.16.2: le pagine del pannello che un visitatore non apre nemmeno in lettura: mostrano indirizzi IP, registri, percorsi del
+ * server o dati del database.
+ */
+function demo_regole_lettura(): array {
+    return [
+        'sicurezza.php' => 'I registri della sicurezza',
+        'integrazioni-registro.php' => 'Il registro dei collegamenti',
+        'sql-lettura.php' => 'Il database in sola lettura',
+        'controlla-server.php' => 'Controlla il server',
+        'cambia-db.php' => 'Cambia database',
+        'cron-log.php' => 'Il registro del cron',
+        'copia-sito.php' => 'La copia del sito e il ripristino',
+    ];
+}
+
+/** 3.16.2: gli utenti che i visitatori non vedono nell'elenco: il primo utente del sito (chi ha installato la demo). */
+function demo_utenti_nascosti(): array {
+    if (!demo_ospite()) return [];
+    try {
+        $id = (int)db()->query('SELECT MIN(id) FROM ' . tbl('users') . ' WHERE username <> ' . db()->quote(DEMO_UTENTE))->fetchColumn();
+        return $id > 0 ? [$id] : [];
+    } catch (Throwable $e) { return []; }
+}
+
 /** Risponde "spento": JSON alle chiamate API, avviso e ritorno alla pagina per i moduli. */
 function demo_rispondi_spento(string $cosa, string $testo = ''): never {
     $msg = $testo !== '' ? $testo : (($cosa !== '' ? $cosa . ': ' : '') . lcfirst(DEMO_SPENTO));
     $pagina = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if (function_exists('demo_eventi')) demo_eventi('spento', $pagina . ': ' . ($cosa !== '' ? $cosa : $msg));
     try { sicurezza_log('demo_spento', (string)($_SESSION['admin_username'] ?? ''), (int)($_SESSION['admin_user_id'] ?? 0), $pagina . ': ' . $cosa); } catch (Throwable $e) {}
     header('Cache-Control: no-store');
     $json = str_ends_with($pagina, '-api.php') || str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
@@ -339,6 +374,7 @@ function demo_pannello(): void {
     }
     $pagina = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
     if ($pagina === 'demo.php') demo_rispondi_spento(demo_regole()['demo.php']);
+    if (isset(demo_regole_lettura()[$pagina])) demo_rispondi_spento(demo_regole_lettura()[$pagina]);
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') return;
     $cosa = demo_post_spento($pagina, $_GET, $_POST);
     if ($cosa !== '') demo_rispondi_spento($cosa);
@@ -463,7 +499,7 @@ function demo_fissa(string $chi = ''): array {
     if (!@rename($tmpDb, $d . '/stato.sql.gz')) { @unlink($tmpDb); throw new RuntimeException('Non riesco a scrivere aggiornamenti/demo/stato.sql.gz.'); }
     @chmod($d . '/stato.sql.gz', 0600);
     $adesso = demo_adesso();
-    $s = ['fissato' => $adesso, 'versione' => cms_versione(), 'prefisso' => DB_PREFIX,
+    $s = ['fissato' => $adesso, 'versione' => cms_versione(), 'prefisso' => DB_PREFIX, 'sito_url' => (string)get_setting('sito_url', ''),
         'tabelle' => array_map(fn($t) => substr($t, strlen(DB_PREFIX)), $tabelle), 'righe' => $db['righe'],
         'file' => $quanti, 'peso_file' => $peso, 'temi' => $temi,
         // gli addon accesi stanno in un file (moduli/addon-attivi.json), non nel database: tornano anche loro
@@ -471,8 +507,10 @@ function demo_fissa(string $chi = ''): array {
     if (!demo_json_scrivi('stato.json', $s)) throw new RuntimeException('Non riesco a scrivere aggiornamenti/demo/stato.json.');
     // Il giro riparte da adesso (il prossimo azzeramento allo scoccare dell'ora dopo); il numero non cambia: chi è dentro resta.
     $g = demo_giro();
-    $g['ultimo'] = $adesso; unset($g['riprova'], $g['errore']);
+    $g['ultimo'] = $adesso; unset($g['riprova'], $g['errore'], $g['pausa_fino']); // 3.16.2: fissare chiude anche la pausa
+    if (function_exists('demo_peso_db')) { try { $g['db_base'] = demo_peso_db(true); } catch (Throwable $e) {} }
     demo_json_scrivi('giro.json', $g);
+    if (function_exists('demo_peso_ricalcola')) demo_peso_ricalcola();
     demo_registro('stato fissato' . ($chi !== '' ? ' da ' . $chi : '') . ': ' . count($tabelle) . ' tabelle, ' . $db['righe'] . ' righe, ' . $quanti . ' file.');
     try { sicurezza_log('demo', $chi, (int)($_SESSION['admin_user_id'] ?? 0), 'stato della demo fissato'); } catch (Throwable $e) {}
     return $s;
@@ -527,9 +565,12 @@ function demo_ripristina(string $da = ''): array {
     if (!copia_blocco_prendi()) return ['ok' => false, 'motivo' => 'Un altro ripristino è in corso.'];
     $inizio = microtime(true);
     try {
-        $sitoUrl = (string)get_setting('sito_url', '');
+        // 3.16.2: anche con la tabella delle impostazioni rotta l'azzeramento parte (l'indirizzo è nello stato fissato).
+        try { $sitoUrl = (string)get_setting('sito_url', ''); } catch (Throwable $e) { $sitoUrl = ''; }
+        if ($sitoUrl === '') $sitoUrl = (string)($s['sito_url'] ?? '');
         $r = copia_ripristina_db(demo_dir() . '/stato.sql.gz', DB_PREFIX, (array)$s['tabelle'], $sitoUrl, []);
         if (!$r['ok']) {
+            $g['fallite'] = (int)($g['fallite'] ?? 0) + 1; // 3.16.2: quante di fila (nella pagina della demo)
             $g['riprova'] = $adesso + 300; $g['errore'] = mb_substr((string)$r['motivo'], 0, 300);
             demo_json_scrivi('giro.json', $g);
             demo_registro('azzeramento NON fatto (' . $da . '): ' . $r['motivo']);
@@ -545,7 +586,12 @@ function demo_ripristina(string $da = ''): array {
         if (!function_exists('pp_svuota') && is_file(__DIR__ . '/pagine-pronte.php')) require_once __DIR__ . '/pagine-pronte.php';
         if (function_exists('pp_svuota')) { try { pp_svuota('azzeramento della demo'); } catch (Throwable $e) {} }
         $g['ultimo'] = $adesso; $g['n'] = (int)($g['n'] ?? 0) + 1; unset($g['riprova'], $g['errore']);
+        // 3.16.2: dopo l'azzeramento il peso vero delle immagini e del database, e la pulizia del registro e dei limiti.
+        if (function_exists('demo_peso_db')) { try { $g['db_base'] = demo_peso_db(true); } catch (Throwable $e) {} }
+        $g['fallite'] = 0;
         demo_json_scrivi('giro.json', $g);
+        if (function_exists('demo_peso_ricalcola')) demo_peso_ricalcola();
+        if (function_exists('demo_eventi_pulizia')) demo_eventi_pulizia();
         $riga = 'demo azzerata (' . $da . ') in ' . round(microtime(true) - $inizio, 1) . ' s: ' . count($r['tabelle']) . ' tabelle rimesse'
             . ($tolte ? ', ' . $tolte . ' tabelle nate dopo tolte' : '') . ', ' . $rimessi . ' file rimessi, ' . $tolti . ' file tolti'
             . ($errori ? ', ' . count($errori) . ' file non toccati (' . implode(', ', array_slice($errori, 0, 5)) . ')' : '') . '.';
@@ -559,6 +605,7 @@ function demo_ripristina(string $da = ''): array {
 
 /** Se è l'ora, azzera (una sola richiesta alla volta: blocco su file non bloccante). Ritorna l'esito o null. */
 function demo_se_dovuto(string $da): ?array {
+    if (function_exists('demo_salute')) demo_salute(); // 3.16.2: se il sito è rotto, l'azzeramento parte subito
     if (!demo_dovuto()) return null;
     $f = @fopen(demo_dir() . '/.azzera.lock', 'c');
     if (!$f) return null;
@@ -573,6 +620,31 @@ function demo_se_dovuto(string $da): ?array {
 }
 
 /** "Rimanda l'azzeramento" (solo chi è entrato con la password vera): il prossimo non prima di adesso + DEMO_RIMANDA_ORE. */
+/**
+ * 3.16.2: il controllo di salute, al massimo ogni 5 minuti: le tabelle dello stato ci sono e si leggono? Se no (un visitatore ha
+ * trovato il modo di rompere qualcosa, o un azzeramento a metà), l'azzeramento parte subito invece di aspettare l'ora piena.
+ */
+function demo_salute(): void {
+    $s = demo_stato();
+    if (!$s || !function_exists('demo_una_volta') || !demo_una_volta('salute', 300)) return;
+    $mancano = [];
+    try {
+        $c = db()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        $ci = array_flip(array_map('strval', $c));
+        foreach ((array)$s['tabelle'] as $t) if (!isset($ci[DB_PREFIX . $t])) $mancano[] = $t;
+        db()->query('SELECT COUNT(*) FROM ' . tbl('users'))->fetchColumn();
+        db()->query('SELECT COUNT(*) FROM ' . tbl('settings'))->fetchColumn();
+    } catch (Throwable $e) {
+        $mancano[] = 'lettura: ' . mb_substr($e->getMessage(), 0, 160);
+    }
+    if (!$mancano) return;
+    $g = demo_giro();
+    if (!empty($g['riprova']) && (int)$g['riprova'] <= demo_adesso()) return; // già in coda
+    $g['riprova'] = demo_adesso();
+    demo_json_scrivi('giro.json', $g);
+    if (function_exists('demo_eventi')) demo_eventi('salute', 'il sito non è a posto (' . implode(', ', array_slice($mancano, 0, 8)) . '): azzero subito');
+}
+
 function demo_rimanda(): int {
     $g = demo_giro();
     $g['pausa_fino'] = demo_adesso() + DEMO_RIMANDA_ORE * 3600;
