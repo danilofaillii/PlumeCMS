@@ -2,6 +2,17 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.16.1 (22 dicembre 2026) - La versione nuova anche con il controllo spento, il grafico delle installazioni
+
+Due segnalazioni di Danilo.
+
+- Aggiornamenti: con la spunta "Controlla da solo, una volta al giorno" spenta, "Controlla adesso" trovava la versione nuova ma il
+  pannello la scartava e diceva sempre "Hai già l'ultima versione". Ora la spunta decide solo il controllo di ogni giorno: quello che
+  si sa (da "Controlla adesso" o dal giro della notte, che controlla sempre) vale anche con la spunta spenta, nel riquadro Versione,
+  nella dashboard e nel rapporto a Hubble. Con la spunta spenta il riquadro lo dice: "Il controllo automatico di ogni giorno è spento".
+- Dashboard, riquadro "Installazioni di plumeCMS": con più di 8 giorni di storico le barre andavano a capo e coprivano l'elenco delle
+  versioni. Ora il grafico mostra gli ultimi 8 giorni e le barre restano sempre su una riga (anche il grafico degli iscritti).
+
 ## 3.16.0 (21 dicembre 2026) - La demo, l'impronta, l'accessibilità, le lingue e i link in una nuova scheda
 
 Cinque richieste di Danilo: provare plumeCMS senza installarlo, entrare con l'impronta o il volto, l'accessibilità controllata e

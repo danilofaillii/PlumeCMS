@@ -372,7 +372,7 @@ function hubble_rapporto_dati(): array {
         $st = agg_auto_stato();
         $u = $st['registro'][0] ?? null;
         $d = versione_cache()['dati'] ?? null;
-        if (!versione_attivo() || !is_array($d) || !version_compare((string)$d['versione'], $vDisco, '>')) $d = null;
+        if (!is_array($d) || !version_compare((string)$d['versione'], $vDisco, '>')) $d = null;
         $r['aggiornamenti'] = ['automatici' => agg_auto_attivo(), 'ora' => agg_auto_ora(),
             'ultimo' => is_array($u) ? ['versione' => (string)($u['a'] ?? ''), 'esito' => (string)($u['esito'] ?? ''), 'quando' => (int)($u['quando'] ?? 0), 'motivo' => mb_substr((string)($u['motivo'] ?? ''), 0, 300)] : null,
             'disponibile' => $d ? (string)$d['versione'] : null];

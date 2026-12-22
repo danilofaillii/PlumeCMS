@@ -214,11 +214,11 @@ details summary{cursor:pointer;font-size:0.82rem;color:var(--text-muted)}
 <div class="agg-card agg-versione<?= $versioneNuova ? ' nuova' : '' ?>" style="margin-bottom:1.2rem" id="agg-versione">
   <h2><?= $versioneNuova ? h(marchio_nome() . ' ' . $versioneNuova['versione'] . ' è disponibile') : 'Versione' ?></h2>
   <p class="agg-note" style="margin-top:0">Hai <?= h(marchio_nome()) ?> <b><?= h(cms_versione()) ?></b>.
-    <?php if (!versione_attivo()): ?>Il controllo automatico è spento.
-    <?php elseif (!$versioneCache): ?>Ancora nessun controllo: lo faccio adesso.
+    <?php if (!$versioneCache): ?><?= versione_attivo() ? 'Ancora nessun controllo: lo faccio adesso.' : 'Il controllo automatico è spento: premi Controlla adesso.' ?>
     <?php elseif ($versioneCache['errore'] !== ''): ?>Ultimo controllo il <?= h(date('d/m/Y H:i', (int)$versioneCache['quando'])) ?>: <?= h($versioneCache['errore']) ?>
     <?php elseif ($versioneNuova): ?>La versione nuova pesa <?= h(agg_fmt_bytes((int)$versioneNuova['dimensione'])) ?> (controllato il <?= h(date('d/m/Y H:i', (int)$versioneCache['quando'])) ?>).
-    <?php else: ?>È l'ultima (controllato il <?= h(date('d/m/Y H:i', (int)$versioneCache['quando'])) ?>).<?php endif; ?></p>
+    <?php else: ?>È l'ultima (controllato il <?= h(date('d/m/Y H:i', (int)$versioneCache['quando'])) ?>).<?php endif; ?>
+    <?php if ($versioneCache && !versione_attivo()): ?>Il controllo automatico di ogni giorno è spento.<?php endif; ?></p>
   <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.7rem">
     <?php if ($versioneNuova && !$versioneInCoda): ?>
     <form method="post" data-conferma="Scarico <?= h(marchio_nome() . ' ' . $versioneNuova['versione']) ?> dal sito ufficiale e lo metto nella lista dei pacchetti? Il sito non cambia finché non premi Applica ora.">

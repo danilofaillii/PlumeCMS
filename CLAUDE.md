@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.16.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.16.1; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,16 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.16.1 (22 dicembre, 07:16-07:55): **la versione nuova anche con il controllo spento e il grafico delle installazioni**
+(Danilo, con due schermate: la console Hubble diceva "Hai già l'ultima versione" anche dopo "Controlla adesso", con la 3.16.0 già nel
+Download di plumecms.it; il riquadro "Installazioni di plumeCMS" della dashboard con le barre sopra l'elenco delle versioni). Cause:
+`versione_nuova()` scartava la memoria del controllo quando la spunta "Controlla da solo" era spenta (sulla console lo era); `.db-barre`
+aveva 8 colonne fisse e 12 giorni di storico andavano a capo. Corretti `versione_nuova()`, il rapporto a Hubble, il riquadro Versione di
+Aggiornamenti, `.db-barre` con `grid-auto-flow:column` e gli ultimi 8 giorni. Tecnico 110, `prove/prova-3161.js` 18 (sulla 3.16.0 5/18).
+Il giro della notte controllava già sempre: la console si sarebbe aggiornata da sola di notte. Prove (`$S/v3161/b.sh`, `pu.sh`): 3161
+18/18 radice, cartella e sito aggiornato, aggiornamento 3.16.0 -> 3.16.1 13/13, rifiuto del pacchetto unico 7/7, pacchetto unico su
+3.16.0 ufficiale 204/204, consegna unica 18/18, attacchi 2629/2629, zero fatali.
 
 Fatto: plumeCMS 3.16.0 (21 dicembre, 21:00-23:30): **demo, accesso con l'impronta o il volto, accessibilità, lingue, link in una nuova scheda** (Danilo:
 "Partiamo con "Provalo senza installarlo", accesso con l'impronta o il volto, Accessibilità e multilingua", poi "Aggiungi la possibilità di far aprire

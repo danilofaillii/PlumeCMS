@@ -415,7 +415,7 @@ require_once __DIR__ . '/includes/admin-header.php';
 .db-nuovo{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--accento-testo)}
 .db-scorciatoie{display:flex;flex-wrap:wrap;gap:.5rem}
 .db-scorciatoie .ico{width:15px;height:15px;vertical-align:-2px}
-.db-barre{list-style:none;margin:.4rem 0 0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.35rem;align-items:end;height:120px}
+.db-barre{list-style:none;margin:.4rem 0 0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:.35rem;align-items:end;height:120px} /* 3.16.1: mai a capo */
 .db-barre li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0}
 .db-barra{display:block;width:100%;max-width:28px;background:var(--coral);border-radius:4px 4px 0 0;min-height:3px;flex:0 1 auto}
 .db-barre b{font-size:.75rem;line-height:1.3}

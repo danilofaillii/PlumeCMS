@@ -187,7 +187,7 @@ if ($dbOn('installazioni')):
     </div>
 <?php if (count($_nIn['storico']) > 1): $_nMx = max(1, ...array_column($_nIn['storico'], 'online')); ?>
     <ol class="db-barre" aria-label="Siti online giorno per giorno, dal più vecchio">
-<?php foreach (array_slice($_nIn['storico'], -14) as $_nr): ?>
+<?php foreach (array_slice($_nIn['storico'], -8) as $_nr): ?>
       <li><span class="db-barra" style="height:<?= max(3, (int)round($_nr['online'] / $_nMx * 80)) ?>px" aria-hidden="true"></span><b><?= (int)$_nr['online'] ?></b><small><span class="sr-solo">giorno </span><?= h(date('d/m', strtotime($_nr['giorno']))) ?></small></li>
 <?php endforeach; ?>
     </ol>

@@ -1,6 +1,6 @@
 # Come mettere online la demo di plumeCMS (demo.plumecms.it)
 
-Per Danilo. Serve plumeCMS 3.16.0 o successivo. Tempo: circa mezz'ora. La demo è un sito plumeCMS normale, in un sottodominio suo,
+Per Danilo. Serve plumeCMS 3.16.0 o successivo (usa sempre l'ultima versione). Tempo: circa mezz'ora. La demo è un sito plumeCMS normale, in un sottodominio suo,
 con una riga in più nel file di configurazione. Il sito di plumeCMS (pagina **Prova la demo**) porta già a `https://demo.plumecms.it/`.
 
 ## 1. Il sottodominio
@@ -23,7 +23,7 @@ Usa un database nuovo, solo per la demo: mai quello di plumecms.it.
 
 ## 3. I file
 
-1. Scarica lo zip completo `plumecms-3.16.0.zip` (non quello di aggiornamento, non il pacchetto unico).
+1. Prendi lo zip completo dell'ultima versione, `plumecms-<versione>.zip` (nella consegna sta nella cartella `cms`; non quello di aggiornamento, non il pacchetto unico).
 2. In cPanel apri **File Manager** e vai nella cartella del sottodominio (punto 1.3).
 3. Premi **Carica**, scegli lo zip, aspetta la fine.
 4. Torna nella cartella, seleziona lo zip e premi **Estrai**. Poi cancella lo zip.

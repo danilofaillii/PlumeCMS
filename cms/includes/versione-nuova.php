@@ -282,7 +282,8 @@ function versione_controlla(bool $forza = false): array {
 
 /** La versione nuova, se quella che si sa e più nuova di questa: i dati, altrimenti null. */
 function versione_nuova(): ?array {
-    if (!versione_attivo()) return null;
+    // 3.16.1: la spunta "Controlla da solo" decide solo il controllo di ogni giorno; quello che si sa (da "Controlla adesso"
+    // o dal giro della notte, che controlla sempre) vale anche con la spunta spenta.
     $c = versione_cache();
     $d = $c['dati'] ?? null;
     return is_array($d) && version_compare((string)$d['versione'], cms_versione(), '>') ? $d : null;

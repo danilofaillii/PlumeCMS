@@ -15566,3 +15566,18 @@ widget Menu (`includes/editor-widget-coinvolgere.php:273`, `:283`).
 
 `prove/prova-3160-link.js` (30 controlli nel browser, con `prove/link3160-cli.php`), `prove/attacchi-3160-link.js` gruppo 120
 (29), schermate `docs-sviluppo/3.16.0/schermate-link.js` (`3160-link-campo.jpg`, `3160-link-finestra.jpg`).
+
+## 110. La versione nuova con il controllo spento e il grafico delle installazioni (3.16.1)
+
+- `versione_nuova()` (`includes/versione-nuova.php`) non guarda più `versione_attivo()`: la spunta "Controlla da solo" (impostazione
+  `versione_controllo`) decide solo se `versione_da_controllare()` rifà il controllo di ogni giorno. La memoria
+  `versione_controllo_cache` la scrivono "Controlla adesso" (`versione_controlla(true)` in `admin/aggiornamenti.php`) e il giro della
+  notte (`includes/giro.php`, che controlla sempre); con la spunta spenta prima veniva scartata e il pannello diceva "Hai già l'ultima
+  versione". Anche il rapporto a Hubble (`hubble_rapporto()`, voce `aggiornamenti.disponibile`) non guarda più la spunta. Il
+  riquadro Versione di Aggiornamenti mostra l'ultimo controllo anche con la spunta spenta e aggiunge "Il controllo automatico di ogni
+  giorno è spento".
+- `.db-barre` (`admin/index.php`): da `grid-template-columns:repeat(8, ...)` a `grid-auto-flow:column` con colonne uguali, così le
+  barre non vanno mai a capo (prima la nona barra finiva sotto il grafico, sopra l'elenco delle versioni). Il riquadro
+  `installazioni` (`admin/includes/dashboard-nuovi.php`) mostra gli ultimi 8 giorni (`array_slice(..., -8)`, era 14).
+- Prova: `prove/prova-3161.js <base> <database> [prefisso]` (12 giorni di storico a 1280 e 390 px, memoria del controllo con 99.0.0 e
+  la spunta spenta).
