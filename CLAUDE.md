@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.16.3; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.16.4; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,14 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.16.4 (28 dicembre): **il rapporto di accessibilità completo** (Danilo: "Il PDF deve contenere tutte le pagine con problemi,
+altrimenti come faccio a passare il file a un'AI per risolvere?"). `accessibilita-rapporto.php` senza i tagli a 40 (da sistemare e sistemati),
+indirizzo intero della pagina, widget con il codice, sezione "Come si sistemano" (perché e cosa fare per tipo). Nella stessa schermata centinaia di
+"1 a 1 (#ffffff su #ffffff)": `acc_contrasto_albero()` ignorava i controlli `sfondo` del widget (l'Invito di partenza ha una sfumatura con il testo
+bianco); ora `acc_fondo_sfondo()`/`acc_fondo_valore()`, sfondo della parte col selettore più lungo, sopra sfumature e foto non si misura. Tecnico 107.4,
+107.9, 107.12; generale 64. `prove/prova-3164-acc.js` 12 (3.16.3: 4/12), `acc3160-cli.php inviti`. Prove sullo zip: install 38/38 radice, acc 3160 55/55,
+3164 12/12. Non rifatti: aggiornamento, pacchetto unico, attacchi, sito di plumeCMS (cambiati due file del CMS e la voce delle novità).
 
 Fatto: plumeCMS 3.16.3 (28 dicembre): **il rapporto di accessibilità si stampa** (Danilo, con la schermata: "Stampa o salva in PDF" non
 faceva nulla). `data-al-clic="print()"` faceva partire `window.print` sul pulsante (`chiama()` di `pannello.js` usa `fn.apply(el)`): "Illegal

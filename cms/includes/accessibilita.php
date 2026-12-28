@@ -481,6 +481,26 @@ function acc_colore($c): ?array {
     return null;
 }
 
+/** 3.16.4: un colore di sfondo scritto in un widget: [r,g,b] se pieno, false se non si sa leggere o è trasparente a metà, null se vuoto. */
+function acc_fondo_valore($c): array|false|null {
+    if (!is_string($c) && !is_numeric($c)) return null;
+    $t = trim((string)$c);
+    if ($t === '' || $t === 'transparent') return null;
+    $x = acc_colore($t);
+    if (!$x || $x[3] < 1) return false;
+    return [$x[0], $x[1], $x[2]];
+}
+
+/** 3.16.4: il valore di un controllo "sfondo" (classico o sfumatura): [r,g,b], false (sfumatura, foto, colore sconosciuto) o null (nessuno). */
+function acc_fondo_sfondo($s): array|false|null {
+    if (!is_array($s)) return null;
+    $tipo = (string)($s['tipo'] ?? '');
+    if ($tipo === 'sfumatura') return false;
+    if ($tipo !== 'classico') return null;
+    if (trim((string)($s['immagine'] ?? '')) !== '') return false;
+    return acc_fondo_valore($s['colore'] ?? '');
+}
+
 /** Il valore normale di un controllo con gli stati (normale e hover). */
 function acc_normale($v) {
     return is_array($v) && (array_key_exists('normale', $v) || array_key_exists('hover', $v)) ? ($v['normale'] ?? null) : $v;
@@ -526,18 +546,26 @@ function acc_contrasto_albero(?array $albero): array {
             $fondo = $mio === null ? $sotto : $mio;
             if (is_array($fondo)) {
                 // Uno sfondo scelto dentro il widget per una sua parte vale per i testi della stessa parte.
+                // 3.16.4: anche i controlli "sfondo" (classico o sfumatura, come quello dell'Invito). Una sfumatura, una foto o un
+                // colore che non si sa leggere (una variabile) valgono false: i testi sopra non si misurano. Prima si misuravano
+                // sullo sfondo della pagina e il testo bianco dell'Invito usciva "1 a 1 (#ffffff su #ffffff)".
                 $fondiParte = [];
                 foreach ($def[$tipo]['controlli'] ?? [] as $ctl) {
-                    if (($ctl['tipo'] ?? '') !== 'colore' || !in_array($ctl['proprieta'] ?? '', ['background', 'background-color'], true)) continue;
-                    $c = acc_colore(acc_normale($v[$ctl['nome']] ?? ''));
-                    if ($c && $c[3] >= 1) $fondiParte[(string)($ctl['selettore'] ?? '')] = [$c[0], $c[1], $c[2]];
+                    $tc = (string)($ctl['tipo'] ?? '');
+                    if ($tc === 'colore' && in_array($ctl['proprieta'] ?? '', ['background', 'background-color'], true)) $f = acc_fondo_valore(acc_normale($v[$ctl['nome']] ?? ''));
+                    elseif ($tc === 'sfondo') $f = acc_fondo_sfondo(acc_normale($v[$ctl['nome']] ?? null));
+                    else continue;
+                    if ($f !== null) $fondiParte[(string)($ctl['selettore'] ?? '')] = $f;
                 }
                 foreach ($def[$tipo]['controlli'] ?? [] as $ctl) {
                     if (($ctl['tipo'] ?? '') !== 'colore' || ($ctl['proprieta'] ?? '') !== 'color') continue;
                     $c = acc_colore(acc_normale($v[$ctl['nome']] ?? ''));
                     if (!$c) continue;
                     $sel = (string)($ctl['selettore'] ?? '');
-                    $base = $fondiParte[$sel] ?? ($fondiParte[''] ?? $fondo);
+                    // Lo sfondo della parte: lo stesso selettore o il più lungo che lo contiene (" .ed-cta" per " .ed-cta-titolo").
+                    $base = $fondo; $lung = -1;
+                    foreach ($fondiParte as $fs => $fv) { $fs = (string)$fs; if (($fs === '' || $sel === $fs || str_starts_with($sel, $fs)) && strlen($fs) > $lung) { $base = $fv; $lung = strlen($fs); } }
+                    if ($base === false) continue;
                     $rgb = $c[3] < 1 ? array_map(fn($x) => (int)round($x), accessibile_mescola($base, [$c[0], $c[1], $c[2]], $c[3])) : [$c[0], $c[1], $c[2]];
                     $r = accessibile_contrasto($rgb, $base);
                     $grande = in_array($tipo, ['titolo', 'hero'], true) || str_contains($sel, 'titolo') || str_contains($sel, ' h1') || str_contains($sel, ' h2');

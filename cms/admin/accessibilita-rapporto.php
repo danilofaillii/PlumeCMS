@@ -35,6 +35,16 @@ foreach ($voci as $v) {
     $p = array_values(array_filter($v['problemi'], fn($x) => isset(ACC_PESI[$x['g']])));
     if ($p) $daFare[] = [$v, $p];
 }
+// 3.16.4: dove sta il problema, per chi lo passa a un'AI: il widget (tipo e codice) dentro la pagina.
+if (!function_exists('editor_definizioni') && is_file(dirname(__DIR__) . '/includes/editor.php')) require_once dirname(__DIR__) . '/includes/editor.php';
+$defW = [];
+try { $defW = function_exists('editor_definizioni') ? editor_definizioni() : []; } catch (Throwable $e) { $defW = []; }
+$nomeWidget = function (array $p) use ($defW): string {
+    $t = (string)($p['t'] ?? ''); $w = (string)($p['w'] ?? '');
+    if ($t === '' && $w === '') return '';
+    $et = $t !== '' ? (string)($defW[$t]['etichetta'] ?? $t) : '';
+    return ' <span class="piccolo">nel widget ' . h($et !== '' ? $et : 'senza nome') . ($w !== '' && preg_match('/^[a-z0-9]{1,20}$/', $w) ? ' (codice ' . h($w) . ')' : '') . '</span>';
+};
 $classe = fn(int $p) => $p >= 90 ? 'ok' : ($p >= 70 ? 'att' : 'no');
 
 header('Cache-Control: no-store');
@@ -71,6 +81,8 @@ svg{max-width:100%;height:auto;display:block}
 .pagina h3{font-size:1rem;margin:0 0 4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .pt{font-weight:700;border:1px solid currentColor;border-radius:6px;padding:0 6px}
 .piccolo{color:var(--t2);font-size:.9rem}
+.indirizzo{margin:0 0 4px;color:var(--t2);font-size:.9rem;overflow-wrap:anywhere}
+.come dt{font-weight:700;margin-top:10px}.come dd{margin:2px 0 0 0;color:var(--t)}
 .stampa{margin:16px 0}.stampa button{font:inherit;padding:10px 18px;min-height:44px;border:2px solid var(--blu);background:var(--blu);color:#fff;border-radius:8px;cursor:pointer}
 .stampa a{color:var(--blu);margin-left:12px}
 @media print{.stampa{display:none}.foglio{padding:0}body{font-size:12pt}a{color:inherit;text-decoration:none}}
@@ -125,8 +137,14 @@ svg{max-width:100%;height:auto;display:block}
   <?php if ($conf['sistemati']): ?>
   <section aria-labelledby="r-fatti">
     <h2 id="r-fatti">Sistemati dall'ultimo controllo</h2>
-    <ul class="elenco" id="r-sistemati"><?php foreach (array_slice($conf['sistemati'], 0, 40) as [$t, $p]): ?><li><?= h(ACC_CODICI[$p['c']][0] ?? $p['c']) ?>: <?= h($t) ?></li><?php endforeach; ?></ul>
-    <?php if (count($conf['sistemati']) > 40): ?><p class="piccolo">E altri <?= count($conf['sistemati']) - 40 ?>.</p><?php endif; ?>
+    <ul class="elenco" id="r-sistemati"><?php foreach ($conf['sistemati'] as [$t, $p]): ?><li><?= h(ACC_CODICI[$p['c']][0] ?? $p['c']) ?>: <?= h($t) ?></li><?php endforeach; ?></ul>
+  </section>
+  <?php endif; ?>
+
+  <?php if ($perTipo): ?>
+  <section aria-labelledby="r-come">
+    <h2 id="r-come">Come si sistemano</h2>
+    <dl class="come" id="r-come-elenco"><?php foreach (array_keys($perTipo) as $c): ?><dt><?= h(ACC_CODICI[$c][0]) ?></dt><dd><?= h(ACC_CODICI[$c][2]) ?> <b>Cosa fare:</b> <?= h(ACC_CODICI[$c][3]) ?></dd><?php endforeach; ?></dl>
   </section>
   <?php endif; ?>
 
@@ -136,12 +154,12 @@ svg{max-width:100%;height:auto;display:block}
     <?php foreach ((array)$u['sito'] as $p): if (!isset(ACC_PESI[$p['g'] ?? ''], ACC_CODICI[$p['c']])) continue; ?>
     <div class="pagina"><h3>Tutto il sito</h3><p><?= h(ACC_CODICI[$p['c']][0]) ?><?= $p['d'] !== '' ? ': ' . h($p['d']) : '' ?>. <?= h(ACC_CODICI[$p['c']][3]) ?></p></div>
     <?php endforeach; ?>
-    <?php foreach (array_slice($daFare, 0, 40) as [$v, $ps]): ?>
-    <div class="pagina"><h3><span class="pt <?= $classe((int)$v['punteggio']) ?>"><?= (int)$v['punteggio'] ?></span> <?= h($v['titolo']) ?><?= $v['percorso'] !== '' ? ' <span class="piccolo">' . h($v['percorso']) . '</span>' : '' ?></h3>
-      <ul class="elenco"><?php foreach ($ps as $p): ?><li><b><?= h(ACC_GRAVITA[$p['g']] ?? '') ?>:</b> <?= h(ACC_CODICI[$p['c']][0] ?? $p['c']) ?><?= $p['d'] !== '' ? ' <span class="piccolo">(' . h($p['d']) . ')</span>' : '' ?></li><?php endforeach; ?></ul>
+    <?php foreach ($daFare as [$v, $ps]): ?>
+    <div class="pagina"><h3><span class="pt <?= $classe((int)$v['punteggio']) ?>"><?= (int)$v['punteggio'] ?></span> <?= h($v['titolo']) ?></h3>
+      <?php if ($v['percorso'] !== ''): ?><p class="indirizzo"><?= h(rtrim($url, '/') . '/' . ltrim((string)$v['percorso'], '/')) ?></p><?php endif; ?>
+      <ul class="elenco"><?php foreach ($ps as $p): ?><li><b><?= h(ACC_GRAVITA[$p['g']] ?? '') ?>:</b> <?= h(ACC_CODICI[$p['c']][0] ?? $p['c']) ?><?= $p['d'] !== '' ? ' <span class="piccolo">(' . h($p['d']) . ')</span>' : '' ?><?= $nomeWidget($p) ?></li><?php endforeach; ?></ul>
     </div>
     <?php endforeach; ?>
-    <?php if (count($daFare) > 40): ?><p class="piccolo">E altre <?= count($daFare) - 40 ?> pagine, nel pannello del sito.</p><?php endif; ?>
   </section>
   <p class="piccolo">Rapporto preparato il <?= h(date('d/m/Y')) ?> con gli strumenti di controllo del sito.</p>
 </main>

@@ -5,6 +5,8 @@
 //                              etichetta, H4 dopo H2, "clicca qui", testo grigio chiaro su bianco); stampa JSON {id, widget:{problema: id}}
 //   molte <n>                  n pagine pubblicate /acc-molte-<i>/ con un'immagine senza alt l'una (per il giro a pezzi); stampa quante
 //   togli-molte                cancella le pagine /acc-molte-*/
+//   inviti                     3.16.4: la pagina /acc-inviti/ con tre Inviti su sezioni bianche (sfumatura di partenza, fondo scuro, bianco su bianco);
+//                              stampa JSON {id, widget:{sfumatura, scuro, bianco}}
 //   giro [secondi] [voci]      un controllo intero, a pezzi di [secondi] (di partenza 8) o di [voci] pagine; stampa JSON con id e pezzi
 //   avvia                      comincia un controllo senza fare pezzi; stampa l'id
 //   passo [secondi]            un pezzo del controllo in corso; stampa JSON
@@ -59,6 +61,17 @@ switch ($cmd) {
             'contrasto' => editor_widget('testo', ['contenuto' => '<p>Testo grigio chiaro che non si legge bene.</p>', 'colore' => '#c8c8c8']) + ['_bianco' => 1],
         ];
         $id = a16_pagina('problemi-accessibilita', 'Problemi di accessibilità', array_values($w));
+        a16_svuota();
+        echo json_encode(['id' => $id, 'widget' => array_map(fn($x) => $x['id'], $w)]), "\n";
+        break;
+    case 'inviti':
+        editor_carica_widget_esterni();
+        $w = [
+            'sfumatura' => editor_widget('cta', ['titolo' => 'Prenota una prova', 'testo' => 'Ti richiamiamo in giornata.']) + ['_bianco' => 1],
+            'scuro' => editor_widget('cta', ['titolo' => 'Scrivici', 'testo' => 'Bottega Rossi risponde.', 'sfondo' => ['normale' => ['tipo' => 'classico', 'colore' => '#1b1f27']]]) + ['_bianco' => 1],
+            'bianco' => editor_widget('cta', ['titolo' => 'Bianco su bianco', 'testo' => 'Questo non si legge.', 'sfondo' => ['normale' => ['tipo' => 'classico', 'colore' => '#ffffff']]]) + ['_bianco' => 1],
+        ];
+        $id = a16_pagina('acc-inviti', 'Inviti di Studio Faro', array_values($w));
         a16_svuota();
         echo json_encode(['id' => $id, 'widget' => array_map(fn($x) => $x['id'], $w)]), "\n";
         break;

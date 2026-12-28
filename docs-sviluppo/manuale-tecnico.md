@@ -15222,6 +15222,11 @@ un colore scritto (`colore`, `colore_titolo`, `colore_testo`...) cerca il fondo 
 saltano (niente falso allarme); senza fondo scritto vale il fondo del sito da `design_valori()`, con i colori già corretti da
 `accessibile_colori_corretti()` della 3.1.0 (`acc_colori_globali()` `:459`). Soglie `ACC_CONTRASTO` 4,5 e `ACC_CONTRASTO_GRANDE` 3 (titoli
 da 24 px, o 19 px grassetto). I colori `var(--...)` del tema si risolvono con i valori globali; quelli che non si risolvono si saltano.
+Dalla 3.16.4 contano anche gli sfondi scelti dentro il widget con un controllo di tipo `sfondo` (classico o sfumatura, come quello
+dell'Invito e del Riquadro in evidenza), non solo i `colore` con `background`: `acc_fondo_sfondo()` e `acc_fondo_valore()` danno [r,g,b] per
+un colore pieno, false per una sfumatura, una foto o un colore che non si legge (`ig:...`, variabili), null se vuoto. Per ogni colore di testo
+vale lo sfondo della parte con lo stesso selettore o il più lungo che lo contiene (` .ed-cta` per ` .ed-cta-titolo`); se è false il testo
+non si misura. Prima l'Invito di partenza (sfumatura con testo bianco) usciva "1 a 1 (#ffffff su #ffffff)" su ogni pagina che lo aveva.
 
 ### 107.5 Il giro a pezzi
 
@@ -15277,8 +15282,10 @@ dati legali, e non la aggiunge se il footer ha già un link alla stessa pagina. 
 `accessibilita-rapporto.php` (dalla 3.16.3 il pulsante "Stampa o salva in PDF" è `data-pn-stampa`, gestito da `pannello.js` con
 `window.print()`: con `data-al-clic="print()"` la stampa partiva sul pulsante e il browser la rifiutava): documento a sé, con una tavolozza chiara sua (è un foglio da dare al cliente, non una pagina del pannello),
 nome, indirizzo e logo del sito (`design_valori()['sito']['logo']`), punteggio, grafico dello storico in SVG con `<title>` e `<desc>` e i
-numeri scritti sopra i punti, barre per tipo di problema con i numeri accanto, sistemati e da sistemare (le prime 40 voci), la nota che il
-controllo non attesta il rispetto della legge, "Stampa o salva in PDF" (`data-al-clic="print()"` di `pannello.js`), `@media print`. Al
+numeri scritti sopra i punti, barre per tipo di problema con i numeri accanto, sistemati e da sistemare (dalla 3.16.4 tutte le voci, con l'indirizzo intero della pagina e il widget con il suo codice, e la sezione
+"Come si sistemano" con perché e cosa fare per ogni tipo di problema trovato: il PDF si può dare a un'AI per le correzioni; fino alla
+3.16.3 le prime 40), la nota che il
+controllo non attesta il rispetto della legge, "Stampa o salva in PDF" (`data-pn-stampa`), `@media print`. Al
 telefono non scorre di lato (provato a 390 px).
 
 ### 107.10 Sicurezza
@@ -15315,6 +15322,9 @@ seminata con i problemi:
 - `prove/acc3160-cli.php`: `semina`, `molte N`, `togli-molte`, `giro`, `avvia`, `passo`, `ultimo`, `peggiora`, `quotidiano`, `indietro`,
   `dich-stato`, `pubblica-dich`, `titolo`, `impostazione`, `togli` (toglie tabelle, impostazioni e pagine della dichiarazione).
 - `prove/attacchi-3160-acc.js`, gruppo 118 in `tools/sicurezza-prova.js`.
+- `prove/prova-3164-acc.js <base> <cartella del CMS>` (12, 3.16.4): tre Inviti su sezioni bianche (`acc3160-cli.php inviti`: sfumatura di
+  partenza, fondo scuro, bianco su bianco), solo l'ultimo segnalato; 60 pagine (`molte 60`) tutte nel rapporto, con indirizzo, widget e
+  "Come si sistemano", senza scorrimento a 390 px, stampa in PDF. Sulla 3.16.3 dà 4/12.
 
 ## 108. Il sito in più lingue (3.16.0)
 

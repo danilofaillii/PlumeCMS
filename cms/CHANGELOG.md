@@ -2,6 +2,18 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.16.4 (28 dicembre 2026) - Il rapporto di accessibilità completo
+
+Segnalazione di Danilo: il PDF del rapporto si fermava a 40 pagine ("E altre 301 pagine, nel pannello del sito"), e così non si poteva
+passare a un'AI per le correzioni. Nella stessa schermata, centinaia di "Testo poco leggibile: 1 a 1 (#ffffff su #ffffff)".
+
+- Il rapporto elenca tutte le pagine con problemi e tutti i problemi sistemati, senza tagli. Ogni pagina ha l'indirizzo intero, ogni
+  problema il widget dove sta con il suo codice. Nuova sezione "Come si sistemano": per ogni tipo di problema trovato, perché conta e cosa fare.
+- Il controllo del contrasto ora guarda anche lo sfondo scelto dentro il widget (classico o sfumatura). L'Invito di partenza ha una
+  sfumatura con il testo bianco: veniva misurato sul bianco della pagina e dava "1 a 1" su ogni pagina che lo aveva. Sopra una sfumatura,
+  una foto o un colore che non si sa leggere il testo non si misura; un testo bianco su uno sfondo bianco scelto nel widget resta segnalato.
+  Al prossimo controllo il punteggio sale da solo, senza toccare le pagine.
+
 ## 3.16.3 (28 dicembre 2026) - Il rapporto di accessibilità si stampa
 
 Segnalazione di Danilo: in Impostazioni > Accessibilità > Rapporto per il cliente il pulsante "Stampa o salva in PDF" non faceva nulla.

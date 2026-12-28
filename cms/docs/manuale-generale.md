@@ -3217,6 +3217,10 @@ ogni aggiornamento.
 quelli sistemati dall'ultimo controllo e quelli ancora da sistemare. Premi **Stampa o salva in PDF** e scegli "Salva come PDF" nella
 finestra di stampa del browser. Anche il rapporto dice che il controllo è automatico e non attesta il rispetto della legge.
 
+Il rapporto elenca **tutte** le pagine con problemi, ognuna con il suo indirizzo intero e il widget dove sta il problema (con il suo
+codice), e in fondo la sezione **Come si sistemano**, che per ogni tipo di problema dice perché conta e cosa fare. Così il PDF si può
+passare a un'AI collegata (capitolo 41) o a chi fa le correzioni: ha tutto quello che serve per trovare e sistemare ogni punto.
+
 ### Checklist
 
 - [ ] Ho fatto un controllo e non ci sono problemi seri.

@@ -1092,6 +1092,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.16.4', 'Il rapporto di accessibilità completo', ['Il rapporto elenca tutte le pagine con problemi, con indirizzo, widget e cosa fare: si può passare a un\'AI.', 'Il controllo del contrasto non scambia più per bianco su bianco il testo sopra uno sfondo a sfumatura.']),
     ('3.16.3', 'Il rapporto di accessibilità si stampa', ['Il pulsante Stampa o salva in PDF del rapporto di accessibilità apre di nuovo la finestra di stampa.']),
     ('3.16.2', 'La demo che non si ferma', ['La demo si difende da sola: limiti per chi insiste, caricamenti piccoli e controllati, mai più di qualche pagina al lavoro insieme.', 'Ogni ora torna come nuova, e anche prima se qualcuno prova a romperla.', 'Chi la gestisce ha un registro dettagliato di tutto quello che succede.']),
     ('3.16.1', 'La versione nuova anche con il controllo spento', ['Controlla adesso trova la versione nuova anche con il controllo di ogni giorno spento.', 'Il grafico delle installazioni nella dashboard non va più a capo.']),
