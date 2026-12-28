@@ -1,16 +1,17 @@
-// Le disposizioni dell'Apertura (1.2.6; 2.17.0 ventisei), come le vede un visitatore: per ogni /hero-<id>/ (prove/pagina-hero.php)
+// Le disposizioni dell'Apertura (1.2.6; 2.17.0 ventisei; 3.17.0 trentatré), come le vede un visitatore: per ogni /hero-<id>/ (prove/pagina-hero.php)
 // una foto al computer (1280) e al telefono (390) e i controlli: un solo h1, niente scorrimento orizzontale, foto
 // caricata (se la disposizione la mostra), titolo e testo leggibili (contrasto almeno 4,5 per il testo, 3 per il
 // titolo grande), pulsanti visibili, nessun errore JavaScript.
 // Con utente, password e id della pagina /hero-classica/ prova anche la tendina Disposizione nell'editor: le undici
-// voci (ventisei dalla 2.17.0), la tela che cambia disposizione con i fogli caricati, i testi che restano. Non salva niente.
+// voci (ventisei dalla 2.17.0, trentatré dalla 3.17.0), la tela che cambia disposizione con i fogli caricati, i testi che restano. Non salva niente.
 // uso: node prova-hero.js <base> <cartella delle foto> [id,id,...] [utente password id-pagina]
 const { chromium } = require('playwright');
 const pnConferme = require('./conferme-pannello'); // UX 2026-11: conferme del pannello
 const fs = require('fs');
 const [B, D, IDS, UTENTE, PASSWORD, PAGINA] = process.argv.slice(2);
 const ids = (IDS || 'classica,centrata,copertina,divisa,rivista,scheda,minimale,mosaico,inclinata,banner,diagonale,'
-  + 'prospettiva,dispositivi,pila,orbita,terminale,nastro,traforata,faro,orizzonte,video,note,lente,costellazione,primadopo,trittico').split(',');
+  + 'prospettiva,dispositivi,pila,orbita,terminale,nastro,traforata,faro,orizzonte,video,note,lente,costellazione,primadopo,trittico,'
+  + 'sistema,vialattea,cannocchiale,fasi,cometa,alba,eclissi').split(',');
 const SUFF = process.env.SUFFISSO || ''; // -nf: le pagine senza foto di pagina-hero.php
 // 2.17.0: con TEMA=cosmo (aria, bottega, estate...) e UTENTE e PASSWORD nell'ambiente, le pagine nell'anteprima del tema.
 const TEMA = process.env.TEMA || '';
@@ -75,10 +76,10 @@ const contrasto = (p, sel) => p.evaluate((sel) => {
     await p.click('.ed-schede-pannello button[data-pannello="modifica"]'); await p.waitForTimeout(200);
     const tendina = p.locator('#ed-controlli .ed-controllo', { hasText: 'Disposizione' }).first().locator('select');
     const voci = await tendina.locator('option').evaluateAll(os => os.map(o => o.value));
-    ok('editor: la tendina Disposizione ha le ventisei voci, la classica scelta', voci.length === 26 && await tendina.inputValue() === 'classica', voci);
+    ok('editor: la tendina Disposizione ha le trentatré voci, la classica scelta', voci.length === 33 && await tendina.inputValue() === 'classica', voci);
     const fogli = await tela.locator('link[href*="hero-"]').evaluateAll(ls => ls.map(l => l.getAttribute('href').replace(/.*\//, '').replace(/\?.*/, '')));
-    ok('editor: nella tela i fogli delle disposizioni, in ordine', fogli.join(',') === 'hero-base.css,hero-a.css,hero-b.css,hero-c.css,hero-d.css', fogli);
-    for (const d of ['copertina', 'mosaico', 'banner', 'prospettiva', 'traforata', 'costellazione', 'primadopo', 'classica']) {
+    ok('editor: nella tela i fogli delle disposizioni, in ordine', fogli.join(',') === 'hero-base.css,hero-a.css,hero-b.css,hero-c.css,hero-d.css,hero-e.css', fogli);
+    for (const d of ['copertina', 'mosaico', 'banner', 'prospettiva', 'traforata', 'costellazione', 'primadopo', 'sistema', 'eclissi', 'classica']) {
       await tendina.selectOption(d); await p.waitForTimeout(1200);
       const h1 = await tela.locator('.ed-w-hero h1').first().innerText();
       const giusta = d === 'classica' ? await tela.locator('.ed-w-hero .ed-hero-v').count() === 0 : await tela.locator(`.ed-w-hero .ed-hero-${d}`).count() === 1;

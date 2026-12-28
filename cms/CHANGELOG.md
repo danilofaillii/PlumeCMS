@@ -2,6 +2,33 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.17.0 (28 dicembre 2026) - Le aperture del cielo
+
+Richiesta di Danilo: sette aperture nuove a tema astronomia e l'Orbita rifatta con i pianeti con il nome. Le ventisei aperture di
+prima escono identiche, nell'HTML e al pixel (Orbita senza pianeti compresa).
+
+- **Sistema solare**: parole al centro, sotto la foto rotonda è la stella e i pianeti con il nome girano su orbite ellittiche,
+  più piccoli quando passano dietro. Campi in più: Pianeti intorno alla foto, Colore dell'alone della stella.
+- **Via Lattea**: tutto il riquadro è un cielo di notte, con stelle su due piani che si spostano appena con il mouse (al telefono
+  ferme) e la fascia della Via Lattea; la foto, se c'è, piccola e rotonda. Campi: Colore del cielo, Stelle (poche, normali, tante),
+  Stelle cadenti.
+- **Cannocchiale**: la foto in un oculare con le tacche e il mirino; il cerchio di luce fa un giro, si ferma sul volto e poi segue il
+  mouse. Campi: Dove guarda il mirino, Scritta accanto alle tacche, Colore del cielo.
+- **Fasi lunari**: da 4 a 8 lune in fila, dalla falce alla piena, con il nome e un testo che si legge al passaggio (al telefono sempre).
+  Campo: Fasi.
+- **Cometa**: una cometa attraversa il riquadro e si posa sul pulsante principale o sul titolo; la scia resta. Campi: Colori della scia,
+  La cometa si posa.
+- **Alba**: l'arco di un pianeta enorme sale dal basso con l'atmosfera e il sole che spunta; la foto in un oblò. Campi: Colore del
+  pianeta, Colore dell'atmosfera, Il sole che spunta, Colore del cielo.
+- **Eclissi**: la foto al centro con la corona del sole dietro; un disco scuro passa una volta e alla fine un punto di luce sul bordo.
+  Campi: Colore della corona, Anello di diamante alla fine, Colore del cielo.
+- **Orbita con i pianeti**: nuovo campo Pianeti intorno alla foto (da 1 a 8: nome fino a 30 caratteri, colore, link). I pianeti si
+  mettono da soli a distanza uguale sui due anelli, girano tutti insieme e restano dritti, mai sopra la foto né uno sull'altro; al
+  telefono si fermano in fila sotto la foto. Senza pianeti l'Orbita resta com'era.
+- Solo CSS e SVG nella pagina; uno script piccolo (`hero-e.js`) solo nelle pagine con la Via Lattea o il Cannocchiale, fermo quando
+  l'apertura non si vede, al telefono e con meno movimento. Con meno movimento ogni scena si mostra ferma nella sua posa finale.
+  I colori vengono dal tema; il cielo scuro è un colore che si può cambiare.
+
 ## 3.16.4 (28 dicembre 2026) - Il rapporto di accessibilità completo
 
 Segnalazione di Danilo: il PDF del rapporto si fermava a 40 pagine ("E altre 301 pagine, nel pannello del sito"), e così non si poteva

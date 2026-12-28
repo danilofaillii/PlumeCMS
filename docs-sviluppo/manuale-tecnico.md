@@ -15686,3 +15686,61 @@ Copia e incolla); l'esito va nel registro.
   risponde subito dopo, nessun errore nel registro. Provata con 1000 pagine e 300 caricamenti (server di prova con 16 processi).
 - **Non provato**: LiteSpeed e Apache veri con `.user.ini` (sul server di prova non vale), un attacco di traffico vero da molti
   indirizzi. Contro migliaia di richieste al secondo il codice non basta: le richieste occupano i processi prima di arrivare al CMS.
+
+## 112. Le aperture del cielo e l'Orbita con i pianeti (3.17.0)
+
+Sette disposizioni nuove dell'Apertura (`sistema`, `vialattea`, `cannocchiale`, `fasi`, `cometa`, `alba`, `eclissi`) e i pianeti con
+il nome nell'Orbita. Trentatré disposizioni in tutto. Criterio di accettazione: le ventisei di prima identiche nell'HTML e al pixel.
+
+### 112.1 Dove stanno
+
+- `includes/editor-hero.php:47`: le sette voci in `EDITOR_HERO_DISPOSIZIONI`; `hero-e.css` in `EDITOR_HERO_CSS`; `EDITOR_HERO_E_JS`
+  (`:64`); `editor-hero-e.php` nel giro dei file (`:140`).
+- `includes/editor-hero-e.php`: le funzioni comuni (`editor_hero_e_pianeti()` `:18` normalizza fino a 8 pianeti, salta quelli senza
+  nome e taglia il nome a 30 caratteri; `editor_hero_e_colore_pianeta()` `:31` il colore scelto o a turno viola, ciano, oro, verde;
+  `editor_hero_e_pillola()` `:37`, un `<a>` solo se `editor_link_sicuro()` dà un link; `editor_hero_e_stelle()` `:53` un solo SVG con
+  le stelle da un seme fisso, tre gruppi che brillano a tempi diversi; `editor_hero_e_cielo()` `:70` aggiunge `ed-hero-cielo-chiaro`
+  quando il colore del cielo ha luminanza oltre 0,18, così il testo diventa scuro; `editor_hero_e_foto()` `:82` la foto con
+  `loading="eager"` e `fetchpriority="high"`) e una funzione per disposizione (`:112`-`:263`). Ognuna passa da `editor_hero_apri()` e
+  `editor_hero_parole()`: un solo h1, le parole fra asterischi evidenziate come nelle altre.
+- `includes/editor-hero-c.php:45`: `editor_hero_orbita()` chiama `editor_hero_e_pianeti()` (con `function_exists`); con almeno un
+  pianeta passa a `editor_hero_orbita_pianeti()` (`:59`), altrimenti il codice di prima, invariato. `editor_hero_e_orbita_pianeti()`
+  (`editor-hero-e.php:91`) mette i pianeti pari sull'anello esterno e i dispari su quello interno, in ordine di scrittura, con gli
+  angoli sfalsati perché due pianeti non si tocchino mai.
+- `includes/editor-widget.php:294`: l'aiuto della tendina ("Trentatré modi"), poi i campi nuovi da `:326` a `:350`, tutti nella scheda
+  Contenuto e tutti con `'condizione' => ['disposizione' => ...]`: si vedono solo con la disposizione giusta (`list_widgets` delle AI
+  collegate li riporta con la condizione). I colori sono controlli con `'selettore' => ''` e `'proprieta' => '--var'`: scrivono una
+  variabile sul widget, e il foglio la legge solo con un valore di riserva (`var(--hcielo,#050816)`).
+- `sito/assets/hero-e.css` (245 righe): ogni regola dentro `.ed-hero-<id>`; nei quattro cieli le variabili del testo sono riscritte
+  per il fondo scuro (o chiaro con `ed-hero-cielo-chiaro`). `@media (prefers-reduced-motion:reduce)` ferma tutto nella posa finale.
+  Al telefono (600 px) le scene si stringono perché il primo pulsante resti nella prima schermata di 844 px.
+- `sito/assets/hero-c.css`, blocco 3.17.0 (`.ed-hor-con-pianeti`, `:95`): anelli che girano in versi opposti, la lista dei pianeti
+  che gira tutta insieme (120 s) e ogni pianeta che gira al contrario per restare dritto. Al telefono la scena è una griglia: gli
+  anelli e la foto nella prima riga (`grid-area:1/1/2/2`: con `1/1` l'elemento prende tutta la griglia), i pianeti fermi nella seconda.
+- `sito/assets/hero-e.js` (65 righe): parallasse della Via Lattea (`--px`, `--py`) e cerchio di luce del Cannocchiale (`--hcn-x`,
+  `--hcn-y`, fra 8 e 92%, che torna sul volto quando il mouse esce). Ascolta il mouse solo mentre l'apertura si vede
+  (IntersectionObserver) e mai al telefono, al tocco o con meno movimento. Asset `hero-e-js` (`includes/editor-controlli.php:88`) con
+  il segno `data-ed-hero-e`: si carica solo nelle pagine con Via Lattea o Cannocchiale; nell'anteprima dell'editor sempre
+  (`admin/editor-anteprima.php:58`). `includes/sito-css.php:33`: `hero-e.css` solo nelle pagine con una delle sette.
+
+### 112.2 Scelte
+
+- I pianeti dell'Orbita girano tutti insieme nello stesso verso: due pianeti su anelli che girano al contrario si toccherebbero sui
+  lati. Gli anelli tratteggiati girano in versi opposti.
+- Nel Sistema solare i pianeti si muovono su un'ellisse con due animazioni (orizzontale e verticale sfasate di tre quarti) e passano
+  dietro la stella (`z-index` 1 e più piccoli) nella metà di dietro.
+- La foto nelle disposizioni del cielo non ha misure in `VEL_HERO` (`includes/velocita-foto.php`): prende la larghezza della colonna,
+  più grande del necessario ma mai sgranata.
+
+### 112.3 Prove
+
+- `prove/pagina-hero-astro.php <cartella CMS> <url foto> [id]`: le pagine `/astro-<id>-{lungo4,corto1,lungo8,nf4}/` per le otto (titolo
+  lungo e corto, 1, 4 e 8 pianeti o fasi, con e senza foto) e `/tutte-astro/`.
+- `prove/prova-3170-astro.js <base> <cartella foto> [cartella CMS]` (con `AXE=`, e `UTENTE`, `PASSWORD` per i temi): a 360, 390, 768, 1280
+  e 1920 px un h1, niente scorrimento orizzontale, testi dentro lo schermo e non tagliati, parole che non si sovrappongono, pianeti mai
+  sopra la foto né uno sull'altro (anche in movimento, in otto punti del giro), foto caricata con `object-fit:cover`, il volto mai
+  coperto, il primo pulsante entro 844 px al telefono, nessuna animazione con meno movimento, nessuna risorsa esterna, `hero-e.js` solo
+  dove serve; contrasto sui pixel veri (testo nascosto, fondo fotografato, 10° percentile) e axe nei temi Cosmo, Aria e Bottega; con la
+  cartella del CMS il connettore delle AI (`list_widgets` e una bozza con l'Orbita a pianeti).
+- `prove/prova-hero.js`: le trentatré, e la tendina dell'editor con trentatré voci e sei fogli.
+

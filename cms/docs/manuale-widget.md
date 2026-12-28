@@ -690,7 +690,7 @@ Adesso riscrivi le domande e le risposte con il pannello Modifica (doppio clic s
 ## 11. L'apertura della pagina
 
 **A cosa serve.** L'**Apertura** (hero) è la prima cosa che si vede di una pagina: titolo grande, due righe, pulsanti,
-una foto. Ha ventisei **disposizioni**: le stesse parole e la stessa foto messe insieme in ventisei modi.
+una foto. Ha trentatré **disposizioni**: le stesse parole e la stessa foto messe insieme in trentatré modi.
 
 ![La tendina Disposizione dell'Apertura](immagini/manuale-uso/11-disposizione.jpg)
 
@@ -713,7 +713,7 @@ una foto. Ha ventisei **disposizioni**: le stesse parole e la stessa foto messe 
 | Prospettiva | la finestra ruotata in 3D entra dal bordo destro; col mouse sopra si raddrizza | software, agenzie | |
 | Computer e telefono | la stessa foto nel computer e nel telefono davanti (al telefono resta solo il telefono) | siti vetrina, app | |
 | Pila di finestre | tre finestre sfalsate, tre parti della stessa foto, con le barre | portfolio, corsi | |
-| Orbita | la foto in un cerchio con due orbite, l'onda che ci gira sopra | coach, consulenti | |
+| Orbita | la foto in un cerchio con due orbite, l'onda che ci gira sopra; con i pianeti, i nomi girano sugli anelli e restano dritti | coach, consulenti, chi vuole dire in breve cosa fa | **Pianeti intorno alla foto** (da 1 a 8: nome fino a 30 caratteri, colore, link facoltativo; senza pianeti resta com'era) |
 | Terminale | una riga di comando davanti alla foto scrive le righe una alla volta | prodotti tecnici, hosting | **Righe del terminale** (fino a 5; `$` per un comando, ✓ o `+` per una cosa fatta) |
 | Nastro di schermate | titolo al centro, sotto una fila di foto che scorre e sfuma ai lati | portfolio, agenzie | **Altre foto del nastro** (facoltative, fino a 7) |
 | Titolo traforato | una parola gigante con la foto dentro le lettere; il titolo intero sotto, più piccolo | marchi, lanci | **Parola grande** (vuota: la prima parola del titolo) |
@@ -725,9 +725,32 @@ una foto. Ha ventisei **disposizioni**: le stesse parole e la stessa foto messe 
 | Costellazione | senza foto: stelle collegate disegnano una forma, con le barre | chi non ha ancora foto | **Forma della costellazione** (piuma, cerchio, stella) |
 | Prima e dopo | la foto divisa da una maniglia da trascinare (anche con il dito e con le frecce) | restauri, parrucchieri, palestre | **Foto "prima"** (facoltativa: senza, la stessa foto spenta) |
 | Trittico | parole, la foto in un tablet verticale, tre riquadri (onda, un numero grande, barre) | prodotti con numeri | **Numero grande** e la sua etichetta (di partenza "5 min", "Installazione"; vuoto: la prima delle Barre in %) |
+| Sistema solare | parole al centro, sotto la foto rotonda è la stella e i pianeti con il nome girano sulle orbite | chi offre più servizi intorno a una persona | **Pianeti intorno alla foto**, **Colore dell'alone della stella** |
+| Via Lattea | tutto il riquadro è un cielo di notte con le stelle e la Via Lattea; la foto, se c'è, piccola e rotonda sopra | lanci, eventi serali, chi non ha una foto grande | **Colore del cielo**, **Stelle** (poche, normali, tante), **Stelle cadenti** |
+| Cannocchiale | parole a sinistra, la foto in un oculare: il cerchio di luce la scopre e segue il mouse | fotografi, investigatori, chi "mette a fuoco" | **Dove guarda il mirino** (punto del volto in %), **Scritta accanto alle tacche**, **Colore del cielo** |
+| Fasi lunari | da 4 a 8 lune in fila, dalla falce alla luna piena, con il nome sotto; parole al centro | percorsi, metodi a tappe, corsi | **Fasi** (nome fino a 20 caratteri, testo facoltativo che si legge al passaggio) |
+| Cometa | una cometa attraversa il riquadro e si posa sul pulsante principale (o sul titolo); la scia resta | un'offerta, un lancio, un invito a prenotare | **Colori della scia**, **La cometa si posa** (sul pulsante o sul titolo) |
+| Alba | l'arco di un pianeta enorme sale dal basso con l'atmosfera e il sole che spunta; la foto in un oblò | inizi, aperture, nuovi progetti | **Colore del pianeta**, **Colore dell'atmosfera**, **Il sole che spunta**, **Colore del cielo** |
+| Eclissi | la foto al centro con la corona del sole dietro; un disco scuro passa una volta dietro la foto | ritratti forti, personal brand, eventi | **Colore della corona**, **Anello di diamante alla fine**, **Colore del cielo** |
 
-Le disposizioni che si muovono (orbita, nastro, terminale, orizzonte, faro, note) restano ferme per chi ha chiesto al
-computer o al telefono meno movimento. Al telefono ognuna si mette in colonna.
+![Le aperture del cielo, al computer e al telefono: Orbita con i pianeti, Sistema solare, Via Lattea, Cannocchiale, Fasi lunari, Cometa, Alba, Eclissi](immagini/manuale-uso/11-cielo.jpg)
+
+Le disposizioni che si muovono (orbita, nastro, terminale, orizzonte, faro, note e le sette del cielo) restano ferme per chi
+ha chiesto al computer o al telefono meno movimento: ognuna si mostra già nella sua posa finale. Al telefono ognuna si mette
+in colonna; nell'Orbita e nel Sistema solare i nomi dei pianeti si fermano in fila sotto la foto, sempre leggibili.
+
+### Esempio: l'Orbita con i pianeti
+
+Vuoi che intorno alla tua foto girino le quattro cose che fai, con il nome.
+
+1. Doppio clic sull'Apertura, scheda **Contenuto**, tendina **Disposizione**: scegli **Orbita**.
+2. Sotto le Barre compare **Pianeti intorno alla foto**. Premi **Aggiungi** quattro volte e scrivi i nomi, per esempio
+   `Ritratti`, `Aziende`, `Famiglie`, `Eventi`. Il colore puoi lasciarlo vuoto: viola, ciano, oro e verde a turno.
+3. Se un pianeta deve portare a una pagina, nella casella **Link** premi **Scegli dal sito** e scegli la pagina.
+4. Nella tela i pianeti si mettono da soli sui due anelli, a distanza uguale, mai sopra la foto. Premi **Pubblica**.
+
+Il campo **Etichetta dell'elenco dei pianeti** non si vede: lo legge chi usa un lettore di schermo prima dei nomi
+(di partenza "In breve"). Se togli tutti i pianeti, l'Orbita torna esattamente com'era.
 
 ### Esempio: un'Apertura con il video
 
@@ -781,7 +804,8 @@ anche se un giorno sposti il sito.
 
 - [ ] Il titolo dell'Apertura dice in una frase cosa fai.
 - [ ] Il testo sopra la foto si legge bene (se no: velo più intenso, o una disposizione con la foto a lato).
-- [ ] Se la disposizione ha un campo in più (righe, parola, video, etichette, punto, forma, foto "prima"), l'ho riempito.
+- [ ] Se la disposizione ha un campo in più (righe, parola, video, etichette, punto, forma, foto "prima", pianeti, fasi, mirino), l'ho riempito.
+- [ ] Nel Cannocchiale il mirino guarda il volto (punto in % dentro la foto).
 - [ ] Ho guardato l'Apertura anche al telefono.
 
 ---

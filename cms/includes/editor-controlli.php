@@ -84,6 +84,8 @@ function editor_carica_widget_esterni(): void {
     if (!isset($r['asset']['hero']) && defined('EDITOR_HERO_CSS')) $r['asset']['hero'] = ['css' => EDITOR_HERO_CSS];
     // 2.17.0: lo script di video e prima e dopo dell'Apertura, solo dove un'Apertura lo chiede (il segno data-ed-hero-js).
     if (!isset($r['asset']['hero-js']) && defined('EDITOR_HERO_JS')) $r['asset']['hero-js'] = ['js' => [EDITOR_HERO_JS], 'segno' => 'data-ed-hero-js'];
+    // 3.17.0: lo script della Via Lattea e del Cannocchiale, solo dove un'Apertura ha il segno data-ed-hero-e.
+    if (!isset($r['asset']['hero-e-js']) && defined('EDITOR_HERO_E_JS')) $r['asset']['hero-e-js'] = ['js' => [EDITOR_HERO_E_JS], 'segno' => 'data-ed-hero-e'];
     // Il foglio delle sedici infografiche disegnate: solo nelle pagine che ne hanno una.
     if (defined('IGS_TIPI')) foreach (IGS_TIPI as $t) if (!isset($r['asset'][$t])) $r['asset'][$t] = ['css' => [IGS_CSS]];
     // Compatibilità con la forma a tre funzioni dell'agente modelli: editor_tema_definizioni(), editor_tema_disegna($tipo, $v), editor_tema_css($tipo, $v, $sel, &$css).

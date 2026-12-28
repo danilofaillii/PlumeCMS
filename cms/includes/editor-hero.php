@@ -11,6 +11,8 @@
  * identica al pixel a prima.
  * 2.17.0: altre quindici, in editor-hero-c.php (prospettiva, dispositivi, pila, orbita, terminale, nastro, traforata, faro)
  * e editor-hero-d.php (orizzonte, video, note, lente, costellazione, primadopo, trittico), con hero-c.css e hero-d.css.
+ * 3.17.0: sette a tema astronomia in editor-hero-e.php (sistema, vialattea, cannocchiale, fasi, cometa, alba, eclissi),
+ * con hero-e.css e hero-e.js, e l'Orbita con i pianeti con il nome.
  * Alcune hanno campi loro, che nel pannello compaiono solo quando la disposizione li usa ('condizione').
  */
 
@@ -42,13 +44,24 @@ const EDITOR_HERO_DISPOSIZIONI = [
     'costellazione' => 'Costellazione: stelle collegate, senza foto',
     'primadopo'     => 'Prima e dopo: la foto divisa da una maniglia',
     'trittico'      => 'Trittico: parole, tablet e tre riquadri',
+    // 3.17.0: sette disposizioni a tema astronomia (editor-hero-e.php), e l'Orbita con i pianeti con il nome.
+    'sistema'       => 'Sistema solare: la foto è la stella, i pianeti girano',
+    'vialattea'     => 'Via Lattea: cielo di notte con le stelle, senza foto grande',
+    'cannocchiale'  => 'Cannocchiale: la foto nell\'oculare, la luce segue il mouse',
+    'fasi'          => 'Fasi lunari: da 4 a 8 lune in fila, con il nome',
+    'cometa'        => 'Cometa: la scia attraversa e si posa sul pulsante',
+    'alba'          => 'Alba: l\'arco di un pianeta sale dal basso',
+    'eclissi'       => 'Eclissi: la foto con la corona del sole dietro',
 ];
 
 /** 2.17.0: le forme della Costellazione, disegnate in casa (editor_hero_costellazione() in editor-hero-d.php). */
 const EDITOR_HERO_FORME = ['piuma' => 'Piuma', 'cerchio' => 'Cerchio', 'stella' => 'Stella'];
 
 /** Il file CSS di ogni gruppo di disposizioni, caricati solo dove c'è un'Apertura. */
-const EDITOR_HERO_CSS = ['hero-base.css', 'hero-a.css', 'hero-b.css', 'hero-c.css', 'hero-d.css'];
+const EDITOR_HERO_CSS = ['hero-base.css', 'hero-a.css', 'hero-b.css', 'hero-c.css', 'hero-d.css', 'hero-e.css'];
+
+/** 3.17.0: lo script della Via Lattea (parallasse) e del Cannocchiale (mirino), solo dove c'è il segno data-ed-hero-e. */
+const EDITOR_HERO_E_JS = 'hero-e.js';
 
 /**
  * 2.17.0: lo script di terminale, video e prima e dopo (righe scritte una alla volta, play, maniglia). Si carica solo
@@ -124,4 +137,4 @@ function editor_hero_apri(string $id): string {
     return '<div class="hero ed-hero ed-hero-v ed-hero-' . $id . '">';
 }
 
-foreach (['editor-hero-a.php', 'editor-hero-b.php', 'editor-hero-c.php', 'editor-hero-d.php'] as $f) if (is_file(__DIR__ . '/' . $f)) require_once __DIR__ . '/' . $f;
+foreach (['editor-hero-a.php', 'editor-hero-b.php', 'editor-hero-c.php', 'editor-hero-d.php', 'editor-hero-e.php'] as $f) if (is_file(__DIR__ . '/' . $f)) require_once __DIR__ . '/' . $f;

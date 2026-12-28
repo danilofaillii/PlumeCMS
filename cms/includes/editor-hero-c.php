@@ -36,8 +36,15 @@ function editor_hero_pila(array $v): string {
         . '</div>';
 }
 
-/** Orbita: la foto in un cerchio, due orbite intorno, il riquadro dell'onda che ci gira sopra piano e un pianeta ciano. */
+/**
+ * Orbita: la foto in un cerchio, due orbite intorno, il riquadro dell'onda che ci gira sopra piano e un pianeta ciano.
+ * 3.17.0: con i "Pianeti intorno alla foto" (editor-hero-e.php) gli anelli tratteggiati girano in versi opposti, i
+ * pianeti con il nome stanno sui due anelli, il pianeta ciano senza nome non c'è e il riquadro dell'onda va sotto la
+ * scena, fermo. Senza pianeti l'HTML è quello di prima, al byte.
+ */
 function editor_hero_orbita(array $v): string {
+    $pianeti = function_exists('editor_hero_e_pianeti') ? editor_hero_e_pianeti($v) : [];
+    if ($pianeti) return editor_hero_orbita_pianeti($v, $pianeti);
     $foto = editor_hero_foto($v, 'ed-hor-foto');
     $onda = editor_hero_onda($v);
     $scena = '<div class="ed-hor-scena' . ($foto === '' ? ' ed-hor-senza-foto' : '') . '"><span class="ed-hor-anello ed-hor-a2" aria-hidden="true"></span><span class="ed-hor-anello ed-hor-a1" aria-hidden="true"></span>'
@@ -45,6 +52,18 @@ function editor_hero_orbita(array $v): string {
         . '<span class="ed-hor-pianeta" aria-hidden="true"></span></div>';
     return editor_hero_apri('orbita')
         . '<div class="ed-hor-griglia"><div class="ed-hor-parole">' . editor_hero_parole($v) . '</div>' . $scena . '</div>'
+        . '</div>';
+}
+
+/** 3.17.0: l'Orbita con i pianeti con il nome (la scena con l'elenco, l'onda ferma sotto). */
+function editor_hero_orbita_pianeti(array $v, array $pianeti): string {
+    $foto = editor_hero_foto($v, 'ed-hor-foto');
+    $onda = editor_hero_onda($v);
+    $scena = '<div class="ed-hor-scena ed-hor-con-pianeti' . ($foto === '' ? ' ed-hor-senza-foto' : '') . '"><span class="ed-hor-anello ed-hor-a2" aria-hidden="true"></span><span class="ed-hor-anello ed-hor-a1" aria-hidden="true"></span>'
+        . $foto . editor_hero_e_orbita_pianeti($v, $pianeti) . '</div>';
+    return editor_hero_apri('orbita')
+        . '<div class="ed-hor-griglia"><div class="ed-hor-parole">' . editor_hero_parole($v) . '</div><div class="ed-hor-lato">' . $scena
+        . ($onda !== '' ? '<div class="ed-hor-sotto">' . $onda . '</div>' : '') . '</div></div>'
         . '</div>';
 }
 

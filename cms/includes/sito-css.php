@@ -30,6 +30,7 @@ const SITO_CSS_APERTURE = [
     'hero-b.css' => ['minimale', 'mosaico', 'inclinata', 'banner', 'diagonale'],
     'hero-c.css' => ['prospettiva', 'dispositivi', 'pila', 'orbita', 'terminale', 'nastro', 'traforata', 'faro'],
     'hero-d.css' => ['orizzonte', 'video', 'note', 'lente', 'costellazione', 'primadopo', 'trittico'],
+    'hero-e.css' => ['sistema', 'vialattea', 'cannocchiale', 'fasi', 'cometa', 'alba', 'eclissi'],
 ];
 /** I fogli che si filtrano regola per regola e vanno in linea. */
 const SITO_CSS_FILTRATI = ['widget.css'];

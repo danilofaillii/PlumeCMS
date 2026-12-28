@@ -330,7 +330,7 @@ OTTO = [
     ('editor', '08 · Editor e widget', '162 widget, *nessuno da comprare.*',
      'Infografiche disegnate, menu del ristorante, prenotazioni, pulsante di pagamento, test e questionari, prima e dopo, orari con '
      '"aperto ora", la ricerca negli articoli mentre scrivi e i pulsanti delle categorie. Tutti nell\'editor visuale, tutti fatti in casa e d\'accordo fra loro.',
-     ['<strong>26 aperture diverse</strong> per la prima schermata.',
+     ['<strong>33 aperture diverse</strong> per la prima schermata, sette a tema cielo.',
       '<strong>Test e questionari</strong> con il risultato per email.',
       '<strong>Quando si vede</strong>: un pulsante solo negli orari di apertura.'],
      'un pacchetto di widget a pagamento, che smette di funzionare al primo aggiornamento.',
@@ -1092,6 +1092,7 @@ def zip_lavagna(dest):
 # Regola di Danilo (1 novembre 2026): solo i punti salienti, una riga per versione, mai nomi di aziende o servizi di terzi.
 # Le novità per chi scarica: brevi, scritte qui (il CHANGELOG è per chi sviluppa). Da aggiornare a ogni versione.
 NOVITA = [
+    ('3.17.0', 'Le aperture del cielo', ['Sette aperture nuove a tema astronomia: sistema solare, Via Lattea, cannocchiale, fasi lunari, cometa, alba ed eclissi.', 'L\'Orbita ora ha i pianeti con il nome, il colore e il link, che girano intorno alla foto senza toccarla.']),
     ('3.16.4', 'Il rapporto di accessibilità completo', ['Il rapporto elenca tutte le pagine con problemi, con indirizzo, widget e cosa fare: si può passare a un\'AI.', 'Il controllo del contrasto non scambia più per bianco su bianco il testo sopra uno sfondo a sfumatura.']),
     ('3.16.3', 'Il rapporto di accessibilità si stampa', ['Il pulsante Stampa o salva in PDF del rapporto di accessibilità apre di nuovo la finestra di stampa.']),
     ('3.16.2', 'La demo che non si ferma', ['La demo si difende da sola: limiti per chi insiste, caricamenti piccoli e controllati, mai più di qualche pagina al lavoro insieme.', 'Ogni ora torna come nuova, e anche prima se qualcuno prova a romperla.', 'Chi la gestisce ha un registro dettagliato di tutto quello che succede.']),

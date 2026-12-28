@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.16.4; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.17.0; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,18 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.17.0 (28 dicembre, 17:15-): **le aperture del cielo** (Danilo, con un prompt dettagliato: sette aperture a tema astronomia
+e l'Orbita con i pianeti con il nome). `includes/editor-hero-e.php`, `sito/assets/hero-e.css`, `hero-e.js` (solo Via Lattea e Cannocchiale, segno
+`data-ed-hero-e`), campi nuovi con la condizione sulla disposizione in `editor-widget.php` (pianeti, cielo, stelle, mirino, fasi, scia, alba, corona),
+l'Orbita con i pianeti in `editor-hero-c.php` e nel blocco 3.17.0 di `hero-c.css` (girano tutti insieme: su anelli opposti si toccherebbero). 33
+disposizioni. Tecnico 112, manuale widget 11 (righe, esempio, schermata `11-cielo.jpg` = la tavola), tavola `docs-sviluppo/3.17.0/tavola-aperture-cielo.png`
+(`sito-plumecms/tavola-cielo.py`), `prove/pagina-hero-astro.php` e `prove/prova-3170-astro.js` (3664: geometria a 5 larghezze, volto mai coperto,
+pianeti mai sopra la foto anche in movimento, contrasto sui pixel e axe in Cosmo, Aria, Bottega, MCP). **Trappola pagata**: `scrollIntoView` fa scorrere
+anche un riquadro con `overflow:hidden` più basso del suo contenuto (l'Alba col pianeta): le scene del cielo hanno `overflow:clip`. Prove sul sito:
+3664/3664 (l'unico KO del giro intero era la prova), `prova-hero.js` 475/475, le 26 di prima identiche alla 3.16.4 nell'HTML (52 pagine) e al pixel (104 foto).
+Sullo zip: install 38/38, astro 1629/1629 (360, 390, 1280, Cosmo e Aria, MCP), aggiornamento 3.16.4 -> 3.17.0 13/13 con le pagine identiche al byte (solo
+il foglio unito della pagina con l'Orbita cambia nome). PDF senza difetti (widget 6063 KB). Non rifatti: pacchetto unico, attacchi, prova del sito di plumeCMS.
 
 Fatto: plumeCMS 3.16.4 (28 dicembre): **il rapporto di accessibilità completo** (Danilo: "Il PDF deve contenere tutte le pagine con problemi,
 altrimenti come faccio a passare il file a un'AI per risolvere?"). `accessibilita-rapporto.php` senza i tagli a 40 (da sistemare e sistemati),

@@ -2222,3 +2222,15 @@ Le email che si ripetono, l'innesco "N giorni dopo una data", gli avvisi dei con
 - `docs-sviluppo/3.14.0/schermate-3140.js <base> <cartella CMS>`: le schermate `3140-*.jpg` del capitolo 61 (manuale marketing), su un
   sito appena installato.
 - `prova-3130.js` legge la versione attesa da `VERSIONE` (prima la aveva scritta dentro).
+
+## prova-3170-astro.js (3.17.0)
+
+Le aperture del cielo e l'Orbita con i pianeti. Prima `php prove/pagina-hero-astro.php <cartella CMS> <url di una foto ritratto>`
+(il volto a metà larghezza e al 36% dell'altezza: la prova controlla che quel punto non sia mai coperto): crea
+`/astro-<id>-lungo4|corto1|lungo8|nf4/` per orbita, sistema, vialattea, cannocchiale, fasi, cometa, alba ed eclissi.
+`AXE=<axe.min.js> [UTENTE=.. PASSWORD=..] node prove/prova-3170-astro.js <base> <cartella foto> [cartella CMS]`: tutte le pagine a 360,
+390, 768, 1280 e 1920 px con meno movimento (geometria, foto, volto, primo pulsante entro 844 px, niente animazioni, niente risorse
+esterne, `hero-e.js` solo dove serve), Orbita e Sistema in movimento in otto punti del giro, Cannocchiale e Via Lattea col mouse, LCP;
+con utente e password le pagine nei temi Cosmo, Aria e Bottega con contrasto sui pixel e axe; con la cartella del CMS il connettore
+delle AI (`ai-cli.php accendi`, chiave, `list_widgets` con le condizioni dei campi nuovi, `create_draft` con l'Orbita a pianeti, la bozza
+vista e poi cancellata). `IDS=` e `LARGHEZZE=` per provarne solo alcune. Dalla 3.17.0 `prova-hero.js` prova trentatré disposizioni.
