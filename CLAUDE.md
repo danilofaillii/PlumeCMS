@@ -141,7 +141,7 @@ Sono gli unici in `cms/docs/`, nello zip, nel sito di plumeCMS e nella pagina Do
 - **Pacchetto di aggiornamento** per un'installazione esistente:
   `python3 tools/cms-pacchetto.py --aggiornamento`. Si carica dal pannello,
   Impostazioni, Aggiornamenti.
-- **Versione**: `cms/VERSIONE` (oggi 3.16.2; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
+- **Versione**: `cms/VERSIONE` (oggi 3.16.3; sempre tre numeri: "beta" va nel CHANGELOG, mai nel nome dello zip, se no la serie "ultima" del Download non lo riconosce) e una voce in `cms/CHANGELOG.md` a ogni
   zip con contenuto diverso. Mai cambiare il contenuto di una versione già data.
 - **Prove** prima di dire finito:
   - `php -n -d short_open_tag=1 -l` su ogni file PHP toccato, `node --check` sui js;
@@ -208,6 +208,12 @@ Le decisioni complete, con data e perché, stanno nel second brain, `plumecms/de
 - **Nome: plumeCMS** (26 ottobre 2026).
 
 ## Stato al 31 ottobre 2026
+
+Fatto: plumeCMS 3.16.3 (28 dicembre): **il rapporto di accessibilità si stampa** (Danilo, con la schermata: "Stampa o salva in PDF" non
+faceva nulla). `data-al-clic="print()"` faceva partire `window.print` sul pulsante (`chiama()` di `pannello.js` usa `fn.apply(el)`): "Illegal
+invocation". Ora `data-pn-stampa` in `pannello.js`; era l'unico `data-al-clic` su una funzione del browser. `prova-3160-acc.js` ora preme il pulsante
+(prima lo contava soltanto). Prove sullo zip: install 38/38 in radice, acc 3160 55/55 col clic, riproduzione isolata prima/dopo. Non rifatti:
+aggiornamento, pacchetto unico, attacchi (cambiati solo due file del pannello). Contenitore nuovo: la 3.16.2 di confronto ricostruita da 0c8fdff.
 
 Fatto: plumeCMS 3.16.2 (22 dicembre, 09:06-10:10): **la demo che non si ferma** (Danilo, dopo aver messo online demo.plumecms.it nello
 stesso account dell'hosting di altri 11 domini, che non può spostare: limitare e controllare i caricamenti, allegati dei form verificati,

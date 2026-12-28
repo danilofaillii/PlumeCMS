@@ -129,7 +129,11 @@ const AXE_CMS = { 'image-alt': ['alt_manca'], 'label': ['campo_etichetta', 'camp
     s('rapporto: titolo, punteggio, problemi per tipo, da sistemare', await p.locator('#r-punteggio').count() === 1 && /I problemi per tipo/.test(await p.locator('main').innerText()) && /Problemi di accessibilità/.test(await p.locator('main').innerText()));
     s('rapporto: il grafico dell\'andamento con il testo per chi non lo vede', await p.locator('svg[role=img] desc').count() === 1);
     s('rapporto: la nota sui controlli automatici e la legge', /non attesta il rispetto della legge/.test(await p.locator('main').innerText()));
-    s('rapporto: il pulsante per stampare', await p.locator('button[data-al-clic="print()"]').count() === 1);
+    // 3.16.3: il pulsante va premuto, non solo contato (con data-al-clic="print()" c'era e non faceva nulla: "Illegal invocation").
+    const errStampa = []; p.on('pageerror', e => errStampa.push(e.message));
+    await p.evaluate(() => { window.__stampe = 0; window.print = function () { if (this === window) window.__stampe++; else throw new TypeError('Illegal invocation'); }; });
+    await p.locator('button', { hasText: 'Stampa o salva in PDF' }).click(); await p.waitForTimeout(300);
+    s('rapporto: "Stampa o salva in PDF" apre la finestra di stampa', await p.evaluate(() => window.__stampe) === 1 && errStampa.length === 0, errStampa);
     await p.emulateMedia({ media: 'print' });
     s('in stampa il pulsante non c\'è', !(await p.locator('.stampa').isVisible()));
     await p.emulateMedia({ media: 'screen' });

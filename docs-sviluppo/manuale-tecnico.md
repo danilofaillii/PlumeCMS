@@ -15274,7 +15274,8 @@ dati legali, e non la aggiunge se il footer ha già un link alla stessa pagina. 
 
 ### 107.9 Il rapporto per il cliente
 
-`accessibilita-rapporto.php`: documento a sé, con una tavolozza chiara sua (è un foglio da dare al cliente, non una pagina del pannello),
+`accessibilita-rapporto.php` (dalla 3.16.3 il pulsante "Stampa o salva in PDF" è `data-pn-stampa`, gestito da `pannello.js` con
+`window.print()`: con `data-al-clic="print()"` la stampa partiva sul pulsante e il browser la rifiutava): documento a sé, con una tavolozza chiara sua (è un foglio da dare al cliente, non una pagina del pannello),
 nome, indirizzo e logo del sito (`design_valori()['sito']['logo']`), punteggio, grafico dello storico in SVG con `<title>` e `<desc>` e i
 numeri scritti sopra i punti, barre per tipo di problema con i numeri accanto, sistemati e da sistemare (le prime 40 voci), la nota che il
 controllo non attesta il rispetto della legge, "Stampa o salva in PDF" (`data-al-clic="print()"` di `pannello.js`), `@media print`. Al

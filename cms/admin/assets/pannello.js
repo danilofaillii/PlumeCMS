@@ -150,7 +150,7 @@
     conferma(el.getAttribute('data-conferma'), el, function (si) { if (si) rifai(el); });
   }, true);
   document.addEventListener('click', function (ev) {
-    var el = ev.target.closest('[data-conferma], [data-uno], [data-campo], [data-campo-id], [data-pn-gruppo], [data-seleziona-tutti], [data-chiudi-dialogo], [data-rimuovi-genitore], [data-copia-se-stesso], [data-nascondi], [data-menu-mobile], [data-al-clic]');
+    var el = ev.target.closest('[data-conferma], [data-uno], [data-campo], [data-campo-id], [data-pn-gruppo], [data-seleziona-tutti], [data-chiudi-dialogo], [data-rimuovi-genitore], [data-copia-se-stesso], [data-nascondi], [data-menu-mobile], [data-pn-stampa], [data-al-clic]');
     if (!el) return;
     // data-conferma sui form vale all'invio (sotto), non al clic dentro il form
     if (el.tagName === 'FORM') return;
@@ -178,6 +178,9 @@
       // UX 2026-11: chi usa un lettore di schermo sa se il menu e aperto.
       var b = document.querySelector('.admin-menu-toggle'); if (b && s) b.setAttribute('aria-expanded', s.classList.contains('open') ? 'true' : 'false');
     }
+    // 3.16.3: "Stampa o salva in PDF" (rapporto di accessibilità). window.print() va chiamata sulla finestra: con
+    // data-al-clic="print()" partiva sul pulsante e il browser la rifiutava in silenzio (Illegal invocation).
+    if (el.hasAttribute('data-pn-stampa')) { ev.preventDefault(); window.print(); return; }
     if (el.hasAttribute('data-al-clic')) chiama(el, ev, 'data-al-clic');
   });
 

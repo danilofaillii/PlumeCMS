@@ -2,6 +2,14 @@
 
 Il prodotto si chiama **plumeCMS** (nome scelto il 26 ottobre 2026; prima, per poche ore, "CarbonaraCMS", e ancora prima il provvisorio "Officina": gli zip vecchi si chiamavano `officina-*` e `carbonaracms-*`).
 
+## 3.16.3 (28 dicembre 2026) - Il rapporto di accessibilità si stampa
+
+Segnalazione di Danilo: in Impostazioni > Accessibilità > Rapporto per il cliente il pulsante "Stampa o salva in PDF" non faceva nulla.
+
+- Causa: il pulsante chiamava la stampa del browser con `data-al-clic="print()"`, e `pannello.js` la eseguiva sul pulsante invece che
+  sulla finestra: il browser la rifiutava con "Illegal invocation" e non si apriva niente. Ora il pulsante ha `data-pn-stampa`, che
+  `pannello.js` gestisce con `window.print()`. Era l'unico pulsante del pannello con questo difetto.
+
 ## 3.16.2 (22 dicembre 2026) - La demo che non si ferma
 
 Richiesta di Danilo: nella demo nessuno deve riuscire a creare problemi, né a fermarla, né a far rallentare gli altri siti che stanno

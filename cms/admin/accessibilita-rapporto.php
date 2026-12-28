@@ -79,7 +79,7 @@ svg{max-width:100%;height:auto;display:block}
 </head>
 <body>
 <main class="foglio" id="rapporto">
-  <div class="stampa"><button type="button" data-al-clic="print()">Stampa o salva in PDF</button><a href="accessibilita.php">Torna al pannello</a></div>
+  <div class="stampa"><button type="button" data-pn-stampa>Stampa o salva in PDF</button><a href="accessibilita.php">Torna al pannello</a></div>
   <header class="testa">
     <div><h1>Rapporto di accessibilità</h1><p><?= h($sito !== '' ? $sito : preg_replace('~^https?://~', '', $url)) ?><?= $url !== '' ? ', ' . h(preg_replace('~^https?://~', '', $url)) : '' ?></p><p>Controllo del <?= h($quando) ?></p></div>
     <?php if ($logo !== ''): ?><img src="<?= h($logo) ?>" alt="Logo di <?= h($sito) ?>"><?php endif; ?>
